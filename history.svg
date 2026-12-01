@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="300" viewBox="0 0 950 300" role="img" aria-label="Progress over time: 77.25% of the code matched on 2026-12-01, 14 measurements since 2026-10-14"><title>Progress over time: 77.25% of the code matched on 2026-12-01, 14 measurements since 2026-10-14</title><style>
+svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+--matched:#2ea043;--draft:#257de0;--none:#d4d4d4}
+@media (prefers-color-scheme:dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+--axis:#474747;--matched:#238636;--draft:#338ced;--none:#3b3b3b}}
+.bg{fill:var(--surface)}.ink{fill:var(--ink)}.ink2{fill:var(--ink2)}
+.matched{fill:var(--matched)}.draft{fill:var(--draft)}.none{fill:var(--none)}
+.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.l-matched{stroke:var(--matched)}.l-draft{stroke:var(--draft)}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}.num{font-variant-numeric:tabular-nums}
+</style><rect class="bg" width="950" height="300" rx="6"/><text x="24.0" y="32.0" font-size="16" font-weight="600" class="ink" text-anchor="start">Progress over time</text>
+<text x="24.0" y="52.0" font-size="12" font-weight="400" class="ink2" text-anchor="start">Share of the code that matches, measured after every push</text>
+<text x="854.1" y="52.0" font-size="12" font-weight="400" class="ink" text-anchor="start">Fuzzy match</text>
+<line x1="830.12" y1="48" x2="846.12" y2="48" class="line l-draft"/>
+<text x="733.0" y="52.0" font-size="12" font-weight="400" class="ink" text-anchor="start">Matched code</text>
+<line x1="708.96" y1="48" x2="724.96" y2="48" class="line l-matched"/>
+<line x1="64" y1="256.0" x2="854" y2="256.0" class="axis"/>
+<text x="56.0" y="260.0" font-size="11" font-weight="400" class="ink2 num" text-anchor="end">0%</text>
+<line x1="64" y1="215.0" x2="854" y2="215.0" class="grid"/>
+<text x="56.0" y="219.0" font-size="11" font-weight="400" class="ink2 num" text-anchor="end">25%</text>
+<line x1="64" y1="174.0" x2="854" y2="174.0" class="grid"/>
+<text x="56.0" y="178.0" font-size="11" font-weight="400" class="ink2 num" text-anchor="end">50%</text>
+<line x1="64" y1="133.0" x2="854" y2="133.0" class="grid"/>
+<text x="56.0" y="137.0" font-size="11" font-weight="400" class="ink2 num" text-anchor="end">75%</text>
+<line x1="64" y1="92.0" x2="854" y2="92.0" class="grid"/>
+<text x="56.0" y="96.0" font-size="11" font-weight="400" class="ink2 num" text-anchor="end">100%</text>
+<line x1="146.2" y1="256" x2="146.2" y2="260" class="axis"/>
+<text x="146.2" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Oct 19</text>
+<line x1="257.8" y1="256" x2="257.8" y2="260" class="axis"/>
+<text x="257.8" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Oct 26</text>
+<line x1="369.3" y1="256" x2="369.3" y2="260" class="axis"/>
+<text x="369.3" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Nov 2</text>
+<line x1="480.8" y1="256" x2="480.8" y2="260" class="axis"/>
+<text x="480.8" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Nov 9</text>
+<line x1="592.4" y1="256" x2="592.4" y2="260" class="axis"/>
+<text x="592.4" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Nov 16</text>
+<line x1="703.9" y1="256" x2="703.9" y2="260" class="axis"/>
+<text x="703.9" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Nov 23</text>
+<line x1="815.4" y1="256" x2="815.4" y2="260" class="axis"/>
+<text x="815.4" y="274.0" font-size="11" font-weight="400" class="ink2" text-anchor="middle">Nov 30</text>
+<polyline class="line l-draft" points="79.9,232.8 89.8,211.3 120.4,207.3 139.7,199.1 143.1,193.5 191.9,187.8 193.2,178.1 197.9,174.6 198.9,172.1 473.6,162.9 475.1,159.2 623.0,159.2 680.2,154.4 838.1,104.0"/>
+<circle cx="79.9" cy="232.8" r="4" class="draft ring"/>
+<circle cx="89.8" cy="211.3" r="4" class="draft ring"/>
+<circle cx="120.4" cy="207.3" r="4" class="draft ring"/>
+<circle cx="139.7" cy="199.1" r="4" class="draft ring"/>
+<circle cx="143.1" cy="193.5" r="4" class="draft ring"/>
+<circle cx="191.9" cy="187.8" r="4" class="draft ring"/>
+<circle cx="193.2" cy="178.1" r="4" class="draft ring"/>
+<circle cx="197.9" cy="174.6" r="4" class="draft ring"/>
+<circle cx="198.9" cy="172.1" r="4" class="draft ring"/>
+<circle cx="473.6" cy="162.9" r="4" class="draft ring"/>
+<circle cx="475.1" cy="159.2" r="4" class="draft ring"/>
+<circle cx="623.0" cy="159.2" r="4" class="draft ring"/>
+<circle cx="680.2" cy="154.4" r="4" class="draft ring"/>
+<circle cx="838.1" cy="104.0" r="4" class="draft ring"/>
+<polyline class="line l-matched" points="79.9,232.8 89.8,213.0 120.4,208.8 139.7,203.5 143.1,199.9 191.9,195.3 193.2,191.8 197.9,190.5 198.9,188.0 473.6,186.4 475.1,179.1 623.0,179.0 680.2,168.8 838.1,129.3"/>
+<circle cx="79.9" cy="232.8" r="4" class="matched ring"/>
+<circle cx="89.8" cy="213.0" r="4" class="matched ring"/>
+<circle cx="120.4" cy="208.8" r="4" class="matched ring"/>
+<circle cx="139.7" cy="203.5" r="4" class="matched ring"/>
+<circle cx="143.1" cy="199.9" r="4" class="matched ring"/>
+<circle cx="191.9" cy="195.3" r="4" class="matched ring"/>
+<circle cx="193.2" cy="191.8" r="4" class="matched ring"/>
+<circle cx="197.9" cy="190.5" r="4" class="matched ring"/>
+<circle cx="198.9" cy="188.0" r="4" class="matched ring"/>
+<circle cx="473.6" cy="186.4" r="4" class="matched ring"/>
+<circle cx="475.1" cy="179.1" r="4" class="matched ring"/>
+<circle cx="623.0" cy="179.0" r="4" class="matched ring"/>
+<circle cx="680.2" cy="168.8" r="4" class="matched ring"/>
+<circle cx="838.1" cy="129.3" r="4" class="matched ring"/>
+<text x="848.1" y="108.0" font-size="12" font-weight="600" class="ink num" text-anchor="start">92.66%</text>
+<text x="848.1" y="133.3" font-size="12" font-weight="600" class="ink num" text-anchor="start">77.25%</text></svg>
