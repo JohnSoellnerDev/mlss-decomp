@@ -110,63 +110,46 @@ struct World
 };
 
 extern struct World *gWorld;
-extern u8 *gParty;
-extern u8 gSys[];
 
 void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
-void step_motion(struct HeroBody *body);
-void set_cur_flags_both(u32 value);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void enter_finish_rebuild(struct HeroBody *body);
 void set_motion_start(struct HeroBody *body, u32 speed);
-void schedule_pose_task(struct HeroBody *obj);
 void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-
-void hero_a_sprite_step_2(struct HeroBody *body);
-void hero_a_begin_slow_step(struct HeroBody *body);
-void hero_a_link_to_partner(struct HeroBody *body);
-void hero_a_step_once(struct HeroBody *body);
-void hero_b_begin_step(struct HeroBody *body);
-void hero_b_step_with_input(struct HeroBody *body);
-void hero_a_step_with_input(struct HeroBody *body);
-void hero_pair_place_a_then_b(struct HeroBody *body);
-void hero_pair_place_finish(struct HeroBody *body);
-void pair_meet_hero_pair_place_finish_b(struct HeroBody *body);
-void hero_b_show_anim_5(struct HeroBody *body);
-void hero_a_show_anim_5(struct HeroBody *body);
-void hero_b_link_to_partner_b(struct HeroBody *body);
-void hero_a_link_to_partner_b(struct HeroBody *body);
-void hero_b_go_to_partner(struct HeroBody *body);
-void hero_a_show_anim_0(struct HeroBody *body);
-void hero_b_show_anim_0(struct HeroBody *body);
 void hero_b_begin_step_sprite_15(struct HeroBody *body);
 void hero_b_sprite_step_20(struct HeroBody *body);
 void hero_b_prepare_step(struct HeroBody *body);
-void hero_b_begin_slow_step(struct HeroBody *body);
-void hero_a_step_sprite_18(struct HeroBody *body);
-void hero_a_prepare_step(struct HeroBody *body);
-void hero_a_begin_step_sprite_15(struct HeroBody *body);
+void hero_pair_place_a_then_b(struct HeroBody *body);
+void hero_b_link_to_partner_b(struct HeroBody *body);
+void hero_b_show_anim_5(struct HeroBody *body);
 
+/*
+ * State step for hero B: advances hero B's progress, and once its flag 0x20 is set, clears slot 0x7E,
+ * clears its cc bits and puts its scale back to 0x100 (1.0), runs the contact action (code
+ * 0x08052003) against the partner, counts it, and moves on to hero_b_begin_step_sprite_15.
+ */
 void hero_b_link_to_partner(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
-    struct HeroBody *body_a = &hero->body;
+    struct HeroBody *heroBody = &hero->body;
     struct HeroBody *partner = body->partner;
 
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress(heroBody);
     if ((hero->body.flags & 0x20) != 0)
     {
         set_slot_value(0x7E, -1);
         ((struct HeroCcBits *)&hero->body.cc)->low = 0;
-        body_a->scale = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x08052003);
-        body_a->count = body_a->count + 1;
+        heroBody->scale = 0x100;
+        resolve_contact_action(heroBody, partner, 0, 0, 0x08052003);
+        heroBody->count = heroBody->count + 1;
         body->state = hero_b_begin_step_sprite_15;
     }
 }
 
+/* Hero B's sprite has flag 8 set: if he is in mode 2 or 4, his step starts at rate 0x4000 / 15 from progress 0,
+   and his active bit is cleared. Either way the state moves on to hero_b_prepare_step. */
 void hero_b_begin_step_sprite_15(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
@@ -313,20 +296,23 @@ void hero_b_step_once(struct HeroBody *body)
     }
     body->state = hero_b_link_to_partner_b;
 }
+
+/* Waits for the hero B body's motion to finish, then clears its link flag, resets its scale,
+   runs the partner's release action and moves the body on to hero_b_sprite_step_20. */
 void hero_b_link_to_partner_b(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
-    struct HeroBody *body_a = &hero->body;
+    struct HeroBody *heroBody = &hero->body;
     struct HeroBody *partner = body->partner;
 
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress(heroBody);
     if ((hero->body.flags & 0x20) != 0)
     {
         set_slot_value(0x7D, -1);
         ((struct HeroCcBits *)&hero->body.cc)->low = 0;
-        body_a->scale = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x08052103);
-        body_a->count = body_a->count + 1;
+        heroBody->scale = 0x100;
+        resolve_contact_action(heroBody, partner, 0, 0, 0x08052103);
+        heroBody->count = heroBody->count + 1;
         body->state = hero_b_sprite_step_20;
     }
 }

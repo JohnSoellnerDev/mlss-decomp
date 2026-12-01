@@ -12,11 +12,11 @@ struct FieldSub
     u8 unk11;
     u8 unk12;
     u8 filler13[0x1];
-    u16 mask14;
+    u16 mask14;    /* bit per sprite slot the object uses */
     u8 filler16[0x9];
     u8 unk1F;
     u8 unk20;
-    u8 unk21;
+    u8 unk21; /* record group the sub's sprite attributes are loaded from (obj_load_record) */
 };
 
 struct FieldData
@@ -46,7 +46,7 @@ struct FieldObj
     s32 unk14;
     s32 unk18;
     s32 unk1C;
-    u32 * ptr20;
+    u32 *ptr20;
     u8 stage;
     u8 unk25;
     u8 flags26;
@@ -105,17 +105,17 @@ struct FieldObj
     u16 unk266;
     u16 unk268;
     u8 filler26A[0x2];
-    u16 entryKey;
-    u8 entry;
+    u16 entryKey; /* sprite key for entry: 0xFFFF while the entry is free */
+    u8 entry;     /* sprite entry from sprite_alloc (see obj_alloc_entry) */
     u8 filler26F[0x5];
     u16 unk274;
     u8 filler276[0x1A];
-    void * owner;
-    struct FieldSub * sub;
+    void *owner;
+    struct FieldSub *sub;
     u8 filler298[0x10];
-    u16 * idTable;
+    u16 *idTable;
     u8 filler2AC[0x4];
-    u8 * moveTable;
+    u8 *moveTable;
     u8 unk2B4;
     u8 flags2B5;
     u8 flags2B6;
@@ -128,7 +128,7 @@ struct FieldObj
     u32 unk32C;   /* current offset */
     u16 unk330;   /* frames run */
     u16 unk332;   /* frames to take (TWEEN_TIMED) */
-    void * entryTable;
+    void * entryTable;   /* menu table holding the sprite entry states (menu_entry_mark_1 / _2) */
     struct FieldData * data;
     u8 unk33C;
     u8 unk33D;
@@ -176,12 +176,15 @@ struct FieldObj
     u16 savedAttr06;
 };
 
+/* flags213 bits 6-7: motion sub-mode, copied from sub->unk12 by obj_set_motion_mode */
 struct FieldBits213
 {
     u8 low : 6;
     u8 hi : 2;
 };
 
+/* 2-bit motion mode at halfword bits 7-8 (flags212 bit 7 and flags213 bit 0), set by obj_set_motion_mode;
+   mode 1 picks the other move list */
 struct FieldBits212
 {
     u16 low : 7;
@@ -305,6 +308,7 @@ struct FieldBits379
     u8 rest : 6;
 };
 
+/* Sets the object's active flag (bit 0 of flags20C: it takes part in contacts) to `on`. */
 void obj_set_active(struct FieldObj *obj, u32 on)
 {
     ((struct FieldBit0 *)&obj->flags20C)->active = on;
@@ -315,6 +319,7 @@ static inline void set_u8_bits(u8 *p, u32 v)
     *p |= v;
 }
 
+/* Marks the object as changed: sets bit 0x10 of flags20D and bit 0x01 of flags217. */
 void obj_mark_dirty(struct FieldObj *obj)
 {
     set_u8_bits(&obj->flags20D, 0x10);
@@ -353,17 +358,21 @@ struct FieldBits1F
     u8 rest : 4;
 };
 
-void obj_set_sub_1f_bits(struct FieldObj *obj, u32 a, u32 b)
+/* Script command 85: sets the two 2-bit fields of the object's sub-object byte (unk1F) to low and high, stores high
+ * in unk23C and clears bit 4 of flags20D. */
+void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
 {
     ((struct FieldBit4 *)&obj->flags20D)->bit4 = 0;
-    ((struct FieldBits1F *)&obj->sub->unk1F)->lo = a;
-    ((struct FieldBits1F *)&obj->sub->unk1F)->hi = b;
-    obj->unk23C = b;
+    ((struct FieldBits1F *)&obj->sub->unk1F)->lo = low;
+    ((struct FieldBits1F *)&obj->sub->unk1F)->hi = high;
+    obj->unk23C = high;
 }
 
-void obj_set_table_id(struct FieldObj *obj, u8 idx)
+/* Sets the object's id to entry tableIdx of its id table. If the id changed, the object's
+ * special flag and animation are refreshed, and the object's request bit is set. */
+void obj_set_table_id(struct FieldObj *obj, u8 tableIdx)
 {
-    u16 newId = obj->idTable[idx];
+    u16 newId = obj->idTable[tableIdx];
     u16 oldId = obj->id;
 
     obj->idPrevReq0 = oldId;
@@ -376,6 +385,9 @@ void obj_set_table_id(struct FieldObj *obj, u8 idx)
     ((struct FieldBit0 *)&obj->req)->active = 1;
 }
 
+/* Temporarily switches the object to the id in its id table at idx. The previous id is saved in
+ * idPrevState7 so the override can undo it; a changed id refreshes the special flag and the
+ * animation. Sets the override bit (state bit 7) that marks the object as overridden. */
 void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
 {
     u16 newId = obj->idTable[idx];
@@ -391,6 +403,8 @@ void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
     ((struct FieldBit7 *)&obj->state)->b7 = 1;
 }
 
+/* Turns obj to face direction stage (0-7): the low bits of stage hold the facing, unk02 and unk2A
+ * get the angle (stage * 32), unk4C gets the facing again, and the object's data callback runs with 0. */
 void obj_set_stage(struct FieldObj *obj, u8 stage)
 {
     ((struct FieldBits24 *)&obj->stage)->low = stage;
@@ -400,51 +414,62 @@ void obj_set_stage(struct FieldObj *obj, u8 stage)
     obj->data->callback((u8 *)obj + obj->data->unk38, 0);
 }
 
+/* Sets an object's mode and copies it to the object's main sprite (sub->unk20). */
 void flags_obj_set_mode(struct FieldObj *obj, u8 mode)
 {
     obj->mode = mode;
     obj->sub->unk20 = mode;
 }
 
+/* Reloads the object's main sprite attributes from its current record group (sub->unk21),
+ * so they follow any change to the group. */
 void obj_refresh_sub_attr(struct FieldObj *obj)
 {
     obj_load_record(obj->sub, obj->sub->unk21, 0, 0, 0);
 }
 
-void set_half_23e(struct FieldObj *obj, u32 v)
+/* Sets the object's current move speed (unk23E, 8.8 px a frame). The target speed (unk260) is not touched. */
+void set_half_23e(struct FieldObj *obj, u32 speed)
 {
-    obj->unk23E = v;
+    obj->unk23E = speed;
 }
 
+/* Sets the rotation tween's mode (flags2B6 bits 4-5, axis E) to 0. */
 void obj_clear_flags_2b6_30(struct FieldObj *obj)
 {
     ((struct FlagPairs *)&obj->flags2B6)->b45 = 0;
 }
 
+/* Clears the 2-bit field at bits 2-3 (mask 0x0C) of the object's flags2B6 byte. */
 void obj_clear_flags_2b6_0c(struct FieldObj *obj)
 {
     ((struct FlagPairs *)&obj->flags2B6)->b23 = 0;
 }
 
+/* Clears the post-scale X tween mode (flags2B6 bits 0-1), leaving the other tween modes alone. */
 void obj_clear_flags_2b6_03(struct FieldObj *obj)
 {
     ((struct FlagPairs *)&obj->flags2B6)->b01 = 0;
 }
 
+/* Clears bits 6-7 of obj's flags2B5 (the bits obj_flags_2b5_c0_set tests), leaving the other bits alone. */
 void obj_clear_flags_2b5_c0(struct FieldObj *obj)
 {
     obj->flags2B5 &= 0x3F;
 }
 
+/* Clears the scale tween mode of axis A (flags2B5 bits 4-5), leaving the other flags alone. */
 void obj_clear_flags_2b5_30(struct FieldObj *obj)
 {
     ((struct FlagPairs *)&obj->flags2B5)->b45 = 0;
 }
 
+/* Returns 1 if the rotation tween's mode (flags2B6 bits 4-5) is nonzero, 0 otherwise. */
 s32 obj_flags_2b6_30_set(struct FieldObj *obj)
 {
     u32 v = obj->flags2B6 & 0x30;
     s32 r = (u8)v;
+
     while (v != 0)
     {
         r = 1;
@@ -453,52 +478,59 @@ s32 obj_flags_2b6_30_set(struct FieldObj *obj)
     return r;
 }
 
+/* Returns 1 if the tween mode in flags2B6 bits 2-3 (axis D) is nonzero, 0 otherwise. */
 s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
 {
-    u32 v = obj->flags2B6 & 0xC;
-    s32 r = (u8)v;
-    while (v != 0)
+    u32 modeBits = obj->flags2B6 & 0xC;
+    s32 result = (u8)modeBits;
+
+    while (modeBits != 0)
     {
-        r = 1;
+        result = 1;
         break;
     }
-    return r;
+    return result;
 }
 
+/* Returns 1 if the post-scale X tween's mode (flags2B6 bits 0-1) is nonzero, 0 otherwise. */
 s32 obj_flags_2b6_03_set(struct FieldObj *obj)
 {
-    u32 v = obj->flags2B6 & 0x3;
-    s32 r = (u8)v;
-    while (v != 0)
+    u32 mode = obj->flags2B6 & 0x3;
+    s32 active = (u8)mode;
+
+    while (mode != 0)
     {
-        r = 1;
+        active = 1;
         break;
     }
-    return r;
+    return active;
 }
 
+/* Returns 1 if flags2B5 bits 6-7 are set, 0 otherwise. */
 s32 obj_flags_2b5_c0_set(struct FieldObj *obj)
 {
-    u32 v = obj->flags2B5 & 0xC0;
-    s32 r = (u8)v;
-    while (v != 0)
+    u32 bits = obj->flags2B5 & 0xC0;
+    s32 anySet = (u8)bits;
+
+    while (bits != 0)
     {
-        r = 1;
+        anySet = 1;
         break;
     }
-    return r;
+    return anySet;
 }
 
+/* Returns 1 if the object's scale tween (axis A's TweenMode, flags2B5 bits 4-5) is not off, 0 otherwise. */
 s32 obj_flags_2b5_30_set(struct FieldObj *obj)
 {
-    u32 v = obj->flags2B5 & 0x30;
-    s32 r = (u8)v;
-    while (v != 0)
+    u32 mode = obj->flags2B5 & 0x30;
+    s32 active = (u8)mode;
+    while (mode != 0)
     {
-        r = 1;
+        active = 1;
         break;
     }
-    return r;
+    return active;
 }
 
 /* Starts obj's rotation tween: turns `angle` (whole units, the sign of `dir` gives the way) from the
@@ -524,64 +556,76 @@ u32 obj_set_move_params(struct FieldObj *obj, u32 mode, u16 angle, s32 dir, u16 
     return 1;
 }
 
+/* Returns bit 3 of flags2B5 (0 or 1). What the bit means is not known yet. */
 u32 flag_2b5_bit3(struct FieldObj *obj)
 {
     return (obj->flags2B5 >> 3) & 1;
 }
 
+/* Starts a move to `value`: mode 0 goes through obj_init_motion, other modes through
+   motion_obj_set_move_target. The speed (unk23E) is kept across the call, and flags2B5 bit 3 is set. */
 void obj_set_move(struct FieldObj *obj, u32 mode, u32 value)
 {
-    s32 saved = obj->unk23E;
+    s32 speed = obj->unk23E;
 
     if (mode == 0)
         obj_init_motion(obj, value, -1, -1);
     else
         motion_obj_set_move_target(obj, value, -1, -1);
-    obj->unk23E = saved;
+    obj->unk23E = speed;
     ((struct FieldBit3 *)&obj->flags2B5)->bit3 = 1;
 }
 
-void obj_set_limit(struct FieldObj *obj, u32 value)
+/* Sets the object's limit to limit; the previous limit is kept in unk268. */
+void obj_set_limit(struct FieldObj *obj, u32 limit)
 {
     obj->unk268 = obj->unk266;
-    obj->unk266 = value;
+    obj->unk266 = limit;
 }
 
+/* Returns 1 if any of flags2B5 bits 0-2 are set, 0 otherwise. */
 s32 obj_flags_2b5_07_set(struct FieldObj *obj)
 {
-    u32 v = obj->flags2B5 & 0x7;
-    s32 r = (u8)v;
-    while (v != 0)
+    u32 bits = obj->flags2B5 & 0x7;
+    s32 anySet = (u8)bits;
+
+    while (bits != 0)
     {
-        r = 1;
+        anySet = 1;
         break;
     }
-    return r;
+    return anySet;
 }
 
 extern const u8 gUnk_083A1E72[];
 extern const u8 gFrameAttrTable[];
 void obj_set_sprite_link(struct FieldObj *obj, u32 zero);
+/* Sets the object's motion mode. Copies the sub-object's two motion bits into flags213, stores mode in
+   flags212, points moveTable at the matching move list (mode 1 uses the other one), loads the first
+   move entry into unk2B4 and re-links the sprite. */
 void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
 {
-    u32 bits = ((u32)obj->sub->unk12 << 29) >> 30;
-    ((struct FieldBits213 *)&obj->flags213)->hi = bits;
+    u32 subMode = ((u32)obj->sub->unk12 << 29) >> 30;
+
+    ((struct FieldBits213 *)&obj->flags213)->hi = subMode;
     ((struct FieldBits212 *)&obj->flags212)->mode = mode;
     obj->moveTable = mode == 1 ? (u8 *)(gUnk_083A1E72 + 1) : (u8 *)(gFrameAttrTable + 0x31);
     obj->unk2B4 = *obj->moveTable;
     obj_set_sprite_link(obj, 0);
 }
 
+/* Sort comparator for field objects: returns a->unk1C - b->unk1C (their sort depth), or 0
+   when the depths are equal or both objects share a bit in their masks at ptr20 (bits 29-30). */
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
-    u32 wa;
+    u32 mask;
 
     if (a->unk1C == b->unk1C)
         goto zero;
     if ((a->flags26 & 0xC) == 0 && (b->flags26 & 0xC) == 0)
         goto diff;
-    wa = *a->ptr20;
-    if ((((*b->ptr20) & wa) << 1) >> 30)
+    mask = *a->ptr20;
+    if ((((*b->ptr20) & mask) << 1) >> 30)
         goto zero;
 diff:
     return a->unk1C - b->unk1C;
@@ -589,32 +633,38 @@ zero:
     return 0;
 }
 
+/* Runs the object's data callback (data->callback, with the object's sub-offset and idx), then keeps
+ * its link to list[linkIndex], the object it stands on. Once its height (unk14) reaches the top of
+ * that object (unk14 + unk18 + unk274), the link is dropped. unk1C gets the height the object is
+ * drawn at: unk14, plus the linked object's top when it is still linked. */
 void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
 {
     struct FieldTail *tail;
-    struct FieldObj *other;
-    s32 r3;
+    struct FieldObj *linked;
+    s32 drawH;
 
     tail = (struct FieldTail *)((u8 *)obj->data + 0x78);
     tail->callback((u8 *)obj + tail->off, idx);
-    other = 0;
+    linked = 0;
     if (obj->linkIndex != -1)
     {
-        other = list[obj->linkIndex];
-        if (obj->unk14 >= other->unk14 + other->unk18 + other->unk274)
+        linked = list[obj->linkIndex];
+        if (obj->unk14 >= linked->unk14 + linked->unk18 + linked->unk274)
         {
             obj->unk29 = 0xFF;
             obj->unk01 = 0xFF;
             obj->linkIndex = -1;
-            other = 0;
+            linked = 0;
         }
     }
-    r3 = obj->unk14;
-    if (other != 0)
-        r3 += other->unk18 + other->unk274;
-    obj->unk1C = r3;
+    drawH = obj->unk14;
+    if (linked != 0)
+        drawH += linked->unk18 + linked->unk274;
+    obj->unk1C = drawH;
 }
 
+/* Detaches the field object from its link: unk00 and unk01 become 0xFF, linkIndex becomes -1, and the link
+ * bits of the stage word (b3, b7, b9, b10, b11, b15) are cleared. */
 void obj_reset_link_fields(struct FieldObj *obj)
 {
     obj->unk00 = 0xFF;
@@ -628,19 +678,25 @@ void obj_reset_link_fields(struct FieldObj *obj)
     ((struct FieldBits24 *)&obj->stage)->b15 = 0;
 }
 
+/* Activates the object's sprite entry: its slot in entryTable goes from state 2 back to state 1
+   (menu_entry_mark_1). Other states are left alone. */
 void obj_entry_activate(struct FieldObj *obj)
 {
     menu_entry_mark_1(obj->entryTable, obj->entry);
 }
 
+/* Releases the object's sprite entry: switches its slot in the entry table from state 1 to
+ * state 2 (menu_entry_mark_2). */
 void obj_entry_release(struct FieldObj *obj)
 {
     menu_entry_mark_2(obj->entryTable, obj->entry);
 }
 
-void obj_release_entry(struct FieldObj *obj, u8 mode)
+/* Frees the object's menu entry: refreshes it with restorePalette, clears the entry flag (flags20E bit 6)
+   and marks the entry slot and sprite key as free. */
+void obj_release_entry(struct FieldObj *obj, u8 restorePalette)
 {
-    menu_entry_refresh(obj->entryTable, obj->entry, mode);
+    menu_entry_refresh(obj->entryTable, obj->entry, restorePalette);
     ((struct FieldBit6 *)&obj->flags20E)->bit6 = 0;
     obj->entry = 0xFF;
     obj->entryKey = 0xFFFF;
@@ -648,27 +704,33 @@ void obj_release_entry(struct FieldObj *obj, u8 mode)
 
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 
+/* Allocates the object's sprite entry from its key and sets the entry flag (flags216 bit 6).
+ * The first slot in the object's slot mask gives the palette bank of the entry. */
 void obj_alloc_entry(struct FieldObj *obj, u8 mode)
 {
     if (obj->entryKey != 0xFFFF)
     {
-        s32 shift = 0;
+        s32 firstSlot = 0;
         s32 mask = obj->sub->mask14;
 
-        while (((((u8)(mask >> shift)) ^ 1) & 1) != 0)
-            shift++;
-        obj->entry = sprite_alloc(obj->entryTable, mode, obj->entryKey, (u8)(shift + 0x10), 0xFFFF, 0xFFFF);
+        while (((((u8)(mask >> firstSlot)) ^ 1) & 1) != 0)
+            firstSlot++;
+        obj->entry = sprite_alloc(obj->entryTable, mode, obj->entryKey, (u8)(firstSlot + 0x10), 0xFFFF, 0xFFFF);
         set_u8_bits(&obj->flags216, 0x40);
     }
 }
 
-void obj_request_entry(struct FieldObj *obj, u32 key)
+/* Sets the object's sprite key and its entry flag (flags20E bit 6), then allocates the sprite entry
+ * again using the object's current entry as its mode. */
+void obj_request_entry(struct FieldObj *obj, u32 spriteKey)
 {
-    obj->entryKey = key;
+    obj->entryKey = spriteKey;
     ((struct FieldBit6 *)&obj->flags20E)->bit6 = 1;
     obj_alloc_entry(obj, obj->entry);
 }
 
+/* Angle (0..0xFFFF) from the object's position to its saved target point (fields 0x34/0x38),
+   or -1 when it is already there. */
 u32 obj_angle_to_saved_pos(struct FieldObj *obj)
 {
     if (obj->unk10 == obj->unk38 && obj->unk0C == obj->unk34)
@@ -676,6 +738,8 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj)
     return (u16)arc_tan2((s16)(obj->unk38 - obj->unk10), (s16)(obj->unk0C - obj->unk34));
 }
 
+/* Clears an object's move state: no move counter (-1), bit 5 of flags213 cleared, the two
+   pending-move words (unk24C, unk250) set to -1 (none), and the current speed (unk23E) set back to unk240. */
 void obj_reset_move_state(struct FieldObj *obj)
 {
     obj->counter25C = -1;
@@ -690,35 +754,40 @@ void obj_reset_move_state(struct FieldObj *obj)
     obj->unk23E = obj->unk240;
 }
 
-void obj_set_motion_params(struct FieldObj *obj, u16 a, u32 b, u32 d, u32 e)
+/* Sets an object's speed: the current speed (unk23E) and the target speed (unk260) become `speed`,
+   unk262/264/266 take the other three values, and the motion counters reset (-1 means none pending). */
+void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 unk262, u32 unk264, u32 unk266)
 {
-    obj->unk23E = a;
-    obj->unk260 = a;
-    obj->unk262 = b;
-    obj->unk264 = d;
-    obj->unk266 = e;
+    obj->unk23E = speed;
+    obj->unk260 = speed;
+    obj->unk262 = unk262;
+    obj->unk264 = unk264;
+    obj->unk266 = unk266;
     obj->unk254 = 0;
     obj->counter25C = -1;
     obj->unk24C = -1;
     obj->unk250 = -1;
 }
 
-void obj_set_or_add_pos(struct FieldObj *obj, u32 dx, u32 dy, u32 dz, u32 copy, u32 add)
+/* Sets the object's position to (x, y, z), or moves it by (x, y, z) plus its pending z step when addOffset is
+   set. With copyPos, the new position is also saved as the tween base, and an object with an owner runs its
+   data's tail callback so the sub-object follows. */
+void obj_set_or_add_pos(struct FieldObj *obj, u32 x, u32 y, u32 z, u32 copyPos, u32 addOffset)
 {
-    if (add == 0)
+    if (addOffset == 0)
     {
-        obj->unk0C = dx;
-        obj->unk10 = dy;
-        obj->unk18 = dz;
+        obj->unk0C = x;
+        obj->unk10 = y;
+        obj->unk18 = z;
     }
     else
     {
-        obj->unk0C += dx;
-        obj->unk10 += dy;
-        obj->unk18 += obj->unk14 + dz;
+        obj->unk0C += x;
+        obj->unk10 += y;
+        obj->unk18 += obj->unk14 + z;
     }
     obj->unk14 = 0;
-    if (copy != 0)
+    if (copyPos != 0)
     {
         struct FieldTail *tail;
 
@@ -735,6 +804,9 @@ void obj_set_or_add_pos(struct FieldObj *obj, u32 dx, u32 dy, u32 dz, u32 copy, 
     set_u8_bits(&obj->flags217, 1);
 }
 
+/* Syncs the object's sub-sprite when it has an entry (unk222 not 0xFF): sets flags20F |= 2,
+ * queues the sub-sprite's update with that flag byte, copies the entry's mode into the sub's
+ * unk12 bits, and reallocates the sprite entry when the object's entry key is set (flags20E bit 6). */
 void obj_sync_sprite_link(struct FieldObj *obj, u32 unused1, u32 unused2, u32 c)
 {
     u32 mode;
@@ -750,6 +822,7 @@ void obj_sync_sprite_link(struct FieldObj *obj, u32 unused1, u32 unused2, u32 c)
     }
 }
 
+/* Points the object's data at the base class table (gObjBaseClass), then frees the object when flags bit 0 is set. */
 void obj_set_base_table(struct FieldObj *obj, u32 flags)
 {
     obj->data = (struct FieldData *)gObjBaseClass;
@@ -886,6 +959,19 @@ struct FieldSpr16
     u8 unk17;
 };
 
+struct FieldByte7
+{
+    u8 low : 7;
+    u8 b7 : 1;
+} __attribute__((packed));
+
+struct FieldByte6
+{
+    u8 low6 : 6;
+    u8 bit6 : 1;
+    u8 high1 : 1;
+} __attribute__((packed));
+
 struct FieldHalf350
 {
     u16 lo7 : 7;
@@ -932,7 +1018,9 @@ static inline void store_b7(u8 *p, u32 v)
     ((struct FieldBit7 *)p)->b7 = v;
 }
 
-NONMATCH("asm/code_08047780/obj_store_attrs.s", void obj_store_attrs(struct FieldObj *obj))
+/* Refreshes the object's dirty data, then copies its packed attribute bytes into the mirror fields
+   (0x33D-0x364) and the attr sprite's bits (0x368), packing the bitfields as it goes. */
+void obj_store_attrs(struct FieldObj *obj)
 {
     obj_refresh_dirty(obj);
     store_low7(&obj->unk33D, ((u32)obj->unk33C << 25) >> 25);
@@ -947,12 +1035,11 @@ NONMATCH("asm/code_08047780/obj_store_attrs.s", void obj_store_attrs(struct Fiel
     obj->unk354 = obj->linkIndex;
     obj->unk362 = obj->unk242;
     obj->unk364 = obj->unk244;
-    store_b7(&obj->unk353, ((u32)obj->unk353 << 25) >> 31);
-    store_low7(&obj->unk368->unk17, ((u32)obj->unk368->unk16 << 25) >> 25);
+    ((struct FieldBit7 *)&obj->unk353)->b7 = ((struct FieldByte6 *)&obj->unk353)->bit6;
+    ((struct FieldBit7 *)&obj->unk368->unk17)->low = ((struct FieldByte7 *)&obj->unk368->unk16)->low;
     merge_hi(&obj->unk368->unk17, ((u32)obj->unk368->unk16 >> 7) << 7);
     store_low7(&obj->unk368->unk16, 0);
 }
-END_NONMATCH
 
 void obj_update_screen_pos(struct FieldObj *obj, s32 a, s32 b, void *table);
 
@@ -1067,72 +1154,77 @@ void obj_copy_sprite_attrs(struct FieldObj *obj)
     }
 }
 
+/* Picks the animation record for a field object's sub-object: the frame index comes from the
+   gFrameAttrTable entry for the object's flags and stage (plus a per-state offset on the walking
+   and jumping states), and the record is reloaded only when the index, the direction bit or
+   force changes. For unk04 0 to 3 the frame is kept as it is unless the flags select an attribute
+   entry, and the record is reloaded only when the frame or direction changes. */
 void obj_sub_frame_update(struct FieldObj *obj, u8 force)
 {
-    u8 want;
-    u32 dir;
-    s32 extra;
+    u8 frameIndex;
+    u32 dirBit;
+    s32 extraFlag;
 
     if (obj->unk04 >= 0 && obj->unk04 <= 3)
     {
-        u32 b;
-        u32 hi;
+        u32 flags;
+        u32 bit7;
 
-        extra = 0;
-        b = obj->flags216;
-        if (!(b & 0xC))
+        extraFlag = 0;
+        flags = obj->flags216;
+        if (!(flags & 0xC))
         {
-            want = obj->sub->unk21;
-            dir = 0;
+            frameIndex = obj->sub->unk21;
+            dirBit = 0;
         }
         else
         {
-            u8 t = gFrameAttrTable[(((b << 28) >> 30) << 4) + (((b << 27) >> 31) << 3) + (((u32)obj->stage << 29) >> 29)];
-            want = t & 0x7F;
-            dir = t >> 7;
-            hi = 0x80;
-            hi &= b;
-            if (hi
+            u8 attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) + (((u32)obj->stage << 29) >> 29)];
+            frameIndex = attr & 0x7F;
+            dirBit = attr >> 7;
+            bit7 = 0x80;
+            bit7 &= flags;
+            if (bit7
                 && (((struct FieldBit3 *)&obj->state)->low3 == 2 || ((struct FieldBit3 *)&obj->state)->low3 == 3)
                 && (obj->unk04 == 2 || obj->unk04 == 3))
-                want += (obj->unk04 - 1) * 5;
+                frameIndex += (obj->unk04 - 1) * 5;
         }
         if (obj->unk04 == 1 && obj->unk2C == 0
             && (((struct FieldBit3 *)&obj->state)->low3 == 2 || ((struct FieldBit3 *)&obj->state)->low3 == 3))
-            extra = 1;
-        if (obj->sub->unk21 != want || (((u32)obj->sub->unk11 << 25) >> 31) != dir || force != 0)
+            extraFlag = 1;
+        if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
         {
-            obj_load_record(obj->sub, want, extra, 0, 0);
-            ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dir;
+            obj_load_record(obj->sub, frameIndex, extraFlag, 0, 0);
+            ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dirBit;
         }
     }
     else
     {
-        u8 t = gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) + ((((u32)obj->flags216 << 27) >> 31) << 3) + (((u32)obj->stage << 29) >> 29)];
-        want = t & 0x7F;
-        dir = t >> 7;
+        u8 attr = gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) + ((((u32)obj->flags216 << 27) >> 31) << 3) + (((u32)obj->stage << 29) >> 29)];
+        frameIndex = attr & 0x7F;
+        dirBit = attr >> 7;
         if (obj->unk352 & 0x80)
         {
             switch (obj->unk04)
             {
             case 6:
             case 8:
-                want += 10;
+                frameIndex += 10;
                 break;
             case 7:
             case 9:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 11:
             case 12:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 20:
-                want += 20;
+                frameIndex += 20;
                 break;
             case 25:
             case 26:
-                want += 15;
+                frameIndex += 15;
                 break;
             case 33:
             case 34:
@@ -1144,18 +1236,18 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 42:
             case 43:
             case 44:
-                want += 15;
+                frameIndex += 15;
                 break;
             case 63:
             case 133:
             case 141:
             case 149:
             case 157:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 116:
             case 124:
-                want += 10;
+                frameIndex += 10;
                 break;
             case 72:
             case 88:
@@ -1163,39 +1255,39 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
                 if ((obj->flags216 & 0x80) && obj->counter25C >= 0)
                 {
                     if (obj->unk258 > 0)
-                        want += 5;
+                        frameIndex += 5;
                     else if (obj->unk258 < 0)
-                        want += 10;
+                        frameIndex += 10;
                 }
                 break;
             case 115:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 161:
-                want += 2;
+                frameIndex += 2;
                 break;
             case 172:
             case 173:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 165:
             case 166:
-                want += 10;
+                frameIndex += 10;
                 break;
             case 167:
-                want += 15;
+                frameIndex += 15;
                 break;
             case 169:
-                want += 30;
+                frameIndex += 30;
                 break;
             case 171:
-                want += 30;
+                frameIndex += 30;
                 break;
             case 174:
-                want += 20;
+                frameIndex += 20;
                 break;
             case 176:
-                want += 25;
+                frameIndex += 25;
                 break;
             }
         }
@@ -1215,7 +1307,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 146:
             case 153:
             case 154:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 16:
             case 18:
@@ -1237,7 +1329,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 102:
             case 105:
             case 172:
-                want += 5;
+                frameIndex += 5;
                 break;
             case 17:
             case 19:
@@ -1260,41 +1352,41 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 116:
             case 124:
             case 173:
-                want += 10;
+                frameIndex += 10;
                 break;
             case 101:
             case 160:
                 if ((obj->flags216 & 0x80) && obj->counter25C >= 0)
                 {
                     if (obj->unk258 > 0)
-                        want += 5;
+                        frameIndex += 5;
                     else if (obj->unk258 < 0)
-                        want += 10;
+                        frameIndex += 10;
                 }
                 break;
             case 20:
             case 25:
             case 26:
-                want += 20;
+                frameIndex += 20;
                 break;
             case 161:
-                want += 1;
+                frameIndex += 1;
                 break;
             case 162:
-                want += 2;
+                frameIndex += 2;
                 break;
             case 163:
-                want += 3;
+                frameIndex += 3;
                 break;
             case 165:
             case 166:
-                want += 10;
+                frameIndex += 10;
                 break;
             case 167:
-                want += 15;
+                frameIndex += 15;
                 break;
             case 175:
-                want += 20;
+                frameIndex += 20;
                 break;
             case 33:
             case 34:
@@ -1307,14 +1399,14 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 43:
             case 44:
             case 176:
-                want += 25;
+                frameIndex += 25;
                 break;
             }
         }
-        if (obj->sub->unk21 != want || (((u32)obj->sub->unk11 << 25) >> 31) != dir || force != 0)
+        if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
         {
-            obj_load_record(obj->sub, want, 0, 0, 0);
-            ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dir;
+            obj_load_record(obj->sub, frameIndex, 0, 0, 0);
+            ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dirBit;
         }
     }
 }

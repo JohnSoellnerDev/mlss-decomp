@@ -81,136 +81,30 @@ struct ActorPart
     s16 unkF6;
 };
 
-static inline void set_rebuild_flag(struct ActorObj *obj)
-{
-    u8 *flags = &obj->flags79;
-
-    *flags = *flags | 0x20;
-}
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
-
-struct ActionBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct PoseBits12
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-// The child takes over bits 5 and 6 of the flag byte at +0x7F of its part.
-static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->sub8)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
-}
-
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->flags78)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
-void obj_wait_ready_action3(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void sound_stop_song(u32 song);
-void wait_for_index(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj);
-u32 is_state_busy(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_wait_ready_action2_next(struct ActorObj *obj);
-void obj_action3_place_sprite(struct ActorObj *obj);
-void obj_begin_chain(struct ActorObj *obj);
-void obj_motion_fast_start(struct ActorObj *obj);
-void obj_free_place_remove(struct ActorObj *obj);
-void obj_free_clear_remove(struct ActorObj *obj);
-void chain_obj_spawn_child_launch(struct ActorObj *obj);
-void obj_begin_move_fixed_x(struct ActorObj *obj);
-void obj_notify_action5_or_7(struct ActorObj *obj);
-void obj_timer_action6_or_8(struct ActorObj *obj);
-void chain_obj_index_wait_action4(struct ActorObj *obj);
-void obj_pose_action_b(struct ActorObj *obj);
-void chain_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_begin_linked_wait(struct ActorObj *obj);
-void obj_timer_action_a_idle(struct ActorObj *obj);
-void obj_timer_action5(struct ActorObj *obj);
-void obj_timer_action6(struct ActorObj *obj);
-void obj_timer_action6_spawn(struct ActorObj *obj);
-void obj_spawn_child_11c(struct ActorObj *obj);
-void obj_wait_ready_place(struct ActorObj *obj);
-void obj_timer_place_a(struct ActorObj *obj);
-void obj_action_e_idle(struct ActorObj *obj);
-void obj_place_and_notify(struct ActorObj *obj);
-void obj_release(struct ActorObj *obj);
-void obj_index_wait_action5(struct ActorObj *obj);
-void obj_motion_slow_start(struct ActorObj *obj);
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_arc_motion_step(struct ActorObj *obj);
-void obj_counter_release(struct ActorObj *obj);
-void obj_index_action5(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_alloc_anim(struct ActorObj *obj);
-u32 obj_query_part3(struct ActorObj *obj);
-u32 obj_unlink_end(struct ActorObj *obj);
-void obj_idle_action8(struct ActorObj *obj);
-s32 chain_metric(struct ActorObj *obj);
-void obj_list_push_arg(struct ActorObj *obj, u32 arg);
-void obj_chain_cull(struct ActorObj *obj);
-void chain_link_end(struct ActorObj *obj);
-u32 obj_lookup_action1(struct ActorObj *obj, struct ActorObj *partner);
-void obj_action_a_timer(struct ActorObj *obj);
-void obj_sync_target_place(struct ActorObj *obj);
-extern u8 gSys[];
-u8 poll_spline_path(u32 buf, s32 *x, s32 *h);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-extern s32 gUnk_03000E40;
-extern s32 gUnk_03000E44;
-void obj_stop(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-void heap_free_b(void *p);
 extern u32 gUnk_03000E18;
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void set_slot_value(u32 id, s32 value);
-void start_motion(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
-void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
-u32 mt19937_next(void);
+extern s16 gUnk_03000E48[][2];
+extern const s16 gAnimOffsetTableA[][4][2];
+extern const s16 gAnimTableSpeed[];
+extern const u8 gHeapTagAnimBuf[];
+void *heap_alloc2(u32 size, u32 a, const void *tag, u32 c);
+void *clear_anim_record(void *block);
+void init_anim_record(u32 rec, void *points, u16 count, s16 c);
+void obj_poll_anim(struct ActorObj *obj);
+/* Starts the object's animation: a new anim record (gUnk_03000E18) is set up with five points, the base
+ * position (in 1/256 units) and four points offset from the owner's part target, picked by paramA8. The
+ * object then polls that record in obj_poll_anim. */
+void obj_alloc_anim(struct ActorObj *obj)
+{
+    s32 i;
 
-ASM_FUNC("asm/code_08063954/obj_alloc_anim.s", void obj_alloc_anim(struct ActorObj *obj))
+    gUnk_03000E18 = (u32)clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimBuf, 0));
+    gUnk_03000E48[0][0] = obj->baseX / 0x100;
+    gUnk_03000E48[0][1] = obj->baseY / 0x100;
+    for (i = 1; i <= 4; i++)
+    {
+        gUnk_03000E48[i][0] = obj->owner->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
+        gUnk_03000E48[i][1] = obj->owner->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
+    }
+    init_anim_record(gUnk_03000E18, gUnk_03000E48, 5, gAnimTableSpeed[obj->paramA8]);
+    obj->state = obj_poll_anim;
+}

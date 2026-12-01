@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct ObjRecord
 {
@@ -40,9 +41,6 @@ struct ModelCtx
 
 extern struct ModelCtx *gModelCtx;
 
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
-
 u32 block_flag_byte(struct ObjRecord *rec);
 void oam_list_rows_b(u32 model, u32 h);
 void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
@@ -59,8 +57,6 @@ extern const u8 gSpawnStartPulseModel8[];
 extern const u8 gSpawnStartSpinModel10[];
 extern const u8 gSpawnStartRisePoint[];
 extern const u8 gSpawnStartSpinModel6[];
-
-extern void obj_spin_model6(struct Point1Obj *obj);
 
 // Places the one point in the object's data (an 8.8 offset, mirrored when the object is flipped) at
 // the object's position, through the camera, and draws the sprite at half size (scale 0x80).
@@ -1453,44 +1449,55 @@ void obj_grow_point1(struct Point1Obj *obj)
     *state = scale;
 }
 
+/* Spawns a growing point effect (1 point, delay 0x20, key 0x4027) at x, y, z with obj_grow_point1 as its
+ * step function. flag sets both of the spawned object's flag bits (bit 7 and bit 6). */
 void spawn_tbl_6b60(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x20, obj_grow_point1, 0x4027, 0, 0, 1, flag, flag,
                  gSpawnStartGrowPoint1, 2);
 }
 
+/* Spawns a pulse-model-6 effect at (x, y, z): 6 points, attribute 0x415D, mode 1, start table
+ * gSpawnStartPulseModel6. `flag` goes in the first flag slot; the second is 0. */
 void spawn_tbl_6b58(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_pulse_model6, 0x415D, 1, 0, 6, flag, 0,
                  gSpawnStartPulseModel6, 2);
 }
 
+/* Spawns the tilt-45 point effect (model 4, 4 points) at x, y, z, using the start table gSpawnStartTilt45Model4. */
 void spawn_tbl_6b50(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_tilt45_model4, 0x415D, 1, 0, 4, flag, 0,
                  gSpawnStartTilt45Model4, 2);
 }
 
+/* Spawns the pulsing 8-point model effect (obj_pulse_model8, start table gSpawnStartPulseModel8) at
+ * (x, y, z). flag is passed through as the first flag. */
 void spawn_tbl_6b48(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_pulse_model8, 0x415D, 1, 0, 8, flag, 0,
                  gSpawnStartPulseModel8, 2);
 }
 
-void obj_spin_model10(struct Point1Obj *obj);
-
+// Spawns the spin-model-10 point effect at (x, y, z), with 10 points that start from the
+// gSpawnStartSpinModel10 table; flag is the first of the two flag arguments.
 void spawn_tbl_6b3c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_spin_model10, 0x415B, 5, 0, 0xA, flag, 0,
                  gSpawnStartSpinModel10, 3);
 }
 
+/* Spawns the rising-point effect obj_rise_point (1 point, start data gSpawnStartRisePoint) at x, y, z.
+ * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6b34(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x8D, obj_rise_point, 0x402B, 1, 0, 1, flag, flag,
                  gSpawnStartRisePoint, 2);
 }
 
+/* Spawns the spinning-model effect at (x, y, z), type 0x22: its update is obj_spin_model6 (six
+ * model pieces that spin), set up from gSpawnStartSpinModel6. flag goes to both flag arguments. */
 void spawn_tbl_6b24(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x22, obj_spin_model6, 0x404D, 0, 0, 6, flag, flag,

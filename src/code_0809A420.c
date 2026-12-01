@@ -40,6 +40,9 @@ struct PoseTimer
     u16 unkE;                   /* draw order, like HeroSprite.unkE */
 };
 
+/* HeroSprite.flags: the current animation has ended */
+#define POSE_FLAG_ANIM_END 8
+
 /* HeroSprite.unkE: a sprite's draw order; SPRITE_ORDER_DEFAULT unless placed against another. */
 #define SPRITE_ORDER_DEFAULT 0x400
 
@@ -66,6 +69,16 @@ struct BodyFlagBits
     u8 low : 5;
     u8 bit5 : 1;
     u8 high : 2;
+};
+
+/* HeroBody.style bits, read through the body pointer */
+struct StyleBits
+{
+    u8 filler0[0x77];
+    u8 low : 5;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
 };
 
 struct LinkBits11
@@ -113,7 +126,7 @@ struct HeroBody
     s32 targetZ;
     u8 filler44[0x4C - 0x44];
     BodyFunc state;
-    void (*subState)();
+          BodyFunc subState;  /* the state run_sub_state calls each frame */
     u8 filler54[0x58 - 0x54];
     BodyFunc unk58;
     BodyFunc unk5C;
@@ -148,6 +161,15 @@ struct HeroBody
     u16 unkB2;
 };
 
+/* A sprite part in a trail's list. A body is a node too: HeroBody.parts is its next and x/y its
+   position, so the list walk starts at &body->parts. */
+struct TrailNode
+{
+    struct TrailNode *next;
+    s32 x;
+    s32 y;
+};
+
 void step_motion_scaled(struct HeroBody *body);
 u32 partner_link_update(struct HeroBody *obj, struct HeroBody *partner, u32 mode);
 u32 lookup_slot(struct HeroBody *body, u32 arg);
@@ -160,8 +182,8 @@ void change_item_count(u32 item, u32 count);
 void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-extern u16 gUnk_0200004A;
-extern u16 gUnk_02000052;
+extern u16 gUnk_0200004A; /* WINOUT shadow in EWRAM (REG_BUF_WINOUT) */
+extern u16 gUnk_02000052; /* BLDALPHA shadow in EWRAM (REG_BUF_BLDALPHA) */
 extern const u16 gActionCodes[];
 extern u32 gPoseTable[];
 
@@ -263,8 +285,6 @@ void seek_hero(struct HeroBody *body);
 void fall_and_release(struct HeroBody *body);
 void place_at_focus_y(struct HeroBody *body);
 void update_pair_link(struct HeroBody *body);
-void draw_if_visible(struct HeroBody *body);
-void follow_focus_then_pose(struct HeroBody *body);
 void hide_and_reset_slot(struct HeroBody *body);
 void random_timers_init(struct HeroBody *body);
 u32 part_step_start_anim_mode2(struct HeroBody *body);
@@ -317,8 +337,92 @@ void spawn_trail_part(struct HeroBody *body)
     }
 }
 
-ASM_FUNC("asm/code_0809A420/trail_follow_partner.s", void trail_follow_partner(struct HeroBody *body))
+struct TrailNode *sprite_node_release(struct TrailNode *node);
+struct Hero *active_candidate(struct BodyData *data);
+void sound_stop_song(u32 song);
+/* One frame of a trail's orbit around its start point: the radius (unk9C, 8.8) grows by its speed
+   (unkAE, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
+   where a node's y reaches 0x4000. The body links to its partner (or the partner's active candidate)
+   when the radius reaches the partner's distance, and is released once the radius passes 0xC7. */
+void trail_follow_partner(struct HeroBody *body)
+{
+    struct TrailNode *node;
+    struct TrailNode *prev;
+    struct HeroBody *partner;
+    struct Hero *cand;
+    s32 *centerX;
+    s32 *centerY;
+    s32 radius;
+    s32 i;
+    s32 angle;
+    s32 dxp;
+    s32 dyp;
+    s32 dist;
+    u16 *radiusSpeed;
 
+    radiusSpeed = (u16 *)&body->unkAE;
+    *radiusSpeed += 0x14;
+    body->unk9C += body->unkAE;
+    radius = body->unk9C / 0x100;
+    node = (struct TrailNode *)&body->parts;
+    prev = node;
+    centerX = &body->startX;
+    centerY = &body->startY;
+    i = 0;
+    while (node != 0)
+    {
+        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
+        node->x = body->startX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        if (node->y <= 0x4000)
+        {
+            prev->next = 0;
+            if (node != 0)
+            {
+                do
+                {
+                    node = sprite_node_release(node);
+                } while (node != 0);
+            }
+            break;
+        }
+        i++;
+        prev = node;
+        node = node->next;
+    }
+
+    partner = body->partner;
+    dxp = (partner->targetX - *centerX) / 0x100;
+    dyp = (partner->targetY - *centerY) / 0x100;
+    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF
+        && (partner->unk76 & 0x80) == 0)
+    {
+        partner_link_update(body, partner, 0xFF);
+    }
+    cand = active_candidate(partner->data);
+    if (cand != 0)
+    {
+        partner = &cand->body;
+        dxp = (partner->targetX - *centerX) / 0x100;
+        dyp = (partner->targetY - *centerY) / 0x100;
+        dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF
+            && (cand->body.unk76 & 0x80) == 0)
+        {
+            partner_link_update(body, partner, 0xFF);
+        }
+    }
+    if (radius > 0xC7)
+    {
+        sound_stop_song(0x8C);
+        obj_release(body);
+    }
+}
+
+/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf + 0x3CD0, saves the
+ * model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, starts update_layer_tiles
+ * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct HeroBody *body)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000460, gWorkBuf + 0x3CD0, 0x20);
@@ -329,6 +433,8 @@ void begin_tile_update(struct HeroBody *body)
 }
 
 
+/* Saves the hero's current state as its sub-state, then looks up the part. If nothing is found, the hero waits in
+   run_sub_state, which keeps running the saved sub-state until the state changes. Returns the lookup result. */
 u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2)
 {
     u32 found;
@@ -340,36 +446,43 @@ u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2)
     return found;
 }
 
+/* Step that moves the hero body on to start_anim6_then_effect (sprite action 6, then its effect). Returns 1 (step done). */
 u32 unknown_part_steps_0809a7dc(struct HeroBody *body)
 {
     body->state = start_anim6_then_effect;
     return 1;
 }
 
+/* Hero step: switches the body to start_approach_anim2, which starts the approach animation (action 2) and then hands over to approach_partner; returns 1 (step done). */
 u32 sub_0809A7E8(struct HeroBody *body)
 {
     body->state = start_approach_anim2;
     return 1;
 }
 
+/* Entry step: moves the hero into reset_anim2_then_9c85, which plays sprite action 2 and resets the counter. */
 u32 sub_0809A7F4(struct HeroBody *body)
 {
     body->state = reset_anim2_then_9c85;
     return 1;
 }
 
+/* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
 void update_pose_if_shown(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
         on_arrive(body);
 }
 
+/* Plays sprite action 6 on the body, then waits in effect_0d26_then_wait until the sprite is shown and spawns effect 0xD26. */
 void start_anim6_then_effect(struct HeroBody *body)
 {
     sprite_set_action(body, 6, 0, 0);
     body->state = effect_0d26_then_wait;
 }
 
+/* Starts approach_partner: plays action 2, resets the step counter and takes the body's current target
+ * as the start of the walk. */
 void start_approach_anim2(struct HeroBody *body)
 {
     sprite_set_action(body, 2, 0, 0);
@@ -379,13 +492,16 @@ void start_approach_anim2(struct HeroBody *body)
     body->state = approach_partner;
 }
 
+/* Runs the body's sub-state once a frame. When the body's state changes during that call, the new
+   state becomes the sub-state and this function stays as the state. When the sprite's unk21 runs
+   out, plays action 5 and hands control to the sub-state. */
 void run_sub_state(struct HeroBody *body)
 {
-    BodyFunc before = body->state;
+    BodyFunc prevState = body->state;
 
     if (body->subState != 0)
         body->subState(body);
-    if (before != body->state)
+    if (prevState != body->state)
     {
         body->subState = body->state;
         body->state = run_sub_state;
@@ -397,6 +513,8 @@ void run_sub_state(struct HeroBody *body)
     }
 }
 
+/* Starts the approach animation (sprite action 2): the counter restarts, the start position is set
+   to the target, and the state moves on to focus_follow_step_toward_partner. Same as start_approach_anim2. */
 void reset_anim2_then_9c85(struct HeroBody *body)
 {
     sprite_set_action(body, 2, 0, 0);
@@ -406,6 +524,7 @@ void reset_anim2_then_9c85(struct HeroBody *body)
     body->state = focus_follow_step_toward_partner;
 }
 
+/* Once the sprite's flag 8 is set: plays action 7, spawns effect 0xD26 at the body's target position and waits in anim8_when_shown. */
 void effect_0d26_then_wait(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -417,6 +536,8 @@ void effect_0d26_then_wait(struct HeroBody *body)
     }
 }
 
+/* Waits until the body's sprite shows its pose (flag 8), then plays action 8 and moves on to
+   anim9_when_shown. */
 void anim8_when_shown(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -426,6 +547,7 @@ void anim8_when_shown(struct HeroBody *body)
     }
 }
 
+/* Once the sprite's flag 8 is set (shown): plays action 9 and waits in anim10_when_shown. */
 void anim9_when_shown(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -435,6 +557,8 @@ void anim9_when_shown(struct HeroBody *body)
     }
 }
 
+/* Once the sprite has flag 8 (its animation has been shown), plays action 0xA of the launch
+ * sequence (after anim9_when_shown) and hands over to spawn_trail_part. */
 void anim10_when_shown(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -444,20 +568,18 @@ void anim10_when_shown(struct HeroBody *body)
     }
 }
 
-NONMATCH("asm/code_0809A420/spawn_child_pose.s", void spawn_child_pose(struct HeroBody *body))
+/* When the body's sprite has flag 8, plays its launch action and effect at the target, spawns its child
+   item (kind 0x40D7 for the special item, where unk9C < 0; otherwise one picked by unk9C's low bits),
+   copies the body's settings into the child, and starts the child's hop to the pose. */
+void spawn_child_pose(struct HeroBody *body)
 {
-    s32 kc = 0x20;
     struct HeroBody *child;
-    s32 childX;
-    s32 childY;
-    s32 childZ;
-    s32 kind;
-    u32 value;
+    s32 spawnX;
+    s32 spawnY;
+    s32 spawnZ;
 
     if (body->sprite->flags & 8)
     {
-        u32 *flags98 = &body->unk98;
-
         if ((body->unk98 & 2) == 0)
             sprite_set_action(body, 6, 0, 0);
         else
@@ -469,34 +591,27 @@ NONMATCH("asm/code_0809A420/spawn_child_pose.s", void spawn_child_pose(struct He
         else
             effect_spawn_at(0xF75, body->targetX / 0x100, body->targetY / 0x100,
                             body->targetZ / 0x100, body);
-        childX = body->targetX / 0x100 - 0x12;
-        childY = body->targetY / 0x100 + 1;
-        childZ = body->targetZ / 0x100 + 0x1D;
-        value = body->unk9C;
-        if ((s32)value < 0)
-            kind = 0x40D7;
+        spawnX = body->targetX / 0x100 - 0x12;
+        spawnY = body->targetY / 0x100 + 1;
+        spawnZ = body->targetZ / 0x100 + 0x1D;
+        if (body->unk9C < 0)
+            child = obj_spawn(body->data, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            kind = (value & 0x7F) + 0x4188;
-        child = obj_spawn(body->data, kind, childX, childY, childZ, 1, 1);
+            child = obj_spawn(body->data, (body->unk9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->partner = body->partner;
         child->spriteCallback = on_arrive;
-        *(u32 *)((u8 *)child + 0x6C) = *(u32 *)((u8 *)body + 0x6C);
+        child->unk6C = body->unk6C;
         obj_list_push_default(child);
         child->unk74 = 0xFF;
-        {
-            s32 bit6 = body->style & 0x40;
-            s32 merged = (child->style & ~0x40) | bit6;
-            s32 bit5 = body->style & kc;
-
-            child->style = (merged & ~0x20) | bit5;
-        }
+        ((struct StyleBits *)child)->bit6 = ((struct StyleBits *)body)->bit6;
+        ((struct StyleBits *)child)->bit5 = ((struct StyleBits *)body)->bit5;
         child->unk9C = body->unk9C;
         child->unkA0 = body->unkA0;
         child->unkA4 = body->unkA4;
         child->unkA8 = body->unkA8;
-        child->unk98 = *flags98;
-        if ((s32)body->unk9C < 0)
+        child->unk98 = body->unk98;
+        if (body->unk9C < 0)
         {
             child->unk60 = (BodyFunc)try_lookup_slot;
             child->unk78 = (child->unk78 & 0x1F) | 0x20;
@@ -513,9 +628,99 @@ NONMATCH("asm/code_0809A420/spawn_child_pose.s", void spawn_child_pose(struct He
         child_jump_to_pose(child);
     }
 }
-END_NONMATCH
 
-ASM_FUNC("asm/code_0809A420/child_jump_to_pose.s", void child_jump_to_pose(struct HeroBody *body))
+u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
+/* Starts a child item's hop toward its target pose. The launch point lies on the line from the target
+   toward the partner, pushed out by the variant's arc bias; the peak height depends on the variant
+   (unk98 & 3), and jump_velocity works out the launch velocity. apply_velocity_step flies it from there. */
+void child_jump_to_pose(struct HeroBody *body)
+{
+    struct HeroBody *partner = body->partner;
+    struct BodyData *partnerData = partner->data;
+    s32 dx = (partnerData->unkD8 - body->targetX) / 4;
+    s32 dy = (partnerData->height - body->targetY) / 4;
+    s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+    s32 arcBias;
+    s32 peakZ;
+    s32 riseHeight;
+    s32 gravity;
+
+    if ((body->unk98 & 4) == 0)
+    {
+        switch ((s32)body->unk98 & 3)
+        {
+        case 0:
+            arcBias = -0x20;
+            break;
+        case 1:
+            arcBias = -0x20;
+            break;
+        case 2:
+            arcBias = 0;
+            break;
+        case 3:
+            arcBias = 0;
+            break;
+        }
+    }
+    else
+    {
+        switch ((s32)body->unk98 & 3)
+        {
+        case 0:
+            arcBias = 0x28;
+            break;
+        case 1:
+            arcBias = 0x28;
+            break;
+        case 2:
+            arcBias = 0x10;
+            break;
+        case 3:
+            arcBias = 0x10;
+            break;
+        }
+    }
+    body->startX = body->targetX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
+    body->startY = body->targetY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
+    body->unk8C = partner->data->unkE0 + 0x400;
+    switch ((s32)body->unk98 & 3)
+    {
+    case 0:
+        peakZ = 0x38;
+        break;
+    case 1:
+        peakZ = 0x38;
+        break;
+    case 2:
+        peakZ = 0x28;
+        break;
+    case 3:
+        peakZ = 0x28;
+        break;
+    }
+    riseHeight = (peakZ << 8) - body->targetZ;
+    if (riseHeight <= 0)
+        riseHeight = 1;
+    switch ((s32)body->unk98 & 3)
+    {
+    case 0:
+        gravity = 0x500;
+        break;
+    case 1:
+        gravity = 0x500;
+        break;
+    case 2:
+        gravity = 0x400;
+        break;
+    case 3:
+        gravity = 0x400;
+        break;
+    }
+    body->unk94 = jump_velocity(&body->unkAE, &body->unkB0, (s16 *)&body->unkB2, body->startX - body->targetX,
+                                body->startY - body->targetY, body->unk8C - body->targetZ, riseHeight, gravity, 0x100, 0);
+    body->state = apply_velocity_step;
+}
 
 /* One frame of a spawned item's hop: adds gravity (unk94) to the z speed (unkB2), moves by the
    x/y/z speed (unkAE/unkB0/unkB2) and spins the sprite for the special kind (unk9C < 0). Landing on
@@ -552,6 +757,9 @@ void apply_velocity_step(struct HeroBody *body)
 }
 
 
+/* Looks up the body's slot. When there is none, the body is dropped: it moves off screen and
+   removes itself (state move_and_remove_offscreen), its unkAE is halved, its unkB0 and unkB2 are
+   cleared, and it leaves the object list. Returns 0 in either case. */
 u32 try_lookup_slot(struct HeroBody *body, u32 arg)
 {
     u32 found = lookup_slot(body, arg);
@@ -568,6 +776,8 @@ u32 try_lookup_slot(struct HeroBody *body, u32 arg)
 }
 
 
+/* Last step of a hero body that has reached its target: gives the player back the item it carries
+ * (the low 7 bits of unk9C), plays the effect at the target, sets slot 0x152 and releases the body. */
 u32 finish_and_remove(struct HeroBody *body)
 {
     change_item_count(body->unk9C & 0x7F, 1);
@@ -579,12 +789,15 @@ u32 finish_and_remove(struct HeroBody *body)
 }
 
 
+/* Once the sprite's current animation has ended, the body has arrived: calls on_arrive. */
 void update_pose_if_shown_b(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags & POSE_FLAG_ANIM_END)
         on_arrive(body);
 }
 
+/* Sets the body to play its arrival animation (anim2_then_play_flag1) and its arrival handler (on_arrive).
+   Its unk98 is 7 unless the partner has no pose offset (-1), in which case it is 6. Always returns 1. */
 u32 set_pose_mode_6_or_7(struct HeroBody *body)
 {
     body->state = anim2_then_play_flag1;
@@ -597,45 +810,52 @@ u32 set_pose_mode_6_or_7(struct HeroBody *body)
 }
 
 
+/* Sets the body to play its arrival animation (anim2_then_play_flag1). Its unk98 is 1 unless the
+   partner has no pose offset (-1), in which case it is 0. Always returns 1. */
 u32 set_pose_mode_0_or_1(struct HeroBody *body)
 {
-    u32 value;
+    u32 mode;
 
     body->state = anim2_then_play_flag1;
     body->spriteCallback = on_arrive;
-    value = 1;
+    mode = 1;
     if (body->partner->data->poseOfs == -1)
         body->unk98 = 0;
     else
-        body->unk98 = value;
-    return value;
+        body->unk98 = mode;
+    return mode;
 }
 
 
+/* Moves a thrown body by its x and z speeds (z loses 0x5E a frame) and releases it once it is
+ * below the bottom edge (screen y > 0x110) or left of the screen (screen x < -0x10). */
 void move_and_remove_offscreen(struct HeroBody *body)
 {
-    s32 pos[3];
+    s32 screen[3];
 
     body->x = body->targetX + body->unkAE;
     body->z = body->targetZ + (s16)body->unkB2;
     body->unkB2 -= 0x5E;
-    pos[0] = body->x / 0x100;
-    pos[1] = body->y / 0x100;
-    pos[2] = body->z / 0x100;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
-    if (pos[1] > 0x110)
+    screen[0] = body->x / 0x100;
+    screen[1] = body->y / 0x100;
+    screen[2] = body->z / 0x100;
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    if (screen[1] > 0x110)
         obj_release(body);
-    else if (pos[0] < -0x10)
+    else if (screen[0] < -0x10)
         obj_release(body);
 }
 
 
+/* Plays sprite action 2 on body, then moves body on to play_anim_by_flag1. */
 void anim2_then_play_flag1(struct HeroBody *body)
 {
     sprite_set_action(body, 2, 0, 0);
     body->state = play_anim_by_flag1;
 }
 
+/* Waits for the body's sprite flag 8 (set when its animation ends), then starts action 3, or 4 when
+   unk98 bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
 void play_anim_by_flag1(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -650,6 +870,8 @@ void play_anim_by_flag1(struct HeroBody *body)
 }
 
 
+/* Once the body's sprite has reached the end of its animation (flags bit 3), plays action 5, or action 7
+ * when unk98 bit 1 is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -786,6 +1008,9 @@ void update_pose_timers(struct HeroBody *body)
 }
 
 
+/* Sets the hero body up to wait: no partner, sprite action 0 with flags 0x40C0, mode 1, and a
+   random timer in unk1C (0x14 plus a random value from mt19937). Its state becomes
+   hide_and_reset_slot, with unk74 at 0x7F. */
 void init_random_timer(struct HeroBody *body)
 {
     body->partner = 0;
@@ -799,14 +1024,15 @@ void init_random_timer(struct HeroBody *body)
 }
 
 
-NONMATCH("asm/code_0809A420/seek_hero.s", void seek_hero(struct HeroBody *body))
+/* Looks for a free hero close to this body (in the two hero slots 6 and 7): when one is near enough and not yet attached, it pairs with the hero and spawns the link sprite. Without a partner, a body with the pose flag set rolls a new pose from its pose table, or starts its pose-change action once the countdown runs out. */
+void seek_hero(struct HeroBody *body)
 {
     s32 i;
     struct Hero *hero;
     struct HeroBody *heroBody;
     struct HeroSprite *link;
     u32 frame;
-    u32 mode;
+    u32 moveMode;
 
     if (body->partner != 0)
         return;
@@ -819,11 +1045,9 @@ NONMATCH("asm/code_0809A420/seek_hero.s", void seek_hero(struct HeroBody *body))
         s32 dy8;
         s32 dist;
 
-        hero = ((struct Hero **)((u8 *)gWorld + 0x58))[i + 6];
+        hero = ((struct { u8 filler0[0x58]; struct Hero *slots[8]; } *)gWorld)->slots[i + 6];
         heroBody = &hero->body;
-        mode = 6;
-        mode &= heroBody->unk76;
-        if (mode != 2)
+        if ((heroBody->unk76 & 6) != 2)
             continue;
         if (heroBody->targetZ < 0)
             continue;
@@ -855,9 +1079,8 @@ NONMATCH("asm/code_0809A420/seek_hero.s", void seek_hero(struct HeroBody *body))
         body->partner = heroBody;
         heroBody->partner = body;
         heroBody->unk7C = body->unk7C;
-        mode = 6;
-        mode &= heroBody->unk76;
-        if (mode == 2 || mode == 4)
+        moveMode = heroBody->unk76 & 6;
+        if (moveMode == 2 || moveMode == 4)
             heroBody->state = fall_and_release;
         break;
     }
@@ -865,31 +1088,31 @@ NONMATCH("asm/code_0809A420/seek_hero.s", void seek_hero(struct HeroBody *body))
     {
         if (body->unk1C != 0)
         {
-            u8 *pick = body->unk34;
-            u32 n = 1;
+            u8 *poseList = body->unk34;
+            u32 count = 1;
 
-            if (pick[3] != 0xFF)
+            if (poseList[3] != 0xFF)
             {
-                u8 *p = pick + 3;
+                u32 poseTable = (u32)gPoseTable;
+                u8 *entry = poseList + 3;
 
                 do
                 {
                     u32 rnd = mt19937_next();
 
-                    if (rand_below(n, rnd) == 0)
-                        {
-                            s32 off = (*p << 2) + (s16)body->unk20 * 0x48;
-                            body->unk34 = (u8 *)*(u32 *)((u8 *)gPoseTable + off);
-                        }
-                    p++;
-                    n++;
-                } while (*p != 0xFF);
+                    if (rand_below(count, rnd) == 0)
+                    {
+                        u32 poseOff = (*entry << 2) + (s16)body->unk20 * 0x48;
+                        body->unk34 = (u8 *)*(u32 *)(poseOff + poseTable);
+                    }
+                    entry++;
+                    count++;
+                } while (*entry != 0xFF);
             }
             body->unk1C--;
             body->unk1E = 0;
-            mode = 6;
-            mode &= body->unk76;
-            if (mode == 2 || mode == 4)
+            moveMode = body->unk76 & 6;
+            if (moveMode == 2 || moveMode == 4)
                 body->state = follow_focus_then_pose;
         }
         else
@@ -900,8 +1123,11 @@ NONMATCH("asm/code_0809A420/seek_hero.s", void seek_hero(struct HeroBody *body))
         }
     }
 }
-END_NONMATCH
 
+/* A hero dropped onto its partner falls under gravity (unkB2 is its fall speed). Once its sprite is
+ * 0x20 below the partner's, both heroes are let go of: their sprites are detached from the active
+ * list (both of them when the link flag in gWorld->unkC is set), the partner's attached sprite is
+ * released, and the body switches to place_at_focus_y. */
 void fall_and_release(struct HeroBody *body)
 {
     struct HeroBody *heroA = &gWorld->heroA->body;
@@ -915,11 +1141,11 @@ void fall_and_release(struct HeroBody *body)
         obj_detach_active(body->sprite);
         if (gWorld->unkC & 0x80)
         {
-            struct HeroBody *other = heroB;
+            struct HeroBody *otherHero = heroB;
 
             if (body != heroA)
-                other = heroA;
-            obj_detach_active(other->sprite);
+                otherHero = heroA;
+            obj_detach_active(otherHero->sprite);
         }
         obj_release_node((void *)partner->unkA8);
         partner->unkA8 = 0;
@@ -957,12 +1183,14 @@ void place_at_focus_y(struct HeroBody *body)
 }
 
 
+/* Body state that waits for its progress to finish, then links the body to its partner
+   (partner_link_update with mode 0xFF) and switches the body to clear_state. */
 void update_pair_link(struct HeroBody *body)
 {
     struct HeroBody *partner = body->partner;
 
     step_motion_scaled(body);
-    if (body->flags & 0x20)
+    if (body->flags & BODY_FLAG_PROGRESS_DONE)
     {
         partner_link_update(partner, body, 0xFF);
         body->state = clear_state;
@@ -970,32 +1198,39 @@ void update_pair_link(struct HeroBody *body)
 }
 
 
+/* Once the hero's sprite has finished its animation (flag 8), the hero's body is released. */
 void draw_if_visible(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
         obj_release(body);
 }
 
+/* Places the body by the focused hero: while the body still has HP it goes to the focus's last
+   position plus the x and y offsets in unk34 (bytes 1 and 2) and the motion is reset. Then its
+   motion starts after (unk34 byte 0 << 2) frames and it goes on to seek_hero. */
 void follow_focus_then_pose(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    u8 *pick = body->unk34;
+    u8 *follow = body->unk34;
 
     if (body->data->hp != 0)
     {
-        u8 offX = pick[1];
-        u8 offY = pick[2];
+        u8 offX = follow[1];
+        u8 offY = follow[2];
         s32 x = (s16)obj_last_x(world->focus) + offX;
         s32 y = (s16)obj_last_y(focus_obj()) + offY;
 
         place_targets(body, x, y, 0, -1);
         set_motion_start(body, 0);
     }
-    set_motion_start(body, pick[0] << 2);
+    set_motion_start(body, follow[0] << 2);
     body->state = seek_hero;
 }
 
 
+/* If the body's sprite has flag bit 3 set, it gets action 1 (code 0x40C0) and its mode is
+   cleared, slot 0x8C is set to -1, the window shadow gUnk_0200004A (WINOUT) becomes 0xC0FF,
+   and the body goes on to follow_focus_then_pose. */
 void hide_and_reset_slot(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -1009,6 +1244,9 @@ void hide_and_reset_slot(struct HeroBody *body)
 }
 
 
+/* Once the body's sprite is idle (flags bit 3), sets it to sprite 0x40BE in mode 0 and picks
+   two random pose timers: unkAE in 30..69 and unkA8 in 50..59. Then the body goes to
+   update_pose_timers. */
 void random_timers_init(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -1022,6 +1260,7 @@ void random_timers_init(struct HeroBody *body)
 }
 
 
+/* Part step: resets the body's sub-state and its progress speed (unk7C, 0x100 = one step a frame), then starts the animation (start_anim_mode2). */
 u32 part_step_start_anim_mode2(struct HeroBody *body)
 {
     body->subState = 0;
@@ -1030,11 +1269,14 @@ u32 part_step_start_anim_mode2(struct HeroBody *body)
     return 1;
 }
 
+/* Body state that does nothing: clears body->state, so the body stops running a state function. */
 void clear_state(struct HeroBody *body)
 {
     body->state = 0;
 }
 
+/* Body state: plays action 2 of sprite 0x40BE, sets the sprite's mode to 1 and waits for the sprite to
+ * finish in start_anim_mode3. */
 void start_anim_mode2(struct HeroBody *body)
 {
     sprite_set_action(body, 2, 0x40BE, 0);
@@ -1043,6 +1285,8 @@ void start_anim_mode2(struct HeroBody *body)
 }
 
 
+/* When the body's sprite has flag bit 3 set, starts action 3 (argument 0x40BE), sets the sprite's mode
+ * to 1 and hands the body over to start_anim4_fx. */
 void start_anim_mode3(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -1054,6 +1298,8 @@ void start_anim_mode3(struct HeroBody *body)
 }
 
 
+/* Body state: once the current animation has finished (sprite flags bit 3), plays action 4, sets the
+   sprite's mode to 1, spawns effect 0x11B8 at the body and hands the body to spawn_two_children. */
 void start_anim4_fx(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -1066,6 +1312,9 @@ void start_anim4_fx(struct HeroBody *body)
 }
 
 
+/* Starts a hero body's animation: if its unk9C is set, plays action 2 when its partner is hero A and
+ * action 5 otherwise (sprite mode 1). Then spawns effect 0x11E6 on the body and hands over to
+ * follow_hero_anim. */
 void start_anim_by_hero(struct HeroBody *body)
 {
     struct HeroBody *heroA = &gWorld->heroA->body;
@@ -1089,6 +1338,8 @@ void start_anim_by_hero(struct HeroBody *body)
 }
 
 
+/* Starts the attack or hit animation on the sprite that body's partner is pushing, when that sprite is active
+ * and the partner is still alive: player A's partner plays action 4, anyone else's plays action 7. */
 void start_anim_by_partner(struct HeroBody *body)
 {
     struct HeroBody *heroA = &gWorld->heroA->body;
@@ -1177,6 +1428,8 @@ void choose_hero_target(struct HeroBody *body)
 }
 
 
+/* End of a hero's rise: nudges y by 0x100 and sets z to the 0x2600 hover height. A living hero
+   (data->hp != 0) restarts its progress, which runs over 24 frames, then it moves on to start_anim1. */
 void rise_stop(struct HeroBody *body)
 {
     body->y += 0x100;
@@ -1191,6 +1444,8 @@ void rise_stop(struct HeroBody *body)
 }
 
 
+/* Waits for the body's sprite to be set up (unk21 != 0) and its animation to end (flags bit 3), then
+ * resets it to action 0. Once the body has no child left, it goes idle (state 0). */
 void wait_child_gone(struct HeroBody *body)
 {
     if (body->sprite->unk21 != 0)

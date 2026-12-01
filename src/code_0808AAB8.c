@@ -37,13 +37,6 @@ struct Flags79Bits
     u8 high : 2;
 };
 
-struct Flags77Bits
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
 struct Flags78Bits
 {
     u8 low5 : 5;
@@ -120,104 +113,20 @@ struct ActorObj
     s16 dh;
 };
 
-void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-void motion_timed(struct ActorObj *obj, u32 kind, u32 value);
-void obj_list_push_default(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void spawn_pose_child(struct ActorObj *obj);
-void setup_motion_from_owner(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
-void obj_release(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void begin_countdown(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
-void start_jump(struct ActorObj *obj);
 void set_cur_flags_both(s32 flags);
+void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
+struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
+void obj_release(struct ActorObj *obj);
+void obj_list_remove(struct ActorObj *obj);
+void obj_list_push_arg(struct ActorObj *obj, u32 arg);
+void start_motion(struct ActorObj *obj);
 void await_child_pose(struct ActorObj *obj);
 void turn_and_arrive(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void approach_target(struct ActorObj *obj);
-s32 move_step(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 query_contact(struct ActorObj *obj, u32 other, u32 kind);
-void fly_step_cull(struct ActorObj *obj);
-
-void timed_move_3800(struct ActorObj *obj);
-void set_target_from_records(struct ActorObj *obj);
-void spawn_child_with_offsets(struct ActorObj *obj);
-void offset_and_move_child(struct ActorObj *obj);
-void contact_step_79e4(struct ActorObj *obj);
-void contact_step_75bc(struct ActorObj *obj);
-void tick_timer_then_move(struct ActorObj *obj);
-void setup_motion_with_callbacks(struct ActorObj *obj);
-void timed_move_3400(struct ActorObj *obj);
-void drift_step(struct ActorObj *obj);
-void wait_then_spawn_part(struct ActorObj *obj);
-void drift_settle(struct ActorObj *obj);
-void wait_then_spawn_part_short(struct ActorObj *obj);
-void drift_settle_short(struct ActorObj *obj);
-void count_down_then_idle(struct ActorObj *obj);
-void bounce_step(struct ActorObj *obj);
-s32 part_step_start_drift(struct ActorObj *obj);
-u32 find_link_slot_6c(struct ActorObj *obj, u32 a, u32 b);
-u32 find_part_6c(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_6c(struct ActorObj *obj, u32 a, u32 b);
-s32 enter_start_move_3400(struct ActorObj *obj);
-void height_step_finish(struct ActorObj *obj);
-void hit_react(struct ActorObj *obj);
-void wait_pose_then_index(struct ActorObj *obj);
-void start_motion_by_owner_slot(struct ActorObj *obj);
-s32 part_step_set_target(struct ActorObj *obj);
-s32 part_step_start_move_3800(struct ActorObj *obj);
-s32 part_step_start_move_2800(struct ActorObj *obj);
-u32 approach_slot(struct ActorObj *obj, u32 other);
-u32 approach_contact(struct ActorObj *obj, u32 other, u32 kind);
-void slide_x_timed(struct ActorObj *obj);
-void on_arrive_if_posed(struct ActorObj *obj);
-s32 arm_spawn_after_motion(struct ActorObj *obj);
-s32 part_step_start_move_3000(struct ActorObj *obj);
-s32 part_step_move_toward_owner(struct ActorObj *obj);
-s32 part_step_clear_state(struct ActorObj *obj);
-s32 part_step_noop(struct ActorObj *obj);
-s32 part_step_prep_idle(struct ActorObj *obj);
-void start_drift(struct ActorObj *obj);
-void start_move_3400(struct ActorObj *obj);
-void owner_slot_actions(struct ActorObj *obj);
-void start_move_3800(struct ActorObj *obj);
-void start_move_2800(struct ActorObj *obj);
-void fly_step_cull(struct ActorObj *obj);
-void slide_left_cull(struct ActorObj *obj);
-void start_move_3000(struct ActorObj *obj);
-void move_toward_owner(struct ActorObj *obj);
-void state_clear_0808a8c8(struct ActorObj *obj);
-void noop_state_b(struct ActorObj *obj);
-void prep_idle(struct ActorObj *obj);
-void arm_timed_motion_art3(struct ActorObj *obj);
-void arm_callbacks_then_jump(struct ActorObj *obj);
-void arm_callbacks_then_countdown(struct ActorObj *obj);
-u32 find_link_slot_81(struct ActorObj *obj, u32 a, u32 b);
-u32 find_part_81(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_81(struct ActorObj *obj, u32 a, u32 b);
-void arm_timed_motion_art6(struct ActorObj *obj);
-void noop_state(struct ActorObj *obj);
-void prepare_jump(struct ActorObj *obj);
-void spawn_child_405a(struct ActorObj *obj);
-void finish_child_and_move(struct ActorObj *obj);
-void spawn_child_4059(struct ActorObj *obj);
-void spawn_child_4059_b(struct ActorObj *obj);
-void release_then_move(struct ActorObj *obj);
+void wait_for_index(struct ActorObj *obj);
+void remove_if_no_index(struct ActorObj *obj);
 void pose_update_if_visible_f(struct ActorObj *obj);
 void pose_update_if_visible_g(struct ActorObj *obj);
-void remove_if_no_index(struct ActorObj *obj);
-void obj_list_push_arg(struct ActorObj *obj, u32 arg);
 
 /* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
@@ -225,30 +134,30 @@ void obj_list_push_arg(struct ActorObj *obj, u32 arg);
  * await_child_pose then waits for it. */
 void spawn_child_405a(struct ActorObj *obj)
 {
-    s32 clearMode;
+    s32 clearMask;
     struct ActorPart *part;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         set_cur_flags_both(0x40000000);
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x9D, -1);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
-        clearMode = ~6;
+        clearMask = ~6;
         part = obj->part;
         /* bit 6 of pose->unk11: facing (mirrored) */
         obj->child = obj_spawn(part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posH / 0x100,
                                ((u32)obj->pose->unk11 << 25) >> 31, 1);
         sprite_set_action(obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
-        obj->child->pose->flags = (obj->child->pose->flags & clearMode) | 2;
+        obj->child->pose->flags = (obj->child->pose->flags & clearMask) | 2;
         obj->child->tag = 0xFF;
         obj->state = await_child_pose;
     }
 }
 
 /* Once the current animation has finished: releases the child, plays sound 0x6C and moves (speed 0x200)
-   to the part's target, playing action 2 (looping) facing the default way; turn_and_arrive follows. */
+ * to the part's target, playing action 2 (looping) facing the default way; turn_and_arrive follows. */
 void finish_child_and_move(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
@@ -282,7 +191,7 @@ void spawn_child_4059(struct ActorObj *obj)
     struct ActorObj *shot;
     struct ActorPart *part;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x85, -1);
@@ -324,7 +233,7 @@ void spawn_child_4059_b(struct ActorObj *obj)
     struct ActorObj *child;
     struct ActorPart *part;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = pose_update_if_visible_f;
@@ -353,6 +262,9 @@ void spawn_child_4059_b(struct ActorObj *obj)
     }
 }
 
+/* While the object's index is 0, counts its timer down; when it runs out the object leaves
+ * the list and starts moving 0x3000 to the right of its base, set to action 2 and state
+ * wait_for_index. */
 void release_then_move(struct ActorObj *obj)
 {
     s32 index = obj->index;

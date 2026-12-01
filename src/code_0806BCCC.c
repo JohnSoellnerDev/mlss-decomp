@@ -43,6 +43,7 @@ struct ActorWorld
 };
 
 extern struct ActorWorld *gWorld;
+extern u32 gUnk_03000E3C;
 
 struct ActorObj
 {
@@ -150,7 +151,6 @@ void obj_pose_active_move_high(struct ActorObj *obj);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 query_contact(struct ActorObj *obj, struct ActorObj *other, u32 arg);
 void obj_spawn_child_by_slot(struct ActorObj *obj);
-extern u32 gUnk_03000E3C;
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
 u32 actor_start_action2_then_move_high(struct ActorObj *obj);
@@ -212,12 +212,15 @@ void obj_walk_by_side(struct ActorObj *obj);
 void obj_pose_action15(struct ActorObj *obj);
 void obj_fall_and_launch(struct ActorObj *obj);
 
+/* Part step: hands the object over to actor_action2_then_move_high and reports 1 (done). */
 u32 actor_start_action2_then_move_high(struct ActorObj *obj)
 {
     obj->state = actor_action2_then_move_high;
     return 1;
 }
 
+/* Sets the actor's side mode (3, or 9 when param9C is set) and whether its owner's part
+   has a sprite slot (paramA8), then switches it to actor_action_from_a4_notify. */
 u32 actor_init_side_mode(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -240,6 +243,7 @@ u32 actor_init_side_mode(struct ActorObj *obj)
     return 1;
 }
 
+/* Gives the object a default value of 0x180 for param9C if it has none, then switches it to actor_action5_then_spawn_child. Returns 1. */
 u32 actor_default_speed(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -250,12 +254,15 @@ u32 actor_default_speed(struct ActorObj *obj)
     return 1;
 }
 
+/* Plays the actor's action 2, then hands the actor to the high-move pose state. */
 void actor_action2_then_move_high(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_pose_active_move_high;
 }
 
+/* State: releases obj once its index is 0 (its turn in the index queue, as in wait_for_index). Until
+ * then the object does nothing. */
 void actor_release_when_free(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -264,6 +271,7 @@ void actor_release_when_free(struct ActorObj *obj)
     }
 }
 
+/* Plays the side action chosen in paramA4, clears slot 0x88, then waits in actor_side_action_when_active. */
 void actor_action_from_a4_notify(struct ActorObj *obj)
 {
     sprite_set_action(obj, obj->paramA4, 0, 0);
@@ -271,14 +279,16 @@ void actor_action_from_a4_notify(struct ActorObj *obj)
     obj->state = actor_side_action_when_active;
 }
 
+/* Once the current animation has ended, clears the actor's state so it stops running its state handler. */
 void actor_stop_when_pose_active(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         obj->state = 0;
     }
 }
 
+/* Plays sprite action 5 on the actor, then hands it over to obj_spawn_part_child with its timer reset. */
 void actor_action5_then_spawn_child(struct ActorObj *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
@@ -286,9 +296,11 @@ void actor_action5_then_spawn_child(struct ActorObj *obj)
     obj->timer = 0;
 }
 
+/* Once the current animation has ended (POSE_FLAG_ANIM_END), plays the side action of the actor's paramA4 base:
+ * base + 1 when paramA8 is 0, otherwise base + 4. Then the actor waits in actor_side_action_timer8_child. */
 void actor_side_action_when_active(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         if (obj->paramA8 == 0)
         {
@@ -302,9 +314,11 @@ void actor_side_action_when_active(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation has ended, starts a side action (paramA4 + 2, or + 5 when paramA8 is
+ * set) and hands the actor to obj_spawn_child_by_slot after 8 frames. */
 void actor_side_action_timer8_child(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         if (obj->paramA8 == 0)
         {
@@ -330,7 +344,7 @@ void actor_spawn_motion_child(struct ActorObj *obj)
 {
     struct ActorObj *child;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         sprite_set_action(obj, 4, 0, 0);
         set_slot_value(0x86, -1);
@@ -359,14 +373,17 @@ void actor_spawn_motion_child(struct ActorObj *obj)
     }
 }
 
+// Counts the object's timer down; once it's up (the signed 16-bit timer is <= 0), aims the object at
+// its owner's part's target, sets flags79 bit 5, starts motion speed 0x166 and moves on to
+// actor_release_when_free_b.
 void actor_retarget_to_owner_part(struct ActorObj *obj)
 {
-    s32 t;
+    s32 timer;
 
-    t = obj->timer;
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer = obj->timer;
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         obj->targetX = obj->owner->part->targetX;
         obj->targetY = obj->owner->part->targetY;
@@ -486,13 +503,18 @@ void actor_arc_move_step(struct ActorObj *obj)
     }
 }
 
+/*
+ * State: counts the timer down. Every 10 frames it spawns effect 0x1C52 at the base position. When
+ * the object's index is 0, it stops song 0x6C, sets action 6 (action 0xE if paramA8 is set), and
+ * moves on to actor_spawn_counted_child.
+ */
 void actor_effect_then_wait_index(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 frames = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    frames--;
+    obj->timer = frames;
+    if ((frames << 16) <= 0)
     {
         obj->timer = 0xA;
         effect_spawn_at(0x1C52, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -523,7 +545,7 @@ void actor_spawn_counted_child(struct ActorObj *obj)
 {
     struct ActorObj *child;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         if ((s16)--obj->timer <= 0)
         {

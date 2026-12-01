@@ -26,12 +26,6 @@ struct HeroSpriteBits
     u8 unk3 : 5;
 };
 
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
 struct HeroMirrorBits
 {
     u8 unk0 : 6;
@@ -297,8 +291,7 @@ void hero_a_active_place_b_anim_fx(struct HeroBody *body)
     state_stack_advance_progress(body_a);
     /* 0x100 is normal size */
     body_a->sprite->scale = 0x110 - body_a->progress / 0x40;
-    /* flags bit 5: the progress has run out */
-    if ((body_a->flags & 0x20) != 0)
+    if ((body_a->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x2B, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))

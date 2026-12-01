@@ -255,7 +255,7 @@ void child_launch(struct HeroBody *body);
 void menu_cursor_follow(struct HeroBody *body);
 void partner_step_wait(struct HeroBody *body);
 void partner_chase_pair_step(struct HeroBody *body);
-struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
+struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u16 kind, u32 value);
 u32 find_frame_entry(struct HeroBody *obj, u32 index);
 void pose_switch(struct HeroBody *body);
 void wait_motion_end(struct HeroBody *body);
@@ -301,9 +301,10 @@ u32 partner_link_hook(struct HeroBody *body, u32 a, u32 b);
 
 void pair_children_end(struct HeroBody *body);
 
+/* Ends the hero's hold once its sprite's animation has finished: plays action 0x2000 and returns the body to state 0. */
 void visible_action_2000(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags & HERO_SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 0, 0x2000, 0);
         body->state = 0;
@@ -491,9 +492,11 @@ void partner_move_a(struct HeroBody *body)
     body->state = move_until_offscreen;
 }
 
+/* Keeps the hero moving until its sprite is off the top or bottom of the screen, then stops it.
+ * While it moves, effect 0x1CE7 is spawned at the body every 10 frames (body->timer). */
 void move_until_offscreen(struct HeroBody *body)
 {
-    s32 y;
+    s32 screenY;
 
     step_motion_d(body);
     if ((s16)--body->timer < 0)
@@ -501,19 +504,24 @@ void move_until_offscreen(struct HeroBody *body)
         effect_spawn_at(0x1CE7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
         body->timer = 10;
     }
-    y = body->sprite->screenY;
-    if (y + body->edgeTop <= 0 || y + body->edgeBottom > 0xEF)
+    screenY = body->sprite->screenY;
+    if (screenY + body->edgeTop <= 0 || screenY + body->edgeBottom > 0xEF)
     {
         body->state = 0;
         ((struct WorldFlagBits *)&gWorld->flags)->moving = 0;
     }
 }
 
+/* Sets the body's next state to visible_action_8, the step that runs once the partner has connected. */
 void partner_wait_after_connect(struct HeroBody *body)
 {
     body->state = visible_action_8;
 }
 
+// Hero contact check: a non-zero query_contact result is returned as it is. Otherwise the
+// body's side comes from the other body's slot (-1 means side 0), the body picks a random
+// partner if the other is to its left (else it starts its motion at rate + 0x4C), its link
+// count goes up and its action is cleared. Returns -2.
 s32 contact_check(struct HeroBody *body, struct HeroBody *other)
 {
     s32 result;
@@ -550,6 +558,8 @@ s32 contact_check(struct HeroBody *body, struct HeroBody *other)
     return -2;
 }
 
+/* Hook the body's eventA calls: links the body to its partner (partner_link_update with a and b), then spawns
+ * effect 0x1CF9 at the body's position in pixels. Returns 0. */
 u32 partner_link_hook(struct HeroBody *body, u32 a, u32 b)
 {
     partner_link_update(body, a, b);
@@ -557,18 +567,22 @@ u32 partner_link_hook(struct HeroBody *body, u32 a, u32 b)
     return 0;
 }
 
+/* Once the hero's sprite animation has finished (HERO_SPRITE_ANIM_DONE), plays sprite action 8 and
+ * moves on to visible_action_9. */
 void visible_action_8(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags & HERO_SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 8, 0, 0);
         body->state = visible_action_9;
     }
 }
 
+/* Hero state: when the sprite's current animation has finished (HERO_SPRITE_ANIM_DONE), starts action 9,
+   clears the sprite's mode bits, and moves the hero to noop_after_visible_action_9. */
 void visible_action_9(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags & HERO_SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 9, 0, 0);
         ((struct SpriteModeBits *)&body->sprite->flags)->mode = 0;
@@ -576,54 +590,55 @@ void visible_action_9(struct HeroBody *body)
     }
 }
 
+/* Final hero state after visible_action_9: nothing left to do, the hero stays here. */
 void noop_after_visible_action_9(struct HeroBody *body)
 {
 }
 
+/* Starts a hero pair: the body's slot value is taken from its party entry, both hero bodies (A and B)
+ * get the same partner and animation, their resume and scale are reset, and the state moves on to
+ * pair_place_targets. Schedules the partner's pose task. */
 u32 pair_begin(struct HeroBody *body)
 {
     u8 **party = &gParty;
     struct HeroData *data = body->data;
     struct HeroBody *partner;
-    struct HeroBody *body_a;
-    struct HeroBody *body_b;
+    struct HeroBody *hero_a_body;
+    struct HeroBody *hero_b_body;
     void *anim;
     u8 *entry;
 
     entry = *party - (data->slot * 0x3C + 0x3C);
     data->slotValue = *(u16 *)(entry + 0x2A);
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    hero_a_body = &gWorld->heroA->body;
+    hero_b_body = &gWorld->heroB->body;
     partner = body->partner;
-    body_b->partner = partner;
-    body_a->partner = partner;
+    hero_b_body->partner = partner;
+    hero_a_body->partner = partner;
     anim = body->anim;
-    body_b->anim = anim;
-    body_a->anim = anim;
+    hero_b_body->anim = anim;
+    hero_a_body->anim = anim;
     partner->resume = 0;
-    body_b->resume = 0;
-    body_a->resume = 0;
+    hero_b_body->resume = 0;
+    hero_a_body->resume = 0;
     partner->scale = 0x100;
-    body_b->scale = 0x100;
-    body_a->scale = 0x100;
+    hero_b_body->scale = 0x100;
+    hero_a_body->scale = 0x100;
     body->state = pair_place_targets;
-    body_b->pair = 0;
-    body_a->pair = 0;
+    hero_b_body->pair = 0;
+    hero_a_body->pair = 0;
     schedule_pose_task(partner);
     return 1;
 }
 
 NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struct HeroBody *body))
 {
-    s32 mask;
     struct Hero *hero_a;
     struct HeroBody *body_a;
     struct HeroBody *body_b;
     s16 *span;
     u8 *mode_a;
-    s32 mode;
 
-    mask = 6;
     hero_a = gWorld->heroA;
     body_a = &hero_a->body;
     body_b = &gWorld->heroB->body;
@@ -632,8 +647,7 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
     {
         place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100, body_a->data->targetH / 0x100, -1);
         set_motion_start(body_a, 0x200);
-        mode = *mode_a & 6;
-        if (mode == 2 || mode == 4)
+        if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
         {
             if (body_a->data->slot == -1)
             {
@@ -646,8 +660,7 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
             ((struct SpriteMirrorBits *)&body_a->sprite->mirror)->flip = (span = &body_a->span.a)[0] >= span[1];
             ((struct SpriteModeBits *)&body_a->sprite->flags)->mode = 0;
         }
-        mode = *mode_a & mask;
-        if (mode == 2 || mode == 4)
+        if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
         {
             body_a->state = NULL;
             enter_finish_rebuild(body_a);
@@ -657,8 +670,7 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
     {
         place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100, body_b->data->targetH / 0x100, -1);
         set_motion_start(body_b, 0x200);
-        mode = body_b->mode & 6;
-        if (mode == 2 || mode == 4)
+        if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             if (body_b->data->slot == -1)
             {
@@ -671,8 +683,7 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
             ((struct SpriteMirrorBits *)&body_b->sprite->mirror)->flip = (span = &body_b->span.a)[0] >= span[1];
             ((struct SpriteModeBits *)&body_b->sprite->flags)->mode = 0;
         }
-        mode = body_b->mode & 6;
-        if (mode == 2 || mode == 4)
+        if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             body_b->state = NULL;
             enter_finish_rebuild(body_b);
@@ -682,9 +693,12 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
 }
 END_NONMATCH
 
+/* Runs when a hero's held move resumes. For mode bits 1-2 equal to HERO_MODE_ON_FIELD or 4, it sets
+ * the handle to 0x4000 / 8, restarts the phase at 0 and clears the motion-active bit (flags79 bit 5),
+ * then hands over to move_progress_check. */
 void hold_roll_handle(struct HeroBody *body)
 {
-    if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
+    if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD || (body->mode & HERO_MODE_MASK) == 4)
     {
         body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
         body->phase = 0;
@@ -693,32 +707,35 @@ void hold_roll_handle(struct HeroBody *body)
     body->state = move_progress_check;
 }
 
+/* Once a hero's move has run out (flags79 bit 5), starts what follows it for the current item: type 3
+ * starts hero_start_move, kind 2 spawns a marker child, and anything else puts the hero in its
+ * on-field pose (brother B's animation set, brother A's own one for hero A) before pair_choose_partner. */
 void move_progress_check(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct ActionEntry *entry;
+    struct ActionEntry *item;
     s32 action;
 
     state_stack_advance_progress(body);
     if (body->flags79 & 0x20)
     {
-        entry = gWorld->curEntry;
-        if (entry->type == 3)
+        item = gWorld->curEntry;
+        if (item->type == 3)
         {
             hero_start_move(body);
         }
-        else if (entry->kind == 2)
+        else if (item->kind == 2)
         {
             spawn_marker_child(body);
         }
         else
         {
-            if ((body->mode & 6) == 2)
+            if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
             {
-                action = 0x2051;
+                action = ANIM_SET_HERO_B;
                 if (body == hero_a)
                 {
-                    action -= 0x2F;
+                    action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
                 }
                 sprite_set_action(body, 0, action, 0);
                 ((struct SpriteModeBits *)&body->sprite->flags)->mode = 1;
@@ -728,22 +745,26 @@ void move_progress_check(struct HeroBody *body)
     }
 }
 
-NONMATCH("asm/code_0809583C/pair_choose_partner.s", void pair_choose_partner(struct HeroBody *body))
+/* When the pair's flag 8 is set: spawns one or two linked copies of the body (offset by 0x1000 in X
+   and Z), passes the partner role to the other hero when the level's switch byte is set, starts
+   the matching hero actions and sets the body's chase state. */
+void pair_choose_partner(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
     struct HeroBody *hero_b = &gWorld->heroB->body;
     struct HeroBody *partner = body->partner;
     struct HeroBody *child;
-    u8 *mode;
-    s32 count;
-    s32 action;
-    s32 kind;
+    u8 *modePtr;
+    s32 spawned;
+    s32 actionId;
+    s32 entryKind;
+    s32 modeBits;
 
     if (body->sprite->flags & 8)
     {
-        count = 0;
-        mode = &body->mode;
-        for (; count < 2; count++)
+        spawned = 0;
+        modePtr = &body->mode;
+        for (; spawned < 2; spawned++)
         {
             child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, 0);
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
@@ -764,8 +785,8 @@ NONMATCH("asm/code_0809583C/pair_choose_partner.s", void pair_choose_partner(str
             }
         }
 
-        kind = gWorld->curEntry->kind;
-        switch (kind)
+        entryKind = gWorld->curEntry->kind;
+        switch (entryKind)
         {
         case 0xD:
         case 0xE:
@@ -778,57 +799,66 @@ NONMATCH("asm/code_0809583C/pair_choose_partner.s", void pair_choose_partner(str
 
         if (gWorld->curEntry->switchByte != 0)
         {
-            if ((*mode & 6) == 2)
+            if ((*modePtr & 6) == 2)
             {
-                action = 0x2051;
+                actionId = 0x2051;
                 if (body == hero_a)
                 {
-                    action -= 0x2F;
+                    actionId -= 0x2F;
                 }
-                sprite_set_action(body, 2, action, 0);
+                sprite_set_action(body, 2, actionId, 0);
                 ((struct SpriteModeBits *)&body->sprite->flags)->mode = 1;
             }
             partner = (body == hero_a) ? hero_b : hero_a;
+            if ((partner->data->input & 0x300) == 0 && (partner->mode & 6) == 2)
+            {
+                actionId = 0x2051;
+                if (partner == hero_a)
+                {
+                    actionId -= 0x2F;
+                }
+                sprite_set_action(partner, 9, actionId, 0);
+                ((struct SpriteModeBits *)&partner->sprite->flags)->mode = 1;
+            }
         }
         else if (body == partner)
         {
-            if ((*mode & 6) == 2)
+            if ((*modePtr & 6) == 2)
             {
-                action = 0x2051;
+                actionId = 0x2051;
                 if (body == hero_a)
                 {
-                    action -= 0x2F;
+                    actionId -= 0x2F;
                 }
-                sprite_set_action(body, 2, action, 0);
+                sprite_set_action(body, 2, actionId, 0);
                 ((struct SpriteModeBits *)&body->sprite->flags)->mode = 1;
             }
         }
         else
         {
-            if ((*mode & 6) == 2)
+            if ((*modePtr & 6) == 2)
             {
-                action = 0x2051;
+                actionId = 0x2051;
                 if (body == hero_a)
                 {
-                    action -= 0x2F;
+                    actionId -= 0x2F;
                 }
-                sprite_set_action(body, 5, action, 0);
+                sprite_set_action(body, 5, actionId, 0);
                 ((struct SpriteModeBits *)&body->sprite->flags)->mode = 1;
             }
-        }
-
-        if ((partner->data->input & 0x300) == 0 && (partner->mode & 6) == 2)
-        {
-            action = 0x2051;
-            if (partner == hero_a)
+            if ((partner->data->input & 0x300) == 0 && (partner->mode & 6) == 2)
             {
-                action -= 0x2F;
+                actionId = 0x2051;
+                if (partner == hero_a)
+                {
+                    actionId -= 0x2F;
+                }
+                sprite_set_action(partner, 9, actionId, 0);
+                ((struct SpriteModeBits *)&partner->sprite->flags)->mode = 1;
             }
-            sprite_set_action(partner, 9, action, 0);
-            ((struct SpriteModeBits *)&partner->sprite->flags)->mode = 1;
         }
-
-        if ((*mode & 6) == 2 || (*mode & 6) == 4)
+        modeBits = *modePtr & 6;
+        if (modeBits == 2 || modeBits == 4)
         {
             body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
             body->phase = 0;
@@ -837,7 +867,6 @@ NONMATCH("asm/code_0809583C/pair_choose_partner.s", void pair_choose_partner(str
         body->state = partner_chase_pair_step;
     }
 }
-END_NONMATCH
 
 /*
  * Advances the body's state stack; when its step ends (flag 0x20), sends every child in its
@@ -1129,6 +1158,8 @@ void hero_start_move(struct HeroBody *body)
     body->state = step_motion_arrive;
 }
 
+/* Each frame while a hero hops over to its partner: steps the jump, and when it lands, takes the
+   landing pose, snaps onto the partner, sets the 0x18-frame countdown and plays sound 0xAE. */
 void step_motion_arrive(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
@@ -1137,12 +1168,13 @@ void step_motion_arrive(struct HeroBody *body)
 
     if (step_motion(body) == 0)
     {
-        if ((body->mode & 6) == 2)
+        if ((body->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
         {
-            action = 0x2052;
+            // the landing animation in each brother's set
+            action = ANIM_SET_HERO_B + 1;
             if (body == hero_a)
             {
-                action -= 0x2F;
+                action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
             }
             sprite_set_action(body, 4, action, 0);
             ((struct SpriteModeBits *)&body->sprite->flags)->mode = 1;
@@ -1313,55 +1345,48 @@ void menu_cursor_follow(struct HeroBody *body)
     body->state = land_at_target_height;
 }
 
-NONMATCH("asm/code_0809583C/pair_partner_swap.s", void pair_partner_swap(struct HeroBody *body))
+// Pair step when the body's sprite has flag 8: spawns up to two linked copies of the body,
+// hands the lead to the other hero when the current scene entry allows a switch, then sets the
+// sprite actions of the body and its partner (or the chain's tail when they are the same hero)
+// and ends the pair state.
+void pair_partner_swap(struct HeroBody *body)
 {
-    struct World *world = gWorld;
-    struct HeroBody *hero_a = &world->heroA->body;
-    struct HeroBody *hero_b = &world->heroB->body;
+    struct HeroBody *hero_a = &gWorld->heroA->body;
+    struct HeroBody *hero_b = &gWorld->heroB->body;
     struct HeroBody *partner = body->partner;
     struct HeroBody *child;
-    struct HeroBody *list;
+    struct HeroBody *tail;
+    s32 count;
     s32 action;
-    s32 step;
+    s32 modeBits;
 
     if (body->sprite->flags & 8)
     {
-        step = 0x1000;
-        child = obj_spawn_linked(body, 0, 0);
-        child->flags78 = (child->flags78 & 0x1F) | 0x20;
-        child->posX += step;
-        child->targetX = child->posX;
-        child->targetY = child->posY;
-        child->posZ += step;
-        child->targetZ = child->posZ;
-        if (gWorld->curEntry->switchByte != 0)
+        for (count = 0; count < 2; count++)
         {
+            child = obj_spawn_linked(body, 0, 0);
+            ((struct Flags78Bits *)&child->flags78)->hi3 = 1;
+            child->posX += 0x1000;
+            child->targetX = child->posX;
+            child->targetY = child->posY;
+            child->posZ += 0x1000;
+            child->targetZ = child->posZ;
+            if (gWorld->curEntry->switchByte == 0)
+            {
+                break;
+            }
             partner = (partner == hero_a) ? hero_b : hero_a;
             body->partner = partner;
-            if ((partner->mode & 6) == 2)
+            if ((partner->mode & 6) != 2)
             {
-                struct HeroBody *child;
-
-                child = obj_spawn_linked(body, 0, 0);
-                child->flags78 = (child->flags78 & 0x1F) | 0x20;
-                child->posX += step;
-                child->targetX = child->posX;
-                child->targetY = child->posY;
-                child->posZ += step;
-                child->targetZ = child->posZ;
-                if (gWorld->curEntry->switchByte != 0)
-                {
-                    partner = (partner == hero_a) ? hero_b : hero_a;
-                    body->partner = partner;
-                    (void)(partner->mode & 6);
-                }
+                break;
             }
         }
 
-        list = body->child;
-        while (list->child != NULL)
+        tail = body->child;
+        while (tail->child != NULL)
         {
-            list = list->child;
+            tail = tail->child;
         }
         if (body == partner)
         {
@@ -1375,8 +1400,9 @@ NONMATCH("asm/code_0809583C/pair_partner_swap.s", void pair_partner_swap(struct 
                 sprite_set_action(body, 3, action, 0);
                 ((struct SpriteModeBits *)&body->sprite->flags)->mode = 1;
             }
-            sprite_set_action(list, 3, 0, 0);
-            if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
+            sprite_set_action(tail, 3, 0, 0);
+            modeBits = body->mode & 6;
+            if (modeBits == 2 || modeBits == 4)
             {
                 body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x18);
                 body->phase = 0;
@@ -1405,8 +1431,9 @@ NONMATCH("asm/code_0809583C/pair_partner_swap.s", void pair_partner_swap(struct 
                 sprite_set_action(partner, 9, action, 0);
                 ((struct SpriteModeBits *)&partner->sprite->flags)->mode = 1;
             }
-            sprite_set_action(list, 4, 0, 0);
-            if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
+            sprite_set_action(tail, 4, 0, 0);
+            modeBits = body->mode & 6;
+            if (modeBits == 2 || modeBits == 4)
             {
                 body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
                 body->phase = 0;
@@ -1416,4 +1443,3 @@ NONMATCH("asm/code_0809583C/pair_partner_swap.s", void pair_partner_swap(struct 
         body->state = pair_children_end;
     }
 }
-END_NONMATCH

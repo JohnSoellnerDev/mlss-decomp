@@ -125,6 +125,9 @@ extern struct World *gWorld;
 /* ActorBody.flags: set by state_stack_advance_progress once the motion has finished */
 #define ACTOR_FLAG_MOTION_DONE 0x20
 
+/* ActorSprite.flags: set by the sprite's animation once it has played out */
+#define SPRITE_FLAG_ANIM_OVER 0x8
+
 /* the art (sprite set) of the strike attach_to_heroes drops on each hero */
 #define ART_HERO_STRIKE 0x40C2
 
@@ -208,9 +211,9 @@ void approach_slot(struct ActorBody *body);
 void obj_list_push_default(struct ActorBody *obj);
 void set_motion_speed_aux(struct ActorBody *body, u32 speed, u32 aux);
 void draw_while_group_busy(struct ActorBody *body);
-u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
+/* Part step: switches the body to start_anim_by_hero at normal speed (0x100) and returns 1 to say it changed state. */
 u32 part_step_start_anim_by_hero(struct ActorBody *body)
 {
     body->unk50 = 0;
@@ -219,6 +222,9 @@ u32 part_step_start_anim_by_hero(struct ActorBody *body)
     return 1;
 }
 
+/* Advances the body's motion (state_stack_advance_progress). Once that motion has finished (flags
+   0x20), plays animation 1 with flag 0x40C2 and sprite mode 1, clears slot 0x15D to -1 and moves
+   on to fx_at_partner_a. */
 void start_anim1(struct ActorBody *body)
 {
     state_stack_advance_progress(body);
@@ -231,6 +237,8 @@ void start_anim1(struct ActorBody *body)
     }
 }
 
+/* Rising step: lifts the body by 0x100 and sets its height to 0x2600, plays animation 1 with art 0x40C2
+ * and sprite mode 1, clears slot 0x15D to -1, and moves on to fx_at_partner_b. */
 void rise_anim1(struct ActorBody *body)
 {
     body->y += 0x100;
@@ -241,6 +249,8 @@ void rise_anim1(struct ActorBody *body)
     body->state = fx_at_partner_b;
 }
 
+/* Once the body's sprite has its bit 3 set (the strike has landed), plays the strike art (0x40C2) on the
+ * body, spawns effect 0x1202 at the partner's position and hands over to link_anim3_a. */
 void fx_at_partner_a(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
@@ -254,19 +264,24 @@ void fx_at_partner_a(struct ActorBody *body)
     }
 }
 
+/* Once the sprite is flagged (bit 3), plays the hero strike art on this body, switches its
+ * sprite mode to 1, spawns the partner's hit effect at the partner's position, and moves on to link_anim3_b. */
 void fx_at_partner_b(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
 
     if (body->sprite->flags & 0x8)
     {
-        sprite_set_action(body, 2, 0x40C2, 0);
+        sprite_set_action(body, 2, ART_HERO_STRIKE, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
         effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, partner);
         body->state = link_anim3_b;
     }
 }
 
+/* Link attack, first half: once the partner is at its link-pose height (targetZ 0, mode 2) the body is
+ * linked to it. When the body's sprite has its bit 3 set (the strike has landed), it plays the hero
+ * strike art, switches its sprite mode to 1 and moves on to draw_if_visible_b. */
 void link_anim3_a(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
@@ -277,12 +292,15 @@ void link_anim3_a(struct ActorBody *body)
     }
     if (body->sprite->flags & 0x8)
     {
-        sprite_set_action(body, 3, 0x40C2, 0);
+        sprite_set_action(body, 3, ART_HERO_STRIKE, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
         body->state = draw_if_visible_b;
     }
 }
 
+/* Partner-link step: when the partner is linked (targetZ 0, mode bits 1-5 equal 2) it updates the link
+   with mode 0xFF. Once the sprite reaches its end flag (bit 3), it plays action 3 and switches to
+   draw_if_visible_c. */
 void link_anim3_b(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
@@ -299,14 +317,16 @@ void link_anim3_b(struct ActorBody *body)
     }
 }
 
+/* Releases the actor once its sprite's animation has played out (flag 0x8). */
 void draw_if_visible_b(struct ActorBody *body)
 {
-    if (body->sprite->flags & 0x8)
+    if (body->sprite->flags & SPRITE_FLAG_ANIM_OVER)
     {
         obj_release(body);
     }
 }
 
+/* State handler: once the body's sprite has its done bit (0x8) set, release the body. */
 void draw_if_visible_c(struct ActorBody *body)
 {
     if (body->sprite->flags & 0x8)
@@ -315,6 +335,9 @@ void draw_if_visible_c(struct ActorBody *body)
     }
 }
 
+/* Waits until the body's sprite is visible, then starts action 0xA (with flag 0x40BF) and sets the
+   sprite's mode to 1. A body with an effect also drops its handle and clears its active flag. Then it
+   goes on to attach_to_heroes. */
 void start_anim10(struct ActorBody *body)
 {
     if (body->sprite->flags & 0x8)
@@ -367,13 +390,16 @@ void attach_to_heroes(struct ActorBody *body)
     }
 }
 
+// Once the body's sprite is ready (flags bit 3), plays its ART_HERO_STRIKE action 2 and spawns
+// effect 0x1202 at the partner. A partner that's on the ground and idle in mode 2 is linked to
+// the body (mask 0xFF), then the body moves on to start_anim3_c.
 void fx_at_partner_link(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
 
     if (body->sprite->flags & 0x8)
     {
-        sprite_set_action(body, 2, 0x40C2, 0);
+        sprite_set_action(body, 2, ART_HERO_STRIKE, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
         effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, partner);
         if (partner->targetZ == 0 && (partner->mode & 0x3E) == 2)
@@ -384,16 +410,21 @@ void fx_at_partner_link(struct ActorBody *body)
     }
 }
 
+/* Once the body's sprite is ready (flags bit 3), plays its ART_HERO_STRIKE action 3 and moves on to
+   draw_if_visible_d. */
 void start_anim3_c(struct ActorBody *body)
 {
     if (body->sprite->flags & 0x8)
     {
-        sprite_set_action(body, 3, 0x40C2, 0);
+        sprite_set_action(body, 3, ART_HERO_STRIKE, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
         body->state = draw_if_visible_d;
     }
 }
 
+/* Ends the rise: lifts the body one step (0x100), holds it at height 0x2600,
+ * and for bodies whose data has an effect, sets a progress step of
+ * PROGRESS_FULL / 40 and clears the active flag. Then hands over to start_anim1_b. */
 void rise_stop_b(struct ActorBody *body)
 {
     body->y += 0x100;
@@ -407,6 +438,9 @@ void rise_stop_b(struct ActorBody *body)
     body->state = start_anim1_b;
 }
 
+/* Waits for the body's sprite to go idle. For a sprite of kind != 0 whose animation has ended (flag
+ * 8), it plays action 0 (param 0x40BF) and sets the sprite mode to 0. Once the body has no child
+ * left, its state is cleared. */
 void wait_child_idle(struct ActorBody *body)
 {
     if (body->sprite->kind != 0)
@@ -424,6 +458,7 @@ void wait_child_idle(struct ActorBody *body)
     }
 }
 
+/* Part step that hands the body over to animation step 8 (fx_anim8), clearing unk50 and setting unk7C to 0x100 first. Returns 1. */
 u32 part_step_fx_anim8(struct ActorBody *body)
 {
     body->unk50 = 0;
@@ -432,14 +467,17 @@ u32 part_step_fx_anim8(struct ActorBody *body)
     return 1;
 }
 
+/* Once the sprite's current animation has ended, releases the body (the name says "draw", but it only frees). */
 void draw_if_visible_d(struct ActorBody *body)
 {
-    if (body->sprite->flags & 0x8)
+    if (body->sprite->flags & SPRITE_FLAG_ANIM_OVER)
     {
         obj_release(body);
     }
 }
 
+/* Advances the body's progress. Once the motion has finished (flags bit 5), it starts action 1 on the sprite, sets the
+ * sprite's mode to 1, sets slot 0x15D to -1 and hands over to fx_at_partner_link. */
 void start_anim1_b(struct ActorBody *body)
 {
     state_stack_advance_progress(body);
@@ -452,6 +490,8 @@ void start_anim1_b(struct ActorBody *body)
     }
 }
 
+/* Animation step 8: when the body has a linked timer, plays art 0x40BF with sprite mode 1; then
+ * always spawns effect 0x11E6 at the body's position and moves on to start_anim9. */
 void fx_anim8(struct ActorBody *body)
 {
     if (body->timeLink != 0)
@@ -463,6 +503,8 @@ void fx_anim8(struct ActorBody *body)
     body->state = start_anim9;
 }
 
+/* Animation step 9: once the body's timeLink is gone (or its sprite has flag bit 3 set), plays sound
+ * 0x65, plays art 0x40BF with sprite mode 1, then moves on to start_anim10. */
 void start_anim9(struct ActorBody *body)
 {
     if (body->timeLink == 0 || (body->sprite->flags & 0x8))

@@ -124,77 +124,30 @@ u8 step_motion(struct ActionObj *obj);
 void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
 void obj_release(struct ActionObj *obj);
-void wait_for_index(struct ActionObj *obj);
 void set_slot_value(u32 id, s32 value);
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
 void set_motion_from_value(struct ActionObj *obj, s32 value);
-void obj_detach_active(struct ActionRecord *record);
-void action_part_states_spawn_part_child(struct ActionObj *obj);
-void start_action_2_then_wait(struct ActionObj *obj);
-void start_action_2_then_wait_b(struct ActionObj *obj);
-void start_place_on_part_44(struct ActionObj *obj);
-void start_place_on_part_44_b(struct ActionObj *obj);
-void start_move_to_fixed_target(struct ActionObj *obj);
-void count_down_then_action_16(struct ActionObj *obj);
-void hero_marker_begin(struct ActionObj *obj);
-void hero_marker_reset(struct ActionObj *obj);
-void hero_marker_arrive(struct ActionObj *obj);
 void obj_anim_4_or_7_if_active(struct ActionObj *obj);
 void obj_anim_10_or_11_if_active(struct ActionObj *obj);
 void obj_anim_15_or_16(struct ActionObj *obj);
 void obj_anim_11_or_12(struct ActionObj *obj);
-void obj_wait_motion_spawn_part(struct ActionObj *obj);
 void obj_stop_anim_if_active(struct ActionObj *obj);
 void obj_spawn_part_chain(struct ActionObj *obj);
-void obj_start_anim11_if_active(struct ActionObj *obj);
-void obj_slide_in_from_left(struct ActionObj *obj);
-void obj_lookup_link_or_move(struct ActionObj *obj);
-void obj_fly_to_scene_target(struct ActionObj *obj);
-void obj_finish_when_idle(struct ActionObj *obj);
 void obj_motion_then_place_part(struct ActionObj *obj);
 void obj_place_at_scene_offset(struct ActionObj *obj);
 void node_chain_obj_release_when_idle(struct ActionObj *obj);
-void obj_list_remove(struct ActionObj *obj);
 u32 callback_return_1(void);
 u32 callback_return_0(void);
 void obj_link_or_cancel(struct ActionObj *obj);
 void obj_wait_motion_then_flags(struct ActionObj *obj);
 void obj_wave_step_a(struct ActionObj *obj);
-void arc_step(struct ActionObj *obj);
-void linear_step_then_arrive(struct ActionObj *obj);
-void ease_step(struct ActionObj *obj);
-void timed_effect_then_step(struct ActionObj *obj);
-void link_and_start_action_from_flags(void);
-struct ActionObj *obj_spawn_linked(struct ActionObj *parent, u32 kind, u32 value);
-void wait_progress_then_return_or_destroy(struct ActionObj *obj);
-void start_move_to_part(struct ActionObj *obj);
-u32 mark_chain_then_state(struct ActionObj *obj);
-u32 partner_link_update(struct ActionObj *obj, struct ActionObj *partner, u32 mode);
-void end_action_clear_b(struct ActionObj *obj);
-void sprite_entry_update(struct ActionRecord *record);
 void obj_list_push_default(struct ActionObj *obj);
-void countdown_anim_18(struct ActionObj *obj);
-void set_step_counter_12(struct ActionObj *obj);
-void end_action_clear(struct ActionObj *obj);
-void wait_progress_then_action_11(struct ActionObj *obj);
-void wait_progress_then_action_7(struct ActionObj *obj);
-void wait_progress_then_action_7_b(struct ActionObj *obj);
-void start_progress_30_then_wait(struct ActionObj *obj);
-void start_progress_30_then_wait_b(struct ActionObj *obj);
-void wait_child_then_place(struct ActionObj *obj);
-void start_part_offset_effect(struct ActionObj *obj);
-void start_part_place_b(struct ActionObj *obj);
-void start_part_place_c(struct ActionObj *obj);
-void start_part_place_list(struct ActionObj *obj);
-void start_part_place(struct ActionObj *obj);
-void wait_move_then_action_4(struct ActionObj *obj);
-void wait_move_then_action_4_b(struct ActionObj *obj);
 u8 candidates_advance_progress(struct ActionObj *obj);
-u32 lookup_part(struct ActionObj *obj);
-u32 lookup_link_slot(struct ActionObj *obj, struct ActionObj *other);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
 
+/* Places the object on its owner's part target (whole pixels, lifted 4 units), starts a motion at speed 0x300,
+ * sets the wait timer from the part's unk7D, and moves on to the state that plays the part once it has arrived. */
 void obj_place_at_owner_target(struct ActionObj *obj)
 {
     struct ActionPart *part = obj->owner->part;
@@ -208,6 +161,8 @@ void obj_place_at_owner_target(struct ActionObj *obj)
     set_slot_value(0x89, -1);
 }
 
+/* While the object has no child, plays animation 6 (or 9 when the owner part's kind is not 1), holds the
+ * last frame and hands over to obj_stop_anim_if_active. Does nothing while a child is attached. */
 void obj_anim_6_or_9_unless_held(struct ActionObj *obj)
 {
     if (obj->child == 0)
@@ -225,6 +180,8 @@ void obj_anim_6_or_9_unless_held(struct ActionObj *obj)
     }
 }
 
+/* Picks the object's next state from its variant: obj_anim_11_or_12 when variant is nonzero, otherwise
+ * obj_anim_15_or_16. Stores it in obj->state and returns 1. */
 u32 obj_choose_state_by_stored_x(struct ActionObj *obj)
 {
     s32 variant = obj->variant;
@@ -238,39 +195,47 @@ u32 obj_choose_state_by_stored_x(struct ActionObj *obj)
     return 1;
 }
 
+/* Callback that always answers 1 (done). Used as the object's callback5C when nothing else needs doing. */
 u32 callback_return_1(void)
 {
     return 1;
 }
 
+/*
+ * Once the object's motion has finished: sets action 1, moves it to the
+ * place-at-scene-offset state, and spawns its landing effect (0x20CD, plus 8
+ * unless the part kind is 1). Stops song 0x89 and plays sound 0x41.
+ */
 void obj_motion_then_place_part(struct ActionObj *obj)
 {
-    u32 effect;
-    s32 kind;
+    u32 effectId;
+    s32 partKind;
 
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         set_motion_from_value(obj, 4);
-        kind = -obj->owner->part->kind;
-        effect = 0x20CD;
-        if (kind != 1)
+        partKind = -obj->owner->part->kind;
+        effectId = 0x20CD;
+        if (partKind != 1)
         {
-            effect += 8;
+            effectId += 8;
         }
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effectId, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = obj_place_at_scene_offset;
         sound_stop_song(0x89);
         set_slot_value(0x41, -1);
     }
 }
 
+/* Plays action 0x11, or 0x12 when the owner part's kind is not 1 (kind is negated, as the original does),
+ * marks the record's animation as running and moves on to obj_anim_10_or_11_if_active. */
 void obj_anim_11_or_12(struct ActionObj *obj)
 {
-    s32 kind = -obj->owner->part->kind;
+    s32 negKind = -obj->owner->part->kind;
     s32 anim = 0x11;
 
-    if (kind != 1)
+    if (negKind != 1)
     {
         anim = 0x12;
     }
@@ -279,6 +244,8 @@ void obj_anim_11_or_12(struct ActionObj *obj)
     obj->state = obj_anim_10_or_11_if_active;
 }
 
+/* Once the record's animation has played out (flag 0x08), hands the object back to its default action
+ * and clears its state. */
 void obj_stop_anim_if_active(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -288,6 +255,9 @@ void obj_stop_anim_if_active(struct ActionObj *obj)
     }
 }
 
+/* Starts the object's action 0xF, or 0x10 when the owner part's kind is not 1 (kind is
+ * negated, as the original does), marks the record's animation as running, switches to
+ * obj_anim_4_or_7_if_active and sets slot 0x89 to -1. */
 void obj_anim_15_or_16(struct ActionObj *obj)
 {
     s32 kind = -obj->owner->part->kind;
@@ -303,6 +273,7 @@ void obj_anim_15_or_16(struct ActionObj *obj)
     set_slot_value(0x89, -1);
 }
 
+/* Once candidates_advance_progress is done, places obj at its part's base position in pixels (offset -0x1B, +2 and +0xF), sets the motion speed to 0x600, sets action 0, hands over to node_chain_obj_release_when_idle and stops song 0x41. */
 void obj_place_at_scene_offset(struct ActionObj *obj)
 {
     struct ActionObj *src;
@@ -318,14 +289,16 @@ void obj_place_at_scene_offset(struct ActionObj *obj)
     }
 }
 
+/* Once the record's flag bit 3 is set, plays action 0xA when the owner's part kind is -1, else 0xB,
+   sets the record's mode to 1 and moves on to obj_stop_anim_if_active. */
 void obj_anim_10_or_11_if_active(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
     {
-        s32 kind = -obj->owner->part->kind;
+        s32 negKind = -obj->owner->part->kind;
         s32 anim = 0xA;
 
-        if (kind != 1)
+        if (negKind != 1)
         {
             anim = 0xB;
         }
@@ -335,6 +308,8 @@ void obj_anim_10_or_11_if_active(struct ActionObj *obj)
     }
 }
 
+/* Once the record's active flag (bit 3) is set, plays action 4 when the owner's part kind is -1, else
+   action 7, marks the record's mode as 1, moves on to obj_spawn_part_chain and stops song 0x89. */
 void obj_anim_4_or_7_if_active(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -353,6 +328,7 @@ void obj_anim_4_or_7_if_active(struct ActionObj *obj)
     }
 }
 
+/* State handler: steps obj's motion. Once the motion has stopped (step_motion returns 0), releases the child, then obj. */
 void node_chain_obj_release_when_idle(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -362,6 +338,9 @@ void node_chain_obj_release_when_idle(struct ActionObj *obj)
     }
 }
 
+/* When the object's record has flag 8 set, places it on the targets at column 0x60 - dirX/2
+ * and row 0x6C (dirX is 23), starts its motion, plays action 10, spawns effect 0x2669 at
+ * its base position and waits for the motion to finish (obj_wait_motion_then_flags). */
 void obj_place_at_slot_offset(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -376,24 +355,27 @@ void obj_place_at_slot_offset(struct ActionObj *obj)
     }
 }
 
+/* Waits for the object's motion to finish, then starts its wave: puts it on the active list, sets its
+ * callbacks and handler, zeroes the wave counters, sets the accumulator from the variant's angle step and
+ * starts the first wave's song. */
 void obj_wait_motion_then_flags(struct ActionObj *obj)
 {
-    u8 busy = step_motion(obj);
+    u8 inMotion = step_motion(obj);
     s32 *accum;
-    u16 step;
+    u16 angleStep;
 
-    if (busy == 0)
+    if (inMotion == 0)
     {
         obj_list_push_default(obj);
         obj->callback58 = (void *)callback_return_0;
         obj->handler = obj_link_or_cancel;
-        obj->effectTimer = busy;
+        obj->effectTimer = 0;
         accum = &obj->accum;
-        step = gAngleStepTable[obj->variant].step;
-        *accum = step * (obj->scale * 2 - 1);
-        obj->dirY = busy;
-        obj->motionSpeed = busy;
-        obj->counter = busy;
+        angleStep = gAngleStepTable[obj->variant].step;
+        *accum = angleStep * (obj->scale * 2 - 1);
+        obj->dirY = 0;
+        obj->motionSpeed = 0;
+        obj->counter = 0;
         obj->state = obj_wave_step_a;
         if (gWaveSlotTable[0] != 0)
         {

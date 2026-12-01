@@ -35,6 +35,20 @@ struct PoseBits
     u8 top : 1;
 };
 
+struct PoseBits6
+{
+    u8 low : 6;
+    u8 bit6 : 1;
+    u8 high : 1;
+} __attribute__((packed));
+
+struct ModeBits
+{
+    u8 low : 5;
+    u8 bit5 : 1;
+    u8 rest : 2;
+};
+
 struct ActorWorld
 {
     u8 filler0[0x58];
@@ -97,59 +111,19 @@ struct ActorObj
     s16 dh;
 };
 
-void obj_release(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void wait_for_index(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
 void obj_list_push_default(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-void obj_arc_start(struct ActorObj *obj);
-void obj_timer_drift_left_exit(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
-void obj_anim5_then_spawn(struct ActorObj *obj);
-void actor_side_walk_idle(struct ActorObj *obj);
-void obj_place_at_base_when_index_zero(struct ActorObj *obj);
-void obj_effect_sync_bytes(struct ActorObj *obj);
-void obj_timer_follow_owner(struct ActorObj *obj);
-void obj_start_move_right(struct ActorObj *obj);
-void obj_copy_bytes_sprite_88(struct ActorObj *obj);
-void obj_init_pair_motion(struct ActorObj *obj);
-void obj_anim6_wait4(struct ActorObj *obj);
-void obj_move_to_part_x_offset(struct ActorObj *obj);
-void obj_spawn_child_4115(struct ActorObj *obj);
-void obj_spawn_child_4113(struct ActorObj *obj);
-void obj_place_sprite_anim9(struct ActorObj *obj);
-void obj_link_owner_go(struct ActorObj *obj);
-void obj_lookup_slot_start(struct ActorObj *obj);
-void obj_setup_wait_target(struct ActorObj *obj);
-void obj_lookup_part_setup(struct ActorObj *obj);
-void obj_fall_to_ground(struct ActorObj *obj);
-void obj_wave_left(struct ActorObj *obj);
-void obj_timer_to_move(struct ActorObj *obj);
-void obj_wave_left_to_target(struct ActorObj *obj);
-void obj_wave_rise_stop(struct ActorObj *obj);
-void obj_wave_fall_stop(struct ActorObj *obj);
-void obj_move_by_path(struct ActorObj *obj);
 void obj_random_pick_start(struct ActorObj *obj);
 void obj_count_down_exit(struct ActorObj *obj);
-void obj_timer_table_next(struct ActorObj *obj);
-void obj_link_then_finish(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_index_zero_count(struct ActorObj *obj);
 void obj_notify_and_show(struct ActorObj *obj);
 void obj_lookup_part_move(struct ActorObj *obj);
-void obj_setup_part_motion(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 mt19937_next(void);
-void obj_list_remove(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_anim_a_wait60(struct ActorObj *obj);
-void obj_countdown_then_anim_b(struct ActorObj *obj);
-void obj_wait_then_spawn_child(struct ActorObj *obj);
-void side_walk_obj_timer_spawn_effect(struct ActorObj *obj);
-void obj_pose_release_partner(struct ActorObj *obj);
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 
 /*
@@ -208,7 +182,9 @@ void wave_obj_timer_spawn_effect(struct ActorObj *obj)
     }
 }
 
-
+/* Once the object's pose animation is done, counts down its param9C repeats. When none are left it
+   plays action 0x20 and waits for its index; otherwise it plays action 0x1F and starts a move to
+   (0x70, 0x68) px at its base height, to be counted again by obj_index_zero_count. */
 void obj_count_down_exit(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -234,5 +210,149 @@ void obj_count_down_exit(struct ActorObj *obj)
     }
 }
 
+void obj_move_by_velocity_b(struct ActorObj *obj);
+void on_arrive(struct ActorObj *obj);
+void wave_obj_dispatch_by_mode(struct ActorObj *obj);
+void obj_pose_action_27(struct ActorObj *obj);
+/* One step of a random launch: when the pose has flag 8, plays the launch action, rolls one of six
+ * kinds (weighted 10/60/5/10/5/10 percent), spawns the matching child at the actor's position, aims it
+ * at a partner on a random side (sides 0-1 for kinds 0-3, 2-3 for kinds 4-5), and sets its arc from
+ * the distance. The actor then goes to pose action 0x27. */
+void random_launch_step(struct ActorObj *obj)
+{
+    struct ActorObj *launched;
+    struct ActorObj *target;
+    u32 kind;
+    u8 side;
+    s32 slot;
+    u8 roll;
+    s32 deltaX;
+    s32 deltaY;
+    s32 dist;
+    s32 frames;
+    s32 halfFrames;
+    s32 arc;
 
-ASM_FUNC("asm/code_08070318/random_launch_step.s", void random_launch_step(void))
+    if (obj->pose->flags & 8)
+    {
+        sprite_set_action(obj, 0x26, 0, 0);
+        set_slot_value(0x128, -1);
+        roll = mt19937_next() % 100;
+        if (roll < 10)
+            kind = 0;
+        else if (roll < 70)
+            kind = 1;
+        else if (roll < 75)
+            kind = 2;
+        else if (roll < 85)
+            kind = 3;
+        else if (roll < 90)
+            kind = 4;
+        else
+            kind = 5;
+
+        switch (kind)
+        {
+        case 0:
+            launched = obj_spawn(obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+                              ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
+            break;
+        case 1:
+            launched = obj_spawn(obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+                              ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
+            break;
+        case 2:
+        case 4:
+            launched = obj_spawn(obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+                              ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
+            break;
+        case 3:
+        case 5:
+            launched = obj_spawn(obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+                              ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
+            break;
+        }
+        launched->byte74 = obj->byte74;
+        launched->byte75 = obj->byte75;
+        launched->dir = (launched->dir & 0x1F) | 0x20;
+
+        if (kind < 4)
+            side = mt19937_next() % 2;
+        else
+            side = mt19937_next() % 2 + 2;
+
+        slot = 6;
+        target = (struct ActorObj *)(gWorld->partners[slot | side] + 8);
+        launched->targetX = target->part->targetX;
+        launched->targetY = target->part->targetY;
+        launched->dx = launched->baseX / 0x100;
+        launched->dy = launched->baseY / 0x100;
+        launched->dh = launched->baseH / 0x100;
+        deltaX = launched->targetX - ((s32)launched->dx << 8);
+        deltaY = launched->targetY - ((s32)launched->dy << 8);
+        dist = ((s32 (*)(s32))gMathRoutines)(deltaX * deltaX + deltaY * deltaY);
+
+        switch (side)
+        {
+        case 0:
+            dist = dist * 2 / 3;
+            deltaX = deltaX * 2 / 3;
+            deltaY = deltaY * 2 / 3;
+            break;
+        case 1:
+            dist = dist * 2 / 3;
+            deltaX = deltaX * 2 / 3;
+            deltaY = deltaY * 2 / 3;
+            break;
+        case 2:
+            dist = dist / 3;
+            deltaX = deltaX / 3;
+            deltaY = deltaY / 3;
+            break;
+        default:
+            dist = dist / 3;
+            deltaX = deltaX / 3;
+            deltaY = deltaY / 3;
+            break;
+        }
+
+        frames = dist / 0x233;
+        halfFrames = frames / 2;
+        switch (side)
+        {
+        case 0:
+            arc = 0x4000 / (halfFrames * halfFrames);
+            launched->targetY = 0x4000;
+            break;
+        case 1:
+            arc = 0x4000 / (halfFrames * halfFrames);
+            launched->targetY = 0x4000;
+            break;
+        case 2:
+            arc = 0x400 / (halfFrames * halfFrames);
+            launched->targetY = 0x400;
+            break;
+        default:
+            arc = 0x400 / (halfFrames * halfFrames);
+            launched->targetY = 0x400;
+            break;
+        }
+        if (arc == 1)
+            arc = 2;
+        launched->param9C = -arc;
+        launched->paramA0 = frames;
+        launched->paramA4 = deltaX;
+        launched->paramA8 = deltaY;
+        launched->timer = 0;
+        launched->targetX = dist;
+        launched->targetH = kind;
+        launched->state = obj_move_by_velocity_b;
+        launched->link = obj->link;
+        launched->handler68 = on_arrive;
+        ((struct PoseBits *)&launched->mode)->bit6 = 1;
+        ((struct ModeBits *)&launched->mode)->bit5 = 0;
+        obj_list_push_default(launched);
+        launched->handler5C = launched->handler58 = wave_obj_dispatch_by_mode;
+        obj->state = obj_pose_action_27;
+    }
+}

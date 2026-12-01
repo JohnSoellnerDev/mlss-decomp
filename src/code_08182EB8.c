@@ -1359,20 +1359,20 @@ void obj_bounce_zoom_point_a(struct PtObj *obj)
 }
 
 
-// Bouncing effect: draws the sprite at one model point, zoomed and tilted by angle 12,
-// at a height that falls under gravity. Each time it lands it bounces back up a little
-// less high and zooms half as fast, until it comes to rest.
+/* Bouncing effect: draws the sprite at one model point, zoomed and tilted by angle 12, at a height
+ * that falls under gravity. Each time it lands it bounces back up a little less high and zooms half
+ * as fast, until it comes to rest. */
 void obj_bounce_zoom_point_b(struct PtObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
-    s32 *words;
-    s32 zoom;
-    s32 zoom_speed;
+    s32 *data;
+    s32 scale;
+    s32 scaleStep;
     s32 height;
-    s32 fall_speed;
-    s32 bounce_speed;
-    u32 row_count;
-    u32 cursor_taken;
+    s32 fallVel;
+    s32 bounce;
+    u32 pieceCount;
+    u32 cursorSaved;
     s32 i;
     s32 *py;
     s32 *pz;
@@ -1380,113 +1380,113 @@ void obj_bounce_zoom_point_b(struct PtObj *obj)
     s32 x;
     s32 y;
     s32 z;
-    s32 zoomed_x;
-    s32 zoomed_y;
-    s32 zoomed_z;
-    s32 tilted_y;
-    s32 t;
-    s32 d;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    s32 ry;
+    s32 tmp;
+    s32 offs;
 
-    words = (s32 *)obj->data;
-    zoom = *words++;
-    zoom_speed = *words++;
-    height = *words++;
-    fall_speed = *words++;
-    bounce_speed = *words++;
+    data = (s32 *)obj->data;
+    scale = *data++;
+    scaleStep = *data++;
+    height = *data++;
+    fallVel = *data++;
+    bounce = *data++;
     pt.model = obj->rec->model;
-    row_count = block_flag_byte(obj->rec);
-    cursor_taken = 0;
-    oam_list_rows_b(pt.model, row_count);
+    pieceCount = block_flag_byte(obj->rec);
+    cursorSaved = 0;
+    oam_list_rows_b(pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
     for (i = 0; i < 1; i++) {
-        x = *words++;
+        x = *data++;
         pt.x = x;
-        y = *words++;
+        y = *data++;
         pt.y = y;
-        z = *words++;
+        z = *data++;
         pt.z = z;
 
-        // Zoom the point (8.8 fixed point), tilt it around the X axis, lift it.
-        zoomed_x = (x * zoom) / 0x100;
-        pt.x = zoomed_x;
-        zoomed_y = (y * zoom) / 0x100;
-        pt.y = zoomed_y;
-        zoomed_z = (z * zoom) / 0x100;
-        pt.z = zoomed_z;
-        t = zoomed_y;
-        t = t * (gCosineTable[12] / 0x40);
-        tilted_y = (t - (gSineTable[12] / 0x40) * zoomed_z) / 0x100;
-        pt.y = tilted_y;
-        pt.z = ((zoomed_z * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * zoomed_y)) / 0x100;
-        pt.y = tilted_y + height;
+        /* zoom the point (8.8 fixed point), tilt it around the X axis, lift it */
+        sx = (x * scale) / 0x100;
+        pt.x = sx;
+        sy = (y * scale) / 0x100;
+        pt.y = sy;
+        sz = (z * scale) / 0x100;
+        pt.z = sz;
+        tmp = sy;
+        tmp = tmp * (gCosineTable[12] / 0x40);
+        ry = (tmp - (gSineTable[12] / 0x40) * sz) / 0x100;
+        pt.y = ry;
+        pt.z = ((sz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
+        pt.y = ry + height;
 
-        // Place it around the object, mirrored if the object faces left.
+        /* place it around the object, mirrored if the object faces left */
         if (obj->flags & 0x80) {
-            t = obj->posX;
-            d = zoomed_x;
-            if (d < 0) {
-                d += 0xFF;
+            tmp = obj->posX;
+            offs = sx;
+            if (offs < 0) {
+                offs += 0xFF;
             }
-            d >>= 8;
-            pt.x = t - d;
+            offs >>= 8;
+            pt.x = tmp - offs;
         } else {
-            t = obj->posX;
-            d = zoomed_x;
-            if (d < 0) {
-                d += 0xFF;
+            tmp = obj->posX;
+            offs = sx;
+            if (offs < 0) {
+                offs += 0xFF;
             }
-            d >>= 8;
-            pt.x = t + d;
+            offs >>= 8;
+            pt.x = tmp + offs;
         }
-        t = obj->posY;
-        d = pt.y;
-        if (d < 0) {
-            d += 0xFF;
+        tmp = obj->posY;
+        offs = pt.y;
+        if (offs < 0) {
+            offs += 0xFF;
         }
-        d >>= 8;
-        pt.y = t + d;
-        t = obj->posZ;
-        d = pt.z;
-        if (d < 0) {
-            d += 0xFF;
+        offs >>= 8;
+        pt.y = tmp + offs;
+        tmp = obj->posZ;
+        offs = pt.z;
+        if (offs < 0) {
+            offs += 0xFF;
         }
-        d >>= 8;
-        pt.z = t + d;
+        offs >>= 8;
+        pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(cursor, row_count, pt.x, pt.y, pt.z << 14, 0, 0);
+        oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
 
-        // The first copy uses the sprite's own OAM rows, any others take free ones.
-        if (!cursor_taken) {
+        /* the first copy uses the sprite's own OAM rows, any others take free ones */
+        if (!cursorSaved) {
             pt.model = gModelCtx->model;
-            cursor_taken = 1;
+            cursorSaved = 1;
         }
     }
-    if (cursor_taken) {
+    if (cursorSaved) {
         gModelCtx->model = pt.model;
     }
 
-    zoom += zoom_speed;
-    height += fall_speed;
-    fall_speed += 0x40;
-    // Landed (heights are negative upwards): bounce with the next, weaker speed.
+    scale += scaleStep;
+    height += fallVel;
+    fallVel += 0x40;
+    /* landed (heights are negative upwards): bounce with the next, weaker speed */
     if (height > 0) {
-        zoom_speed = zoom_speed / 2;
+        scaleStep = scaleStep / 2;
         height = 0;
-        bounce_speed++;
-        if (bounce_speed > 0) {
-            bounce_speed = 0;
+        bounce++;
+        if (bounce > 0) {
+            bounce = 0;
         }
-        fall_speed = bounce_speed << 8;
+        fallVel = bounce << 8;
     }
 
-    words = (s32 *)obj->data;
-    *words++ = zoom;
-    *words++ = zoom_speed;
-    *words++ = height;
-    *words++ = fall_speed;
-    *words = bounce_speed;
+    data = (s32 *)obj->data;
+    *data++ = scale;
+    *data++ = scaleStep;
+    *data++ = height;
+    *data++ = fallVel;
+    *data = bounce;
 }
 
 

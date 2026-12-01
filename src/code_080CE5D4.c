@@ -21,13 +21,6 @@ struct HeroMirrorBits
     u8 unk7 : 1;
 };
 
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
 struct HeroSpriteBits
 {
     u8 unk0 : 1;
@@ -168,27 +161,14 @@ struct World
 #define HERO_ACTION_STAND_POSED 0x204F
 
 extern struct World *gWorld;
-extern u8 *gParty;
 
 void step_motion(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
-void hero_pair_place_partner_height(struct HeroBody *body);
-void hero_a_child_fade_b_step30(struct HeroBody *body);
-void hero_b_follow_tracked(struct HeroBody *body);
-void state_stack_advance_progress(struct HeroBody *body);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
 void set_motion_start(struct HeroBody *body, u32 speed);
-void hero_b_child_follow_partner(struct HeroBody *body);
-void hero_b_match_partner(struct HeroBody *body);
-void hero_b_partner_link_fx(struct HeroBody *body);
-void hero_b_finish_child_anim9(struct HeroBody *body);
-void hero_a_release_body_cf9f4(struct HeroBody *body);
 void hero_a_child_window_eb9c(struct HeroBody *body);
 void enter_finish_rebuild(struct HeroBody *body);
 struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
-u32 find_frame_entry(struct HeroBody *obj, u32 index);
 void hero_b_active_link_partner_anchor(struct HeroBody *body);
 void hero_b_finish_child_anim9_alt(struct HeroBody *body);
 void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, const u8 *e);

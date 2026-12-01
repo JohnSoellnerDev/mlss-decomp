@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct ObjRecord
 {
@@ -931,109 +932,235 @@ void obj_bounce_spin16_point_8350(struct PointObj *obj)
 }
 
 // One point drifts sideways and up while it spins by 4 per frame and shrinks by 0xC per frame.
-NONMATCH("asm/code_08187938/obj_drift_spin_shrink_84d0.s", void obj_drift_spin_shrink_84d0(struct PointObj *obj))
+// State in obj->data: offX, velX, offY, velY, angle, size, then the point's x, y, z.
+void obj_drift_spin_shrink_84d0(struct PointObj *obj)
 {
-    struct PointLocal l;
+    s32 offX;
     s32 velX;
+    s32 offY;
     s32 velY;
-    u32 size;
-    u32 saved;
-    s32 count;
-    s32 *p1;
-    s32 *p2;
-    u32 *pslot;
-    s32 xOff;
-    s32 height;
     s32 angle;
-    u32 *words;
+    u32 size;
+    struct PointLocal pt;
+    u32 modelSaved;
+    s32 i;
+    s32 *py;
+    s32 *pz;
+    u32 *pmodel;
+    u32 *state;
     struct ObjRecord *rec;
-    u32 h;
-    s32 vx;
-    s32 pos;
-    s32 t;
+    u32 rows;
+    s32 srcX;
+    s32 base;
+    s32 whole;
 
-    words = obj->data;
-    xOff = *words++;
-    velX = *words++;
-    height = *words++;
-    velY = *words++;
-    angle = *words++;
-    size = *words++;
+    state = obj->data;
+    offX = *state++;
+    velX = *state++;
+    offY = *state++;
+    velY = *state++;
+    angle = *state++;
+    size = *state++;
     rec = obj->rec;
-    l.model = rec->model;
-    h = block_flag_byte(rec);
-    saved = 0;
-    oam_list_rows_b(l.model, h);
-    p1 = &l.y;
-    p2 = &l.z;
-    pslot = &l.model;
-    for (count = 0; count < 1; count++) {
-        vx = *words++;
-        l.x = vx;
-        l.y = *words++;
-        l.z = *words++;
-        vx += xOff;
-        l.x = vx;
-        l.y += height;
-        if (obj->flags & 0x80) {
-            pos = obj->posX;
-            t = vx;
-            if (t < 0) {
-                t += 0xFF;
+    pt.model = rec->model;
+    rows = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, rows);
+    py = &pt.y;
+    pz = &pt.z;
+    pmodel = &pt.model;
+    for (i = 0; i < 1; i++) {
+        srcX = *state++;
+        pt.x = srcX;
+        pt.y = *state++;
+        pt.z = *state++;
+        srcX += offX;
+        pt.x = srcX;
+        pt.y += offY;
+        /* 8.8 offsets to whole pixels around the object; mirrored in x when it faces left */
+        if (obj->flags & POINT_OBJ_MIRRORED) {
+            base = obj->posX;
+            whole = srcX;
+            if (whole < 0) {
+                whole += 0xFF;
             }
-            t >>= 8;
-            l.x = pos - t;
+            whole >>= 8;
+            pt.x = base - whole;
         } else {
-            pos = obj->posX;
-            t = vx;
-            if (t < 0) {
-                t += 0xFF;
+            base = obj->posX;
+            whole = srcX;
+            if (whole < 0) {
+                whole += 0xFF;
             }
-            t >>= 8;
-            l.x = pos + t;
+            whole >>= 8;
+            pt.x = base + whole;
         }
-        pos = obj->posY;
-        t = l.y;
-        if (t < 0) {
-            t += 0xFF;
+        base = obj->posY;
+        whole = pt.y;
+        if (whole < 0) {
+            whole += 0xFF;
         }
-        t >>= 8;
-        l.y = pos + t;
-        pos = obj->posZ;
-        t = l.z;
-        if (t < 0) {
-            t += 0xFF;
+        whole >>= 8;
+        pt.y = base + whole;
+        base = obj->posZ;
+        whole = pt.z;
+        if (whole < 0) {
+            whole += 0xFF;
         }
-        t >>= 8;
-        l.z = pos + t;
-        offset_words_camera(&l.x, p1, p2, 0);
-        oam_place_points(pslot, h, l.x, l.y, l.z << 14, 0, 0);
-        if (!saved) {
-            l.model = gModelCtx->model;
-            saved = 1;
+        whole >>= 8;
+        pt.z = base + whole;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(pmodel, rows, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
         }
     }
-    if (saved) {
-        gModelCtx->model = l.model;
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
     }
-    xOff += velX;
-    height += velY;
+    offX += velX;
+    offY += velY;
     angle += 4;
-    rec->angle = ((obj->flags & 0x80) ? -angle : angle) << 8;
+    rec->angle = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
     size -= 0xc;
     rec->width = size;
-    rec->height = *(u16 *)&size;
-    words = obj->data;
-    *words++ = xOff;
-    *words++ = velX;
-    *words++ = height;
-    *words++ = velY;
-    *words++ = angle;
-    *words = size;
+    rec->height = size;
+    state = obj->data;
+    *state++ = offX;
+    *state++ = velX;
+    *state++ = offY;
+    *state++ = velY;
+    *state++ = angle;
+    *state = size;
+}
+
+NONMATCH("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(struct PointObj *obj))
+{
+    s16 *cosTable;
+    s16 *sinTable;
+    s16 *cosEntry;
+    s16 *sinEntry;
+    struct PointLocal pt;
+    s32 scale;
+    s32 scaleVel;
+    s32 angle;
+    s32 offX;
+    s32 offXVel;
+    struct ObjRecord *rec;
+    u32 *data;
+    u32 pieceCount;
+    u32 cursorSaved;
+    s32 i;
+    s32 *py;
+    s32 *pz;
+    u32 *cursor;
+    s32 srcX;
+    s32 sx;
+    s32 sz;
+    s32 rz;
+    s32 offs;
+    s32 tmp;
+    s32 sy;
+    s32 ry;
+
+    data = obj->data;
+    scale = *data++;
+    scaleVel = *data++;
+    angle = *data++;
+    offX = *data++;
+    offXVel = *data++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    pieceCount = block_flag_byte(rec);
+    cursorSaved = 0;
+    oam_list_rows_b(pt.model, pieceCount);
+    py = &pt.y;
+    pz = &pt.z;
+    cursor = &pt.model;
+    for (i = 0; i < 5; i++) {
+        srcX = *data++;
+        pt.x = srcX;
+        pt.y = *data++;
+        pt.z = *data++;
+
+        /* scale */
+        sx = (srcX * scale) / 0x100;
+        pt.x = sx;
+        sy = (pt.y * scale) / 0x100;
+        pt.y = sy;
+        sz = (pt.z * scale) / 0x100;
+        pt.z = sz;
+
+        /* spin about the vertical axis */
+        rz = sz;
+        cosTable = gCosineTable;
+        cosEntry = cosTable + (angle & 0xFF);
+        rz = rz * (*cosEntry / 0x40);
+        sinTable = gSineTable;
+        sinEntry = sinTable + (angle & 0xFF);
+        rz = (rz - (*sinEntry / 0x40) * sx) / 0x100;
+        pt.z = rz;
+        sz = (sx * (*cosEntry / 0x40) + (*sinEntry / 0x40) * sz) / 0x100;
+        pt.x = sz;
+
+        /* fixed tilt towards the camera */
+        tmp = sy;
+        tmp = tmp * (cosTable[16] / 0x40);
+        ry = (tmp - (sinTable[16] / 0x40) * rz) / 0x100;
+        pt.y = ry;
+        pt.z = ((rz * (cosTable[16] / 0x40)) + ((sinTable[16] / 0x40) * sy)) / 0x100;
+
+        /* quarter turn in the x/y plane */
+        tmp = sz;
+        cosEntry = cosTable + 64;
+        tmp = tmp * (*cosEntry / 0x40);
+        rz = (tmp - (sinTable[64] / 0x40) * ry) / 0x100;
+        pt.x = rz;
+        pt.y = ((ry * (*cosEntry / 0x40)) + ((sinTable[64] / 0x40) * sz)) / 0x100;
+        rz += offX;
+        pt.x = rz;
+
+        if (obj->flags & POINT_OBJ_MIRRORED) {
+            tmp = obj->posX;
+            offs = rz;
+            if (offs < 0) {
+                offs += 0xFF;
+            }
+            offs >>= 8;
+            pt.x = tmp - offs;
+        } else {
+            tmp = obj->posX;
+            offs = rz;
+            if (offs < 0) {
+                offs += 0xFF;
+            }
+            offs >>= 8;
+            pt.x = tmp + offs;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!cursorSaved) {
+            pt.model = gModelCtx->model;
+            cursorSaved = 1;
+        }
+    }
+    if (cursorSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale -= scaleVel;
+    angle += 8;
+    offX -= offXVel;
+    data = obj->data;
+    *data++ = scale;
+    *data++ = scaleVel;
+    *data++ = angle;
+    *data++ = offX;
+    *data = offXVel;
 }
 END_NONMATCH
-
-ASM_FUNC("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(void))
 
 // Effect update: draws five sprite pieces at the object's position plus their 8.8 offsets, all lifted by a
 // shared y offset that rises 4 pixels (0x400) per frame, while the sprite shrinks by 0x20 per frame.

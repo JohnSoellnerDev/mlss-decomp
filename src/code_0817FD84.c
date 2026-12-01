@@ -43,8 +43,7 @@ struct ModelCtx
 
 extern struct ModelCtx *gModelCtx;
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
+#include "ram_routines.h"
 
 u32 block_flag_byte(struct FallRecord *rec);
 void oam_list_rows_b(u32 model, u32 h);
@@ -1212,7 +1211,118 @@ void obj_zoom_quarter_spin8_0f78(struct FallObj *obj)
 }
 
 
-ASM_FUNC("asm/code_0817FD84/obj_zoom_tilt_rise8_11dc.s", void obj_zoom_tilt_rise8_11dc(struct FallObj *obj))
+/* Zoom burst at 8 model points: each frame the scale grows by its speed, which is pulled back
+   by scale / 0x80; the points spin about the vertical axis, tilt towards the camera by a fixed
+   angle (table index 12) and rise by the spin angle. */
+void obj_zoom_tilt_rise8_11dc(struct FallObj *obj)
+{
+    s16 *cosEntry;
+    s16 *sinEntry;
+    struct FallLocal pt;
+    struct FallRecord *rec;
+    s32 scale;
+    s32 scaleSpeed;
+    s32 spin;
+    u32 *words;
+    u32 attr;
+    u32 modelSaved;
+    s32 i;
+    s32 *py;
+    s32 *pz;
+    u32 *oamCursor;
+    s32 pointX;
+    s32 scaledX;
+    s32 scaledY;
+    s32 scaledZ;
+    s32 rotX;
+    s32 rotY;
+    s32 rotZ;
+    s32 tiltZ;
+    s32 tmp;
+    s32 offset;
+
+    words = obj->data;
+    scale = *words++;
+    scaleSpeed = *words++;
+    spin = *words++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    attr = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, attr);
+    py = &pt.y;
+    pz = &pt.z;
+    oamCursor = &pt.model;
+    for (i = 0; i < 8; i++) {
+        pointX = *words++;
+        pt.x = pointX;
+        pt.y = *words++;
+        pt.z = *words++;
+
+        /* scale */
+        scaledX = (pointX * scale) / 0x100;
+        pt.x = scaledX;
+        scaledY = (pt.y * scale) / 0x100;
+        pt.y = scaledY;
+        scaledZ = (pt.z * scale) / 0x100;
+        pt.z = scaledZ;
+
+        /* spin about the vertical axis */
+        rotY = scaledZ;
+        cosEntry = &gCosineTable[spin & 0xFF];
+        rotY = rotY * (*cosEntry / 0x40);
+        sinEntry = &gSineTable[spin & 0xFF];
+        rotZ = (rotY - (*sinEntry / 0x40) * scaledX) / 0x100;
+        pt.z = rotZ;
+        rotX = (scaledX * (*cosEntry / 0x40) + (*sinEntry / 0x40) * scaledZ) / 0x100;
+        pt.x = rotX;
+
+        /* fixed tilt towards the camera */
+        tmp = scaledY;
+        tmp = tmp * (gCosineTable[12] / 0x40);
+        rotY = (tmp - (gSineTable[12] / 0x40) * rotZ) / 0x100;
+        pt.y = rotY;
+        tiltZ = (rotZ * (gCosineTable[12] / 0x40) + (gSineTable[12] / 0x40) * scaledY) / 0x100;
+        pt.z = tiltZ;
+        pt.y = rotY + spin;
+
+        if (obj->flags & 0x80) {
+            tmp = obj->posX;
+            offset = rotX;
+            if (offset < 0) {
+                offset += 0xFF;
+            }
+            offset >>= 8;
+            pt.x = tmp - offset;
+        } else {
+            tmp = obj->posX;
+            offset = rotX;
+            if (offset < 0) {
+                offset += 0xFF;
+            }
+            offset >>= 8;
+            pt.x = tmp + offset;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(oamCursor, attr, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
+        }
+    }
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale += scaleSpeed;
+    scaleSpeed -= scale / 0x80;
+    spin += 4;
+    words = obj->data;
+    *words++ = scale;
+    *words++ = scaleSpeed;
+    *words = spin;
+}
 
 /* Effect update: draws 10 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a quarter turn (64/256) around the x axis and lifted 16 pixels; state is 2 words in obj->data

@@ -81,7 +81,8 @@ struct ActorPart
     s16 unkF6;
 };
 
-static inline void set_rebuild_flag(struct ActorObj *obj)
+/* Sets flag 0x20 of flags79: start_motion's target is an absolute position, not an offset from the actor. */
+static inline void set_motion_absolute(struct ActorObj *obj)
 {
     u8 *flags = &obj->flags79;
 
@@ -109,26 +110,6 @@ struct PoseBits6
     u8 bit6 : 1;
     u8 high : 1;
 } __attribute__((packed));
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
-
-struct ActionBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct PoseBits12
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 // The child takes over bits 5 and 6 of the flag byte at +0x7F of its part.
 static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)
@@ -215,20 +196,23 @@ u32 mt19937_next(void);
 
 void obj_poll_anim(struct ActorObj *obj)
 {
-    s32 v[3];
+    s32 screen[3];
     s32 x;
     s32 y;
 
+    /* Each frame takes the next point of the object's path (gUnk_03000E18, the anim
+       record) into the object's position and places it on screen; when the path is
+       done, frees the record and releases the object. */
     if (poll_spline_path(gUnk_03000E18, &gUnk_03000E40, &gUnk_03000E44) == 1)
     {
         x = gUnk_03000E40;
         obj->posX = x;
         y = gUnk_03000E44;
         obj->posY = y;
-        v[0] = x / 0x100;
-        v[1] = y / 0x100;
-        v[2] = obj->posH / 0x100;
-        offset_three_words_camera(&v[0], &v[1], &v[2], 0);
+        screen[0] = x / 0x100;
+        screen[1] = y / 0x100;
+        screen[2] = obj->posH / 0x100;
+        offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     }
     else
     {
@@ -237,19 +221,23 @@ void obj_poll_anim(struct ActorObj *obj)
     }
 }
 
+/* Contact handler (handler5C) of a child object: while query_contact finds a contact, returns it. Otherwise the
+ * object switches to obj_free_place_remove, stops song 0x11C and returns 0. */
 u32 obj_query_part3(struct ActorObj *obj)
 {
-    u32 result = query_contact(obj);
+    u32 contact = query_contact(obj);
 
-    if (result != 0)
+    if (contact != 0)
     {
-        return result;
+        return contact;
     }
     obj->state = obj_free_place_remove;
     sound_stop_song(0x11C);
     return 0;
 }
 
+/* End step of a child that was linked to its owner: unlinks it (partner_link_update mode 0xFF), switches it
+ * to obj_free_clear_remove and stops the sound it played (song 0x11C). */
 u32 obj_unlink_end(struct ActorObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -258,6 +246,8 @@ u32 obj_unlink_end(struct ActorObj *obj)
     return 0;
 }
 
+/* Idle step for an object whose pose has flag 0x8 set: sets slot 0xD8 to -1, starts sprite action 8 and
+ * moves the object to wait_for_index. Does nothing while the flag is clear. */
 void obj_idle_action8(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -268,6 +258,8 @@ void obj_idle_action8(struct ActorObj *obj)
     }
 }
 
+/* Starts the object's random action: param9C is 0 when its owner part has no slot (slot -1), 1 otherwise, and
+ * paramA8 is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
 u32 obj_random_action(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -283,6 +275,8 @@ u32 obj_random_action(struct ActorObj *obj)
     return 1;
 }
 
+/* Ends the object's path animation once it has reached its place: spawns effect 0x12CD at its base
+ * position (in whole units, /0x100), frees the path's anim record (gUnk_03000E18) and releases the object. */
 void obj_free_place_remove(struct ActorObj *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -290,6 +284,8 @@ void obj_free_place_remove(struct ActorObj *obj)
     obj_release(obj);
 }
 
+/* Ends the object's path animation: spawns effect 0x12CD at its base position (in whole units, /0x100),
+ * frees the path's anim record (gUnk_03000E18), and releases the object. */
 void obj_free_clear_remove(struct ActorObj *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -298,6 +294,8 @@ void obj_free_clear_remove(struct ActorObj *obj)
     obj_release(obj);
 }
 
+/* Waits until the object is no longer busy, then plays its place-ready action and effect (0x12A3 at its
+ * base position, in 1/256 px units) and moves it on to obj_motion_slow_start. */
 void obj_wait_ready_place(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)
@@ -308,6 +306,8 @@ void obj_wait_ready_place(struct ActorObj *obj)
     }
 }
 
+/* Once the pose has its flag 8 set, plays action 3 and starts a slow move (speed 0x200) to the fixed
+ * point (0xC0, 0xD0) at the object's base height; then waits in obj_index_wait_action5. */
 void obj_motion_slow_start(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -316,7 +316,7 @@ void obj_motion_slow_start(struct ActorObj *obj)
         obj->targetX = 0xC0 << 7;
         obj->targetY = 0xD0 << 7;
         obj->targetH = obj->baseH;
-        set_rebuild_flag(obj);
+        set_motion_absolute(obj);
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -324,6 +324,8 @@ void obj_motion_slow_start(struct ActorObj *obj)
     }
 }
 
+/* Waiting state of the first object in a chain: once its index is 0, it plays action 4 or 5 (by
+ * param9C) and moves on to obj_timer_action6_spawn after one frame. */
 void obj_index_wait_action5(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -341,15 +343,17 @@ void obj_index_wait_action5(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down each frame; when it runs out, plays action 6
+   and sound 0xAE, then hands the object over to obj_spawn_child_11c. */
 void obj_timer_action6_spawn(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        s32 t = obj->timer;
+        s32 timer = obj->timer;
 
-        t--;
-        obj->timer = t;
-        if ((t << 16) <= 0)
+        timer--;
+        obj->timer = timer;
+        if ((timer << 16) <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
             set_slot_value(0xAE, -1);
@@ -358,6 +362,11 @@ void obj_timer_action6_spawn(struct ActorObj *obj)
     }
 }
 
+/*
+ * If the object's pose has flag 0x08 set, the object follows its owner's part: it moves to the
+ * part's target plus (0x2000, 0x100), keeps its height, starts a motion at speed 0x100 and
+ * action 4, sets slot 0x58 (on either side of the if/else), and moves to state obj_index_action5.
+ */
 void obj_motion_from_owner(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -367,7 +376,7 @@ void obj_motion_from_owner(struct ActorObj *obj)
         obj->targetX = owner->part->targetX + 0x2000;
         obj->targetY = owner->part->targetY + 0x100;
         obj->targetH = obj->baseH;
-        set_rebuild_flag(obj);
+        set_motion_absolute(obj);
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
@@ -484,13 +493,17 @@ void obj_arc_motion_step(struct ActorObj *obj)
     }
 }
 
+/* Looks up the contact slot between obj and partner. If none is found, the
+ * partner is told to resolve the contact (action 0x13 when its slot is set,
+ * 0x12 otherwise), obj switches to action 1, and obj waits 0x1E frames in
+ * obj_counter_release before it moves on. */
 u32 obj_lookup_action1(struct ActorObj *obj, struct ActorObj *partner)
 {
-    u32 result = lookup_slot(obj, partner);
+    u32 status = lookup_slot(obj, partner);
 
-    if (result != 0)
+    if (status != 0)
     {
-        return result;
+        return status;
     }
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posH / 0x100,
                            partner->part->slot != -1 ? 0x13 : 0x12);
@@ -502,6 +515,8 @@ u32 obj_lookup_action1(struct ActorObj *obj, struct ActorObj *partner)
 
 void obj_action_a_timer(struct ActorObj *obj)
 {
+    /* Once the pose's active flag is set, play sprite action 0xA and wait 3 ticks
+       in obj_timer_effect_b before the effect goes off. */
     if (obj->pose->flags & 8)
     {
         sprite_set_action(obj, 0xA, 0, 0);
@@ -510,25 +525,28 @@ void obj_action_a_timer(struct ActorObj *obj)
     }
 }
 
+/* State while the object hides off the map: once its stand-in child has landed (no child left),
+ * moves the object to its target spot, shows the landing effect and switches to action 6 and state obj_action7_wait. */
 void obj_sync_target_place(struct ActorObj *obj)
 {
-    s32 x;
-    s32 y;
+    s32 landX;
+    s32 landY;
 
     if (obj->child == 0)
     {
-        x = obj->targetX;
-        obj->posX = x;
-        obj->baseX = x;
-        y = obj->targetY;
-        obj->posY = y;
-        obj->baseY = y;
-        effect_spawn_at(0x1296, x / 0x100, y / 0x100 + 2, obj->baseH / 0x100, obj);
+        landX = obj->targetX;
+        obj->posX = landX;
+        obj->baseX = landX;
+        landY = obj->targetY;
+        obj->posY = landY;
+        obj->baseY = landY;
+        effect_spawn_at(0x1296, landX / 0x100, landY / 0x100 + 2, obj->baseH / 0x100, obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = obj_action7_wait;
     }
 }
 
+/* Once the object is index 0 of its chain, plays sprite action 5 and moves on to chain_obj_spawn_child_launch. */
 void obj_index_action5(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -538,6 +556,8 @@ void obj_index_action5(struct ActorObj *obj)
     }
 }
 
+/* Step handler: sets the object's param9C wait mode to 1 and switches it to the ready-wait state
+ * (obj_wait_ready_action3). Returns 1 (step done). */
 u32 unknown_part_steps_08064288(struct ActorObj *obj)
 {
     obj->param9C = 1;
@@ -545,6 +565,7 @@ u32 unknown_part_steps_08064288(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets the object's wait mode (param9C) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step done). */
 u32 sub_0806429C(struct ActorObj *obj)
 {
     obj->param9C = 0;
@@ -552,6 +573,9 @@ u32 sub_0806429C(struct ActorObj *obj)
     return 1;
 }
 
+/* Counts down obj's wait (targetX) one frame at a time. When it runs out, the object's sub-part takes over
+ * the arrival handler and its pending flag (unk6C). If the part's unkF6 is set, the object goes back to
+ * obj_arc_motion_step with action 0; otherwise the sub-part stops and the object is released. */
 void obj_counter_release(struct ActorObj *obj)
 {
     s32 counter = obj->targetX - 1;
@@ -559,19 +583,19 @@ void obj_counter_release(struct ActorObj *obj)
     obj->targetX = counter;
     if (counter <= 0)
     {
-        struct ActorObj *part8 = &obj->part->sub8;
+        struct ActorObj *sub = &obj->part->sub8;
 
-        part8->handler68 = on_arrive;
-        part8->unk6C = obj->unk6C;
+        sub->handler68 = on_arrive;
+        sub->unk6C = obj->unk6C;
         obj->unk6C = 0;
-        if (part8->part->unkF6 != 0)
+        if (sub->part->unkF6 != 0)
         {
             sprite_set_action(obj, 0, 0, 0);
             obj->state = obj_arc_motion_step;
         }
         else
         {
-            obj_stop(part8);
+            obj_stop(sub);
             obj_release(obj);
         }
     }

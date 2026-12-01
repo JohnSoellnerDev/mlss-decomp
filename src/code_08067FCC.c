@@ -79,22 +79,10 @@ void set_slot_value(u32 id, u32 value);
 void sound_stop_song(u32 song);
 void sprite_entry_update(struct Pose *pose);
 u32 lookup_link_slot(struct Actor *obj, u32 key);
-u32 mt19937_next(void);
-void obj_spawn_part_start(struct Actor *obj);
 void obj_list_push_default(struct Actor *obj);
 struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct Actor *obj);
-void actor_slide_left_to_target(struct Actor *obj);
-void obj_wait_child_then_place(struct Actor *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
-u32 query_contact(struct Actor *obj, u32 a, u32 b);
-
-struct ObjFlags79Bit0
-{
-    u8 filler0[0x79];
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 
 struct Flags78Bits
 {
@@ -126,22 +114,8 @@ static inline s32 base_to_px(s32 v)
     return v >> 8;
 }
 
-void part_arc_move(struct Actor *obj);
-u32 obj_link_place_remove(struct Actor *obj, struct Actor *other);
-void obj_start_countdown_action9(struct Actor *obj);
-u32 obj_drop_init_flag1(struct Actor *obj);
-u32 obj_drop_init_flag0(struct Actor *obj);
-void obj_countdown_step(struct Actor *obj);
-void obj_wait_free_action2_drop(struct Actor *obj);
-void obj_action11_then_idle(struct Actor *obj);
-void obj_begin_drop_motion(struct Actor *obj);
-void obj_wait_index_then_action(struct Actor *obj);
-void obj_timer_random_jump(struct Actor *obj);
-void obj_reset_to_spawn(struct Actor *obj);
 void obj_aim_at_owner_then_wait(struct Actor *obj);
-void obj_wait_slot_then_follow(struct Actor *obj);
 void obj_follow_owner_step(struct Actor *obj);
-void part_arc_land_spawn(struct Actor *obj);
 void obj_drift_step(struct Actor *obj);
 u32 actor_arc_flight_callback(struct Actor *obj);
 u32 obj_find_link_or_wait(struct Actor *obj, u32 key);
@@ -157,30 +131,13 @@ void obj_wait_free_action2_follow(struct Actor *obj);
 void obj_fall_bounce_step(struct Actor *obj);
 void obj_spawn_arc_child(struct Actor *obj);
 void obj_child_arc_land(struct Actor *obj);
-void obj_wait_free_action5(struct Actor *obj);
-void obj_spawn_child_append(struct Actor *obj);
-void obj_timer_dx_steps(struct Actor *obj);
-u32 obj_contact_callback(struct Actor *obj, u32 a, u32 b);
-u32 obj_link_owner_callback(struct Actor *obj);
-void obj_drift_left_child(struct Actor *obj);
-void obj_wait_index_then_dx(struct Actor *obj);
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other);
-void obj_drift_by_target_x(struct Actor *obj);
 void obj_idle_when_pose_active(struct Actor *obj);
-u32 obj_init_curve_then_action5(struct Actor *obj);
-u32 obj_arc_init_wait(struct Actor *obj);
-void obj_fall_and_remove(struct Actor *obj);
-void obj_place_sprite_and_remove(struct Actor *obj);
-void obj_dx_timer_then_action7(struct Actor *obj);
-void obj_remove_callback(struct Actor *obj);
-void obj_wait_free_action2_arc(struct Actor *obj);
-void obj_pose_then_spawn_arc(struct Actor *obj);
-void obj_spawn_child_412b(struct Actor *obj);
 
-// Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
-// timer counting down: x and y go linearly from the start toward the target, the height follows
-// the parabola param9C * (timer - duration / 2)^2 on top of the start height + 0x30. Past the
-// start it plays action 7 and waits in wait_for_index.
+/* Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
+ * timer counting down: x and y go linearly from the start toward the target, the height follows
+ * the parabola param9C * (timer - duration / 2)^2 on top of the start height + 0x30. Past the
+ * start it plays action 7 and waits in wait_for_index. */
 void obj_drift_step(struct Actor *obj)
 {
     obj->x = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
@@ -200,11 +157,14 @@ void obj_drift_step(struct Actor *obj)
     }
 }
 
+/* cb58 hook of an arc-flying actor: a flight never catches anything, so it always reports -1 (no contact). */
 u32 actor_arc_flight_callback(struct Actor *obj)
 {
     return -1;
 }
 
+/* Returns the object's link slot if lookup_link_slot finds one. Otherwise the object waits: it plays
+   sprite action 1, starts a 20-frame countdown in targetX (obj_count_then_wait) and returns 0. */
 u32 obj_find_link_or_wait(struct Actor *obj, u32 key)
 {
     u32 found = lookup_link_slot(obj, key);
@@ -224,6 +184,7 @@ u32 obj_find_link_or_wait(struct Actor *obj, u32 key)
     return result;
 }
 
+/* Counts the object's timer down a frame; once it runs out, the object is released. */
 void obj_timer_remove(struct Actor *obj)
 {
     obj->timer--;
@@ -233,6 +194,8 @@ void obj_timer_remove(struct Actor *obj)
     }
 }
 
+/* Once the object's child is gone: stops song 0x83, resets the owner's state, refreshes both poses,
+ * plays sprite action 6, counts the timer down, unlinks from the owner, and drifts on. */
 void obj_child_lost_recover(struct Actor *obj)
 {
     if (obj->child == 0)
@@ -248,21 +211,24 @@ void obj_child_lost_recover(struct Actor *obj)
     }
 }
 
+/* Idle state for an actor that has just landed: does nothing each frame until the owner changes its state. */
 void actor_landing_idle(struct Actor *obj)
 {
 }
 
+/* For the first actor of a follow chain (index 0): aims it at its owner's target, 22 px to the
+ * right (8.8 fixed point), sets the follow flag and restarts its motion with the follow step. */
 void obj_restart_follow(struct Actor *obj)
 {
     u32 index = obj->index;
     if (index == 0)
     {
-        u8 *fp;
+        u8 *flags;
         obj->targetX = obj->owner->data->targetX + 0x1600;
         obj->targetY = obj->owner->data->targetY;
         obj->targetH = obj->baseH;
-        fp = &obj->flags;
-        *fp |= 0x20;
+        flags = &obj->flags;
+        *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
         start_motion(obj);
@@ -272,6 +238,9 @@ void obj_restart_follow(struct Actor *obj)
 
 u32 obj_owner_slot_mode2(struct Actor *obj)
 {
+    /* Mode 2: store it in paramA0, record in param9C whether the owner's data
+       has a slot (1) or none (0, slot == -1), then wait for the owner to free up
+       in obj_wait_free_action2_follow. Returns 1. */
     obj->paramA0 = 2;
     if (obj->owner->data->slot == -1)
     {
@@ -285,6 +254,8 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
     return 1;
 }
 
+/* Mode 1 of the owner-slot check: param9C records whether the owner has a slot (1) or not (0),
+   then the object follows its owner in action 2. Returns 1. */
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->paramA0 = 1;
@@ -300,6 +271,8 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
     return 1;
 }
 
+/* Mode 0 of the owner-slot check: paramA0 = 0, and param9C records whether the owner has a slot
+ * (1) or not (0, slot == -1). Then moves on to obj_wait_free_action2_follow. Returns 1. */
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->paramA0 = 0;
@@ -315,6 +288,8 @@ u32 obj_owner_slot_mode0(struct Actor *obj)
     return 1;
 }
 
+/* Counts down the frames left in obj->targetX; when none are left, sets the target height to 0x300
+ * and moves on to obj_fall_bounce_step. */
 void obj_count_then_wait(struct Actor *obj)
 {
     s32 remaining = obj->targetX - 1;
@@ -326,6 +301,8 @@ void obj_count_then_wait(struct Actor *obj)
     }
 }
 
+/* Waits until the world is no longer busy (is_state_busy), then starts sprite action 2
+   and hands the object to obj_aim_at_owner_then_wait. */
 void obj_wait_free_action2_follow(struct Actor *obj)
 {
     if (!is_state_busy())
@@ -335,6 +312,8 @@ void obj_wait_free_action2_follow(struct Actor *obj)
     }
 }
 
+/* One frame of a falling bounce: moves right by 0x200, drops the height h by the fall speed
+   targetH, which gains gravity 0x66 each frame; on touching the ground (h <= 0) it lands and waits. */
 void obj_fall_bounce_step(struct Actor *obj)
 {
     obj->x += 0x200;
@@ -347,10 +326,10 @@ void obj_fall_bounce_step(struct Actor *obj)
     }
 }
 
-// Once the object's animation ends (pose flag 8): plays action 4 and effect 0x1092 and throws
-// a child object 0x4106 to 0x36 units right of its owner's target. The child flies along a
-// parabola (obj_child_arc_land) that lasts one frame per 2 units of distance and peaks 0x30
-// units high, spinning by the object's param9C each frame.
+/* Once the object's animation ends (pose flag 8): plays action 4 and effect 0x1092 and throws
+ * a child object 0x4106 to 0x36 units right of its owner's target. The child flies along a
+ * parabola (obj_child_arc_land) that lasts one frame per 2 units of distance and peaks 0x30
+ * units high, spinning by the object's param9C each frame. */
 void obj_spawn_arc_child(struct Actor *obj)
 {
     struct Actor *child;

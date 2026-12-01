@@ -1,5 +1,22 @@
 #include "global.h"
 #include "ram_routines.h"
+struct MotionObj
+{
+    u8 filler0[0x10];
+    s32 x;
+    s32 y;
+    s32 h;
+    u8 filler1C[0x79 - 0x1C];
+    u8 flags;
+    s16 motionStart;
+    s16 motionSpeed;
+    s16 motionProgress; /* how much of index one frame of motion_step covers */
+    s32 index;          /* motion left to the target: 0 = arrived */
+    s32 tgtX;           /* where the motion ends */
+    s32 tgtY;
+    s32 tgtH;
+};
+
 
 void heap_free_b(void *p);
 void release_obj_131c(void *p);
@@ -15,6 +32,13 @@ extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 extern u8 *gWorld;
+
+/* gWorld's part table: the 6 enemy parts, then the two heroes ([6] and [7]) */
+struct WorldParts
+{
+    u8 filler0[0x58];
+    u8 *parts[8];
+};
 
 struct ListOwner
 {
@@ -40,7 +64,20 @@ struct Mat4
     const void *cb40;
 };
 
-void mat4_mul(struct Mat4 *out, struct Mat4 *a, struct Mat4 *b);
+// Constructs r from its 16 entries, row by row (the callback word first).
+static inline void mat4_build(struct Mat4 *r,
+                              s32 m0, s32 m1, s32 m2, s32 m3,
+                              s32 m4, s32 m5, s32 m6, s32 m7,
+                              s32 m8, s32 m9, s32 m10, s32 m11,
+                              s32 m12, s32 m13, s32 m14, s32 m15)
+{
+    r->cb40 = gAppearCallback40Class;
+    r->m[0] = m0; r->m[1] = m1; r->m[2] = m2; r->m[3] = m3;
+    r->m[4] = m4; r->m[5] = m5; r->m[6] = m6; r->m[7] = m7;
+    r->m[8] = m8; r->m[9] = m9; r->m[10] = m10; r->m[11] = m11;
+    r->m[12] = m12; r->m[13] = m13; r->m[14] = m14; r->m[15] = m15;
+}
+
 void update_obj_list(void);
 void obj_list_pass_0a8c(void);
 
@@ -80,9 +117,9 @@ struct ListObj
 
 struct ObjCallback8
 {
-    u16 unk0;
-    u16 unk2;
-    u16 unk4;
+    u16 unk0;  /* BLDCNT effect mode (0..3), index into gBldcntModeTable */
+    u16 unk2;  /* frames elapsed in the current blend */
+    u16 unk4;  /* total frames the blend runs for */
     u8 filler6[0x8 - 0x6];
     const void *vtable;
 };
@@ -125,8 +162,8 @@ struct AppearObj
     void (*unk4C)(struct AppearObj *obj);
     u8 filler50[0x79 - 0x50];
     u8 unk79;
-    u16 unk7A;
-          u16 unk7C;
+          u16 unk7A;
+      u16 unk7C;
       s16 unk7E;
       u32 unk80;
     s32 unk84;
@@ -215,6 +252,7 @@ void sound_stop_song(u32 song);
 void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y);
 void sub_08135940(struct ObjCallback8 *obj, u16 a, u16 b);
 
+/* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
 void enter_wait_index_state(struct AppearObj *obj)
 {
     if (obj->unk08->flags12 & 8)
@@ -227,6 +265,9 @@ void enter_wait_index_state(struct AppearObj *obj)
 void task_create_list_48(void (*fn)(), struct AppearObj *obj);
 void part_refresh_tiles(struct AppearObj *obj);
 void part_spawn_timed(struct AppearObj *obj);
+// Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf + 0x3CD0, saves
+// the model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, then starts
+// part_refresh_tiles and hands the object over to part_spawn_timed.
 void part_setup_render(struct AppearObj *obj)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000460, gWorkBuf + 0x3CD0, 0x20);
@@ -236,6 +277,10 @@ void part_setup_render(struct AppearObj *obj)
     obj->unk4C = part_spawn_timed;
 }
 
+/* Fade step of an appearing part, once its record has flag 8 set (flags12 bit 3): while its counter
+ * (unkAC) is below the target (unk9C), the part moves one step up (unk18 += 0x1000), plays action 0xC,
+ * queues sound 0xD5 and goes on to part_fade_3. When the counter has reached the target it is
+ * reset, plays action 0xE and goes on to part_fly_drop. */
 void part_fade_2(struct AppearObj *obj)
 {
     if (obj->unk08->flags12 & 8)
@@ -256,6 +301,10 @@ void part_fade_2(struct AppearObj *obj)
     }
 }
 
+/* Fade step that follows part_fade_2 while the part rises: each frame the record's fade counter (unk0C)
+ * grows by 0x1400. After unkA4 frames the part has moved one step (unk18 -= 0x1000), one more step is
+ * counted in unkAC, the fade counter and frame count are reset, action 0xD plays, and the part goes back
+ * to part_fade_2. */
 void part_fade_3(struct AppearObj *obj)
 {
     obj->unk08->unk0C = obj->unk08->unk0C + 0x1400;
@@ -271,6 +320,10 @@ void part_fade_3(struct AppearObj *obj)
     }
 }
 
+/* Falling step of a dropping part. Its height (unk18) moves by the fall speed (unk8C), and the
+ * speed drops by unk94 each frame. When the speed runs out, the part lands one 0x1000 step
+ * lower, starts its 12-frame fade counter, plays action 0xC and sound 0xD5, and goes on to
+ * part_fade_3. */
 void part_drop_wait(struct AppearObj *obj)
 {
     obj->unk18 = obj->unk18 + obj->unk8C;
@@ -286,6 +339,7 @@ void part_drop_wait(struct AppearObj *obj)
     }
 }
 
+/* When the pose's flag 0x08 is set: spawns effect 0x2734 at the object's position in pixels (y + 2), sets its unk8C and unk94 values, plays action 0xB, clears slot value 0x69 and hands over to part_drop_wait. */
 void obj_appear_sprite(struct AppearObj *obj)
 {
     if (obj->unk08->flags12 & 8)
@@ -299,6 +353,7 @@ void obj_appear_sprite(struct AppearObj *obj)
     }
 }
 
+/* Init for an appear object with no pending entry (unk80 == 0): starts sprite action 0xA and sets its callback to obj_appear_sprite. */
 void obj_init_unindexed(struct AppearObj *obj)
 {
     if (obj->unk80 == 0)
@@ -308,6 +363,9 @@ void obj_init_unindexed(struct AppearObj *obj)
     }
 }
 
+/* When the game state is idle, starts the object's motion: target X (unkA4 in whole pixels, stored in 1/256
+ * units), target Y 0x6A00, target height unk40, speed 0x280, then plays sprite action 9 and hands the object
+ * over to obj_init_unindexed. */
 void obj_start_motion_when_idle(struct AppearObj *obj)
 {
     s32 busy = is_state_busy();
@@ -328,6 +386,8 @@ void obj_start_motion_when_idle(struct AppearObj *obj)
     }
 }
 
+/* Arms an appearing object: on first use it gets a random timer (1-4, in unk9C) and the values 0x28 and 0x8C in
+ * unkA0 and unkA4. Then it clears unkAC and hands the object to obj_start_motion_when_idle. Returns 1. */
 u32 obj_randomize_timer(struct AppearObj *obj)
 {
     if (obj->unk9C == 0)
@@ -344,11 +404,13 @@ u32 obj_randomize_timer(struct AppearObj *obj)
 void appear_motion_obj_fall_step(struct AppearObj *obj);
 void appear_motion_obj_orbit_step(struct AppearObj *obj);
 void obj_orbit_step_fixed(struct AppearObj *obj);
-NONMATCH("asm/code_081348C4/obj_pick_follow_mode.s", u32 obj_pick_follow_mode(struct AppearObj *obj))
+/* Gives a newly appearing object its follow mode: on first use it picks a random mode (0-3) and direction, then
+ * sets its position and motion for that mode: 0 and 1 fall beside a part of the world, 2 orbits the midpoint of
+ * two world objects, 3 orbits at a fixed point. Sets slot 0xDB to -1 in each case. */
+u32 obj_pick_follow_mode(struct AppearObj *obj)
 {
-    s32 mode;
-    s32 slot;
-    s32 *p84;
+    s32 followMode;
+    s32 *centreX;
 
     if (obj->unk9C == 0)
     {
@@ -361,31 +423,20 @@ NONMATCH("asm/code_081348C4/obj_pick_follow_mode.s", u32 obj_pick_follow_mode(st
     {
         obj->unk9C = -obj->unk9C;
     }
-    mode = obj->unkA0;
-    switch (mode)
+    followMode = obj->unkA0;
+    switch (followMode)
     {
     case 0:
     case 1:
-        slot = mode + 6;
-        {
-            u32 *tab;
-
-            tab = (u32 *)(gWorld + 0x58);
-            obj->unk2C = (void *)(tab[slot] + 8);
-        }
+        obj->unk2C = ((struct WorldParts *)gWorld)->parts[followMode + 6] + 8;
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
         obj_list_push_default(obj);
         obj->unkAC = 8;
         obj->unkA4 = obj->unk38;
         obj->unkA8 = obj->unk3C;
-        {
-            u8 *q;
-
-            q = *(u8 **)((u8 *)obj->unk2C + 0x28);
-            obj->unk84 = *(s32 *)(q + 0xD8);
-            obj->unk88 = *(s32 *)(q + 0xDC);
-        }
+        obj->unk84 = *(s32 *)(*(u8 **)((u8 *)obj->unk2C + 0x28) + 0xD8);
+        obj->unk88 = *(s32 *)(*(u8 **)((u8 *)obj->unk2C + 0x28) + 0xDC);
         obj->unkAE = obj->unk9C;
         obj->unk4C = appear_motion_obj_fall_step;
         set_slot_value(0xDB, -1);
@@ -394,15 +445,15 @@ NONMATCH("asm/code_081348C4/obj_pick_follow_mode.s", u32 obj_pick_follow_mode(st
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
         obj_list_push_default(obj);
-        p84 = &obj->unk84;
+        centreX = &obj->unk84;
         {
-            u8 *a;
-            u8 *b;
+            u8 *first;
+            u8 *second;
 
-            a = *(u8 **)(gWorld + 0x70);
-            b = *(u8 **)(gWorld + 0x74);
-            *p84 = (*(s32 *)(a + 0x40) + *(s32 *)(b + 0x40)) / 2;
-            obj->unk88 = (*(s32 *)(a + 0x44) + *(s32 *)(b + 0x44)) / 2;
+            first = *(u8 **)(gWorld + 0x70);
+            second = *(u8 **)(gWorld + 0x74);
+            *centreX = (*(s32 *)(first + 0x40) + *(s32 *)(second + 0x40)) / 2;
+            obj->unk88 = (*(s32 *)(first + 0x44) + *(s32 *)(second + 0x44)) / 2;
         }
         obj->unk8C = (obj->unk38 - obj->unk84) / 0x100;
         obj->unkAC = 8;
@@ -423,7 +474,6 @@ NONMATCH("asm/code_081348C4/obj_pick_follow_mode.s", u32 obj_pick_follow_mode(st
     }
     return 1;
 }
-END_NONMATCH
 
 void obj_list_push_default(struct AppearObj *obj);
 /*
@@ -600,47 +650,46 @@ s32 obj_step_toward_target_081350A0(struct AppearObj *obj)
     return 1;
 }
 
-NONMATCH("asm/code_081348C4/obj_integrate_and_speed.s", void obj_integrate_and_speed(struct AppearObj *obj))
+/* Starts a motion: when flag 0x20 is clear the target is taken relative to the
+ * object's position. If no index was preset, the index comes from the distance to
+ * the target (a quarter of the way there) divided by motionSpeed. Then the motion
+ * is armed: speed and start cleared, progress at 1.0 (0x100). */
+void obj_integrate_and_speed(struct MotionObj *m)
 {
-    s32 kc = 0x21;
-    s32 r;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 t;
-    s32 flags;
+    s32 motionIndex = m->motionStart << 8;
+    s32 tx = m->tgtX;
+    s32 ty = m->tgtY;
+    s32 th = m->tgtH;
 
-    r = (s16)obj->unk7A << 8;
-    x = obj->unk84;
-    y = obj->unk88;
-    z = obj->unk8C;
-    if ((obj->unk79 & 0x20) == 0)
+    if (!(m->flags & 0x20))
     {
-        x += obj->unk10;
-        y += obj->unk14;
-        z += obj->unk18;
+        tx += m->x;
+        ty += m->y;
+        th += m->h;
     }
-    obj->unk84 = x;
-    obj->unk88 = y;
-    obj->unk8C = z;
-    if (r == 0)
+    m->tgtX = tx;
+    m->tgtY = ty;
+    m->tgtH = th;
+    if (motionIndex == 0)
     {
-        x = (x - obj->unk10) / 4;
-        y = (y - obj->unk14) / 4;
-        z = (z - obj->unk18) / 4;
-        t = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x * x + y * y + z * z);
-        r = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 6, (s16)obj->unk7C / 16);
+        s32 dist;
+
+        tx = (tx - m->x) / 4;
+        ty = (ty - m->y) / 4;
+        th = (th - m->h) / 4;
+        dist = ((s32 (*)(s32))gMathRoutines)(tx * tx + ty * ty + th * th);
+        motionIndex = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dist << 6, m->motionSpeed / 16);
     }
-    obj->unk80 = r;
-    flags = obj->unk79;
-    flags &= -kc;
-    obj->unk79 = flags;
-    obj->unk7C = 0;
-    obj->unk7A = 0;
-    obj->unk7E = 0x100;
+    m->index = motionIndex;
+    *(s8 *)&m->flags &= ~0x20;
+    m->motionSpeed = 0;
+    m->motionStart = 0;
+    m->motionProgress = 0x100;
 }
-END_NONMATCH
 
+/* Advances the object's height by one frame: the accumulator takes the
+ * per-frame speed, and the height is base + accumulator, clamped at the
+ * limit. Returns 1 once the limit is reached (and stops the speed). */
 u32 obj_step_accum_clamp(struct AppearObj *obj)
 {
     s16 accum;
@@ -659,23 +708,26 @@ u32 obj_step_accum_clamp(struct AppearObj *obj)
     return 1;
 }
 
+/* Each frame the appearing object's part tracks its target: if the part's slot (+0xEC) is -1 it
+ * walks toward the first target record (+0x138) when that record's flag (+0x226) is set; otherwise
+ * it walks toward the record at -0x128 when the flag at -0x3A is set. */
 void sub_08135290(struct AppearObj *obj)
 {
-    u8 *p;
+    u8 *part;
 
-    p = obj->unk28;
-    if (*(s16 *)(p + 0xEC) == -1)
+    part = obj->unk28;
+    if (*(s16 *)(part + 0xEC) == -1)
     {
-        if (*(s16 *)(p + 0x226) != 0)
+        if (*(s16 *)(part + 0x226) != 0)
         {
-            obj_track_target(p + 0x138);
+            obj_track_target(part + 0x138);
         }
     }
     else
     {
-        if (*(s16 *)(p - 0x3A) != 0)
+        if (*(s16 *)(part - 0x3A) != 0)
         {
-            obj_track_target(p - 0x128);
+            obj_track_target(part - 0x128);
         }
     }
 }
@@ -697,29 +749,23 @@ struct FxBits1FLow
     u8 d : 2;
 };
 
-NONMATCH("asm/code_081348C4/item_attach_sprite_8.s", void item_attach_sprite_8(struct AnimSub *sub, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5))
+/* Replaces the item's sprite with a new one from the given bank and index, plays record anim on it and gives all four of its priority fields prio. */
+void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)
 {
-    s32 t;
-    s32 hi;
-    u8 *rec;
+    struct FxBits1FLow *bits;
 
     release_item_8(sub);
-    sub->unk1C = p4;
-    sub->unk08 = create_obj_de4(p1, p2, p3, -1, -1, -1, -1);
-    obj_load_record(sub->unk08, p4, -1, 0, 0);
+    sub->unk1C = anim;
+    sub->unk08 = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
+    obj_load_record(sub->unk08, anim, -1, 0, 0);
     sprite_update_cd0(sub->unk08);
-    rec = (u8 *)sub->unk08;
-    hi = p5 << 6;
-    t = rec[0x1F];
-    t = (t & 0x3F) | hi;
-    p5 = (u8)p5 & 3;
-    t = (p5 << 4) | (t & ~0x30);
-    t = (p5 << 2) | (t & ~0xC);
-    t = p5 | (t & ~3);
-    rec[0x1F] = t;
+    bits = (struct FxBits1FLow *)sub->unk08;
+    bits->d = prio;
+    bits->c = prio;
+    bits->b = prio;
+    bits->a = prio;
     ((struct FxRecE *)sub->unk08)->unkE = 0;
 }
-END_NONMATCH
 
 struct RecFlags11
 {
@@ -729,28 +775,30 @@ struct RecFlags11
     u8 bit7 : 1;
 };
 
+/* Advances a sub-object's animation: when its mode or frame position changed, loads the sprite
+   record for the current mode and frame (frame byte: low 7 bits the record, top bit the mirror flag). */
 void anim_update_frame(struct AnimSub *sub)
 {
-    u8 *table = (u8 *)sub->unk14;
+    u8 *recordBases = (u8 *)sub->unk14;
 
-    if (table != NULL)
+    if (recordBases != NULL)
     {
-        u8 *bytes = (u8 *)sub->unk10;
+        u8 *frames = (u8 *)sub->unk10;
 
-        if (bytes != NULL && (*((s8 *)sub + 0x1C) != *((s8 *)sub + 0x1D) || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
+        if (frames != NULL && (*((s8 *)sub + 0x1C) != *((s8 *)sub + 0x1D) || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
         {
-            s32 idx = *((s8 *)sub + 0x1C);
+            s32 mode = *((s8 *)sub + 0x1C);
 
-            if (idx <= 3)
+            if (mode <= 3)
             {
-                if (idx >= 0)
+                if (mode >= 0)
                 {
-                    register u32 b asm("r3") = bytes[sub->unk1E >> 8];
-                    u32 record = 0x7F & b;
-                    u32 flag = b >> 7;
+                    register u32 frame asm("r3") = frames[sub->unk1E >> 8];
+                    u32 record = 0x7F & frame;
+                    u32 mirror = frame >> 7;
 
-                    obj_load_record(sub->unk08, record + table[idx], 0, sub->unk38, sub->unk3C);
-                    ((struct RecFlags11 *)sub->unk08)->bit6 = flag;
+                    obj_load_record(sub->unk08, record + recordBases[mode], 0, sub->unk38, sub->unk3C);
+                    ((struct RecFlags11 *)sub->unk08)->bit6 = mirror;
                     if (*((s8 *)sub + 0x1C) == 0)
                         sub->unk23 = 1;
                 }
@@ -761,6 +809,8 @@ void anim_update_frame(struct AnimSub *sub)
     }
 }
 
+/* Places the sub's sprite record from its 8.8 fixed-point position, minus the origin offset (off_x, off_y),
+ * copies that position to the linked record if there is one, then applies the sub's Y offset and sets unk0E. */
 void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 {
     s32 y;
@@ -777,12 +827,15 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
     sub->unk08->unk0E = sub->unk24 - (sub->unk30 / 256 - 0x400);
 }
 
+/* One frame of the scene's object list: runs every object's update (its vt40 slot 10 function), updates
+   the list, sorts it with the copied sort routine (gUnk_03000D48), then calls the copied emit routine
+   (gUnk_03000D4C) to write the objects' OAM entries and keeps the pointer it returns in sys + 0x880. */
 void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
     struct ListOwner *list;
-    void **hook;
-    u8 *base;
+    void **emitHook;
+    u8 *sys;
     u32 owner;
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->link.next)
@@ -793,27 +846,31 @@ void scene_obj_list_pass(struct ObjList *head)
     obj_list_pass_0a8c();
     ((void (*)(u32, u32))gUnk_03000D48)((list = (struct ListOwner *)gUnk_0203FFB8)->owner,
         list->owner + 0xA14);
-    hook = (void **)&gUnk_03000D4C;
+    emitHook = (void **)&gUnk_03000D4C;
     owner = list->owner;
-    base = (u8 *)gSys;
-    *(u32 *)(base + 0x880) = ((u32 (*)(u32, u32))*hook)(owner, *(u32 *)(base + 0x880));
+    sys = (u8 *)gSys;
+    *(u32 *)(sys + 0x880) = ((u32 (*)(u32, u32))*emitHook)(owner, *(u32 *)(sys + 0x880));
 }
 
+/* Returns how many entries the object list holds (its count field). */
 u32 list_get_head_tail_count(struct ObjList *list)
 {
     return list->count;
 }
 
+/* Returns the last node of the object list (its tail). */
 struct ListNode *sub_081354D0(struct ObjList *list)
 {
     return list->tail;
 }
 
+/* Returns the first node of the object list (its head). */
 struct ListNode *sub_081354D4(struct ObjList *list)
 {
     return list->head;
 }
 
+/* Returns 1 when node is in the list's chain of nodes from head, 0 otherwise. */
 u32 list_contains_node(struct ObjList *list, struct ListNode *node)
 {
     struct ListNode *cur = list->head;
@@ -828,6 +885,8 @@ u32 list_contains_node(struct ObjList *list, struct ListNode *node)
     return 0;
 }
 
+/* Empties list by unlinking nodes from the head one at a time until none are left. Each
+ * unlink fixes up the neighbours' prev/next links and the list's head and tail, and drops the count. */
 void list_drain(struct ObjList *list)
 {
     struct ListNode *node;
@@ -868,6 +927,7 @@ void list_drain(struct ObjList *list)
     }
 }
 
+/* Unlinks node from list if the list holds it, fixing up head and tail, and decrements the count. */
 void list_remove_node(struct ObjList *list, struct ListNode *node)
 {
     if (list_contains_node(list, node))
@@ -902,6 +962,7 @@ void list_remove_node(struct ObjList *list, struct ListNode *node)
     }
 }
 
+/* Appends node to the tail of list unless the list already holds it; the count goes up by one. */
 void sub_08135590(struct ObjList *list, struct ListNode *node)
 {
     if (!list_contains_node(list, node))
@@ -924,6 +985,8 @@ void sub_08135590(struct ObjList *list, struct ListNode *node)
     }
 }
 
+/* Empties the list (its vtable is reset to gVtDe08 first) and, when flags bit 0 is set, frees the list
+ * object itself. */
 void obj_list_drain_free(struct ObjList *obj, u32 flags)
 {
     obj->vtable = gVtDe08;
@@ -934,6 +997,7 @@ void obj_list_drain_free(struct ObjList *obj, u32 flags)
     }
 }
 
+/* Sets up an empty object list: vtable gVtDe08, no head or tail, count 0. */
 void init_obj_list_vt_de08(struct ObjList *list)
 {
     list->vtable = gVtDe08;
@@ -942,6 +1006,7 @@ void init_obj_list_vt_de08(struct ObjList *list)
     list->count = 0;
 }
 
+/* Returns 1 when the sub has nothing going on: no unk18 pointer, or its unk22 count is 0. Else 0. */
 u32 obj_is_idle_08135604(struct AnimSub *sub)
 {
     if (sub->unk18 == NULL)
@@ -960,28 +1025,33 @@ static inline void item_load_record(struct ItemObj *item, s32 record, s32 b, u32
     obj_load_record(item, record, b, c, d);
 }
 
+// Picks the animation record for the zone the sub's position is in. Zones 0-2 load
+// the zone's record on the item when it differs from the current one and keep the
+// sprite updated; zone 3 (past the last threshold) releases the item's slots.
 void obj_zone_update(struct AnimSub *sub)
 {
- typeof(sub->unk0C) obj = sub->unk0C;
- if (obj != NULL) {
+ struct ItemObj *item = sub->unk0C;
+ if (item != NULL) {
   s32 zone = 0;
-  const s32 *table = gZoneTable;
-  s32 z = sub->unk34;
-  register s32 flags asm("r5") = 0;
-  if (z < table[0]) {
-   if (obj->unk21 != table[1]) item_load_record(obj, table[1], -1, 0, 0);
+  const s32 *zoneTable = gZoneTable;
+  s32 pos = sub->unk34;
+  register s32 cbArg asm("r5") = 0;
+  if (pos < zoneTable[0]) {
+   if (item->unk21 != zoneTable[1]) item_load_record(item, zoneTable[1], -1, 0, 0);
    sprite_update_cd0(sub->unk0C);
-  } else if ((zone = 1), z < table[2]) {
-   if (obj->unk21 != table[3]) item_load_record(obj, table[3], -1, 0, flags);
+  } else if ((zone = 1), pos < zoneTable[2]) {
+   if (item->unk21 != zoneTable[3]) item_load_record(item, zoneTable[3], -1, 0, cbArg);
    sprite_update_cd0(sub->unk0C);
-  } else if ((zone = 2), z < table[4]) {
-   if (obj->unk21 != table[5]) item_load_record(obj, table[5], -1, 0, flags);
+  } else if ((zone = 2), pos < zoneTable[4]) {
+   if (item->unk21 != zoneTable[5]) item_load_record(item, zoneTable[5], -1, 0, cbArg);
    sprite_update_cd0(sub->unk0C);
   } else zone = 3;
   if (zone > 2) obj_release_slots(sub->unk0C);
  }
 }
 
+/* Refreshes an animated sub-object: advances its frame, updates the record it shows for its zone, and
+ * places it on screen with no offset. Always returns 0. */
 u32 anim_refresh(struct AnimSub *sub)
 {
     anim_update_frame(sub);
@@ -990,47 +1060,56 @@ u32 anim_refresh(struct AnimSub *sub)
     return 0;
 }
 
+/* Entry point the animation task calls each frame: runs anim_refresh on the sub-object. Returns 0. */
 u32 anim_refresh_entry(struct AnimSub *sub)
 {
     return anim_refresh(sub);
 }
 
+/* Returns the sub's 8-bit field at 0x1C (set by sub_081356DC). */
 u8 obj_field_accessors_10_30(struct AnimSub *sub)
 {
     return sub->unk1C;
 }
 
+/* Sets the sub's position (unk38 = x, unk3C = y) that obj_load_record uses to place the record on screen. */
 void sub_081356D4(struct AnimSub *sub, u32 x, u32 y)
 {
     sub->unk38 = x;
     sub->unk3C = y;
 }
 
-void sub_081356DC(struct AnimSub *sub, u8 v)
+/* Setter for the byte at AnimSub.unk1C (its meaning is not known yet). */
+void sub_081356DC(struct AnimSub *sub, u8 value)
 {
-    sub->unk1C = v;
+    sub->unk1C = value;
 }
 
+/* Returns the sub's bottom edge: y (unk2C) plus height (unk30). */
 u32 sub_081356E0(struct AnimSub *sub)
 {
     return sub->unk2C + sub->unk30;
 }
 
+// Returns the sub's height (unk30). sub_08135708 sets it together with the x (unk28) and y (unk2C) position.
 u32 sub_081356EC(struct AnimSub *sub)
 {
     return sub->unk30;
 }
 
+/* Returns the sub's y position (unk2C), the value sub_08135708 sets. */
 u32 sub_081356F0(struct AnimSub *sub)
 {
     return sub->unk2C;
 }
 
+/* Returns the sub's x position (unk28). Paired with sub_081356F0 (y) and sub_081356EC (h). */
 u32 sub_081356F4(struct AnimSub *sub)
 {
     return sub->unk28;
 }
 
+/* Copies the sub's position (unk28 x, unk2C y, unk30 h) into out[0..2]. */
 void sub_081356F8(struct AnimSub *sub, u32 *out)
 {
     out[0] = sub->unk28;
@@ -1038,43 +1117,52 @@ void sub_081356F8(struct AnimSub *sub, u32 *out)
     out[2] = sub->unk30;
 }
 
-void sub_08135708(struct AnimSub *sub, u32 a, u32 b, u32 c)
+/* Sets the sub's position: x (unk28), y (unk2C) and h (unk30), the values sub_081356F8 copies out. */
+void sub_08135708(struct AnimSub *sub, u32 x, u32 y, u32 h)
 {
-    sub->unk28 = a;
-    sub->unk2C = b;
-    sub->unk30 = c;
+    sub->unk28 = x;
+    sub->unk2C = y;
+    sub->unk30 = h;
 }
 
+/* Returns the sub's 16-bit field at 0x1E (set by sub_0813571C; sub_08135714 reads its high byte). */
 u16 sub_08135710(struct AnimSub *sub)
 {
     return sub->unk1E;
 }
 
+/* Returns the high byte of the sub's 16-bit field at 0x1E (set by sub_0813571C). */
 u32 sub_08135714(struct AnimSub *sub)
 {
     return sub->unk1E >> 8;
 }
 
-void sub_0813571C(struct AnimSub *sub, u16 v)
+/* Sets the sub's 16-bit field at 0x1E (read back by sub_08135710). */
+void sub_0813571C(struct AnimSub *sub, u16 value)
 {
-    sub->unk1E = v;
+    sub->unk1E = value;
 }
 
-void sub_08135720(struct AnimSub *sub, u32 v)
+/* Sets AnimSub.unk1E (a 16-bit field) to the value in its high byte (value << 8). */
+void sub_08135720(struct AnimSub *sub, u32 value)
 {
-    sub->unk1E = v << 8;
+    sub->unk1E = value << 8;
 }
 
+/* Sets the sub's 32-bit field at 0x10 (unk10). */
 void sub_08135728(struct AnimSub *sub, u32 v)
 {
     sub->unk10 = v;
 }
 
-void sub_0813572C(struct AnimSub *sub, u32 v)
+/* Setter for AnimSub.unk14 (its meaning is not known yet). */
+void sub_0813572C(struct AnimSub *sub, u32 value)
 {
-    sub->unk14 = v;
+    sub->unk14 = value;
 }
 
+/* Releases the item sprite in sub's slot C (the one item_attach_sprite_c creates) and clears the slot.
+   Does nothing when the slot is empty. */
 void release_item_c(struct AnimSub *sub)
 {
     if (sub->unk0C != NULL)
@@ -1084,6 +1172,7 @@ void release_item_c(struct AnimSub *sub)
     }
 }
 
+/* Frees the object record held in the sub's unk08 slot, if any, and clears the slot. */
 void release_item_8(struct AnimSub *sub)
 {
     if (sub->unk08 != NULL)
@@ -1095,16 +1184,20 @@ void release_item_8(struct AnimSub *sub)
 
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 
-void item_attach_sprite_c(struct AnimSub *sub, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5)
+/* Replaces the item sprite attached to sub: releases the old one, creates a sprite from (bank, index, withSize),
+   loads record recordId into it, updates it, and sets its low two flag bits from p5&3. The sprite's unkE is set to -1. */
+void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags)
 {
     release_item_c(sub);
-    sub->unk0C = create_obj_de4(p1, p2, p3, -1, -1, -1, -1);
-    obj_load_record(sub->unk0C, p4, -1, 0, 0);
+    sub->unk0C = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
+    obj_load_record(sub->unk0C, recordId, -1, 0, 0);
     sprite_update_cd0(sub->unk0C);
-    ((struct FxBits1FLow *)sub->unk0C)->a = p5 & 3;
+    ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
     ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;
 }
 
+/* Resets an appear sub to its base state: no records or items attached, the two unknown-object init
+ * tables set as its tables, the markers unk1C = -1 and unk1D = 0xFF, and every other field zero. */
 void init_appear_obj_base(struct AnimSub *sub)
 {
     sub->unk00 = 0;
@@ -1127,6 +1220,8 @@ void init_appear_obj_base(struct AnimSub *sub)
     sub->unk23 = 0;
 }
 
+/* Frees the appear sub's two attached item objects (sprites at unk08 and unk0C), then the sub itself
+ * when flags bit 0 is set. The sub's vtable is reset to gAppearSubClass first. */
 void release_items_free(struct AnimSub *sub, u32 flags)
 {
     sub->vtable = gAppearSubClass;
@@ -1139,14 +1234,17 @@ void release_items_free(struct AnimSub *sub, u32 flags)
 }
 
 void item_attach_sprite_8(struct AnimSub *sub, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5);
-struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5)
+/* Sets up an appear sub as an item: vtable, base fields, then an item sprite from (bank, index, with_size) that
+ * plays anim at priority prio. Returns sub. */
+struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)
 {
     sub->vtable = gAppearSubClass;
     init_appear_obj_base(sub);
-    item_attach_sprite_8(sub, p1, p2, p3, p4, p5);
+    item_attach_sprite_8(sub, bank, index, with_size, anim, prio);
     return sub;
 }
 
+/* Sets up an appear sub with the appear vtable and the base field values, and returns it. */
 struct AnimSub *init_appear_sub_base(struct AnimSub *sub)
 {
     sub->vtable = gAppearSubClass;
@@ -1154,6 +1252,9 @@ struct AnimSub *init_appear_sub_base(struct AnimSub *sub)
     return sub;
 }
 
+/* Runs one frame of a brightness fade: counts obj->unk2 up, and while the fade runs writes the
+ * BLDCNT effect for obj->unk0 (fade out from 16 for modes 0/2, fade in for 1/3) and the BLDY
+ * level interpolated over obj->unk4 frames. Returns 1 once the fade is done. */
 s8 blend_fade_step(struct ObjCallback8 *obj)
 {
     u16 level;
@@ -1175,11 +1276,12 @@ s8 blend_fade_step(struct ObjCallback8 *obj)
         level = lerp_step_081359D8(0, 0x10, obj->unk4, obj->unk2);
         break;
     }
-    *(u16 *)0x04000050 = gBldcntModeTable[obj->unk0];
-    *(u16 *)0x04000054 = level;
+    REG_BLDCNT = gBldcntModeTable[obj->unk0];
+    REG_BLDY = level;
     return (s8)blend_timer_done(obj);
 }
 
+/* Returns 1 once the blend has run for its full duration (elapsed >= duration), else 0. */
 s8 blend_timer_done(struct ObjCallback8 *obj)
 {
     if (obj->unk2 >= obj->unk4)
@@ -1189,22 +1291,25 @@ s8 blend_timer_done(struct ObjCallback8 *obj)
     return 0;
 }
 
-void sub_08135940(struct ObjCallback8 *obj, u16 a, u16 b)
+/* Starts a brightness fade on obj: mode (clamped to 0..3) picks the BLDCNT effect in
+ * gBldcntModeTable, and frames is the fade length. With frames == 0 it runs one fade step at once. */
+void sub_08135940(struct ObjCallback8 *obj, u16 mode, u16 frames)
 {
-    if (a > 3)
+    if (mode > 3)
     {
-        a = 3;
+        mode = 3;
     }
-    obj->unk0 = a;
+    obj->unk0 = mode;
     obj->unk2 = 0;
-    obj->unk4 = b;
-    if (b == 0)
+    obj->unk4 = frames;
+    if (frames == 0)
     {
         obj->unk4 = 1;
         blend_fade_step(obj);
     }
 }
 
+/* Resets an ObjCallback8's blend: BLDCNT mode 0 and elapsed frames 0, with the total set to 0x10 frames. Used by init_obj_callback_8. */
 void sub_0813596C(struct ObjCallback8 *obj)
 {
     obj->unk0 = 0;
@@ -1212,6 +1317,7 @@ void sub_0813596C(struct ObjCallback8 *obj)
     obj->unk4 = 0x10;
 }
 
+/* Resets an ObjCallback8's vtable to the callback class. flags bit 0 also frees the object's memory. */
 void obj_callback_8_free(struct ObjCallback8 *obj, u32 flags)
 {
     obj->vtable = gAppearCallback8Class;
@@ -1221,13 +1327,15 @@ void obj_callback_8_free(struct ObjCallback8 *obj, u32 flags)
     }
 }
 
-struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 a, u16 b)
+/* Sets up an ObjCallback8 as a blend callback and starts a fade (mode, frames) on it, see sub_08135940. */
+struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 mode, u16 frames)
 {
     obj->vtable = gAppearCallback8Class;
-    sub_08135940(obj, a, b);
+    sub_08135940(obj, mode, frames);
     return obj;
 }
 
+/* Sets the callback class of obj and resets its state (sub_0813596C): counters cleared, unk4 = 0x10. Returns obj. */
 struct ObjCallback8 *init_obj_callback_8(struct ObjCallback8 *obj)
 {
     obj->vtable = gAppearCallback8Class;
@@ -1235,6 +1343,9 @@ struct ObjCallback8 *init_obj_callback_8(struct ObjCallback8 *obj)
     return obj;
 }
 
+/* Linear interpolation from `from` to `to` over `steps` steps: returns from + (to - from) * step / steps.
+ * steps is at least 1 and step is clamped to 0..steps, so the result stays between from and to.
+ * The division goes through the BIOS-style routine at gMathRoutines. */
 s32 lerp_step_081359D8(s32 from, s32 to, s32 steps, s32 step)
 {
     if (steps <= 0)
@@ -1252,11 +1363,18 @@ s32 lerp_step_081359D8(s32 from, s32 to, s32 steps, s32 step)
     return from + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((to - from) * step, steps);
 }
 
-NONMATCH("asm/code_081348C4/interp_cubic_steps.s", s32 interp_cubic_steps(s32 a, s32 b, s32 steps, s32 step))
+/* Eased interpolation from `from` to `to` over `steps` steps: at step `step` the value is
+ * from + (to - from) * (3u^2 - 2u^3) with u = step / steps (smoothstep), so it starts and ends
+ * slowly. step is clamped to 0..steps. The divisions go through the BIOS-style routine at
+ * gMathRoutines. */
+s32 interp_cubic_steps(s32 from, s32 to, s32 steps, s32 step)
 {
-    s32 (*div)(s32, s32);
-    s32 acc;
-    s32 part;
+    s32 off;
+    s32 (*divide)(s32, s32);
+    s32 (*divide2)(s32, s32);
+    s32 from3;
+    s32 first;
+    s32 second;
 
     if (steps <= 0)
     {
@@ -1270,19 +1388,39 @@ NONMATCH("asm/code_081348C4/interp_cubic_steps.s", s32 interp_cubic_steps(s32 a,
     {
         step = steps;
     }
-    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    acc = div((b * 2 + b - (a * 2 + a)) * step, steps);
-    acc = div(acc * step, steps);
-    acc = acc + a;
-    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    part = div((a - b) * (step * 2), steps);
-    part = div(part * step, steps);
-    part = div(part * step, steps);
-    return acc + part;
+    off = (u32)iwram_div - (u32)iwram_sqrt;
+    divide = (s32 (*)(s32, s32))gMathRoutines;
+    divide = (s32 (*)(s32, s32))((u8 *)divide + off);
+    from3 = from * 3;
+    first = divide(divide((to * 3 - from3) * step, steps) * step, steps);
+    divide2 = (s32 (*)(s32, s32))gMathRoutines;
+    divide2 = (s32 (*)(s32, s32))((u8 *)divide2 + off);
+    second = divide2(divide2(divide2((from - to) * (step << 1), steps) * step, steps) * step, steps);
+    return first + from + second;
 }
-END_NONMATCH
 
-ASM_FUNC("asm/code_081348C4/mat4_mul.s", void mat4_mul(struct Mat4 *out, struct Mat4 *a, struct Mat4 *b))
+/* Multiplies two 4x4 matrices (row-major m[]): out = lhs * rhs, stored through mat4_build. */
+struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs)
+{
+    mat4_build(out,
+               lhs->m[0] * rhs->m[0] + lhs->m[1] * rhs->m[4] + lhs->m[2] * rhs->m[8] + lhs->m[3] * rhs->m[12],
+               lhs->m[0] * rhs->m[1] + lhs->m[1] * rhs->m[5] + lhs->m[2] * rhs->m[9] + lhs->m[3] * rhs->m[13],
+               lhs->m[0] * rhs->m[2] + lhs->m[1] * rhs->m[6] + lhs->m[2] * rhs->m[10] + lhs->m[3] * rhs->m[14],
+               lhs->m[0] * rhs->m[3] + lhs->m[1] * rhs->m[7] + lhs->m[2] * rhs->m[11] + lhs->m[3] * rhs->m[15],
+               lhs->m[4] * rhs->m[0] + lhs->m[5] * rhs->m[4] + lhs->m[6] * rhs->m[8] + lhs->m[7] * rhs->m[12],
+               lhs->m[4] * rhs->m[1] + lhs->m[5] * rhs->m[5] + lhs->m[6] * rhs->m[9] + lhs->m[7] * rhs->m[13],
+               lhs->m[4] * rhs->m[2] + lhs->m[5] * rhs->m[6] + lhs->m[6] * rhs->m[10] + lhs->m[7] * rhs->m[14],
+               lhs->m[4] * rhs->m[3] + lhs->m[5] * rhs->m[7] + lhs->m[6] * rhs->m[11] + lhs->m[7] * rhs->m[15],
+               lhs->m[8] * rhs->m[0] + lhs->m[9] * rhs->m[4] + lhs->m[10] * rhs->m[8] + lhs->m[11] * rhs->m[12],
+               lhs->m[8] * rhs->m[1] + lhs->m[9] * rhs->m[5] + lhs->m[10] * rhs->m[9] + lhs->m[11] * rhs->m[13],
+               lhs->m[8] * rhs->m[2] + lhs->m[9] * rhs->m[6] + lhs->m[10] * rhs->m[10] + lhs->m[11] * rhs->m[14],
+               lhs->m[8] * rhs->m[3] + lhs->m[9] * rhs->m[7] + lhs->m[10] * rhs->m[11] + lhs->m[11] * rhs->m[15],
+               lhs->m[12] * rhs->m[0] + lhs->m[13] * rhs->m[4] + lhs->m[14] * rhs->m[8] + lhs->m[15] * rhs->m[12],
+               lhs->m[12] * rhs->m[1] + lhs->m[13] * rhs->m[5] + lhs->m[14] * rhs->m[9] + lhs->m[15] * rhs->m[13],
+               lhs->m[12] * rhs->m[2] + lhs->m[13] * rhs->m[6] + lhs->m[14] * rhs->m[10] + lhs->m[15] * rhs->m[14],
+               lhs->m[12] * rhs->m[3] + lhs->m[13] * rhs->m[7] + lhs->m[14] * rhs->m[11] + lhs->m[15] * rhs->m[15]);
+    return out;
+}
 
 // Copies the 16 entries of p into m, then resets p's callback word.
 static inline void mat4_copy(struct Mat4 *m, struct Mat4 *p)
@@ -1302,31 +1440,106 @@ static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *sc)
     mat4_copy(m, &out);
 }
 
+// The rotation builders construct their matrices with mat4_build (defined above mat4_mul).
+#define mat4_set mat4_build
+
+/* Scales m by x, y, z: multiplies it by a diagonal scale matrix (0x100 = 1.0 in fixed point). */
 void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
-    struct Mat4 sc;
+    struct Mat4 scale;
     s32 zero = 0, one = 0x100;
-    sc.cb40 = gAppearCallback40Class;
-    sc.m[0] = x;
-    sc.m[1] = zero;
-    sc.m[2] = zero;
-    sc.m[3] = zero;
-    sc.m[4] = zero;
-    sc.m[5] = y;
-    sc.m[6] = zero;
-    sc.m[7] = zero;
-    sc.m[8] = zero;
-    sc.m[9] = zero;
-    sc.m[10] = z;
-    sc.m[11] = zero;
-    sc.m[12] = zero;
-    sc.m[13] = zero;
-    sc.m[14] = zero;
-    sc.m[15] = one;
-    mat4_mul_into(m, &sc);
-    sc.cb40 = gAppearCallback40Class;
+    scale.cb40 = gAppearCallback40Class;
+    scale.m[0] = x;
+    scale.m[1] = zero;
+    scale.m[2] = zero;
+    scale.m[3] = zero;
+    scale.m[4] = zero;
+    scale.m[5] = y;
+    scale.m[6] = zero;
+    scale.m[7] = zero;
+    scale.m[8] = zero;
+    scale.m[9] = zero;
+    scale.m[10] = z;
+    scale.m[11] = zero;
+    scale.m[12] = zero;
+    scale.m[13] = zero;
+    scale.m[14] = zero;
+    scale.m[15] = one;
+    mat4_mul_into(m, &scale);
+    scale.cb40 = gAppearCallback40Class;
 }
 
-ASM_FUNC("asm/code_081348C4/mat4_apply_rotate_zxy.s", void mat4_apply_rotate_zxy(void))
+/* Multiplies m by a rotation: z first, then x, then y (the ZXY order). Angles are 0-255 for a full turn. */
+void mat4_apply_rotate_zxy(struct Mat4 *m, u32 angleX, u32 angleY, u32 angleZ)
+{
+    struct Mat4 rotX;
+    struct Mat4 rotY;
+    struct Mat4 rotZ;
+    struct Mat4 rotZXY;
+    struct Mat4 rotZX;
+    s32 sinX = gSineTable[angleX & 0xFF] / 0x40;
+    s32 cosX = gCosineTable[angleX & 0xFF] / 0x40;
+    s32 sinY = gSineTable[angleY & 0xFF] / 0x40;
+    s32 cosY = gCosineTable[angleY & 0xFF] / 0x40;
+    s32 sinZ = gSineTable[angleZ & 0xFF] / 0x40;
+    s32 cosZ = gCosineTable[angleZ & 0xFF] / 0x40;
 
-ASM_FUNC("asm/code_081348C4/mat4_apply_rotate_yxz.s", void mat4_apply_rotate_yxz(void))
+    mat4_build(&rotX, 0x100, 0, 0, 0,
+                      0, cosX, sinX, 0,
+                      0, -sinX, cosX, 0,
+                      0, 0, 0, 0x100);
+    mat4_build(&rotY, cosY, 0, -sinY, 0,
+                      0, 0x100, 0, 0,
+                      sinY, 0, cosY, 0,
+                      0, 0, 0, 0x100);
+    mat4_build(&rotZ, cosZ, sinZ, 0, 0,
+                      -sinZ, cosZ, 0, 0,
+                      0, 0, 0x100, 0,
+                      0, 0, 0, 0x100);
+    mat4_mul(&rotZX, &rotZ, &rotX);
+    mat4_mul(&rotZXY, &rotZX, &rotY);
+    mat4_mul_into(m, &rotZXY);
+    rotZXY.cb40 = gAppearCallback40Class;
+    rotZX.cb40 = gAppearCallback40Class;
+    rotZ.cb40 = gAppearCallback40Class;
+    rotY.cb40 = gAppearCallback40Class;
+    rotX.cb40 = gAppearCallback40Class;
+}
+
+/* Multiplies m by a rotation of angles x, y, z (256 units to a turn, about the X, Y and Z axes),
+ * composed as Ry * Rx * Rz. */
+void mat4_apply_rotate_yxz(struct Mat4 *m, u32 x, u32 y, u32 z)
+{
+    struct Mat4 rx;
+    struct Mat4 ry;
+    struct Mat4 rz;
+    struct Mat4 ryxz;
+    struct Mat4 ryx;
+    s32 sinX = gSineTable[x & 0xFF] / 0x40;
+    s32 cosX = gCosineTable[x & 0xFF] / 0x40;
+    s32 sinY = gSineTable[y & 0xFF] / 0x40;
+    s32 cosY = gCosineTable[y & 0xFF] / 0x40;
+    s32 sinZ = gSineTable[z & 0xFF] / 0x40;
+    s32 cosZ = gCosineTable[z & 0xFF] / 0x40;
+
+    mat4_set(&rx, 0x100, 0, 0, 0,
+                  0, cosX, sinX, 0,
+                  0, -sinX, cosX, 0,
+                  0, 0, 0, 0x100);
+    mat4_set(&ry, cosY, 0, -sinY, 0,
+                  0, 0x100, 0, 0,
+                  sinY, 0, cosY, 0,
+                  0, 0, 0, 0x100);
+    mat4_set(&rz, cosZ, sinZ, 0, 0,
+                  -sinZ, cosZ, 0, 0,
+                  0, 0, 0x100, 0,
+                  0, 0, 0, 0x100);
+    mat4_mul(&ryx, &ry, &rx);
+    mat4_mul(&ryxz, &ryx, &rz);
+    mat4_mul_into(m, &ryxz);
+    ryxz.cb40 = gAppearCallback40Class;
+    ryx.cb40 = gAppearCallback40Class;
+    rz.cb40 = gAppearCallback40Class;
+    ry.cb40 = gAppearCallback40Class;
+    rx.cb40 = gAppearCallback40Class;
+}

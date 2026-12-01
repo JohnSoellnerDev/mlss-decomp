@@ -26,13 +26,6 @@ struct HeroMirrorBits
     u8 unk7 : 1;
 };
 
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
 struct HeroSpriteBits
 {
     u8 unk0 : 1;
@@ -133,21 +126,7 @@ struct World
     struct SpriteListItem *sprites;
 };
 
-struct WorldModeBits
-{
-    u8 unk0 : 4;
-    u8 field4 : 2;
-    u8 unk6 : 2;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
-};
-
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -158,7 +137,6 @@ extern struct KeyState gSys;
 /* HeroBody.flags bit step_motion sets once the body has reached its target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void step_motion(struct HeroBody *body);
@@ -170,27 +148,8 @@ void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
 void enter_finish_rebuild(struct HeroBody *body);
 void start_action_4(struct HeroBody *body);
 void hero_b_progress_end(struct HeroBody *body);
-void hero_b_active_hand_over(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 a, u32 b);
-u32 find_frame_entry(struct HeroBody *obj, u32 index);
-void hero_a_on_partner(struct HeroBody *body);
-void hero_a_link_to_partner_fx(struct HeroBody *body);
-
-void hero_pair_finish_b_place_a_action_copy(struct HeroBody *body);
-void hero_b_move_to_partner_pose(struct HeroBody *body);
-void hero_a_active_copy_pos_fx(struct HeroBody *body);
 void hero_a_active_place_partner_anims(struct HeroBody *body);
 void hero_a_walk_to_partner_then_pair(struct HeroBody *body);
-void hero_pair_place_action_both(void);
-void hero_b_active_place_at_a_pose(struct HeroBody *body);
-void hero_b_active_start_step(struct HeroBody *body);
-void hero_a_snap_to_b_target(struct HeroBody *body);
-void hero_a_active_follow_b(struct HeroBody *body);
-void hero_pair_follow_step(struct HeroBody *body);
 
 /* Waits for hero A's animation to end, then sends hero B back to its home target, puts it in its
    idle pose facing along its span and hands it over to the finish-rebuild state; plays sound 0x2B

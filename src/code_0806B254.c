@@ -209,6 +209,7 @@ void obj_spawn_part_child(struct ActorObj *obj)
     }
 }
 
+/* Waits for the current animation to end (the pose's flag 8). Then it plays sprite action 0 and clears the object's state to 0 (no state). */
 void jump_obj_pose_active_clear_state(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -258,10 +259,10 @@ void unknown_code_0806b3ba(struct ActorObj *obj)
 }
 
 /* State step: once the pose's animation is done, counts the timer down; at 0 it plays the throw
-   (action paramA4 + 3 with effect 0xD92, or with paramA8 set action paramA4 + 6 and effect
-   0xD9A), then spawns its projectile (0x408B, or 0x408C) in front of it. The projectile flies
-   at speed 0x300 to the owner's part target and then on to a point as far past it as it
-   started before it (actor_begin_offset_motion). Plays sound 0x85. */
+ * (action paramA4 + 3 with effect 0xD92, or with paramA8 set action paramA4 + 6 and effect
+ * 0xD9A), then spawns its projectile (0x408B, or 0x408C) in front of it. The projectile flies
+ * at speed 0x300 to the owner's part target and then on to a point as far past it as it
+ * started before it (actor_begin_offset_motion). Plays sound 0x85. */
 void obj_spawn_child_by_slot(struct ActorObj *obj)
 {
     struct ActorObj *child;
@@ -330,6 +331,9 @@ void obj_spawn_child_by_slot(struct ActorObj *obj)
     }
 }
 
+/* While the pose's flag 8 is set, moves the object 0x4000 to the right of its owner's part target,
+ * at its base height, with speed 0x100, and sets the timer to 10 (action 3, slot 0x6C) before it
+ * waits in obj_timer_place_sprite_then_wait. */
 void obj_pose_active_move_high(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -348,13 +352,16 @@ void obj_pose_active_move_high(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down. When it runs out, spawns effect 0xDB2 at the object's base and
+ * restarts it at 10 frames. The first object of the group (index 0) also stops song 0x6C, waits 20
+ * frames and goes on to obj_timer_move_sprite. */
 void obj_timer_place_sprite_then_wait(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         effect_spawn_at(0xDB2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = 0xA;
@@ -399,13 +406,16 @@ void obj_timer_move_sprite(struct ActorObj *obj)
     }
 }
 
+/* Counts the timer down. Each time it runs out, effect 0xDB2 appears at the base position and
+ * the timer reloads to 10 frames. Part 0 then waits 20 frames and moves on to
+ * obj_timer_move_part_target. */
 void obj_timer_place_sprite_index(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         effect_spawn_at(0xDB2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = 0xA;
@@ -417,13 +427,16 @@ void obj_timer_place_sprite_index(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down. When it runs out, the object switches to action 5, takes its part's
+ * target position (height stays at baseH), starts a motion at speed 0x400 and waits 10 frames before
+ * placing its sprite (obj_timer_place_sprite_index_zero). */
 void obj_timer_move_part_target(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 remaining = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    remaining--;
+    obj->timer = remaining;
+    if ((remaining << 16) <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->part->targetX;
@@ -438,6 +451,9 @@ void obj_timer_move_part_target(struct ActorObj *obj)
     }
 }
 
+/* Handler for a charging attacker (its handler60 while it dashes, see obj_timer_move_sprite). If
+ * lookup_link_slot finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and
+ * moves on to obj_timer_move_part_target, returning 0. */
 u32 obj_lookup_part_b_then_state(struct ActorObj *obj)
 {
     register u32 found asm("r4") = lookup_link_slot(obj);
@@ -451,6 +467,8 @@ u32 obj_lookup_part_b_then_state(struct ActorObj *obj)
     return 0;
 }
 
+/* Linked to its owner: the actor steps onto its part's target (action 5, absolute position)
+ * and waits 10 frames before obj_timer_place_sprite_index_zero takes over. */
 u32 obj_link_owner_move_part(struct ActorObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -458,7 +476,7 @@ u32 obj_link_owner_move_part(struct ActorObj *obj)
     obj->targetX = obj->part->targetX;
     obj->targetY = obj->part->targetY;
     obj->targetH = obj->baseH;
-    *(u8 *)&obj->flags79 |= 0x20;
+    *(u8 *)&obj->flags79 |= ACTOR_MOTION_ABSOLUTE;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
@@ -467,14 +485,16 @@ u32 obj_link_owner_move_part(struct ActorObj *obj)
     return 0;
 }
 
+/* Counts the timer down. Each time it runs out, effect 0xDBB is spawned at the base and the timer is
+ * reloaded with 10 frames. For object 0 the sprite is then placed: action 0, and the state is cleared. */
 void obj_timer_place_sprite_index_zero(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 remaining = obj->timer;
     s32 index;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    remaining--;
+    obj->timer = remaining;
+    if ((remaining << 16) <= 0)
     {
         effect_spawn_at(0xDBB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = 0xA;
@@ -483,13 +503,14 @@ void obj_timer_place_sprite_index_zero(struct ActorObj *obj)
     if (index == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = (void (*)(struct ActorObj *))index;
+        obj->state = 0;
     }
 }
 
-u32 obj_query_part_finish(struct ActorObj *obj, u32 a, u32 b)
+/* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the part releases itself and returns 0. */
+u32 obj_query_part_finish(struct ActorObj *obj, u32 other, u32 kind)
 {
-    u32 result = query_contact(obj, a, b);
+    u32 result = query_contact(obj, other, kind);
 
     if (result != 0)
     {
@@ -499,12 +520,16 @@ u32 obj_query_part_finish(struct ActorObj *obj, u32 a, u32 b)
     return 0;
 }
 
+/* Unlinks obj from its owner (partner_link_update mode 0xFF). Used as a handler: returns 0. */
 u32 obj_link_owner(struct ActorObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     return 0;
 }
 
+/* Starts an actor's move from its offset (dx, dy, dh, in pixels; the target is that shifted to 1/256 units)
+ * for index 0 only: plays action 1, sets the motion (speed 0x300, flag 0x20 in flags79), then waits for the
+ * motion to end in actor_release_when_free and plays sound 0xD5. */
 void actor_begin_offset_motion(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -524,22 +549,26 @@ void actor_begin_offset_motion(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), plays sprite action 0 and clears the
+   object's state to 0 (no state). */
 void actor_idle_reset_alt(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = 0;
     }
 }
 
+/* If lookup_slot finds the slot, return it. Otherwise spawn the 0xD82 effect at the actor's
+ * position, release the actor and stop song 0x58. */
 u32 actor_lookup_or_remove(struct ActorObj *obj, u32 slot)
 {
-    u32 result = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, slot);
 
-    if (result != 0)
+    if (found != 0)
     {
-        return result;
+        return found;
     }
     effect_spawn_at(0xD82, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
     obj_release(obj);
@@ -547,6 +576,8 @@ u32 actor_lookup_or_remove(struct ActorObj *obj, u32 slot)
     return 0;
 }
 
+/* Unlinks the object from its owner (partner_link_update, mode 0xFF), then switches it to
+ * actor_drift_left_release. */
 u32 obj_pair_link_state(struct ActorObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -554,6 +585,8 @@ u32 obj_pair_link_state(struct ActorObj *obj)
     return 0;
 }
 
+/* Slides the object left by its param9C speed each frame. Once its x reaches targetX (the spawning
+ * actor's x), the object is released. */
 void obj_slide_x_finish(struct ActorObj *obj)
 {
     obj->posX -= obj->param9C;
@@ -563,6 +596,8 @@ void obj_slide_x_finish(struct ActorObj *obj)
     }
 }
 
+/* Moves the actor left by its param9C speed (8.8 units). Once it is 0x40 tiles past the left
+   edge of the map, it stops its song (0x58) and is released. */
 void actor_drift_left_release(struct ActorObj *obj)
 {
     obj->posX -= obj->param9C;
@@ -573,6 +608,8 @@ void actor_drift_left_release(struct ActorObj *obj)
     }
 }
 
+/* Waiting for the child spawned by unknown_code_0806b3ba to go: once obj->child is cleared, plays sprite
+ * action 8 and moves the actor to actor_stop_when_pose_active. Does nothing while the child is still there. */
 void actor_action8_if_no_child(struct ActorObj *obj)
 {
     if (obj->child == 0)
@@ -582,16 +619,19 @@ void actor_action8_if_no_child(struct ActorObj *obj)
     }
 }
 
+/* Actor state: counts obj->timer down. Each time it runs out, spawns effect 0xDB2 at the actor's base
+   position and reloads the timer with 10 frames. Once the move is done (index 0), plays action 5 and
+   hands the actor over to obj_spawn_part_child. */
 void actor_timed_effect_then_child(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
-        effect_spawn_at(0xDB2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj->timer = 0xA;
+        effect_spawn_at(0xDB2, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, obj);
+        obj->timer = 10;
     }
     if (obj->index == 0)
     {

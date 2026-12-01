@@ -58,13 +58,6 @@ struct ObjFlags77
     u8 bit7 : 1;
 };
 
-struct ModeBits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
 struct PoseBits
 {
     u8 low : 1;
@@ -387,11 +380,11 @@ void hero_pair_active_finish_both(struct ActorObj *obj)
         {
             if (bodyA->part->slot == -1)
             {
-                sprite_set_action(bodyA, 0, 0x2002, 0);
+                sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
             }
             else
             {
-                sprite_set_action(bodyA, 0, 0x204F, 0);
+                sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
             }
             ((struct Unk11Bits *)&bodyA->pose->unk11)->b6 = (facing = (s16 *)&bodyA->targetX)[0] >= facing[1];
             ((struct PoseBits *)&bodyA->pose->flags12)->mode = 0;
@@ -425,11 +418,11 @@ void hero_pair_active_finish_both(struct ActorObj *obj)
         {
             if (bodyB->part->slot == -1)
             {
-                sprite_set_action(bodyB, 0, 0x2002, 0);
+                sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
             }
             else
             {
-                sprite_set_action(bodyB, 0, 0x204F, 0);
+                sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
             }
             ((struct Unk11Bits *)&bodyB->pose->unk11)->b6 = (facing = (s16 *)&bodyB->targetX)[0] >= facing[1];
             ((struct PoseBits *)&bodyB->pose->flags12)->mode = 0;
@@ -707,9 +700,9 @@ void heroes_step(struct ActorObj *obj)
     }
 }
 
-// Hero B's second hit on target: resolves the hit (kind 0x48, value 0xF3), counts it and
-// spawns the hit effect. Unless the target can't be knocked back, its root part is then
-// knocked back home in an arc, and obj_stop_a waits for it to land.
+/* Hero B's second hit on target: resolves the hit (kind 0x48, value 0xF3), counts it and
+   spawns the hit effect. Unless the target can't be knocked back, its root part is then
+   knocked back home in an arc, and obj_stop_a waits for it to land. */
 void hero_b_link_b(struct ActorObj *target)
 {
     struct Hero *hero = gWorld->heroB;
@@ -771,6 +764,9 @@ void hero_b_link_b(struct ActorObj *target)
     target->state = obj_stop_a;
 }
 
+/* Steps a knocked-back part as it lands home (see hero_b_link_b). When its flag 0x20 is set, it
+ * clears slot 0x2E and its state, then frees its owner's part from the knockback (bit 1 of unk111):
+ * the owner stops if the part is finished (unkF6 == 0), otherwise only the owner's state is reset. */
 void obj_stop_a(struct ActorObj *obj)
 {
     struct ActorObj *owner = obj->owner;
@@ -791,6 +787,9 @@ void obj_stop_a(struct ActorObj *obj)
     }
 }
 
+/* Steps the object's motion. When its flag 0x20 is set (it has finished), clears slot 0x2E, drops
+ * its state, clears bit 1 of its owner's part, and stops the owner, or only resets the owner's
+ * state when the part's flag 0xF6 is set. */
 void obj_stop_b(struct ActorObj *obj)
 {
     struct ActorObj *owner = obj->owner;
@@ -812,7 +811,9 @@ void obj_stop_b(struct ActorObj *obj)
     }
 }
 
-void hero_b_copy_pos(struct ActorObj *obj)
+/* Hero B's state after its hit: steps its body, copies the body's position to its child part, and
+ * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
+void hero_b_copy_pos(struct ActorObj *actor)
 {
     struct Hero *heroB = gWorld->heroB;
     struct ActorObj *body = &heroB->body;
@@ -821,12 +822,15 @@ void hero_b_copy_pos(struct ActorObj *obj)
     body->child->posX = body->posX;
     body->child->posY = body->posY;
     body->child->posH = body->posH;
-    if (heroB->body.flags79 & 0x20)
+    if (heroB->body.flags79 & HERO_FLAG_MOTION_DONE)
     {
-        obj->state = hero_b_start_step32_then_next;
+        actor->state = hero_b_start_step32_then_next;
     }
 }
 
+/* Runs hero B's motion step. Once the motion is done (flag 0x20), a hero in
+ * action mode 2 or 4 goes back to its standing sprite action, its mirror and
+ * sprite mode are cleared, and obj moves on to hero_b_step16_when_a_free. */
 void hero_b_end_a(struct ActorObj *obj)
 {
     struct ActorObj *body = &gWorld->heroB->body;
@@ -867,6 +871,9 @@ void obj_move_clamp_a(struct ActorObj *obj)
     }
 }
 
+/* Starts the move: plays slot sound 0x81 (volume unchanged), aims at the owner part's position and
+ * the object's base height, sets a slow motion (speed 0x200) with animation 4, then waits 0x10 frames
+ * in obj_timed_move_a. */
 void obj_start_move_a(struct ActorObj *obj)
 {
     set_slot_value(0x81, -1);
@@ -884,6 +891,9 @@ void obj_start_move_a(struct ActorObj *obj)
     obj->state = obj_timed_move_a;
 }
 
+/* While the object's index is 0, counts its timer down; when it runs out the object leaves
+   the list, turns the slot value off, starts moving 0x2800 to the right of its base at speed
+   0x400 and switches to obj_wait_index_a with action 5. */
 void obj_timed_move_a(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -908,6 +918,7 @@ void obj_timed_move_a(struct ActorObj *obj)
     }
 }
 
+/* For an object at index 0: stops song 0x81, plays action 2 and waits in wait_for_index. */
 void obj_wait_index_a(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -918,12 +929,14 @@ void obj_wait_index_a(struct ActorObj *obj)
     }
 }
 
+/* Part step: hands the object to obj_start_move_b, which starts its move toward the owner's part on the next frame. Returns 1 (step done). */
 u32 part_step_obj_start_move_b(struct ActorObj *obj)
 {
     obj->state = obj_start_move_b;
     return 1;
 }
 
+/* Starts the object's move to the owner's part target (offset 0x2800 in X), at speed 0x200, then hands over to obj_spawn_part. */
 void obj_start_move_b(struct ActorObj *obj)
 {
     set_slot_value(0x81, -1);
@@ -938,6 +951,8 @@ void obj_start_move_b(struct ActorObj *obj)
     obj->state = obj_spawn_part;
 }
 
+/* Second step of a part's spawn (index 0 only): stops song 0x81, plays slot 0x30, launches the part's
+   jump with jump_velocity, adds it to the default object list and hands it to obj_move_clamp_a. */
 void obj_spawn_part(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -955,16 +970,19 @@ void obj_spawn_part(struct ActorObj *obj)
     }
 }
 
+/* Stops song 0x81, then returns the link slot that lookup_link_slot finds for obj with the given a and b. */
 u32 obj_lookup_slot(struct ActorObj *obj, u32 a, u32 b)
 {
     sound_stop_song(0x81);
     return lookup_link_slot(obj, a, b);
 }
 
-u32 obj_lookup_part(struct ActorObj *obj, u32 a, u32 b)
+/* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update
+   with the given mode. Set as handler58 of a part once it has spawned. */
+u32 obj_lookup_part(struct ActorObj *obj, u32 partner, u32 mode)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, a, b);
+    return partner_link_update(obj, partner, mode);
 }
 
 /* Once the current animation is done (pose flag 8), spawns a 0x4070 child 12 pixels above this object,
@@ -1100,6 +1118,8 @@ void obj_move_clamp_b(struct ActorObj *obj)
     }
 }
 
+/* Starts the object moving toward its owner's part position and its own base height at speed 0x200,
+ * plays action 4, then waits 16 frames in obj_timed_move_b. */
 void obj_start_move_c(struct ActorObj *obj)
 {
     obj->targetX = obj->owner->part->targetX;
@@ -1115,6 +1135,8 @@ void obj_start_move_c(struct ActorObj *obj)
     obj->state = obj_timed_move_b;
 }
 
+/* Waits 16 frames (set by obj_start_move_c) once the object has arrived (index 0), then leaves its list and
+ * moves 0x2800 px right of its base at speed 0x400, plays action 5 and waits for the move to end (wait_for_index). */
 void obj_timed_move_b(struct ActorObj *obj)
 {
     s32 index = obj->index;

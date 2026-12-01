@@ -32,6 +32,12 @@ struct Flags77Bits
     u8 high : 1;
 };
 
+struct Flags78Bits
+{
+    u8 low5 : 5;
+    u8 kind : 3;
+};
+
 struct ObjFlags77
 {
     u8 filler0[0x77];
@@ -228,6 +234,9 @@ void spawn_child_4059(struct ActorObj *obj);
 void spawn_child_4059_b(struct ActorObj *obj);
 void release_then_move(struct ActorObj *obj);
 
+/* For an actor at index 0: counts its wait timer down, and when it runs out takes the actor off the
+ * object list, stops song 0x81, and starts a move 56 px along x from its base (action 2), then
+ * waits in wait_for_index. */
 void timed_move_3800(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -311,33 +320,37 @@ NONMATCH("asm/code_0808962C/spawn_child_with_offsets.s", void spawn_child_with_o
     struct ActorPart *ownerPart;
     s32 spriteType;
     s32 ownerSlot;
+    s32 neg;
     s32 tileX;
     s32 tileY;
     s32 tileH;
     s32 len;
     s32 dx;
     s32 v1;
+    s32 (*divFn)(s32, s32);
 
     if (obj->pose->flags & 8)
     {
         if (obj->part->slot == 0x10)
         {
             ownerSlot = obj->owner->part->slot;
+            neg = -1;
             spriteType = 0x4060;
         }
         else
         {
             ownerSlot = obj->owner->part->slot;
+            neg = -1;
             spriteType = 0x4063;
         }
-        if (ownerSlot == -1)
+        if (ownerSlot == neg)
         {
             spriteType--;
         }
         child = obj_spawn(obj->part, spriteType, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                          obj->baseH / 0x100 + 0xD, ((u32)((u32)obj->pose->unk11 << 25)) >> 31, 1);
+                          obj->baseH / 0x100 + 0xD, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
-        child->flags78 = (child->flags78 & 0x1F) | 0x20;
+        ((struct Flags78Bits *)&child->flags78)->kind = 1;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         child->state = offset_and_move_child;
@@ -361,7 +374,8 @@ NONMATCH("asm/code_0808962C/spawn_child_with_offsets.s", void spawn_child_with_o
         child->dx = obj->param9C;
         dx = child->dx;
         v1 = dx + (len << 3);
-        child->dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * -dx + v1 / 2, v1);
+        divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+        child->dy = divFn(-dx * dx + v1 / 2, v1);
         set_slot_value(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->unk6C = 0;
@@ -544,6 +558,8 @@ u32 contact_step_75bc(struct ActorObj *obj, struct ActorObj *other)
     return contact;
 }
 
+/* Counts the object's timer down one frame at a time. When it runs out, and the pose's flag is clear,
+ * starts the move to the side of the part (the offsets are the part's base position) and enters height_step_finish. */
 void tick_timer_then_move(struct ActorObj *obj)
 {
     u16 t = obj->timer;
@@ -574,6 +590,9 @@ void tick_timer_then_move(struct ActorObj *obj)
     }
 }
 
+/* Sets the object up to move to its owner's part target (height kept at its base height): starts the motion at speed
+   0x200 with a 10-frame timer, installs the link, part and link-slot handlers, sets action 4, and hands over to
+   timed_move_3400. */
 void setup_motion_with_callbacks(struct ActorObj *obj)
 {
     struct ActorObj *owner = obj->owner;
@@ -597,9 +616,10 @@ void setup_motion_with_callbacks(struct ActorObj *obj)
 
 void timed_move_3400(struct ActorObj *obj)
 {
-    s32 index = obj->index;
+    /* Waits for the actor's countdown, then slides it +0x3400 in X and hands over to wait_for_index. */
+    s32 motionIndex = obj->index;
 
-    if (index == 0)
+    if (motionIndex == 0)
     {
         s32 timer = obj->timer - 1;
 
@@ -613,7 +633,7 @@ void timed_move_3400(struct ActorObj *obj)
             obj->targetH = obj->baseH;
             ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
             obj->motionSpeed = 0x400;
-            obj->motionStart = index;
+            obj->motionStart = motionIndex;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
@@ -622,6 +642,11 @@ void timed_move_3400(struct ActorObj *obj)
     }
 }
 
+/*
+ * Flight step for a drifting part: adds the vertical velocity (dh) and gravity (acc94) and moves
+ * the part by its velocity (dx, dy, dh). Once it reaches its target height it snaps to the target
+ * and lands (pose 0x10, action 4, timer 0x20), then hands over to wait_then_spawn_part.
+ */
 void drift_step(struct ActorObj *obj)
 {
     obj->dh += obj->acc94;

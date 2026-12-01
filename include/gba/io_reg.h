@@ -271,6 +271,7 @@
 #define WIN_ALL_LAYERS      0x003F // BG0-3, sprites and colour effects
 
 // REG_DISPSTAT bits
+#define DISPSTAT_HBLANK_FLAG  0x2 // read-only: set while the LCD is in horizontal blank
 #define DISPSTAT_HBLANK_IRQ   0x10
 #define DISPSTAT_VCOUNT_IRQ   0x20 // interrupt when VCOUNT reaches the line in bits 8-15
 #define DISPSTAT_VCOUNT_SHIFT 8

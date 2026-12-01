@@ -7,6 +7,10 @@ struct Char {
     s32 unk08;
     u8 filler0C[8];
     u16 unk14;
+    u8 filler16[0x24 - 0x16];
+    u8 unk24;
+    u8 filler25[0x44 - 0x25];
+    s32 unk44;
 };
 
 struct CharSpeedS {
@@ -18,10 +22,13 @@ struct GameState {
     u8 filler0[0x1C98];
     struct Char *charA;
     struct Char *charB;
-    u8 filler1CA0[0x1CB0 - 0x1CA0];
+    u8 filler1CA0[0x1CAC - 0x1CA0];
+    void *unk1CAC;
     void *unk1CB0;
     void *unk1CB4;
-    u8 filler1CB8[0x1CC4 - 0x1CB8];
+    s32 unk1CB8;
+    s32 unk1CBC;
+    u8 filler1CC0[0x1CC4 - 0x1CC0];
     u16 unk1CC4;
     u8 filler1CC6[0x1F1C - 0x1CC6];
     u16 unk1F1C; /* initial jump speed of the walker (StateObj), 500 */
@@ -178,7 +185,203 @@ struct Pickup {
     s32 unk3C;
 };
 
-ASM_FUNC("asm/code_08154490/obj_behavior_e1e0.s", void obj_behavior_e1e0(void))
+/* An enemy that bobs in place, then flies at hero A once it is close (obj_behavior_e1e0, like
+   obj_cmd_seek_char in code_0815CA80.c); caught in the light it is stunned, then knocked away. */
+struct HomingObj {
+    u8 filler0[4];
+    s32 x;
+    s32 y;
+    u8 filler0C[8];
+    u16 vx;           /* 8.8 pixels a frame */
+    u8 filler16[2];
+    u16 vy;
+    u8 filler1A[2];
+    u16 heading;      /* HOMING_CHASE: 8.8 angle it flies at; HOMING_KNOCKED: x acceleration */
+    u8 filler1E[2];
+    u16 extraGravity; /* added to the frame's gravity while knocked away */
+    u8 filler22[2];
+    u8 state;         /* enum HomingState */
+    u8 filler25;
+    u8 waitBehind;    /* HOMING_WAIT: 0 = until hero A is 50 px past it, else until it is within 100 px */
+    u8 filler27[0x2E - 0x27];
+    u8 unk2E;         /* bit 0: still on screen */
+    u8 filler2F;
+    struct E0E0Table *klass;
+    u8 filler34[2];
+    u16 stunTimer;    /* HOMING_STUNNED: frames left */
+    u16 bobPhase;     /* index into gCosineTable for the up-and-down bob */
+};
+
+enum HomingState {
+    HOMING_GONE,
+    HOMING_CHASE,
+    HOMING_WAIT,
+    HOMING_KNOCKED,
+    HOMING_STUNNED,
+    HOMING_DONE,
+};
+
+struct HomingSprite {
+    u8 filler0[0xC];
+    u16 offsetY;
+    u8 fillerE[0x11 - 0xE];
+    u8 lo6 : 6;
+    u8 flipX : 1;
+    u8 bit7 : 1;
+};
+
+/* the hero it chases */
+#define HOMING_TARGET ((struct HomingObj *)gGamePtr->charA)
+
+extern s16 gCosineTable[];
+extern s16 gSineTable[];
+s32 atan2_angle(s32 x, s32 y);
+u32 obj_point_in_iris(void *iris, void *a, void *b);
+void obj_enter_state4(void *obj);
+
+/* Behaviour of a homing object (the thing that chases hero A): waits near the hero, then chases it, is
+ * knocked away when hit, and is done once it leaves the view. Returns 1 when the object is finished. */
+u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
+{
+    s32 y;
+    s32 angle;
+    s32 fall;
+
+    switch (msg)
+    {
+    case OBJ_MSG_START:
+        obj->klass->unk34((u8 *)obj + obj->klass->unk30);
+        break;
+    case OBJ_MSG_FREE:
+        obj->klass->unk3C((u8 *)obj + obj->klass->unk38);
+        obj->state = HOMING_DONE;
+        break;
+    case 7:
+        break;
+    default:
+        switch (obj->state)
+        {
+        case HOMING_GONE:
+            break;
+        case HOMING_WAIT:
+            if (obj->waitBehind == 0)
+            {
+                if (obj->x - HOMING_TARGET->x < -0x3200)
+                {
+                    obj->heading = 0x4000;
+                    obj_set_sprite_kind(obj, 4);
+                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj->state = HOMING_CHASE;
+                }
+                else
+                {
+                    obj->bobPhase += 4;
+                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                }
+            }
+            else
+            {
+                if (obj->x - HOMING_TARGET->x < 0x6400)
+                {
+                    obj->heading = 0x4000;
+                    obj_set_sprite_kind(obj, 4);
+                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj->state = HOMING_CHASE;
+                }
+                else
+                {
+                    obj->bobPhase += 4;
+                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                }
+            }
+            break;
+        case HOMING_CHASE:
+        {
+            s32 dx;
+            s32 bobY;
+
+            obj->x += (s16)obj->vx;
+            obj->y += (s16)obj->vy;
+            obj->bobPhase += 2;
+            bobY = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
+            obj->y = bobY;
+            /* turn towards a point 32 px below hero A, both angles wrapped to -127..127 */
+            dx = HOMING_TARGET->x - obj->x;
+            bobY += 0x2000;
+            angle = atan2_angle(dx, HOMING_TARGET->y - bobY);
+            if (angle > 0x7F)
+                angle -= 0x100;
+            else if (angle < -0x7F)
+                angle = 0x100 - angle;
+            angle = ((s16)obj->heading >> 8) - angle;
+            if (angle > 0x7F)
+                angle -= 0x100;
+            else if (angle < -0x7F)
+                angle = 0x100 - angle;
+            if (angle < 0)
+                obj->heading += 0x96;
+            else
+                obj->heading -= 0x96;
+            obj->vx = gCosineTable[obj->heading >> 8] / 64;
+            obj->vy = gSineTable[obj->heading >> 8] / 64;
+            /* face hero A */
+            if (obj->x - HOMING_TARGET->x > 0)
+                ((struct HomingSprite *)obj_get_sprite(obj))->flipX = 0;
+            else
+                ((struct HomingSprite *)obj_get_sprite(obj))->flipX = 1;
+            if (obj_point_in_iris(gGamePtr->unk1CB4, &obj->x, &HOMING_TARGET->x) != 0)
+                obj_enter_state4(obj);
+            if ((obj->unk2E & 1) == 0)
+            {
+                obj->x = 0;
+                obj->state = HOMING_DONE;
+            }
+            break;
+        }
+        case HOMING_STUNNED:
+            if ((s16)--obj->stunTimer <= 0)
+            {
+                /* 2 px a frame away from hero A */
+                if (obj->x > HOMING_TARGET->x)
+                    obj->vx = 0x200;
+                else
+                    obj->vx = 0xFE00;
+                obj->heading = 0;
+                obj->vy = 0;
+                if (obj_get_sprite(obj) != 0)
+                {
+                    obj_set_sprite_kind(obj, 1);
+                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                }
+                obj->state = HOMING_KNOCKED;
+            }
+            break;
+        case HOMING_KNOCKED:
+            obj->vx = obj->vx + obj->heading;
+            fall = (s16)gravity;
+            fall += obj->extraGravity;
+            obj->vy = obj->vy + fall;
+            obj->x += (s16)obj->vx;
+            y = obj->y + (s16)obj->vy;
+            obj->y = y;
+            /* gone once it is more than 256 px left of the view or 300 px right of it */
+            if (obj->x - *view < -0x10000 || obj->x - *view > 0x12C00)
+            {
+                obj->x = 0;
+                obj->state = HOMING_GONE;
+                return 1;
+            }
+            obj->bobPhase += 4;
+            obj->y = y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
+            break;
+        case HOMING_DONE:
+            obj->x = 0;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
 
 /* Behavior of a pickup that one hero collects (collector 0: hero A, 1: hero B): it falls to the
    ground and waits there; touched by its hero it plays SE_PICKUP, adds one to the counter at
@@ -298,9 +501,6 @@ u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
     return OBJ_KEEP;
 }
 
-struct Obj;
-
-
 struct E0E0Char {
     u8 filler0[4];
     s32 unk04;
@@ -312,14 +512,6 @@ struct E0E0Char {
     struct SubObj *unk34;
     u16 unk38;
 };
-
-struct CharPos {
-    u8 filler0[4];
-    s32 unk04;
-    u8 filler08[0xC];
-    u16 unk14;
-};
-
 
 /* Behavior of a pickup with a sprite of its own (made on OBJ_MSG_START, freed on OBJ_MSG_FREE)
    that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and waits there;
@@ -501,9 +693,6 @@ struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind
     return obj;
 }
 
-
-extern s16 gSineTable[];
-u32 obj_point_in_iris(void *iris, void *a, void *b);
 
 /* Behavior of the light chaser: grows in, then floats towards hero A (bobbing, facing its
    way, sending hero A message 5 on touch). Caught in the light it shakes, and after 30
@@ -847,9 +1036,6 @@ enum {
 /* Shared per-line buffer (see hblank_iris_window); its first s16 is the surface's world y in pixels. */
 extern u8 *gUnk_03001014;
 
-extern s16 gCosineTable[];
-
-
 /* Behavior of the leaper: it sways from side to side (mirrored to face its way) until hero A is
    within LEAPER_TRIGGER_DIST, then leaps up. Rising past the surface line it shows its splash
    once and hides it when the splash's animation ends; falling, its parts go to priority 2.
@@ -1105,29 +1291,32 @@ check_stopped:
     }
 }
 
+/* Follows hero A for a TrackObj. State 0 waits until the hero starts moving; state 1 speeds the
+   object up by 2 a frame toward the hero's speed, and once the hero stops and the object is close
+   enough behind it goes to state 2, which resets the speed and waits again. */
 void obj_track_char_a(struct TrackObj *obj)
 {
-    struct Char *charA;
-    u16 speed;
-    s16 s;
+    struct Char *hero;
+    u16 heroSpeed;
+    s16 speedNow;
 
-    charA = gGamePtr->charA;
+    hero = gGamePtr->charA;
     switch (obj->unk38)
     {
     case 0:
-        if ((s16)charA->unk14 > 0)
+        if ((s16)hero->unk14 > 0)
             obj->unk38 = 1;
         break;
     case 1:
-        speed = charA->unk14;
-        s = speed;
-        if (s == 0)
+        heroSpeed = hero->unk14;
+        speedNow = heroSpeed;
+        if (speedNow == 0)
         {
-            if ((s32)(charA->unk04 - obj->unk04) <= 0x3BFF)
+            if ((s32)(hero->unk04 - obj->unk04) <= 0x3BFF)
                 obj->unk38 = 2;
         }
-        else if ((s16)obj->unk14 >= s)
-            obj->unk14 = speed;
+        else if ((s16)obj->unk14 >= speedNow)
+            obj->unk14 = heroSpeed;
         else
             obj->unk14 += 2;
         break;
@@ -1171,13 +1360,18 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
     return obj;
 }
 
+/*
+ * Runs one frame of a digit counter. While shaking (state 1), the three digit sprites move by 2 pixels
+ * back and forth, for the frames left in unk24; then it's idle. While blinking (state 2), the first
+ * digit record flips colour every 6 frames, and the counter returns to idle when its time runs out.
+ */
 void obj_shake_or_countdown(struct DigitObj *obj)
 {
     if (obj->unk20 != 1) {
         if ((s32)obj->unk20 <= 1)
             return;
         if (obj->unk20 == 2)
-            goto state2;
+            goto blink;
         return;
     }
     obj->unk24 -= 1;
@@ -1186,20 +1380,20 @@ void obj_shake_or_countdown(struct DigitObj *obj)
     } else {
         obj->unk28 = 4 - obj->unk28;
         {
-            s32 t = obj->unk00->unk00 - 2;
-            obj->unk00->unk00 = obj->unk28 + t;
+            s32 x = obj->unk00->unk00 - 2;
+            obj->unk00->unk00 = obj->unk28 + x;
         }
         {
-            s32 t = obj->unk04->unk00 - 2;
-            obj->unk04->unk00 = obj->unk28 + t;
+            s32 x = obj->unk04->unk00 - 2;
+            obj->unk04->unk00 = obj->unk28 + x;
         }
         {
-            s32 t = obj->unk08->unk00 - 2;
-            obj->unk08->unk00 = obj->unk28 + t;
+            s32 x = obj->unk08->unk00 - 2;
+            obj->unk08->unk00 = obj->unk28 + x;
         }
     }
     return;
-state2:
+blink:
     obj->unk24 -= 1;
     if ((s32)obj->unk24 <= 0) {
         obj->unk34 = 0;
@@ -1289,6 +1483,25 @@ struct RecObj {
 extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
 
+/* The transition step running before, told to start (3) by transition_setup_scene. */
+struct StepVt {
+    u8 filler0[8];
+    s16 unk08; /* this offset */
+    u8 filler0A[2];
+    void (*unk0C)(void *, u32);
+};
+
+struct SceneStep {
+    u8 filler0[4];
+    const struct StepVt *klass;
+};
+
+/* An x, y pair (8.8), as Char keeps its position at unk04 */
+struct CharXY {
+    s32 x;
+    s32 y;
+};
+
 /* Creates obj's sprite with the record for the game's language (0x1C-0x20 for languages 0-4,
    0x1B otherwise), puts it at obj's position in whole pixels and starts obj_anim_fall_step
    (state 1). */
@@ -1321,4 +1534,104 @@ void obj_create_sprite_record(struct RecObj *obj)
     obj->unk08 = 1;
 }
 
-ASM_FUNC("asm/code_08154490/transition_setup_scene.s", void transition_setup_scene(void))
+extern vu16 gUnk_02000004;
+extern u16 gUnk_02000040;
+extern u8 gUnk_02000048[];
+extern u8 gUnk_02000050[];
+extern const u8 gHeapTagTransitionSprite[];
+extern const u8 gHeapTagTransitionBasic[];
+void scene_build_state(struct GameState *scene);
+void obj_set_iris(void *obj, s32 *target, s32 *anchor, s32 radius);
+void obj_set_value_steps(void *obj, s32 value);
+void obj_set_flag_01(void *obj);
+void obj_clear_flag_01(void *obj);
+void *obj_init_find_type13(void *obj);
+void *obj_init_basic(void *obj);
+void set_slot_target(u32 slot, u32 value, s32 mode);
+void set_irq_callback(u32 kind, void *cb);
+void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
+void irq_copy_tilemaps(void);
+void irq_hblank_line(void);
+// Sets up a scene transition: places both heroes at their start views, points the iris at
+// hero A, turns the hblank interrupt on, runs the step's first hook, sets the screen's window
+// layers for a mode-2 or mode-0 transition, and allocates the transition's sprite object.
+s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
+{
+    u8 *sys;
+    struct Char *heroA;
+    struct Char *heroB;
+    const struct StepVt *cls;
+    struct CharXY ref;
+    struct CharXY pos;
+    struct CharXY *rel;
+    u16 mode;
+
+    scene_build_state(scene);
+    sys = gSys;
+    *(s32 *)(sys + 0x884) = -1;
+    heroA = scene->charA;
+    heroA->unk08 = heroA->unk44 = (s16)view_coord((u32)scene + 0x1C, heroA->unk04) << 8;
+    heroA->unk24 = 9;
+    heroB = scene->charB;
+    heroB->unk08 = heroB->unk44 = (s16)view_coord((u32)scene + 0x840, heroB->unk04) << 8;
+    heroB->unk24 = 9;
+    ref.x = 0x7800;
+    ref.y = scene->charB->unk08;
+    *&pos = *(struct CharXY *)&scene->charA->unk04;
+    pos.x -= scene->unk1CB8;
+    rel = &pos;
+    rel->y -= scene->unk1CBC;
+    obj_set_iris(scene->unk1CB4, (s32 *)&ref, (s32 *)rel, 0x32);
+    obj_set_value_steps(scene->unk1CB4, 0xFE01);
+    obj_set_flag_01(scene->unk1CB4);
+    set_slot_target(0, 0x16, -1);
+    REG_IME = 0;
+    gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+    REG_IE &= ~IRQ_HBLANK;
+    REG_IF |= IRQ_HBLANK;
+    REG_IME = 1;
+    set_irq_callback(2, irq_copy_tilemaps);
+    set_irq_callback(4, irq_hblank_line);
+    REG_IME = 0;
+    gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+    REG_IE |= IRQ_HBLANK;
+    REG_IF |= IRQ_HBLANK;
+    REG_IME = 1;
+    if (step != NULL) {
+        cls = step->klass;
+        cls->unk0C((u8 *)step + cls->unk08, 3);
+    }
+    if (scene->unk1F20 == 0) {
+        mode = scene->unk1CC4 & 2;
+        if (mode != 0) {
+            register vu16 *p asm("r1");
+
+            *(vu16 *)0x02000000 |= 0x400;
+            *(vu16 *)0x02000000 |= 0x2000;
+            p = (vu16 *)gUnk_02000048;
+            *p = 0x3F;
+            p++;
+            *p = 0x1F;
+            p += 3;
+            *p = 0x3F44;
+            p++;
+            *p = 0x1008;
+            gUnk_02000040 = 0;
+            p -= 7;
+            *p = 0xA0;
+        } else {
+            vu16 *p;
+
+            *(vu16 *)0x02000000 &= 0xFBFF;
+            p = (vu16 *)gUnk_02000050;
+            *p = mode;
+            p += 2;
+            *p = mode;
+        }
+        obj_clear_flag_01(scene->unk1CB4);
+        scene->unk1CAC = obj_init_find_type13(heap_alloc2(0x50, 1, gHeapTagTransitionSprite, 0));
+    } else {
+        scene->unk1CAC = obj_init_basic(heap_alloc2(0x28, 1, gHeapTagTransitionBasic, 0));
+    }
+    return 1;
+}

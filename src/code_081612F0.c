@@ -45,6 +45,7 @@ enum SurfaceKind
 #define TILEMAP_ROWS 32
 #define TILE_NUM_MASK 0x3FF /* BG tilemap entry: tile number */
 #define TILE_HFLIP 0x400    /* BG tilemap entry: horizontal flip */
+#define OBJ_FREE_SELF 1     /* release flags: also free the object itself */
 
 struct EffectObj
 {
@@ -53,10 +54,10 @@ struct EffectObj
     s32 unk08;
     void *unk0C;
     s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
+    s32 unk14;             /* position X, 8.8 fixed point */
+    s32 unk18;             /* position Y */
+    s32 unk1C;             /* previous position X (saved by obj_effect_child_method) */
+    s32 unk20;             /* previous position Y */
     s32 unk24;
     s32 unk28;
     s32 unk2C;
@@ -238,7 +239,48 @@ extern u32 gEffectChildTag[];
 extern u32 gEffectChildInit[];
 extern u16 gUnk_02000014[];
 
-ASM_FUNC("asm/code_081612F0/classify_tile_code.s", u32 classify_tile_code(void *obj, u32 tile, s32 row))
+/* Classifies the surface of a tile in map row `row`: solid for the solid tile codes, a slope (mirrored
+   when the tile is flipped horizontally) for the slope codes. Any other tile is solid too, but with
+   row set to TILEMAP_ROWS (no row). Returns the struct RowClass packed into a u32. */
+u32 classify_tile_code(void *obj, u32 tile, s32 row)
+{
+    struct RowClass result;
+    u16 code = tile;
+
+    switch (code & TILE_NUM_MASK)
+    {
+    case 0xA5 ... 0xA6:
+    case 0xC0 ... 0xC4:
+        result.kind = SURFACE_SOLID;
+        result.row = row;
+        return *(u32 *)&result;
+    case 0xCF:
+    case 0xF0:
+        if (code & TILE_HFLIP)
+            result.kind = SURFACE_SLOPE_FLIPPED;
+        else
+            result.kind = SURFACE_SLOPE;
+        result.row = row;
+        return *(u32 *)&result;
+    case 0xF1:
+        if (code & TILE_HFLIP)
+            result.kind = SURFACE_SLOPE2_A_FLIPPED;
+        else
+            result.kind = SURFACE_SLOPE2_A;
+        result.row = row;
+        return *(u32 *)&result;
+    case 0xF2:
+        if (code & TILE_HFLIP)
+            result.kind = SURFACE_SLOPE2_B_FLIPPED;
+        else
+            result.kind = SURFACE_SLOPE2_B;
+        result.row = row;
+        return *(u32 *)&result;
+    }
+    result.kind = SURFACE_SOLID;
+    result.row = TILEMAP_ROWS;
+    return *(u32 *)&result;
+}
 
 /* Scans tilemap column `col` from the top for the first ground tile and returns its row and
  * surface kind (a slope's kind depends on its horizontal flip), or row 32 when there is none. */
@@ -354,33 +396,97 @@ s16 view_coord(struct TileObj *obj, s32 pos)
     return SURFACE_ROW(surface) * 8;
 }
 
-ASM_FUNC("asm/code_081612F0/scan_special_run.s", void scan_special_run(void))
+NONMATCH("asm/code_081612F0/scan_special_run.s", s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos))
+{
+    s32 x = xpos >> 8;
+    s32 y = (ypos >> 8) - 0x18;
+    s32 row;
+    u32 result;
+    u32 surface;
 
+    for (row = (u32)y >> 3; row < TILEMAP_ROWS; row++)
+    {
+        result = classify_tile_code(obj, obj->tiles808[obj->tileWidth * row + ((u32)x >> 3)], row);
+        if ((s8)result != TILEMAP_ROWS)
+            break;
+    }
+    surface = result;
+    switch (SURFACE_KIND(surface))
+    {
+    case SURFACE_SOLID:
+        return SURFACE_ROW(surface) * 8;
+    case SURFACE_SLOPE: /* 0 to 7 */
+        {
+            s32 top = SURFACE_ROW(surface) * 8;
+
+            return (s16)(top + x % 8);
+        }
+    case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
+        {
+            s32 top = SURFACE_ROW(surface) * 8 + 8;
+
+            return (s16)(top - x % 8);
+        }
+    case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
+        {
+            s32 top = SURFACE_ROW(surface) * 8;
+            s32 rise = x % 8 / 2 - 8;
+
+            return (s16)(top - rise);
+        }
+    case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
+        {
+            s32 top = SURFACE_ROW(surface) * 8 + 4;
+
+            return (s16)(top - x % 8 / 2);
+        }
+    case SURFACE_SLOPE2_A: /* 0 to 3 */
+        {
+            s32 top = SURFACE_ROW(surface) * 8;
+
+            return (s16)(top + x % 8 / 2);
+        }
+    case SURFACE_SLOPE2_B: /* 4 to 7 */
+        {
+            s32 top = SURFACE_ROW(surface) * 8;
+            s32 drop = x % 8 / 2 + 4;
+
+            return (s16)(top + drop);
+        }
+    }
+    return SURFACE_ROW(surface) * 8;
+}
+END_NONMATCH
+
+/* Returns the slope step (0, +-0x10 or +-0x20) of the surface kind that the tile column at
+   pos has in tiles80C (see enum SurfaceKind). */
 s32 tile_step_by_mode(struct TileObj *obj, s32 pos)
 {
     u32 entry;
-    s32 mode;
+    s32 kind;
 
     entry = ((u32 *)obj->tiles80C)[(s16)(((u32)(pos >> 8) >> 3) % obj->tileWidth)];
-    mode = ((s32)((u8 *)&entry)[1] << 28) >> 28;
-    switch (mode)
+    kind = SURFACE_KIND(entry);
+    switch (kind)
     {
-    case 0:
+    case SURFACE_SOLID:
         return 0;
-    case 1:
+    case SURFACE_SLOPE:
         return 0x20;
-    case 2:
+    case SURFACE_SLOPE_FLIPPED:
         return -0x20;
-    case 3:
-    case 4:
+    case SURFACE_SLOPE2_B_FLIPPED:
+    case SURFACE_SLOPE2_A_FLIPPED:
         return -0x10;
-    case 5:
-    case 6:
+    case SURFACE_SLOPE2_A:
+    case SURFACE_SLOPE2_B:
         return 0x10;
     }
     return 0;
 }
 
+/* Returns the 8-bit angle of the view line between two positions x and y on obj's view: the rows at x and y
+ * are projected with view_coord, and arc_tan2 turns their offset and the horizontal span (y - x) into an angle. */
 u8 view_angle(struct TileObj *obj, s32 x, s32 y)
 {
     u16 rowX = view_coord(obj, x);
@@ -391,27 +497,62 @@ u8 view_angle(struct TileObj *obj, s32 x, s32 y)
     return ((u32)arc_tan2(dx, (s16)dy) << 16) >> 24;
 }
 
+/* Fills the per-column surface table (tiles80C) with obj_classify_row's entry
+ * for each tile column. */
 void obj_build_tile_table(struct TileObj *obj)
 {
     u32 *table;
     u32 *entry;
-    s32 i;
+    s32 col;
 
-    for (i = 0; i < obj->tileWidth; i++)
+    for (col = 0; col < obj->tileWidth; col++)
     {
         table = (u32 *)obj->tiles80C;
-        entry = (u32 *)(i * 4 + (u32)table);
-        *entry = obj_classify_row(obj, i);
+        entry = (u32 *)(col * 4 + (u32)table);
+        *entry = obj_classify_row(obj, col);
     }
 }
 
-ASM_FUNC("asm/code_081612F0/scan_classify_rows_down.s", void scan_classify_rows_down(void))
-
-ASM_FUNC("asm/code_081612F0/scan_classify_rows_up.s", void scan_classify_rows_up(void))
-
-u32 tile_col_entry(struct TileObj *obj, u32 col)
+NONMATCH("asm/code_081612F0/scan_classify_rows_down.s", u32 scan_classify_rows_down(struct TileObj *obj, u32 x, u32 y))
 {
-    return ((u32 *)obj->tiles80C)[(s16)((col >> 3) % obj->tileWidth)];
+    s32 row;
+    u32 result;
+
+    for (row = y >> 3; row > 0; row--)
+    {
+        u16 tile = obj->tiles808[obj->tileWidth * row + (x >> 3)];
+
+        result = classify_tile_code(obj, tile & TILE_NUM_MASK, row);
+        if ((s8)result != TILEMAP_ROWS)
+            return result;
+    }
+    return result;
+}
+END_NONMATCH
+
+NONMATCH("asm/code_081612F0/scan_classify_rows_up.s", u32 scan_classify_rows_up(struct TileObj *obj, u32 x, unsigned short y))
+{
+  s32 row;
+  u32 result;
+  for (row = y >> 3; row < TILEMAP_ROWS; row++)
+  {
+    u16 tile = obj->tiles808[(obj->tileWidth * row) + (x >> 3)];
+    result = classify_tile_code(obj, tile, row);
+    if (SURFACE_ROW(result) != TILEMAP_ROWS)
+    {
+      return result;
+    }
+  }
+
+  return result;
+}
+END_NONMATCH
+
+/* Returns the surface entry (tiles80C) of the tile column at x (8 units per tile column; columns wrap
+   at tileWidth). */
+u32 tile_col_entry(struct TileObj *obj, u32 x)
+{
+    return ((u32 *)obj->tiles80C)[(s16)((x >> 3) % obj->tileWidth)];
 }
 
 struct DmaChannel3
@@ -421,6 +562,8 @@ struct DmaChannel3
     vu32 cnt;
 };
 
+/* Copies the object's 0x800-byte tilemap to VRAM at unk810 with DMA3 (32-bit words, enabled).
+ * Returns the DMA control register. */
 u32 dma3_copy_tilemap(struct TileObj *obj)
 {
     struct DmaChannel3 *dma = (struct DmaChannel3 *)REG_ADDR_DMA3SAD;
@@ -431,6 +574,8 @@ u32 dma3_copy_tilemap(struct TileObj *obj)
     return dma->cnt;
 }
 
+/* Frees the object's two tile buffers (tiles804 and the per-column surface table tiles80C), if
+ * they are allocated, and clears their pointers. */
 void obj_free_tile_bufs(struct TileObj *obj)
 {
     if (obj->tiles804 != NULL)
@@ -445,6 +590,7 @@ void obj_free_tile_bufs(struct TileObj *obj)
     }
 }
 
+/* Frees the tile buffers of obj, then obj itself when flags bit 0 is set. */
 void obj_free_tiles(struct TileObj *obj, u32 flags)
 {
     obj_free_tile_bufs(obj);
@@ -454,6 +600,7 @@ void obj_free_tiles(struct TileObj *obj, u32 flags)
     }
 }
 
+/* Forgets the object's two tile buffers (tiles804 and tiles80C) without freeing them; see obj_free_tile_bufs. */
 struct TileObj *obj_clear_tile_ptrs(struct TileObj *obj)
 {
     obj->tiles804 = NULL;
@@ -524,25 +671,29 @@ extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 void update_obj_list(void);
 void obj_list_pass_0a8c(void);
+/* Per-frame object pass: updates the object list, sorts its sprite nodes, emits their OAM entries
+ * and keeps the OAM write position (gSys + 0x880, SysBlock.oamCur880) for the next frame. */
 void update_objects_frame(void)
 {
-    u8 *base;
-    u32 *oam_slot;
+    u8 *sys;
+    u32 *oamCur;
     struct ListHeadX *list;
-    u32 old;
+    u32 oam;
 
-    base = (u8 *)&gSys;
-    oam_slot = (u32 *)(base + 0x880);
-    old = *oam_slot;
+    sys = (u8 *)&gSys;
+    oamCur = (u32 *)(sys + 0x880);
+    oam = *oamCur;
     update_obj_list();
     obj_list_pass_0a8c();
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
         ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
     list = (struct ListHeadX *)gUnk_0203FFB8;
-    old = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, old);
-    *oam_slot = old;
+    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oam);
+    *oamCur = oam;
 }
 
+/* Releases a gClassE980 effect: switches its class to gClassE980, removes the task linked at unk1C (mode 3),
+ * tells its child at unk20 to release itself (mode 3), then removes the effect's own task with `kind`. */
 void effect_release_cls980(struct EffectObj *obj, u32 kind)
 {
     struct ChildVt4 *child;
@@ -560,6 +711,9 @@ void effect_release_cls980(struct EffectObj *obj, u32 kind)
     task_remove(obj, kind);
 }
 
+/* Constructor for an effect object: links it into the task list with gClassE980, allocates a 0x1C-byte
+ * child linked both ways to it (class gFrameUpdateClass), gives it an 8-byte block at unk20, clears its
+ * counters, and writes 0xDF and 0x1F to the two halfword registers at 0x02000050. */
 struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
 {
     struct EffectObj *child;
@@ -621,6 +775,8 @@ void init_bg_gfx()
     ((struct SysBgDirty *)gSys)->bgPalDirty |= 0x7FFF;
 }
 
+/* Returns 1 if `other` lies inside obj's view box: X from obj->unk24 - 0x2000 to obj->unk24 + 0x11000,
+   Y from obj->unk28 to obj->unk28 + 0xA000 (fixed-point, 1/256 px). Returns 0 otherwise. */
 u32 pos_in_view_box(struct EffectObj *obj, struct EffectObj *other)
 {
     if (other->unk14 < obj->unk24 + -0x2000)
@@ -642,6 +798,7 @@ u32 pos_in_view_box(struct EffectObj *obj, struct EffectObj *other)
     return 1;
 }
 
+/* Adds a task of the given kind with its data to an effect object, sets the object's class word (unk18) to the frame-update class, and returns the object. */
 void *obj_add_task(struct EffectObj *obj, u8 kind, void *data)
 {
     task_insert(obj, kind, data);
@@ -649,29 +806,33 @@ void *obj_add_task(struct EffectObj *obj, u8 kind, void *data)
     return obj;
 }
 
+/* One frame of motion: advances x by its speed, advances y by its speed plus unk10, then stops y at
+   the ground under x (view_coord, in 1/256 units) so it never falls past it. */
 void obj_step_clamped(struct EffectObj *obj)
 {
-    s32 limit;
+    s32 groundLimit;
 
     obj->unk14 += obj->unk24;
     obj->unk18 += obj->unk28 + obj->unk10;
-    limit = view_coord((struct TileObj *)obj->unk30, obj->unk14) << 8;
-    if (obj->unk18 > limit)
+    groundLimit = view_coord((struct TileObj *)obj->unk30, obj->unk14) << 8;
+    if (obj->unk18 > groundLimit)
     {
-        obj->unk18 = limit;
+        obj->unk18 = groundLimit;
     }
 }
 
+/* Empty callback: a slot in a handler table that does nothing (same as stub_nop_080514BE). */
 void stub_nop_08161ff8(void)
 {
 }
 
+/* Sets up an effect child from a template at src: copies its head, starts the position and velocity from the template's halfwords, looks up its source and claims its object slots (bank in the high 4 bits of the template's word 3, index in the low 12). The child keeps parent. */
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra)
 {
-    s32 tmp;
+    s32 slot_mask;
     s32 x;
-    s32 hi;
-    u16 lo;
+    s32 bank;
+    u16 index;
 
     obj->unk2C = (s32)gClassE9e8;
     obj->unk10 = extra;
@@ -683,14 +844,16 @@ struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, 
     obj->unk28 = 0;
     obj_src_lookup(obj);
     x = ((s16 *)obj)[3];
-    hi = (x >> 12) & 0xf;
-    lo = x & 0xfff;
-    find_or_alloc_obj_slots(0, hi << 12 | lo, 0, 0, 0, &tmp, -1);
+    bank = (x >> 12) & 0xf;
+    index = x & 0xfff;
+    find_or_alloc_obj_slots(0, bank << 12 | index, 0, 0, 0, &slot_mask, -1);
     obj->unk2C = (s32)gClassE9a0;
     obj->unk30 = (s32)parent;
     return (struct EffectChild *)obj;
 }
 
+/* Works out the effect's per-frame movement: each axis's change since the last frame (unk14/unk18 minus
+ * the previous unk1C/unk20) goes to unk24/unk28, then the current position becomes the previous one. */
 void obj_effect_child_method(struct EffectObj *obj)
 {
     obj->unk24 = obj->unk14 - obj->unk1C;
@@ -699,33 +862,40 @@ void obj_effect_child_method(struct EffectObj *obj)
     obj->unk20 = obj->unk18;
 }
 
+/* Moves the effect one frame: adds its per-frame velocity (unk24 for X, unk28 for Y) to its position,
+ * and the extra Y term unk10 on top of the Y velocity. */
 void obj_advance_pos(struct EffectObj *obj)
 {
     obj->unk14 += obj->unk24;
     obj->unk18 += obj->unk28 + obj->unk10;
 }
 
+/* Sets the effect's position (unk14/unk18) and its previous position (unk1C/unk20) to the pair at src. */
 void obj_set_pos_pair(struct EffectObj *obj, u32 *src)
 {
     obj->unk14 = obj->unk1C = src[0];
     obj->unk18 = obj->unk20 = src[1];
 }
 
-void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct PosPair *cam)
+/* Puts the effect's sprite on screen: its world position (unk14, unk18, 8.8 fixed point) minus the
+ * camera position, in pixels. */
+void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct PosPair *camera)
 {
-    ((struct SpritePos *)obj->unk0C)->x = (obj->unk14 - cam->x) >> 8;
-    ((struct SpritePos *)obj->unk0C)->y = (obj->unk18 - cam->y) >> 8;
+    ((struct SpritePos *)obj->unk0C)->x = (obj->unk14 - camera->x) >> 8;
+    ((struct SpritePos *)obj->unk0C)->y = (obj->unk18 - camera->y) >> 8;
 }
 
-void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 flag)
+/* Reloads an effect object's sprite record if it isn't loaded yet, then either
+ * refreshes the sprite (update != 0) or releases its slots (update == 0). */
+void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 update)
 {
-    u8 *spr = obj->unk0C;
+    u8 *sprite = obj->unk0C;
 
-    if (!(spr[0x29] & 0x40))
+    if (!(sprite[0x29] & 0x40))
     {
-        obj_load_record(spr, *(s8 *)&obj->unk08, -1, 0, 0);
+        obj_load_record(sprite, *(s8 *)&obj->unk08, -1, 0, 0);
     }
-    if (flag != 0)
+    if (update != 0)
     {
         sprite_update_cd0(obj->unk0C);
     }
@@ -735,12 +905,15 @@ void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 flag)
     }
 }
 
+/* Releases the child sprite made by obj_create_child (kept at +0x0C) and clears the pointer. */
 void obj_release_child_131c(struct EffectObj *obj)
 {
     release_obj_131c(obj->unk0C);
     obj->unk0C = NULL;
 }
 
+/* Creates obj's child sprite (bank 0, the sprite index is the halfword at +6, withSize is arg) and places it
+ * at obj's position: x from +0x14 and y from +0x18, both 8.8 fixed point. The child is kept at +0x0C. */
 void obj_create_child(struct EffectObj *obj, u32 arg)
 {
     struct SpritePos *child;
@@ -751,11 +924,14 @@ void obj_create_child(struct EffectObj *obj, u32 arg)
     ((struct SpritePos *)obj->unk0C)->y = obj->unk18 >> 8;
 }
 
+/* Placeholder method with nothing to report: always returns 0. */
 s32 stub_return_zero_08162174(void)
 {
     return 0;
 }
 
+/* Releases the object's child sprite, if it has one, and resets its class to gClassE9e8. When flags
+ * bit 0 is set, also frees the object itself. */
 void obj_release_both(struct EffectObj *obj, u32 flags)
 {
     obj->unk2C = (s32)gClassE9e8;
@@ -769,6 +945,9 @@ void obj_release_both(struct EffectObj *obj, u32 flags)
     }
 }
 
+/* Initialises an effect sub-object of class gClassE9e8 from its head template src: copies the
+   head, sets the two 8.8 fixed-point coordinates from it, then loads the head's graphics and
+   object slots. arg goes to obj->unk10. */
 struct EffectObj *effect_sub_init_cls9e8(struct EffectObj *obj, struct EffectHead *src, s32 arg)
 {
     s32 tmp;
@@ -863,6 +1042,7 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
     return 0;
 }
 
+/* Sets the object's class (unk04) to gClassEa60, then frees the object when flags bit 0 is set. */
 void obj_set_class_ea60(struct EffectObj *obj, u32 flags)
 {
     obj->unk04 = (u32)gClassEa60;
@@ -872,6 +1052,7 @@ void obj_set_class_ea60(struct EffectObj *obj, u32 flags)
     }
 }
 
+/* Clears the effect object's first word and sets its class to gEffectStateClass. Returns obj. */
 struct EffectObj *obj_init_class_ea30(struct EffectObj *obj)
 {
     obj->unk00 = 0;
@@ -879,10 +1060,12 @@ struct EffectObj *obj_init_class_ea30(struct EffectObj *obj)
     return obj;
 }
 
+/* Empty placeholder callback: does nothing. */
 void stub_nop_081623c4(void)
 {
 }
 
+/* Sets the object's class (unk04) to gClassEa60, then frees the object when flags bit 0 is set. */
 void obj_set_class_ea60_b(struct EffectObj *obj, u32 flags)
 {
     obj->unk04 = (u32)gClassEa60;
@@ -892,38 +1075,45 @@ void obj_set_class_ea60_b(struct EffectObj *obj, u32 flags)
     }
 }
 
+/* Initialises an effect object: clears unk00 and sets its class (unk04) to the table gUnknownEffectStateTable. */
 void obj_init_class_ea48(struct EffectObj *obj)
 {
     obj->unk00 = 0;
     obj->unk04 = (u32)gUnknownEffectStateTable;
 }
 
+/* Callback slot that reports "no" (0) and does nothing else. */
 s32 stub_return_zero_081623f8(void)
 {
     return 0;
 }
 
-void obj_set_class_ea60_c(struct EffectObj *obj, u32 flags)
+/* Switches the effect to the gClassEa60 class; frees the effect when free_flag bit 0 is set. */
+void obj_set_class_ea60_c(struct EffectObj *obj, u32 free_flag)
 {
     obj->unk04 = (u32)gClassEa60;
-    if (flags & 1)
+    if (free_flag & 1)
     {
         heap_free_b(obj);
     }
 }
 
+/* Initializes a new effect: sets its class to gClassEa60 and clears unk00. */
 void obj_init_class_ea60(struct EffectObj *obj)
 {
     obj->unk04 = (u32)gClassEa60;
     obj->unk00 = 0;
 }
 
+/* IRQ callback for the effect scene: copies both BG tilemap layers (tilesA, tilesB) to VRAM by DMA. */
 void effect_dma_callback(void)
 {
     dma3_copy_tilemap(gUnk_03001024->tilesA);
     dma3_copy_tilemap(gUnk_03001024->tilesB);
 }
 
+/* Switches the effect to the gClassEa78 class: asks its child (if any) to
+ * update, and frees the effect when flags bit 0 is set. */
 void obj_set_class_ea78(struct EffectObj *obj, u32 flags)
 {
     struct ChildObj *child;
@@ -940,6 +1130,8 @@ void obj_set_class_ea78(struct EffectObj *obj, u32 flags)
     }
 }
 
+/* Initialises an effect object for the gClassEa78 class: sets the class and gives it an empty object list (unk00)
+   from the list heap tag. Returns the object. */
 void *init_cls_ea78(struct EffectObj *obj)
 {
     obj->unk04 = (u32)gClassEa78;
@@ -947,10 +1139,13 @@ void *init_cls_ea78(struct EffectObj *obj)
     return obj;
 }
 
+/* Empty callback: a slot in a handler table that does nothing (same as stub_nop_080514BE). */
 void stub_nop_081624b0(void)
 {
 }
 
+/* Sets the effect object's class to gClassEa88 (the class of obj_set_class_ea88_keep too), then
+ * frees the object when flags bit 0 (free) is set. */
 void obj_set_class_ea88(struct EffectObj *obj, u32 flags)
 {
     obj->unk00 = (u32)gClassEa88;
@@ -960,6 +1155,7 @@ void obj_set_class_ea88(struct EffectObj *obj, u32 flags)
     }
 }
 
+/* Sets the effect object's class to gClassEa88 and leaves the object alive (obj_set_class_ea88 without the free). */
 void obj_set_class_ea88_keep(struct EffectObj *obj)
 {
     obj->unk00 = (u32)gClassEa88;
@@ -1066,47 +1262,52 @@ s32 effect_init_sprites(void *p)
     return (s32)effect;
 }
 
-s32 effect_step_a(struct EffectObj *obj)
+/* Steps an effect: in state 0 it accelerates the y position, bounces it once when it passes 0x4FFF, and writes the sprite position. In state 1 it counts down a timer (unk2C) and returns 1 when that runs out. Returns 1 when the effect is finished. */
+s32 effect_step_a(struct EffectObj *effect)
 {
     s32 delta;
     register s32 pos asm("r1");
-    switch (obj->unk30)
+    switch (effect->unk30)
     {
     case 0:
-        delta = obj->unk10 + 0x14;
-        obj->unk10 = delta;
-        pos = obj->unk08 + delta;
-        obj->unk08 = pos;
+        delta = effect->unk10 + 0x14;
+        effect->unk10 = delta;
+        pos = effect->unk08 + delta;
+        effect->unk08 = pos;
         if (pos > 0x4FFF)
         {
-            obj->unk10 = (-delta * 2) / 3;
-            if ((obj->unk10 >> 8) == 0)
+            effect->unk10 = (-delta * 2) / 3;
+            if ((effect->unk10 >> 8) == 0)
                 goto finish;
         }
-        ((struct SpritePos *)obj->unk00)->x = (obj->unk04 + obj->unk14) >> 8;
-        ((struct SpritePos *)obj->unk00)->y = (obj->unk08 + obj->unk18) >> 8;
+        ((struct SpritePos *)effect->unk00)->x = (effect->unk04 + effect->unk14) >> 8;
+        ((struct SpritePos *)effect->unk00)->y = (effect->unk08 + effect->unk18) >> 8;
         break;
     case 1:
-        if (--obj->unk2C <= 0)
+        if (--effect->unk2C <= 0)
             return 1;
         break;
     }
     return 0;
 finish:
-    obj->unk2C = 0x50;
-    obj->unk30 = 1;
+    effect->unk2C = 0x50;
+    effect->unk30 = 1;
     return 0;
 }
 
+/* Releases the child object in unk00; when flags has OBJ_FREE_SELF (bit 0) set, also frees this object. */
 void obj_release_child_free(struct EffectObj *obj, u32 flags)
 {
     release_obj_131c((void *)obj->unk00);
-    if (flags & 1)
+    if (flags & OBJ_FREE_SELF)
     {
         heap_free_b(obj);
     }
 }
 
+/* One step of the effect. State 1 drifts the sprite pair (posX up, posY down by 1000 in 8.8
+ * fixed point each step) until its timer runs out, then state 2 holds it for 0x50 more steps.
+ * Returns 1 once that hold is over, 0 otherwise. */
 s32 effect_step_b(struct EffectB *obj)
 {
     switch (obj->state)
@@ -1198,6 +1399,8 @@ void effect_init_sprite_pair(void *p)
     pair->state = 1;
 }
 
+/* Releases the effect's two child objects (unk08 and unk0C) when they are set. With flags bit 0 the
+ * effect itself is freed too. */
 void obj_release_two_children(struct EffectObj *obj, u32 flags)
 {
     if (obj->unk08 != 0)
@@ -1214,6 +1417,8 @@ void obj_release_two_children(struct EffectObj *obj, u32 flags)
     }
 }
 
+/* Clears a sliding sprite pair (struct SpritePair): both sprite pointers, both x positions,
+ * both per-language x nudges, the timer and the state. Returns the object. */
 struct EffectB *obj_clear_bounds(struct EffectB *obj)
 {
     struct SpritePair *p = (struct SpritePair *)obj;
@@ -1315,6 +1520,7 @@ u32 effect_step_c(struct EffectC *banner)
     return 0;
 }
 
+/* Releases the object held in unk00 (its child), then frees the object itself when flags bit 0 is set. */
 void obj_release_child_free_b(struct EffectObj *obj, u32 flags)
 {
     release_obj_131c((void *)obj->unk00);

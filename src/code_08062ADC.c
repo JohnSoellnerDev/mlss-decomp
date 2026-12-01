@@ -34,7 +34,7 @@ struct Lo5Bits
 {
     u8 lo5 : 5;
     u8 hi3 : 3;
-};
+} __attribute__((packed));
 
 /* gSys offsets: two 1 KiB OAM buffers, and the byte whose bit 3 picks the one being filled */
 #define SYS_OAM_BUFFER 0x80
@@ -143,19 +143,6 @@ struct ObjFlags77
     u8 bit7 : 1;
 };
 
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
-
 struct Flags79Bit0
 {
     u8 bit0 : 1;
@@ -176,101 +163,53 @@ struct PoseBits12
     u8 rest : 5;
 };
 
-// The child takes over bits 5 and 6 of the flag byte at +0x7F of its part.
+/* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)
 {
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->sub8)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
 }
 
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->flags78)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
-void obj_wait_ready_action3(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
+void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
 void obj_wait_ready_action2_next(struct ActorObj *obj);
 void obj_action3_place_sprite(struct ActorObj *obj);
-void obj_begin_chain(struct ActorObj *obj);
-void obj_motion_fast_start(struct ActorObj *obj);
-void obj_free_place_remove(struct ActorObj *obj);
-void obj_free_clear_remove(struct ActorObj *obj);
-void chain_obj_spawn_child_launch(struct ActorObj *obj);
 void obj_begin_move_fixed_x(struct ActorObj *obj);
 void obj_notify_action5_or_7(struct ActorObj *obj);
 void obj_timer_action6_or_8(struct ActorObj *obj);
-void chain_obj_index_wait_action4(struct ActorObj *obj);
-void obj_pose_action_b(struct ActorObj *obj);
-void chain_obj_wait_ready_action2(struct ActorObj *obj);
 void obj_begin_linked_wait(struct ActorObj *obj);
 void obj_timer_action_a_idle(struct ActorObj *obj);
-void obj_timer_action5(struct ActorObj *obj);
-void obj_timer_action6(struct ActorObj *obj);
-void obj_timer_action6_spawn(struct ActorObj *obj);
-void obj_spawn_child_11c(struct ActorObj *obj);
-void obj_wait_ready_place(struct ActorObj *obj);
-void obj_timer_place_a(struct ActorObj *obj);
-void obj_action_e_idle(struct ActorObj *obj);
-void obj_place_and_notify(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
-void obj_index_wait_action5(struct ActorObj *obj);
-void obj_motion_slow_start(struct ActorObj *obj);
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_arc_motion_step(struct ActorObj *obj);
-void obj_counter_release(struct ActorObj *obj);
-void obj_index_action5(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_alloc_anim(struct ActorObj *obj);
-u32 obj_query_part3(struct ActorObj *obj);
-u32 obj_unlink_end(struct ActorObj *obj);
-void obj_idle_action8(struct ActorObj *obj);
-s32 chain_metric(struct ActorObj *obj);
 void obj_list_push_arg(struct ActorObj *obj, u32 arg);
 void obj_chain_cull(struct ActorObj *obj);
 void chain_link_end(struct ActorObj *obj);
 void chain_link_step(struct ActorObj *obj);
-u32 obj_lookup_action1(struct ActorObj *obj, struct ActorObj *partner);
-void obj_action_a_timer(struct ActorObj *obj);
-void obj_sync_target_place(struct ActorObj *obj);
 extern u8 gSys[];
-u8 poll_spline_path(u32 buf, s32 *x, s32 *h);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-extern s32 gUnk_03000E40;
-extern s32 gUnk_03000E44;
-void obj_stop(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-void heap_free_b(void *p);
-extern u32 gUnk_03000E18;
+void offset_three_words_camera(s32 *x, s32 *y, s32 *h, u32 mode);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void set_slot_value(u32 id, s32 value);
 void start_motion(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
-u32 mt19937_next(void);
 struct ChainNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 struct ActorDesc *sprite_node_take(void);
 void obj_chain_wait(struct ActorObj *obj);
 extern u8 *gWorld;
 
+/* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
+   base and starts the count again. Object 0 also stops song 0x81, sets the timer to 8
+   and moves to obj_timer_action_a_idle. */
 void obj_wait_timer_sprite_notify(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t++;
-    obj->timer = t;
-    if ((s16)t > 15)
+    timer++;
+    obj->timer = timer;
+    if ((s16)timer > 15)
     {
         effect_spawn_at(0xED2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = 0;
@@ -283,13 +222,16 @@ void obj_wait_timer_sprite_notify(struct ActorObj *obj)
     }
 }
 
+/* Links obj to a slot through partner. If lookup_slot already finds one, that result is returned.
+   Otherwise the song 0x81 is stopped and the contact action is resolved (0x13 when partner's part
+   has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
 u32 obj_try_link_slot(struct ActorObj *obj, struct ActorObj *partner)
 {
-    u32 result = lookup_slot(obj, partner);
+    u32 found = lookup_slot(obj, partner);
 
-    if (result != 0)
+    if (found != 0)
     {
-        return result;
+        return found;
     }
     sound_stop_song(0x81);
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posH / 0x100,
@@ -298,6 +240,8 @@ u32 obj_try_link_slot(struct ActorObj *obj, struct ActorObj *partner)
     return 0;
 }
 
+/* Releases the link to partner while the object is idle: stops song 0x81, clears the link (mode 0xFF)
+ * and goes back to wait_for_index. Returns 0. */
 u32 obj_release_link_idle(struct ActorObj *obj, struct ActorObj *partner)
 {
     sound_stop_song(0x81);
@@ -306,19 +250,23 @@ u32 obj_release_link_idle(struct ActorObj *obj, struct ActorObj *partner)
     return 0;
 }
 
+/* Counts obj->timer down one frame. When it runs out, obj plays action 0xA and goes back to
+ * wait_for_index. */
 void obj_timer_action_a_idle(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = wait_for_index;
     }
 }
 
+/* Sets param9C to 0 when the owner part has no link slot (slot == -1), otherwise to 1, then waits
+ * for the action-2 ready state in obj_wait_ready_action2_next. Always returns 1. */
 u32 obj_param_from_slot_c(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -333,6 +281,8 @@ u32 obj_param_from_slot_c(struct ActorObj *obj)
     return 1;
 }
 
+/* Waits until no state is busy (is_state_busy), then starts sprite action 2 (the ready pose) and moves
+ * on to obj_action3_place_sprite. */
 void obj_wait_ready_action2_next(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)
@@ -342,6 +292,8 @@ void obj_wait_ready_action2_next(struct ActorObj *obj)
     }
 }
 
+/* Places the sprite once the object's pose is ready (flag 8): spawns the placement effect at its base,
+ * plays sprite action 3, hands the object to obj_begin_move_fixed_x, and clears slot 0x127. */
 void obj_action3_place_sprite(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -353,6 +305,9 @@ void obj_action3_place_sprite(struct ActorObj *obj)
     }
 }
 
+/* Starts a move to a fixed X target when the object's pose has flag 8:
+ * sets the target (X 0x6800, Y from paramA0, height from baseH), starts the
+ * motion and sprite action 4, and hands the object to obj_notify_action5_or_7. */
 void obj_begin_move_fixed_x(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -370,6 +325,8 @@ void obj_begin_move_fixed_x(struct ActorObj *obj)
     }
 }
 
+/* Runs when the fixed-X move ends for the first object: stops song 0x81, plays sprite action 5 (or 7
+   when param9C is set), and waits 4 frames in obj_timer_action6_or_8. */
 void obj_notify_action5_or_7(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -388,15 +345,17 @@ void obj_notify_action5_or_7(struct ActorObj *obj)
     }
 }
 
+/* While the pose has flag 8, counts the object's timer down. When it runs below zero, plays action 6
+ * (or action 8 when param9C is set) and moves the object on to obj_begin_linked_wait. */
 void obj_timer_action6_or_8(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        s32 t = obj->timer;
+        s32 timer = obj->timer;
 
-        t--;
-        obj->timer = t;
-        if ((t << 16) < 0)
+        timer--;
+        obj->timer = timer;
+        if ((timer << 16) < 0)
         {
             if (obj->param9C == 0)
             {
@@ -411,14 +370,15 @@ void obj_timer_action6_or_8(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_08062ADC/obj_begin_chain.s", void obj_begin_chain(struct ActorObj *obj))
+/* When the actor's pose has flag 8, starts its chain: plays action 0xC, spawns the chain-link child
+   (kind 0x40D9) with the actor's owner and params, gives it 11 link nodes, follows the owner part's
+   target, and waits for the chain to finish. */
+void obj_begin_chain(struct ActorObj *obj)
 {
     struct ActorObj *child;
     struct ChainNode *node;
-    struct ChainNode **slot;
-    struct ActorPart *data;
-    u8 *world;
-    s32 order;
+    struct ChainNode **nextLink;
+    struct ActorPart *ownerPart;
     s32 i;
 
     if (obj->pose->flags & 8)
@@ -439,33 +399,143 @@ NONMATCH("asm/code_08062ADC/obj_begin_chain.s", void obj_begin_chain(struct Acto
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
         child->paramA8 = obj->paramA8;
+        nextLink = &child->chainHead;
         child->desc = sprite_node_take();
         child->desc->pose = child->pose;
-        child->desc->node = &child->chainHead;
-        world = gWorld;
-        order = ((struct Lo5Bits *)(world + 7))->lo5;
-        ((struct Lo5Bits *)(world + 7))->lo5 = order - 1;
-        ((struct Lo5Bits *)&child->desc->order)->lo5 = order;
-        slot = &child->chainHead;
+        child->desc->node = nextLink;
+        ((struct Lo5Bits *)&child->desc->order)->lo5 = ((struct Lo5Bits *)((u8 *)gWorld + 7))->lo5--;
         for (i = 0; i < 11; i++)
         {
             node = sprite_node_alloc(child->posX, child->posY, child->posH);
-            *slot = node;
-            slot = &node->next;
+            *nextLink = node;
+            nextLink = &node->next;
         }
-        *slot = 0;
+        *nextLink = 0;
         child->state = chain_link_step;
-        data = obj->owner->part;
-        obj->targetX = data->targetX;
-        obj->targetY = data->targetY;
-        obj->targetH = data->targetH;
+        ownerPart = obj->owner->part;
+        obj->targetX = ownerPart->targetX;
+        obj->targetY = ownerPart->targetY;
+        obj->targetH = ownerPart->targetH;
         set_slot_value(0x10B, -1);
         obj->state = obj_chain_wait;
     }
 }
-END_NONMATCH
 
-ASM_FUNC("asm/code_08062ADC/chain_metric.s", s32 chain_metric(struct ActorObj *obj))
+/* The OAM affine matrix of the chain's object, in the OAM buffer being filled: bit 3 of the bank
+   byte picks the buffer, and the low 5 bits of desc->order pick one of 32 matrices. */
+static inline struct OamAffineParams *chain_oam_matrix(struct ActorObj *obj)
+{
+    u8 *sys = gSys;
+    u32 bankOffset = (((u32)*(sys + SYS_OAM_BANK) << 28) >> 31) << 10;
+    u32 matrixOffset = ((u32)obj->desc->order << 27) >> 22;
+    u8 *oamBuffer = sys + SYS_OAM_BUFFER;
+
+    return (struct OamAffineParams *)(bankOffset + (matrixOffset + (u32)oamBuffer));
+}
+
+/* Aims the object's chain: from its target towards its child (or its part's target when it has no
+ * child), sets the direction of the chain's OAM affine matrix and the part's dx/dy, and spaces the
+ * chain's nodes evenly along the way. Without a child the spacing is set by obj->dx (how far the chain
+ * has grown). Returns the chain's length metric, which chain_link_step compares with its growth. */
+s32 chain_metric(struct ActorObj *obj)
+{
+    struct ActorObj *partObj;
+    struct ChainNode *node;
+    s32 fromX;
+    s32 fromY;
+    s32 fromH;
+    s32 toX;
+    s32 toY;
+    s32 toH;
+    s32 dx;
+    s32 dy;
+    s32 len;
+    s32 cosScaled;
+    s32 sinScaled;
+    u8 *matrix;
+    s32 metric;
+    s32 startX;
+    s32 startY;
+    s32 startH;
+    s32 weight;
+
+    partObj = &obj->part->sub8;
+    fromX = obj->targetX / 0x100;
+    fromY = obj->targetY / 0x100;
+    fromH = obj->targetH / 0x100;
+    if (obj->child != NULL)
+    {
+        toX = obj->child->baseX / 0x100;
+        toY = obj->child->baseY / 0x100;
+        toH = obj->child->baseH / 0x100;
+    }
+    else
+    {
+        toX = obj->part->sub8.targetX / 0x100;
+        toY = obj->part->sub8.targetY / 0x100;
+        toH = obj->part->sub8.targetH / 0x100;
+    }
+    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
+    offset_three_words_camera(&toX, &toY, &toH, 0);
+    dx = fromX - toX;
+    dy = fromY - toY;
+    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, len);
+    sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, len);
+    partObj->dx = cosScaled;
+    partObj->dy = sinScaled;
+    matrix = (u8 *)chain_oam_matrix(obj);
+    ((struct OamAffineParams *)matrix)->pa = cosScaled;
+    ((struct OamAffineParams *)matrix)->pb = sinScaled;
+    ((struct OamAffineParams *)matrix)->pc = -sinScaled;
+    ((struct OamAffineParams *)matrix)->pd = cosScaled;
+
+    startX = obj->targetX;
+    startY = obj->targetY;
+    startH = obj->targetH;
+    if (obj->child != NULL)
+    {
+        s32 endX = obj->child->baseX;
+        s32 endY = obj->child->baseY;
+        s32 endH = obj->child->baseH;
+        s32 ofsX = endX - startX;
+        s32 ofsY = endY - startY;
+        s32 ofsH = endH - startH;
+
+        for (node = (struct ChainNode *)&obj->chainHead, weight = 1; node != NULL; node = node->next, weight += 2)
+        {
+            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * weight, 0x1A);
+            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * weight, 0x1A);
+            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * weight, 0x1A);
+        }
+    }
+    else
+    {
+        s32 endX = partObj->targetX;
+        s32 endY = partObj->targetY;
+        s32 endH = partObj->targetH;
+        s32 stepX = (endX - startX) / 8;
+        s32 stepY = (endY - startY) / 8;
+        s32 stepH = (endH - startH) / 8;
+        s32 chainLen;
+        s32 grow;
+
+        chainLen = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
+        metric = chainLen << 3;
+        grow = obj->dx;
+        stepX *= grow;
+        stepY *= grow;
+        stepH *= grow;
+        chainLen *= 13;
+        for (node = (struct ChainNode *)&obj->chainHead, weight = 1; node != NULL; node = node->next, weight += 2)
+        {
+            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * weight, chainLen);
+            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepY * weight, chainLen);
+            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepH * weight, chainLen);
+        }
+    }
+    return metric;
+}
 
 /* Chain state: the chain grows by 0x280 a frame; once twice its length reaches chain_metric, it
  * spawns object 0x40D9 at the part's target (action 1, culled by obj_chain_cull after 6 frames,
@@ -508,10 +578,6 @@ void chain_link_step(struct ActorObj *obj)
  * the object. */
 void chain_link_end(struct ActorObj *obj)
 {
-    u8 *sys;
-    u8 *oamBuffer;
-    u32 bankOffset;
-    u32 matrixOffset;
     u8 *matrix;
     s32 cosScaled;
     s32 sinScaled;
@@ -522,14 +588,8 @@ void chain_link_end(struct ActorObj *obj)
     {
         cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dx * 18, (s16)obj->timer);
         sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dy * 18, (s16)obj->timer);
-        sys = gSys;
-        /* bit 3 of the bank byte: the second 1 KiB buffer */
-        bankOffset = (((u32)*(sys + SYS_OAM_BANK) << 28) >> 31) << 10;
-        /* the low 5 bits of order, times 32 bytes a matrix */
-        matrixOffset = ((u32)obj->desc->order << 27) >> 22;
-        oamBuffer = sys + SYS_OAM_BUFFER;
-        matrix = (u8 *)(bankOffset + (matrixOffset + (u32)oamBuffer));
-        ((struct OamAffineParams *)matrix)->pa = cosScaled;
+                  matrix = (u8 *)chain_oam_matrix(obj);
+          ((struct OamAffineParams *)matrix)->pa = cosScaled;
         ((struct OamAffineParams *)matrix)->pb = sinScaled;
         ((struct OamAffineParams *)matrix)->pc = -sinScaled;
         ((struct OamAffineParams *)matrix)->pd = cosScaled;

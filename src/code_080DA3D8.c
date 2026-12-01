@@ -1,5 +1,7 @@
 #include "global.h"
 
+#define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
+
 struct ActorPose
 {
     u8 filler0[0x11];
@@ -190,6 +192,8 @@ static inline void pose_set_mode_2(struct ActorObj *obj)
     ((struct ActorPoseFlagBits *)&obj->pose->flags)->mode = 1;
 }
 
+/* Sets the object's action to 2 when its owner has no target (targetIndex -1), otherwise 6, sets
+ * its pose to hold the last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
 void obj_anim_2_6_step_a(struct ActorObj *obj)
 {
     sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 2 : 6, 0, 0);
@@ -197,6 +201,8 @@ void obj_anim_2_6_step_a(struct ActorObj *obj)
     obj->state = obj_anim_3_7_wait_a;
 }
 
+/* Sets the object's action to 2 when its owner has no target, otherwise 6,
+   switches its pose to mode 2, and moves on to obj_anim_3_7_wait_b. */
 void obj_anim_2_6_step_b(struct ActorObj *obj)
 {
     sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 2 : 6, 0, 0);
@@ -204,6 +210,8 @@ void obj_anim_2_6_step_b(struct ActorObj *obj)
     obj->state = obj_anim_3_7_wait_b;
 }
 
+/* Once the pose's flag 0x08 is set, plays animation 3 (no target) or 7 (targeted), sets a
+   24-frame timer and moves on to obj_anim_4_8_wait_a. */
 void obj_anim_3_7_wait_a(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -214,6 +222,8 @@ void obj_anim_3_7_wait_a(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation has reached its end (flags bit 3), plays action 3 while the owner has no
+   target (targetIndex -1) or action 7 when it has one, then waits 0x18 steps in obj_anim_4_8_wait_b. */
 void obj_anim_3_7_wait_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -224,6 +234,8 @@ void obj_anim_3_7_wait_b(struct ActorObj *obj)
     }
 }
 
+/* Count the object's timer down. When it runs out, play action 4 if the owner has no target
+   index (-1), else action 8, set pose mode 2 and move on to owner_moves_obj_spawn_child_b. */
 void obj_anim_4_8_wait_a(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -237,6 +249,8 @@ void obj_anim_4_8_wait_a(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down. When it runs out, plays action 4 if the owner has no target index
+   (-1), else action 8, sets pose mode 2 and moves on to obj_spawn_child_a. */
 void obj_anim_4_8_wait_b(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -250,6 +264,8 @@ void obj_anim_4_8_wait_b(struct ActorObj *obj)
     }
 }
 
+/* Waits on the timer; when it runs out, takes the target point from the owner's part data,
+   starts the motion (speed 0x100) and moves on to obj_wait_then_effect. */
 void obj_load_target_motion(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -270,6 +286,9 @@ void obj_load_target_motion(struct ActorObj *obj)
     }
 }
 
+/* For the first object of its group (index 0): counts the wait timer down; when it runs out, clears
+   unkA8, plays animation 9, spawns effect 0x138A, sets slot 0xAF to -1, makes obj_lookup_part_then_check
+   the object's handler, clears the saved state and timer, and moves on to obj_wait_then_state_78c. */
 void obj_wait_then_effect(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -293,30 +312,35 @@ void obj_wait_then_effect(struct ActorObj *obj)
     }
 }
 
+/* Looks up a and b on the linked object (kept at data + 0x08); when the lookup finds nothing (0), it
+ * runs obj_state_if_part_active on that link. Returns the lookup result. */
 u32 obj_lookup_part_then_check(struct ActorObj *obj, u32 a, u32 b)
 {
     struct ActorObj *link = (struct ActorObj *)((u8 *)obj->data + 0x08);
-    u32 result = lookup_part(link, a, b);
+    u32 found = lookup_part(link, a, b);
 
-    if (result == 0)
+    if (found == 0)
     {
         obj_state_if_part_active(link);
     }
-    return result;
+    return found;
 }
 
+/* Entry step: moves the actor into obj_action2_notify_then_state, which plays action 2 and then hands over to the pose reset. */
 u32 obj_to_action2_notify_then_state(struct ActorObj *obj)
 {
     obj->state = obj_action2_notify_then_state;
     return 1;
 }
 
+/* Switches the object to obj_clear_timer_action2_notify, the state that clears its timer and sends the action 2 notice. */
 u32 obj_to_clear_timer_action2_notify(struct ActorObj *obj)
 {
     obj->state = obj_clear_timer_action2_notify;
     return 1;
 }
 
+/* Sets the next state to obj_clear_timer_action2_notify, or with a 50% chance to obj_action2_notify_then_state, and returns 1. */
 u32 obj_random_action2_or_clear(struct ActorObj *obj)
 {
     obj->state = obj_clear_timer_action2_notify;
@@ -327,6 +351,7 @@ u32 obj_random_action2_or_clear(struct ActorObj *obj)
     return 1;
 }
 
+/* Counts the object's timer down one frame. When it runs out, moves on to obj_action_a_or_b_then_state. */
 void obj_wait_then_state_78c(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -338,6 +363,8 @@ void obj_wait_then_state_78c(struct ActorObj *obj)
     }
 }
 
+/* Plays action 2, sends slot value 0x38 (-1), sets the pose to hold its last frame (mode 1, see
+ * pose_set_mode_2) and moves on to obj_pose_reset_target_motion. */
 void obj_action2_notify_then_state(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -346,6 +373,8 @@ void obj_action2_notify_then_state(struct ActorObj *obj)
     obj->state = obj_pose_reset_target_motion;
 }
 
+/* Clears the object's timer, plays action 2, sets slot 0x38 to -1 (no owner), sets the pose to
+   hold its last frame (mode 1), and moves on to obj_pose_reset_target_motion_b. */
 void obj_clear_timer_action2_notify(struct ActorObj *obj)
 {
     obj->timer = 0;
@@ -355,6 +384,7 @@ void obj_clear_timer_action2_notify(struct ActorObj *obj)
     obj->state = obj_pose_reset_target_motion_b;
 }
 
+/* If obj's data has its unkF6 flag set (the part is active), moves obj on to obj_state_when_pose_byte_zero. */
 void obj_state_if_part_active(struct ActorObj *obj)
 {
     if (obj->data->unkF6 != 0)
@@ -363,13 +393,15 @@ void obj_state_if_part_active(struct ActorObj *obj)
     }
 }
 
+/* While the pose's flag bit 3 is set: play action 0xA if unkA8 is set, else action 0xB with effect 0x13CA and
+ * the part-lookup handler. Then wait 0x18 frames and move on to obj_wait_then_notify_action2. */
 void obj_action_a_or_b_then_state(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
     {
-        s32 target = obj->unkA8;
+        s32 flag = obj->unkA8;
 
-        if (target != 0)
+        if (flag != 0)
         {
             sprite_set_action(obj, 0xA, 0, 0);
         }
@@ -378,13 +410,14 @@ void obj_action_a_or_b_then_state(struct ActorObj *obj)
             sprite_set_action(obj, 0xB, 0, 0);
             effect_from_table_obj(obj, 0x13CA);
             obj->handler5C = (void (*)(struct ActorObj *))obj_lookup_part_then_check;
-            obj->savedState = target;
+            obj->savedState = flag;
         }
         obj->timer = 0x18;
         obj->state = obj_wait_then_notify_action2;
     }
 }
 
+/* When the pose has flag 0x08: detach it, aim the target at the owner's target (X offset by 0x2000), set the motion speed to 0x200, start the motion and wait for index 3. */
 void obj_pose_reset_target_motion(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -401,6 +434,9 @@ void obj_pose_reset_target_motion(struct ActorObj *obj)
     }
 }
 
+/* If the pose has flag 0x08 set, takes the pose off the active list and moves obj to its owner's
+   target (32 px to the right: 0x2000 in 24.8 fixed point), then starts the motion at speed 0x200
+   and hands over to obj_wait_index_then_anim3_b. */
 void obj_pose_reset_target_motion_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -417,6 +453,8 @@ void obj_pose_reset_target_motion_b(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down one frame at a time. When it runs out, plays sound 0x38, switches to sprite
+   action 2, sets pose mode 2 and moves on to obj_pose_reset_part_motion. */
 void obj_wait_then_notify_action2(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -431,17 +469,21 @@ void obj_wait_then_notify_action2(struct ActorObj *obj)
     }
 }
 
+/* When the pose's busy flag is clear, zeroes the object's timer and moves it to
+   obj_wait_then_notify_action2. */
 void obj_state_when_pose_byte_zero(struct ActorObj *obj)
 {
-    u8 value = obj->pose->busy;
+    u8 busy = obj->pose->busy;
 
-    if (value == 0)
+    if (busy == 0)
     {
-        obj->timer = value;
+        obj->timer = busy;
         obj->state = obj_wait_then_notify_action2;
     }
 }
 
+/* Once the move has arrived (index 0), starts action 3, puts the object in link mode 2 (pose_set_mode_2)
+ * and waits 8 frames in obj_to_load_target_if_active. */
 void obj_wait_index_then_anim3(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -453,6 +495,8 @@ void obj_wait_index_then_anim3(struct ActorObj *obj)
     }
 }
 
+/* Once the object's index is 0, plays action 3, sets pose mode 2, waits 0x20 frames, then moves
+   to obj_to_state_aaa0_if_active. */
 void obj_wait_index_then_anim3_b(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -464,6 +508,9 @@ void obj_wait_index_then_anim3_b(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation is done (flags bit 3), detaches the pose and starts a move of the actor
+   to its part's target position at speed 0x400, flags bit 5 set, then waits for that move to finish
+   (obj_wait_index_notify_anim3). */
 void obj_pose_reset_part_motion(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -480,6 +527,7 @@ void obj_pose_reset_part_motion(struct ActorObj *obj)
     }
 }
 
+/* Once obj's pose has finished its animation (pose flag 8), obj moves on to obj_load_target_motion. */
 void obj_to_load_target_if_active(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -488,6 +536,7 @@ void obj_to_load_target_if_active(struct ActorObj *obj)
     }
 }
 
+/* Once the object's pose has finished its animation (pose flag 8), moves on to obj_wait_prepare_action5_then_state. */
 void obj_to_state_aaa0_if_active(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -496,6 +545,8 @@ void obj_to_state_aaa0_if_active(struct ActorObj *obj)
     }
 }
 
+/* Once the object's index is 0, plays sound 0xAF, starts sprite action 3, sets its pose to mode 2 and moves
+ * on to obj_anim5_if_active_then_state. */
 void obj_wait_index_notify_anim3(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -507,6 +558,8 @@ void obj_wait_index_notify_anim3(struct ActorObj *obj)
     }
 }
 
+/* Counts the wait timer down. When it runs out, the actor goes back on the default list, its handlers
+ * are set to the part lookups, it plays action 5 in pose mode 2 and moves on to obj_to_state_aba4_if_active. */
 void obj_wait_prepare_action5_then_state(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -525,6 +578,7 @@ void obj_wait_prepare_action5_then_state(struct ActorObj *obj)
     }
 }
 
+/* Once the object's pose is active (flags bit 3), plays action 5, sets the pose to mode 2 and moves on to obj_anim6_pose_update_if_active. */
 void obj_anim5_if_active_then_state(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -535,6 +589,8 @@ void obj_anim5_if_active_then_state(struct ActorObj *obj)
     }
 }
 
+/* Looks up `slot` in the linked part at data+0x08. When the lookup returns 0, the linked part's state
+   is updated if it is active (obj_state_if_part_active). Returns the lookup's result. */
 u32 obj_lookup_part_b(struct ActorObj *obj, u32 slot)
 {
     struct ActorObj *link = (struct ActorObj *)((u8 *)obj->data + 0x08);
@@ -547,6 +603,7 @@ u32 obj_lookup_part_b(struct ActorObj *obj, u32 slot)
     return result;
 }
 
+/* Once the object's pose is shown (flags bit 3), moves on to obj_wait_action6_then_state. */
 void obj_to_state_aba4_if_active(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -555,6 +612,7 @@ void obj_to_state_aba4_if_active(struct ActorObj *obj)
     }
 }
 
+/* Once the object's pose animation has finished, switches it to action 6 and runs on_arrive. */
 void obj_anim6_pose_update_if_active(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -564,6 +622,8 @@ void obj_anim6_pose_update_if_active(struct ActorObj *obj)
     }
 }
 
+/* Counts the wait timer down; when it runs out, plays sprite action 6 and moves
+   on to obj_wait_action7_then_state. */
 void obj_wait_action6_then_state(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -577,6 +637,8 @@ void obj_wait_action6_then_state(struct ActorObj *obj)
     }
 }
 
+/* Counts the timer down; when it runs below zero, plays action 7, sets pose mode 2, clears the timer
+ * and goes on to obj_to_state_ac38_if_active. */
 void obj_wait_action7_then_state(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -591,14 +653,19 @@ void obj_wait_action7_then_state(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), moves the object on to
+ * obj_wait_action8_notify_effect. Does nothing while the animation is still playing. */
 void obj_to_state_ac38_if_active(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 0x08)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         obj->state = obj_wait_action8_notify_effect;
     }
 }
 
+/* Counts the object's timer down; when it runs out, plays action 8, clears slot 0x83, sets the
+ * pose to mode 2, starts effect 0x1349, switches the handler to obj_lookup_part_b, clears
+ * savedState and moves on to obj_clear_timer_to_acbc_if_active. */
 void obj_wait_action8_notify_effect(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -616,6 +683,7 @@ void obj_wait_action8_notify_effect(struct ActorObj *obj)
     }
 }
 
+/* While the pose's flag 8 is set, clears the object's timer and moves it to obj_wait_prep_a_action6_then_state. */
 void obj_clear_timer_to_acbc_if_active(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -625,6 +693,8 @@ void obj_clear_timer_to_acbc_if_active(struct ActorObj *obj)
     }
 }
 
+/* Counts down the object's wait timer. When it runs out, takes the object off the active list,
+ * switches it to action 6 and hands it to obj_wait_then_notify_action2 with an 8-frame timer. */
 void obj_wait_prep_a_action6_then_state(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;

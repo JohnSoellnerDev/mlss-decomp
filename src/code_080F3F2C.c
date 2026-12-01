@@ -100,7 +100,9 @@ struct Entry
 {
     u8 filler0[8];
     struct Obj *obj8;
-    u8 filler0C[0x7A - 0x0C];
+    u8 filler0C[0x74 - 0x0C];
+    s8 unk74;       /* -1, 0 or 1: set by entry_value_command */
+    u8 filler75[0x7A - 0x75];
     u16 unk7A;
     u16 unk7C;
     u8 filler7E[0x90 - 0x7E];
@@ -210,93 +212,83 @@ void task_spawn_wait_idle(void *obj);
 void reset_obj_params_a(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
 void reset_obj_params_b(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
 
-NONMATCH("asm/code_080F3F2C/cmd_reset_slot_node.s", u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, u8 sub))
+/* Runs one reset command on a script node: stores the node's own slot number in its slot record,
+ * then resets the slot's parameters from the command's kind (0-1 reset from the node's current
+ * value and store the new one, 2-3 reset to the command value, 4-7 pick the _a or _b reset by
+ * the record's flag). Returns 1 while the node's bit 2 is clear (the reset is not pending). */
+u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, u8 sub)
 {
-    u32 mode;
-    u32 slot;
-    u32 low;
-    u16 h;
-    u8 *rec;
-    u8 *base;
-    u8 *nib;
+    u32 resetMode;
+    u8 *slot;
 
-    slot = cmd->unk4;
-    base = (u8 *)owner->state + (slot << 8);
-    rec = base + 0x700;
-    mode = 1;
-    nib = base + 0x7FD;
-    low = slot & 0xF;
-    {
-        s32 mk = -16;
-        *nib = (*nib & mk) | low;
-    }
+    slot = (u8 *)owner->state + (cmd->unk4 << 8) + 0x700;
+    resetMode = 1;
+    ((struct ScriptSlotNibbles *)((u8 *)owner->state + (cmd->unk4 << 8) + 0x700))->ownSlot = cmd->unk4;
     if ((cmd->unk0 & 1) != 0)
     {
         node->unkA0 |= 4;
-        mode = 9;
+        resetMode = 9;
     }
     switch (cmd->unk0)
     {
     case 0:
     case 1:
-        reset_obj_params_b((u8 *)owner + 0x1C, rec, *(u32 *)node, cmd->unk8, mode, sub);
+        reset_obj_params_b((u8 *)owner + 0x1C, slot, *(u32 *)node, cmd->unk8, resetMode, sub);
         *(u32 *)node = cmd->unk8;
         break;
     case 2:
     case 3:
-        reset_obj_params_b((u8 *)owner + 0x1C, rec, cmd->unk8, 0, mode, sub);
+        reset_obj_params_b((u8 *)owner + 0x1C, slot, cmd->unk8, 0, resetMode, sub);
         break;
     case 4:
     case 5:
-        if (((rec[0xA0] ^ 1) & 1) != 0)
-            reset_obj_params_b((u8 *)owner + 0x1C, rec, *(u32 *)node, cmd->unk8, mode, sub);
+        if (((slot[0xA0] ^ 1) & 1) != 0)
+            reset_obj_params_b((u8 *)owner + 0x1C, slot, *(u32 *)node, cmd->unk8, resetMode, sub);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, rec, *(u32 *)node, cmd->unk8, mode, sub);
+            reset_obj_params_a((u8 *)owner + 0x1C, slot, *(u32 *)node, cmd->unk8, resetMode, sub);
         *(u32 *)node = cmd->unk8;
         break;
     case 6:
     case 7:
-        if (((rec[0xA0] ^ 1) & 1) != 0)
-            reset_obj_params_b((u8 *)owner + 0x1C, rec, cmd->unk8, 0, mode, sub);
+        if (((slot[0xA0] ^ 1) & 1) != 0)
+            reset_obj_params_b((u8 *)owner + 0x1C, slot, cmd->unk8, 0, resetMode, sub);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, rec, cmd->unk8, 0, mode, sub);
+            reset_obj_params_a((u8 *)owner + 0x1C, slot, cmd->unk8, 0, resetMode, sub);
         break;
     }
-    {
-        u32 v = node->unkA0 >> 2;
-        s32 one = 1;
-        return one & ~v;
-    }
+    return !(node->unkA0 & 4);
 }
-END_NONMATCH
 
-u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *block)
+/* Script command 0x4E: reads a condition; for 0, the flag is 1 when the owner's slot is in use
+ * (unkC6 or both flag7F7 and flag80 set) and the object in it has a nonzero unk21, else 0. If the
+ * flag equals the next argument, the one after that is copied into *dst. Returns 1. */
+u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
 {
-    u8 idx;
-    struct Slot *p;
+    u8 slotIdx;
+    struct Slot *slot;
     u8 *entry;
     u32 cond;
     u32 active;
     u32 cmp;
     if (owner->state->slotCode <= 6)
-        idx = owner->state->slotCode - 1;
+        slotIdx = owner->state->slotCode - 1;
     else
-        idx = owner->state->slotCode - 7;
-    cond = *block++;
+        slotIdx = owner->state->slotCode - 7;
+    cond = *args++;
     if (cond == 0)
     {
-        p = gWorld->slots[idx];
-        entry = (u8 *)p + 8;
+        slot = gWorld->slots[slotIdx];
+        entry = (u8 *)slot + 8;
         active = 0;
-        if (p->unkC6 != 0 || (p->flag7F7 & p->flag80) != 0)
+        if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
         {
-            if (((struct Obj *)*(u32 *)(entry + 8))->unk21 != 0)
+            if (((struct Entry *)entry)->obj8->unk21 != 0)
                 active = 1;
         }
         cmp = active;
     }
-    if (cmp == *block)
-        *dst = block[1];
+    if (cmp == *args)
+        *dst = args[1];
     return 1;
 }
 
@@ -355,79 +347,90 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
     }
     return 1;
 }
-NONMATCH("asm/code_080F3F2C/entry_value_command.s", u32 entry_value_command(struct Owner *owner, void *unused, struct Cmd *node))
+/*
+ * Script command that sets one value of the slot the owner runs on. The first argument picks what:
+ * 0 sets the entry's 8.8 value (unk90), 1 the object's unk20 (a fraction in sixteenths, or a whole
+ * number shifted left 4), 2 the object's three 2-bit fields, 3 the slot's bias, 4 the entry's
+ * direction (unk74: -1, 0 or 1). Slots 0-7 live in gWorld, the rest in the work buffer. Returns 1
+ * so the script carries on.
+ */
+u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
 {
     u8 idx;
-    s32 w;
-    struct Entry *entry;
-    struct Obj *obj;
-    s32 v;
-    u32 b;
-    u32 *vp;
-    u32 kind;
+    s32 op;
+    u32 value;
 
     idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
-    vp = (u32 *)node;
-    kind = *vp++;
-    switch (kind)
+    op = *args++;
+    switch (op)
     {
     case 1:
+    {
+        struct Entry *entry;
+
         if (idx <= 7)
-            entry = (struct Entry *)((u8 *)gWorld->slots[idx] + 8);
+            entry = WORLD_SLOT_ENTRY(idx);
         else
-            entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-        obj = entry->obj8;
-        if (obj != 0)
+            entry = WORK_SLOT_ENTRY(idx);
+        if (entry->obj8 != 0)
         {
-            w = *vp;
-            if ((w & 0x40) == 0)
-                v = w << 4;
+            value = *args;
+            if (value & ARG_FRACTION)
+                value &= ARG_FRACTION_MASK;
             else
-                v = w & 0xF;
-            obj->unk20 = v;
+                value <<= 4;
+            entry->obj8->unk20 = value;
         }
         break;
+    }
     case 0:
-        w = *vp;
-        if ((w & 0x40) != 0)
+        if ((*args & ARG_FRACTION) != 0)
         {
+            struct Entry *entry;
+
             if (idx <= 7)
-                entry = (struct Entry *)((u8 *)gWorld->slots[idx] + 8);
+                entry = WORLD_SLOT_ENTRY(idx);
             else
-                entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-            entry->unk90 = (w & 0xF) << 4;
+                entry = WORK_SLOT_ENTRY(idx);
+            entry->unk90 = (*args & ARG_FRACTION_MASK) << 4;
         }
         else
         {
+            struct Entry *entry;
+
             if (idx <= 7)
-                entry = (struct Entry *)((u8 *)gWorld->slots[idx] + 8);
+                entry = WORLD_SLOT_ENTRY(idx);
             else
-                entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-            entry->unk90 = w << 8;
+                entry = WORK_SLOT_ENTRY(idx);
+            entry->unk90 = *args << 8;
         }
         break;
     case 2:
+    {
+        struct Obj *obj;
+        struct Entry *entry;
+
         if (idx <= 0xF)
         {
             if (idx <= 7)
-                entry = (struct Entry *)((u8 *)gWorld->slots[idx] + 8);
+                entry = WORLD_SLOT_ENTRY(idx);
             else
-                entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
+                entry = WORK_SLOT_ENTRY(idx);
             obj = entry->obj8;
         }
         else if (idx == 0x10)
         {
-            entry = *(struct Entry **)((u8 *)gWorld + 0x278);
+            entry = gWorld->entry278;
             obj = entry->obj8;
         }
         else if (idx <= 0x12)
         {
-            entry = *(struct Entry **)((u8 *)gWorld + 0x284 + ((idx - 0x11) << 2));
+            entry = gWorld->entries284[idx - 0x11];
             obj = entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = *(struct Obj **)((u8 *)gWorld + 0x368);
+            obj = gWorld->obj368;
         }
         else
         {
@@ -435,34 +438,30 @@ NONMATCH("asm/code_080F3F2C/entry_value_command.s", u32 entry_value_command(stru
         }
         if (obj != 0)
         {
-            w = *vp & 3;
-            b = obj->unk1F;
-            b = (((b & -49) | (w << 4)) & -13) | (w << 2);
-            b = (b & -4) | w;
-            obj->unk1F = b;
+            value = *args & 3;
+            ((struct ObjBits1F *)obj)->a = value;
+            ((struct ObjBits1F *)obj)->b = value;
+            ((struct ObjBits1F *)obj)->c = value;
         }
         break;
+    }
     case 3:
-        slot_set_bias(owner, idx, (s8)*(u8 *)vp);
+        slot_set_bias(owner, idx, (s8)*args);
         break;
     case 4:
+    {
+        struct Entry *entry;
+
         if (idx <= 7)
-            entry = (struct Entry *)((u8 *)gWorld->slots[idx] + 8);
+            entry = WORLD_SLOT_ENTRY(idx);
         else
-            entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-        w = *vp;
-        if (w > 1)
-            v = 1;
-        else if (w == 1)
-            v = 0;
-        else
-            v = -1;
-        *((u8 *)entry + 0x74) = v;
+            entry = WORK_SLOT_ENTRY(idx);
+        entry->unk74 = (s32)*args > 1 ? 1 : (*args == 1 ? 0 : -1);
         break;
+    }
     }
     return 1;
 }
-END_NONMATCH
 
 /* Script command like entry_flag_command, on the slot cmd[1] names instead of the script's own:
  * cmd[0] >> 1 picks what to set, bit 0 is the on/off value. 0: show the sprite again (re-run its
@@ -621,11 +620,15 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
     return 1;
 }
 
+/* Script command: starts a motion on the owner's slot. Whole-pixel coordinates (cmd->unk0 set) are
+ * scaled to 1/16 pixel, then the slot gets its value (cmd->unk14), its position (cmd->unk8, unkC, unk10),
+ * and the motion starts; the object is flagged by bit 1 of its unkA0. */
 u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct Obj *obj, struct Cmd *cmd)
 {
     u8 idx;
-    u32 flag;
+    u32 valueFlag;
     s32 value;
+
     if (owner->state->slotCode <= 6)
         idx = owner->state->slotCode - 1;
     else
@@ -637,20 +640,23 @@ u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct Obj *obj, s
         cmd->unk10 = cmd->unk10 << 4;
     }
     value = cmd->unk14;
-    flag = 0;
+    valueFlag = 0;
     if (((cmd->unk4 >> 1) & 3) == 1)
-        flag = 1;
-    slot_set_value(owner, idx, value, flag);
+        valueFlag = 1;
+    slot_set_value(owner, idx, value, valueFlag);
     slot_set_vec(idx, cmd->unk8, cmd->unkC, cmd->unk10, ((u8)cmd->unk4 ^ 1) & 1);
     slot_start_motion(idx, 1);
     obj->unkA0 |= 2;
     return 0;
 }
 
+/* Sets a slot's position from a position command. cmd->unk0 bit 1 means the values are integers
+   that are scaled up by 16 (4 fraction bits), and an absolute position then gets +8 to centre it.
+   Bit 0 makes the position relative to the owner's current one, otherwise it is absolute. */
 u32 cmd_slot_set_position(struct Owner *owner, u32 unused, struct Cmd *cmd)
 {
-    u8 idx;
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    u8 slot;
+    slot = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
     if ((cmd->unk0 & 2) != 0)
     {
         cmd->unk4 = cmd->unk4 << 4;
@@ -663,9 +669,9 @@ u32 cmd_slot_set_position(struct Owner *owner, u32 unused, struct Cmd *cmd)
         }
     }
     if ((cmd->unk0 & 1) != 0)
-        slot_set_pos_rel(owner, idx, cmd->unk4, cmd->unk8, cmd->unkC);
+        slot_set_pos_rel(owner, slot, cmd->unk4, cmd->unk8, cmd->unkC);
     else
-        slot_set_pos_abs(owner, idx, cmd->unk4, cmd->unk8, cmd->unkC);
+        slot_set_pos_abs(owner, slot, cmd->unk4, cmd->unk8, cmd->unkC);
     return 0;
 }
 
@@ -713,68 +719,70 @@ u32 cmd_copy_slot_flag(struct Owner *owner, u32 *jump, u32 *args)
     return 1;
 }
 
-NONMATCH("asm/code_080F3F2C/cmd_slot_restart.s", u32 cmd_slot_restart(struct Owner *owner, struct Obj *dst, struct Cmd *cmd))
+/* Restarts the slot a script owner runs on: copies the entry's base speed (unk90) into its
+ * current speed (unk7C), clears unk7A, moves the slot to the position read from the command's
+ * first argument and starts its motion. Sets bit 1 of dst's unkA0 flags. Returns 0. */
+u32 cmd_slot_restart(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
 {
-    u8 idx;
+    u8 slot;
     struct Entry *entry;
-    s16 x;
-    s16 y;
-    s16 z;
-    u16 w;
+    s16 posX;
+    s16 posY;
+    s16 posZ;
+    u16 speed;
 
-    if (owner->state->slotCode <= 6)
-        idx = (u8)(owner->state->slotCode - 1);
+    slot = OWNER_SLOT(owner);
+    if (slot <= 7)
+        entry = WORLD_SLOT_ENTRY(slot);
     else
-        idx = (u8)(owner->state->slotCode - 7);
-    if (idx <= 7)
-        entry = (struct Entry *)((u8 *)gWorld->slots[idx] + 8);
-    else
-        entry = (struct Entry *)(gWorkBuf + 0x300 + 0xD0 * idx);
-    w = entry->unk90;
-    entry->unk7C = w;
+        entry = WORK_SLOT_ENTRY(slot);
+    speed = entry->unk90;
+    entry->unk7C = speed;
     entry->unk7A = 0;
-    slot_read_pos(owner, *(s16 *)cmd, &x, &y, &z);
-    slot_set_vec(idx, x, y, z, 1);
-    slot_start_motion(idx, 1);
+    slot_read_pos(owner, *(s16 *)cmd, &posX, &posY, &posZ);
+    slot_set_vec(slot, posX, posY, posZ, 1);
+    slot_start_motion(slot, 1);
     dst->unkA0 |= 2;
     return 0;
 }
-END_NONMATCH
 
 
-NONMATCH("asm/code_080F3F2C/cmd_slot_set_object_state.s", u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct Cmd *cmd))
+/* Script command: applies a state to the slot a script owner runs on. Sets the slot's sprite
+ * action and flag6, then the object's state; the object keeps its previous unk20 value
+ * (the default 0x10 when it has no object). */
+u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCmd *cmd)
 {
-    u8 idx;
-    u16 shade;
-    struct Entry *entry;
-    struct Obj *inner;
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
-    refresh_slot_view(owner, idx);
-    if (idx <= 7)
-        entry = ((struct Entry *)((u8 *)gWorld->slots[idx] + 8));
+    u8 slot;
+    u16 prevShade;
+    struct Entry *slotEntry;
+    struct Obj *obj;
+
+    slot = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    refresh_slot_view(owner, slot);
+    if (slot <= 7)
+        slotEntry = WORLD_SLOT_ENTRY(slot);
     else
-        entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-    inner = entry->obj8;
-    if (inner != 0)
-        shade = (s8)inner->unk20;
+        slotEntry = WORK_SLOT_ENTRY(slot);
+    obj = slotEntry->obj8;
+    if (obj != NULL)
+        prevShade = (s8)obj->unk20;
     else
-        shade = 0x10;
-    if (idx <= 7)
-        entry = ((struct Entry *)((u8 *)gWorld->slots[idx] + 8));
+        prevShade = 0x10;
+    if (slot <= 7)
+        slotEntry = WORLD_SLOT_ENTRY(slot);
     else
-        entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-    sprite_set_action(entry, cmd->unk4, cmd->unk0, 0);
-    slot_set_flag6(owner, idx, *(s8 *)((u8 *)cmd + 8));
-    if (idx <= 7)
-        entry = ((struct Entry *)((u8 *)gWorld->slots[idx] + 8));
+        slotEntry = WORK_SLOT_ENTRY(slot);
+    sprite_set_action(slotEntry, cmd->action, cmd->slot, 0);
+    slot_set_flag6(owner, slot, cmd->flag6);
+    if (slot <= 7)
+        slotEntry = WORLD_SLOT_ENTRY(slot);
     else
-        entry = (struct Entry *)(gWorkBuf + 0xD0 * idx + 0x300);
-    inner = entry->obj8;
-    inner->unk20 = shade;
-    ((struct StatusBits *)&inner->status)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, inner, *(u8 *)((u8 *)cmd + 0xC), 0);
+        slotEntry = WORK_SLOT_ENTRY(slot);
+    obj = slotEntry->obj8;
+    obj->unk20 = prevShade;
+    ((struct StatusBits *)&obj->status)->bit4 = 0;
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, obj, *(u8 *)&cmd->state, 0);
 }
-END_NONMATCH
 
 /* Script command on the running script's own slot: sets the slot's sprite action, reloads its
  * record and sets its flag 6, keeping the object's byte at +0x20 across the action change, and
@@ -877,47 +885,46 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
 }
 
 
-NONMATCH("asm/code_080F3F2C/cmd_slot_set_record_state.s", u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd))
+/* Script command: moves the slot cmd->unk0 onto its sprite action (cmd->unk8, cmd->unk4), keeps the object's
+ * shade (unk20) and clears its bit4 status, then sets its object state with cmd->unk10. When cmd->unk10 is set
+ * the script's record is also linked to that slot (unkA0 bit 11). */
+u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
 {
     struct Entry *entry;
-    struct Obj *inner;
-    u32 shade;
-    u32 hi;
+    struct Obj *obj;
+    u16 savedShade;
 
     if (cmd->unk10 != 0)
     {
         ((struct Obj *)dst)->unkA0 |= 0x800;
-        hi = cmd->unk0 << 4;
-        ((struct Obj *)dst)->unkFD = (((struct Obj *)dst)->unkFD & 0xF) | hi;
+        ((struct ScriptSlotNibbles *)dst)->linkedSlot = cmd->unk0;
     }
     dst = (u8 *)owner->state + ((cmd->unk0 << 8) + 0x700);
     refresh_slot_view(owner, (s16)cmd->unk0);
     if ((s32)cmd->unk0 <= 7)
-        entry = (struct Entry *)((u8 *)gWorld->slots[cmd->unk0] + 8);
+        entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
-        entry = (struct Entry *)(gWorkBuf + 0xD0 * cmd->unk0 + 0x300);
-    inner = entry->obj8;
-    if (inner != 0)
-        shade = (u16)(s8)inner->unk20;
+        entry = WORK_SLOT_ENTRY(cmd->unk0);
+    obj = entry->obj8;
+    if (obj != NULL)
+        savedShade = (s8)obj->unk20;
     else
-        shade = 0x10;
+        savedShade = 0x10;
     if ((s32)cmd->unk0 <= 7)
-        entry = (struct Entry *)((u8 *)gWorld->slots[cmd->unk0] + 8);
+        entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
-        entry = (struct Entry *)(gWorkBuf + 0xD0 * cmd->unk0 + 0x300);
+        entry = WORK_SLOT_ENTRY(cmd->unk0);
     sprite_set_action(entry, cmd->unk8, cmd->unk4, 0);
     slot_set_flag6(owner, (s16)cmd->unk0, (s8)cmd->unkC);
     if ((s32)cmd->unk0 <= 7)
-        entry = (struct Entry *)((u8 *)gWorld->slots[cmd->unk0] + 8);
+        entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
-        entry = (struct Entry *)(gWorkBuf + 0xD0 * cmd->unk0 + 0x300);
-    inner = entry->obj8;
-    inner->unk20 = shade;
-    ((struct StatusBits *)&inner->status)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, inner, (u8)cmd->unk10, 0);
+        entry = WORK_SLOT_ENTRY(cmd->unk0);
+    obj = entry->obj8;
+    obj->unk20 = savedShade;
+    ((struct StatusBits *)&obj->status)->bit4 = 0;
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, obj, (u8)cmd->unk10, 0);
 }
-END_NONMATCH
-
 /* Script command, like cmd_slot_set_flags but on slot cmd->unk0: sets the slot's sprite action
  * (cmd->unk8, with anim cmd->unk4), reloads its record (s16 at +0xC) and sets its flag 6 (s8 at
  * +0x10), keeping the object's byte at +0x20 across the action change, and sets the object's
@@ -1177,7 +1184,52 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
-ASM_FUNC("asm/code_080F3F2C/cmd_slot_copy_tile.s", void cmd_slot_copy_tile(void))
+/* gSys as cmd_slot_copy_tile uses it. */
+struct SysPal
+{
+    u16 objPalDirty; /* OBJ palettes (bit per palette) to upload from gUnk_02000280 */
+    u8 filler2[0x888 - 2];
+    u8 unk888;       /* bits 1-2 set: pictures use the next gTileHalfTable entry */
+};
+
+extern struct SysPal gSys;
+extern u8 gUnk_02000280[];
+extern const u16 gTileHalfTable[];
+extern const u8 gUnk_089F46B0[];
+NONMATCH("asm/code_080F3F2C/cmd_slot_copy_tile.s", u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd))
+{
+    struct Entry *entry;
+    s32 idx;
+    s32 paletteMask;
+    s32 palette;
+    u16 archiveEntry;
+    u8 *src;
+    void (*copy)(u8 *, u8 *, u32);
+    volatile u32 *picture;
+    u32 pic;
+
+    if (cmd->unk0 == 0x3F)
+        cmd->unk0 = ((struct ScriptSlotNibbles *)dst)->ownSlot;
+    idx = cmd->unk0;
+    if (idx <= 7)
+        entry = WORLD_SLOT_ENTRY(idx);
+    else
+        entry = WORK_SLOT_ENTRY(idx);
+    paletteMask = *(u16 *)((u8 *)entry->obj8 + 0x14);
+    palette = 0;
+    while (((paletteMask >> palette) & 1) == 0)
+        palette++;
+    palette += idx;
+    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+    picture = &cmd->unk4;
+    pic = *picture;
+    archiveEntry = gTileHalfTable[(gSys.unk888 & 6) != 0 ? pic + 1 : pic];
+    src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
+    copy(src, gUnk_02000280 + (palette << 5), 0x20);
+    gSys.objPalDirty |= 1 << palette;
+    return 1;
+}
+END_NONMATCH
 
 /* Script command: stores the distance in pixels between the battle objects in slots cmd->unk8 and
  * cmd->unkC into script variable *(s16 *)cmd (see cmd_set_var_from_source). Only mode 0

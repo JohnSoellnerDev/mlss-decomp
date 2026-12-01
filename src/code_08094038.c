@@ -52,6 +52,8 @@ struct ActionBits
     u8 unk76_3 : 5;
 };
 
+#define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
+
 struct Actor
 {
     u8 filler0[0x8];
@@ -59,7 +61,7 @@ struct Actor
     u8 filler0C[0x10 - 0x0C];
     s32 x;
     u8 filler14[0x18 - 0x14];
-    s32 h;
+    s32 h;              /* drawn height: baseH + dh while an arc runs */
     u8 filler1C[0x28 - 0x1C];
     struct Data *data;
     u8 filler2C[0x30 - 0x2C];
@@ -67,7 +69,7 @@ struct Actor
     u8 filler34[0x38 - 0x34];
     s32 baseX;
     s32 baseY;
-    s32 baseH;
+    s32 baseH;          /* height the current jump arc started from */
     u8 filler44[0x4C - 0x44];
     void (*state)(struct Actor *);
     u8 filler50[0x68 - 0x50];
@@ -81,7 +83,7 @@ struct Actor
     u8 unk77_6 : 1;
     u8 unk77_7 : 1;
     u8 filler78[0x94 - 0x78];
-    s32 speed;
+    s32 speed;          /* vertical velocity, added to dh every step */
     u8 filler98[0x9C - 0x98];
     s32 timer;
     s32 angle;
@@ -89,7 +91,7 @@ struct Actor
     s32 buttons;
     s16 step;
     u8 fillerAE[0xB2 - 0xAE];
-    u16 dh;
+    u16 dh;             /* height offset above baseH; negative once the arc is falling */
 };
 extern u8 *gParty;
 extern u8 *gWorld;
@@ -386,10 +388,12 @@ void hold_decay_orbit_step_b(struct Actor *obj)
     }
 }
 
+/* Waiting state after the orbit's release: unlocks the actor's data, then counts obj->step up.
+ * Any action bits end the action at once; otherwise it ends once step passes 0x17 (24 steps). */
 void step_end_action_23(struct Actor *obj)
 {
     struct Data *data;
-    u16 old;
+    u16 step;
 
     data = obj->data;
     if (data != 0)
@@ -402,15 +406,18 @@ void step_end_action_23(struct Actor *obj)
     }
     else
     {
-        old = obj->step;
-        obj->step = old + 1;
-        if ((s16)old > 0x17)
+        step = obj->step;
+        obj->step = step + 1;
+        if ((s16)step > 0x17)
         {
             end_action(obj);
         }
     }
 }
 
+/* After the release, counts down obj->timer (10-14 frames). Any action bits end the action. When the timer runs out,
+   the child is set to orbit from 180 degrees at angle speed 0xA00, the pose is held, and the actor moves on to
+   hold_decay_orbit_step_b. */
 void hold_decay_timer_start_orbit_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -434,10 +441,12 @@ void hold_decay_timer_start_orbit_b(struct Actor *obj)
     }
 }
 
+/* Ending state of the step-based orbit (the 19-frame variant): unlocks the object's data, then ends the action at once
+ * if an action kind was set (action bits 3-5, the action was interrupted), otherwise after 20 frames of step counting. */
 void step_end_action_19(struct Actor *obj)
 {
     struct Data *data;
-    u16 old;
+    u16 previousStep;
 
     data = obj->data;
     if (data != 0)
@@ -450,15 +459,18 @@ void step_end_action_19(struct Actor *obj)
     }
     else
     {
-        old = obj->step;
-        obj->step = old + 1;
-        if ((s16)old > 0x13)
+        previousStep = obj->step;
+        obj->step = previousStep + 1;
+        if ((s16)previousStep > 0x13)
         {
             end_action(obj);
         }
     }
 }
 
+/* Counts the timer down; an interrupt (action bits 0x38) ends the action. When it runs out, the
+   orbiting child starts half a turn round (angle 0xB400) with a falling angle speed, the pose is
+   held, and the actor goes to hold_decay_orbit_step_a. */
 void hold_decay_timer_start_orbit_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -482,36 +494,42 @@ void hold_decay_timer_start_orbit_a(struct Actor *obj)
     }
 }
 
+/* Ends the hold-decay action when it has been interrupted (action bits 3-5 set) or when the pose's animation has reached its end (visible). */
 void hold_decay_end_action_if_busy(struct Actor *obj)
 {
     if (obj->action & 0x38)
     {
         end_action(obj);
     }
-    else if (obj->pose->flags & 8)
+    else if (obj->pose->flags & POSE_ANIM_DONE)
     {
         end_action(obj);
     }
 }
 
+/* Parks the actor in its party slot: clears its flag bits, copies the party member's value at +0x2C
+   (the member is gParty entry ~slot, 0x3C bytes each) into data->slotValue, and sets the
+   spawn-and-decay state. Always returns 1. */
 u32 hold_decay_setup_slot_state(struct Actor *obj)
 {
     struct Data *data;
-    u32 *dst;
-    u8 *base;
+    u32 *slotValue;
+    u8 *member;
 
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
     data = obj->data;
-    dst = &data->slotValue;
-    base = gParty;
-    base += (~data->slot) * 0x3C;
-    *dst = *(u16 *)(base + 0x2C);
+    slotValue = &data->slotValue;
+    member = gParty;
+    member += (~data->slot) * 0x3C;
+    *slotValue = *(u16 *)(member + 0x2C);
     obj->state = hold_decay_dispatch_slot_spawn;
     obj->callback = end_action;
     return 1;
 }
 
+/* Starts the random pause-jump for the slot in obj->data: slot -1 uses hold_decay_random_pause_jump_b,
+   slot -2 uses hold_decay_random_pause_jump_a. Either way the object's callback becomes on_arrive. */
 u32 hold_decay_dispatch_slot_pause_jump(struct Actor *obj)
 {
     s16 slot = obj->data->slot;
@@ -528,6 +546,7 @@ u32 hold_decay_dispatch_slot_pause_jump(struct Actor *obj)
     return 1;
 }
 
+/* Spawns the orbit child for the actor's slot: slot -1 is the lead member (charge_release_spawn_orbit_child_c), any other slot the second one (hold_decay_spawn_orbit_child). */
 void hold_decay_dispatch_slot_spawn(struct Actor *obj)
 {
     if (obj->data->slot == -1)
@@ -542,23 +561,23 @@ void hold_decay_dispatch_slot_spawn(struct Actor *obj)
 
 u32 hold_decay_random_pause_jump_a(struct Actor *obj)
 {
-    s32 timer;
-    u8 *base;
+    s32 delay;
+    u8 *member;
     struct Data *data;
 
     obj->anim = gAnim374;
-    base = gParty;
-    base += 0x3C;
+    member = gParty;
+    member += 0x3C; /* entry 1 */
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
     data = obj->data;
-    data->slotValue = *(u16 *)(base + 0x2A);
-    timer = rand_below(5, mt19937_next()) + 10;
-    if (timer != 0)
+    data->slotValue = *(u16 *)(member + 0x2A);
+    delay = rand_below(5, mt19937_next()) + 10;
+    if (delay != 0)
     {
         sprite_set_action(obj, 4, 0x204D, 0);
-        ((struct PoseMode *)obj->pose)->mode = 0;
-        obj->timer = timer;
+        ((struct PoseMode *)obj->pose)->mode = 0; /* loop the wait animation */
+        obj->timer = delay;
         obj->state = hold_decay_jump_timer_arc_a;
     }
     else
@@ -568,24 +587,27 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
     return 1;
 }
 
+/* Starts a hold-decay jump for the second party slot (member 0, Mario's entry in gParty): copies its
+   value into the data, then pauses for a random 2-7 frames (hold_decay_jump_timer_arc_b) before the
+   jump arc. With a zero pause it goes straight to hold_decay_start_jump_arc_b. */
 u32 hold_decay_random_pause_jump_b(struct Actor *obj)
 {
-    s32 timer;
-    u8 *base;
+    s32 delay;
+    u8 *member;
     struct Data *data;
 
     obj->anim = gAnim278;
-    base = gParty;
+    member = gParty;
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
     data = obj->data;
-    data->slotValue = *(u16 *)(base + 0x2A);
-    timer = rand_below(6, mt19937_next()) + 2;
-    if (timer != 0)
+    data->slotValue = *(u16 *)(member + 0x2A);
+    delay = rand_below(6, mt19937_next()) + 2;
+    if (delay != 0)
     {
         sprite_set_action(obj, 4, 0x2000, 0);
-        ((struct PoseMode *)obj->pose)->mode = 0;
-        obj->timer = timer;
+        ((struct PoseMode *)obj->pose)->mode = 0; /* loop the wait animation */
+        obj->timer = delay;
         obj->state = hold_decay_jump_timer_arc_b;
     }
     else
@@ -595,21 +617,26 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
     return 1;
 }
 
+/* Starts the arc-a jump after a hold decays: clears switch 0x2B, sets the vertical speed to -0x48
+   and the height to (sqrt(0x5A1440) - 0x48) / 2, sets the pose to action 5 at 0x204D with mode 1,
+   and moves on to hold_decay_arc_rise_a. */
 void hold_decay_start_jump_arc_a(struct Actor *obj)
 {
-    s32 start;
-    s32 (*fn)(u32);
+    s32 len;
+    s32 (*isqrt)(u32);
 
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(u32))gMathRoutines;
-    start = fn(0x005A1440);
-    obj->dh = (start - 0x48) / 2;
+    isqrt = (s32 (*)(u32))gMathRoutines;
+    len = isqrt(0x005A1440);
+    obj->dh = (len - 0x48) / 2;
     obj->speed = -0x48;
     sprite_set_action(obj, 5, 0x204D, 0);
     ((struct PoseMode *)obj->pose)->mode = 1;
     obj->state = hold_decay_arc_rise_a;
 }
 
+/* Counts the timer down one frame. When it runs out, sets the pose result to 0x10 and starts the arc-a jump
+   after the hold decays. */
 void hold_decay_jump_timer_arc_a(struct Actor *obj)
 {
     obj->timer--;
@@ -620,15 +647,18 @@ void hold_decay_jump_timer_arc_a(struct Actor *obj)
     }
 }
 
+/* Starts the arc-b jump after a hold decays: clears switch 0x2B, sets the vertical speed to -0x58
+   and the height to (sqrt(0x6E1E40) - 0x58) / 2, sets the pose to action 5 at 0x2000 with mode 1,
+   and moves on to hold_decay_arc_rise_b. */
 void hold_decay_start_jump_arc_b(struct Actor *obj)
 {
-    s32 start;
-    s32 (*fn)(u32);
+    s32 len;
+    s32 (*isqrt)(u32);
 
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(u32))gMathRoutines;
-    start = fn(0x006E1E40);
-    obj->dh = (start - 0x58) / 2;
+    isqrt = (s32 (*)(u32))gMathRoutines;
+    len = isqrt(0x006E1E40);
+    obj->dh = (len - 0x58) / 2;
     obj->speed = -0x58;
     sprite_set_action(obj, 5, 0x2000, 0);
     ((struct PoseMode *)obj->pose)->mode = 1;
@@ -637,6 +667,7 @@ void hold_decay_start_jump_arc_b(struct Actor *obj)
 
 void hold_decay_jump_timer_arc_b(struct Actor *obj)
 {
+    /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
     obj->timer--;
     if (obj->timer <= 0)
     {
@@ -645,6 +676,10 @@ void hold_decay_jump_timer_arc_b(struct Actor *obj)
     }
 }
 
+/* One frame of the rising hold-decay jump arc (variant a, lands with sprite image 0x204D): adds the
+   speed to dh and moves the height to match. Once dh reaches zero the object switches to
+   hold_decay_arc_land_a, parks in a free slot if it can, otherwise it plays sprite action 6 and is
+   marked in phase 1. */
 void hold_decay_arc_rise_a(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -661,6 +696,9 @@ void hold_decay_arc_rise_a(struct Actor *obj)
     }
 }
 
+/* Rises along the decay arc: adds the speed to the vertical offset dh and sets the height from it.
+   When dh reaches zero, switches to hold_decay_arc_land_b, unless try_park_in_slot parks the actor;
+   otherwise starts action 6 with the 0x2000 argument, sets the pose mode to 1 and the phase to 1. */
 void hold_decay_arc_rise_b(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -677,14 +715,16 @@ void hold_decay_arc_rise_b(struct Actor *obj)
     }
 }
 
+/* Landing step of a hold-decay jump: the fall speed is added to the height offset dh. When the actor
+ * reaches the ground it snaps onto it, plays the landing action (0x204D) and waits for the pose to be visible. */
 void hold_decay_arc_land_a(struct Actor *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -694,14 +734,17 @@ void hold_decay_arc_land_a(struct Actor *obj)
     }
 }
 
+/* Landing part of the decay arc: each frame adds speed to dh and sets h = baseH + dh, until h reaches
+   the ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the
+   landing (hold_decay_finish_if_pose_visible_b). */
 void hold_decay_arc_land_b(struct Actor *obj)
 {
-    s32 h;
+    s32 newH;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    newH = obj->baseH + (s16)obj->dh;
+    obj->h = newH;
+    if (newH <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -711,18 +754,22 @@ void hold_decay_arc_land_b(struct Actor *obj)
     }
 }
 
+/* Once the pose's animation is done (POSE_ANIM_DONE), plays sprite action 0 with image 0x204D and
+ * clears the state so the actor stops here. */
 void hold_decay_finish_if_pose_visible_a(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Once the pose shows the landing (POSE_ANIM_DONE), plays sprite action 0 with image 0x2000 and
+   clears the state so the actor stops here. Second half of hold_decay_arc_land_b. */
 void hold_decay_finish_if_pose_visible_b(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = 0;
@@ -798,6 +845,8 @@ u32 random_jump_d(struct Actor *obj)
     return 1;
 }
 
+/* Launches the jump once the hold timer runs out: sets slot 0x2B to -1, starts the upward speed
+ * (-0x48), plays the jump animation (action 5, arg 0x204D), holds its last frame and hands over to the rise. */
 void hold_decay_start_jump_arc_c(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -807,6 +856,8 @@ void hold_decay_start_jump_arc_c(struct Actor *obj)
     obj->state = hold_decay_arc_rise_c;
 }
 
+/* Jump-arc timer step for the hold-decay actor: counts the timer down one frame. When it reaches zero,
+   sets the pose result to 0x10 and starts the jump arc (hold_decay_start_jump_arc_c). */
 void hold_decay_jump_timer_arc_c(struct Actor *obj)
 {
     obj->timer--;
@@ -817,6 +868,8 @@ void hold_decay_jump_timer_arc_c(struct Actor *obj)
     }
 }
 
+/* Starts jump arc d: sets slot 0x2B to -1, gives obj a speed of -0x58, plays sprite action 5 with pose
+   mode 1 and then moves on to hold_decay_arc_rise_d. */
 void hold_decay_start_jump_arc_d(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -828,6 +881,7 @@ void hold_decay_start_jump_arc_d(struct Actor *obj)
 
 void hold_decay_jump_timer_arc_d(struct Actor *obj)
 {
+    /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
     obj->timer--;
     if (obj->timer <= 0)
     {
@@ -836,6 +890,8 @@ void hold_decay_jump_timer_arc_d(struct Actor *obj)
     }
 }
 
+/* Picks the random-jump state from the actor's slot: slot -1 starts random_jump_c,
+   slot -2 starts random_jump_d (other slots start nothing). The callback becomes on_arrive. Returns 1. */
 u32 dispatch_slot_random_jump_a(struct Actor *obj)
 {
     s16 slot = obj->data->slot;
@@ -852,6 +908,11 @@ u32 dispatch_slot_random_jump_a(struct Actor *obj)
     return 1;
 }
 
+/*
+ * Rising half of a decay-hold jump arc: adds the speed to the vertical offset dh and sets the
+ * height above the base. Once the arc peaks (dh <= 0) it switches to landing, and unless the
+ * object parks in a slot it plays action 6 (sprite 0x204D), sets the pose mode to 1 and the phase to 1.
+ */
 void hold_decay_arc_rise_c(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -868,6 +929,9 @@ void hold_decay_arc_rise_c(struct Actor *obj)
     }
 }
 
+/* Rising half of a jump arc: dh climbs by speed each step and h follows it. Once dh reaches
+ * zero the arc has peaked, so the actor lands next (hold_decay_arc_land_d). It tries to park
+ * in a slot first; if it doesn't park, it plays action 6 and holds its pose on the last frame. */
 void hold_decay_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -884,14 +948,16 @@ void hold_decay_arc_rise_d(struct Actor *obj)
     }
 }
 
+/* Landing step of a hold-decay jump: the fall speed is added to the height offset dh. When the actor
+ * reaches the ground it snaps onto it, plays the landing action (0x204D) and waits for the pose to be visible. */
 void hold_decay_arc_land_c(struct Actor *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -901,14 +967,17 @@ void hold_decay_arc_land_c(struct Actor *obj)
     }
 }
 
+/* Landing part of the decay arc: each frame adds speed to dh and sets h = baseH + dh, until h reaches
+   the ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the
+   landing (hold_decay_finish_if_pose_visible_d). */
 void hold_decay_arc_land_d(struct Actor *obj)
 {
-    s32 h;
+    s32 newH;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    newH = obj->baseH + (s16)obj->dh;
+    obj->h = newH;
+    if (newH <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -918,18 +987,22 @@ void hold_decay_arc_land_d(struct Actor *obj)
     }
 }
 
+/* Landing wait of a hold-decay jump (variant c, Luigi's animation base): once the pose's animation
+ * has reached its end (flags bit 3), plays standing action 0 with image 0x204D and clears the state. */
 void hold_decay_finish_if_pose_visible_c(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Landing wait of a hold-decay jump (variant d): once the pose shows the landing (POSE_ANIM_DONE),
+ * plays standing action 0 with image 0x2000 and clears the state so the actor stops here. */
 void hold_decay_finish_if_pose_visible_d(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = 0;
@@ -977,17 +1050,17 @@ u32 random_jump_e(struct Actor *obj)
 u32 random_jump_f(struct Actor *obj)
 {
     s32 delay;
-    u8 *party;
+    u8 *member;
     struct Data *data;
     s32 (*sqrt)(u32);
 
     obj->anim = gAnim374;
-    party = gParty;
-    party += 0x3C; /* entry 1 */
+    member = gParty;
+    member += 0x3C; /* entry 1 */
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
     data = obj->data;
-    data->slotValue = *(u16 *)(party + 0x2A);
+    data->slotValue = *(u16 *)(member + 0x2A);
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {
@@ -1005,6 +1078,9 @@ u32 random_jump_f(struct Actor *obj)
     return 1;
 }
 
+/* Starts the rising half of a hold-decay jump: sets the upward speed (-0x48), plays the jump animation
+ * (action 5, with Luigi's animation set 0x204D) and holds its last frame. The arc is then stepped by
+ * hold_decay_arc_rise_e. */
 void hold_decay_start_jump_arc_e(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -1014,6 +1090,7 @@ void hold_decay_start_jump_arc_e(struct Actor *obj)
     obj->state = hold_decay_arc_rise_e;
 }
 
+/* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc e. */
 void hold_decay_jump_timer_arc_e(struct Actor *obj)
 {
     obj->timer--;
@@ -1024,6 +1101,8 @@ void hold_decay_jump_timer_arc_e(struct Actor *obj)
     }
 }
 
+/* Starts the jump: plays sound 0x2B, launches the object upward at speed -0x58, switches to sprite action 5
+   with pose mode 1, and hands over to hold_decay_arc_rise_f. */
 void hold_decay_start_jump_arc_f(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -1033,6 +1112,8 @@ void hold_decay_start_jump_arc_f(struct Actor *obj)
     obj->state = hold_decay_arc_rise_f;
 }
 
+/* Counts the wait before the jump down; when it runs out, sets the pose result to 0x10 and starts the
+ * jump (hold_decay_start_jump_arc_f). */
 void hold_decay_jump_timer_arc_f(struct Actor *obj)
 {
     obj->timer--;
@@ -1047,6 +1128,7 @@ u32 dispatch_slot_random_jump_b(struct Actor *obj)
 {
     s16 slot = obj->data->slot;
 
+    /* Starts the random jump for the hero in the object's slot (-1 Mario, -2 Luigi), then sets the arrival handler. */
     if (slot == -1)
     {
         random_jump_e(obj);
@@ -1059,6 +1141,10 @@ u32 dispatch_slot_random_jump_b(struct Actor *obj)
     return 1;
 }
 
+/* Rise of a hold-decay jump arc: each frame adds speed to dh (the height offset above baseH) and
+ * sets h = baseH + dh. Once dh is 0 or below, the hero lands in hold_decay_arc_land_e; if it doesn't
+ * park in a slot it starts the fall (action 6, Luigi's animation set 0x204D), holds the last frame
+ * and sets phase 1. */
 void hold_decay_arc_rise_e(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -1075,6 +1161,10 @@ void hold_decay_arc_rise_e(struct Actor *obj)
     }
 }
 
+/* One frame of the rising hold-decay jump arc (variant f, lands with sprite image 0x2000): adds the
+   speed to dh and moves the height to match. Once dh reaches zero the object switches to
+   charge_release_arc_land_d, parks in a free slot if it can, otherwise it plays sprite action 6 and
+   is marked in phase 1. */
 void hold_decay_arc_rise_f(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -1091,14 +1181,16 @@ void hold_decay_arc_rise_f(struct Actor *obj)
     }
 }
 
+/* Landing step of a charge-release jump: the fall speed is added to the height offset dh. When the actor
+ * reaches the ground it snaps onto it, plays the landing action (0x204D) and waits for the pose to be visible. */
 void hold_decay_arc_land_e(struct Actor *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -1108,14 +1200,17 @@ void hold_decay_arc_land_e(struct Actor *obj)
     }
 }
 
+/* Jump arc descent for a charge release: adds the vertical speed to the arc's
+ * height offset, and once the actor is at or below the ground it lands: the
+ * animation holds its last frame and the state waits for that frame to show. */
 void charge_release_arc_land_d(struct Actor *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -1125,9 +1220,10 @@ void charge_release_arc_land_d(struct Actor *obj)
     }
 }
 
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
 void charge_release_finish_if_pose_visible_c(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
@@ -1136,7 +1232,8 @@ void charge_release_finish_if_pose_visible_c(struct Actor *obj)
 
 void charge_release_finish_if_pose_visible_d(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    /* Once the pose's animation has played out, switch the actor to animation 0x2000 and clear its state. */
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = 0;
@@ -1212,6 +1309,9 @@ u32 random_pause_jump_d(struct Actor *obj)
     return 1;
 }
 
+/* Starts the rising half of a charge-release jump: frees slot 0x2B, gives the actor an upward speed
+   of -0x48, plays sprite action 5 with image 0x204D, holds the animation on its last frame, and
+   hands over to charge_release_arc_rise_c. */
 void charge_release_start_jump_arc_c(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -1221,6 +1321,8 @@ void charge_release_start_jump_arc_c(struct Actor *obj)
     obj->state = charge_release_arc_rise_c;
 }
 
+/* Jump-arc timer step: counts the timer down one frame. When it reaches zero, sets the pose result to
+   0x10 and starts the jump arc (charge_release_start_jump_arc_c). */
 void timer_start_jump_c(struct Actor *obj)
 {
     obj->timer--;
@@ -1231,6 +1333,8 @@ void timer_start_jump_c(struct Actor *obj)
     }
 }
 
+/* Starts the charge-release jump (variant d): plays sound 0x2B, gives the actor an upward speed of
+   -0x58, switches it to sprite action 5 with pose mode 1, and moves it on to charge_release_arc_rise_d. */
 void charge_release_start_jump_arc_d(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -1240,6 +1344,7 @@ void charge_release_start_jump_arc_d(struct Actor *obj)
     obj->state = charge_release_arc_rise_d;
 }
 
+/* Counts obj->timer down one frame at a time. When it runs out, sets the pose result to 0x10 and starts the charge-release jump arc. */
 void timer_start_jump_d(struct Actor *obj)
 {
     obj->timer--;
@@ -1250,6 +1355,9 @@ void timer_start_jump_d(struct Actor *obj)
     }
 }
 
+/* Picks the random pause-then-jump state from the actor's slot: slot -1 starts
+   random_pause_jump_c, slot -2 starts random_pause_jump_d (other slots start nothing).
+   The callback becomes on_arrive. Returns 1. */
 u32 dispatch_slot_random_pause_jump(struct Actor *obj)
 {
     s16 slot = obj->data->slot;
@@ -1266,6 +1374,9 @@ u32 dispatch_slot_random_pause_jump(struct Actor *obj)
     return 1;
 }
 
+/* Rises along the release arc: adds the speed to the vertical offset dh and sets the height from it.
+   When dh reaches zero, switches to charge_release_arc_land_c, unless try_park_in_slot parks the actor;
+   otherwise starts action 6 with the 0x204D argument, sets the pose mode to 1 and the phase to 1. */
 void charge_release_arc_rise_c(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -1282,6 +1393,9 @@ void charge_release_arc_rise_c(struct Actor *obj)
     }
 }
 
+/* Rising phase of a charge-release jump: each frame adds speed to the height offset dh
+ * (h = baseH + dh). When dh reaches zero the actor lands: it parks in its slot if
+ * try_park_in_slot allows, otherwise it plays the landing action and sets pose mode 1. */
 void charge_release_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->speed;
@@ -1298,14 +1412,17 @@ void charge_release_arc_rise_d(struct Actor *obj)
     }
 }
 
+/* Landing part of the charge-release arc: each frame adds speed to dh and sets h = baseH + dh, until h
+   reaches the ground. Then it plays landing action 8 (flag 0x204D) with pose mode 1 and waits for the
+   pose to show the landing (visible_action_204d). */
 void charge_release_arc_land_c(struct Actor *obj)
 {
-    s32 h;
+    s32 newH;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    newH = obj->baseH + (s16)obj->dh;
+    obj->h = newH;
+    if (newH <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -1315,14 +1432,17 @@ void charge_release_arc_land_c(struct Actor *obj)
     }
 }
 
+/* One step of a jump arc: adds the vertical speed to dh and draws the actor at baseH + dh.
+ * Once the height reaches the ground, the actor lands: it stops the arc, plays landing
+ * animation 0x2000 and holds its last frame, then hands over to visible_action_2000. */
 void jump_arc_land(struct Actor *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         obj->phase = 0;
         obj->h = obj->data->ground;
@@ -1332,9 +1452,11 @@ void jump_arc_land(struct Actor *obj)
     }
 }
 
+/* Waits for the landing pose to finish (POSE_ANIM_DONE), then starts action 0 of animation 0x204D
+ * and clears the state. */
 void visible_action_204d(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;

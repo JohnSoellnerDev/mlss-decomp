@@ -63,7 +63,7 @@ NONMATCH("asm/code_0819414C/obj_zoom_model6_rem140.s", void obj_zoom_model6_rem1
     u32 *pslot;
     s32 base;
     s32 y1;
-    s32 t;
+    s32 t = 0;
     s32 pos;
     s32 x1;
     s32 vx;
@@ -229,6 +229,10 @@ NONMATCH("asm/code_0819414C/obj_zoom_model6_rem190.s", void obj_zoom_model6_rem1
 {
     struct Point1Local l;
     struct ObjRecord *rec;
+    s32 t;
+    s32 y1;
+    s32 z1;
+    s32 x1;
     s32 zoom;
     s32 step;
     s32 rem;
@@ -240,13 +244,9 @@ NONMATCH("asm/code_0819414C/obj_zoom_model6_rem190.s", void obj_zoom_model6_rem1
     s32 *p2;
     u32 *pslot;
     s32 base;
-    s32 y1;
-    s32 t;
-    s32 pos;
-    s32 x1;
     s32 vx;
     s32 y2;
-    s32 z1;
+    s32 pos;
 
     words = obj->data;
     zoom = *words++;
@@ -271,7 +271,7 @@ NONMATCH("asm/code_0819414C/obj_zoom_model6_rem190.s", void obj_zoom_model6_rem1
         l.y = y1;
         z1 = (l.z * zoom) / 0x100;
         l.z = z1;
-        t = y1;
+        t = l.y;
         t = t * (gCosineTable[64] / 0x40);
         y2 = (t - (gSineTable[64] / 0x40) * z1) / 0x100;
         l.y = y2;

@@ -10,13 +10,6 @@ struct HeroSprite
     u8 frame;
 };
 
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
 struct HeroFlagBits
 {
     u8 unk0 : 5;
@@ -35,13 +28,6 @@ struct HeroCcBits
 {
     u8 low : 7;
     u8 high : 1;
-};
-
-struct HeroFlag111Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
 };
 
 struct HeroSpan
@@ -163,42 +149,17 @@ void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void step_motion(struct HeroBody *body);
-void set_cur_flags_both(u32 value);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void enter_finish_rebuild(struct HeroBody *body);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void start_action_5(struct HeroBody *body);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
-void schedule_pose_task(struct HeroBody *obj);
 void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void obj_stop(struct HeroBody *obj);
-void set_motion_speed_aux(struct HeroBody *body, u32 speed, u32 aux);
-void step_motion_scaled(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
-
-void hero_a_rate_wait(struct HeroBody *body);
-void hero_a_rate_anim(struct HeroBody *body);
-void hero_b_active_anim_pair(struct HeroBody *body);
-void hero_pair_place_finish_ab(struct HeroBody *body);
 void hero_b_slot_anim_rate_next(struct HeroBody *body);
-void hero_b_step_active_to_176c(struct HeroBody *body);
-void enter_finish_flag(struct HeroBody *body);
-void hero_b_anim_a_and_rate(struct HeroBody *body);
-void hero_b_pair_step_1948(struct HeroBody *body);
 void hero_a_follow_partner_target(struct HeroBody *body);
-void hero_b_active_set_a_step_rate(struct HeroBody *body);
-void hero_a_step_c2850(struct HeroBody *body);
-void hero_pair_place_and_finish(struct HeroBody *body);
-void hero_a_wide_step_finish(struct HeroBody *body);
 void visible_place_hero_a_active_link_partner(struct HeroBody *body);
 void hero_a_visible_place_on_target(struct HeroBody *body);
-void hero_a_sprite_active_anim8_to_2520(struct HeroBody *body);
+void hero_pair_place_and_finish(struct HeroBody *body);
+void hero_a_wide_step_finish(struct HeroBody *body);
 
 /* Attack step: waits for hero B's timed progress to finish. Then plays sound 0x7E, starts hero A's
  * action 9 (art 0x2034) if it can still act, spawns effect 0 on hero A and moves on to

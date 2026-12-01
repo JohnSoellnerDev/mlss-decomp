@@ -8,7 +8,8 @@ struct Cell
     u8 unk12;
     u8 filler13[0x20 - 0x13];
     s8 unk20;
-    u8 filler21[0x23 - 0x21];
+    u8 unk21; /* record loaded (obj_load_record) */
+    u8 filler22;
     u8 unk23;
     u8 filler24[0x2A - 0x24];
     s16 unk2A;
@@ -94,25 +95,11 @@ struct BitsMode
     u8 high : 5;
 };
 
-struct BitsFlag4D
-{
-    u8 low : 3;
-    u8 mid : 4;
-    u8 top : 1;
-};
-
 struct BitsFlag1D6
 {
     u8 b0 : 1;
     u8 b1 : 1;
     u8 rest : 6;
-};
-
-struct Bits1D8
-{
-    u8 lo : 2;
-    u8 b2 : 1;
-    u8 rest : 5;
 };
 
 struct Seq212
@@ -134,13 +121,6 @@ struct Vtbl80
     s16 off;
     u8 filler2[2];
     void (*fn)(void *, u32);
-};
-
-struct Bits33E
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 rest : 3;
 };
 
 struct Flags8
@@ -170,20 +150,8 @@ s32 rand_below(s32 range, u32 seed);
 u32 angle_of_vector16(s32 x, s32 y);
 void enemy_pick_entry_sprite(void);
 void wander_to_edge(struct Enemy *ent, s32 steps, s32 dist);
-void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-s32 advance_move(struct Enemy *ent);
-s32 step_z(struct Enemy *ent);
 u8 step_pos_xy_c(struct Enemy *ent);
 u8 step_pos_xy_plain(struct Enemy *ent);
-void load_record_fields(struct Enemy *ent, u32 mode);
-void load_hit_box_words(struct Enemy *ent, u32 mode);
-void reset_record_fields(struct Enemy *ent);
-void run_state_handler(void);
-void enemy_move_axis(void);
-void enemy_check_owner_box(void);
-void enemy_start_fall(void);
-void enemy_start_fall_alt(void);
-void reset_to_home(void);
 void fall_landing_pick_1d8(void);
 s32 find_active_entry(struct Enemy *owner, u8 *idx);
 void enemy_seek_partner_axis(void);
@@ -207,26 +175,32 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot);
 void flags_obj_set_mode(struct Enemy *ent, u32 mode);
 extern u8 gUnk_02000001[];
 
+/* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's
+ * partner lies inside it, with the box's vertical band centred on ent's height (in 1/256 px, +-0x20).
+ * On a hit, *out is set to enemy_pick_entry_sprite. */
 void hit_active_entry(struct Enemy *owner, struct Enemy *ent, u32 *out)
 {
     s16 box[8];
     u8 idx;
     struct Enemy *partner;
-    s32 v;
+    s32 z;
 
     if ((u8)find_active_entry(owner, &idx))
     {
         partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
         obj_box_to_stack(box, ent, 0x22, 0);
-        v = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->dz, 0x100);
-        if (point_in_box(box, partner, (v * 0x10000 + 0x200000) >> 16, (v * 0x10000 - 0x200000) >> 16))
+        z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->dz, 0x100);
+        if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
             *out = (u32)enemy_pick_entry_sprite;
         }
     }
 }
 
-void start_fall_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
+/* Starts a fall: remembers the enemy's current height (posZ + dz) as the fall's start, aims it at the
+ * parent's target height, sets the fall speed to 0x300 and the mode to 4, clears the 1D6 flag bits and
+ * hands the next frame to fall_landing_check_1d8. */
+void start_fall_to_target(struct Enemy *parent, struct Enemy *obj, u32 *stateOut)
 {
     struct BitsFlag1D6 *bits;
 
@@ -237,41 +211,53 @@ void start_fall_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
     bits->b0 = 0;
     bits->b1 = 1;
-    *slot = (u32)fall_landing_check_1d8;
+    *stateOut = (u32)fall_landing_check_1d8;
 }
 
-void fall_landing_state(struct Enemy *parent, struct Enemy *obj, u32 *slot)
+/* Enemy state: clears "lined up" (unk1D6 bit 0), sets "moving" (bit 1), and makes fall_landing_entry
+ * the next state. */
+void fall_landing_state(struct Enemy *parent, struct Enemy *obj, u32 *nextState)
 {
     struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&obj->unk1D6;
 
     bits->b0 = 0;
     bits->b1 = 1;
-    *slot = (u32)fall_landing_entry;
+    *nextState = (u32)fall_landing_entry;
 }
 
-void start_fall_to_target_alt(struct Enemy *parent, struct Enemy *obj, u32 *slot)
+// Starts a fall toward the parent's target: stores the start height (own posZ + dz) and the
+// target's height (parent->unk200), sets the fall speed to 0x300, switches the mode to 4 and
+// hands the state over to fall_landing_check_1d8_alt.
+void start_fall_to_target_alt(struct Enemy *parent, struct Enemy *ent, u32 *nextState)
 {
     struct BitsFlag1D6 *bits;
 
-    obj->unk2C4 = obj->posZ + obj->dz;
-    obj->unk2D4 = parent->unk200->posZ + parent->unk200->dz;
-    obj->unk2DC = 0x300;
-    ((struct BitsMode *)&obj->unk214)->low = 4;
-    bits = (struct BitsFlag1D6 *)&obj->unk1D6;
+    ent->unk2C4 = ent->posZ + ent->dz;
+    ent->unk2D4 = parent->unk200->posZ + parent->unk200->dz;
+    ent->unk2DC = 0x300;
+    ((struct BitsMode *)&ent->unk214)->low = 4;
+    bits = (struct BitsFlag1D6 *)&ent->unk1D6;
     bits->b0 = 0;
     bits->b1 = 1;
-    *slot = (u32)fall_landing_check_1d8_alt;
+    *nextState = (u32)fall_landing_check_1d8_alt;
 }
 
-void fall_landing_active_state(struct Enemy *parent, struct Enemy *obj, u32 *slot)
+/* Landing is done: clears "lined up" (1D6 bit 0), sets "moving" (bit 1), and makes fall_landing_pick_1d8
+ * the next state. */
+void fall_landing_active_state(struct Enemy *parent, struct Enemy *ent, u32 *nextState)
 {
-    struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&obj->unk1D6;
+    struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&ent->unk1D6;
 
     bits->b0 = 0;
     bits->b1 = 1;
-    *slot = (u32)fall_landing_pick_1d8;
+    *nextState = (u32)fall_landing_pick_1d8;
 }
 
+/*
+ * Falling step: applies the vertical speed (dz, minus unk2DC) and, unless the object is on the
+ * ground (flags 0x18000 clear and posZ + dz still above unk2D4), picks its next function from the
+ * low two bits of unk1D8: enemy_seek_partner_axis_alt when both are set, otherwise start_axis_wander.
+ */
 void fall_landing_check_1d8(struct Enemy *parent, struct Enemy *obj, u32 *slot)
 {
     s32 dz;
@@ -345,61 +331,61 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
     }
 }
 
-void fall_landing_check_1d8_alt(struct Enemy *parent, struct Enemy *obj, u32 *slot)
+/* Landing check of a falling enemy (the _alt variant of fall_landing_check_1d8): applies one frame of
+ * gravity (dz loses unk2DC) and clears the cell's flag bit when the cell has it. Once the enemy has
+ * reached its floor (unk2D4), it picks the next state: chase its partner (enemy_seek_partner_axis) when
+ * unk1D8 bits 0 and 1 are both set, otherwise wander (start_axis_wander_alt). */
+void fall_landing_check_1d8_alt(struct Enemy *parent, struct Enemy *ent, u32 *stateOut)
 {
     s32 dz;
 
-    if (obj->cell->unk12 & 8)
+    if (ent->cell->unk12 & 8)
     {
-        ((struct BitsMode *)&obj->unk214)->low = 0;
+        ((struct BitsMode *)&ent->unk214)->low = 0;
     }
-    dz = obj->dz - obj->unk2DC;
-    obj->dz = dz;
-    if (!(obj->unk24 & 0x18000) && obj->posZ + dz > obj->unk2D4)
+    dz = ent->dz - ent->unk2DC;
+    ent->dz = dz;
+    if (!(ent->unk24 & 0x18000) && ent->posZ + dz > ent->unk2D4)
     {
         return;
     }
-    if ((obj->unk1D8 << 31) != 0)
+    if ((ent->unk1D8 << 31) != 0)
     {
-        if ((s32)(obj->unk1D8 << 30) < 0)
+        if ((s32)(ent->unk1D8 << 30) < 0)
         {
-            *slot = (u32)enemy_seek_partner_axis;
+            *stateOut = (u32)enemy_seek_partner_axis;
         }
         else
         {
-            *slot = (u32)start_axis_wander_alt;
+            *stateOut = (u32)start_axis_wander_alt;
         }
     }
     else
     {
-        *slot = (u32)start_axis_wander_alt;
+        *stateOut = (u32)start_axis_wander_alt;
     }
 }
 
-void obj_set_or_add_pos(struct Enemy *obj, u32 dx, u32 dy, u32 dz, u32 copy, u32 add);
-void obj_box_to_stack(s16 *box, struct Enemy *ent, u32 a, u32 b);
-u8 point_in_box(s16 *box, struct Enemy *obj, s32 x, s32 y);
-void enemy_pick_entry_sprite(void);
+/* Snaps the object linked to ent (its unk344) onto ent's position, and sets the link flags it needs
+   to be carried along with ent. */
 void snap_to_linked(struct Enemy *ent)
 {
-    struct Enemy *obj;
+    struct Enemy *linked;
 
-    obj = ent->unk344;
-    obj_set_or_add_pos(obj, ent->posX, ent->posY, ent->posZ, 0, 0);
-    ((struct Flags8 *)&obj->unk20E)->bit2 = 0;
-    ((struct Flags8 *)&obj->unk20D)->bit3 = 1;
-    ((struct Flags8 *)&obj->unk20D)->bit2 = 0;
-    ((struct Flags8 *)&obj->unk20D)->bit5 = 0;
-    ((struct Flags8 *)&obj->unk20D)->bit6 = 0;
-    *(u32 *)((u8 *)obj + 0x20C) = (*(u32 *)((u8 *)obj + 0x20C) & 0xFFFC7FFF) | 0x8000;
+    linked = ent->unk344;
+    obj_set_or_add_pos(linked, ent->posX, ent->posY, ent->posZ, 0, 0);
+    ((struct Flags8 *)&linked->unk20E)->bit2 = 0;
+    ((struct Flags8 *)&linked->unk20D)->bit3 = 1;
+    ((struct Flags8 *)&linked->unk20D)->bit2 = 0;
+    ((struct Flags8 *)&linked->unk20D)->bit5 = 0;
+    ((struct Flags8 *)&linked->unk20D)->bit6 = 0;
+    *(u32 *)((u8 *)linked + 0x20C) = (*(u32 *)((u8 *)linked + 0x20C) & 0xFFFC7FFF) | 0x8000;
     {
-        u8 *p = &obj->unk20F;
+        u8 *p = &linked->unk20F;
         *p = *p | 4;
     }
 }
 
-extern const u8 gFrameAttrTable[];
-void obj_set_cell_coord(struct Enemy *ent, u32 a, u32 b);
 void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot);
 void face_entry(struct Enemy *parent, struct Enemy *obj, u32 *slot);
 void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot);
@@ -409,6 +395,8 @@ void obj_set_cell_coord(struct Enemy *ent, u32 cell, u32 arg);
 extern const u8 gFrameAttrTable[];
 void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot);
 void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot);
+typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
+void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg flag);
 /* Enemy AI step: starts a random walk. wander_to_edge picks a direction that keeps the enemy inside its
    bounds, with a walk distance from the two at 0x130 and a speed from the four at 0x100; cell->unk20 gets
    one of the four values at 0x108. The sprite frame follows the facing (gFrameAttrTable), unk2 becomes
@@ -495,7 +483,86 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     }
 }
 
-ASM_FUNC("asm/code_0814CB10/aim_at_entry_move.s", void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot))
+/* Enemy AI step: aims the walk at the entry (the hero it is tracking). Unless the collision
+ * flags at motion+0x17E (bits 2-3) make it pick an axis at random, it moves along the axis on
+ * which the entry is farther away, halfway there. The walk speed comes from the table at
+ * motion+0x158, the sprite frame and the direction of travel follow, and the next step is
+ * entry_overlap_flags_zone. */
+void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
+{
+    u8 *motion;
+    u8 *params;
+    u8 entryIdx;
+    struct Enemy *target;
+    s32 aimX;
+    s32 aimY;
+    s32 absDx;
+    s32 absDy;
+    u32 seed;
+    u8 frame;
+    u16 *vx;
+    u16 *vy;
+    u16 vxValue;
+    u8 one = 1;
+
+    motion = (u8 *)obj + 0x58;
+    params = (u8 *)obj + 0x100;
+    entryIdx = (u8)find_active_entry(owner, &entryIdx) ? entryIdx : ((u32)owner->unk208 << 30) >> 31;
+    target = *(struct Enemy **)((u8 *)owner + entryIdx * 4 + 0x28);
+    if (*(motion + 0x17E) & 0xC)
+    {
+        seed = mt19937_next();
+        if (rand_below(10000, seed) & 1)
+        {
+            aimX = obj->posX;
+            aimY = target->posY;
+        }
+        else
+        {
+            aimX = target->posX;
+            aimY = obj->posY;
+        }
+        aimX -= obj->posX;
+        aimY -= obj->posY;
+    }
+    else
+    {
+        absDx = target->posX - obj->posX;
+        if (absDx < 0)
+        {
+            absDx = -absDx;
+        }
+        absDy = target->posY - obj->posY;
+        if (absDy < 0)
+        {
+            absDy = -absDy;
+        }
+        if (absDx >= absDy)
+        {
+            aimX = target->posX;
+            aimY = obj->posY;
+        }
+        else
+        {
+            aimX = obj->posX;
+            aimY = target->posY;
+        }
+        aimX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(aimX - obj->posX, 2);
+        aimY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(aimY - obj->posY, 2);
+    }
+    ((struct Flags8 *)(motion + 0x17E))->bit2 = 0;
+    ((struct Flags8 *)(motion + 0x17E))->bit3 = 0;
+    start_move_to(obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
+    obj->cell->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
+    frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)*(u8 *)&obj->unk24 << 29) >> 29) + 8];
+    obj_set_cell_coord(obj, frame, 0);
+    ((struct BitsMode *)&obj->unk214)->low = 3;
+    vx = (u16 *)&obj->vx;
+    vy = (u16 *)&obj->vy;
+    vxValue = *vx;
+    obj->unk2 = (vxValue | *vy) ? ((u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8 : 0xFF;
+    *slot = (u32)entry_overlap_flags_zone;
+}
 
 /* Enemy AI step while walking. If the owner's active entry (a hero) overlaps the enemy's reach box
    (six s8 values at unk1B0 + 0x28, in 16ths), it clears unk20D bit 2 and turns to face it
@@ -559,74 +626,172 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
 }
 
 void ai_face_target_tick(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-NONMATCH("asm/code_0814CB10/face_entry.s", void face_entry(struct Enemy *parent, struct Enemy *obj, u32 *slot))
+/* Makes obj face its target entry: the owner picks which entry to follow, the facing
+ * is the larger axis of the offset to it (bits 0-2 of unk24), obj is centred on that
+ * facing's cell, and its angle is set toward the target. Then the state machine moves to
+ * ai_face_target_tick. */
+void face_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler)
 {
-    struct Enemy *entry;
+    struct Enemy *target;
     u8 *beh;
-    u8 idx;
+    u8 targetIdx;
     s32 dx;
     s32 dy;
-    s32 ax;
-    s32 ay;
-    s32 mode;
-    u32 scaled;
-    u32 ang;
+    s32 absDx;
+    s32 absDy;
+    s32 dir;
+    u8 *facing;
+    u32 cell;
 
     beh = (u8 *)obj + 0x58;
-    if (!(u8)find_active_entry(parent, &idx))
-    {
-        idx = ((u32)parent->unk208 << 30) >> 31;
-    }
-    entry = *(struct Enemy **)((u8 *)parent + idx * 4 + 0x28);
+    targetIdx = (u8)find_active_entry(owner, &targetIdx) ? targetIdx : ((u32)owner->unk208 << 30) >> 31;
+    target = *(struct Enemy **)((u8 *)owner + targetIdx * 4 + 0x28);
     flags_obj_set_mode(obj, 0x28);
-    dx = entry->posX - obj->posX;
-    dy = entry->posY - obj->posY;
-    ax = dx;
-    if (ax < 0)
+    dx = target->posX - obj->posX;
+    dy = target->posY - obj->posY;
+    absDx = dx;
+    if (absDx < 0)
     {
-        ax = -ax;
+        absDx = -absDx;
     }
-    ay = dy;
-    if (ay < 0)
+    absDy = dy;
+    if (absDy < 0)
     {
-        ay = -ay;
+        absDy = -absDy;
     }
-    if (ax > ay)
+    if (absDx > absDy)
     {
-        mode = 2;
+        dir = 2;
         if (dx < 0)
         {
-            mode = 6;
+            dir = 6;
         }
-        ((struct BitsMode *)&obj->unk24)->low = mode;
+        ((struct BitsMode *)&obj->unk24)->low = dir;
+        facing = (u8 *)&obj->unk24;
     }
     else
     {
-        ((struct BitsMode *)&obj->unk24)->low = (~dy >> 31) & 4;
+        dir = (~dy >> 31) & 4;
+        ((struct BitsMode *)&obj->unk24)->low = dir;
+        facing = (u8 *)&obj->unk24;
     }
-    scaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*(u8 *)&obj->unk24 << 29) >> 29, 2);
-    obj_set_cell_coord(obj, scaled + 4, 0);
+    cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*facing << 29) >> 29, 2);
+    obj_set_cell_coord(obj, cell + 4, 0);
     ((struct BitsMode *)&obj->unk214)->low = 1;
-    dx = entry->posX - obj->posX;
-    dy = entry->posY - obj->posY;
-    if ((dx | dy) != 0)
-    {
-        ang = (u16)angle_of_vector16(dx, dy);
-        obj->unk2 = (ang + 0x10) >> 8;
-    }
-    else
-    {
-        obj->unk2 = 0xFF;
-    }
+    dx = target->posX - obj->posX;
+    dy = target->posY - obj->posY;
+    obj->unk2 = (dx | dy) != 0 ? ((u16)angle_of_vector16(dx, dy) + 0x10) >> 8 : 0xFF;
     *(u16 *)(beh + 0x17A) = 6;
     *(u16 *)(beh + 0x17C) = 4;
-    *slot = (u32)ai_face_target_tick;
+    *nextHandler = (u32)ai_face_target_tick;
 }
-END_NONMATCH
 
 void ai_start_dash(struct Enemy *unused, struct Enemy *parent, u32 *slot);
 void ai_start_hop(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-ASM_FUNC("asm/code_0814CB10/ai_face_target_tick.s", void ai_face_target_tick(struct Enemy *parent, struct Enemy *obj, u32 *slot))
+/*
+ * AI step of an enemy that faces and chases its target. The target is the leader's active child
+ * (leader->unk208), found through the leader's slot table. While the enemy is idle it turns to face
+ * the target (the facing bits sit in its jump field, bit 2 for a vertical facing). When it is
+ * ready to act it waits a random number of frames, rolls between a long and a short wait, then
+ * either dashes or hops (*nextAi is set to the next AI step).
+ */
+void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
+{
+    struct Enemy *target;
+    u8 *ai;
+    u8 targetIdx;
+    s32 dx;
+    s32 dy;
+    s32 adx;
+    s32 ady;
+    s32 facing;
+    u8 *facingBits;
+    u8 *aiParams;
+    u32 roll;
+    s32 wait;
+
+    ai = (u8 *)obj + 0x58;
+    targetIdx = (u8)find_active_entry(leader, &targetIdx) ? targetIdx : ((u32)leader->unk208 << 30) >> 31;
+    target = *(struct Enemy **)((u8 *)leader + targetIdx * 4 + 0x28);
+    if (*(u16 *)(ai + 0x17C) != 0xC)
+    {
+        dx = target->posX - obj->posX;
+        dy = target->posY - obj->posY;
+        adx = dx;
+        if (adx < 0)
+        {
+            adx = -adx;
+        }
+        ady = dy;
+        if (ady < 0)
+        {
+            ady = -ady;
+        }
+        if (adx > ady)
+        {
+            facing = 2;
+            if (dx < 0)
+            {
+                facing = 6;
+            }
+            ((struct BitsMode *)&obj->unk24)->low = facing;
+            facingBits = (u8 *)&obj->unk24;
+        }
+        else
+        {
+            facing = (~dy >> 31) & 4;
+            ((struct BitsMode *)&obj->unk24)->low = facing;
+            facingBits = (u8 *)&obj->unk24;
+        }
+        ((struct BitsMode *)((u8 *)obj + 0x4C))->low = ((u32)*facingBits << 29) >> 29;
+    }
+    if (*(u16 *)(ai + 0x17C) == 4 && obj->cell->unk23 == 1 && obj->cell->unk2A <= obj->cell->unk20)
+    {
+        roll = rand_below(100, mt19937_next());
+        aiParams = *(u8 **)(ai + 0x158);
+        if (roll < (s8)aiParams[0x34])
+        {
+            wait = (s8)aiParams[0x37];
+            *(u16 *)(ai + 0x17A) = wait;
+            *(u16 *)(ai + 0x178) = wait;
+        }
+        else
+        {
+            wait = (s8)aiParams[0x36];
+            *(u16 *)(ai + 0x17A) = wait;
+            *(u16 *)(ai + 0x178) = wait;
+        }
+        obj_set_cell_coord(obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*(u8 *)&obj->unk24 << 29) >> 29, 2) + 8, 0);
+        obj->cell->unk20 = (*(u8 **)(ai + 0x158) + 0x2E)[rand_below(2, mt19937_next())];
+        *(u16 *)(ai + 0x17C) = 8;
+    }
+    else if ((obj->cell->unk12 & 8) && *(u16 *)(ai + 0x17C) == 8)
+    {
+        if (--*(u16 *)(ai + 0x17A) == 0)
+        {
+            if (*(u16 *)(ai + 0x178) == (s8)(*(u8 **)(ai + 0x158))[0x37])
+            {
+                obj->cell->unk21 = 0xC;
+                obj_load_record(obj->cell, obj->cell->unk21, -1, 0, 0);
+                *(u16 *)(ai + 0x17C) = 0xC;
+            }
+            else
+            {
+                obj_set_cell_coord(obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*(u8 *)&obj->unk24 << 29) >> 29, 2) + 0xC, 0);
+                *(u16 *)(ai + 0x17C) = 0xC;
+            }
+        }
+    }
+    else if (obj->cell->unk21 != 0xC && *(u16 *)(ai + 0x17C) == 0xC && obj->cell->unk23 == 1 && obj->cell->unk2A <= obj->cell->unk20)
+    {
+        ((struct CellMode12 *)&obj->cell->unk12)->mode = 1;
+        *nextAi = (u32)ai_start_dash;
+    }
+    else if (obj->cell->unk21 == 0xC && *(u16 *)(ai + 0x17C) == 0xC && obj->cell->unk23 == 2 && obj->cell->unk2A <= obj->cell->unk20)
+    {
+        *nextAi = (u32)ai_start_hop;
+    }
+}
 
 /* Launches obj's child object (obj->unk344) in obj's facing direction: gives it a speed picked at
  * random from obj's table, places it in front of obj, then hands over to ai_dash_step, which moves
@@ -736,7 +901,6 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     *slot = slot[1];
 }
 
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot);
 /* AI state: launches obj's projectile (obj->unk344) straight up. It is shown and linked, placed 3 px
  * in front of obj (behind when obj's cell is flipped) and 0x19 above it, given a rise speed picked at
@@ -924,8 +1088,6 @@ void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     *slot = (u32)ai_hop_fall;
 }
 
-void obj_set_sprite_link(struct Enemy *ent, u32 zero);
-void obj_set_active(struct Enemy *ent, u32 zero);
 /* AI state after ai_leap_to_target: while obj's projectile (obj->unk344) is shown, it falls by its
  * fall speed (unk248) each frame, the speed growing by its gravity (unk2DC); on reaching the
  * ground it is hidden and gets event 2 through its vtable's entry at +0x80. Once it is hidden and

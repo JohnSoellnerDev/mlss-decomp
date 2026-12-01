@@ -93,8 +93,6 @@ struct ActorObj
 #define CHILD_SEQ_STEP_MOVE 0x10  /* obj_respawn_child_7_move */
 
 s32 is_state_busy(void);
-s32 query_contact(struct ActorObj *obj, s32 a, s32 b);
-s32 obj_query_contact(struct ActorObj *obj, s32 a, s32 b);
 u32 lookup_slot(struct ActorObj *obj);
 u32 lookup_link_slot(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
@@ -105,12 +103,8 @@ void obj_release(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 extern u32 gUnk_03000E3C;
-void obj_pose_active_place_sprite_a(struct ActorObj *obj);
-void obj_pose_active_finish(struct ActorObj *obj);
-void obj_active_place_wait(struct ActorObj *obj);
 void obj_active_move_to_owner(struct ActorObj *obj);
 void obj_active_move_to_owner_action_d(struct ActorObj *obj);
 void obj_active_spawn_child_5(struct ActorObj *obj);
@@ -129,7 +123,6 @@ void glide_obj_wait_ready_action2(struct ActorObj *obj);
 void glide_obj_wait_ready_action2_b(struct ActorObj *obj);
 void glide_obj_timer_action8(struct ActorObj *obj);
 void obj_spawn_effect_child(struct ActorObj *obj);
-void obj_set_target_xyh(struct ActorObj *obj, s32 x, s32 y, s32 h);
 void obj_counter_action8(struct ActorObj *obj);
 void obj_active_timer_action_b(struct ActorObj *obj);
 void obj_active_wait_state(struct ActorObj *obj);
@@ -143,7 +136,6 @@ void obj_spawn_linked_child(struct ActorObj *obj);
 void obj_timer_dispatch_10_11(struct ActorObj *obj);
 void obj_timer_spawn_child_b(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
-void resolve_contact_action(struct ActorObj *a, struct ActorObj *b, s32 c, s32 d, u32 e);
 void obj_active_action_6_or_a(struct ActorObj *obj);
 void obj_track_child_timer(struct ActorObj *obj);
 void obj_respawn_child_6(struct ActorObj *obj);
@@ -152,9 +144,7 @@ void obj_wait_slots_action(struct ActorObj *obj);
 void obj_index_wait_finish_child(struct ActorObj *obj);
 void obj_track_child_then_finish(struct ActorObj *obj);
 u32 obj_link_lookup_action1(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
 
 /* After the actor lost its link in the child sequence (obj_link_lookup_action1 waits 8 frames):
  * the first time in a step it restarts that step (action 5 for obj_respawn_child_6, action 6 for
@@ -223,17 +213,20 @@ void obj_lift_step_finish(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation is done, starts the actor's move to the right of its owner's part (0x3000 along X,
+ * same Y, at its base height) with action 0xD, sets the move speed and the slot 0x81 value, and waits in
+ * obj_index_wait_slot_then_state until the move has arrived. */
 void obj_active_move_to_owner_action_d(struct ActorObj *obj)
 {
     u8 *flags;
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & ACTOR_POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0x3000;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
-        *flags |= 0x20;
+        *flags |= MOTION_TARGET_ABSOLUTE;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -242,6 +235,8 @@ void obj_active_move_to_owner_action_d(struct ActorObj *obj)
     }
 }
 
+/* Once the actor has arrived (index 0), starts action 0xE, waits paramA8 frames in obj_timer_action_a_slot,
+ * stops song 0x81 and clears slot 0xAF. */
 void obj_index_wait_slot_then_state(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -254,18 +249,22 @@ void obj_index_wait_slot_then_state(struct ActorObj *obj)
     }
 }
 
+/* Looks up the object's slot. If there is none, spawns the effect 0x113D at its base point, releases
+ * the object and returns 0. Otherwise returns the slot status unchanged. */
 u32 obj_lookup_slot_or_finish(struct ActorObj *obj)
 {
-    u32 result = lookup_slot(obj);
-    if (result != 0)
+    u32 status = lookup_slot(obj);
+    if (status != 0)
     {
-        return result;
+        return status;
     }
     effect_spawn_at(0x113D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
     obj_release(obj);
     return 0;
 }
 
+// Looks up the object's link slot. If one is found, returns it unchanged. Otherwise releases
+// the child, switches to sprite action 1 and waits 8 frames in obj_timer_next_action; returns 0.
 u32 obj_link_lookup_action1(struct ActorObj *obj)
 {
     u32 result = lookup_link_slot(obj);
@@ -283,6 +282,8 @@ u32 obj_link_lookup_action1(struct ActorObj *obj)
     return 0;
 }
 
+/* State for the index-0 object once its child is done: releases the child, then waits 3 ticks
+ * before moving on to glide_obj_timer_action8. Other objects do nothing here. */
 void obj_index_wait_finish_child(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -293,6 +294,8 @@ void obj_index_wait_finish_child(struct ActorObj *obj)
     }
 }
 
+/* For the first object of the group (index 0): plays sprite action 4, moves on to
+ * obj_active_spawn_child_5 and stops song 0x81. Other objects do nothing. */
 void glide_obj_index_wait_action4(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -303,6 +306,8 @@ void glide_obj_index_wait_action4(struct ActorObj *obj)
     }
 }
 
+/* Gives the object a side counter of 2 when it has none, copies it to paramA8, and moves on to
+ * glide_obj_wait_ready_action2_b. Always returns 1. */
 s32 obj_init_side_counter(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -314,6 +319,9 @@ s32 obj_init_side_counter(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets up the motion parameters of an actor: when param9C is still 0 it gets the default mode 3 and an
+   arc length of 0x20 frames (paramA0). paramA4 and paramA8 take those values, then the actor moves on
+   to obj_action2_cmd10. */
 s32 obj_init_motion_params(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -327,9 +335,13 @@ s32 obj_init_motion_params(struct ActorObj *obj)
     return 1;
 }
 
+/* Timer state of an actor that waits for its pose animation to finish. Each frame the
+ * animation is done, the timer counts down and plays sound 0xAF. When it runs out, the actor
+ * switches to action 0xA, rearms the timer from paramA8 and moves to obj_active_timer_action_b,
+ * which plays sound 0xD5 while it waits. */
 void obj_timer_action_a_slot(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & ACTOR_POSE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer > 0)
@@ -346,6 +358,8 @@ void obj_timer_action_a_slot(struct ActorObj *obj)
     }
 }
 
+/* State of a gliding object: waits while is_state_busy() is set. Once free, it switches the sprite
+ * to action 2 and moves on to obj_active_move_to_owner_action_d. */
 void glide_obj_wait_ready_action2_b(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -355,9 +369,11 @@ void glide_obj_wait_ready_action2_b(struct ActorObj *obj)
     }
 }
 
+/* While the pose's animation has finished (ACTOR_POSE_ANIM_DONE), counts the timer down; when it
+ * runs out, starts action 8, reloads the timer from paramA8 and goes on to obj_active_spawn_part_sprite. */
 void glide_obj_timer_action8(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & ACTOR_POSE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -369,6 +385,7 @@ void glide_obj_timer_action8(struct ActorObj *obj)
     }
 }
 
+/* Puts the sprite into action 2, sets the pose's cmd20 to 0x10, and moves the object on to obj_active_move_to_owner. */
 void obj_action2_cmd10(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -376,9 +393,12 @@ void obj_action2_cmd10(struct ActorObj *obj)
     obj->state = obj_active_move_to_owner;
 }
 
+/* Second timer state, after obj_timer_action_a_slot: once the pose animation is done, the timer counts
+   down while sound 0xD5 is kept playing (slot 0xD5 set to -1). When it runs out, the actor switches to
+   action 0xB, goes back to the default object list and moves on to obj_motion_to_owner_800. */
 void obj_active_timer_action_b(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & ACTOR_POSE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer > 0)
@@ -394,6 +414,8 @@ void obj_active_timer_action_b(struct ActorObj *obj)
     }
 }
 
+/* Once the pose reports its part as reached (flag 8): switches to action 9, spawns effect 0x112B at the
+ * actor's base position, spawns its linked child, plays sound 0x9C and moves on to obj_timer_dispatch_10_11. */
 void obj_active_spawn_part_sprite(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -406,20 +428,26 @@ void obj_active_spawn_part_sprite(struct ActorObj *obj)
     }
 }
 
+/* Moves the actor to the point 8 pixels (0x800 in 8.8) right of its owner's part, at the actor's
+   base height, at speed 0x200, then waits for it to arrive (obj_init_timer_14). */
 void obj_motion_to_owner_800(struct ActorObj *obj)
 {
     u8 *flags;
+
     obj->targetX = obj->owner->part->targetX + 0x800;
     obj->targetY = obj->owner->part->targetY;
     obj->targetH = obj->baseH;
     flags = &obj->flags;
-    *flags |= 0x20;
+    *flags |= MOTION_TARGET_ABSOLUTE;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = obj_init_timer_14;
 }
 
+/* Once the pose reports its part as reached (flag 8), counts the timer down. While it is still above 0
+ * the actor plays action 0x10, sets param9C to 4 and moves on to obj_counter_action8; at 0 it plays
+ * action 0x11 and waits in obj_active_wait_state. */
 void obj_timer_dispatch_10_11(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -439,6 +467,8 @@ void obj_timer_dispatch_10_11(struct ActorObj *obj)
     }
 }
 
+/* After a move to the owner's side (obj_motion_to_owner_800), the actor that is first in its index
+ * slot waits 0x14 frames, then goes to obj_timer_remove_action_f. Other actors do nothing. */
 void obj_init_timer_14(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -448,6 +478,7 @@ void obj_init_timer_14(struct ActorObj *obj)
     }
 }
 
+/* While the object's pose has flag 8 set, the object goes on in obj_no_child_action_c. */
 void obj_active_wait_state(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -456,6 +487,8 @@ void obj_active_wait_state(struct ActorObj *obj)
     }
 }
 
+/* Once the pose reports its part as reached (flag 8), counts param9C down (set to 4 by
+ * obj_timer_dispatch_10_11). At 0 it plays action 8 and moves on to obj_active_spawn_part_sprite. */
 void obj_counter_action8(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -469,6 +502,8 @@ void obj_counter_action8(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down one frame; when it runs out, takes the object off its list, switches
+   the sprite to action 0xF and waits for its index to come up. */
 void obj_timer_remove_action_f(struct ActorObj *obj)
 {
     obj->timer--;
@@ -480,19 +515,20 @@ void obj_timer_remove_action_f(struct ActorObj *obj)
     }
 }
 
+/* Counts the objects in obj's child chain. With no children, plays action 0xC on obj and waits for the next index. */
 void obj_no_child_action_c(struct ActorObj *obj)
 {
-    u8 count = 0;
-    struct ActorObj *walk = obj->child;
-    if (walk != NULL)
+    u8 childCount = 0;
+    struct ActorObj *child = obj->child;
+    if (child != NULL)
     {
         do
         {
-            count++;
-            walk = walk->child;
-        } while (walk != NULL);
+            childCount++;
+            child = child->child;
+        } while (child != NULL);
     }
-    if (count == 0)
+    if (childCount == 0)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         obj->state = wait_for_index;

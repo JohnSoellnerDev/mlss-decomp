@@ -93,6 +93,31 @@ struct GfxBits
     u8 hi2 : 2;
 };
 
+/* An on-screen timer (anim_task_create with gTimerDesc): mm:ss:hh drawn with 8 sprites. */
+struct TimerObj
+{
+    u8 filler0[0x20];
+    u16 gfx;        /* first tile of the digit font, 0xFFFF = none */
+    s8 minutes;
+    s8 seconds;
+    s8 frames;
+    u8 hundredths;
+    u8 x;
+    u8 y;
+    u8 flags;       /* bit 0 shown, bit 1 stopped, bits 2-5 palette (GfxBits) */
+    s8 dir;         /* > 0 counts up, < 0 counts down */
+};
+
+/* TimerObj's flags byte as bitfields. */
+struct TimerFlags
+{
+    u8 filler0[0x28];
+    u8 shown : 1;
+    u8 stopped : 1;
+    u8 pal : 4;
+    u8 hi : 2;
+};
+
 struct AnimTick
 {
     u8 filler0[0x18];
@@ -173,18 +198,42 @@ void set_flag_2_2(void *p);
 struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data);
 void task_insert(void *node, u8 kind, u32 data);
 
-void serial_schedule(u16 a, u16 b, u32 c)
+struct AnimGfx
 {
-    u32 value = b;
+    u8 *gfx;      /* 0xA000 bytes */
+    u8 *gfxHalf;  /* gfx + 0x5000, copied to VRAM at vramOfs */
+    void *buf8;   /* 0x280 bytes */
+    u16 vramOfs;
+    u16 unkE;
+    u8 unk10;
+    void *tableA; /* RAM copy of serial_routine_a .. gUnk_08000AF0 */
+    void *tableB; /* RAM copy of serial_routine_b .. serial_routine_a */
+};
+
+extern const u8 gHeapTagAnimGfxBig[];
+extern const u8 gHeapTagAnimGfxMid[];
+extern const u8 gHeapTagAnimTableA[];
+extern const u8 gHeapTagAnimTableB[];
+extern u8 gUnk_08000AF0[];
+extern u8 serial_routine_a[];
+extern u8 serial_routine_b[];
+
+/* Schedules the link timer in gUnk_03000D28 (see the tick below) while the link is in mode 2:
+ * with a nonzero delay it starts the two-phase timer (delay, then `frames` frames ending in the
+ * final state `finalState` & 1); with a zero delay it starts the last phase at once, and when
+ * gSys[0x88B] bit 0 is set also moves the link state to 2. */
+void serial_schedule(u16 delay, u16 frames, u32 finalState)
+{
+    u32 value = frames;
 
     if ((gSys[0x888] & 6) == 2)
     {
-        if (a != 0)
+        if (delay != 0)
         {
             ((struct SchedBits *)gUnk_03000D28)->lo2 = 1;
-            ((struct SchedBits *)gUnk_03000D28)->bit2 = c & 1;
+            ((struct SchedBits *)gUnk_03000D28)->bit2 = finalState & 1;
             *(u16 *)(gUnk_03000D28 + 2) = value;
-            *(u16 *)(gUnk_03000D28 + 4) = a;
+            *(u16 *)(gUnk_03000D28 + 4) = delay;
         }
         else
         {
@@ -253,6 +302,8 @@ void serial_timer_tick(void)
     }
 }
 
+/* Enters phase 1 of the link timer while in link mode 2 (gSys[0x888] bits 1-2): sets the link
+ * state (gUnk_03000D18 bits 4-5) to 1 and clears the timer's phase (gUnk_03000D28 bits 0-1). */
 void serial_enter_phase_1(void)
 {
     if ((gSys[0x888] & 6) == 2)
@@ -262,6 +313,8 @@ void serial_enter_phase_1(void)
     }
 }
 
+/* Back to phase 0 of the link timer while in link mode 2 (gSys[0x888] bits 1-2): clears the link state
+ * (gUnk_03000D18 bits 4-5) and the timer's phase (gUnk_03000D28 bits 0-1). */
 void serial_clear_phase(void)
 {
     if ((gSys[0x888] & 6) == 2)
@@ -271,6 +324,8 @@ void serial_clear_phase(void)
     }
 }
 
+/* Starts the last phase of the link timer in gUnk_03000D28 (the serial_schedule tick), and while in
+   link mode 2 (gSys[0x888] bits 1-2) also moves the link state to 2 when gSys[0x88B] bit 0 is set. */
 void serial_start_phase_2(void)
 {
     if ((gSys[0x888] & 6) == 2)
@@ -289,43 +344,48 @@ void serial_start_phase_2(void)
     }
 }
 
+/* Clears the link timer block gUnk_03000D28: two words filled with zero (cpu_set, 32-bit fill). */
 void serial_clear_timer(void)
 {
     u32 zero = 0;
     cpu_set(&zero, gUnk_03000D28, 0x05000002);
 }
 
+/* Serial timeout (timer 3 IRQ): with interrupts held off, turns off the timer 3 and serial interrupts and ends the
+   transfer, then stops timer 3 and reloads it to 0x8000. The link phase (bits 1-3 of gUnk_03000D18) is set to 6. */
 void serial_timeout(void)
 {
     REG_IME = 0;
-    REG_IE &= 0xFFBF;
+    REG_IE &= ~IRQ_TIMER3;
     REG_IME = 1;
     REG_IME = 0;
-    REG_SIOCNT &= 0xFF7F;
+    REG_SIOCNT &= ~SIO_START;
     REG_IME = 1;
     REG_TM3CNT_H = 0;
     REG_TM3CNT_L = 0x8000;
     ((struct Bits18b *)gUnk_03000D18)->mid3 = 6;
 }
 
-u32 serial_slot_bits(u32 index, u32 unused1, u32 bits)
+/* Returns serial slot `slot` placed at its bit position for the link mode in bits 6-7 of gUnk_03000D18:
+ * slot << (2 * mode). The slot words of the serial packets are built from this. */
+u32 serial_slot_bits(u32 slot, u32 unused1, u32 result)
 {
     switch (gUnk_03000D18[0] >> 6)
     {
     case 0:
-        bits = index;
+        result = slot;
         break;
     case 1:
-        bits = index << 2;
+        result = slot << 2;
         break;
     case 2:
-        bits = index << 4;
+        result = slot << 4;
         break;
     case 3:
-        bits = index << 6;
+        result = slot << 6;
         break;
     }
-    return bits;
+    return result;
 }
 
 struct SerialRx
@@ -334,60 +394,70 @@ struct SerialRx
     u32 word8;
 };
 
+// Checks the 32-bit link word in the receive buffer. Its low nibble is a checksum: the XOR of
+// the payload's seven nibbles (the top four bits, then the six below) must equal it.
+// Returns 1 if the checksum fails, 0 if the word is good.
 u32 serial_rx_error(void)
 {
-    u32 rx = ((struct SerialRx *)gUnk_03000D18)->word8;
-    register u32 payload asm("r4") = rx >> 4;
-    u32 check = rx & 15;
+    u32 word = ((struct SerialRx *)gUnk_03000D18)->word8;
+    register u32 payload asm("r4") = word >> 4;
+    u32 check = word & 15;
     register u32 sum asm("r3") = payload >> 24;
-    register u32 i asm("r0") = 6;
+    register u32 n asm("r0") = 6;
     register u32 mask asm("r6") = 15;
     register u32 diff asm("r1");
     do {
-        register u32 shift asm("r2") = --i * 4;
+        register u32 shift asm("r2") = --n * 4;
         register u32 nibble asm("r1") = payload;
         nibble >>= shift;
         nibble &= mask;
         sum ^= nibble;
-    } while ((i = (u8)i));
+    } while ((n = (u8)n));
     diff = sum;
     diff ^= check;
     return (-diff | diff) >> 31;
 }
 
-void init_vt_08cdd748_reset(struct AnimTask *obj, u32 kind)
+/* Resets the task's handler to gObjHandler, sets the busy flag in gSys + 0x88A (bit 3) and clears the
+ * DISPCNT and BLDCNT shadow registers, then removes the task from list kind. */
+void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
 {
-    obj->unk18 = gObjHandler;
+    task->unk18 = gObjHandler;
     {
-        u8 *p = gSys;
+        u8 *sys = gSys;
 
-        p[0x88A] |= 8;
+        sys[0x88A] |= 8;
     }
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000050 = 0;
-    task_remove(obj, kind);
+    task_remove(task, kind);
 }
 
+/* Writes the current save slot out to the save area (store_save_slot does the copy). */
 void save_slot_store(void)
 {
     store_save_slot();
 }
 
 void init_scene_obj(void *obj, u32 n, const void *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
+/* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes -1. */
 void link_window_open(u32 mode)
 {
-    void *block;
-    s32 arg;
+    void *scene;
+    s32 speed;
 
-    block = heap_alloc2(0x324, 0, gHeapTagLinkWindow, 0);
-    arg = -1;
+    scene = heap_alloc2(0x324, 0, gHeapTagLinkWindow, 0);
+    speed = -1;
     if (mode == 0)
     {
-        arg = 0x73;
+        speed = 0x73;
     }
-    init_scene_obj(block, 8, gHeapTagLinkWindow, arg, (u8)1, (u8)0);
+    init_scene_obj(scene, 8, gHeapTagLinkWindow, speed, (u8)1, (u8)0);
 }
 
+/* Frees the serial buffers set up by the save session: the var block, the flag block and the
+ * anim object. Runs only while bit 0 of gUnk_03000D40 (save/session state) says they are
+ * allocated, and clears that bit so a second call does nothing. */
 void serial_free_buffers(void)
 {
     u32 zero;
@@ -403,6 +473,8 @@ void serial_free_buffers(void)
     }
 }
 
+/* Sets up the anim global and the flag and variable blocks, once. Bit 0 of gUnk_03000D40 marks
+ * them as allocated. */
 void serial_alloc_buffers(u32 unused)
 {
     if ((gUnk_03000D40 & 1) == 0)
@@ -414,6 +486,8 @@ void serial_alloc_buffers(u32 unused)
     }
 }
 
+/* Reallocates the serial buffers: frees them, closes the text window first if one is open
+ * (gUnk_03000FB8 set), then allocates them again. */
 void serial_realloc_buffers(void)
 {
     serial_free_buffers();
@@ -424,22 +498,27 @@ void serial_realloc_buffers(void)
     serial_alloc_buffers(0);
 }
 
+/* Starts the scene for the menu that calls it: the textbox scene when the keys are L+R+B+A+Select
+ * (0x307) at that moment, otherwise the normal scene. Each allocates its 0x4C-byte scene object
+ * from the heap under its own tag. */
 void start_scene_or_textbox(void)
 {
     if (((struct SysBlock *)gSys)->keys28 == 0x307)
     {
-        void *block = heap_alloc2(0x4C, 0, gHeapTagTextboxScene, 0);
+        void *scene = heap_alloc2(0x4C, 0, gHeapTagTextboxScene, 0);
 
-        textbox_open_scene(block, 8, gHeapTagTextboxScene);
+        textbox_open_scene(scene, 8, gHeapTagTextboxScene);
     }
     else
     {
-        void *block = heap_alloc2(0x4C, 0, gHeapTagSceneCreate, 0);
+        void *scene = heap_alloc2(0x4C, 0, gHeapTagSceneCreate, 0);
 
-        scene_create(block, 8, gHeapTagSceneCreate);
+        scene_create(scene, 8, gHeapTagSceneCreate);
     }
 }
 
+/* Link slot 0x50 is set to -1 while any key in gUnk_03000D3C (the link key mask, set by
+ * set_link_slot_mask) is held. */
 void update_link_slot(void)
 {
     if ((((struct SysBlock *)gSys)->keys2A & gUnk_03000D3C) != 0)
@@ -448,22 +527,23 @@ void update_link_slot(void)
     }
 }
 
+/* Stores the link key mask (gUnk_03000D3C) that link slot 0x50 checks. */
 void set_link_slot_mask(u16 mask)
 {
     gUnk_03000D3C = mask;
 }
 
-NONMATCH("asm/code_0801ABFC/init_vt_08cdd758.s", struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 data, u16 arg4, u16 index, u8 pal, u8 arg7))
+/* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
+ * from the 1bpp mask table gLowBitMasks8 in colour pal & 0xF, and copies them to VRAM at index. */
+struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 data, u16 arg4, u16 index, u8 pal, u8 arg7)
 {
-    u8 *buf;
-    u8 *dst;
-    u8 *p;
-    const u8 *src;
+    u8 *tile;
+    u8 *out;
+    const u8 *bitRow;
     u32 color;
-    u32 mask;
+    u8 bit;
     u32 row;
-    u32 t;
-    u8 j;
+    s32 pair;
 
     task_insert(obj, kind, data);
     obj->unk18 = gClassD758;
@@ -472,57 +552,31 @@ NONMATCH("asm/code_0801ABFC/init_vt_08cdd758.s", struct AnimFrameRec *init_vt_08
     obj->unk20 = pal >> 4;
     obj->unk21 = arg7;
     color = pal & 0xF;
-    buf = heap_alloc(0x20, 0, gTagCgdw, 0);
-    dst = buf;
-    src = gLowBitMasks8;
-    for (row = 0; row < 8; row++)
+    tile = heap_alloc(0x20, 0, gTagCgdw, 0);
+    out = tile;
+    bitRow = gLowBitMasks8;
+    for (row = 0; row < 8; row++, bitRow++)
     {
-        mask = 0x80;
-        for (j = 0; j < 2; j++)
+        bit = 0x80;
+        for (pair = 0; pair < 4; pair++, out++)
         {
-            t = *src & mask;
-            if (t)
-            {
-                *dst = color;
-            }
+            if (*bitRow & bit)
+                *out = color;
             else
-            {
-                *dst = t;
-            }
-            t = *src & (mask >> 1);
-            if (t)
-            {
-                *dst |= color << 4;
-            }
-            p = dst + 1;
-            t = *src & (mask >> 2);
-            if (t)
-            {
-                *p = color;
-            }
-            else
-            {
-                *p = t;
-            }
-            t = *src & (mask >> 3);
-            if (t)
-            {
-                *p |= color << 4;
-            }
-            dst += 2;
-            mask >>= 4;
+                *out = 0;
+            bit >>= 1;
+            if (*bitRow & bit)
+                *out |= color << 4;
+            bit >>= 1;
         }
-        src++;
     }
-    cpu_fast_set(buf, (void *)(index + 0x06010000), 8);
-    if (buf != 0)
+    cpu_fast_set(tile, (void *)(index + 0x06010000), 8);
+    if (tile != 0)
     {
-        heap_free_a(buf);
+        heap_free_a(tile);
     }
     return obj;
 }
-
-END_NONMATCH
 
 struct SplinePoint
 {
@@ -539,99 +593,81 @@ struct SplinePath
     s32 pos;
 };
 
-NONMATCH("asm/code_0801ABFC/poll_spline_path.s", u32 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y))
+/* Moves a spline path on by its speed and writes the current position to out_x and out_y. Each
+   control point (clamped at the ends) is weighted by a cubic B-spline basis of its distance from pos
+   (16.16 fixed point, one segment = 0x10000). Returns 1 while the path runs; at the end it writes the
+   last point, clears points and returns 0. */
+u32 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
 {
-    s32 sum_x;
-    s32 sum_y;
+    s32 sumX;
+    s32 sumY;
     s32 i;
     s32 point;
     s32 dist;
     s32 weight;
-    s32 d;
-    s32 t;
-    s32 speed;
-    s32 pos;
-    s32 n;
-    s32 last;
-    s32 bound;
-    u32 result;
+    s32 near;
+    s32 far;
 
     if (obj->points != 0)
     {
-        sum_x = 0;
-        sum_y = 0;
-        i = -2;
-        bound = obj->count + 1;
-        n = obj->count;
-        pos = obj->pos;
-        speed = obj->speed;
-        if (i <= bound)
+        sumX = 0;
+        sumY = 0;
+        for (i = -2; i <= obj->count + 1; i++)
         {
-          do
-          {
             point = i;
             if (i < 0)
             {
                 point = 0;
             }
-            last = n - 1;
-            if (i > last)
+            if (i > obj->count - 1)
             {
-                point = last;
+                point = obj->count - 1;
             }
-            dist = pos - (i << 16);
+            dist = obj->pos - (i << 16);
             if (dist < 0)
             {
                 dist = -dist;
             }
             if (dist <= 0xFFFF)
             {
-                d = dist >> 8;
-                weight = ((((3 * d) * d) * d >> 8) - (6 * d) * d + 0x40000) / 6;
+                near = dist >> 8;
+                weight = ((((3 * near) * near) * near >> 8) - (6 * near) * near + 0x40000) / 6;
             }
             else if (dist <= 0x1FFFF)
             {
-                t = (dist - 0x20000) >> 8;
-                weight = (((0 - t) * t) * t) / 6 >> 8;
+                far = (dist - 0x20000) >> 8;
+                weight = (((0 - far) * far) * far) / 6 >> 8;
             }
             else
             {
                 weight = 0;
             }
-            sum_x += weight * obj->points[point].x;
-            sum_y += weight * obj->points[point].y;
-            i++;
-          } while (i <= n + 1);
+            sumX += weight * obj->points[point].x;
+            sumY += weight * obj->points[point].y;
         }
-        *out_x = sum_x / 0x100;
-        *out_y = sum_y / 0x100;
-        obj->pos = n * speed + pos;
-        if (obj->pos >= (n << 16))
+        *out_x = sumX / 0x100;
+        *out_y = sumY / 0x100;
+        obj->pos += obj->count * obj->speed;
+        if (obj->pos >= (obj->count << 16))
         {
-            obj->pos = n << 16;
-            *out_x = obj->points[n - 1].x << 8;
-            *out_y = obj->points[n - 1].y << 8;
+            obj->pos = obj->count << 16;
+            *out_x = obj->points[obj->count - 1].x << 8;
+            *out_y = ((s16 *)obj->points)[obj->count * 2 - 1] << 8;
             obj->points = 0;
-            result = 0;
+            return 0;
         }
-        else
-        {
-            result = 1;
-        }
+        return 1;
     }
-    else
-    {
-        result = 0;
-    }
-    return result;
+    return 0;
 }
-END_NONMATCH
 
+/* Scales the 4-vector v to length 0x100 (1.0 in 8.8 fixed point). The length comes from the integer
+ * square root in gMathRoutines; a zero vector is left as it is. */
 void vec4_normalize(s32 *v)
 {
     s32 len;
 
-    len = ((s32 (*)(s32))gMathRoutines)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
+    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
     if (len != 0)
     {
         v[0] = (v[0] << 16) / len / 0x100;
@@ -641,45 +677,88 @@ void vec4_normalize(s32 *v)
     }
 }
 
-ASM_FUNC("asm/code_0801ABFC/rotate_vec.s", void rotate_vec(void))
+NONMATCH("asm/code_0801ABFC/rotate_vec.s", void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ))
+{
+    s32 val;
+    s32 s;
+    s32 c;
+    s32 ax;
+    s32 ay;
+    s32 az;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 t0;
+    s32 t1;
+    s32 t2;
 
-void vec3_normalize_0801B540(s32 *v)
+    val = gSineTable[(u8)angle >> 1];
+    s = val / 0x40;
+    ax = (v[3] * s) / 0x100;
+    ay = (v[4] * s) / 0x100;
+    az = (v[5] * s) / 0x100;
+    val = gCosineTable[(u8)angle >> 1];
+    c = val / 0x40;
+    x = -ax;
+    y = -ay;
+    z = -az;
+    t0 = c * v[0] + y * v[2] - z * v[1];
+    t1 = c * v[1] - x * v[2] + z * v[0];
+    t2 = c * v[2] + x * v[1] - y * v[0];
+    s = -x * v[0] - y * v[1] - z * v[2];
+    x = (s * ax + t0 * c + t1 * az - t2 * ay) / 0x100;
+    y = (s * ay - t0 * az + t1 * c + t2 * ax) / 0x100;
+    z = (s * az + t0 * ay - t1 * ax + t2 * c) / 0x100;
+    *outX = (x * ((u16 *)v)[12]) / 0x10000;
+    *outY = (y * ((u16 *)v)[13]) / 0x10000;
+    *outZ = (z * ((u16 *)v)[14]) / 0x10000;
+}
+END_NONMATCH
+
+// Scales a 3-vector to unit length in 8.8 fixed point: each component becomes
+// component * 256 / length, with the length from the square root in gMathRoutines.
+// A zero vector is left as it is.
+void vec3_normalize_0801B540(s32 *vec)
 {
     s32 len;
 
-    len = ((s32 (*)(s32))gMathRoutines)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    len = ((s32 (*)(s32))gMathRoutines)(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
     if (len != 0)
     {
-        v[0] = (v[0] << 16) / len / 0x100;
-        v[1] = (v[1] << 16) / len / 0x100;
-        v[2] = (v[2] << 16) / len / 0x100;
+        vec[0] = (vec[0] << 16) / len / 0x100;
+        vec[1] = (vec[1] << 16) / len / 0x100;
+        vec[2] = (vec[2] << 16) / len / 0x100;
     }
 }
 
-void store_record(u32 *dst, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u16 g, u16 h, u16 i)
+/* Fills the move record rec: the three offsets dx, dy, dz and the three skip values skipX, skipY, skipZ
+ * as 32-bit words (rec[0..5]), then the three scales as 16-bit values (bytes 24..29). */
+void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY, u16 scaleZ)
 {
-    dst[0] = a;
-    dst[1] = b;
-    dst[2] = c;
-    dst[3] = d;
-    dst[4] = e;
-    dst[5] = f;
-    ((u16 *)dst)[12] = g;
-    ((u16 *)dst)[13] = h;
-    ((u16 *)dst)[14] = i;
+    rec[0] = dx;
+    rec[1] = dy;
+    rec[2] = dz;
+    rec[3] = skipX;
+    rec[4] = skipY;
+    rec[5] = skipZ;
+    ((u16 *)rec)[12] = scaleX;
+    ((u16 *)rec)[13] = scaleY;
+    ((u16 *)rec)[14] = scaleZ;
 }
 
-void quat_mul_pure_fixed(s32 *q, s32 a, s32 b, s32 c)
+/* Multiplies the (x, y, z, w) quaternion q in place by the pure quaternion (0, vx, vy, vz), in 8.8 fixed
+   point: the Hamilton product q * (0, v). */
+void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz)
 {
-    s32 q0 = q[0];
-    s32 q1 = q[1];
-    s32 q2 = q[2];
-    s32 q3 = q[3];
+    s32 qx = q[0];
+    s32 qy = q[1];
+    s32 qz = q[2];
+    s32 qw = q[3];
 
-    q[0] = (q3 * a + q1 * c - q2 * b) / 0x100;
-    q[1] = (q3 * b - q0 * c + q2 * a) / 0x100;
-    q[2] = (q3 * c + q0 * b - q1 * a) / 0x100;
-    q[3] = (-q0 * a - q1 * b - q2 * c) / 0x100;
+    q[0] = (qw * vx + qy * vz - qz * vy) / 0x100;
+    q[1] = (qw * vy - qx * vz + qz * vx) / 0x100;
+    q[2] = (qw * vz + qx * vy - qy * vx) / 0x100;
+    q[3] = (-qx * vx - qy * vy - qz * vz) / 0x100;
 }
 
 /* quat_mul_fixed: q = q * p, the Hamilton product of two (x, y, z, w) quaternions in 8.8 fixed point. */
@@ -697,15 +776,17 @@ void sub_0801B684(s32 *q, s32 *p)
     q[3] = (qw * p[3] - qx * px - qy * p[1] - qz * p[2]) / 0x100;
 }
 
-u32 *sub_0801B73C(u32 *rec, u32 a, u32 b, u32 c, u32 d)
+/* Fills the four-word record rec with w0..w3 and returns it. */
+u32 *sub_0801B73C(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
 {
-    rec[0] = a;
-    rec[1] = b;
-    rec[2] = c;
-    rec[3] = d;
+    rec[0] = w0;
+    rec[1] = w1;
+    rec[2] = w2;
+    rec[3] = w3;
     return rec;
 }
 
+/* Zeroes the four words of a 16-byte record. */
 void sub_0801B750(u32 *rec)
 {
     rec[0] = 0;
@@ -714,14 +795,16 @@ void sub_0801B750(u32 *rec)
     rec[3] = 0;
 }
 
-void init_anim_record(struct AnimRec *rec, u32 a, u16 b, s16 c)
+/* Starts an animation record: its point table, the number of points, the speed, and the position reset to 0xFFFF0000. */
+void init_anim_record(struct AnimRec *rec, u32 points, u16 count, s16 speed)
 {
-    rec->unk0 = a;
-    rec->unk4 = b;
-    rec->unk8 = c;
+    rec->unk0 = points;
+    rec->unk4 = count;
+    rec->unk8 = speed;
     rec->unkC = 0xFFFF0000;
 }
 
+/* Zeroes an animation record: its point table, point count, speed and position. */
 void clear_anim_record(struct AnimRec *rec)
 {
     rec->unk0 = 0;
@@ -730,46 +813,56 @@ void clear_anim_record(struct AnimRec *rec)
     rec->unkC = 0;
 }
 
-void anim_push_frame(u8 *rec)
+/* Adds one frame to the OAM write list (gSys + 0x880): the frame index, the frame counter
+   (advanced first) and the attribute halfword built from the record's palette, flags and
+   tile. The list takes four halfwords per entry; the last one is left as it is. */
+void anim_push_frame(struct AnimFrameRec *rec)
 {
-    u16 *q;
-    u32 flags;
+    u16 *cur;
+    u32 attr;
 
-    rec[0x1C]++;
-    q = ((struct SysBlock *)gSys)->oamCur880;
-    *q = rec[0x1D];
-    q++;
-    *q = rec[0x1C];
-    q++;
-    flags = (rec[0x20] << 12) | (rec[0x21] << 10) | *(u16 *)(rec + 0x1E);
-    *q = flags;
-    q += 2;
-    ((struct SysBlock *)gSys)->oamCur880 = q;
+    rec->unk1C++;
+    cur = ((struct SysBlock *)gSys)->oamCur880;
+    *cur = rec->unk1D;
+    cur++;
+    *cur = rec->unk1C;
+    cur++;
+    attr = (rec->unk20 << 12) | (rec->unk21 << 10) | rec->unk1E;
+    *cur = attr;
+    cur += 2;
+    ((struct SysBlock *)gSys)->oamCur880 = cur;
 }
 
-void set_blend_shadow(u32 unused, s32 mode, u32 a, u32 b)
+/* Sets the blend shadows for a fade step at elapsed/total of the way through. Modes 2 and 3 use the
+ * lighten-to-white BLDCNT value (0xBF), modes 0 and 1 the darken-to-black one (0xFF). Modes 0 and 2
+ * count the BLDY shadow down from 16, modes 1 and 3 count it up, so the fade runs in the other
+ * direction. */
+void set_blend_shadow(u32 unused, s32 mode, u32 elapsed, u32 total)
 {
     switch (mode)
     {
     case 0:
         gUnk_02000050 = 0xFF;
-        gUnk_02000054 = 0x10 - (s32)(a << 4) / (s32)b;
+        gUnk_02000054 = 0x10 - (s32)(elapsed << 4) / (s32)total;
         break;
     case 1:
         gUnk_02000050 = 0xFF;
-        gUnk_02000054 = (s32)(a << 4) / (s32)b;
+        gUnk_02000054 = (s32)(elapsed << 4) / (s32)total;
         break;
     case 2:
         gUnk_02000050 = 0xBF;
-        gUnk_02000054 = 0x10 - (s32)(a << 4) / (s32)b;
+        gUnk_02000054 = 0x10 - (s32)(elapsed << 4) / (s32)total;
         break;
     case 3:
         gUnk_02000050 = 0xBF;
-        gUnk_02000054 = (s32)(a << 4) / (s32)b;
+        gUnk_02000054 = (s32)(elapsed << 4) / (s32)total;
         break;
     }
 }
 
+/* Advances a fade animation by one frame: counts the frame, sets the blend shadow for it, and once
+ * the counter reaches the duration, points the task at the idle description gAnimDescA and removes
+ * it from its list (kind 3). */
 void anim_tick(struct AnimTick *obj)
 {
     obj->counter++;
@@ -784,45 +877,163 @@ void anim_tick(struct AnimTick *obj)
     }
 }
 
+/* Stops animation task `obj`: points its description (unk18) back at the idle gAnimDescA and removes
+ * it from list `prio`. */
 void anim_task_stop(struct AnimTask *obj, u32 prio)
 {
     obj->unk18 = gAnimDescA;
     task_remove(obj, prio);
 }
 
-struct AnimTask *anim_task_start(struct AnimTask *obj, u32 prio, const void *data, u32 mode, u32 duration)
+/* Starts animation task `task` in list `prio`, playing `anim`. Zero duration: set the blend
+   value at its end, copy it to the display and stop the task at once. Otherwise store the
+   duration and mode and restart the frame counter. */
+struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *anim, u32 mode, u32 duration)
 {
     u8 kind = prio;
     u16 dur = duration;
 
-    task_insert(obj, kind, (u32)data);
-    obj->unk18 = gAnimDescA;
+    task_insert(task, kind, (u32)anim);
+    task->unk18 = gAnimDescA;
     if (dur == 0)
     {
-        set_blend_shadow((u32)obj, mode, 1, 1);
+        set_blend_shadow((u32)task, mode, 1, 1);
         copy_shadow_to_io();
-        if (obj != 0)
+        if (task != 0)
         {
-            anim_task_stop(obj, 3);
+            anim_task_stop(task, 3);
         }
     }
     else
     {
-        ((struct AnimTick *)obj)->duration = dur;
-        ((struct AnimTick *)obj)->mode = mode;
-        ((struct AnimTick *)obj)->counter = 0;
+        ((struct AnimTick *)task)->duration = dur;
+        ((struct AnimTick *)task)->mode = mode;
+        ((struct AnimTick *)task)->counter = 0;
     }
-    return obj;
+    return task;
 }
 
+/* Switches the anim task to the class-D758 behaviour table, then removes it from the task list
+ * (task_remove; kind bit 0 also frees its memory). */
 void init_vt_08cdd758_remove(struct AnimTask *obj, u32 kind)
 {
     obj->unk18 = gClassD758;
     task_remove(obj, kind);
 }
 
-ASM_FUNC("asm/code_0801ABFC/timer_draw.s", void timer_draw(void))
+/*
+ * One frame of an on-screen timer (mm:ss:hh, struct TimerObj): counts it up or down while it runs
+ * (dir != 0, not stopped), then draws its eight digit sprites when it is shown. Each digit is a
+ * pair of tiles in the font, two tiles per step, and the colons (sprites 2 and 5) are raised by
+ * one pixel.
+ */
+void timer_draw(struct TimerObj *timer)
+{
+    u8 digits[8];
+    u8 n;
+    u8 tileOfs;
+    s16 *oam;
+    u16 x;
+    u16 y;
+    u16 dy;
+    s32 i;
 
+    if (!(timer->flags & 2))
+    {
+        if (timer->dir > 0)
+        {
+            if (++timer->frames == 60)
+            {
+                timer->frames = 0;
+                if (++timer->seconds == 60)
+                {
+                    timer->seconds = 0;
+                    if (++timer->minutes == 100)
+                    {
+                        timer->minutes = 0;
+                        timer->frames = 59;
+                        timer->seconds = 59;
+                        timer->minutes = 99;
+                        timer->hundredths = 99;
+                        timer->dir = 0;
+                    }
+                }
+            }
+        }
+        else if (timer->dir < 0)
+        {
+            if (--timer->frames < 0)
+            {
+                timer->frames = 59;
+                if (--timer->seconds < 0)
+                {
+                    timer->seconds = 59;
+                    if (--timer->minutes < 0)
+                    {
+                        timer->dir = 0;
+                        timer->hundredths = 0;
+                        timer->minutes = 0;
+                        timer->seconds = 0;
+                        timer->frames = 0;
+                    }
+                }
+            }
+            if (timer->frames + timer->seconds + timer->minutes == 0)
+            {
+                timer->hundredths = 0;
+                timer->dir = 0;
+            }
+        }
+    }
+
+    if (timer->gfx == 0xFFFF)
+        return;
+    if (!(timer->flags & 1))
+        return;
+
+    digits[2] = digits[5] = 0x20;
+    tileOfs = 0;
+    for (n = timer->minutes; n > 9; n -= 10)
+        tileOfs += 2;
+    digits[0] = tileOfs;
+    tileOfs = 0;
+    for (; n != 0; n--)
+        tileOfs += 2;
+    digits[1] = tileOfs;
+    tileOfs = 0;
+    for (n = timer->seconds; n > 9; n -= 10)
+        tileOfs += 2;
+    digits[3] = tileOfs;
+    tileOfs = 0;
+    for (; n != 0; n--)
+        tileOfs += 2;
+    digits[4] = tileOfs;
+    n = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(timer->frames * 100, 60);
+    timer->hundredths = n;
+    tileOfs = 0;
+    for (; n > 9; n -= 10)
+        tileOfs += 2;
+    digits[6] = tileOfs;
+    tileOfs = 0;
+    for (; n != 0; n--)
+        tileOfs += 2;
+    digits[7] = tileOfs;
+
+    oam = ((struct SysBlock *)gSys)->oamCur880;
+    x = timer->x;
+    for (i = 0; i < 8; i++, x += 8)
+    {
+        dy = (i == 2 || i == 5) ? 0xFFFF : 0;
+        y = timer->y;
+        oam[0] = ((y + dy) & 0xFF) | 0x8000;
+        oam[1] = x & 0x1FF;
+        oam[2] = (((struct TimerFlags *)timer)->pal << 12) | ((timer->gfx >> 5) + digits[i]);
+        oam += 4;
+    }
+    ((struct SysBlock *)gSys)->oamCur880 = oam;
+}
+
+/* Sets a timer's x and y (bytes 0x26 and 0x27) to the same value, and shows it (flags bit 0, 0x28). */
 void obj_set_bytes_26_27(u8 *obj, u8 value)
 {
     obj[0x26] = value;
@@ -830,66 +1041,76 @@ void obj_set_bytes_26_27(u8 *obj, u8 value)
     obj[0x28] |= 1;
 }
 
-void timer_set_time(u8 *obj, u8 h, u8 m, s8 s)
+/* Sets the clock's hours, minutes and seconds (bytes +0x22 to +0x24), its fraction at +0x25 (s * 100 / 60),
+ * clears +0x29 and bit 1 of +0x28. */
+void timer_set_time(u8 *timer, u8 h, u8 m, s8 s)
 {
-    u8 *p = obj + 0x22;
+    u8 *field = timer + 0x22;
     u8 zero = 0;
-    s32 hundredths;
+    s32 fraction;
 
-    *p = h;
-    p++;
-    *p = m;
-    p++;
-    *p = s;
-    hundredths = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * 100, 0x3C);
-    obj[0x25] = hundredths;
-    obj[0x29] = zero;
-    ((struct Flag1 *)&obj[0x28])->b1 = 0;
+    *field = h;
+    field++;
+    *field = m;
+    field++;
+    *field = s;
+    fraction = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * 100, 0x3C);
+    timer[0x25] = fraction;
+    timer[0x29] = zero;
+    ((struct Flag1 *)&timer[0x28])->b1 = 0;
 }
 
-void anim_set_gfx(struct AnimTask *obj, u16 index, u8 pal)
+/* Sets an on-screen timer's first digit tile (unk20 / TimerObj.gfx, 0xFFFF for none) and its palette
+ * row. A real tile copies the font glyph parts into OBJ VRAM at that tile. */
+void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette)
 {
     u32 size;
 
-    obj->unk20 = index;
-    if (index != 0xFFFF)
+    timer->unk20 = firstTile;
+    if (firstTile != 0xFFFF)
     {
         size = read_varlen_plus1(gFontGlyphParts);
-        dma_copy_or_queue(obj->unk1C, (void *)(index + 0x06010000), size, 0x20, 0);
+        dma_copy_or_queue(timer->unk1C, (void *)(firstTile + 0x06010000), size, 0x20, 0);
     }
-    ((struct GfxBits *)&obj->unk28)->pal = pal;
+    ((struct GfxBits *)&timer->unk28)->pal = palette;
 }
 
-void anim_task_free(struct AnimTask *obj, u32 prio)
+/* Frees a timer task: resets its description, frees its glyph block (unk1C) and removes it from the task list. */
+void anim_task_free(struct AnimTask *task, u32 prio)
 {
-    obj->unk18 = gTimerDesc;
-    if (obj->unk1C != 0)
+    task->unk18 = gTimerDesc;
+    if (task->unk1C != 0)
     {
-        heap_free_a(obj->unk1C);
+        heap_free_a(task->unk1C);
     }
-    task_remove(obj, prio);
+    task_remove(task, prio);
 }
 
+/* Adds an anim task to obj at priority prio, tagged with data. The task's unk18 is the timer
+   description (gTimerDesc), its unk1C is a heap block holding the decompressed font glyph parts,
+   and its counters and flags are cleared. */
 struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
 {
-    void *buf;
-    struct AnimTask *t;
+    void *glyphs;
+    struct AnimTask *task;
 
     task_insert(obj, (u8)prio, (u32)data);
-    t = obj;
-    t->unk18 = gTimerDesc;
-    buf = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
-    t->unk1C = buf;
-    ((void (*)(const void *, void *))gUnk_03000C84)(gFontGlyphParts, buf);
-    t->unk20 = 0;
-    t->filler22[0] = 0;
-    t->filler22[1] = 0;
-    t->filler22[2] = 0;
-    t->filler22[3] = 0;
-    ((struct Flag0 *)&t->unk28)->b0 = 0;
-    return t;
+    task = obj;
+    task->unk18 = gTimerDesc;
+    glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
+    task->unk1C = glyphs;
+    ((void (*)(const void *, void *))gUnk_03000C84)(gFontGlyphParts, glyphs);
+    task->unk20 = 0;
+    task->filler22[0] = 0;
+    task->filler22[1] = 0;
+    task->filler22[2] = 0;
+    task->filler22[3] = 0;
+    ((struct Flag0 *)&task->unk28)->b0 = 0;
+    return task;
 }
 
+/* Frees the on-screen timer task gCurObj (created at priority 3 by the timer setup that follows
+ * it) and clears the pointer. Does nothing when there is no timer. */
 void anim_global_free(void)
 {
     if (gCurObj != 0)
@@ -899,6 +1120,7 @@ void anim_global_free(void)
     }
 }
 
+// Creates the on-screen timer task gCurObj at priority prio if there is none yet, then sets its flag bits.
 void anim_global_create(u32 prio)
 {
     if (gCurObj == 0)
@@ -908,8 +1130,239 @@ void anim_global_create(u32 prio)
     }
 }
 
-ASM_FUNC("asm/code_0801ABFC/anim_load_gfx.s", void anim_load_gfx(void))
+extern u8 sprite_hook_c[];
+/* The end of serial_routine_b's block is the address of serial_routine_a (0x0800098C), but the
+   original loads it from a literal pool entry of its own, so it was a symbol of its own; spelled
+   here from the symbol before it (sprite_hook_c, 0x080008F0) until config/symbols.txt gets a
+   `dup=serial_routine_b_end` on serial_routine_a, as decompress_routine_end has. */
+#define SERIAL_ROUTINE_B_END (sprite_hook_c + 0x9C)
+/* Sets up an animation's graphics: the 0xA000-byte bitmap buffer (its second half is copied to VRAM at
+   vramOfs), a 0x280-byte buffer, and RAM copies of the two serial routines (tableA, tableB). Returns obj. */
+NONMATCH("asm/code_0801ABFC/anim_load_gfx.s", struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c))
+{
+    void *buf;
 
-ASM_FUNC("asm/code_0801ABFC/clip_to_screen_rows.s", void clip_to_screen_rows(void))
+    obj->gfx = heap_alloc(0xA000, 1, gHeapTagAnimGfxBig, 1);
+    obj->gfxHalf = obj->gfx + 0x5000;
+    obj->buf8 = heap_alloc(0x280, 0, gHeapTagAnimGfxMid, 1);
+    {
+        u32 size = gUnk_08000AF0 - serial_routine_a;
+        buf = heap_alloc(size, 0, gHeapTagAnimTableA, 0);
+        obj->tableA = buf;
+        size >>= 2;
+        size &= 0x1FFFFF;
+        size |= 0x04000000;
+        cpu_set(serial_routine_a, buf, size);
+    }
+    {
+        u32 size = SERIAL_ROUTINE_B_END - serial_routine_b;
+        buf = heap_alloc(size, 0, gHeapTagAnimTableB, 0);
+        obj->tableB = buf;
+        size >>= 2;
+        size &= 0x1FFFFF;
+        size |= 0x04000000;
+        cpu_set(serial_routine_b, buf, size);
+    }
+    obj->vramOfs = vramOfs;
+    obj->unkE = b;
+    obj->unk10 = c;
+    dma_copy_or_queue(obj->gfxHalf, (void *)(vramOfs + 0x06000000), 0x5000, 0x20, 0);
+    return obj;
+}
+END_NONMATCH
 
-ASM_FUNC("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(void))
+/* Clips the line (x0, y0)-(x1, y1) to the 240x160 screen (Cohen-Sutherland): the endpoints outside
+   the screen move to where the line crosses an edge. Returns 1 if the clipped line is visible, else 0. */
+s32 clip_to_screen_rows(void *obj, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+{
+    u8 out0;
+    u8 out1;
+
+    out0 = 0;
+    out1 = 0;
+    if (*x0 < 0)
+        out0 = 1;
+    else if (*x0 > 0xEF)
+        out0 = 2;
+    if (*y0 < 0)
+        out0 |= 4;
+    else if (*y0 > 0x9F)
+        out0 |= 8;
+    if (*x1 < 0)
+        out1 = 1;
+    else if (*x1 > 0xEF)
+        out1 = 2;
+    if (*y1 < 0)
+        out1 |= 4;
+    else if (*y1 > 0x9F)
+        out1 |= 8;
+
+    if (out0 == 0 && out1 == 0)
+        return 1;
+    if (out0 & out1)
+    {
+    reject:
+        return 0;
+    }
+
+    if (out0 != 0)
+    {
+        if (out0 & 1)
+        {
+            s32 y = (*y1 - *y0) * (0 - *x0) / (*x1 - *x0) + *y0;
+            if (y >= 0 && y < 0xA0)
+            {
+                *x0 = 0;
+                *y0 = y;
+                goto clip_end;
+            }
+        }
+        else if (out0 & 2)
+        {
+            s32 y = (*y1 - *y0) * (0xEF - *x0) / (*x1 - *x0) + *y0;
+            if (y >= 0 && y < 0xA0)
+            {
+                *x0 = 0xEF;
+                *y0 = y;
+                goto clip_end;
+            }
+        }
+        if (out0 & 4)
+        {
+            s32 x = (*x1 - *x0) * (0 - *y0) / (*y1 - *y0) + *x0;
+            if (x < 0 || x >= 0xF0)
+                goto reject;
+            *x0 = x;
+            *y0 = 0;
+        }
+        else if (out0 & 8)
+        {
+            s32 x = (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0) + *x0;
+            if (x < 0 || x >= 0xF0)
+                goto reject;
+            *x0 = x;
+            *y0 = 0x9F;
+        }
+        else
+        {
+            goto reject;
+        }
+    }
+
+clip_end:
+    if (out1 != 0)
+    {
+        if (out1 & 1)
+        {
+            s32 y = (*y1 - *y0) * (0 - *x0) / (*x1 - *x0) + *y0;
+            if (y >= 0 && y < 0xA0)
+            {
+                *x1 = 0;
+                *y1 = y;
+                return 1;
+            }
+        }
+        else if (out1 & 2)
+        {
+            s32 y = (*y1 - *y0) * (0xEF - *x0) / (*x1 - *x0) + *y0;
+            if (y >= 0 && y < 0xA0)
+            {
+                *x1 = 0xEF;
+                *y1 = y;
+                return 1;
+            }
+        }
+        if (out1 & 4)
+        {
+            s32 x = (*x1 - *x0) * (0 - *y0) / (*y1 - *y0) + *x0;
+            if (x < 0 || x >= 0xF0)
+                goto reject;
+            *x1 = x;
+            *y1 = 0;
+        }
+        else if (out1 & 8)
+        {
+            s32 x = (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0) + *x0;
+            if (x < 0 || x >= 0xF0)
+                goto reject;
+            *x1 = x;
+            *y1 = 0x9F;
+        }
+        else
+        {
+            goto reject;
+        }
+    }
+    return 1;
+}
+
+// Sets one pixel of a 4bpp 256-pixel-wide bitmap.
+static inline void plot_4bpp(u8 **bitmap, s16 x, s16 y, s16 color)
+{
+    u8 *p = *bitmap + (y * 256 + x) / 2;
+
+    if (x & 1)
+        *p = (*p & 0xF) | (color << 4);
+    else
+        *p = (*p & 0xF0) | color;
+}
+
+void FUN_0001274c(void);
+NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s16 fromX, s16 fromY, s16 toX, s16 toY, u32 color))
+{
+    /* copies: clip_to_screen_rows takes their addresses (a parameter whose address is taken would
+     * be stored before the original assembly in the ROM build) */
+    s16 x0 = fromX, y0 = fromY, x1 = toX, y1 = toY;
+    s32 dx, dy, sx, sy, err, n, i;
+    u8 c;
+
+    c = color & 0xFF;
+    if (!clip_to_screen_rows(bitmap, &x0, &y0, &x1, &y1))
+        FUN_0001274c();
+    dx = x1 - x0;
+    dy = y1 - y0;
+    sx = 1;
+    if (dx < 0)
+    {
+        sx = -1;
+        dx = -dx;
+    }
+    sy = 1;
+    if (dy < 0)
+    {
+        sy = -1;
+        dy = -dy;
+    }
+    if (dx >= dy)
+    {
+        err = 2 * dy - dx;
+        for (i = 0; i <= dx; i++)
+        {
+            plot_4bpp(bitmap, x0, y0, c);
+            if (err >= 0)
+            {
+                y0 += sy;
+                err -= 2 * dx;
+            }
+            x0 += sx;
+            err += 2 * dy;
+        }
+    }
+    else
+    {
+        err = 2 * dx - dy;
+        for (i = 0; i <= dy; i++)
+        {
+            plot_4bpp(bitmap, x0, y0, c);
+            if (err >= 0)
+            {
+                x0 += sx;
+                err -= 2 * dy;
+            }
+            y0 += sy;
+            err += 2 * dx;
+        }
+    }
+    FUN_0001274c();
+}
+END_NONMATCH

@@ -34,15 +34,61 @@ struct AnimPic
     struct AnimPose *pose;
 };
 
+/* A battle status slot's object (obj_spawn 0x7001): kind is the status it shows. */
+struct StatusSlot
+{
+    u8 filler0[0x74];
+    u8 listSlot;
+    u8 filler75[0x78 - 0x75];
+    u8 flags78;
+    u8 filler79[0x9C - 0x79];
+    s32 kind;
+    u32 state;
+};
+
+struct StatusMarker
+{
+    u8 filler0[0x10];
+    s16 index;
+};
+
+/* The task that lays out the status slots: kinds[i] is slot i's kind (0x7F: kind 4, else
+   kinds[i] + base); without a table every slot is kind 5. */
+struct StatusTask
+{
+    u8 filler0[4];
+    void (*state)(struct StatusTask *);
+    u8 filler8[4];
+    u8 *kinds;
+    u8 filler10[0x12 - 0x10];
+    s16 count;
+    s16 base;
+    s16 shown;
+};
+
+struct Flags78Hi3
+{
+    u8 lo5 : 5;
+    u8 hi3 : 3;
+};
+
 struct World
 {
-    u8 filler0[0x0B];
+    u8 filler0[0x07];
+    u8 lock;   /* bits 5-7: the status slot picked, plus 1 */
+    u8 filler08[0x0B - 0x08];
     u8 flags0B;
     u8 filler0C[0x7C - 0x0C];
     u8 *active;
     struct AnimObj *fig80[2];
     u8 filler88[0x2C1 - 0x88];
     u8 flags2C1;
+    u8 filler2C2[0x2FC - 0x2C2];
+    struct StatusSlot *slots[4];
+    struct StatusSlot *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
+    struct StatusMarker *statusObj;
+    u16 counter314;
+    u16 scroll316;
 };
 
 struct WorldFlags
@@ -107,34 +153,6 @@ struct AnimFlags77
     u8 rest : 5;
 };
 
-struct AnimMode120
-{
-    u8 low3 : 3;
-    u8 mode : 3;
-    u8 rest : 2;
-};
-
-struct AnimMode120Wide
-{
-    u16 low6 : 6;
-    u16 mode : 3;
-    u16 rest : 7;
-};
-
-struct AnimMode121Low
-{
-    u8 low1 : 1;
-    u8 mode : 3;
-    u8 rest : 4;
-};
-
-struct AnimMode121
-{
-    u8 low4 : 4;
-    u8 mid : 3;
-    u8 top : 1;
-};
-
 struct AnimFlags
 {
     u8 low2 : 2;
@@ -176,42 +194,31 @@ struct AnimTask
     void (*state)(struct AnimTask *);
     struct AnimObj *obj;
     u8 filler0C[0x10 - 0x0C];
-    u16 timer;
+    u16 timer; /* frames left in the current state (state_countdown_slot) */
 };
 
 void set_slot_value(u32 id, s32 value);
 void *find_lowest_order_pose(u8 *pic);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 extern struct World *gWorld;
-extern u8 *gParty;
 void sound_stop_song(u32 song);
-extern s8 gPoseKindPct[];
-extern s8 gPoseChancePct[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void ensure_code_entry(u32 key);
 u8 is_state_busy(void);
 struct AnimTask *task_create_list_40(void (*entry)(struct AnimTask *));
 void state_hero_marker_end_quiet(struct AnimTask *owner);
-void state_hero_marker_begin(struct AnimTask *owner);
 void state_figure_end(struct AnimTask *owner);
 void state_figure_move(struct AnimTask *owner);
 void state_figure_limit(struct AnimTask *owner);
 void state_wait_ready(struct AnimTask *owner);
 void task_wait_control(struct AnimTask *owner);
-s32 anim_bit1_chance(struct AnimObj *obj, s32 value);
-s32 anim_bit2_chance(struct AnimObj *obj, s32 value);
-s32 anim_bit100_step(struct AnimObj *obj, s32 value);
-s32 anim_bit200_step(struct AnimObj *obj, s32 value);
-s32 anim_bit400_step(struct AnimObj *obj, s32 value);
-s32 anim_chance_start(struct AnimObj *obj, s32 value);
-s32 anim_set_motion_a(struct AnimObj *obj, u16 value, s32 extra);
-s32 anim_set_motion_b(struct AnimObj *obj, u16 value, s32 extra);
-s32 anim_set_motion_c(struct AnimObj *obj, u16 value, s32 extra);
-s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance);
+void state_figure_begin(struct AnimTask *owner);
+void state_figure_wait(struct AnimTask *owner);
+struct AnimTask *task_create_list_4c(void (*fn)(struct AnimTask *), void *obj);
+struct StatusSlot *obj_spawn(void *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
+void obj_release(struct StatusSlot *obj);
+void state_status_wait_slot(struct StatusTask *task);
 
 /* Called when the turns of status 0x400 / 0x800 run out: clears both statuses, gives a hero whose
    unk12C says it has one of them of its own (0x13: 0x800, 0x14: 0x400) that status back and
@@ -249,6 +256,8 @@ void anim_end_mode(struct AnimObj *obj)
     }
 }
 
+/* Ends a hero's marker once its pose has finished: stops the marker's action, clears the figure's
+   bit 5, returns the task to state 0 and stops the hero's song (0x147 for Mario, 0xF5 for Luigi). */
 void state_hero_marker_end(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -256,23 +265,25 @@ void state_hero_marker_end(struct AnimTask *owner)
 
     if (pic->pose->flags & 8)
     {
-        u32 slot;
+        u32 song;
         s32 index;
 
         sprite_set_action(pic, -1, -1, 0);
         ((struct AnimFlags *)&obj->flags)->bit5 = 0;
         owner->state = 0;
         index = obj->index;
-        slot = 0xF5;
-        if (index == -1)
+        song = 0xF5;
+        if (index == HERO_INDEX_MARIO)
         {
-            slot += 0x52;
+            song += 0x52;
         }
-        sound_stop_song(slot);
+        sound_stop_song(song);
     }
 }
 
-void state_figure_begin(struct AnimTask *owner);
+// Starts the hero marker when its control bits say it is active (bits 1-2 == 2): plays the marker
+// action (a lower one when the object has no index), moves the owner to state_hero_marker_end and
+// sets the matching slot value. Otherwise it clears the object's bit 5 and resets the owner's state.
 void state_hero_marker_begin(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -281,20 +292,20 @@ void state_hero_marker_begin(struct AnimTask *owner)
     {
         struct AnimPic *pic = &obj->pic;
         s32 index;
-        s32 none;
+        s32 noIndex;
         u32 action;
         u32 slot;
 
         index = obj->index;
-        none = -1;
+        noIndex = -1;
         action = 0x2057;
-        if (index == none)
+        if (index == noIndex)
         {
             action -= 0x2F;
         }
         sprite_set_action(pic, 2, action, 0);
         owner->state = state_hero_marker_end;
-        if (obj->index == none)
+        if (obj->index == noIndex)
         {
             slot = 0x147;
         }
@@ -302,7 +313,7 @@ void state_hero_marker_begin(struct AnimTask *owner)
         {
             slot = 0xF5;
         }
-        set_slot_value(slot, none);
+        set_slot_value(slot, noIndex);
     }
     else
     {
@@ -311,6 +322,8 @@ void state_hero_marker_begin(struct AnimTask *owner)
     }
 }
 
+/* Like state_hero_marker_end, but leaves the hero's song playing: once the marker's pose has finished, stops
+   the marker's action, clears the figure's bit 5 and returns the task to state 0. */
 void state_hero_marker_end_quiet(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -324,16 +337,18 @@ void state_hero_marker_end_quiet(struct AnimTask *owner)
     }
 }
 
+/* Counts owner->timer down one frame at a time. When it runs out, plays sound 0x151
+   (set_slot_value with -1) and moves the task on to state_hero_marker_end_quiet. */
 void state_countdown_slot(struct AnimTask *owner)
 {
     u16 timer = owner->timer;
 
     if ((s16)owner->timer != 0)
     {
-        s32 left = timer - 1;
+        s32 remaining = timer - 1;
 
-        owner->timer = left;
-        if ((left << 16) != 0)
+        owner->timer = remaining;
+        if ((remaining << 16) != 0)
         {
             return;
         }
@@ -342,6 +357,8 @@ void state_countdown_slot(struct AnimTask *owner)
     owner->state = state_hero_marker_end_quiet;
 }
 
+/* Waits until the game isn't busy, then starts the hero's ready pose (0x202B for Mario, 0x205A for
+ * Luigi), plays the ready sound slot (0xF0 or 0xFE) and counts 16 frames in state_countdown_slot. */
 void state_wait_ready(struct AnimTask *owner)
 {
     if (!is_state_busy()) {
@@ -350,7 +367,7 @@ void state_wait_ready(struct AnimTask *owner)
         u32 action;
         u32 slot;
 
-        if (obj->index == -1)
+        if (obj->index == HERO_INDEX_MARIO)
         {
             action = 0x202B;
         }
@@ -359,7 +376,7 @@ void state_wait_ready(struct AnimTask *owner)
             action = 0x205A;
         }
         sprite_set_action(pic, 0, action, 0);
-        if (obj->index == -1)
+        if (obj->index == HERO_INDEX_MARIO)
         {
             slot = 0xF0;
         }
@@ -373,6 +390,9 @@ void state_wait_ready(struct AnimTask *owner)
     }
 }
 
+/* Figure wait control: while the figure's control bits are 2, it loads its wait animation
+   (0x205A, or 0x202B when the figure is Mario, HERO_INDEX_MARIO) and goes to state_wait_ready.
+   Otherwise it clears flags bit 5 and ends the state. */
 void task_wait_control(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -380,13 +400,13 @@ void task_wait_control(struct AnimTask *owner)
     if ((obj->ctrl & 6) == 2)
     {
         s32 index;
-        s32 none;
+        s32 mario;
         u32 action;
 
         index = obj->index;
-        none = -1;
+        mario = HERO_INDEX_MARIO;
         action = 0x205A;
-        if (index == none)
+        if (index == mario)
         {
             action -= 0x2F;
         }
@@ -400,15 +420,19 @@ void task_wait_control(struct AnimTask *owner)
     }
 }
 
+/* Clears the lowered flag 0x80 of ANIM_STATUS_MOTION_C in obj->bits and resets its factor (factor11C)
+ * to 0x100, unchanged, when the status is set. */
 void anim_bit80_scale11c(struct AnimObj *obj)
 {
     if (obj->bits & 0x80)
     {
-        obj->bits &= 0xFF7F;
+        obj->bits &= ~0x80;
         obj->factor11C = 0x100;
     }
 }
 
+/* Clears the "lowered" bit 0x20 of the motion B status (ANIM_STATUS_MOTION_B) once it has been
+ * applied, and resets the motion factor factor10C to 0x100 (8.8 fixed point: unchanged). */
 void anim_bit20_scale10c(struct AnimObj *obj)
 {
     if (obj->bits & 0x20)
@@ -418,6 +442,8 @@ void anim_bit20_scale10c(struct AnimObj *obj)
     }
 }
 
+/* When the lowered bit (8) of the stat motion is set, clears it and resets the motion factor to
+   1.0 (0x100 in 8.8 fixed point, unchanged). */
 void anim_bit8_scale10a(struct AnimObj *obj)
 {
     if (obj->bits & 8)
@@ -427,11 +453,15 @@ void anim_bit8_scale10a(struct AnimObj *obj)
     }
 }
 
+/* Clears the four high status bits (0xF000: the 0x1000 to 0x8000 flags) of obj->bits and keeps the low 12 bits. */
 void anim_clear_high_bits(struct AnimObj *obj)
 {
     obj->bits &= 0xFFF;
 }
 
+/* Stops an animation's mode bits (low two bits of bits). An object with no index (index < 0)
+ * that isn't already flagged 0x20 gets a wait task (task_wait_control) that watches it, and
+ * the flag is set. */
 void anim_stop_mode(struct AnimObj *obj)
 {
     if (obj->bits & 3)
@@ -450,6 +480,9 @@ void anim_stop_mode(struct AnimObj *obj)
     }
 }
 
+/* Rolls a percent chance for the animation object: does nothing (returns 0) if its 0x8000 bit is
+   already set or the roll misses. On a hit, sets the 0x8000 bit and puts its flags in mode 3, then
+   returns 1. */
 s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance)
 {
     if (obj->bits & 0x8000)
@@ -465,6 +498,9 @@ s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance)
     return 1;
 }
 
+/* Rolls a percent chance (rand_below(100) must be <= chance to succeed). If the roll succeeds and
+ * the object's 0x4000 bit is still clear, sets that bit (keeping the low 12 bits) and switches its
+ * mode to 3. Returns 1 when the bit was set, 0 otherwise. Sibling rolls set 0x2000, 0x1000, 0x8000. */
 s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance)
 {
     if (obj->bits & 0x4000)
@@ -480,9 +516,12 @@ s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance)
     return 1;
 }
 
+/* Rolls the 0x2000 status (bits 12-15 are the rolled statuses, see AnimStatusBits) for obj: fails if
+   obj already has it or a d100 roll comes up above chance. On success it replaces the rolled bits
+   with 0x2000 and sets the pose's mode to 3. Returns 1 if the status was given. */
 s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance)
 {
-    if (obj->bits & 0x2000)
+    if (obj->bits & ANIM_STATUS_BIT2000)
     {
         return 0;
     }
@@ -490,11 +529,13 @@ s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    obj->bits = (obj->bits & 0xFFF) | 0x2000;
+    obj->bits = (obj->bits & 0xFFF) | ANIM_STATUS_BIT2000;
     ((struct AnimFlags *)&obj->flags)->mode = 3;
     return 1;
 }
 
+/* Rolls a chance percent (0-99) for an animation object that doesn't yet have bit 0x1000 set.
+   On success it sets bit 0x1000, switches the flags' mode to 3 and returns 1; otherwise returns 0. */
 s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance)
 {
     if (obj->bits & 0x1000)
@@ -510,34 +551,35 @@ s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance)
     return 1;
 }
 
-void anim_ensure_pose(struct AnimObj *obj)
+/* Looks up the figure's lowest-order pose the first time it is needed; flag bit 6 marks it as cached. */
+void anim_ensure_pose(struct AnimObj *anim)
 {
-    if ((obj->flags & 0x40) == 0)
+    if ((anim->flags & 0x40) == 0)
     {
-        obj->lowestPose = find_lowest_order_pose((u8 *)obj + 8);
-        ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+        anim->lowestPose = find_lowest_order_pose((u8 *)&anim->pic);
+        ((struct AnimFlags *)&anim->flags)->bit6 = 1;
     }
 }
 
-void anim_clear_flag_bits(struct AnimObj *obj, u32 mask)
+/* Clears the motion status bits in clearMask (ANIM_STATUS_MOTION_A/B/C). Each motion whose bits are cleared
+ * gets its factor back to 0x100 (8.8, unchanged). */
+void anim_clear_flag_bits(struct AnimObj *obj, u32 clearMask)
 {
-    if (mask & 0xC)
+    if (clearMask & ANIM_STATUS_MOTION_A)
     {
         obj->factor10A = 0x100;
     }
-    if (mask & 0x30)
+    if (clearMask & ANIM_STATUS_MOTION_B)
     {
         obj->factor10C = 0x100;
     }
-    if (mask & 0xC0)
+    if (clearMask & ANIM_STATUS_MOTION_C)
     {
         obj->factor11C = 0x100;
     }
-    obj->bits &= ~mask;
+    obj->bits &= ~clearMask;
 }
 
-void state_figure_wait(struct AnimTask *owner);
-struct AnimTask *task_create_list_4c(void (*fn)(struct AnimTask *), void *obj);
 /* A or B pressed: makes hero figure gWorld->fig80[slot] jump. Plays the buzzer (0x15F, unless
  * flags2C1 bit 3 mutes it) when that figure is missing or not under player control. The jump
  * only starts while the hero is in pose kind 0, 1 or 0xE showing his base animation (Mario 0x2000,
@@ -573,20 +615,23 @@ void figure_select_action(s32 slot)
     }
 }
 
+/* Task state after figure_select_action: sets flags0B bit 2 and checks that the hero is still in his
+ * base animation (kind 0, 1 or 0xE, and POSE_ANIM_ID of MARIO_ANIM_BASE or LUIGI_ANIM_BASE). If so, the
+ * jump starts (state_figure_begin). Otherwise the task ends and bit 2 is cleared. */
 void state_figure_wait(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
     struct AnimPose *sprite;
     u8 kind;
-    s16 index;
+    s16 heroIndex;
 
     ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
     sprite = obj->pic.sprite;
     kind = sprite->kind21;
     if (!((kind == 0 || kind == 0xE || kind == 1)
-          && ((index = *(s16 *)(obj->anim + 0xEC)) != -1
-              || (sprite->unk16 | ((((u32)sprite->unk1E << 28) >> 16) + 0x1000)) == 0x2000)
-          && (index != -2 || (sprite->unk16 | ((((u32)sprite->unk1E << 28) >> 16) + 0x1000)) == 0x204D)))
+          && ((heroIndex = *(s16 *)(obj->anim + 0xEC)) != HERO_INDEX_MARIO
+              || POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE)
+          && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->state = 0;
         ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
@@ -629,6 +674,9 @@ void state_figure_begin(struct AnimTask *owner)
     owner->state = state_figure_move;
 }
 
+/* A figure's jump: each frame gravity lowers stepB2 and the height (unk18) follows it. When it falls
+   back to the ground it lands (action 6, except for gWorld->active + 8) and the task moves on to
+   state_figure_limit. */
 void state_figure_move(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -640,7 +688,7 @@ void state_figure_move(struct AnimTask *owner)
         owner->state = 0;
         return;
     }
-    obj->stepB2 -= 0xB3;
+    obj->stepB2 -= FIGURE_JUMP_GRAVITY;
     obj->unk18 = obj->unk40 + (s16)obj->stepB2;
     if ((s16)obj->stepB2 > 0)
     {
@@ -655,6 +703,10 @@ void state_figure_move(struct AnimTask *owner)
     owner->state = state_figure_limit;
 }
 
+/* Figure jump state, after the rise: the figure keeps falling by FIGURE_JUMP_GRAVITY per frame until it reaches
+ * the height of its animation's ground (anim + 0xE0). There it is put back on the ground: the action is reset
+ * (unless it's the hero marker), and the state moves on to state_figure_end. A figure whose unk4C is set is
+ * released at once. */
 void state_figure_limit(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -666,7 +718,7 @@ void state_figure_limit(struct AnimTask *owner)
         owner->state = 0;
         return;
     }
-    obj->stepB2 -= 0xB3;
+    obj->stepB2 -= FIGURE_JUMP_GRAVITY;
     obj->unk18 = obj->unk40 + (s16)obj->stepB2;
     if (obj->unk18 > *(s32 *)(obj->anim + 0xE0))
     {
@@ -682,6 +734,10 @@ void state_figure_limit(struct AnimTask *owner)
     owner->state = state_figure_end;
 }
 
+/* Last state of a figure's action. It sets the world's busy bit (bit2) and ends at once when
+   the figure's unk4C is set. The hero marker's action comes from its flag bits; any other figure
+   waits until its sprite's flag 8 is set, then gets action 0. Then the busy bit is cleared and the
+   task goes back to state 0. */
 void state_figure_end(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
@@ -713,4 +769,75 @@ void state_figure_end(struct AnimTask *owner)
     owner->state = 0;
 }
 
-ASM_FUNC("asm/code_08109714/status_slots_setup.s", void status_slots_setup(void))
+/* Lays out the battle status slots for the task: slot i gets the kind from task->kinds (0x7F: kind 4,
+ * else plus kindBase; without a table every slot is kind 5), creating the slot object where there is
+ * none, and releases the slots past task->count. A slot the lock has picked up goes back into its place
+ * first. Sets the scroll step for the slots shown. */
+void status_slots_setup(struct StatusTask *task)
+{
+    s32 count;
+    s32 kindBase;
+    u8 *kinds;
+    struct StatusSlot *picked;
+    struct StatusSlot *slot;
+    s32 kind;
+    s32 i;
+
+    count = task->count;
+    kindBase = task->base;
+    kinds = task->kinds;
+    if (gWorld->lock & 0xE0)
+    {
+        /* lock slots 1-4 are slots[0-3], 5 is held[0] */
+        picked = gWorld->held[(gWorld->lock >> 5) - 5];
+        for (i = 0;; i++)
+        {
+            if (kinds != NULL)
+                kind = kinds[i];
+            else
+                kind = 5;
+            if (kind == 0x7F)
+                kind = 4;
+            else if (kinds != NULL)
+                kind += kindBase;
+            if (kind == picked->kind)
+                break;
+        }
+        if (gWorld->slots[i] != NULL)
+            obj_release(gWorld->slots[i]);
+        gWorld->slots[i] = picked;
+        gWorld->held[(gWorld->lock >> 5) - 5] = NULL;
+        ((struct Flags78Hi3 *)&gWorld->lock)->hi3 = i + 1;
+    }
+    for (i = 0; i < count; i++)
+    {
+        slot = gWorld->slots[i];
+        if (slot == NULL)
+        {
+            slot = obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
+            slot->listSlot = 0xFF;
+            ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
+            gWorld->slots[i] = slot;
+        }
+        if (kinds != NULL)
+            kind = kinds[i];
+        else
+            kind = 5;
+        if (kind == 0x7F)
+            kind = 4;
+        else if (kinds != NULL)
+            kind += kindBase;
+        slot->kind = kind;
+        slot->state = 0;
+    }
+    for (i = count; i < 4; i++)
+    {
+        if (gWorld->slots[i] != NULL)
+            obj_release(gWorld->slots[i]);
+        gWorld->slots[i] = NULL;
+    }
+    task->shown = count;
+    gWorld->counter314 = 0;
+    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(gWorld->statusObj->index << 8, count);
+    task->state = state_status_wait_slot;
+}

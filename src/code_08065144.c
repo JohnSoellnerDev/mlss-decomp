@@ -9,26 +9,11 @@ struct ActorPose
     u8 flags;
 };
 
-struct Flags77Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
 struct Flags79Bits
 {
     u8 low5 : 5;
     u8 bit5 : 1;
     u8 high : 2;
-};
-
-struct PoseBits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 high : 5;
 };
 
 struct ActorPart
@@ -96,88 +81,29 @@ void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
 void obj_release(struct ActorObj *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 is_state_busy(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj);
-u32 lookup_part(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
 void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
-void obj_query_part_action3(struct ActorObj *obj);
-void obj_pose_active_effect_c(struct ActorObj *obj);
-extern u32 gUnk_03000E3C;
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;
 u32 poll_spline_path(u32 buf, s32 *x, s32 *h);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void heap_free_b(u32 ptr);
-void set_targets_from_record(struct ActorObj *obj);
-void obj_motion_from_owner(struct ActorObj *obj);
-void obj_place_sprite_finish_b(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj);
-
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_wait_ready_action3(struct ActorObj *obj);
-u32 obj_query_effect(struct ActorObj *obj);
-void obj_effect_action_c(struct ActorObj *obj);
-void obj_drift_left(struct ActorObj *obj);
-void obj_countdown_then_action1(struct ActorObj *obj);
-void obj_pose_active_action0_ext(struct ActorObj *obj);
-void parts_obj_pose_active_timer_action_d(struct ActorObj *obj);
-void obj_spawn_part_sprite(struct ActorObj *obj);
-void obj_slide_step_then_cull(struct ActorObj *obj);
-void parts_obj_spawn_child_launch(struct ActorObj *obj);
-void obj_update_position_timer(struct ActorObj *obj);
-u32 obj_slot_check_action1(struct ActorObj *obj);
-void obj_pose_active_stop(struct ActorObj *obj);
-u32 obj_query_part_then_state(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state(struct ActorObj *obj);
-void obj_pose_active_action0_next(struct ActorObj *obj);
-u32 parts_obj_start_wait_place_sprite(struct ActorObj *obj);
-u32 obj_start_choose_zero(struct ActorObj *obj);
-u32 obj_start_restart_action6(struct ActorObj *obj);
-u32 obj_start_choose_one(struct ActorObj *obj);
-u32 obj_start_action3_zero(struct ActorObj *obj);
-void obj_move_xh_then_cull(struct ActorObj *obj);
-void obj_restart_action6(struct ActorObj *obj);
-void parts_obj_wait_ready_place_sprite(struct ActorObj *obj);
-void parts_obj_fall_step(struct ActorObj *obj);
-void obj_place_sprite_and_finish(struct ActorObj *obj);
-void actor_parts_steps(struct ActorObj *obj);
-void obj_action3_restart_spawn(struct ActorObj *obj);
-void obj_wait_ready_choose_state(struct ActorObj *obj);
-void obj_timer_up_then_idle(struct ActorObj *obj);
-void obj_pose_active_action3(struct ActorObj *obj);
-void parts_obj_pose_active_clear_state(struct ActorObj *obj);
-void obj_active_place_then_wait(struct ActorObj *obj);
-void parts_obj_spawn_child_b(struct ActorObj *obj);
-void unknown_code_08065044(struct ActorObj *obj);
-void obj_poll_buffer_or_free(struct ActorObj *obj);
 void obj_timer_start_motion(struct ActorObj *obj);
-void obj_wait_then_slide_and_finish(struct ActorObj *obj);
-void obj_move_step_c(struct ActorObj *obj);
 void obj_move_step_d(struct ActorObj *obj);
 void obj_glide_step_finish(struct ActorObj *obj);
 void obj_wait_flag_then_cull(struct ActorObj *obj);
-void obj_wait_then_state_5619(struct ActorObj *obj);
-void obj_pose_active_action5_or_9(struct ActorObj *obj);
-u32 obj_check_flag_a0_zero(struct ActorObj *obj);
-u32 obj_check_flag_a0_one(struct ActorObj *obj);
 void parts_obj_pose_active_idle(struct ActorObj *obj);
 void parts_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_pose_active_place_sprite_a(struct ActorObj *obj);
+void obj_active_place_then_wait(struct ActorObj *obj);
+void parts_obj_spawn_child_b(struct ActorObj *obj);
 void obj_timer_spawn_child_a(struct ActorObj *obj);
-void obj_timer_spawn_child_b(struct ActorObj *obj);
-void obj_timer_spawn_effect_place(struct ActorObj *obj);
-u32 obj_lookup_place_cull(struct ActorObj *obj);
-void obj_pose_active_finish(struct ActorObj *obj);
-void obj_pose_active_effect_b(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj);
-void obj_move_place_cull(struct ActorObj *obj);
-void obj_no_sprite_idle(struct ActorObj *obj);
 
+/* Moves the object along its spline path: while poll_spline_path has a point (gUnk_03000E60/E64), takes it as the
+   object's position and offsets the camera-relative position; when the path is done, frees its record (gUnk_03000E18)
+   and switches the object to its timer motion. */
 void obj_poll_buffer_or_free(struct ActorObj *obj)
 {
     s32 pos[3];
@@ -200,15 +126,18 @@ void obj_poll_buffer_or_free(struct ActorObj *obj)
     }
 }
 
+/* Each frame advances the pose's unkC by 0x1000 and counts obj->timer down. When it runs out, the
+ * object moves to its part's target at speed 0x900 from 0, sets flags79 bit 5 and moves on to
+ * obj_wait_flag_then_cull. */
 void obj_timer_start_motion(struct ActorObj *obj)
 {
-    s32 t;
+    s32 remaining;
 
     obj->pose->unkC += 0x1000;
-    t = obj->timer;
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    remaining = obj->timer;
+    remaining--;
+    obj->timer = remaining;
+    if ((remaining << 16) <= 0)
     {
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
@@ -297,6 +226,9 @@ void obj_move_step_c(struct ActorObj *obj)
     }
 }
 
+/* One frame of the glide's last leg: turns the pose's angle (unkC), moves the actor by its horizontal speed
+ * (param9C, slowing by 0x11 a frame) and its vertical speed (paramA0). Once posX passes 0x4000 it sets dx/dy to
+ * the per-step fraction of the path from the base to the target and hands over to obj_glide_step_finish. */
 void obj_move_step_d(struct ActorObj *obj)
 {
     obj->pose->unkC += 0x1000;
@@ -311,6 +243,10 @@ void obj_move_step_d(struct ActorObj *obj)
     }
 }
 
+/* One glide frame of the final stretch of a flight: spins the pose (unkC += 0x1000), moves the object
+ * left by param9C, which shrinks by 0x11 each frame, and puts its y on the line through the target
+ * (slope dy/dx). It rises 0xE6 a frame while it is at or below 0xFFF. Once it is past the target's
+ * x, the part is marked done (unkB4 = 1) and the object is released. */
 void obj_glide_step_finish(struct ActorObj *obj)
 {
     obj->pose->unkC += 0x1000;
@@ -328,6 +264,7 @@ void obj_glide_step_finish(struct ActorObj *obj)
     }
 }
 
+/* Advances the pose's 16-bit angle by 0x1000 each frame. The index-zero object marks its part as done (unkB4 = 1) and is released. */
 void obj_wait_flag_then_cull(struct ActorObj *obj)
 {
     obj->pose->unkC += 0x1000;
@@ -338,13 +275,16 @@ void obj_wait_flag_then_cull(struct ActorObj *obj)
     }
 }
 
+/* Counts down obj->timer while the actor waits. On the last frame (timer 1) it stops song 0x117 and
+ * starts the leave action (7, or 0xB when paramA0 is set); before that it plays the waiting action (8,
+ * or 0xC when paramA0 is set). Then the state moves on to parts_obj_pose_active_idle. */
 void obj_wait_then_state_5619(struct ActorObj *obj)
 {
-    s16 t = *(s16 *)&obj->timer;
+    s16 frames = *(s16 *)&obj->timer;
 
-    if (t != 0)
+    if (frames != 0)
     {
-        if (t == 1)
+        if (frames == 1)
         {
             if (obj->paramA0 == 0)
             {
@@ -372,6 +312,8 @@ void obj_wait_then_state_5619(struct ActorObj *obj)
     }
 }
 
+/* State: once the pose's animation has ended (flag 8), starts action 5, or action 9 when paramA0 is
+ * set, then goes on to parts_obj_spawn_child_b. */
 void obj_pose_active_action5_or_9(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -390,6 +332,8 @@ void obj_pose_active_action5_or_9(struct ActorObj *obj)
 
 u32 obj_check_flag_a0_zero(struct ActorObj *obj)
 {
+    /* Clear paramA0, then record whether the owner's part has no slot (-1) in
+       param9C, and move the object on to parts_obj_wait_ready_action2. Returns 1. */
     obj->paramA0 = 0;
     if (obj->owner->part->slot == -1)
     {
@@ -403,6 +347,8 @@ u32 obj_check_flag_a0_zero(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets paramA0 to 1 and param9C to 0 when the owner part has no link slot (slot == -1), otherwise
+ * to 1; then waits in parts_obj_wait_ready_action2. Always returns 1. */
 u32 obj_check_flag_a0_one(struct ActorObj *obj)
 {
     obj->paramA0 = 1;
@@ -418,6 +364,7 @@ u32 obj_check_flag_a0_one(struct ActorObj *obj)
     return 1;
 }
 
+/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. */
 void parts_obj_pose_active_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -427,6 +374,7 @@ void parts_obj_pose_active_idle(struct ActorObj *obj)
     }
 }
 
+/* Once the world is free (is_state_busy() is 0), plays sprite action 2 and moves on to obj_active_place_then_wait. */
 void parts_obj_wait_ready_action2(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)

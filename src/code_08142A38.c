@@ -45,12 +45,18 @@ struct Flag210
 
 struct Home
 {
-    u8 filler0[0x178];
+    u8 filler0[0x158];
+    struct Rec *rec;
+    u8 filler15C[0x178 - 0x15C];
     u16 index;
     u16 timerB; /* the actor's timerB: frames left to wait (e.g. before a charge) */
-    u8 filler17C[0x184 - 0x17C];
+    u16 timer;
+    u8 flags;   /* the actor's flags1D6 */
+    u8 filler17F[0x184 - 0x17F];
     s32 homeX;
     s32 homeY;
+    u8 filler18C[0x190 - 0x18C];
+    u32 countdown;
 };
 
 struct Bits1
@@ -322,8 +328,33 @@ void enemy_start_return_home(void *owner, struct Actor *ent, void **out)
 }
 
 
-void enemy_idle_handler(void);
+void enemy_idle_handler(struct Owner *owner, struct Actor *ent, void **out);
 void enemy_engage_setup(struct Owner *owner, struct Actor *ent, void **out);
+
+/* find_touching_partner as enemy_idle_handler has it inlined: the active partner, if it is inside
+ * the enemy's 0x11 x 0x1C box. */
+static inline u8 touching_partner(struct Owner *owner, struct Actor *ent, struct Actor **out)
+{
+    u8 idx;
+    s16 box[8];
+    struct Actor *partner;
+
+    if (!find_active_entry(owner, &idx))
+    {
+        return 0;
+    }
+    partner = ((struct Actor **)owner)[idx + 10];
+    load_box_oriented(box, ent, 0x11, 0x1C);
+    if (!boxes_overlap_oriented(box, ent, partner, box[4], box[5]))
+    {
+        return 0;
+    }
+    if (out)
+    {
+        *out = partner;
+    }
+    return 1;
+}
 /* Picks one of four random collide reactions (frame, speed, one of two kicks, push offsets),
  * from the ROM record when flags1D6 bit 4 is set (mode 2, cells +4) or from the actor's own
  * table otherwise (mode 4), knocks the actor back off the active partner (or the default one
@@ -379,7 +410,80 @@ void enemy_collide_then_idle(struct Owner *owner, struct Actor *ent, void **out)
     *out = enemy_idle_handler;
 }
 
-ASM_FUNC("asm/code_08142A38/enemy_idle_handler.s", void enemy_idle_handler(void))
+/* Enemy idle: counts its idle timer down; a partner standing at its height starts an engage. Otherwise, when the
+ * countdown ends and the random roll passes, it starts walking (or the other way round when the walk timer is up),
+ * and between those it stays idle with a new wait picked from the enemy's table. */
+void enemy_idle_handler(struct Owner *owner, struct Actor *ent, void **state_out)
+{
+    struct Home *home = (struct Home *)((u8 *)ent + 0x58);
+    u16 *table = ent->table;
+    u8 *rec = (u8 *)ent->rec;
+    struct Actor *hero;
+    u32 cell;
+
+    if (!(home->flags & 0x10))
+    {
+        if (home->timer == 0)
+        {
+            if (touching_partner(owner, ent, &hero))
+            {
+                if (hero->posZ == ent->posZ)
+                {
+                    *state_out = enemy_engage_setup;
+                    return;
+                }
+                if (hero != owner->tgtB && owner->tgtB->posZ == ent->posZ)
+                {
+                    *state_out = enemy_engage_setup;
+                    return;
+                }
+            }
+            home->timer = *(u16 *)((u8 *)home->rec + 0x1A);
+        }
+        else
+        {
+            home->timer--;
+        }
+    }
+    if (home->flags & 0x10)
+    {
+        if (--home->timerB == 0)
+        {
+            ((struct Bits3 *)&ent->mode)->field0 = 2;
+            cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct Facing3 *)&ent->filler1C[0x24 - 0x1C])->dir, 2);
+            obj_set_cell_coord(ent, cell, 0);
+            home->countdown = *(u16 *)(rec + 0x3A);
+            ((struct Flags1D6 *)&home->flags)->bit4 = 0;
+            *state_out = enemy_begin_motion;
+            return;
+        }
+    }
+    else if (home->countdown != 0)
+    {
+        home->countdown--;
+    }
+    if (step_pos_xy_c(ent))
+        return;
+    if (!(home->flags & 0x10) && home->countdown == 0
+        && (u8)rand_below(100, mt19937_next()) < *(u16 *)(rec + 0x22))
+    {
+        ((struct Bits3 *)&ent->mode)->field0 = 2;
+        cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct Facing3 *)&ent->filler1C[0x24 - 0x1C])->dir, 2);
+        obj_set_cell_coord(ent, cell + 4, 0);
+        ((struct Flags1D6 *)&home->flags)->bit4 = 1;
+        *state_out = enemy_begin_motion;
+    }
+    else if (home->flags & 0x10)
+    {
+        *state_out = enemy_collide_then_idle;
+    }
+    else
+    {
+        home->timerB = table[rand_below(4, mt19937_next()) + 0x14];
+        state_out[0] = tick_store;
+        state_out[3] = enemy_collide_then_idle;
+    }
+}
 
 void enemy_charge_handler(struct Owner *owner, struct Actor *ent, void **out);
 void enemy_sway_then_check(void *owner, struct Actor *ent, void **out);
@@ -561,6 +665,8 @@ void contact_states_enemy_return_home(void *owner, struct Actor *ent, void **out
 }
 
 
+/* Runs when the enemy's walk home is done: loads the wait time from the record's table (index + 0x58) into
+ * timerB and sets the next states to tick_store, enemy_collide_then_idle and start_wander_b. */
 void enemy_wait_after_step(void *owner, struct Actor *ent, void **out)
 {
     u8 *rec = (u8 *)ent->rec;
@@ -574,16 +680,21 @@ void enemy_wait_after_step(void *owner, struct Actor *ent, void **out)
     }
 }
 
-void enemy_begin_motion(void *owner, struct Actor *ent, void **out)
+/* First step of an enemy's motion: starts motion mode 2 with the record's value (unk24) and speed (unk26),
+   advances its axes, clears flags1D6 bit0, and makes enemy_start_motion_if_free the next handler. */
+void enemy_begin_motion(void *owner, struct Actor *ent, void **handlers)
 {
     struct Rec *rec = ent->rec;
 
     obj_set_motion_a_08046AA4(ent, 2, 0, rec->unk24, rec->unk26);
     obj_advance_axes(ent);
     ((struct Flags1D6 *)&ent->flags1D6)->bit0 = 0;
-    out[0] = enemy_start_motion_if_free;
+    handlers[0] = enemy_start_motion_if_free;
 }
 
+/* Contact-state handler that sends an enemy back to idle: sets bit 4 of its flags33E, resets its record fields,
+ * clears its timer, flags1D6 bit 4 and homeDz, then runs run_state_handler with enemy_collide_then_idle as the
+ * handler. */
 void contact_states_enemy_reset_idle(void *owner, struct Actor *ent, void **out)
 {
     ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
@@ -595,17 +706,19 @@ void contact_states_enemy_reset_idle(void *owner, struct Actor *ent, void **out)
     ent->handler = enemy_collide_then_idle;
 }
 
+/* Looks up the owner's active entry and tests its oriented box against ent's box (format 0x11,
+   offset 0x1C). Returns 1 and stores the entry in *out when they touch (out may be NULL), else 0. */
 u8 find_touching_partner(struct Owner *owner, struct Actor *ent, struct Actor **out)
 {
-    u8 idx;
+    u8 activeIdx;
     s16 box[8];
     struct Actor *partner;
 
-    if (!find_active_entry(owner, &idx))
+    if (!find_active_entry(owner, &activeIdx))
     {
         return 0;
     }
-    partner = ((struct Actor **)owner)[idx + 10];
+    partner = ((struct Actor **)owner)[activeIdx + 10];
     load_box_oriented(box, ent, 0x11, 0x1C);
     if (!boxes_overlap_oriented(box, ent, partner, box[4], box[5]))
     {
@@ -618,6 +731,8 @@ u8 find_touching_partner(struct Owner *owner, struct Actor *ent, struct Actor **
     return 1;
 }
 
+/* Runs once the enemy's step has ended (step_pos_xy_plain returns 0): starts its wait timer from
+ * the record's table at +0x4E, and sets the next handlers (out[0], out[1], out[3]) for the wait. */
 void enemy_wait_after_step_b(void *owner, struct Actor *ent, void **out)
 {
     u8 *rec = (u8 *)ent->rec;
@@ -631,20 +746,25 @@ void enemy_wait_after_step_b(void *owner, struct Actor *ent, void **out)
     }
 }
 
+/* Wait state for an enemy: while its sprite has bit 3 of flags12 set, counts down timerB (the frames
+ * left to wait). When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
 void enemy_wait_sprite_timer(void *owner, struct Actor *ent, void **out)
 {
     if (ent->sprite->flags12 & 8)
     {
-        s32 t = ent->timerB - 1;
+        s32 framesLeft = ent->timerB - 1;
 
-        ent->timerB = t;
-        if ((t << 16) == 0)
+        ent->timerB = framesLeft;
+        if ((framesLeft << 16) == 0)
         {
             out[0] = enemy_start_partner_walk;
         }
     }
 }
 
+/* Contact-state handler that sends an enemy to the random kick: sets bit 4 of its flags33E, resets its
+ * record fields, then runs run_state_handler with enemy_collide_random_kick as the handler. Unlike
+ * contact_states_enemy_reset_idle it leaves the timer and homeDz alone. */
 void enemy_reset_state_b(void *owner, struct Actor *ent, void **out)
 {
     ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
@@ -653,46 +773,55 @@ void enemy_reset_state_b(void *owner, struct Actor *ent, void **out)
     ent->handler = enemy_collide_random_kick;
 }
 
-void enemy_z_step_done_wait(void *owner, struct Actor *ent, void **out)
+void enemy_z_step_done_wait(void *owner, struct Actor *ent, void **next)
 {
     u8 *rec = (u8 *)ent->rec;
-    u8 flag = step_pos_xyz(ent);
+    u8 done = step_pos_xyz(ent);
 
-    if (!flag)
+    /* A fall or hop step that has run out of steps: land at the current height,
+       start the wait timer from the record, and queue the timer, wander-start
+       and random-edge states. */
+    if (!done)
     {
         ent->landZ = ent->posZ + ent->dz;
-        ent->phase = flag;
+        ent->phase = done;
         ent->timerB = rec[ent->index + 0x44];
-        out[0] = tick_store;
-        out[3] = start_wander_b;
-        out[1] = enemy_wander_random_edge;
+        next[0] = tick_store;
+        next[3] = start_wander_b;
+        next[1] = enemy_wander_random_edge;
     }
 }
 
-void enemy_move_home_3d(void *owner, struct Actor *ent, void **out)
+void enemy_move_home_3d(void *owner, struct Actor *ent, void **next)
 {
     u8 *rec = (u8 *)ent->rec;
     u16 speed;
-    u8 zero;
+    u8 relative;
 
+    /* Walks an enemy back to its home spot in 3D: sets its sprite frame from the
+       record, starts the move at the record's speed, then waits for it to finish. */
     ent->sprite->frame20 = rec[ent->index + 0x38];
     speed = *(u16 *)(rec + ent->index * 2 + 0x3C);
-    zero = 0;
-    start_move_to_3d(ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDz, speed, zero);
-    out[0] = enemy_z_step_done_wait;
+    relative = 0;
+    start_move_to_3d(ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDz, speed, relative);
+    next[0] = enemy_z_step_done_wait;
 }
 
 void enemy_wander_random_edge(void *owner, struct Actor *ent, void **out)
 {
+    /* Starts a wander to a random edge of the box: picks a speed and a step count from the enemy's
+       table at random, walks to the edge with them, then moves on to enemy_wait_then_wander. */
     u16 *table = ent->table;
-    s32 pick = rand_below(4, mt19937_next());
-    u16 dist = table[pick];
-    s32 pick2 = rand_below(2, mt19937_next());
+    s32 distIdx = rand_below(4, mt19937_next());
+    u16 speed = table[distIdx];
+    s32 stepsIdx = rand_below(2, mt19937_next());
 
-    wander_to_edge(ent, table[pick2 + 0x18], dist);
+    wander_to_edge(ent, table[stepsIdx + 0x18], speed);
     out[0] = enemy_wait_then_wander;
 }
 
+/* Starts an enemy wandering: marks it (flags33E bit 4), reloads its record fields, lands it at
+   its current Z plus dz, takes the record's hop step and sends it to the wander-run state. */
 void enemy_start_wander_setup(void *owner, struct Actor *ent, void **out)
 {
     struct Rec *rec = ent->rec;
@@ -707,28 +836,31 @@ void enemy_start_wander_setup(void *owner, struct Actor *ent, void **out)
     ent->handler = enemy_wander_random_edge;
 }
 
+/* Picks one of the record's four variants at random and loads its sprite frame and wait timer. */
 void enemy_rand_setup(struct Actor *ent)
 {
-    struct Rec **slot = &ent->rec;
-    u8 *rec = (u8 *)*slot;
+    struct Rec **recField = &ent->rec;
+    u8 *recBytes = (u8 *)*recField;
 
     ent->index = rand_below(4, mt19937_next());
-    ent->sprite->frame20 = rec[ent->index + 0x1A];
-    ent->timerB = ((u8 *)*slot)[ent->index + 0x16];
+    ent->sprite->frame20 = recBytes[ent->index + 0x1A];
+    ent->timerB = ((u8 *)*recField)[ent->index + 0x16];
     ent->handler = enemy_timer_then_cell;
 }
 
+/* Returns 1 if target is inside any of ent's sensor boxes, else 0. The sensor table's box count is
+   byte 0xB; box i is read with obj_box_to_stack (flags 0x22, index 8 * i + 0xC). */
 u8 enemy_sensor_hit(struct Actor *ent, struct Actor *target)
 {
-    u8 *boxes = (u8 *)ent->sensor;
-    u8 count = boxes[0xB];
+    u8 *sensorBytes = (u8 *)ent->sensor;
+    u8 boxCount = sensorBytes[0xB];
     u8 i;
-    s16 box[8];
+    s16 sensorBox[8];
 
-    for (i = 0; i < count; i++)
+    for (i = 0; i < boxCount; i++)
     {
-        obj_box_to_stack(box, ent, 0x22, ((((u32)i << 19) + 0xC0000) >> 16));
-        if (point_in_box(box, target, 0x7FFF, 0))
+        obj_box_to_stack(sensorBox, ent, 0x22, ((((u32)i << 19) + 0xC0000) >> 16));
+        if (point_in_box(sensorBox, target, 0x7FFF, 0))
         {
             return 1;
         }
@@ -736,10 +868,14 @@ u8 enemy_sensor_hit(struct Actor *ent, struct Actor *target)
     return 0;
 }
 
+/* Idle state for an enemy sibling: does nothing, and waits until the sibling's jump is run from enemy_run_move. */
 void enemy_sibling_noop_state(void)
 {
 }
 
+/* Activates an enemy: resets its record fields, clears flags20D bit 2 and sets flags210 bit 4, zeroes
+ * its timer, links its sprite, sets its mode to 1 and loads sprite record 3, then starts it in the run
+ * state with enemy_run_move as its handler. */
 void enemy_activate(void *owner, struct Actor *ent, void **out)
 {
     reset_record_fields(ent);
@@ -754,6 +890,8 @@ void enemy_activate(void *owner, struct Actor *ent, void **out)
     ent->handler = enemy_run_move;
 }
 
+/* Puts the enemy back to its reset state: sets flags33E bit 4, clears its record fields and timer, then
+ * runs run_state_handler as its state and enemy_kick_after_probe as its handler. */
 void enemy_reset_timer(void *owner, struct Actor *ent, void **out)
 {
     ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
@@ -763,6 +901,9 @@ void enemy_reset_timer(void *owner, struct Actor *ent, void **out)
     ent->handler = enemy_kick_after_probe;
 }
 
+/* One frame of a fall: gravity adds 0x100 to the vertical speed dz. Once the enemy's height reaches
+ * its target height (tgtZ), it switches to enemy_hop_state_runner and sets the first handler slot to
+ * enemy_hop_start_kick. */
 void enemy_fall_step(void *owner, struct Actor *ent, void **out)
 {
     ent->dz += 0x100;
@@ -773,45 +914,52 @@ void enemy_fall_step(void *owner, struct Actor *ent, void **out)
     }
 }
 
-void enemy_land_reload_sprite(void *owner, struct Actor *ent, void **out)
+/* Landing: reloads the enemy's sprite record at its current animation (cell 2), steps the sprite once,
+   clears the vertical speed, and makes enemy_partner_in_box_check the next handler. */
+void enemy_land_reload_sprite(void *owner, struct Actor *ent, void **nextFn)
 {
     obj_load_record(ent->sprite, ent->sprite->unk21, 2, 0, 0);
     sprite_step_e6a0(ent->sprite);
     ent->dz = 0;
-    out[0] = enemy_partner_in_box_check;
+    nextFn[0] = enemy_partner_in_box_check;
 }
 
-void enemy_wait_after_step_c(void *owner, struct Actor *ent, void **out)
+/* Once the enemy has finished stepping, it waits: when step_pos_xy_plain reports no move left, it sets
+ * the wait timer from the record's byte at index + 0x6C and installs tick_store (the countdown), with
+ * enemy_hop_start_kick and start_wander_b as the next states. */
+void enemy_wait_after_step_c(void *owner, struct Actor *ent, void **handlers)
 {
-    u8 *rec = (u8 *)ent->rec;
+    u8 *record = (u8 *)ent->rec;
 
     if (!step_pos_xy_plain(ent))
     {
-        ent->timerB = rec[ent->index + 0x6C];
-        out[0] = tick_store;
-        out[3] = start_wander_b;
-        out[1] = enemy_hop_start_kick;
+        ent->timerB = record[ent->index + 0x6C];
+        handlers[0] = tick_store;
+        handlers[3] = start_wander_b;
+        handlers[1] = enemy_hop_start_kick;
     }
 }
 
-void enemy_after_fall_check_box(void *owner, struct Actor *ent, void **out)
+/* Runs once the fall is over (step_pos_xyz returns 0): ent lands at posZ + dz. If ent is inside its own
+ * 0x22 box it starts wandering, followed by the kick. Otherwise it heads home. */
+void enemy_after_fall_check_box(void *owner, struct Actor *ent, void **handlers)
 {
     s16 box[8];
-    u8 flag = step_pos_xyz(ent);
+    u8 moving = step_pos_xyz(ent);
 
-    if (!flag)
+    if (!moving)
     {
         ent->landZ = ent->posZ + ent->dz;
-        ent->phase = flag;
+        ent->phase = 0;
         obj_box_to_stack(box, ent, 0x22, 0);
         if (point_in_box(box, ent, 0x7FFF, 0))
         {
-            out[0] = start_wander_b;
-            out[1] = enemy_hop_start_kick;
+            handlers[0] = start_wander_b;
+            handlers[1] = enemy_hop_start_kick;
         }
         else
         {
-            out[0] = enemy_hop_return_home;
+            handlers[0] = enemy_hop_return_home;
         }
     }
 }
@@ -822,9 +970,12 @@ struct Behavior
     u16 timerB;
 };
 
+/* One frame of a hop's fall: the height drops by the fall speed (dz) and the speed grows by the acceleration while
+   the actor is still in the air. When the fall timer (behavior timerB) runs out, the motion bit (flags33E bit 3)
+   is cleared and the next state, out[1], becomes the current one, out[0]. */
 void enemy_hop_fall_then_next(void *owner, struct Actor *ent, void **out)
 {
-    struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
+    struct Behavior *behavior = (struct Behavior *)((u8 *)ent + 0x58);
 
     if (ent->dz > 0)
     {
@@ -839,10 +990,10 @@ void enemy_hop_fall_then_next(void *owner, struct Actor *ent, void **out)
         }
     }
     {
-        s32 t = ai->timerB - 1;
+        s32 timer = behavior->timerB - 1;
 
-        ai->timerB = t;
-        if ((t << 16) == 0)
+        behavior->timerB = timer;
+        if ((timer << 16) == 0)
         {
             ((struct Flag33E *)&ent->flags33E)->bit3 = 0;
             out[0] = out[1];
@@ -850,25 +1001,29 @@ void enemy_hop_fall_then_next(void *owner, struct Actor *ent, void **out)
     }
 }
 
-void enemy_xyz_step_done(void *unused, struct Actor *ent, void **out)
+/* Runs each frame of an xyz move. When step_pos_xyz reports the move is over, the next state
+ * becomes enemy_hop_land_on_partner. */
+void enemy_xyz_step_done(void *unused, struct Actor *ent, void **next_state)
 {
     if (!step_pos_xyz(ent))
     {
-        *out = enemy_hop_land_on_partner;
+        *next_state = enemy_hop_land_on_partner;
     }
 }
 
+/* Finds the owner's active partner. Returns 1 if the partner's box overlaps ent's box (built
+ * from the 0x11/0x1C box data), and stores the partner in *out when out is not NULL. */
 u8 find_partner_in_box(struct Owner *owner, struct Actor *ent, struct Actor **out)
 {
-    u8 idx;
+    u8 slot;
     s16 box[8];
     struct Actor *partner;
 
-    if (!find_active_entry(owner, &idx))
+    if (!find_active_entry(owner, &slot))
     {
         return 0;
     }
-    partner = ((struct Actor **)owner)[idx + 10];
+    partner = ((struct Actor **)owner)[slot + 10];
     if (out)
     {
         *out = partner;
@@ -881,6 +1036,8 @@ u8 find_partner_in_box(struct Owner *owner, struct Actor *ent, struct Actor **ou
     return 0;
 }
 
+/* Reads the actor's collision box (type 0x22). If its point (box[4], box[5]) is outside the box
+ * and the actor can't step there, returns without changing *out; otherwise sets out[0] to random_collide. */
 void enemy_box_point_then_collide(void *owner, struct Actor *ent, void **out)
 {
     s16 box[8];
@@ -896,10 +1053,12 @@ void enemy_box_point_then_collide(void *owner, struct Actor *ent, void **out)
     out[0] = random_collide;
 }
 
+/* Dash towards the owner's target: remember the current position as home, then start a move
+   that leads the target by its velocity (vx/vy, scaled by 16). Next state: the box check after the step. */
 void enemy_dash_to_owner_target(struct Owner *owner, struct Actor *ent, void **out)
 {
     register struct Actor *self asm("r12") = ent;
-    register void **next asm("r4") = out;
+    register void **nextState asm("r4") = out;
     ByteArg zero = {0};
     struct Actor *target;
     register struct Actor *pos asm("r3");
@@ -912,9 +1071,11 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Actor *ent, void **o
     self->homeY = pos->posY;
     speed = *(u16 *)((u8 *)self->rec + self->index * 2 + 0x2A);
     start_move_to(self, target->posX + (target->vx << 4), target->posY + (target->vy << 4), speed, zero);
-    *next = enemy_after_step_box_check;
+    *nextState = enemy_after_step_box_check;
 }
 
+/* Once the sprite's flag 0x8 (bit 3 of flags12) is set, sets the actor's scale to 0x600, clears
+ * its mode bit 0 and moves on to load_record_state_b. */
 void enemy_wait_sprite_flag_then_load(void *owner, struct Actor *ent, void **out)
 {
     if (ent->sprite->flags12 & 8)
@@ -925,6 +1086,8 @@ void enemy_wait_sprite_flag_then_load(void *owner, struct Actor *ent, void **out
     }
 }
 
+/* Collide callback that sends an enemy back to its run state: sets flags33E bit 4, reloads its record
+ * fields, clears its timer, then makes run_state_handler the state and random_collide the handler. */
 void enemy_reset_collide(void *owner, struct Actor *ent, void **out)
 {
     ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
@@ -934,10 +1097,13 @@ void enemy_reset_collide(void *owner, struct Actor *ent, void **out)
     ent->handler = random_collide;
 }
 
+/* Empty handler for entity mode 46: does nothing. */
 void entity_mode_46_noop(void)
 {
 }
 
+/* Gives an enemy its default behaviour: a 30-frame wait (timerB), tick_store as its per-frame handler,
+   start_wander_b as its prep step, speed2 0x200, and start_wander as its callback. */
 void enemy_set_default_handlers(void *owner, struct Actor *ent)
 {
     ent->timerB = 0x1E;
@@ -947,7 +1113,10 @@ void enemy_set_default_handlers(void *owner, struct Actor *ent)
     ent->callback = start_wander;
 }
 
-void enemy_start_motion_if_free(void *owner, struct Actor *ent, void **out)
+/* When the enemy is not busy: the first call starts its motion (mode 2, speed rec->unk27) and sets
+ * flags1D6 bit0. Once bit0 is set, the next call sets the wait timer (timerB = rec->unk38) and hands
+ * the enemy over to enemy_collide_then_idle through nextState. */
+void enemy_start_motion_if_free(void *owner, struct Actor *ent, void **nextState)
 {
     struct Rec *rec = ent->rec;
 
@@ -965,20 +1134,22 @@ void enemy_start_motion_if_free(void *owner, struct Actor *ent, void **out)
         if (!obj_flags_2b5_30_set(ent))
         {
             ent->timerB = rec->unk38;
-            out[0] = enemy_collide_then_idle;
+            nextState[0] = enemy_collide_then_idle;
         }
     }
 }
 
+/* If the owner's active partner stands inside the enemy's sensor box, sets *out to
+ * enemy_hop_face_partner so the enemy turns to face it. */
 void enemy_partner_in_box_check(struct Owner *owner, struct Actor *ent, void **out)
 {
-    u8 idx;
+    u8 activeIdx;
     s16 box[8];
     struct Actor *partner;
 
-    if (find_active_entry(owner, &idx))
+    if (find_active_entry(owner, &activeIdx))
     {
-        partner = ((struct Actor **)owner)[idx + 10];
+        partner = ((struct Actor **)owner)[activeIdx + 10];
         obj_box_to_stack(box, ent, 0x22, 0xC);
         if (point_in_box(box, partner, 0x7FFF, 0))
         {
@@ -987,7 +1158,12 @@ void enemy_partner_in_box_check(struct Owner *owner, struct Actor *ent, void **o
     }
 }
 
-void enemy_after_step_box_check(void *owner, struct Actor *ent, void **out)
+/*
+ * Picks the enemy's next handlers once its step has finished. handlers[0] ticks it and handlers[3]
+ * waits for its frame. The box of the enemy's own record is checked against the enemy: inside, it
+ * wanders or collides at random, outside, it aims and starts a move.
+ */
+void enemy_after_step_box_check(void *owner, struct Actor *ent, void **handlers)
 {
     s16 box[8];
 
@@ -997,21 +1173,24 @@ void enemy_after_step_box_check(void *owner, struct Actor *ent, void **out)
         ent->timerB = (s8)((u8 *)ent->rec)[0x42];
         if (point_in_box(box, ent, 0x7FFF, 0))
         {
-            out[0] = tick_store;
-            out[3] = enemy_load_frame_wait;
-            out[2] = start_wander_b;
-            out[1] = random_collide;
+            handlers[0] = tick_store;
+            handlers[3] = enemy_load_frame_wait;
+            handlers[2] = start_wander_b;
+            handlers[1] = random_collide;
         }
         else
         {
-            out[0] = tick_store;
-            out[3] = enemy_load_frame_wait;
-            out[2] = aim_and_start_move;
+            handlers[0] = tick_store;
+            handlers[3] = enemy_load_frame_wait;
+            handlers[2] = aim_and_start_move;
         }
     }
 }
 
-void enemy_load_frame_wait(void *owner, struct Actor *ent, void **out)
+/* Sets the enemy's frame from its record (byte at index + 0x32), sets its mode field0 and the sprite's
+   flags12 field1 to 1, loads animation 5 on the sprite, and makes enemy_sprite_scale_check the next
+   handler. */
+void enemy_load_frame_wait(void *owner, struct Actor *ent, void **handlers)
 {
     u8 *rec = (u8 *)ent->rec;
 
@@ -1020,10 +1199,13 @@ void enemy_load_frame_wait(void *owner, struct Actor *ent, void **out)
     ((struct Bits1 *)&ent->sprite->flags12)->field1 = 1;
     obj_load_record(ent->sprite, 5, 0, 0, 0);
     sprite_step_e6a0(ent->sprite);
-    out[0] = enemy_sprite_scale_check;
+    handlers[0] = enemy_sprite_scale_check;
 }
 
-void enemy_sprite_scale_check(void *owner, struct Actor *ent, void **out)
+/* Handler that waits for the enemy's sprite to grow past scale point 0x18F (sprite unk2C). Then the
+ * enemy takes scale 0x1200, loads animation 7, goes back to mode 0, and hands over to the handler
+ * queued in slot 2 (handlers[0] = handlers[2]). */
+void enemy_sprite_scale_check(void *owner, struct Actor *ent, void **handlers)
 {
     if (ent->sprite->unk2C > 0x18F)
     {
@@ -1031,7 +1213,7 @@ void enemy_sprite_scale_check(void *owner, struct Actor *ent, void **out)
         obj_load_record(ent->sprite, 5, 7, 0, 0);
         sprite_step_e6a0(ent->sprite);
         ((struct Bits3 *)&ent->mode)->field0 = 0;
-        out[0] = out[2];
+        handlers[0] = handlers[2];
     }
 }
 
@@ -1115,6 +1297,8 @@ void enemy_contact_state_handler(void *owner, struct Actor *ent, void **out)
     *(void **)(ai + 0x140) = enemy_enter_contact_state;
 }
 
+/* AI state: runs the enemy's current handler, then moves to its next state (stateNext) once the handler
+ * is done: flags1D6 bit 0 set, or bits 2 and 3 both set. Otherwise the enemy stays in this state. */
 void enemy_run_handler_advance(void *owner, struct Actor *ent)
 {
     void **slot = &ent->handler;
@@ -1134,6 +1318,9 @@ void enemy_run_handler_advance(void *owner, struct Actor *ent)
     ent->state = ent->stateNext;
 }
 
+/* AI state the enemy enters after the contact check. Loads record fields 0x10, makes stateNext the
+ * current state, gives the enemy the random-target handlers with mode field0 = 1, and places it at
+ * cell 4 (direction 0). Then it runs the new state at once. */
 void enemy_enter_next_state(void *owner, struct Actor *ent)
 {
     load_record_fields(ent, 0x10);
@@ -1145,6 +1332,9 @@ void enemy_enter_next_state(void *owner, struct Actor *ent)
     ((void (*)(void *, struct Actor *))ent->state)(owner, ent);
 }
 
+/* AI state entered when a contact check starts again (see enemy_contact_state_handler). Loads record
+ * fields 0 and the hit-box words, sets mode field0 to 3, makes enemy_contact_check_state the current
+ * state with setup_random_offset_state as its handler, then runs that state at once. */
 void enemy_enter_contact_state(void *owner, struct Actor *ent)
 {
     load_record_fields(ent, 0);
@@ -1156,6 +1346,7 @@ void enemy_enter_contact_state(void *owner, struct Actor *ent)
     enemy_contact_check_state(owner, ent);
 }
 
+/* Sets flags33E bit 4 and flags2B6 bit 6 on the enemy, then enters its contact state. */
 void enemy_mark_and_enter_contact(void *owner, struct Actor *ent)
 {
     ((struct Flag33E *)&ent->flags33E)->bit4 = 1;

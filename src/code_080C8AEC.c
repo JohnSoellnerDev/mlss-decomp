@@ -386,14 +386,17 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct HeroBody *body)
             }
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
         }
-        if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
-        {
-            body_b->state = 0;
+                  if (HERO_MODE_ACTIVE(body_b->mode))
+          {
+              body_b->state = 0;
             enter_finish_rebuild(body_b);
         }
     }
 }
 
+/* Clears the partner's bit 1 in its data's flags111 and stops the partner when its unkF6 is 0. Then, if hero A is
+ * active, starts action 6 of sprite 0x2034 in play mode 1, and hands the body over to
+ * hero_a_sprite_active_place_target_alt. */
 void hero_a_clear_partner_flag_anim(struct HeroBody *body)
 {
     struct Hero *hero_a = gWorld->heroA;
@@ -403,7 +406,7 @@ void hero_a_clear_partner_flag_anim(struct HeroBody *body)
     ((struct HeroDataFlagBits *)&partner->data->flags111)->bit1 = 0;
     if (partner->data->unkF6 == 0)
         obj_stop(partner);
-    if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(body_a->mode))
     {
         sprite_set_action(body_a, 6, 0x2034, 0);
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
@@ -411,6 +414,9 @@ void hero_a_clear_partner_flag_anim(struct HeroBody *body)
     body->state = hero_a_sprite_active_place_target_alt;
 }
 
+/* Once hero B's sprite has flag 8 set: if hero B's mode bits 1-2 are 1 or 2 (it is on the field), starts
+   animation 3 (0x2063) on hero B and sets its sprite mode to 1. Then hands this body over to
+   hero_b_visible_anim_b_rate_a_alt. hero_pair_pose_a_anim is the same step for hero A. */
 void hero_b_sprite_active_anim3_to_3bec(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
@@ -418,9 +424,9 @@ void hero_b_sprite_active_anim3_to_3bec(struct HeroBody *body)
 
     if ((body_b->sprite->flags & 8) != 0)
     {
-        if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
-        {
-            sprite_set_action(body_b, 3, 0x2063, 0);
+                  if (HERO_MODE_ACTIVE(body_b->mode))
+          {
+              sprite_set_action(body_b, 3, 0x2063, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
         }
         body->state = hero_b_visible_anim_b_rate_a_alt;
@@ -433,9 +439,9 @@ void hero_a_step_sprite_anim5_to_3754(struct HeroBody *body)
     struct HeroBody *body_a = &hero->body;
 
     step_motion(body_a);
-    if ((body_a->sprite->flags & 8) != 0)
+    if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(body_a->mode))
         {
             sprite_set_action(body_a, 5, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
@@ -444,14 +450,17 @@ void hero_a_step_sprite_anim5_to_3754(struct HeroBody *body)
     }
 }
 
+/* Once player B's sprite has finished its animation, and B is active on the field, plays
+ * action 3 (sprite 0x2063) and sets the sprite's mode to 1; then moves on to
+ * hero_b_visible_anim_b_rate_a. */
 void hero_b_sprite_active_anim3_to_2f20(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
     struct HeroBody *body_b = &hero->body;
 
-    if ((body_b->sprite->flags & 8) != 0)
+    if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action(body_b, 3, 0x2063, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
@@ -462,12 +471,15 @@ void hero_b_sprite_active_anim3_to_2f20(struct HeroBody *body)
 
 void hero_a_sprite_active_anim8_to_2520(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
-    struct HeroBody *body_a = &hero->body;
+    struct Hero *hero_a = gWorld->heroA;
+    struct HeroBody *body_a = &hero_a->body;
 
-    if ((body_a->sprite->flags & 8) != 0)
+    /* Hero A's animation has finished. If A is still on the field, it starts
+       action 8 of sprite 0x2034 and clears its sprite mode bits. Then this
+       state hands over to hero_pair_place_and_finish. */
+    if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(body_a->mode))
         {
             sprite_set_action(body_a, 8, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
@@ -476,27 +488,32 @@ void hero_a_sprite_active_anim8_to_2520(struct HeroBody *body)
     }
 }
 
+/* Steps hero B's body motion. Once its flag 0x20 is set (the motion is done), the state moves on to
+   hero_b_set_rate_if_idle. */
 void hero_b_step_active_to_176c(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero_b = gWorld->heroB;
 
-    step_motion(&hero->body);
-    if ((hero->body.flags & 0x20) != 0)
+    step_motion(&hero_b->body);
+    if ((hero_b->body.flags & 0x20) != 0)
         body->state = hero_b_set_rate_if_idle;
 }
 
+/* Starts the hero pair's pose: takes the pose value from this body's party record, gives both heroes
+   and the partner the same anim, resets their unk50, frame (0x100) and count, then goes on to
+   hero_pair_pose_setup_place_finish and schedules the partner's pose task. Returns 1. */
 u32 hero_pair_start_store_pose(struct HeroBody *body)
 {
     struct HeroData *data;
-    u8 *record;
+    u8 *partyRec;
     struct HeroBody *body_a;
     struct HeroBody *body_b;
     struct HeroBody *partner;
     void *anim;
 
-    record = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
+    partyRec = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
     data = body->data;
-    data->poseValue = *(u16 *)(record + 0x2A);
+    data->poseValue = *(u16 *)(partyRec + 0x2A);
     body_a = &gWorld->heroA->body;
     body_b = &gWorld->heroB->body;
     partner = body->partner;
@@ -561,7 +578,7 @@ void hero_pair_pose_setup_place_finish(struct HeroBody *body)
     set_slot_value(0x53, -1);
 
     /* A walks to its data target, 8 pixels right and 16 down */
-    if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(body_a->mode))
     {
         data = body_a->data;
         tx = data->targetX;
@@ -591,7 +608,7 @@ void hero_pair_pose_setup_place_finish(struct HeroBody *body)
     }
 
     /* B walks to its data target, 10 pixels left and 16 up */
-    if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(body_b->mode))
     {
         data = body_b->data;
         tx = data->targetX;
@@ -617,18 +634,20 @@ void hero_pair_pose_setup_place_finish(struct HeroBody *body)
     body->state = hero_b_wait_idle;
 }
 
+/* Once hero A has no state function (idle), gives an active hero B rate 0x400 and clears its
+   active flag, then sends this body on to hero_pair_b_active_slot_anim_next. */
 void hero_b_step_rate_16_when_a_idle(struct HeroBody *body)
 {
     struct Hero *hero_a = gWorld->heroA;
     struct Hero *hero_b = gWorld->heroB;
-    u32 state_a = (u32)hero_a->body.state;
+    u32 a_state = (u32)hero_a->body.state;
 
-    if (state_a == 0)
+    if (a_state == 0)
     {
-        if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
             hero_b->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
-            hero_b->body.progress = state_a;
+            hero_b->body.progress = a_state;
             ((struct HeroFlagBits *)&hero_b->body.flags)->active = 0;
         }
         body->state = hero_pair_b_active_slot_anim_next;
@@ -680,12 +699,12 @@ void hero_b_visible_set_rate_20(struct HeroBody *body)
     if ((bodyB->sprite->flags & 8) != 0)
     {
         set_slot_value(0x88, -1); /* plays sound 0x88 */
-        if ((heroB->body.mode & 6) == 2 || (heroB->body.mode & 6) == 4)
+                  if (HERO_MODE_ACTIVE(heroB->body.mode))
         {
             sprite_set_action(bodyB, 0xA, 0x2063, 0);
             ((struct HeroSpriteBits *)&bodyB->sprite->flags)->mode = 0;
         }
-        if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
+                  if (HERO_MODE_ACTIVE(bodyB->mode))
         {
             bodyB->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
             bodyB->progress = 0;

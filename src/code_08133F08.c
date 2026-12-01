@@ -103,144 +103,37 @@ struct TileMap
     u16 cells[16];          /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
 };
 
-struct OwnerSprite
-{
-    u8 filler0[0x11];
-    u8 flags11;
-};
-
-struct StatusChild
-{
-    u8 filler0[0x18];
-    u8 *classData;
-};
-
-struct StatusObj
-{
-    u8 filler0[0x18];
-    u8 *classData;
-    u8 filler1C[0x284 - 0x1C];
-    void *ptr284;
-    void *ptr288;
-    u8 filler28C[0x290 - 0x28C];
-    void *ptr290;
-    u8 filler294[0x2B8 - 0x294];
-    void *ptr2B8;
-    void *ptr2BC;
-    void *ptr2C0;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct Flags76Bits
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
-};
-
-// The spawned child takes over two flag bits of its parent.
-static inline void part_child_flags(struct Part *obj, struct Part *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
-extern u8 gClassStatusChild[];
-extern u8 gClassStatusObj[];
-extern void *gUnk_03001008;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 extern u8 gSys[];
 extern struct TileMap *gModelCtx;
 
-void run_pending_obj_callbacks(void);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void menu_obj_free(void *obj, u32 kind);
-void destroy_map_obj_loader(void *obj, u32 kind);
-void task_remove(void *node, u32 kind);
-
-u8 step_motion(struct Part *obj);
-void set_motion_from_value(struct Part *obj, u32 value);
+u32 query_contact(struct Part *obj);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 s32 is_state_busy(void);
-void task_insert(void *node, u8 kind);
 void wait_for_index(struct Part *obj);
 void start_motion(struct Part *obj);
 void sound_stop_song(u32 id);
-u32 query_contact(struct Part *obj);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void set_slot_value(u32 id, s32 value);
-void set_motion_start(struct Part *obj, u32 speed);
-void place_targets(struct Part *obj, s32 x, s32 y, s32 z, s32 w);
-u8 candidates_advance_progress(struct Part *obj);
-void obj_list_push_default(struct Part *obj);
 void obj_list_remove(struct Part *obj);
 void obj_release(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Part *owner);
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 void part_setup_render(struct Part *obj);
-void on_arrive(struct Part *obj);
-
-u32 set_state_motion_begin(struct Part *obj);
-void motion_begin(struct Part *obj);
-void motion_step_1(struct Part *obj);
-void motion_step_2(struct Part *obj);
-void motion_step_3(struct Part *obj);
-void motion_end(struct Part *obj);
-void part_launch_a(struct Part *obj);
-void part_launch_b(struct Part *obj);
-void part_flight_a(struct Part *obj);
-void part_flight_b(struct Part *obj);
-void part_fall(struct Part *obj);
-void part_sink(struct Part *obj);
-void part_settle(struct Part *obj);
-void part_rest_idle(struct Part *obj);
-void part_stop(struct Part *obj);
-void part_rest_idle_b(struct Part *obj);
-u32 set_state_part_wait_ready_8(struct Part *obj);
-u32 set_state_part_wait_ready_4(struct Part *obj);
-void part_wait_ready_8(struct Part *obj);
-void part_wait_ready_4(struct Part *obj);
-void part_hold_start(struct Part *obj);
-void part_hold_from_9c(struct Part *obj);
-void part_countdown_a(struct Part *obj);
-void part_countdown_b(struct Part *obj);
 void part_anim_wait(struct Part *obj);
-void part_launch_c(struct Part *obj);
 void refresh_slot_flags(void);
 void place_layer_tile(s32 x, s32 y, s32 z, s32 flag, u32 tile);
 
-void part_track(struct Part *obj);
-u32 part_check_contact(struct Part *obj);
 void part_land_check(struct Part *obj);
 void part_owner_watch(struct Part *obj);
 void part_owner_idle(struct Part *obj);
-void part_owner_idle_b(struct Part *obj);
-u32 part_check_link(struct Part *obj);
 void part_offscreen(struct Part *obj);
 void part_unlinked_idle(struct Part *obj);
 void part_wait_ready_2(struct Part *obj);
 void part_setup_sprite(struct Part *obj);
 void part_motion_wait(struct Part *obj);
-void part_fly_drop(struct Part *obj);
-void part_refresh_tiles(struct PartTileTask *task);
-void part_spawn_timed(struct Part *obj);
 void part_update_nodes(struct Part *obj);
 
 /* State of the shot part_launch_c fires: each frame it moves velA left and takes the y on the line
@@ -270,16 +163,19 @@ void part_track(struct Part *obj)
     }
 }
 
+/* Checks the part for contact. With nothing touched it lands: halves velA, clears velB and velH, sets
+   its action to 1 and plays slot 0x11F, puts its owner in action 0xC and the watch state, and the part
+   goes to part_offscreen. Returns the contact result (0 when it landed). */
 u32 part_check_contact(struct Part *obj)
 {
-    u32 result = query_contact(obj);
+    u32 contact = query_contact(obj);
     u32 ret;
 
-    if (result == 0)
+    if (contact == 0)
     {
         obj->velA = obj->velA / 2;
-        obj->velB = result;
-        obj->velH = result;
+        obj->velB = contact;
+        obj->velH = contact;
         sprite_set_action(obj, 1, 0, 0);
         set_slot_value(0x11F, -1);
         sprite_set_action(&obj->owner->sprite, 0xC, 0, 0);
@@ -289,23 +185,29 @@ u32 part_check_contact(struct Part *obj)
     }
     else
     {
-        ret = result;
+        ret = contact;
     }
     return ret;
 }
 
-void part_land_check(struct Part *obj)
+/* Falling part: each frame it drops posA by its velocity. Once posA is 10 pixels (0xA00 in 8.8) below
+ * the owner's base height, the owner plays action 0xA, sets slot 0x2E to -1, goes idle, and the part is
+ * released. */
+void part_land_check(struct Part *part)
 {
-    obj->posA -= obj->velA;
-    if (obj->posA <= obj->owner->baseH - 0xA00)
+    part->posA -= part->velA;
+    if (part->posA <= part->owner->baseH - 0xA00)
     {
-        sprite_set_action(&obj->owner->sprite, 0xA, 0, 0);
+        sprite_set_action(&part->owner->sprite, 0xA, 0, 0);
         set_slot_value(0x2E, -1);
-        obj->owner->ownerState = part_owner_idle;
-        obj_release(obj);
+        part->owner->ownerState = part_owner_idle;
+        obj_release(part);
     }
 }
 
+/* Watches the part's sprite. While the sprite's flag bit 3 is clear, plays sound 0x7E when its animation
+ * code (unk2C / 16) is 0x28. Once bit 3 is set the sprite is done: tells the owner (flag113), sets
+ * flag bit 4 on the sprite and stops watching (state 0). */
 void part_owner_watch(struct Part *obj)
 {
     if ((obj->sprite->flags12 & 8) == 0)
@@ -327,15 +229,19 @@ void part_owner_watch(struct Part *obj)
     }
 }
 
-void part_owner_idle(struct Part *obj)
+/* Once the owner's sprite animation has finished (flags12 bit 3), plays action 0xD and moves on to
+ * wait_for_index. */
+void part_owner_idle(struct Part *owner)
 {
-    if (obj->sprite->flags12 & 8)
+    if (owner->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
-        obj->state = wait_for_index;
+        sprite_set_action(owner, 0xD, 0, 0);
+        owner->state = wait_for_index;
     }
 }
 
+/* Once the part's sprite animation has finished (flags12 bit 3), plays action 0xD and moves on to
+ * part_unlinked_idle. */
 void part_owner_idle_b(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
@@ -345,6 +251,8 @@ void part_owner_idle_b(struct Part *obj)
     }
 }
 
+/* Clears the owner's flag113, sets flag9C from whether the linked part's owner has no
+ * unkEC (-1 means none), then moves on to part_wait_ready_2. */
 u32 part_check_link(struct Part *obj)
 {
     obj->owner->flag113 = 0;
@@ -360,29 +268,36 @@ u32 part_check_link(struct Part *obj)
     return 1;
 }
 
+/*
+ * Moves a flying part one frame: its position follows its base and velocity, and its vertical
+ * velocity gains 0x20 each frame (gravity). Once its screen position is off the bottom edge (below
+ * y 0x110) or the left edge (left of x -0x10), the part is released.
+ */
 void part_offscreen(struct Part *obj)
 {
-    s32 sx;
-    s32 sy;
-    s32 sz;
+    s32 screenX;
+    s32 screenY;
+    s32 screenZ;
 
     obj->posA = obj->baseA - obj->velA;
     obj->height = obj->baseH - (s16)obj->velH;
     obj->velH += 0x20;
-    sx = obj->posA / 0x100;
-    sy = obj->posB / 0x100;
-    sz = obj->height / 0x100;
-    offset_three_words_camera(&sx, &sy, &sz, 0);
-    if (sy > 0x110)
+    screenX = obj->posA / 0x100;
+    screenY = obj->posB / 0x100;
+    screenZ = obj->height / 0x100;
+    offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
+    if (screenY > 0x110)
     {
         obj_release(obj);
     }
-    else if (sx < -0x10)
+    else if (screenX < -0x10)
     {
         obj_release(obj);
     }
 }
 
+/* Waits while the part is still in its list (next is set). Once it has been unlinked, plays action 0xD
+ * and moves on to wait_for_index. */
 void part_unlinked_idle(struct Part *obj)
 {
     if (obj->next == 0)
@@ -392,6 +307,7 @@ void part_unlinked_idle(struct Part *obj)
     }
 }
 
+/* Waits until no state is busy, then starts the part's ready action (2) and moves on to part_setup_sprite. */
 void part_wait_ready_2(struct Part *obj)
 {
     if (is_state_busy() == 0)
@@ -401,16 +317,19 @@ void part_wait_ready_2(struct Part *obj)
     }
 }
 
+/* Once the part's sprite animation has ended (flags12 bit 3), moves the part to the fixed targets
+ * 0x8800 / 0x6800 at its base height, flags79 bit 5 set, speed 0x180, starts action 3, sets slot
+ * value 0x6C to -1 and goes on to part_motion_wait. */
 void part_setup_sprite(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        u8 *fp;
+        u8 *flags;
         obj->targetA = 0x8800;
         obj->targetB = 0x6800;
         obj->targetH = obj->baseH;
-        fp = &obj->flags79;
-        *fp |= 0x20;
+        flags = &obj->flags79;
+        *flags |= 0x20;
         obj->size7C = 0x180;
         obj->step7A = 0;
         start_motion(obj);
@@ -420,6 +339,9 @@ void part_setup_sprite(struct Part *obj)
     }
 }
 
+/* Waits while the part's candidate (cand80) is still set. Once it is gone, stops the 0x6C song and
+   starts the rest pose: action 4, or action 7 when flag9C is set. Sets a 10-frame timer, frame 0x10,
+   and slot value 0x117 to -1, then goes on to part_anim_wait. */
 void part_motion_wait(struct Part *obj)
 {
     if (obj->cand80 == 0)
@@ -582,5 +504,89 @@ void part_spawn_timed(struct Part *obj)
 }
 
 
-ASM_FUNC("asm/code_08133F08/part_update_nodes.s", void part_update_nodes(struct Part *obj))
+struct SpriteNode *sprite_node_release(struct SpriteNode *node);
+void partner_link_update(struct Part *obj, struct Part *other, u32 mode);
+struct Part *active_candidate(struct Part *owner);
+/* One frame of a chain's orbit: its radius (flag9C, 8.8) grows by its speed (velA, +0x14 a frame),
+   and the trail nodes are laid out on an ellipse around the orbit centre, trimmed where a node's y
+   reaches 0x4000. The orbit links the object to its partner (or the partner's active candidate) when
+   the radius reaches the partner's distance, and the object is released once the radius passes 0xC7. */
+void part_update_nodes(struct Part *obj)
+{
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
+    struct Part *partner;
+    struct Part *cand;
+    s32 *centerX;
+    s32 *centerY;
+    s32 radius;
+    s32 i;
+    s32 angle;
+    s32 dxp;
+    s32 dyp;
+    s32 dist;
+    u16 *radiusSpeed;
+
+    radiusSpeed = (u16 *)&obj->velA;
+    *radiusSpeed += 0x14;
+    obj->flag9C += obj->velA;
+    radius = obj->flag9C / 0x100;
+    node = (struct SpriteNode *)&obj->spriteNodes;
+    prev = node;
+    if (radius == 10)
+    {
+        set_slot_value(0x8C, -1);
+    }
+    centerX = &obj->targetA;
+    centerY = &obj->targetB;
+    i = 0;
+    while (node != 0)
+    {
+        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
+        node->x = obj->targetA + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        if (node->y <= 0x4000)
+        {
+            prev->next = 0;
+            if (node != 0)
+            {
+                do
+                {
+                    node = sprite_node_release(node);
+                } while (node != 0);
+            }
+            break;
+        }
+        i++;
+        prev = node;
+        node = node->next;
+    }
+
+    partner = obj->link;
+    dxp = (partner->baseA - *centerX) / 0x100;
+    dyp = (partner->baseB - *centerY) / 0x100;
+    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA0 == 0)
+    {
+        partner_link_update(obj, partner, 0xFF);
+        obj->limA0 = 1;
+    }
+    cand = active_candidate(partner->owner);
+    if (cand != 0)
+    {
+        partner = (struct Part *)((u8 *)cand + 8);
+        dxp = (partner->baseA - *centerX) / 0x100;
+        dyp = (partner->baseB - *centerY) / 0x100;
+        dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA4 == 0)
+        {
+            partner_link_update(obj, partner, 0xFF);
+            obj->limA4 = 1;
+        }
+    }
+    if (radius > 0xC7)
+    {
+        obj_release(obj);
+    }
+}
 

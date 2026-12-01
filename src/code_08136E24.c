@@ -1,95 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
 
-struct Vec3
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler0C[4];
-    const void *cb10;
-};
-
-struct Mat4
-{
-    s32 m[16];
-    const void *cb40;
-};
-
-struct TaskObj
-{
-    u8 filler0[0x14];
-    void *owner14;
-    const void *cb18;
-};
-
-struct T3dF;
-
-struct T3dNode
-{
-    struct T3dNode *prev0;
-    struct T3dNode *child4;
-    struct T3dNode *child8;
-};
-
-struct T3dL
-{
-    u8 filler0[4];
-    struct Vec3 unk4;
-    struct Vec3 unk18;
-    struct Vec3 unk2C;
-    struct Mat4 unk40;
-};
-
-struct T3dC
-{
-    u8 filler0[8];
-    struct Vec3 unk8;
-    struct Vec3 unk1C;
-    struct Vec3 unk30;
-    struct Vec3 unk44;
-    struct Mat4 unk58;
-};
-
-struct Fade
-{
-    u8 filler0[0x18];
-    const void *cb18;
-    u8 unk1C;
-    u8 filler1D[7];
-    struct TaskObj *unk24;
-    u8 unk28;
-    u8 filler29;
-    u16 unk2A;
-    u16 unk2C;
-    u16 unk2E;
-};
-
-struct T3dF
-{
-    s32 unk0;
-    s32 unk4;
-    s32 count8;
-    struct T3dNode *root;
-    u8 filler10[0x10];
-    struct Vec3 unk20;
-    struct Vec3 unk34;
-    struct Mat4 unk48;
-    struct Mat4 unk8C;
-    s32 unkD0;
-    void *unkD4;
-    s32 unkD8;
-    void *unkDC;
-};
-
-struct T3dModel
-{
-    struct T3dC *unk0;
-    struct T3dL *unk4;
-    s32 unk8;
-    struct T3dNode *unkC;
-    struct Mat4 unk10;
-};
+#include "t3d.h"
+#include "fade.h"
 
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;
@@ -123,47 +36,64 @@ struct T3dF *t3d_f_init(struct T3dF *f);
 void t3d_node_update(struct T3dNode *node, struct Mat4 *m);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 
-NONMATCH("asm/code_08136E24/mat4_add.s", struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b))
+/* Element-wise sum of two 4x4 matrices: dst = a + b (row-major m[]), and dst gets the
+ * matrix's callback class. Returns dst. */
+struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b)
 {
-    s32 t7;
-    s32 t8;
-    s32 t9;
-    s32 t10;
-    s32 t11;
-    s32 t12;
-    s32 t13;
-    s32 t14;
-    s32 t15;
-    dst->m[0] = a->m[0] + b->m[0];
-    dst->m[1] = a->m[1] + b->m[1];
-    dst->m[2] = a->m[2] + b->m[2];
-    dst->m[3] = a->m[3] + b->m[3];
-    dst->m[4] = a->m[4] + b->m[4];
-    dst->m[5] = a->m[5] + b->m[5];
-    dst->m[6] = a->m[6] + b->m[6];
-    t7 = a->m[7] + b->m[7];
-    t8 = a->m[8] + b->m[8];
-    t9 = a->m[9] + b->m[9];
-    t10 = a->m[10] + b->m[10];
-    t11 = a->m[11] + b->m[11];
-    t12 = a->m[12] + b->m[12];
-    t13 = a->m[13] + b->m[13];
-    t14 = a->m[14] + b->m[14];
-    t15 = a->m[15] + b->m[15];
+    s32 sum0;
+    s32 sum1;
+    s32 sum2;
+    s32 sum3;
+    s32 sum4;
+    s32 sum5;
+    s32 sum6;
+    s32 sum7;
+    s32 sum8;
+    s32 sum9;
+    s32 sum10;
+    s32 sum11;
+    s32 sum12;
+    s32 sum13;
+    s32 sum14;
+    s32 sum15;
+
+    sum0 = a->m[0] + b->m[0];
+    sum1 = a->m[1] + b->m[1];
+    sum2 = a->m[2] + b->m[2];
+    sum3 = a->m[3] + b->m[3];
+    sum4 = a->m[4] + b->m[4];
+    sum5 = a->m[5] + b->m[5];
+    sum6 = a->m[6] + b->m[6];
+    sum7 = a->m[7] + b->m[7];
+    sum8 = a->m[8] + b->m[8];
+    sum9 = a->m[9] + b->m[9];
+    sum10 = a->m[10] + b->m[10];
+    sum11 = a->m[11] + b->m[11];
+    sum12 = a->m[12] + b->m[12];
+    sum13 = a->m[13] + b->m[13];
+    sum14 = a->m[14] + b->m[14];
+    sum15 = a->m[15] + b->m[15];
     dst->cb40 = gAppearCallback40Class;
-    dst->m[7] = t7;
-    dst->m[8] = t8;
-    dst->m[9] = t9;
-    dst->m[10] = t10;
-    dst->m[11] = t11;
-    dst->m[12] = t12;
-    dst->m[13] = t13;
-    dst->m[14] = t14;
-    dst->m[15] = t15;
+    dst->m[0] = sum0;
+    dst->m[1] = sum1;
+    dst->m[2] = sum2;
+    dst->m[3] = sum3;
+    dst->m[4] = sum4;
+    dst->m[5] = sum5;
+    dst->m[6] = sum6;
+    dst->m[7] = sum7;
+    dst->m[8] = sum8;
+    dst->m[9] = sum9;
+    dst->m[10] = sum10;
+    dst->m[11] = sum11;
+    dst->m[12] = sum12;
+    dst->m[13] = sum13;
+    dst->m[14] = sum14;
+    dst->m[15] = sum15;
     return dst;
 }
-END_NONMATCH
 
+/* Copies all 16 entries of src into dst (row-major m[]). The callback class word is left alone. */
 void mat4_copy(struct Mat4 *dst, struct Mat4 *src)
 {
     dst->m[0] = src->m[0];
@@ -184,6 +114,8 @@ void mat4_copy(struct Mat4 *dst, struct Mat4 *src)
     dst->m[15] = src->m[15];
 }
 
+/* Destructor for a Mat4: sets its callback class to gAppearCallback40Class, then frees the matrix when
+   flags bit 0 is set. */
 void obj_callback_40_free(struct Mat4 *obj, u32 flags)
 {
     obj->cb40 = gAppearCallback40Class;
@@ -191,24 +123,26 @@ void obj_callback_40_free(struct Mat4 *obj, u32 flags)
         heap_free_b(obj);
 }
 
-struct Mat4 *mat4_init_words(struct Mat4 *m, s32 v0, s32 v1, s32 v2, s32 v3, s32 v4, s32 v5, s32 v6, s32 v7, s32 v8, s32 v9, s32 v10, s32 v11, s32 v12, s32 v13, s32 v14, s32 v15)
+/* Fills all 16 words of the matrix from the arguments, in order (e0 first, e15 last), and sets its
+   callback class to gAppearCallback40Class. Returns the matrix. */
+struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7, s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15)
 {
     m->cb40 = gAppearCallback40Class;
-    m->m[0] = v0;
-    m->m[1] = v1;
-    m->m[2] = v2;
-    m->m[3] = v3;
-    m->m[4] = v4;
-    m->m[5] = v5;
-    m->m[6] = v6;
-    m->m[7] = v7;
-    m->m[8] = v8;
-    m->m[9] = v9;
-    m->m[10] = v10;
-    m->m[11] = v11;
-    m->m[12] = v12;
-    m->m[13] = v13;
-    m->m[14] = v14;
-    m->m[15] = v15;
+    m->m[0] = e0;
+    m->m[1] = e1;
+    m->m[2] = e2;
+    m->m[3] = e3;
+    m->m[4] = e4;
+    m->m[5] = e5;
+    m->m[6] = e6;
+    m->m[7] = e7;
+    m->m[8] = e8;
+    m->m[9] = e9;
+    m->m[10] = e10;
+    m->m[11] = e11;
+    m->m[12] = e12;
+    m->m[13] = e13;
+    m->m[14] = e14;
+    m->m[15] = e15;
     return m;
 }

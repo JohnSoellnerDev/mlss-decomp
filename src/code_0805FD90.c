@@ -1,5 +1,6 @@
 #include "global.h"
-#include "ram_routines.h"
+
+#define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
 struct ActorPose
 {
@@ -124,64 +125,30 @@ void obj_release(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 void map_obj_wait_action2(struct ActorObj *obj);
 void map_obj_place_at_base(struct ActorObj *obj);
-void map_obj_place_owner_sprite(struct ActorObj *obj);
-void obj_pose_active_action0_clear(struct ActorObj *obj);
-void obj_pose_active_choose_motion(struct ActorObj *obj);
-void pose_steps_obj_wait_ready_action2_b(struct ActorObj *obj);
-void sound_stop_song(u32 song);
-void map_obj_action5_spawn(struct ActorObj *obj);
-void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj);
-void obj_pose_active_action0c_timer8(struct ActorObj *obj);
-void obj_pose_active_action8(struct ActorObj *obj);
-void obj_pose_active_timer4_action9(struct ActorObj *obj);
-void obj_pose_active_action6_timer1(struct ActorObj *obj);
-void obj_pose_active_aim_part_action3(struct ActorObj *obj);
-void obj_pos_x_dec_then_cull(struct ActorObj *obj);
-void obj_pose_active_callback_clear_link(struct ActorObj *obj);
-void obj_pose_active_action2(struct ActorObj *obj);
-void obj_pose_active_timer_action7_effect(struct ActorObj *obj);
-void obj_wait_ready_action2_external(struct ActorObj *obj);
-void pose_steps_obj_pose_active_timer_action_d(struct ActorObj *obj);
-void pose_steps_obj_index_zero_action4(struct ActorObj *obj);
-s32 obj_query_link_slot_wait(struct ActorObj *obj);
-void obj_timer_down_then_idle(struct ActorObj *obj);
-void obj_pose_active_action5(struct ActorObj *obj);
-void obj_pose_active_timer_action_a(struct ActorObj *obj);
-void obj_pose_active_spawn_child_b(struct ActorObj *obj);
-void obj_move_and_cull(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
-u32 lookup_link_slot(struct ActorObj *obj);
-s32 query_contact(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-extern u32 gUnk_03000E3C;
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void map_obj_action4_wait(struct ActorObj *obj);
+void map_obj_action5_spawn(struct ActorObj *obj);
+void map_obj_spawn_child(struct ActorObj *obj);
 void map_obj_settle_count(struct ActorObj *obj);
-void obj_index_zero_reset_x(struct ActorObj *obj);
+void obj_move_and_cull(struct ActorObj *obj);
+void obj_list_push_default(struct ActorObj *obj);
+s32 query_contact(struct ActorObj *obj);
+void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
+void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void obj_list_remove(struct ActorObj *obj);
 void obj_advance_x_until_param(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
-void obj_pose_active_action1_timer8(struct ActorObj *obj);
-void obj_index_zero_setup_action4(struct ActorObj *obj);
-void obj_index_zero_slot_action4(struct ActorObj *obj);
-void obj_index_zero_slot_action4_b(struct ActorObj *obj);
 s32 obj_query_part_start_motion(struct ActorObj *obj);
 void obj_part_ba_zero_finish(struct ActorObj *obj);
 void obj_slide_step_then_wrap(struct ActorObj *obj);
-s32 obj_query_part_place_and_finish(struct ActorObj *obj);
-s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, u32 a);
-void map_obj_spawn_child(struct ActorObj *obj);
-void obj_timer_down_action7_then_idle(struct ActorObj *obj);
-void obj_arc_step_timer(struct ActorObj *obj);
 void obj_drift_fast(struct ActorObj *obj);
 void obj_drift_slow(struct ActorObj *obj);
 s32 obj_query_part_settle(struct ActorObj *obj);
 void obj_pose_active_action5_then_spawn(struct ActorObj *obj);
 
+/* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
+   the next index when param9C is 0; otherwise it counts down from paramA0 (0 for param9C 1, 0x96
+   for the rest) in map_obj_settle_count. */
 void map_obj_settle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -206,6 +173,8 @@ void map_obj_settle(struct ActorObj *obj)
     }
 }
 
+/* Sets the wait mode (param9C) to 2 and moves obj on to map_obj_wait_action2. Like map_obj_wait_mode0 and
+ * map_obj_wait_mode1, it returns 1 for the step. */
 s32 unknown_part_steps_0805fde4(struct ActorObj *obj)
 {
     obj->param9C = 2;
@@ -213,6 +182,7 @@ s32 unknown_part_steps_0805fde4(struct ActorObj *obj)
     return 1;
 }
 
+/* Puts the object into wait mode 1 (param9C = 1) and hands it to map_obj_wait_action2. Returns 1. */
 s32 map_obj_wait_mode1(struct ActorObj *obj)
 {
     obj->param9C = 1;
@@ -220,6 +190,7 @@ s32 map_obj_wait_mode1(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets the wait mode (param9C) to 0 and moves the object on to map_obj_wait_action2. Returns 1. */
 s32 map_obj_wait_mode0(struct ActorObj *obj)
 {
     obj->param9C = 0;
@@ -227,6 +198,7 @@ s32 map_obj_wait_mode0(struct ActorObj *obj)
     return 1;
 }
 
+/* Counts down paramA0 one frame. When it runs out, the object goes to wait_for_index. */
 void map_obj_settle_count(struct ActorObj *obj)
 {
     obj->paramA0--;
@@ -236,6 +208,8 @@ void map_obj_settle_count(struct ActorObj *obj)
     }
 }
 
+/* Waits until no state is busy (is_state_busy), then plays action 2 on the object, plays sound 0x118
+ * (set_slot_value with -1) and moves the object on to map_obj_place_at_base. */
 void map_obj_wait_action2(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -246,6 +220,11 @@ void map_obj_wait_action2(struct ActorObj *obj)
     }
 }
 
+/*
+ * Puts a map object at its base spot once its pose asks for it (pose flag 8): plays
+ * action 3, spawns effect 0x12D5 at the base position (in pixels), and waits in
+ * map_obj_action4_wait from then on.
+ */
 void map_obj_place_at_base(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -256,9 +235,10 @@ void map_obj_place_at_base(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation is done, plays sprite action 4 and moves on to map_obj_action5_spawn. */
 void map_obj_action4_wait(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = map_obj_action5_spawn;
@@ -478,23 +458,26 @@ void obj_drift_slow(struct ActorObj *obj)
     }
 }
 
+/* Runs the contact check for a shot. With no contact (0) it halves the sideways speed, stops the
+   vertical speeds, switches the sprite to action 1 and hands the object over to obj_move_and_cull.
+   Otherwise it passes query_contact's code back unchanged. */
 s32 obj_query_part_settle(struct ActorObj *obj)
 {
-    s32 result = query_contact(obj);
-    s32 ret;
+    s32 contact = query_contact(obj);
+    s32 result;
 
-    if (result == 0)
+    if (contact == 0)
     {
         obj->dx = obj->dx / 2;
         obj->dy = 0;
         obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);
         obj->state = obj_move_and_cull;
-        ret = 0;
+        result = 0;
     }
     else
     {
-        ret = result;
+        result = contact;
     }
-    return ret;
+    return result;
 }

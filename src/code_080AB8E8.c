@@ -33,13 +33,6 @@ struct HeroSpriteBits
     u8 unk3 : 5;
 };
 
-struct HeroSpriteFlag4Bits
-{
-    u8 unk0 : 4;
-    u8 bit4 : 1;
-    u8 unk5 : 3;
-};
-
 struct HeroCcBits
 {
     u8 low : 7;
@@ -146,7 +139,6 @@ struct World
 #define HERO_FLAG_PROGRESS_DONE 0x20
 
 extern struct World *gWorld;
-extern u8 *gParty;
 
 void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
@@ -155,7 +147,6 @@ void step_motion(struct HeroBody *body);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void enter_finish_rebuild(struct HeroBody *body);
-void schedule_pose_task(struct HeroBody *obj);
 void set_motion_speed_aux(struct HeroBody *body, u32 speed, u32 aux);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
@@ -163,25 +154,12 @@ u32 find_frame_entry(struct HeroBody *obj, u32 index);
 s32 resolve_contact_action(struct HeroBody *body, struct HeroBody *partner, u32 a, u32 b, u32 cb);
 void obj_slot_update(struct HeroBody *obj);
 
-void hero_a_active_copy_pos_fx(struct HeroBody *body);
-void hero_a_step_16_b_idle_alt(struct HeroBody *body);
-void hero_b_active_place_at_a_pose(struct HeroBody *body);
-
-void hero_a_link_to_partner_fx(struct HeroBody *body);
 void hero_a_active_set_targets(struct HeroBody *body);
 void hero_a_active_fx_mirror(struct HeroBody *body);
 void hero_pair_place_finish_sprite(struct HeroBody *body);
-void hero_a_on_partner(struct HeroBody *body);
 void hero_a_active_step_12(struct HeroBody *body);
 void hero_a_active_follow_b_aux(struct HeroBody *body);
 void hero_a_step_threshold_c16c(struct HeroBody *body);
-void hero_a_sprite_set_targets(struct HeroBody *body);
-void hero_a_step_stage_fx(struct HeroBody *body);
-void active_targets_hero_pair_place_finish_b(struct HeroBody *body);
-
-void hero_b_pose_anim(struct HeroBody *body);
-void noop_state_080acec0(struct HeroBody *body);
-void hero_b_on_object(struct HeroBody *body);
 
 /* Steps hero A's motion while hero B's sprite grows back to full size (0x10 a frame); once A's motion is
    done, sets both heroes' poses and resolves A's contact with this body's partner. If that hands A over

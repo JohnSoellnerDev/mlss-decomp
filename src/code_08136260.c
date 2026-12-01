@@ -25,11 +25,23 @@ struct TaskObj
 
 struct T3dF;
 
+struct T3dVertex;
+struct T3dFace;
+
 struct T3dNode
 {
     struct T3dNode *prev0;
     struct T3dNode *child4;
     struct T3dNode *child8;
+    struct Vec3 scale;
+    struct Vec3 rot;
+    struct Vec3 pos;
+    struct Mat4 local;
+    struct Mat4 world;
+    s32 vertexCount;
+    struct T3dVertex *vertices;
+    s32 faceCount;
+    struct T3dFace *faces;
 };
 
 struct T3dL
@@ -65,6 +77,24 @@ struct Fade
     u16 unk2E;
 };
 
+struct T3dVertex
+{
+    struct Vec3 pos;
+    struct Vec3 unk14;
+    s32 screenX;
+    s32 screenY;
+    s32 faceCount; /* faces sharing the vertex (t3d_load_nodes averages unk14 over them) */
+};
+
+struct T3dFace
+{
+    u32 flags;
+    u16 idx[3];
+    u16 unkA;
+    s32 depth;
+    struct Vec3 unk10;
+};
+
 struct T3dF
 {
     s32 unk0;
@@ -77,9 +107,9 @@ struct T3dF
     struct Mat4 unk48;
     struct Mat4 unk8C;
     s32 unkD0;
-    void *unkD4;
+    struct T3dVertex *unkD4;
     s32 unkD8;
-    void *unkDC;
+    struct T3dFace *unkDC;
 };
 
 struct T3dModel
@@ -152,31 +182,148 @@ static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *b)
     mat4_copy_words(m, &out);
 }
 
-void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
+// d = a * b, through a temporary on the stack.
+static inline void mat4_mul_store(struct Mat4 *d, struct Mat4 *a, struct Mat4 *b)
 {
-    struct Mat4 tr;
-    s32 one = 0x100, zero = 0;
-    tr.cb40 = gAppearCallback40Class;
-    tr.m[0] = one;
-    tr.m[1] = zero;
-    tr.m[2] = zero;
-    tr.m[3] = zero;
-    tr.m[4] = zero;
-    tr.m[5] = one;
-    tr.m[6] = zero;
-    tr.m[7] = zero;
-    tr.m[8] = zero;
-    tr.m[9] = zero;
-    tr.m[10] = one;
-    tr.m[11] = zero;
-    tr.m[12] = x;
-    tr.m[13] = y;
-    tr.m[14] = z;
-    tr.m[15] = one;
-    mat4_mul_into(m, &tr);
-    tr.cb40 = gAppearCallback40Class;
+    struct Mat4 out;
+    mat4_mul(&out, a, b);
+    mat4_copy_words(d, &out);
 }
 
+// The node's world matrix: its local matrix times the parent's, through a temporary.
+static inline void t3d_f_set_world(struct T3dF *f, struct Mat4 *parent)
+{
+    struct Mat4 out;
+    struct Mat4 *tmp = &out;
+
+    mat4_mul(tmp, &f->unk48, parent);
+    mat4_copy_words(&f->unk8C, tmp);
+}
+
+static inline void t3d_node_set_world(struct T3dNode *node, struct Mat4 *parent)
+{
+    struct Mat4 out;
+
+    mat4_mul(&out, &node->local, parent);
+    mat4_copy_words(&node->world, &out);
+}
+
+void mem_copy_fast(void *dst, void *src, u32 len);
+
+static inline void vec3_clear(struct Vec3 *v)
+{
+    v->x = 0;
+    v->y = 0;
+    v->z = 0;
+}
+
+// Copies a face's vertex index and returns it (t3d_load_nodes).
+static inline u32 t3d_copy_index(u16 *dst, const volatile u16 *src)
+{
+    *dst = *src;
+    return *src & 0xFFFF;
+}
+
+static inline struct Vec3 *vec3_xform_copy(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
+{
+    struct Vec3 tmp;
+
+    tmp.cb10 = gAppearCallback10Class;
+    vec3_zero(&tmp);
+    tmp.x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
+    tmp.y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
+    tmp.z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
+    dst->cb10 = gAppearCallback10Class;
+    vec3_copy(dst, &tmp);
+    tmp.cb10 = gAppearCallback10Class;
+    return dst;
+}
+
+// Vec3 constructor and destructor parts (C++ in the original).
+static inline void vec3_init(struct Vec3 *v)
+{
+    v->cb10 = gAppearCallback10Class;
+    vec3_zero(v);
+}
+
+static inline void vec3_set_class(struct Vec3 *v)
+{
+    v->cb10 = gAppearCallback10Class;
+}
+
+static inline void vec3_set_xform(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
+{
+    dst->x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
+    dst->y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
+    dst->z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
+}
+
+// dst is constructed as v * m.
+static inline void vec3_init_xform(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
+{
+    vec3_init(dst);
+    vec3_set_xform(dst, v, m);
+}
+
+static inline void vec3_assign(struct Vec3 *dst, struct Vec3 *src)
+{
+    dst->x = src->x;
+    dst->y = src->y;
+    dst->z = src->z;
+}
+
+// dst = v * m (x, y and z only).
+static inline void vec3_xform_store(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
+{
+    struct Vec3 ret;
+    struct Vec3 tmp;
+
+    tmp.cb10 = gAppearCallback10Class;
+    vec3_zero(&tmp);
+    tmp.x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
+    tmp.y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
+    tmp.z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
+    ret.cb10 = gAppearCallback10Class;
+    vec3_copy(&ret, &tmp);
+    tmp.cb10 = gAppearCallback10Class;
+    mem_copy_fast(&ret, &ret, sizeof(ret));
+    dst->x = ret.x;
+    dst->y = ret.y;
+    dst->z = ret.z;
+    ret.cb10 = gAppearCallback10Class;
+}
+
+/* Moves matrix m by (x, y, z): builds a translation matrix (1.0 = 0x100, 8.8 fixed point, as
+   in the identity diagonal) and multiplies m by it. */
+void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
+{
+    struct Mat4 translate;
+    s32 one = 0x100, zero = 0;
+    translate.cb40 = gAppearCallback40Class;
+    translate.m[0] = one;
+    translate.m[1] = zero;
+    translate.m[2] = zero;
+    translate.m[3] = zero;
+    translate.m[4] = zero;
+    translate.m[5] = one;
+    translate.m[6] = zero;
+    translate.m[7] = zero;
+    translate.m[8] = zero;
+    translate.m[9] = zero;
+    translate.m[10] = one;
+    translate.m[11] = zero;
+    translate.m[12] = x;
+    translate.m[13] = y;
+    translate.m[14] = z;
+    translate.m[15] = one;
+    mat4_mul_into(m, &translate);
+    translate.cb40 = gAppearCallback40Class;
+}
+
+/* Resets a T3dF transform block: sets the three vectors (root, unk20, unk34) to
+ * zero with the vector class callback, sets the two matrices (unk48, unk8C) to
+ * identity with the matrix class callback, and clears the counters and the
+ * remaining fields. Returns f. */
 struct T3dF *t3d_f_init(struct T3dF *f)
 {
     struct Vec3 *v = (struct Vec3 *)&f->root;
@@ -217,7 +364,224 @@ struct T3dF *t3d_f_init(struct T3dF *f)
     return f;
 }
 
-ASM_FUNC("asm/code_08136260/t3d_node_free.s", void t3d_node_free(struct T3dNode *node, u32 flags))
-ASM_FUNC("asm/code_08136260/t3d_load_nodes.s", void t3d_load_nodes(void))
+/* Frees a 3D node: its two child nodes go first (flags 3), then its vertex and face blocks (each
+ * counted by the word before it) and the appear callbacks that point into them are reset, and the
+ * node itself is freed when flags bit 0 is set. */
+void t3d_node_free(struct T3dNode *node, u32 flags)
+{
+    struct T3dF *t3d = (struct T3dF *)node;
+    const void **facesSlot;
+    const void **verticesSlot;
+    struct Mat4 *mat48;
+    struct Mat4 *mat8C;
+    struct Vec3 *vec20;
+    struct Vec3 *vec34;
+    struct Vec3 *vecRoot;
+    u8 *block;
+    u8 *end;
 
-ASM_FUNC("asm/code_08136260/t3d_node_update.s", void t3d_node_update(struct T3dNode *node, struct Mat4 *m))
+    if (node->child4 != NULL) {
+        t3d_node_free(node->child4, 3);
+        node->child4 = NULL;
+    }
+    if (node->child8 != NULL) {
+        t3d_node_free(node->child8, 3);
+        node->child8 = NULL;
+    }
+    block = (u8 *)t3d->unkD4;
+    verticesSlot = (const void **)&t3d->unkD4;
+    facesSlot = (const void **)&t3d->unkDC;
+    mat8C = &t3d->unk8C;
+    mat48 = &t3d->unk48;
+    vec34 = &t3d->unk34;
+    vec20 = &t3d->unk20;
+    vecRoot = (struct Vec3 *)&t3d->root;
+    if (block != NULL) {
+        end = block + ((u32 *)block)[-1] * 0x34;
+        while ((u8 *)t3d->unkD4 != end) {
+            end -= 0x34;
+            ((struct Vec3 *)(end + 0x14))->cb10 = gAppearCallback10Class;
+            ((struct Vec3 *)end)->cb10 = gAppearCallback10Class;
+        }
+        heap_free_a((u8 *)*verticesSlot - 4);
+        *verticesSlot = NULL;
+    }
+    block = (u8 *)*facesSlot;
+    if (block != NULL) {
+        end = block + ((u32 *)block)[-1] * 0x24;
+        while ((u8 *)*(void **)facesSlot != end) {
+            end -= 0x24;
+            ((struct Vec3 *)(end + 0x10))->cb10 = gAppearCallback10Class;
+        }
+        heap_free_a((u8 *)*facesSlot - 4);
+        *facesSlot = NULL;
+    }
+    mat8C->cb40 = gAppearCallback40Class;
+    mat48->cb40 = gAppearCallback40Class;
+    vec34->cb10 = gAppearCallback10Class;
+    vec20->cb10 = gAppearCallback10Class;
+    vecRoot->cb10 = gAppearCallback10Class;
+    if (flags & 1)
+        heap_free_b(node);
+}
+void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
+extern const u8 gHeapTagT3dv[];
+extern const u8 gHeapTagT3dp[];
+NONMATCH("asm/code_08136260/t3d_load_nodes.s", void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u32 *faces))
+{
+    s32 i;
+    struct T3dVertex *v;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 e1x;
+    s32 e1y;
+    s32 e1z;
+    s32 e2x;
+    s32 e2y;
+    s32 e2z;
+    s32 nx;
+    s32 ny;
+    s32 nz;
+    s32 len;
+    s32 count;
+
+    f->unkD0 = nVerts;
+    f->unkD4 = heap_alloc_raw(1, nVerts * sizeof(struct T3dVertex), gHeapTagT3dv);
+    for (i = 0; i < f->unkD0; i++)
+    {
+        f->unkD4[i].pos.x = ((s32 *)*verts)[0];
+        f->unkD4[i].pos.y = ((s32 *)*verts)[1];
+        f->unkD4[i].pos.z = ((s32 *)*verts++)[2];
+        vec3_clear(&f->unkD4[i].unk14);
+        f->unkD4[i].faceCount = 0;
+    }
+    f->unkD8 = nFaces;
+    f->unkDC = heap_alloc_raw(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
+    for (i = 0; i < f->unkD8; i++)
+    {
+        f->unkDC[i].unkA = ((u16 *)*faces)[3];
+        a = t3d_copy_index(&f->unkDC[i].idx[0], &((u16 *)*faces)[0]);
+        b = t3d_copy_index(&f->unkDC[i].idx[1], &((u16 *)*faces)[1]);
+        c = t3d_copy_index(&f->unkDC[i].idx[2], &((u16 *)*faces++)[2]);
+        v = f->unkD4;
+        e1x = v[b].pos.x - v[a].pos.x;
+        e1y = v[b].pos.y - v[a].pos.y;
+        e1z = v[b].pos.z - v[a].pos.z;
+        e2x = v[c].pos.x - v[b].pos.x;
+        e2y = v[c].pos.y - v[b].pos.y;
+        e2z = v[c].pos.z - v[b].pos.z;
+        nx = e1y * e2z - e1z * e2y;
+        ny = e1z * e2x - e1x * e2z;
+        nz = e1x * e2y - e1y * e2x;
+        len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(nx * nx + ny * ny + nz * nz);
+        nx /= len;
+        ny /= len;
+        nz /= len;
+        f->unkDC[i].unk10.x = nx;
+        f->unkDC[i].unk10.y = ny;
+        f->unkDC[i].unk10.z = nz;
+        f->unkD4[a].unk14.x += nx;
+        f->unkD4[a].unk14.y += ny;
+        f->unkD4[a].unk14.z += nz;
+        f->unkD4[a].faceCount++;
+        f->unkD4[b].unk14.x += nx;
+        f->unkD4[b].unk14.y += ny;
+        f->unkD4[b].unk14.z += nz;
+        f->unkD4[b].faceCount++;
+        f->unkD4[c].unk14.x += nx;
+        f->unkD4[c].unk14.y += ny;
+        f->unkD4[c].unk14.z += nz;
+        f->unkD4[c].faceCount++;
+    }
+    for (i = 0; i < f->unkD0; i++)
+    {
+        count = f->unkD4[i].faceCount;
+        if (count != 0)
+        {
+            f->unkD4[i].unk14.x /= count;
+            f->unkD4[i].unk14.y /= count;
+            f->unkD4[i].unk14.z /= count;
+        }
+    }
+}
+END_NONMATCH
+
+void mem_copy_fast(void *dst, void *src, u32 len);
+NONMATCH("asm/code_08136260/t3d_node_update.s", void t3d_node_update(struct T3dNode *node, struct Mat4 *m))
+{
+    struct Vec3 p;
+    union {
+        struct Mat4 world;
+        struct {
+            struct Vec3 ret;
+            struct Vec3 tmp;
+        } v;
+    } t;
+    struct Mat4 *local;
+    struct Vec3 *v;
+    s32 i;
+    struct T3dNode *child;
+
+    p.cb10 = gAppearCallback10Class;
+    vec3_zero(&p);
+    local = &node->local;
+    local->m[0] = 0x100;
+    local->m[1] = 0;
+    local->m[2] = 0;
+    local->m[3] = 0;
+    local->m[4] = 0;
+    local->m[5] = 0x100;
+    local->m[6] = 0;
+    local->m[7] = 0;
+    local->m[8] = 0;
+    local->m[9] = 0;
+    local->m[10] = 0x100;
+    local->m[11] = 0;
+    local->m[12] = 0;
+    local->m[13] = 0;
+    local->m[14] = 0;
+    local->m[15] = 0x100;
+    v = &node->scale;
+    mat4_apply_scale(local, v->x, v->y, v->z);
+    v = &node->rot;
+    mat4_apply_rotate_zxy(local, v->x, v->y, v->z);
+    v = &node->pos;
+    mat4_apply_translate(local, v->x, v->y, v->z);
+    mat4_mul(&t.world, local, m);
+    mat4_copy_words(&node->world, &t.world);
+    for (i = 0; i < node->vertexCount; i++) {
+        s32 scale;
+
+        vec3_init_xform(&t.v.tmp, &node->vertices[i].pos, &node->world);
+        vec3_set_class(&t.v.ret);
+        vec3_copy(&t.v.ret, &t.v.tmp);
+        vec3_set_class(&t.v.tmp);
+        mem_copy_fast(&t.v.ret, &t.v.ret, sizeof(t.v.ret));
+        vec3_assign(&p, &t.v.ret);
+        vec3_set_class(&t.v.ret);
+        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, p.z);
+        node->vertices[i].screenX = p.x * scale + 120;
+        node->vertices[i].screenY = 80 - p.y * scale;
+    }
+    for (i = 0, child = node->child4; i < node->faceCount; i++) {
+        u16 a = node->faces[i].idx[0];
+        u16 b = node->faces[i].idx[1];
+        u16 c = node->faces[i].idx[2];
+
+        node->faces[i].flags = 0;
+        if (node->vertices[a].pos.z < 0 || node->vertices[b].pos.z < 0 || node->vertices[c].pos.z < 0)
+            node->faces[i].flags |= 0x10;
+        else if ((node->vertices[a].screenX - node->vertices[b].screenX) * (node->vertices[c].screenY - node->vertices[a].screenY)
+                 - (node->vertices[a].screenY - node->vertices[b].screenY) * (node->vertices[c].screenX - node->vertices[a].screenX) > 0)
+            node->faces[i].flags |= 0x10;
+        else
+            node->faces[i].depth = (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
+    }
+    if (child != NULL)
+        t3d_node_update(child, &node->world);
+    if (node->child8 != NULL)
+        t3d_node_update(node->child8, &node->world);
+    p.cb10 = gAppearCallback10Class;
+}
+END_NONMATCH

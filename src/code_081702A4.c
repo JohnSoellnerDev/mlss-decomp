@@ -29,16 +29,26 @@ struct SlotLink
 
 struct SlotObj
 {
-    u8 filler0[0xC];
+    struct SlotChild *child0; /* the board's: its sprite holds the HUD text spot */
+    u8 filler4[0xC - 0x4];
     const void *classPtr;
     u8 filler10[0x18 - 0x10];
     struct SlotLink *link;
-    u8 filler1C[0x38 - 0x1C];
+    void *list1C;           /* the HUD's object list */
+    void *window20;         /* the HUD's text window */
+    u8 filler24[0x28 - 0x24];
+    void *scriptA;          /* parts B and C, stepped every frame */
+    void *scriptB;
+    struct SlotObj *board;
+    u8 filler34[0x38 - 0x34];
     void *shadowSrc;
-    u8 filler3C[0x40 - 0x3C];
+    void *counters;         /* struct HudSprite */
     u32 timer40;
     u32 state;
-    u8 filler48[0x56 - 0x48];
+    u32 stage48;            /* slot_hud_obj_run_stage's step */
+    u8 filler4C[0x50 - 0x4C];
+    u16 flags50;
+    u8 filler52[0x56 - 0x52];
     u16 mode;
     u16 prevMode;
     u8 filler5A[0x6C - 0x5A];
@@ -48,7 +58,8 @@ struct SlotObj
     void *slotsA8[12];
     s32 numD8;
     s32 numDC;
-    u8 fillerE0[0xE8 - 0xE0];
+    s32 numE0;
+    u8 fillerE4[0xE8 - 0xE4];
     u16 flagsE8;
 };
 
@@ -110,7 +121,8 @@ struct HudSprite
     u16 unk52;      // the cursor's direction: 0 up, 2 right, 4 down, 6 left
     u8 filler54[0x56 - 0x54];
     u16 unk56;      // 1 once it starts a move
-    u8 filler58[0x6C - 0x58];
+    u8 filler58[0x68 - 0x58];
+    u32 unk68;
     s32 unk6C;      // the row or column the cursor is on (0-5)
     u32 unk70;      // number of moves
     u16 unk74;      // bit 0: no shifting the row/column, bit 1: no moving
@@ -155,6 +167,9 @@ static inline u8 slots_in_use(struct SlotObj *obj)
     return FALSE;
 }
 
+/* Two neighbouring slots of a group: one holds the object that is moving in, the other is the slot it
+   fills. Which half is which depends on the group's direction (row_c fills from b into a, fill_slot_group
+   from a into b). */
 struct SlotPair
 {
     void *a;
@@ -162,19 +177,114 @@ struct SlotPair
     void *b;
 };
 
-ASM_FUNC("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
-
-
-ASM_FUNC("asm/code_081702A4/obj_setup_row_slots_b.s", void obj_setup_row_slots_b(struct SlotObj *obj, s32 group))
-
-ASM_FUNC("asm/code_081702A4/obj_setup_row_slots_c.s", void obj_setup_row_slots_c(struct SlotObj *obj, s32 group))
-
-NONMATCH("asm/code_081702A4/obj_fill_slot_group.s", void obj_fill_slot_group(struct SlotObj *obj, u32 group))
+NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
 {
-    struct SlotPair *s;
-    u8 *b;
+    u32 spawned;
     u8 *t;
-    u8 *st;
+    u32 shift;
+    u32 order;
+    void **s;
+    s32 col;
+    u32 ofs;
+    u32 cur;
+
+    spawned = 0;
+    col = 1;
+    ofs = group * 0x18;
+    order = 0x4600;
+    t = (u8 *)obj + 8;
+    shift = group << 12;
+    s = (void **)(t + ofs) + 1;
+    for (; col < 6; col++)
+    {
+        cur = *(u32 *)(t + ofs);
+        if (cur == 0 && *s != 0)
+        {
+            obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
+            *(void **)(t + ofs) = *s;
+            *(u16 *)(*(u8 **)(t + ofs) + 0x50) = 6 - col;
+            *s = (void *)cur;
+            spawned++;
+        }
+        order += 0x1000;
+        ofs += 4;
+        s++;
+    }
+    if (spawned != 0)
+    {
+        obj_claim_slot_97(obj);
+        obj->slotsA8[group] = (void *)8;
+        obj->flagsE8 |= 3;
+    }
+    else
+    {
+        obj_release_slot_97(obj);
+        obj->slotsA8[group] = (void *)spawned;
+        obj->flagsE8 &= 0xFF80;
+    }
+}
+END_NONMATCH
+
+
+NONMATCH("asm/code_081702A4/obj_setup_row_slots_b.s", void obj_setup_row_slots_b(struct SlotObj *obj, s32 group))
+{
+    u32 spawned;
+    u8 *t;
+    u32 shift;
+    u32 order;
+    void **s;
+    s32 col;
+    u32 ofs;
+    u32 row;
+    u8 *b;
+    u32 cur;
+
+    spawned = 0;
+    col = 4;
+    row = group * 0x18;
+    order = 0x9600;
+    ofs = row + 0x14;
+    t = (u8 *)obj + 8;
+    shift = group << 12;
+    b = (u8 *)(row + (u32)t);
+    s = (void **)(b + 0x10);
+    for (; col >= 0; col--)
+    {
+        cur = *(u32 *)(t + ofs);
+        if (cur == 0 && *s != 0)
+        {
+            obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
+            *(void **)(t + ofs) = *s;
+            *(u16 *)(*(u8 **)(t + ofs) + 0x50) = 4 - col;
+            *s = (void *)cur;
+            spawned++;
+        }
+        order -= 0x1000;
+        ofs -= 4;
+        s--;
+    }
+    if (spawned != 0)
+    {
+        obj_claim_slot_97(obj);
+        obj->slotsA8[group] = (void *)8;
+        obj->flagsE8 |= 5;
+    }
+    else
+    {
+        obj_release_slot_97(obj);
+        obj->slotsA8[group] = (void *)spawned;
+        obj->flagsE8 &= 0xFF80;
+    }
+}
+END_NONMATCH
+
+/* One row group of the slot board: every empty slot among its five pairs takes the object waiting
+   behind it (its flags50 gets the group's limit), and the group's count and flagsE8 bits are updated. */
+void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
+{
+    struct SlotPair *pair;
+    u8 *base;
+    u8 *row;
     s32 i;
     u32 spawned;
     u32 shift;
@@ -182,48 +292,113 @@ NONMATCH("asm/code_081702A4/obj_fill_slot_group.s", void obj_fill_slot_group(str
     u32 ofs;
     u32 order;
     u32 cur;
-    u16 flags;
+    register void *next asm("r0");
+
+    spawned = 0;
+    cur = 0;
+    ofs = group << 2;
+    base = (u8 *)obj - 0x10;
+    row = (u8 *)(ofs + (u32)base);
+    pair = (struct SlotPair *)(row + 0x18);
+    order = 0x3A00;
+    shift = group << 12;
+    limit = 5 - group;
+    for (i = 4; i >= 0; i--)
+    {
+        cur = (u32)pair->a;
+        if (cur == 0 && (next = pair->b) != 0)
+        {
+            obj_setup_slot(next, shift + 0x4600, 0, order, 8, (u8)cur);
+            pair->a = pair->b;
+            ((struct SlotObj *)pair->a)->flags50 = limit;
+            pair->b = (void *)cur;
+            spawned++;
+        }
+        pair = (struct SlotPair *)((u8 *)pair + 0x18);
+        order += 0x1000;
+    }
+    if (spawned != 0)
+    {
+        u8 *counts;
+        u16 flags;
+
+        obj_claim_slot_97(obj);
+        counts = (u8 *)obj + 0xC0;
+        *(u32 *)(counts + ofs) = 8;
+        flags = 0x18 | obj->flagsE8;
+        obj->flagsE8 = flags;
+    }
+    else
+    {
+        u8 *counts;
+
+        obj_release_slot_97(obj);
+        counts = (u8 *)obj + 0xC0;
+        *(u32 *)(counts + ofs) = spawned;
+        obj->flagsE8 &= 0xFF80;
+    }
+}
+
+/* Fills the empty slots of one group from the back: an empty slot takes the object waiting in its
+   pair, which then moves into the slot. The group's counter becomes 8 (and the slot-97 sound is
+   claimed) when anything moved, otherwise it is 0 and the sound is released. */
+void obj_fill_slot_group(struct SlotObj *obj, u32 group)
+{
+    struct SlotPair *pair;
+    u8 *pairBase;
+    u8 *table;
+    s32 i;
+    u32 spawned;
+    u32 slotShift;
+    s32 row;
+    u32 groupOfs;
+    u32 order;
+    u32 occupant;
 
     spawned = 0;
     i = 4;
-    ofs = group << 2;
-    t = (u8 *)obj + 8;
-    b = (u8 *)(ofs + (u32)t);
-    s = (struct SlotPair *)(b + 0x60);
+    groupOfs = group << 2;
+    table = (u8 *)obj + 8;
+    pairBase = (u8 *)(groupOfs + (u32)table);
+    pair = (struct SlotPair *)(pairBase + 0x60);
     order = 0x8A00;
-    shift = group << 12;
-    limit = 5 - group;
+    slotShift = group << 12;
+    row = 5 - group;
     for (; i >= 0; i--)
     {
-        cur = (u32)s->b;
-        if (cur == 0 && s->a != 0)
+        occupant = (u32)pair->b;
+        if (occupant == 0 && pair->a != 0)
         {
-            obj_setup_slot(s->a, shift + 0x4600, 0, order, 8, (u8)cur);
-            s->b = s->a;
-            *(u16 *)((u8 *)s->b + 0x50) = limit;
-            s->a = (void *)cur;
+            obj_setup_slot(pair->a, slotShift + 0x4600, 0, order, 8, (u8)occupant);
+            pair->b = pair->a;
+            *(u16 *)((u8 *)pair->b + 0x50) = row;
+            pair->a = (void *)occupant;
             spawned++;
         }
-        s = (struct SlotPair *)((u8 *)s - 0x18);
+        pair = (struct SlotPair *)((u8 *)pair - 0x18);
         order -= 0x1000;
     }
     if (spawned != 0)
     {
+        u8 *counters;
+        u16 flags;
+
         obj_claim_slot_97(obj);
-        st = (u8 *)obj + 0xC0;
-        *(u32 *)(st + ofs) = 8;
+        counters = (u8 *)obj + 0xC0;
+        *(u32 *)(counters + groupOfs) = 8;
         flags = 0x28 | *(u16 *)((u8 *)obj + 0xE8);
+        *(u16 *)((u8 *)obj + 0xE8) = flags;
     }
     else
     {
+        u8 *counters;
+
         obj_release_slot_97(obj);
-        st = (u8 *)obj + 0xC0;
-        *(u32 *)(st + ofs) = spawned;
-        flags = 0xFF80 & *(u16 *)((u8 *)obj + 0xE8);
+        counters = (u8 *)obj + 0xC0;
+        *(u32 *)(counters + groupOfs) = spawned;
+        *(u16 *)((u8 *)obj + 0xE8) &= 0xFF80;
     }
-    *(u16 *)((u8 *)obj + 0xE8) = flags;
 }
-END_NONMATCH
 
 
 /* Draws the HUD's two numbers (numD8 and numDC, 0-999) as three 2-tile-tall digits each, copied
@@ -389,7 +564,81 @@ void hud_update_tiles(struct SlotObj *obj)
 }
 
 
-ASM_FUNC("asm/code_081702A4/obj_reset_hud_tiles.s", void obj_reset_hud_tiles(void))
+NONMATCH("asm/code_081702A4/obj_reset_hud_tiles.s", void obj_reset_hud_tiles(struct SlotObj *obj))
+{
+    obj->flagsE8 &= ~0x1000;
+    {
+        u16 *label = HUD_MAP_AT(0, 6);
+        u16 *dst;
+
+        dst = HUD_MAP_AT(3, 0);
+        dst[0] = label[0];
+        dst[1] = label[1];
+        dst[2] = label[2];
+        dst[3] = label[3];
+        dst[0x20] = label[0x20];
+        dst[0x21] = label[0x21];
+        dst[0x22] = label[0x22];
+        dst[0x23] = label[0x23];
+    }
+    {
+        u16 *label = HUD_MAP_AT(0, 6);
+        u16 *dst;
+
+        dst = HUD_MAP_AT(11, 0);
+        dst[0] = label[0];
+        dst[1] = label[1];
+        dst[2] = label[2];
+        dst[3] = label[3];
+        *HUD_MAP_AT(12, 0) = label[0x20];
+        *HUD_MAP_AT(12, 1) = label[0x21];
+        *HUD_MAP_AT(12, 2) = label[0x22];
+        *HUD_MAP_AT(12, 3) = label[0x23];
+    }
+    {
+        u16 *label = HUD_MAP_AT(0, 6);
+        u16 *dst;
+
+        dst = HUD_MAP_AT(13, 0);
+        dst[0] = label[0];
+        dst[1] = label[1];
+        dst[2] = label[2];
+        dst[3] = label[3];
+        *HUD_MAP_AT(14, 0) = label[0x20];
+        *HUD_MAP_AT(14, 1) = label[0x21];
+        *HUD_MAP_AT(14, 2) = label[0x22];
+        *HUD_MAP_AT(14, 3) = label[0x23];
+    }
+    {
+        u16 *label = HUD_MAP_AT(0, 6);
+        u16 *dst;
+
+        dst = HUD_MAP_AT(5, 2);
+        dst[0] = label[0];
+        dst[1] = label[1];
+        dst[2] = label[2];
+        dst[3] = label[3];
+        *HUD_MAP_AT(6, 2) = label[0x20];
+        *HUD_MAP_AT(6, 3) = label[0x21];
+        *HUD_MAP_AT(6, 4) = label[0x22];
+        *HUD_MAP_AT(6, 5) = label[0x23];
+    }
+    {
+        u16 *label = HUD_MAP_AT(0, 6);
+        u16 *dst;
+
+        dst = HUD_MAP_AT(15, 2);
+        dst[0] = label[0];
+        dst[1] = label[1];
+        dst[2] = label[2];
+        dst[3] = label[3];
+        *HUD_MAP_AT(16, 2) = label[0x20];
+        *HUD_MAP_AT(16, 3) = label[0x21];
+        *HUD_MAP_AT(16, 4) = label[0x22];
+        *HUD_MAP_AT(16, 5) = label[0x23];
+    }
+}
+END_NONMATCH
 
 /* Frame update of the slot puzzle's column cursor. Holding LEFT/RIGHT moves it to the column beside
    it (columns 0-5); holding A and pressing UP/DOWN shifts the whole column that way
@@ -959,4 +1208,205 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
     obj_copy_pos_to_shadow(obj->shadowSrc);
 }
 
-ASM_FUNC("asm/code_081702A4/slot_hud_obj_run_stage.s", void slot_hud_obj_run_stage(struct SlotObj *obj))
+extern const u8 gText[];
+extern const u8 gPartBScriptAfterARelease[];
+extern const u8 gPartCScriptAfterARelease[];
+extern const u8 gPartBScriptWindowLayout[];
+extern const u8 gPartCScriptWindowLayout[];
+extern const u8 gPartBScriptModes34[];
+extern const u8 gPartCScriptModes34[];
+s32 obj_flush_anim(const void *klass);
+void obj_release_and_flush(void *obj, u32 mode);
+void win_draw_text(void *target, u32 arg, s32 dx, u32 y, u32 flag);
+void hud_update_tiles(struct SlotObj *obj);
+void obj_draw_counter(void *obj);
+void obj_reset_hud_tiles(struct SlotObj *obj);
+void timer_set(void *timer, u32 frames);
+void anim_task_start(void *task, u32 a, const void *anim, u32 b, u32 c);
+void update_obj_list(void);
+/*
+ * Runs the slot HUD's message stages: each stage waits for the window and the scripts to finish,
+ * draws one line of text (from the language table in gText) above the board, then moves on.
+ * Stage 2 picks the result: a win, a loss/lock, or one of the two mode results.
+ */
+void slot_hud_obj_run_stage(struct SlotObj *obj)
+{
+    s16 *anchor;
+    s32 textX;
+    s32 textY;
+    u32 drawFlags;
+
+    obj_script_step(obj->scriptA);
+    obj_script_step(obj->scriptB);
+    anchor = (s16 *)obj->board->child0->sprite;
+    textX = anchor[0];
+    textY = anchor[1] - 0x18;
+    drawFlags = 0;
+    switch (obj->stage48)
+    {
+    case 0:
+        if (obj_flush_anim(obj->window20) != 0)
+            break;
+        if (!obj_is_done(obj->scriptA))
+            break;
+        obj->flags50 &= 0xFFF9;
+        if (obj->flags50 & 1)
+        {
+            void *win = obj->window20;
+            const u32 *text = (const u32 *)(gText + 0x11C590);
+
+            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            obj->stage48 = 1;
+            break;
+        }
+        if (obj->flags50 & 8)
+        {
+            void *win = obj->window20;
+            const u32 *text = (const u32 *)(gText + 0x11C93C);
+
+            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+        }
+        else
+        {
+            void *win = obj->window20;
+            const u32 *text = (const u32 *)(gText + 0x11C928);
+
+            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            if (obj->flags50 & 0x10)
+            {
+                obj->flags50 &= 0xFFEF;
+                ((struct HudSprite *)obj->window20)->unk6C = 3;
+                ((struct HudSprite *)obj->window20)->unk68 = 3;
+            }
+        }
+        obj->stage48 = 2;
+        break;
+    case 1:
+    {
+        s32 res = obj_flush_anim(obj->window20);
+
+        if (res != 0)
+            break;
+        obj->flags50 &= 0xFFFE;
+        obj->stage48 = res;
+        break;
+    }
+    case 2:
+    {
+        s32 res = obj_flush_anim(obj->window20);
+
+        switch (res)
+        {
+        case 1:
+        {
+            struct SlotObj *board;
+            struct HudSprite *counters;
+
+            obj_release_and_flush(obj->window20, 0);
+            obj_set_table_fields(obj->scriptA, gPartBScriptAfterARelease);
+            obj_set_table_fields(obj->scriptB, gPartCScriptAfterARelease);
+            obj->stage48 = 6;
+            board = obj->board;
+            board->numD8 = 0;
+            board->numE0 = 0;
+            board->flagsE8 &= 0xFEFF;
+            hud_update_tiles(obj->board);
+            counters = obj->counters;
+            counters->unk6C = 0xB4;
+            counters->unk70 = res;
+            if ((u8)counters->unk74 != 0)
+                obj_draw_counter(counters);
+            obj_draw_counter(obj->counters);
+            break;
+        }
+        case 2:
+        case 999:
+            obj_release_and_flush(obj->window20, 0);
+            obj_set_table_fields(obj->scriptA, gPartBScriptWindowLayout);
+            obj_set_table_fields(obj->scriptB, gPartCScriptWindowLayout);
+            obj->stage48 = 7;
+            break;
+        case 3:
+        {
+            struct SlotObj *board;
+
+            obj_release_and_flush(obj->window20, 0);
+            obj_set_table_fields(obj->scriptA, gPartBScriptModes34);
+            obj_set_table_fields(obj->scriptB, gPartCScriptModes34);
+            obj->flags50 |= 4;
+            obj->stage48 = 4;
+            board = obj->board;
+            board->numD8 = 0;
+            board->numE0 = 0;
+            board->flagsE8 &= 0xFEFF;
+            obj_reset_hud_tiles(obj->board);
+            break;
+        }
+        case 4:
+            obj_release_and_flush(obj->window20, 0);
+            obj_set_table_fields(obj->scriptA, gPartBScriptModes34);
+            obj_set_table_fields(obj->scriptB, gPartCScriptModes34);
+            obj->flags50 |= 2;
+            obj->stage48 = 5;
+            obj_reset_hud_tiles(obj->board);
+            break;
+        }
+        break;
+    }
+    case 4:
+        if (!obj_is_done(obj->scriptA))
+            break;
+        {
+            void *win = obj->window20;
+            const u32 *text = (const u32 *)(gText + 0x11C5E0);
+
+            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+        }
+        obj->stage48 = 6;
+        break;
+    case 5:
+        if (!obj_is_done(obj->scriptA))
+            break;
+        {
+            void *win = obj->window20;
+            const u32 *text = (const u32 *)(gText + 0x11C680);
+
+            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+        }
+        obj->stage48 = 6;
+        break;
+    case 6:
+        if (obj_flush_anim(obj->window20) != 0)
+            break;
+        if (!obj_is_done(obj->scriptA))
+            break;
+        obj_release_and_flush(obj->window20, 0);
+        if (obj->flags50 & 2)
+            obj->state = 3;
+        else
+            obj->state = 4;
+        obj->stage48 = 0;
+        break;
+    case 7:
+        if (!obj_is_done(obj->scriptA))
+            break;
+        {
+            void *win = obj->window20;
+            const u32 *text = (const u32 *)(gText + 0x11C5CC);
+
+            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+        }
+        obj->stage48 = 8;
+        break;
+    case 8:
+        if (obj_flush_anim(obj->window20) != 0)
+            break;
+        obj_release_and_flush(obj->window20, 0);
+        timer_set(&obj->timer40, 0x20);
+        anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
+        obj->state = 6;
+        break;
+    }
+    obj_list_update_pos(obj->list1C, 0, 0);
+    update_obj_list();
+}

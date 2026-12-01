@@ -103,18 +103,14 @@ void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
 u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
 void start_motion(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
 void obj_index_zero_action4_exit(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 mt19937_next(void);
-void obj_spawn_part_child(struct ActorObj *obj);
-void obj_pose_active_move_high(struct ActorObj *obj);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 query_contact(struct ActorObj *obj, struct ActorObj *other, u32 arg);
-void obj_spawn_child_by_slot(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
@@ -343,55 +339,47 @@ void actor_spawn_lift_child(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_0806CB50/actor_random_partner_link.s", void actor_random_partner_link(struct ActorObj *obj))
+/* Picks one of the two heroes at random (coin 0: hero A, else hero B) to link this
+ * object to, retrying until the chosen hero or the other one is on the field. If
+ * neither hero is on the field the object releases itself. The object then targets
+ * that hero's part and starts actor_linear_wave_step. */
+void actor_random_partner_link(struct ActorObj *obj)
 {
-    s32 mask;
-    s32 found;
-    s32 coin;
-    u8 *aFlags;
-    u8 *partnerA;
-    u8 *partnerB;
+    s32 anyOnField;
+    s32 pick;
+    struct HeroModeBits *modeA;
+    u8 *heroA;
+    u8 *heroB;
     struct ActorObj *baseA;
     struct ActorObj *baseB;
-    struct ActorPart *part;
 
-    partnerA = gWorld->partners[6];
-    baseA = (struct ActorObj *)(partnerA + 8);
-    partnerB = gWorld->partners[7];
-    baseB = (struct ActorObj *)(partnerB + 8);
-    found = 0;
-    aFlags = partnerA + 0x7E;
-    mask = 6;
+    heroA = gWorld->partners[HERO_SLOT_A];
+    baseA = (struct ActorObj *)(heroA + 8);
+    heroB = gWorld->partners[HERO_SLOT_B];
+    baseB = (struct ActorObj *)(heroB + 8);
+    anyOnField = 0;
+    modeA = (struct HeroModeBits *)(heroA + HERO_MODE_OFFSET);
     do
     {
-        u8 *bFlags;
-        s32 ok;
-
-        coin = mt19937_next() & 1;
-        if (coin == 0)
+        pick = mt19937_next() & 1;
+        if (pick == 0)
         {
-            ok = (mask & *aFlags) == 2;
-            bFlags = (u8 *)baseB + 0x76;
+            if (modeA->mode == HERO_MODE_ON_FIELD)
+                anyOnField = 1;
         }
         else
         {
-            bFlags = (u8 *)baseB + 0x76;
-            ok = (mask & *bFlags) == 2;
+            if (((struct HeroModeBits *)((u8 *)baseB + 0x76))->mode == HERO_MODE_ON_FIELD)
+                anyOnField = 1;
         }
-        if (ok)
+        if (((struct HeroModeBits *)((u8 *)baseB + 0x76))->mode != HERO_MODE_ON_FIELD
+            && modeA->mode != HERO_MODE_ON_FIELD)
         {
-            found = 1;
+            obj_release(obj);
+            return;
         }
-        if ((mask & *bFlags) != 2)
-        {
-            if ((mask & *aFlags) != 2)
-            {
-                obj_release(obj);
-                return;
-            }
-        }
-    } while (found == 0);
-    if (coin == 0)
+    } while (anyOnField == 0);
+    if (pick == 0)
     {
         obj->targetX = baseA->part->targetX - obj->baseX;
         obj->targetY = baseA->part->targetY - obj->baseY;
@@ -407,7 +395,6 @@ NONMATCH("asm/code_0806CB50/actor_random_partner_link.s", void actor_random_part
     obj->paramA0 = 0;
     obj->state = actor_linear_wave_step;
 }
-END_NONMATCH
 
 /* Per-frame step of the wave shot: moves left by its speed (param9C) along the line from its
  * start (dx, dy, in pixels) towards the target (slope targetY / targetX), bobs its height
@@ -450,18 +437,23 @@ void actor_linear_wave_step(struct ActorObj *obj)
     }
 }
 
+/* Looks up the object against its partner. If there is no match, the object vanishes: effect 0x1DF8 is
+ * spawned at its base point, the object is released and 0 is returned. Otherwise the lookup result
+ * is returned. */
 u32 actor_vanish_if_slot_missing(struct ActorObj *obj, u32 slot)
 {
-    u32 result = lookup_slot(obj, slot);
-    if (result == 0)
+    u32 status = lookup_slot(obj, slot);
+    if (status == 0)
     {
         effect_spawn_at(0x1DF8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj_release(obj);
         return 0;
     }
-    return result;
+    return status;
 }
 
+/* Spawns effect 0x1E01 at the actor's base position, links it to the other entry
+   (with link byte 0xFF), then releases the actor. Returns 0. */
 u32 actor_link_and_release(struct ActorObj *obj, u32 other)
 {
     effect_spawn_at(0x1E01, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -470,9 +462,12 @@ u32 actor_link_and_release(struct ActorObj *obj, u32 other)
     return 0;
 }
 
+/* When the pose reports flag 8: sprite action 0, then one count down of param9C. While counts
+   are left it waits paramA4 frames in obj_timer_action15; when none are left the object's
+   state is cleared, which ends its sequence. */
 void actor_countdown_then_timer(struct ActorObj *obj)
 {
-    void (*next)(struct ActorObj *);
+    void (*nextState)(struct ActorObj *);
 
     if (obj->pose->flags & 8)
     {
@@ -480,20 +475,23 @@ void actor_countdown_then_timer(struct ActorObj *obj)
         obj->param9C--;
         if (obj->param9C <= 0)
         {
-            next = 0;
+            nextState = 0;
         }
         else
         {
             obj->timer = obj->paramA4;
-            next = obj_timer_action15;
+            nextState = obj_timer_action15;
         }
-        obj->state = next;
+        obj->state = nextState;
     }
 }
 
+/* Returns query_contact's result if there was contact. Otherwise `other` reacts to the party
+   partner picked by obj->paramA8 (gWorld->partners[2], or [1]): action 0x11 when `other` has a
+   part slot, else 0x10. Returns 0. */
 u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32 arg)
 {
-    u8 *p;
+    u8 *entry;
     struct ActorObj *partner;
     u32 result;
 
@@ -504,18 +502,20 @@ u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32
     }
     if (obj->paramA8 == 0)
     {
-        p = gWorld->partners[2];
+        entry = gWorld->partners[2];
     }
     else
     {
-        p = gWorld->partners[1];
+        entry = gWorld->partners[1];
     }
-    partner = (struct ActorObj *)(p + 8);
+    partner = (struct ActorObj *)(entry + 8);
     resolve_contact_action(other, partner, partner->posX / 0x100, partner->posH / 0x100,
                            other->part->slot != -1 ? 0x11 : 0x10);
     return 0;
 }
 
+/* Links the object to the partner it was handed (partner_link_update with mode 0xFF, no effect)
+   and sets param9C; returns 0. */
 u32 actor_set_speed_link(struct ActorObj *obj, u32 other)
 {
     obj->param9C = 1;
@@ -523,9 +523,12 @@ u32 actor_set_speed_link(struct ActorObj *obj, u32 other)
     return 0;
 }
 
+// Starts the effect for the object's side (paramA8): side 0 plays action 0xC with effect
+// 0x1660, the other side plays action 0x12 with effect 0x16E2. The effect's object is kept
+// in gUnk_03000E3C; the object then uses the speed and contact handlers and waits to stop.
 void obj_start_effect_by_side(struct ActorObj *obj)
 {
-    u32 id;
+    u32 effectId;
 
     if (obj->pose->flags & 8)
     {
@@ -533,20 +536,25 @@ void obj_start_effect_by_side(struct ActorObj *obj)
         if (obj->paramA8 == 0)
         {
             sprite_set_action(obj, 0xC, 0, 0);
-            id = 0x1660;
+            effectId = 0x1660;
         }
         else
         {
             sprite_set_action(obj, 0x12, 0, 0);
-            id = 0x16E2;
+            effectId = 0x16E2;
         }
-        gUnk_03000E3C = effect_from_table_obj(obj, id);
+        gUnk_03000E3C = effect_from_table_obj(obj, effectId);
         obj->handler58 = (void (*)(struct ActorObj *))actor_set_speed_link;
         obj->handler5C = (void (*)(struct ActorObj *))actor_link_contact_partner;
         obj->state = obj_stop_clear_state;
     }
 }
 
+/*
+ * When the pose flag 8 is set, flips the object to its other side (paramA8 toggles between 0 and
+ * 1), clears its walk offsets (param9C, paramA4), plays the walk for that side (action 7 or 0xD),
+ * and waits in obj_side_action_timer.
+ */
 void obj_flip_side_walk(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -566,6 +574,8 @@ void obj_flip_side_walk(struct ActorObj *obj)
     }
 }
 
+/* Once the pose flag 8 is set: plays action 8 (paramA8 == 0) or 0xE, loads the wait timer from
+ * param9C, sets slot 0x7C and moves on to actor_wait_then_side_action. */
 void obj_side_action_timer(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -584,20 +594,24 @@ void obj_side_action_timer(struct ActorObj *obj)
     }
 }
 
+/* When param9C is still 0, picks a random count from 0 to 4 for it, sets paramA0 to 0x100 and keeps the
+   old count (0) in paramA4. Then the actor moves on to obj_place_sprite_at_base. */
 u32 obj_pick_random_count(struct ActorObj *obj)
 {
-    s32 old = obj->param9C;
+    s32 prevCount = obj->param9C;
 
     if (obj->param9C == 0)
     {
         obj->param9C = mt19937_next() % 5;
         obj->paramA0 = 0x100;
-        obj->paramA4 = old;
+        obj->paramA4 = prevCount;
     }
     obj->state = obj_place_sprite_at_base;
     return 1;
 }
 
+/* Starts the walk on side 1 (paramA8 = 1). When the count and both of its position counters are still
+   clear, it first seeds them (param9C = 8, paramA0 = 0x10), then hands over to obj_walk_by_side. */
 u32 obj_start_count_side1(struct ActorObj *obj)
 {
     if (obj->param9C == 0 && obj->paramA0 == 0 && obj->paramA4 == 0)
@@ -611,6 +625,8 @@ u32 obj_start_count_side1(struct ActorObj *obj)
     return 1;
 }
 
+/* Starts the walk on side 0 (paramA8 = 0). If no walk is running (param9C, paramA0 and paramA4 are all
+   0), it sets up a new count of 8 steps; then the object goes to obj_walk_by_side. Returns 1. */
 u32 obj_start_count_side0(struct ActorObj *obj)
 {
     if (obj->param9C == 0 && obj->paramA0 == 0 && obj->paramA4 == 0)
@@ -624,19 +640,23 @@ u32 obj_start_count_side0(struct ActorObj *obj)
     return 1;
 }
 
+/* Counts obj->timer down one frame. When it runs out, obj plays action 0x15 and goes on to
+ * actor_spawn_lift_child. */
 void obj_timer_action15(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 0x15, 0, 0);
         obj->state = actor_spawn_lift_child;
     }
 }
 
+/* Plays sprite action 0x14, spawns effect 0x1DE6 at the object's base position (8.8 fixed point, so the
+ * whole-unit coordinates are /0x100), and moves on to obj_pose_action15. */
 void obj_place_sprite_at_base(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0x14, 0, 0);
@@ -644,6 +664,7 @@ void obj_place_sprite_at_base(struct ActorObj *obj)
     obj->state = obj_pose_action15;
 }
 
+/* Once the pose's flag 8 is set, stops the object: sprite action 0, pose command 0x10, and no state handler. */
 void obj_stop_clear_state(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -654,6 +675,8 @@ void obj_stop_clear_state(struct ActorObj *obj)
     }
 }
 
+/* Starts the walk for the object's current side (paramA8: 0 plays action 7, 1 plays action 0xD),
+ * then waits in obj_side_action_timer for the pose to finish. */
 void obj_walk_by_side(struct ActorObj *obj)
 {
     if (obj->paramA8 == 0)
@@ -667,6 +690,7 @@ void obj_walk_by_side(struct ActorObj *obj)
     obj->state = obj_side_action_timer;
 }
 
+/* When the pose's flag bit 3 is set, switches the sprite to action 0x15 and starts actor_spawn_lift_child. */
 void obj_pose_action15(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)

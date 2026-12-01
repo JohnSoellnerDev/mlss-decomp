@@ -7,6 +7,15 @@ struct TaskObj
     const void *classPtr18;
 };
 
+struct SaveEntry
+{
+    u8 filler0[0x12];
+    u16 unk12;
+    u8 filler14[0x17 - 0x14];
+    u8 unk17;
+    u8 filler18[0x1C - 0x18];
+};
+
 struct SaveScreen
 {
     u8 unk0;
@@ -26,7 +35,8 @@ struct SaveScreen
     u8 unkF3;
     u8 filler0F4[0xFA - 0xF4];
     s8 unkFA;
-    u8 filler0FB[0x154 - 0xFB];
+    u8 filler0FB[0x100 - 0xFB];
+    struct SaveEntry entries[3];
     u8 unk154[3];
     u8 unk157;
     u8 filler158[0x15C - 0x158];
@@ -39,25 +49,33 @@ struct ObjList
     void *unk3C;
 };
 
-struct SaveEntry
-{
-    u8 filler0[0x12];
-    u16 unk12;
-    u8 filler14[0x17 - 0x14];
-    u8 unk17;
-    u8 filler18[0x1C - 0x18];
-};
-
 struct SysPal
 {
     u8 filler0[0x880];
     u32 unk880;
     u32 unk884;
+    u8 filler888[0x8C0 - 0x888];
+    u8 lang;
 };
 
 struct Quad
 {
     u32 w[4];
+};
+
+struct SpriteListEnt
+{
+    u16 kind;
+    u8 record;
+    u8 frame;
+    u8 filler4[4];
+};
+
+struct SpriteListRow
+{
+    struct SpriteListEnt ent[3];
+    u8 mode;
+    u8 filler19[3];
 };
 
 struct SpriteListObj
@@ -74,7 +92,7 @@ struct SpriteListObj
     u8 filler0F3[0xFA - 0xF3];
     s8 unkFA;
     u8 filler0FB[0x100 - 0xFB];
-    u8 unk100[3][0x1C];
+    struct SpriteListRow unk100[3];
 };
 
 struct SpriteObj
@@ -175,20 +193,397 @@ void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void sprite_update_cd0(void *sprite);
 u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 
-ASM_FUNC("asm/code_081272CC/obj_anim_step.s", void obj_anim_step(void))
+struct AnimKeys
+{
+    u16 held;
+    u16 pressed;
+    u16 filler4;
+    u16 repeat;
+};
+
+struct AnimObj
+{
+    u8 filler0[0x1C];
+    struct SpriteObj *sprite;
+    struct SpriteObj *rows[6];
+    u8 filler38[0x50 - 0x38];
+    struct AnimKeys *keys;
+    u8 filler54[0xDC - 0x54];
+    u16 unkDC;
+    u16 unkDE;
+    u8 filler0E0[0xE6 - 0xE0];
+    u16 unkE6;
+    u8 filler0E8[0xEA - 0xE8];
+    u16 timer;
+    u16 unkEC;
+    u8 unkEE;
+    u8 filler0EF;
+    u8 unkF0;
+    u8 unkF1;
+    u8 unkF2;
+    u8 unkF3;
+    u8 unkF4;
+    u8 unkF5[4];
+    s8 cursor;
+    s8 unkFA;
+    u8 unkFB;
+    u8 filler0FC[0x154 - 0xFC];
+    u8 unk154[3];
+    u8 unk157;
+};
+
+struct SysBits88A
+{
+    u8 bit0_2 : 3;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 bit6_7 : 2;
+} __attribute__((packed));
+
+extern u16 gUnk_0200000C;
+void set_slot_value(u32 id, s32 value);
+u32 stash_sound_slots(u8 *dst, u32 value);
+void obj_release_slots(void *sprite);
+/* Per-frame step of the menu object: waits out the idle timer, plays the pending row animation,
+   then moves the cursor and row selection from the pressed and repeated keys. Returns 1 or 2
+   when the menu closes (A on the last entry, B on the top level), 0 while it runs. */
+u32 obj_anim_step(struct AnimObj *obj)
+{
+    s8 *cursor;
+    s8 *mode;
+    s8 *flags;
+    u8 *sel;
+    u8 *sys;
+    s8 bit;
+    s32 cursorVal;
+    s32 i;
+    s32 selecting;
+
+    if (obj->timer != 0)
+    {
+        if (++obj->timer > 0xB4)
+        {
+            if ((obj->keys->pressed & 3) != 0)
+            {
+                obj->timer = 0;
+                obj->unkEE = 1;
+                sprite_update_cd0(obj->sprite);
+            }
+            else if (obj->timer > 300)
+            {
+                obj->timer = 0;
+                obj->unkEE = 1;
+                sprite_update_cd0(obj->sprite);
+            }
+        }
+        return 0;
+    }
+    if (obj->unkF2 != 0)
+    {
+        if (((obj->unkF1 >> obj->unkFA) & 1) == 0)
+        {
+            gUnk_0200000C = ((obj->unkDC >> 11) << 8) | 2;
+            obj->unkE6 = 0x1D40;
+        }
+        else if (((obj->unkF3 >> obj->unkFA) & 1) != 0)
+        {
+            gUnk_0200000C = ((obj->unkDE >> 11) << 8) | 2;
+            obj->unkE6 = 0x1D40;
+        }
+        else
+        {
+            obj->unkE6 = 0x1940;
+        }
+        *(u16 *)0x02000000 = obj->unkE6;
+        obj->unkEE = 1;
+        obj->unkF2 = 0;
+        return 0;
+    }
+
+    if ((obj->keys->pressed & 1) != 0)
+    {
+        cursor = &obj->cursor;
+        if (*cursor != 0)
+        {
+            mode = (s8 *)&obj->unkFB;
+            if (*mode != 0)
+            {
+                if ((bit = *mode & 0x10) != 0)
+                {
+                    if ((*mode & 0xF) != 0)
+                    {
+                        set_slot_value(0x60, -1);
+                        obj->unkEE = 1;
+                        *mode = 0x20;
+                        obj->sprite->attr0 = 0x2E;
+                        obj->sprite->attr1 = 0x60;
+                    }
+                    else
+                    {
+                        set_slot_value(0x61, -1);
+                        *mode = 0;
+                        obj->sprite->attr0 = 0x22;
+                        obj->sprite->attr1 = (*cursor - 1) * 12 + 0x28;
+                        obj->unkEE = 1;
+                    }
+                }
+                else if ((bit = *mode & 0x20) != 0)
+                {
+                    if (*mode == 0x21)
+                    {
+                        obj->unkF4 = stash_sound_slots(obj->unkF5, 0x1E);
+                        obj->unkF0 = 3;
+                        obj->unkEE = 1;
+                        obj->unkEC = 0;
+                        set_slot_value(0x60, -1);
+                        obj_release_slots(obj->sprite);
+                        sys = gSys;
+                        ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
+                        ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
+                        return 1;
+                    }
+                    else
+                    {
+                        set_slot_value(0x61, -1);
+                        *mode = 0;
+                        obj->sprite->attr0 = 0x22;
+                        obj->sprite->attr1 = (*cursor - 1) * 12 + 0x28;
+                        obj->unkEE = 1;
+                    }
+                }
+                else
+                {
+                    obj->unkF4 = stash_sound_slots(obj->unkF5, 0x1E);
+                    obj->unkF0 = 2;
+                    obj->unkEE = 1;
+                    obj->unkEC = 0;
+                    set_slot_value(0x60, -1);
+                    obj_release_slots(obj->sprite);
+                    sys = gSys;
+                    ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
+                    ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
+                    return 1;
+                }
+            }
+            else
+            {
+                cursorVal = *cursor;
+                switch (cursorVal - 1)
+                {
+                case 0:
+                    set_slot_value(0x60, -1);
+                    return 2;
+                case 1:
+                    if (obj->unk157 == 0)
+                    {
+                        obj->timer = 1;
+                        obj_release_slots(obj->sprite);
+                    }
+                    else
+                    {
+                        set_slot_value(0x60, -1);
+                        *mode = 1;
+                        obj->sprite->attr0 = (obj->unk154[cursorVal - 2] << 5) + 0x20;
+                        obj->sprite->attr1 = 0x16;
+                    }
+                    obj->unkEE = 1;
+                    break;
+                case 2:
+                    set_slot_value(0x60, -1);
+                    obj->unkEE = 1;
+                    *mode = 0x10;
+                    obj->sprite->attr0 = 0x2E;
+                    obj->sprite->attr1 = 0x60;
+                    break;
+                case 3:
+                    set_slot_value(0x61, -1);
+                    obj->sprite->attr0 = (obj->unkFA << 5) + 0x20;
+                    obj->sprite->attr1 = 0x16;
+                    *cursor = 0;
+                    obj->unkEE = 1;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            set_slot_value(0x60, -1);
+            obj->unkEE = 1;
+            *cursor = 1;
+            obj->sprite->attr0 = 0x22;
+            obj->sprite->attr1 = (*cursor - 1) * 12 + 0x28;
+        }
+    }
+    else if ((obj->keys->pressed & 2) != 0)
+    {
+        if (obj->cursor != 0)
+        {
+            set_slot_value(0x61, -1);
+            if (*(s8 *)&obj->unkFB != 0)
+            {
+                *(s8 *)&obj->unkFB = 0;
+                obj->sprite->attr0 = 0x22;
+                obj->sprite->attr1 = (obj->cursor - 1) * 12 + 0x28;
+            }
+            else
+            {
+                obj->cursor = 0;
+                obj->sprite->attr0 = (obj->unkFA << 5) + 0x20;
+                obj->sprite->attr1 = 0x16;
+            }
+            obj->unkEE = 1;
+        }
+        else
+        {
+            set_slot_value(0x61, -1);
+            obj->unkF0 = 1;
+            return 2;
+        }
+    }
+    else
+    {
+        flags = (s8 *)&obj->unkFB;
+        selecting = *flags & 0x30;
+        sel = (u8 *)flags;
+        if (selecting != 0)
+        {
+            if ((obj->keys->pressed & 0x80) != 0)
+            {
+                if ((*flags & 0xF) != 0)
+                    *flags &= ~0xF;
+                else
+                    *flags = (*flags & ~0xF) + 1;
+                set_slot_value(0x5F, -1);
+                obj->sprite->attr0 = 0x2E;
+                obj->sprite->attr1 = 0x60 - (*sel & 0xF) * 13;
+            }
+            else if ((obj->keys->pressed & 0x40) != 0)
+            {
+                if ((*flags & 0xF) != 0)
+                    *flags &= ~0xF;
+                else
+                    *flags = (*flags & ~0xF) + 1;
+                set_slot_value(0x5F, -1);
+                obj->sprite->attr0 = 0x2E;
+                obj->sprite->attr1 = 0x60 - (*sel & 0xF) * 13;
+            }
+        }
+        else if ((obj->keys->repeat & 0x20) != 0)
+        {
+            if (obj->cursor == 0)
+            {
+                set_slot_value(0x5F, -1);
+                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                {
+                    obj->rows[obj->unkFA * 2]->attr1 = 0xB4;
+                    obj->rows[obj->unkFA * 2 + 1]->attr1 = 0xB4;
+                }
+                if (--obj->unkFA < 0)
+                    obj->unkFA = 2;
+                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                {
+                    obj->rows[obj->unkFA * 2]->attr1 = 0x68;
+                    obj->rows[obj->unkFA * 2 + 1]->attr1 = 0x68;
+                }
+                obj->sprite->attr0 = (obj->unkFA << 5) + 0x20;
+                obj->sprite->attr1 = 0x16;
+                obj->unkF2 = 1;
+            }
+            else if (*flags != 0)
+            {
+                if (obj->unk157 == 2)
+                    set_slot_value(0x5F, -1);
+                if (--*flags <= 0)
+                    *flags = obj->unk157;
+                obj->sprite->attr0 = (obj->unk154[*flags - 1] << 5) + 0x20;
+                obj->sprite->attr1 = 0x16;
+            }
+        }
+        else if ((obj->keys->repeat & 0x10) != 0)
+        {
+            if (obj->cursor == 0)
+            {
+                set_slot_value(0x5F, -1);
+                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                {
+                    obj->rows[obj->unkFA * 2]->attr1 = 0xB4;
+                    obj->rows[obj->unkFA * 2 + 1]->attr1 = 0xB4;
+                }
+                if (++obj->unkFA > 2)
+                    obj->unkFA = 0;
+                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                {
+                    for (i = 0; i < 2; i++)
+                    {
+                        obj->rows[obj->unkFA * 2]->attr1 = 0x68;
+                        obj->rows[obj->unkFA * 2 + 1]->attr1 = 0x68;
+                    }
+                }
+                obj->sprite->attr0 = (obj->unkFA << 5) + 0x20;
+                obj->sprite->attr1 = 0x16;
+                obj->unkF2 = 1;
+            }
+            else if (*flags != 0)
+            {
+                if (obj->unk157 == 2)
+                    set_slot_value(0x5F, -1);
+                if (++*flags >= obj->unk157 + 1)
+                    *flags = 1;
+                obj->sprite->attr0 = (obj->unk154[*flags - 1] << 5) + 0x20;
+                obj->sprite->attr1 = 0x16;
+            }
+        }
+        else if ((obj->keys->repeat & 0x40) != 0)
+        {
+            if (obj->cursor != 0 && *flags == 0)
+            {
+                set_slot_value(0x5F, -1);
+                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                {
+                    if (--obj->cursor <= 0)
+                        obj->cursor = 4;
+                }
+                else if (obj->cursor == 1)
+                    obj->cursor = 4;
+                else
+                    obj->cursor = 1;
+                obj->sprite->attr0 = 0x22;
+                obj->sprite->attr1 = (obj->cursor - 1) * 12 + 0x28;
+            }
+        }
+        else if ((obj->keys->repeat & 0x80) != 0)
+        {
+            if (obj->cursor != 0 && *flags == 0)
+            {
+                set_slot_value(0x5F, -1);
+                if (((obj->unkF1 >> obj->unkFA) & 1) != 0)
+                {
+                    if (++obj->cursor > 4)
+                        obj->cursor = 1;
+                }
+                else if (obj->cursor == 4)
+                    obj->cursor = 1;
+                else
+                    obj->cursor = 4;
+                obj->sprite->attr0 = 0x22;
+                obj->sprite->attr1 = (obj->cursor - 1) * 12 + 0x28;
+            }
+        }
+    }
+    return 0;
+}
 
 NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list(struct SpriteListObj *obj))
 {
     struct Quad tableA;
     struct Quad tableB;
     u8 *flag;
-    s32 i;
     s32 k;
-    s32 xoff;
     s32 zero;
 
     tableA = gSetupTable[0];
-    tableB = *(struct Quad *)((u8 *)gSetupTable + 0x10);
+    tableB = gSetupTable[1];
     flag = &obj->unkF2;
     if (*flag == 0)
     {
@@ -198,7 +593,7 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
         sprite_update_cd0(obj->unk1C);
         ((struct SpriteObj *)obj->unk1C)->attr0 = ((s8)obj->unkFA << 5) + 0x20;
         ((struct SpriteObj *)obj->unk1C)->attr1 = 0x16;
-        ((struct SpriteObj *)obj->unk1C)->attr2 = (u16)0xEFFF;
+        ((struct SpriteObj *)obj->unk1C)->attr2 = 0xEFFF;
         bits1F(obj->unk1C)->f0 = 0;
         bits1F(obj->unk1C)->f2 = 0;
         bits1F(obj->unk1C)->f4 = 0;
@@ -215,7 +610,7 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
         sprite_update_cd0(obj->unk38[obj->unkEC]);
         ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr0 = tableA.w[obj->unkEC];
         ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr1 = tableB.w[obj->unkEC];
-        ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr2 = (u16)0xEFFF;
+        ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr2 = 0xEFFF;
         bits1F(obj->unk38[obj->unkEC])->f0 = 1;
         bits1F(obj->unk38[obj->unkEC])->f2 = 1;
         bits1F(obj->unk38[obj->unkEC])->f4 = 1;
@@ -225,39 +620,37 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
         bits29(obj->unk38[obj->unkEC])->b5 = 0;
         bits12(obj->unk38[obj->unkEC])->b4 = 1;
         bits12(obj->unk38[obj->unkEC])->b1_2 = 1;
-        obj->unkEC++;
-        if (obj->unkEC == 4)
-            *flag = 2;
+        if (++obj->unkEC == 4)
+            obj->unkF2 = 2;
     }
     else
     {
+        s32 i;
+
         for (i = 0; i < 3; i++)
         {
-            u8 *ent = obj->unk100[i];
-            void **slot = &obj->unk20[2 * i];
-            xoff = 0;
             for (k = 0; k < 2; k++)
             {
-                s32 g;
-
-                if (*(u16 *)ent != 0 && ((g = obj->unk100[i][0x18]) == 2 || g == k))
+                if (obj->unk100[i].ent[k].kind != 0
+                    && (obj->unk100[i].mode == 2 || obj->unk100[i].mode == k))
                 {
-                    *slot = create_obj_de4(0, *(u16 *)ent, 1, -1, -1, -1, -1);
-                    obj_load_record(*slot, ent[2], -1, 0, 0);
-                    obj_load_record(*slot, ent[2], ent[3], 0, 0);
-                    sprite_update_cd0(*slot);
-                    ((struct SpriteObj *)*slot)->attr0 = 0xBC - xoff;
-                    ((struct SpriteObj *)*slot)->attr1 = (i != 0) ? 0xB4 : 0x68;
-                    ((struct SpriteObj *)*slot)->attr2 = (u16)0xEFFF;
-                    bits1F(*slot)->f0 = 3;
-                    bits1F(*slot)->f2 = 3;
-                    bits1F(*slot)->f4 = 3;
-                    bits1F(*slot)->f6 = 3;
-                    bits10(*slot)->b1_5 = 0;
-                    bits29(*slot)->b1 = 0;
-                    bits29(*slot)->b5 = 0;
-                    bits12(*slot)->b4 = 1;
-                    bits12(*slot)->b1_2 = 1;
+                    obj->unk20[i * 2 + k] = create_obj_de4(0, obj->unk100[i].ent[k].kind, 1, -1, -1, -1, -1);
+                    obj_load_record(obj->unk20[i * 2 + k], obj->unk100[i].ent[k].record, -1, 0, 0);
+                    obj_load_record(obj->unk20[i * 2 + k], obj->unk100[i].ent[k].record,
+                        obj->unk100[i].ent[k].frame, 0, 0);
+                    sprite_update_cd0(obj->unk20[i * 2 + k]);
+                    ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr0 = 0xBC - k * 0x28;
+                    ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr1 = (i != 0) ? 0xB4 : 0x68;
+                    ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr2 = 0xEFFF;
+                    bits1F(obj->unk20[i * 2 + k])->f0 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->f2 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->f4 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->f6 = 3;
+                    bits10(obj->unk20[i * 2 + k])->b1_5 = 0;
+                    bits29(obj->unk20[i * 2 + k])->b1 = 0;
+                    bits29(obj->unk20[i * 2 + k])->b5 = 0;
+                    bits12(obj->unk20[i * 2 + k])->b4 = 1;
+                    bits12(obj->unk20[i * 2 + k])->b1_2 = 1;
                 }
                 else
                 {
@@ -265,28 +658,25 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
                     if (bit != 0)
                     {
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, (u8 *)obj + 0x4C, -1);
-                        *slot = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-                        obj_load_record(*slot, k, -1, 0, 0);
-                        sprite_update_cd0(*slot);
-                        ((struct SpriteObj *)*slot)->attr0 = 0xBC - xoff;
-                        ((struct SpriteObj *)*slot)->attr1 = (i != 0) ? 0xB4 : 0x68;
-                        ((struct SpriteObj *)*slot)->attr2 = (u16)0xEFFF;
-                        bits1F(*slot)->f0 = 3;
-                        bits1F(*slot)->f2 = 3;
-                        bits1F(*slot)->f4 = 3;
-                        bits1F(*slot)->f6 = 3;
-                        bits10(*slot)->b1_5 = 0;
-                        bits29(*slot)->b1 = 0;
-                        bits29(*slot)->b5 = 0;
+                        obj->unk20[i * 2 + k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+                        obj_load_record(obj->unk20[i * 2 + k], k, -1, 0, 0);
+                        sprite_update_cd0(obj->unk20[i * 2 + k]);
+                        ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr0 = 0xBC - k * 0x28;
+                        ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr1 = (i != 0) ? 0xB4 : 0x68;
+                        ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr2 = 0xEFFF;
+                        bits1F(obj->unk20[i * 2 + k])->f0 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->f2 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->f4 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->f6 = 3;
+                        bits10(obj->unk20[i * 2 + k])->b1_5 = 0;
+                        bits29(obj->unk20[i * 2 + k])->b1 = 0;
+                        bits29(obj->unk20[i * 2 + k])->b5 = 0;
                     }
                     else
                     {
-                        *slot = (void *)bit;
+                        obj->unk20[i * 2 + k] = (void *)bit;
                     }
                 }
-                xoff += 0x28;
-                ent += 8;
-                slot++;
             }
         }
         zero = 0;
@@ -294,13 +684,51 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
         obj_list_pass_0a8c();
         ((void (*)(void *, void *))gUnk_03000D48)(((struct ObjList *)gUnk_0203FFB8)->unk3C,
             (u8 *)((struct ObjList *)gUnk_0203FFB8)->unk3C + 0xA14);
-        *flag = zero;
+        obj->unkF2 = zero;
         obj->unkEC = zero;
     }
 }
 END_NONMATCH
 
-ASM_FUNC("asm/code_081272CC/draw_list_rows.s", u32 draw_list_rows(struct SaveScreen *obj, u32 oam))
+NONMATCH("asm/code_081272CC/draw_list_rows.s", u32 draw_list_rows(struct SaveScreen *obj, u32 oam))
+{
+    u32 rowY;
+    unsigned tile;
+    u8 *entry;
+    s32 i;
+    s32 shape;
+    s32 y;
+
+    entry = (u8 *)obj + obj->unkFA * 0x1C;
+    oam = text_sprites_b(oam, entry[0x116], entry[0x117], *(u16 *)(entry + 0x110));
+    entry = (u8 *)obj + obj->unkFA * 0x1C;
+    oam = draw_member_status(oam, entry[0x104], entry[0x10C]);
+    for (i = 0; i < 3; i++)
+    {
+        y = 8;
+        rowY = 0xD;
+        tile = 0x52;
+        shape = 1;
+        if (obj->unkFA == (short)i)
+        {
+            rowY = 6;
+            y = 0;
+            tile = 0x42;
+            shape = 0;
+        }
+        if (((obj->unkF1 >> i) & 1) == 0)
+        {
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, tile + 0x20, 2, 3, 0, 0);
+        }
+        else
+        {
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, tile + 0x38, 2, 3, 0, 0);
+        }
+    }
+    return oam;
+}
+END_NONMATCH
 
 struct RedrawObj
 {
@@ -347,153 +775,92 @@ static inline s32 track_more(const u8 *p)
     return p[0] != 0 || p[-1] == 0xFF;
 }
 
-static inline u32 cfg_value(struct RedrawObj *obj)
-{
-    u8 *x = obj->unk160;
-    u8 *y = *(u8 **)(x + 0x28);
-    u8 *z = *(u8 **)(y + 4);
-    return *(u32 *)(z + 0x194);
-}
+/* The VRAM offset of the screen's tile blocks (obj->unk160 -> +0x28 -> +4 -> +0x194). */
+#define cfg_value(obj) (*(u32 *)(*(u8 **)(*(u8 **)((obj)->unk160 + 0x28) + 4) + 0x194))
 
-NONMATCH("asm/code_081272CC/obj_redraw_box.s", void obj_redraw_box(struct SaveScreen *self))
+void obj_redraw_box(struct SaveScreen *self)
 {
     struct RedrawObj *obj = (struct RedrawObj *)self;
-    u8 mode = obj->unkEE;
-    u8 *langp;
+    u32 mode = obj->unkEE;
     void **tbl;
-    void **tblB;
-    void *voice;
-    u32 r5;
-    u32 r6;
-    u32 idx9;
+    u8 idx;
 
     if (mode == 1)
     {
-        langp = gSys + 0x8C0;
-        tbl = gLangTracksA[*langp];
+        tbl = gLangTracksA[((struct SysPal *)gSys)->lang];
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk58, 0xF20);
         if (obj->unkF0 > 1)
         {
-            voice = (u8 *)obj + 0x64;
-            idx9 = (((u32)(mode & obj->unkF0)) << 26) + 0x07000000;
-            idx9 >>= 24;
-            voice_setup_params(voice, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-            voice_set_data_ptr(voice, 0, 4, tbl[idx9]);
-            r6 = 0;
-            if (track_more(tbl[idx9]))
-            {
-                do
-                {
-                    track_run(voice);
-                    r6++;
-                } while (track_more((u8 *)tbl[idx9] + r6));
-            }
+            u32 i;
+
+            idx = ((obj->unkF0 & mode) << 2) + 7;
+            voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+            voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[idx]);
+            for (i = 0; ((u8 *)tbl[idx])[i] != 0 || ((u8 *)tbl[idx])[i - 1] == 0xFF; i++)
+                track_run((u8 *)obj + 0x64);
+        }
+        else if (obj->unkEA != 0)
+        {
+            u32 i;
+
+            voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[8]);
+            for (i = 0; ((u8 *)tbl[8])[i] != 0 || ((u8 *)tbl[8])[i - 1] == 0xFF; i++)
+                track_run((u8 *)obj + 0x64);
+        }
+        else if (obj->unkE8 == 0xFFFF)
+        {
+            void **tblB = gLangTracksB[((struct SysPal *)gSys)->lang];
+            u32 i;
+
+            voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            voice_set_data_ptr((u8 *)obj + 0x64, 0, 0xB, tblB[7]);
+            for (i = 0; ((u8 *)tbl[7])[i] != 0 || ((u8 *)tblB[7])[i - 1] == 0xFF; i++)
+                track_run((u8 *)obj + 0x64);
         }
         else
         {
-            if (obj->unkEA != 0)
+            s8 bit;
+
+            if ((bit = obj->unkFB & 0x20) != 0)
             {
-                voice = (u8 *)obj + 0x64;
-                voice_setup_params(voice, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                voice_set_data_ptr(voice, 0, 4, tbl[8]);
-                r5 = 0;
-                if (track_more(tbl[8]))
-                {
-                    do
-                    {
-                        track_run(voice);
-                        r5++;
-                    } while (track_more((u8 *)tbl[8] + r5));
-                }
+                u32 i;
+
+                voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[10]);
+                for (i = 0; ((u8 *)tbl[10])[i] != 0 || ((u8 *)tbl[10])[i - 1] == 0xFF; i++)
+                    track_run((u8 *)obj + 0x64);
+                draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
+                draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
-            else if (obj->unkE8 == 0xFFFF)
+            else if ((bit = obj->unkFB & 0x10) != 0)
             {
-                tblB = gLangTracksB[*langp];
-                voice = (u8 *)obj + 0x64;
-                voice_setup_params(voice, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                voice_set_data_ptr(voice, 0, 0xB, tblB[7]);
-                r6 = 0;
-                if (*(u8 *)tbl[7] != 0 || ((u8 *)tblB[7])[-1] == 0xFF)
-                {
-                    do
-                    {
-                        track_run(voice);
-                        r6++;
-                    } while (*((u8 *)tbl[7] + r6) != 0 || ((u8 *)tblB[7] + r6)[-1] == 0xFF);
-                }
+                u32 i;
+
+                voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[9]);
+                for (i = 0; ((u8 *)tbl[9])[i] != 0 || ((u8 *)tbl[9])[i - 1] == 0xFF; i++)
+                    track_run((u8 *)obj + 0x64);
+                draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
+                draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
+            }
+            else if (obj->unkFB != 0)
+            {
+                u32 i;
+
+                voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[6]);
+                for (i = 0; ((u8 *)tbl[6])[i] != 0 || ((u8 *)tbl[6])[i - 1] == 0xFF; i++)
+                    track_run((u8 *)obj + 0x64);
             }
             else
             {
-                u8 f = obj->unkFB;
-                s32 drawText = 0;
+                s32 row;
 
-                if (f & 0x20)
+                for (row = 0; row <= 3; row++)
                 {
-                    voice = (u8 *)obj + 0x64;
-                    voice_setup_params(voice, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                    voice_set_data_ptr(voice, 0, 4, tbl[10]);
-                    r5 = 0;
-                    if (track_more(tbl[10]))
-                    {
-                        do
-                        {
-                            track_run(voice);
-                            r5++;
-                        } while (track_more((u8 *)tbl[10] + r5));
-                    }
-                    drawText = 1;
-                }
-                else if (f & 0x10)
-                {
-                    voice = (u8 *)obj + 0x64;
-                    voice_setup_params(voice, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                    voice_set_data_ptr(voice, 0, 4, tbl[9]);
-                    r5 = 0;
-                    if (track_more(tbl[9]))
-                    {
-                        do
-                        {
-                            track_run(voice);
-                            r5++;
-                        } while (track_more((u8 *)tbl[9] + r5));
-                    }
-                    drawText = 1;
-                }
-                else if (f & 0xFF)
-                {
-                    voice = (u8 *)obj + 0x64;
-                    voice_setup_params(voice, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                    voice_set_data_ptr(voice, 0, 4, tbl[6]);
-                    r6 = 0;
-                    if (track_more(tbl[6]))
-                    {
-                        do
-                        {
-                            track_run(voice);
-                            r6++;
-                        } while (track_more((u8 *)tbl[6] + r6));
-                    }
-                }
-                else
-                {
-                    u32 y = 0x40000;
-                    void **tp = tbl;
-
-                    for (r6 = 0; r6 <= 3; r6 += 2)
-                    {
-                        if (((obj->unkF1 >> obj->unkFA) & 1) != 0 || r6 == 0 || r6 == 3)
-                            draw_text(obj->unk58, 0xB, 0, y >> 16, tp[0], 5);
-                        if (((obj->unkF1 >> obj->unkFA) & 1) != 0 || r6 + 1 == 0 || r6 + 1 == 3)
-                            draw_text(obj->unk58, 0xB, 0, (y + 0xC0000) >> 16, tp[1], 5);
-                        tp += 2;
-                        y += 0x180000;
-                    }
-                }
-
-                if (drawText)
-                {
-                    draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
-                    draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
+                    if (((obj->unkF1 >> obj->unkFA) & 1) != 0 || row == 0 || row == 3)
+                        draw_text(obj->unk58, 0xB, 0, (u16)(row * 12 + 4), tbl[row], 5);
                 }
             }
         }
@@ -501,35 +868,29 @@ NONMATCH("asm/code_081272CC/obj_redraw_box.s", void obj_redraw_box(struct SaveSc
         /* common tail of the mode 1 path */
         dma_copy_or_queue(obj->unk58, (u8 *)obj->unk58 - cfg_value(obj), 0xF20, 0x20, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
+        if (((struct SaveScreen *)obj)->entries[obj->unkFA].unk12 == 0xFFFF)
         {
-            s32 fa = obj->unkFA;
-            u16 entry = *(u16 *)(obj->unk100[fa] + 0x12);
+            void **tblB = gLangTracksB[((struct SysPal *)gSys)->lang];
 
-            if (entry == 0xFFFF)
+            voice_setup_params((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            voice_set_data_ptr((u8 *)obj + 0xB4, 0, 8, tblB[10]);
+            do
             {
-                tblB = gLangTracksB[*langp];
-                voice = (u8 *)obj + 0xB4;
-                voice_setup_params(voice, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-                voice_set_data_ptr(voice, 0, 8, tblB[10]);
-                do
-                {
-                    u8 *cp = obj->unkBC;
-                    if (cp[0] == 0xFF && cp[1] == 0)
-                        obj->unkBC = cp + 2;
-                } while ((u16)track_run(voice) != 0);
-            }
-            else if ((obj->unkF1 >> fa) & 1)
+                u8 *cp = obj->unkBC;
+                if (cp[0] == 0xFF && cp[1] == 0)
+                    obj->unkBC = cp + 2;
+            } while ((u16)track_run((u8 *)obj + 0xB4) != 0);
+        }
+        else if ((obj->unkF1 >> obj->unkFA) & 1)
+        {
+            voice_setup_params((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            voice_set_data_ptr((u8 *)obj + 0xB4, 0, 8, (void *)area_table_lookup_081240AC(((struct SaveScreen *)obj)->entries[obj->unkFA].unk12));
+            do
             {
-                voice = (u8 *)obj + 0xB4;
-                voice_setup_params(voice, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-                voice_set_data_ptr(voice, 0, 8, (void *)area_table_lookup_081240AC(entry));
-                do
-                {
-                    u8 *cp = obj->unkBC;
-                    if (cp[0] == 0xFF && cp[1] == 0)
-                        obj->unkBC = cp + 2;
-                } while ((u16)track_run(voice) != 0);
-            }
+                u8 *cp = obj->unkBC;
+                if (cp[0] == 0xFF && cp[1] == 0)
+                    obj->unkBC = cp + 2;
+            } while ((u16)track_run((u8 *)obj + 0xB4) != 0);
         }
         dma_copy_or_queue(obj->unk5C, (u8 *)obj->unk5C - cfg_value(obj), 0x8A0, 0x20, 0);
     }
@@ -543,63 +904,48 @@ NONMATCH("asm/code_081272CC/obj_redraw_box.s", void obj_redraw_box(struct SaveSc
     }
     else if (mode == 3)
     {
-        u32 tile;
-        void *block;
-
-        block = free_list_alloc(obj->unk60, 0xF20);
-        obj->unk58 = (u8 *)block + cfg_value(obj);
+        obj->unk58 = (u8 *)free_list_alloc(obj->unk60, 0xF20) + cfg_value(obj);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk58, 0xF20);
-        tile = (vram_tile_index((u8 *)obj->unk58 - cfg_value(obj)) | 0xE000) & 0xFFFF;
-        fill_tile_rect(obj->unk54, 0x20, 0x20, 0xB, 0xB, tile, 1);
-        block = free_list_alloc(obj->unk60, 0x8A0);
-        obj->unk5C = (u8 *)block + cfg_value(obj);
+        fill_tile_rect(obj->unk54, 0x20, 0x20, 0xB, 0xB, (u16)(vram_tile_index((u8 *)obj->unk58 - cfg_value(obj)) | 0xE000), 1);
+        obj->unk5C = (u8 *)free_list_alloc(obj->unk60, 0x8A0) + cfg_value(obj);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
-        tile = (vram_tile_index((u8 *)obj->unk5C - cfg_value(obj)) | 0xE000) & 0xFFFF;
-        fill_tile_rect(obj->unk54, 0x20, 0x78, 0x17, mode, tile, 1);
+        fill_tile_rect(obj->unk54, 0x20, 0x78, 0x17, mode, (u16)(vram_tile_index((u8 *)obj->unk5C - cfg_value(obj)) | 0xE000), 1);
     }
 
     obj->unkEE = 0;
     MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->unk54, (void *)0x0600D000, 0x800);
 }
-END_NONMATCH
 
-NONMATCH("asm/code_081272CC/update_entry_flags.s", void update_entry_flags(struct SaveScreen *obj))
+void update_entry_flags(struct SaveScreen *obj)
 {
-    u8 k;
+    s32 k;
     u16 src;
-    struct SaveEntry *entry = (struct SaveEntry *)((u8 *)obj + 0x100);
-    u8 *count = &obj->unk157;
-    u32 listOff = 0;
-    s32 bit = 1;
-    *count = 0;
+
+    obj->unk157 = 0;
     obj->unkF3 = 0;
     for (k = 0; k <= 2; k++)
     {
-        s32 visible = (obj->unkF1 >> k) & bit;
+        s32 visible = (obj->unkF1 >> k) & 1;
+        u8 *count = &obj->unk157;
+
         if (visible == 0)
         {
             obj->unk154[*count] = k;
             (*count)++;
             src = visible;
-            cpu_set(&src, entry, 0x0100000E);
-            entry->unk17 = 0;
-            if (((u8 *)obj->unk48 + listOff)[0x10] == 0xFF)
-                entry->unk12 = 0xFFFF;
+            cpu_set(&src, &obj->entries[k], 0x0100000E);
+            obj->entries[k].unk17 = 0;
+            if (((u8 *)obj->unk48)[k * 0x6F8 + 0x10] == 0xFF)
+                obj->entries[k].unk12 = 0xFFFF;
         }
         else
         {
-            save_slot_info(entry, k);
-            if (entry->unk12 == 0x113)
-            {
-                u8 *f3 = &obj->unkF3;
-                *f3 |= bit << k;
-            }
+            save_slot_info(&obj->entries[k], k);
+            if (obj->entries[k].unk12 == 0x113)
+                obj->unkF3 |= 1 << k;
         }
-        entry++;
-        listOff += 0x6F8;
     }
 }
-END_NONMATCH
 
 /* Per-frame draw of the save screen once its menu (obj->unk14) is past its setup states:
  * redraw the box if asked, draw the selected slot's two bro values when that slot holds a save,
@@ -637,6 +983,8 @@ void update_screen(struct SaveScreen *obj)
     }
 }
 
+/* Inserts `task` as a child of the task tree with the given kind and data, then gives it the
+ * save-screen child class (classPtr18). Returns the task. */
 void *create_child_task(void *task, u8 kind, u32 data)
 {
     task_insert(task, kind, data);
@@ -644,27 +992,33 @@ void *create_child_task(void *task, u8 kind, u32 data)
     return task;
 }
 
-u32 child_busy(struct SaveScreen *obj)
+/* Returns 1 while the save screen's child animation is still running. When it has
+ * finished, unkEF is cleared and 0 is returned. */
+u32 child_busy(struct SaveScreen *screen)
 {
     u32 result;
-    u8 running = sub_obj_running(obj->child15C);
+    u8 running = sub_obj_running(screen->child15C);
     if (running != 0)
         result = 1;
     else
     {
-        obj->unkEF = running;
+        screen->unkEF = running;
         result = 0;
     }
     return result;
 }
 
-void start_child_anim(struct SaveScreen *obj, u16 value)
+/* Starts the fade-out: the child fades to colour over 16 frames while sound
+ * slot 0 ramps down to silence over the same 16 frames. Marks the child as running. */
+void start_child_anim(struct SaveScreen *obj, u16 colour)
 {
-    sub_08115F54(obj->child15C, 4, value, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    sub_08115F54(obj->child15C, 4, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     set_slot_fields(0, 0, 0x10);
     obj->unkEF = 1;
 }
 
+/* Resets the child animation: fades the child's palette back in from the saved colour, starts slot 0's
+ * song 0x1E at full level, copies the saved value to 0x02000000 and marks the child animation as running. */
 void reset_child_anim(struct SaveScreen *obj)
 {
     ((struct SysPal *)gSys)->unk884 = -1;
@@ -675,6 +1029,8 @@ void reset_child_anim(struct SaveScreen *obj)
     obj->unkEF = 1;
 }
 
+/* Draws the two values of the save screen's current slot (index in unkFA, 0x1C-byte slot records
+ * from obj+0), with a flag saying whether that slot's bit is set in unkF3. Returns draw_two_values' result. */
 u32 draw_slot_two_values(struct SaveScreen *obj, void *oam)
 {
     s8 idx = obj->unkFA;
@@ -685,83 +1041,82 @@ u32 draw_slot_two_values(struct SaveScreen *obj, void *oam)
     return draw_two_values(oam, a1, a2, (1 << idx) & *flags);
 }
 
-NONMATCH("asm/code_081272CC/save_slot_info.s", void save_slot_info(void *out, u8 slot))
+/* Fills info, the summary the save menu shows for save slot slotIndex: a copy
+   of the slot's name and stats, its play time as hours and minutes (clamped
+   to 99:59), the slot's bit 0 as a field, and a status code. */
+void save_slot_info(void *info, u8 slotIndex)
 {
     u8 *base = (u8 *)gUnk_03000FFC;
-    u32 off = slot * 0x6F8;
-    u8 *at = base + off;
+    u32 off = slotIndex * 0x6F8;
+    u8 *saved = base + off;
     u32 t;
-    u8 *pt;
-    u8 *fr;
-    u8 *s;
+    u8 *playTimeBase;
+    u8 *playTime;
+    u8 *slotBase;
     u32 w;
     u32 status;
 
-    ((u8 *)out)[0x14] = at[0x60];
-    ((u8 *)out)[0x15] = at[0x9C];
-    *(long long *)out = *(long long *)(at + 0xA8);
-    *(long long *)((u8 *)out + 8) = *(long long *)(at + 0xB0);
-    *(u16 *)((u8 *)out + 0x10) = *(u16 *)(at + 0xB8);
-    t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(*(u32 *)(fr = (pt = base + 0x700) + off), 216000);
+    ((u8 *)info)[0x14] = saved[0x60];
+    ((u8 *)info)[0x15] = saved[0x9C];
+    *(long long *)info = *(long long *)(saved + 0xA8);
+    *(long long *)((u8 *)info + 8) = *(long long *)(saved + 0xB0);
+    *(u16 *)((u8 *)info + 0x10) = *(u16 *)(saved + 0xB8);
+    t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(*(u32 *)(playTime = (playTimeBase = base + 0x700) + off), 216000);
     if (t > 0x63)
     {
-        ((u8 *)out)[0x17] = 0x3B;
-        ((u8 *)out)[0x16] = 0x63;
+        ((u8 *)info)[0x17] = 0x3B;
+        ((u8 *)info)[0x16] = 0x63;
     }
     else
     {
-        ((u8 *)out)[0x16] = t;
-        t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(*(u32 *)fr, 0xE10);
-        ((u8 *)out)[0x17] = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 0x3C);
+        ((u8 *)info)[0x16] = t;
+        t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(*(u32 *)playTime, 0xE10);
+        ((u8 *)info)[0x17] = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 0x3C);
     }
-    s = base + slot * 0x6F8;
-    w = ((((u32)s[0x14] << 28) >> 31) * 12) + slot * 0x6F8;
-    *(u16 *)((u8 *)out + 0x12) = *(u16 *)(base + w + 0x18);
-    status = ((s32)(s[0x14] << 26) < 0 || (s32)(s[0x16] << 29) < 0) ? 2 : ((u32)s[0x14] << 28) >> 31;
-    ((u8 *)out)[0x18] = status;
+    w = slotIndex * 0x6F8;
+    slotBase = base + w;
+    t = ((u32)slotBase[0x14] << 28) >> 31;
+    *(u16 *)((u8 *)info + 0x12) = *(u16 *)(base + (t * 12 + w) + 0x18);
+    status = ((s32)(slotBase[0x14] << 26) < 0 || (s32)(slotBase[0x16] << 29) < 0) ? 2 : ((u32)slotBase[0x14] << 28) >> 31;
+    ((u8 *)info)[0x18] = status;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_081272CC/draw_text_line.s", void draw_text_line(u8 *dst, u8 width, u16 x, u16 y, u8 *text, u8 palette))
+/* Draws a 0-terminated string into the tile buffer base at (x, y), moving right by each glyph's
+   width and stopping at the right edge of maxTiles tiles. Byte 0xFF is padding and is skipped.
+   Byte 0xFE selects font 1 for the next glyph (if font 1 is missing, the 0xFE byte is dropped);
+   any other byte is drawn in font 0. */
+void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
-    u32 *fonts;
-    u32 *font0;
-    s32 code;
-    u32 font;
-    u32 *slot;
-    u32 w;
+    u32 **fonts;
+    s32 ch;
+    s32 fontIdx;
+    s32 nextX;
 
-    fonts = (u32 *)table_085213b8(1);
-    font0 = (u32 *)fonts[0];
-    y = ((font0[0] & 0xF) << 2) + y;
+    fonts = (u32 **)table_085213b8(1);
+    y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
     while (*text != 0)
     {
-        if ((s32)(x + 8) > (s32)(width << 3))
+        if (x + 8 > maxTiles * 8)
             break;
         do
         {
-            code = *text;
-            text++;
-        } while (code == 0xFF);
-        font = 0xFF - code;
-        if (font == 0xFF)
+            ch = *text++;
+        } while (ch == 0xFF);
+        fontIdx = 0xFF - ch;
+        if (fontIdx == 0xFF)
             break;
-        if ((s32)font > 1)
-            font = 0;
+        if (fontIdx > 1)
+            fontIdx = 0;
         else
         {
-            if (fonts[font] == 0)
+            if (fonts[fontIdx] == 0)
                 continue;
-            code = *text;
-            text++;
+            ch = *text++;
         }
-        slot = &fonts[font];
-        psg_wave_setup(dst, width, x, y, *slot, code, palette, 0);
-        w = *(u32 *)((u8 *)*slot + ((code >> 3) << 2) + 4);
-        w = w >> ((code & 7) << 2);
-        x = (x + 1 + (w & 0xF)) & 0xFFFF;
+        psg_wave_setup(base, maxTiles, x, y, (u32)fonts[fontIdx], ch, palette, 0);
+        nextX = x + 1;
+        x = nextX + ((fonts[fontIdx][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF);
     }
 }
-END_NONMATCH

@@ -123,6 +123,14 @@ struct Bit2Byte
 
 typedef void (*StateFn)(struct Obj *parent, struct Obj *obj, u32 *slot);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
+// A byte the caller builds straight in its stack slot (slot address first, then the value):
+// the zero-length array makes this one-byte union BLKmode, so it never goes through a register.
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 u8 step_pos_xy_plain(struct Obj *obj);
 u8 step_pos_xyz(struct Obj *obj);
@@ -156,23 +164,35 @@ void enemy_pose_move(struct Obj *parent, struct Obj *obj, u32 *slot);
 void behavior_fall_step(struct Obj *parent, struct Obj *obj, u32 *slot);
 
 u8 find_active_entry(struct Obj *owner, u8 *idx);
-NONMATCH("asm/code_0814AEAC/enemy_box_reset.s", void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot))
+/* Resets an enemy to a fall: its z next is its z plus dz, its z speed comes from the table of
+ * its ai entry, and it lands at the partner's height plus the sensor height. The first next
+ * state is behavior_fall_step; the second is enemy_tile_move when a box probe of the enemy is
+ * inside a point, enemy_pose_move otherwise. */
+void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
-    s16 box[8];
-    u8 idx;
+    struct {
+        s16 box[8];
+        u8 idx;
+    } probe;
     u8 *ai;
     u8 *tab;
     struct Sensor *sensor;
+    u8 ownerIdx;
+    u32 height;
     struct Obj *partner;
-    u32 ownerIdx;
-    u16 timerIdx;
+    register struct Obj *self asm("r0");
+    register u8 *arg asm("r1");
 
     ai = (u8 *)obj + 0x58;
     tab = obj->boxTab;
     sensor = obj->sensor;
-    if (find_active_entry(parent, &idx) != 0)
+    self = parent;
+    arg = (u8 *)&probe;
+    arg += 16;
+    if (find_active_entry(self, arg) != 0)
     {
-        ownerIdx = idx;
+        u8 *ip = &probe.idx;
+        ownerIdx = *ip;
     }
     else
     {
@@ -180,13 +200,13 @@ NONMATCH("asm/code_0814AEAC/enemy_box_reset.s", void enemy_box_reset(struct Obj 
     }
     partner = *(struct Obj **)((u8 *)parent + ownerIdx * 4 + 0x28);
     obj->zNext = obj->z + obj->dz;
-    obj->zNextAdj = partner->z + (sensor->unk8 << 8);
-    timerIdx = *(u16 *)(ai + 0x178);
-    obj->zspeed = *(u16 *)(tab + timerIdx * 2 + 0x2C);
+    height = sensor->unk8;
+    obj->zNextAdj = partner->z + (height << 8);
+    obj->zspeed = *(u16 *)(tab + *(u16 *)(ai + 0x178) * 2 + 0x2C);
     ((struct ModeBits *)&obj->mode)->low3 = 4;
     slot[0] = (u32)behavior_fall_step;
-    obj_box_to_stack(box, obj, 0x12, 0);
-    if ((u8)point_in_box(box, obj, 0x7FFF, 0) != 0)
+    obj_box_to_stack(probe.box, obj, 0x12, 0);
+    if ((u8)point_in_box(probe.box, obj, 0x7FFF, 0) != 0)
     {
         slot[1] = (u32)enemy_tile_move;
     }
@@ -195,58 +215,57 @@ NONMATCH("asm/code_0814AEAC/enemy_box_reset.s", void enemy_box_reset(struct Obj 
         slot[1] = (u32)enemy_pose_move;
     }
 }
-END_NONMATCH
 
 void enemy_axis_limit_step(struct Obj *parent, struct Obj *obj, u32 *slot);
 void start_drop_slot(struct Obj *parent, struct Obj *obj, u32 *slot);
 void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
-NONMATCH("asm/code_0814AEAC/enemy_pose_move.s", void enemy_pose_move(struct Obj *parent, struct Obj *obj, u32 *slot))
+/* Starts the move back to the enemy's home position: a step of stepLen along the direction to home
+ * (in the record's speed for its index), rising or sinking to the home height with a hover offset,
+ * then queues the next two steps. */
+void enemy_pose_move(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
     u8 *ai;
     u8 *rec;
-    u16 *timer;
+    u16 *indexSlot;
     s32 dy;
     s32 dx;
     s32 dist;
-    s32 xStep;
-    s32 yStep;
-    s32 zdz;
+    s32 curZ;
     s32 homeZ;
     s32 zTarget;
-    u8 frame;
+    u8 stepLen;
     u16 speed;
     u8 one;
     s32 hoverOffset;
 
     hoverOffset = -0x2000;
+    one = 1;
     ai = (u8 *)obj + 0x58;
     rec = obj->boxTab;
     dx = obj->homeX - obj->x;
     dy = obj->homeY - obj->y;
     dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
-    frame = rec[obj->index + 0x40];
-    xStep = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * frame;
-    yStep = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * frame;
-    zdz = obj->z + obj->dz;
+    stepLen = rec[obj->index + 0x40];
+    dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * stepLen;
+    dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * stepLen;
+    curZ = obj->z + obj->dz;
     homeZ = obj->homeZ + obj->homeDZ;
-    if (zdz > homeZ)
+    if (curZ > homeZ)
     {
         zTarget = 0x2000;
     }
     else
     {
-        zTarget = homeZ - (zdz + hoverOffset);
+        zTarget = homeZ - (curZ + hoverOffset);
     }
-    timer = (u16 *)(ai + 0x178);
-    speed = *(u16 *)(rec + *timer * 2 + 0x38);
-    one = 1;
-    start_move_to_3d(obj, xStep, yStep, zTarget, speed, one);
+    indexSlot = (u16 *)(ai + 0x178);
+    speed = *(u16 *)(rec + *indexSlot * 2 + 0x38);
+    start_move_to_3d(obj, dx, dy, zTarget, speed, one);
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj->cell->unk20 = rec[*timer + 0x34];
+    obj->cell->unk20 = rec[*indexSlot + 0x34];
     slot[0] = (u32)enemy_axis_limit_step;
     slot[1] = (u32)start_drop_slot;
 }
-END_NONMATCH
 void start_vertical_move(struct Obj *parent, struct Obj *obj, u32 *slot);
 /*
  * Steps the enemy along its move back home (enemy_pose_move started it). Once its
@@ -353,7 +372,7 @@ void enemy_hop_phase(struct Obj *parent, struct Obj *obj, u32 *slot)
 
 u32 angle_of_vector16(s32 x, s32 y);
 s32 zone_point_code(void *parent, struct Obj *obj, s32 zero);
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero);
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 /*
  * Walks the enemy toward the active brother. Gives up (state 0) when there is no
  * active brother or neither brother is in the enemy's zone; goes to state 2 when the
@@ -564,9 +583,11 @@ void wait_then_box_check(struct Obj *parent, struct Obj *obj)
     }
 }
 
+/* Idle state: when the wait timer runs out, switches to state 1 if the target is in the box, otherwise
+ * waits 0x28 frames and picks a random new wander move (speed and direction from the object's wander table at +0x100). */
 void idle_wander(struct Obj *parent, struct Obj *obj)
 {
-    u16 *tab = (u16 *)((u8 *)obj + 0x100);
+    u16 *wanderTab = (u16 *)((u8 *)obj + 0x100);
     u16 *timer = &obj->timer;
     u16 speed;
 
@@ -585,8 +606,8 @@ void idle_wander(struct Obj *parent, struct Obj *obj)
     }
     if (!step_pos_xy_c(obj))
     {
-        speed = tab[rand_below(2, mt19937_next()) + 0x18];
-        wander_to_edge(obj, speed, ((s16 *)tab)[rand_below(4, mt19937_next())]);
+        speed = wanderTab[rand_below(2, mt19937_next()) + 0x18];
+        wander_to_edge(obj, speed, ((s16 *)wanderTab)[rand_below(4, mt19937_next())]);
     }
 }
 
@@ -711,7 +732,6 @@ void sidestep_drift(struct Obj *parent, struct Obj *obj)
 
 NONMATCH("asm/code_0814AEAC/hop_fall.s", void hop_fall(struct Obj *parent, struct Obj *obj))
 {
-    s32 startSpeed = 0x200;
     s32 t;
     s32 q;
     s32 scale;
@@ -722,9 +742,9 @@ NONMATCH("asm/code_0814AEAC/hop_fall.s", void hop_fall(struct Obj *parent, struc
         obj->zNextAdj = obj->z + 0xA00;
         obj->zNext = obj->z + obj->dz;
         obj->zScale = obj->zNextAdj - obj->zNext;
-        obj->zspeed = startSpeed;
-        obj->speed2 = startSpeed;
-        t = obj->zScale * 2 + startSpeed;
+        obj->zspeed = 0x200;
+        obj->speed2 = 0x200;
+        t = (obj->zScale + 0x100) * 2;
         q = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((t >> 1) - 0x40000, t);
         obj->stepLen = -q;
         if (obj->stepLen == 0)
@@ -765,28 +785,24 @@ void vertical_step(struct Obj *parent, struct Obj *obj);
 void walk_step_or_restart(struct Obj *parent, struct Obj *obj);
 u32 distance_xy(struct Obj *a, struct Obj *b);
 void hop_fall(struct Obj *parent, struct Obj *obj);
-NONMATCH("asm/code_0814AEAC/behavior_set_obj_state.s", void behavior_set_obj_state(struct Obj *parent, struct Obj *obj, u8 state))
+/* Switch a child object (obj, whose parent is parent) to behaviour `state`: set its per-state step function, and for the moves that need it, its timer, speed, and a jump toward the parent's target. */
+void behavior_set_obj_state(struct Obj *parent, struct Obj *obj, u8 state)
 {
-    s32 chaseInit = 0x580;
-    u16 *tab;
-    s32 chaseSpeed;
-    s32 zs;
-    s32 dist;
-    u32 pick;
-    u16 frames;
-    u16 margin;
+    u16 *speeds;
     u16 speed;
-    u32 *tgtp;
+    s32 z_sum;
+    s32 step;
+    u32 roll;
+    u32 *target_ptr;
     struct Obj *target;
 
-    tab = (u16 *)((u8 *)obj + 0x100);
+    speeds = (u16 *)((u8 *)obj + 0x100);
     if (state == 0)
     {
         *((u8 *)obj + 0x210) |= 0x20;
         obj->timer = 0x50;
-        frames = tab[rand_below(4, mt19937_next())];
-        margin = tab[rand_below(2, mt19937_next()) + 0x18];
-        wander_to_edge(obj, margin, frames);
+        speed = speeds[rand_below(4, mt19937_next())];
+        wander_to_edge(obj, speeds[rand_below(2, mt19937_next()) + 0x18], speed);
         *(u32 *)((u8 *)obj + 0x1A0) = (u32)idle_wander;
     }
     else if (state == 1)
@@ -800,14 +816,10 @@ NONMATCH("asm/code_0814AEAC/behavior_set_obj_state.s", void behavior_set_obj_sta
     }
     else if (state == 4)
     {
-        u8 zero;
-
-        chaseSpeed = chaseInit;
-        tgtp = &parent->tgtA;
-        zero = 0;
-        target = (struct Obj *)*tgtp;
-        start_move_to(obj, target->x, target->y, chaseSpeed, zero);
-        target = (struct Obj *)*tgtp;
+        speed = 0x580;
+        target_ptr = &parent->tgtA;
+        start_move_to(obj, ((struct Obj *)*target_ptr)->x, ((struct Obj *)*target_ptr)->y, speed, (u8)0);
+        target = (struct Obj *)*target_ptr;
         obj->vx = target->x + (s16)target->vx * 6 - obj->x;
         obj->vy = target->y + (s16)target->vy * 6 - obj->y;
         distance_xy(obj, target);
@@ -816,19 +828,19 @@ NONMATCH("asm/code_0814AEAC/behavior_set_obj_state.s", void behavior_set_obj_sta
         obj->zNextAdj = obj->z + obj->dz + 0x2800;
         obj->zNext = obj->z + obj->dz;
         obj->zScale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->zNextAdj - obj->zNext, 1);
-        obj->zspeed = chaseSpeed;
-        obj->speed2 = chaseSpeed;
-        zs = obj->zScale * 2 + chaseSpeed;
-        dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((zs >> 1) - 0x1E4000, zs);
-        obj->stepLen = -dist;
+        obj->zspeed = speed;
+        obj->speed2 = speed;
+        z_sum = obj->zScale * 2 + speed;
+        step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((z_sum >> 1) - 0x1E4000, z_sum);
+        obj->stepLen = -step;
         if (obj->stepLen == 0)
         {
             obj->stepLen = 1;
         }
         *((u8 *)obj + 0x20F) |= 4;
         state_change_hook(parent, obj, 4);
-        pick = rand_below(0x64, mt19937_next());
-        if (pick > 0x13)
+        roll = rand_below(0x64, mt19937_next());
+        if (roll > 0x13)
         {
             *(u32 *)((u8 *)obj + 0x1A0) = (u32)aim_ahead_step;
         }
@@ -844,18 +856,15 @@ NONMATCH("asm/code_0814AEAC/behavior_set_obj_state.s", void behavior_set_obj_sta
     }
     else if (state == 9)
     {
-        u8 zero;
-
-        pick = rand_below(4, mt19937_next());
-        speed = tab[pick];
-        zero = 0;
-        start_move_to(obj, obj->homeX, obj->homeY, speed, zero);
+        roll = rand_below(4, mt19937_next());
+        speed = speeds[roll];
+        start_move_to(obj, obj->homeX, obj->homeY, speed, (u8)0);
         *(u32 *)((u8 *)obj + 0x1A0) = (u32)walk_step_or_restart;
     }
     else if (state == 0xA)
     {
-        pick = rand_below(4, mt19937_next());
-        obj->timer = tab[pick + 0x14];
+        roll = rand_below(4, mt19937_next());
+        obj->timer = speeds[roll + 0x14];
         *(u32 *)((u8 *)obj + 0x1A0) = (u32)tick_store;
         *(u32 *)((u8 *)obj + 0x1AC) = (u32)idle_wander;
     }
@@ -874,7 +883,6 @@ NONMATCH("asm/code_0814AEAC/behavior_set_obj_state.s", void behavior_set_obj_sta
         *(u32 *)((u8 *)obj + 0x1A0) = (u32)hop_fall;
     }
 }
-END_NONMATCH
 
 void sprite_step_e6a0(void *obj);
 /* Sets up obj's sprite (animation, facing, flip) for the state it has just entered; see set_state. */
@@ -1046,6 +1054,9 @@ void state_change_hook(struct Obj *parent, struct Obj *obj, u8 state)
     }
 }
 
+/* Sets the timer or phase that goes with entering `state` (called from set_state before the behavior
+   and state hook run). States 0 and 1 start a timer of 0x50 and 0x41 frames; 2 and 7 set the phase to 1,
+   0xD sets it to 0; 4 sets the flag bit 0x10 in flags1D6. The other states have nothing to set. */
 void set_state_timers(struct Obj *parent, struct Obj *obj, u8 state)
 {
     if (state == 0)
@@ -1098,6 +1109,8 @@ void set_state_timers(struct Obj *parent, struct Obj *obj, u8 state)
     }
 }
 
+/* Enters `state` on obj: sets its timer or phase for that state (set_state_timers), then runs the
+ * behavior's state setup (behavior_set_obj_state) and the state change hook (state_change_hook). */
 void set_state(struct Obj *parent, struct Obj *obj, u8 state)
 {
     set_state_timers(parent, obj, state);
@@ -1105,13 +1118,15 @@ void set_state(struct Obj *parent, struct Obj *obj, u8 state)
     state_change_hook(parent, obj, state);
 }
 
-u32 target_in_box(struct Obj *obj, struct Obj *other)
+/* Returns 1 when other's mirrored hit box (flags 0x24, index 0xA) overlaps the target owner's tgtA
+ * object within 0x30 in z above and below, otherwise 0. */
+u32 target_in_box(struct Obj *owner, struct Obj *other)
 {
     s16 box[8];
     u32 hit;
 
     obj_box_mirror_to_stack(box, other, 0x24, 0xA);
-    hit = boxes_overlap(box, other, (struct Obj *)obj->tgtA, 0x30, 0x30);
+    hit = boxes_overlap(box, other, (struct Obj *)owner->tgtA, 0x30, 0x30);
     if ((hit << 24) != 0)
     {
         hit = 1;
@@ -1143,6 +1158,8 @@ void vertical_step(struct Obj *parent, struct Obj *obj)
     }
 }
 
+// Walk state handler: moves the object one step along its velocity. When no steps are left, it sets the
+// object back to state 0.
 void walk_step_or_restart(struct Obj *parent, struct Obj *obj)
 {
     if (!step_pos_xy_plain(obj))
@@ -1151,6 +1168,8 @@ void walk_step_or_restart(struct Obj *parent, struct Obj *obj)
     }
 }
 
+/* Makes the enemy's current position its home and starts it wandering: sets flag bit 4, resets its
+   record fields, clears flags20D bit 2, saves x/y/z/dz as home, sets state 0 and picks a random index. */
 void save_home_and_wander(struct Obj *parent, struct Obj *obj)
 {
     u32 flags;
@@ -1171,17 +1190,23 @@ void save_home_and_wander(struct Obj *parent, struct Obj *obj)
 void tick_store(void);
 u8 step_pos_xy_c(struct Obj *obj);
 void wander_to_edge(struct Obj *obj, u16 a, s32 b);
-void set_idle_slot(struct Obj *parent, struct Obj *obj, u32 *slot)
+/* Puts an enemy into its idle wait: the wait length comes from the box table entry for its index (byte
+   0x50 of the table), its sprite link is cleared, and its handler slot gets tick_store to count the wait
+   down. slot[3] keeps the handler that runs after the wait. */
+void set_idle_slot(struct Obj *parent, struct Obj *obj, u32 *handlers)
 {
     u8 *box = obj->boxTab;
 
     obj->timer = box[obj->index + 0x50];
     obj_set_sprite_link(obj, 0);
     ((struct Bit2Byte *)&obj->flags20E)->bit2 = 0;
-    slot[0] = (u32)tick_store;
-    slot[3] = slot[1];
+    handlers[0] = (u32)tick_store;
+    handlers[3] = handlers[1];
 }
 
+/* Starts a vertical move back to the home height: the next z is its current z plus dz, the
+ * target is the home z plus home dz, the speed comes from the box table entry for its index,
+ * and the state becomes enemy_hop_phase. */
 void start_vertical_move(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
     u8 *boxTab;
@@ -1194,6 +1219,9 @@ void start_vertical_move(struct Obj *parent, struct Obj *obj, u32 *slot)
     slot[0] = (u32)enemy_hop_phase;
 }
 
+/* Starts an enemy's drop: its z next is its z plus dz, the z speed comes from the
+   table entry for its index, and it moves to the fall state, then the pose-move
+   state, once that is done. */
 void start_drop_slot(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
     u8 *boxTab;
@@ -1207,6 +1235,10 @@ void start_drop_slot(struct Obj *parent, struct Obj *obj, u32 *slot)
     slot[1] = (u32)enemy_pose_move;
 }
 
+/* Falling state step: when the sprite's animation has reached its end (cell unk12 bit 3), mode drops
+   to 0. Then dz gets the gravity step (zspeed). Unless flags24 bit 15 or 16 is set, the object keeps
+   falling while z + dz stays above zNextAdj; once it reaches that point, slot[0] takes the next state
+   from slot[1]. */
 void behavior_fall_step(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
     s32 dz;
@@ -1227,6 +1259,8 @@ void behavior_fall_step(struct Obj *parent, struct Obj *obj, u32 *slot)
     slot[0] = slot[1];
 }
 
+/* One step of an enemy's move in x, y and z. When the sprite is on frame 2 it sets the mode's low 3 bits to 5.
+ * Once the move has ended (step_pos_xyz returns 0), the next state becomes enemy_box_reset. */
 void step_xyz_or_set_handler(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
     if (obj->cell->unk23 == 2)
@@ -1239,7 +1273,9 @@ void step_xyz_or_set_handler(struct Obj *parent, struct Obj *obj, u32 *slot)
     }
 }
 
-void start_handler_acfd(struct Obj *parent, struct Obj *obj, u32 *slot)
+/* Enemy state handler (the one enemy_pick_entry_sprite sets): sets bit 2 of flags20E, makes enemy_tile_move
+   the next state and runs it right away. */
+void start_handler_acfd(struct Obj *parent, struct Obj *obj, u32 *stateOut)
 {
     StateFn fn;
     u32 flags;
@@ -1248,10 +1284,15 @@ void start_handler_acfd(struct Obj *parent, struct Obj *obj, u32 *slot)
     flags |= 4;
     obj->flags20E = flags;
     fn = (StateFn)enemy_tile_move;
-    slot[0] = (u32)fn;
-    fn(parent, obj, slot);
+    stateOut[0] = (u32)fn;
+    fn(parent, obj, stateOut);
 }
 
+/*
+ * Puts an enemy back at its home position once its hop is over: clears its mode,
+ * takes it off its sprite link, moves it to its home x, y and z (z plus the home dz),
+ * and makes hit_active_entry the next state.
+ */
 void reset_to_home(struct Obj *parent, struct Obj *obj, u32 *slot)
 {
     ((struct ModeBits *)&obj->mode)->low3 = 0;

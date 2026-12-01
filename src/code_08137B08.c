@@ -45,8 +45,10 @@ struct Enemy
     u16 unk120[4]; /* hop heights going with each speed (obj_try_start_hop), pixels */
     u16 unk128[4];
     s16 unk130[2]; /* move lengths to pick from, pixels */
-    u8 filler134[0x138 - 0x134];
-    s16 unk138; /* unk138-unk13E: the area's top, bottom, left and right edge, pixels */
+          u8 filler134[0x136 - 0x134];
+      u8 unk136; /* bit 0: keep a whole move length clear of the area's edges (obj_random_offset) */
+      u8 filler137[0x138 - 0x137];
+      s16 unk138; /* unk138-unk13E: the area's top, bottom, left and right edge, pixels */
     s16 unk13A;
     s16 unk13C;
     s16 unk13E;
@@ -137,6 +139,53 @@ struct Bits20D
     u8 hi4 : 4;
 };
 
+/* obj + 0x100: the enemy's four moves and the path it walks (see code_08137510.c). */
+struct EnemyRoute
+{
+    u16 speed[4];   /* 0x100 */
+    u16 palette[4]; /* 0x108 */
+    u8 filler10[0x30 - 0x10];
+    u8 lo2 : 2;     /* 0x130: what happens at the path's end */
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    s8 count;       /* 0x131: number of points */
+    s16 x[16];      /* 0x132 */
+    s16 y[16];      /* 0x152 */
+    u8 filler72[0x92 - 0x72];
+    s8 cur;         /* 0x192 */
+    s8 next;        /* 0x193 */
+};
+
+/* obj + 0x138: the area the enemy stays in (unk138-unk13E), at route + 0x38. */
+struct EnemyArea
+{
+    u8 filler0[0x38];
+    s16 top;
+    s16 bottom;
+    s16 left;
+    s16 right;
+};
+
+/* The sides of the area, in the order obj_random_offset tries them. */
+enum Side
+{
+    SIDE_UP,
+    SIDE_DOWN,
+    SIDE_LEFT,
+    SIDE_RIGHT
+};
+
+/* obj + 0x58: the point the enemy moves back to (unk1B8/unk1BA, unk1BC) and the speed pick (unk1D0). */
+struct MoveBack
+{
+    u8 filler0[0x160];
+    s16 backX;
+    s16 backY;
+    u16 unk164;
+    u8 filler166[0x178 - 0x166];
+    u16 pick;
+};
+
 /* The 8-way facing in the low 3 bits of unk24, clockwise from up (screen y grows downwards). */
 enum Dir8
 {
@@ -166,23 +215,26 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 tx, s32 ty);
 void obj_move_interp(struct Enemy *ent);
 void obj_step_toward_target_08138FDC(struct Enemy *obj);
 
-void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *out)
+/* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
+ * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
+ * kept in unk1AC. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and unkF8 bit 10 too. */
+void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
 {
-    s32 flags;
+    s32 moveFlags;
 
     obj_pick_random_entry(obj);
     obj->unk1D2 = obj->unk128[rand_below(4, mt19937_next())];
-    flags = (obj->unk1D6 | 2) & -2;
-    obj->unk1D6 = flags;
+    moveFlags = (obj->unk1D6 | 2) & -2;
+    obj->unk1D6 = moveFlags;
     if (obj->unk1D2 != 0)
     {
-        out[0] = (u32)tick_store;
-        obj->unk1AC = out[1];
+        next[0] = (u32)tick_store;
+        obj->unk1AC = next[1];
     }
     else
     {
         s32 bits = -3;
-        bits &= flags;
+        bits &= moveFlags;
         obj->unk1D6 = bits | 1;
         obj->unkF8 &= 0xFBFF;
     }
@@ -356,10 +408,157 @@ void obj_link_sprites(struct Owner *owner, struct Enemy *obj)
 }
 
 
-ASM_FUNC("asm/code_08137B08/obj_random_offset.s", void obj_random_offset(void))
+/* Picks a random move for obj: a length from unk130, a speed and palette from unk100/unk108, and the
+ * point it moves back to (unk1B8/unk1BA). side 0-3 is that side of the area; a larger value picks one
+ * of the sides that still has room for the move. */
+void obj_random_offset(struct Enemy *obj, u16 side)
+{
+    struct MoveBack *moveBack;
+    struct EnemyRoute *route;
+    s32 x;
+    s32 y;
+    u16 moveLen;
+    s16 margin;
+    u32 openSides[4];
+    u32 pick;
+    struct Sprite *sprite;
+    u16 palette;
+    u16 zero;
+
+    moveBack = (struct MoveBack *)((u8 *)obj + 0x58);
+    route = (struct EnemyRoute *)obj->unk100;
+    x = obj->posX / 0x100;
+    y = obj->posY / 0x100;
+    moveLen = obj->unk130[rand_below(2, mt19937_next())];
+    if (side > SIDE_RIGHT)
+    {
+        margin = (obj->unk136 & 1) * (s16)moveLen;
+        side = 0;
+        if (y - margin > ((struct EnemyArea *)route)->top)
+            openSides[side++] = SIDE_UP;
+        if (y + margin < ((struct EnemyArea *)route)->bottom)
+            openSides[side++] = SIDE_DOWN;
+        if (x - margin > ((struct EnemyArea *)route)->left)
+            openSides[side++] = SIDE_LEFT;
+        if (x + margin < ((struct EnemyArea *)route)->right)
+            openSides[side++] = SIDE_RIGHT;
+        if (side == 0)
+            return;
+        side = openSides[rand_below(side, mt19937_next())];
+    }
+    /* Only the move's own axis is kept: x for up/down moves is 0, y for left/right is 0. */
+    x *= side >> 1;
+    if (side >> 1)
+        y = 0;
+    switch (side)
+    {
+    case SIDE_UP:
+        if (y - (s16)moveLen < ((struct EnemyArea *)route)->top)
+            y = ((struct EnemyArea *)route)->top - y;
+        else
+            y = -(s16)moveLen;
+        break;
+    case SIDE_DOWN:
+        if (y + (s16)moveLen > ((struct EnemyArea *)route)->bottom)
+            y = ((struct EnemyArea *)route)->bottom - y;
+        else
+            y = (s16)moveLen;
+        break;
+    case SIDE_LEFT:
+        if (x - (s16)moveLen < ((struct EnemyArea *)route)->left)
+            x = ((struct EnemyArea *)route)->left - x;
+        else
+            x = -(s16)moveLen;
+        break;
+    case SIDE_RIGHT:
+        if (x + (s16)moveLen > ((struct EnemyArea *)route)->right)
+            x = ((struct EnemyArea *)route)->right - x;
+        else
+            x = (s16)moveLen;
+        break;
+    }
+    pick = rand_below(4, mt19937_next());
+    sprite = obj->sprite;
+    side = pick;
+    palette = route->palette[side];
+    obj->unk239 = palette;
+    zero = 0;
+    sprite->unk20 = palette;
+    obj->unk23E = route->speed[side];
+    moveBack->pick = side;
+    moveBack->backX = x;
+    moveBack->backY = y;
+    moveBack->unk164 = zero;
+}
 
 
-ASM_FUNC("asm/code_08137B08/obj_random_offset_step.s", void obj_random_offset_step(void))
+/* Picks one of the enemy's four moves at random (speed, palette, start point), then steps the route
+   one point along its path: forward or back, and the path's end follows lo2. */
+void obj_random_offset_step(struct Enemy *obj)
+{
+    struct EnemyRoute *route;
+    u32 roll;
+    u16 pick;
+    struct Sprite *sprite;
+    u16 palette;
+    u32 seed;
+
+    route = (struct EnemyRoute *)obj->unk100;
+    roll = rand_below(4, mt19937_next());
+    sprite = obj->sprite;
+    pick = roll;
+    palette = route->palette[pick];
+    obj->unk239 = palette;
+    sprite->unk20 = palette;
+    obj->unk23E = route->speed[pick];
+    obj->unk1D0 = pick;
+    route->next = route->cur;
+    obj->unk1B8 = route->x[route->cur];
+    obj->unk1BA = route->y[route->cur];
+    obj->unk1BC = (obj->posZ + obj->unk18) / 256;
+    ((struct Bits1D6 *)&obj->unk1D6)->bit0 = 0;
+    if ((route->bit3 == 0 && route->bit2 == 0)
+        || (route->bit2 && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
+    {
+        if (++route->cur == route->count)
+        {
+            switch (route->lo2)
+            {
+            case 0:
+                route->cur = 0;
+                break;
+            case 1:
+                route->bit3 = 1;
+                route->cur -= 2;
+                break;
+            case 2:
+                route->cur = route->count - 1;
+                ((struct Bits1D6 *)&obj->unk1D6)->bit0 = 1;
+                break;
+            }
+        }
+    }
+    else
+    {
+        if (--route->cur < 0)
+        {
+            switch (route->lo2)
+            {
+            case 0:
+                route->cur = route->count - 1;
+                break;
+            case 1:
+                route->bit3 = 0;
+                route->cur += 2;
+                break;
+            case 2:
+                route->cur = 0;
+                route->bit2 = 0;
+                break;
+            }
+        }
+    }
+}
 
 
 /*
@@ -422,9 +621,164 @@ void obj_random_facing_target(struct Enemy *obj)
 }
 
 
-ASM_FUNC("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(void))
+NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center))
+{
+    struct Fields58
+    {
+        u8 filler0[0x160];
+        s16 unk160;
+        s16 unk162;
+        s16 unk164;
+        u8 filler166[0x178 - 0x166];
+        u16 unk178;
+    } *fields58;
+    struct EnemyRoute *route;
+    s32 x;
+    s32 y;
+    s32 seed;
+    s32 c;
+    u16 top;
+    u16 bottom;
+    u16 left;
+    u16 right;
+    u16 len;
+    s32 margin;
+    u16 dir;
+    u32 dirs[4];
+    u32 r;
+    struct Sprite *sprite;
+    u16 palette;
+    u16 zero;
 
-ASM_FUNC("asm/code_08137B08/obj_random_orbit_offset.s", void obj_random_orbit_offset(void))
+    fields58 = (struct Fields58 *)((u8 *)obj + 0x58);
+    route = (struct EnemyRoute *)obj->unk100;
+    x = obj->posX / 0x100;
+    y = obj->posY / 0x100;
+    margin = center->posY;
+    c = margin / 0x100;
+    top = c - *(s16 *)((u8 *)route + 0x38);
+    bottom = *(s16 *)((u8 *)route + 0x3A) + c;
+    seed = center->posX;
+    c = seed / 0x100;
+    left = c - *(s16 *)((u8 *)route + 0x3C);
+    right = *(s16 *)((u8 *)route + 0x3E) + c;
+    seed = mt19937_next();
+    len = obj->unk130[rand_below(2, seed)];
+    margin = (*((u8 *)obj + 0x136) & 1) * (s16)len;
+    dir = 0;
+    if (y - (s16)margin > (s16)top)
+        dirs[dir++] = 0;
+    if (y + (s16)margin < (s16)bottom)
+        dirs[dir++] = 1;
+    if (x - (s16)margin > (s16)left)
+        dirs[dir++] = 2;
+    if (x + (s16)margin < (s16)right)
+        dirs[dir++] = 3;
+    if (dir == 0)
+        return;
+    dir = dirs[rand_below(dir, mt19937_next())];
+    x *= dir >> 1;
+    if (dir >> 1)
+        y = 0;
+    switch (dir)
+    {
+    case 0:
+        if (y - (s16)len < (s16)top)
+            y = (s16)top - y;
+        else
+            y = -(s16)len;
+        break;
+    case 1:
+        if (y + (s16)len > (s16)bottom)
+            y = (s16)bottom - y;
+        else
+            y = (s16)len;
+        break;
+    case 2:
+        if (x - (s16)len < (s16)left)
+            x = (s16)left - x;
+        else
+            x = -(s16)len;
+        break;
+    case 3:
+        if (x + (s16)len > (s16)right)
+            x = (s16)right - x;
+        else
+            x = (s16)len;
+        break;
+    }
+    r = rand_below(4, mt19937_next());
+    sprite = obj->sprite;
+    dir = r;
+    palette = route->palette[dir];
+    obj->unk239 = palette;
+    zero = 0;
+    sprite->unk20 = palette;
+    obj->unk23E = route->speed[dir];
+    fields58->unk178 = dir;
+    fields58->unk160 = x;
+    fields58->unk162 = y;
+    fields58->unk164 = zero;
+}
+END_NONMATCH
+
+/* Puts obj's move-back point on a random spot of a circle around center. The angle is
+   picked with the eight sector weights, the radius from the four radii, and the move
+   speed, sprite palette and speed pick from one random entry of the enemy's table. */
+void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
+{
+    struct MoveBack *moveBack;
+    u16 *moveSpeeds;
+    s16 *sectorWeights;
+    s16 *w;
+    s16 sector;
+    s32 total;
+    s32 cur;
+    s32 radiusX;
+    s32 radiusY;
+    s32 speed;
+    s16 pick;
+    struct Sprite *sprite;
+    u16 palette;
+    u16 *palettes;
+    s16 *radii;
+
+    moveBack = (struct MoveBack *)((u8 *)obj + 0x58);
+    moveSpeeds = obj->unk100;
+    sectorWeights = (s16 *)((u8 *)obj + 0x146);
+    w = sectorWeights;
+    sector = 8;
+    total = 0;
+    do
+    {
+        total += *w++;
+    } while (--sector > 0);
+    sector = 0;
+    total = rand_below(total, mt19937_next());
+    cur = *sectorWeights;
+    radii = (s16 *)((u8 *)moveSpeeds + 0x3E);
+    palettes = moveSpeeds + 4;
+    while (total > cur)
+    {
+        total -= cur;
+        sectorWeights++;
+        sector++;
+        cur = *sectorWeights;
+    }
+    total = (u8)(sector * 32 - 0x40 + center->heading + rand_below(0x20, mt19937_next()) - 0x10);
+    radiusX = *(s16 *)((u8 *)radii + (rand_below(4, mt19937_next()) << 1)) << 4;
+    radiusY = radiusX;
+    moveBack->backX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
+    moveBack->backY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
+    moveBack->unk164 = obj->posZ / 0x100;
+    pick = moveBack->pick = rand_below(4, mt19937_next());
+    sprite = obj->sprite;
+    palette = *(u16 *)((u8 *)palettes + (pick << 1));
+    obj->unk239 = palette;
+    sprite->unk20 = palette;
+    speed = *(s16 *)((u8 *)moveSpeeds + (pick << 1));
+    obj->unk23E = speed << 4;
+}
 
 
 /* Starts a straight move at unk23E speed towards (targetX, targetY), relative to the current position
@@ -914,43 +1268,31 @@ NONMATCH("asm/code_08137B08/obj_approach_step.s", void obj_approach_step(struct 
 {
     s32 dx;
     s32 dy;
-    s32 dx4;
-    s32 dy4;
     s32 len;
+    u8 **routines;
 
     if ((obj->unk216 & 0x20) == 0)
     {
         obj->unk2DE++;
-        dx = obj->unk2BC - obj->unk2CC;
-        if (dx < 0)
+        dx = (obj->unk2BC - obj->unk2CC) / 4;
+        dy = (obj->unk2C0 - obj->unk2D0) / 4;
+        if ((dx | dy) != 0)
         {
-            dx += 3;
-        }
-        dx4 = dx >> 2;
-        dy = obj->unk2C0 - obj->unk2D0;
-        if (dy < 0)
-        {
-            dy += 3;
-        }
-        dy4 = dy >> 2;
-        if ((dx4 | dy4) != 0)
-        {
-            len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx4 * dx4 + dy4 * dy4);
-            obj->posX += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk2D8 * dx4, len);
-            obj->posY += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk2D8 * dy4, len);
+            routines = &gMathRoutines;
+            len = ((s32 (*)(s32))*routines)(dx * dx + dy * dy);
+            obj->posX += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(obj->unk2D8 * dx, len);
+            obj->posY += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(obj->unk2D8 * dy, len);
         }
         obj->unk2D8 -= obj->unk248;
-        if ((s16)obj->unk2D8 > 0)
+        if (obj->unk2D8 <= 0)
         {
-            return;
+            ((struct Bits20D *)&obj->unk20D)->bit3 = 0;
+            if (-obj->unk2D8 >= (s16)obj->unk23E)
+            {
+                obj->posX = obj->unk2CC;
+                obj->posY = obj->unk2D0;
+            }
         }
-        ((struct Bits20D *)&obj->unk20D)->bit3 = 0;
-        if (-(s16)obj->unk2D8 < (s16)obj->unk23E)
-        {
-            return;
-        }
-        obj->posX = obj->unk2CC;
-        obj->posY = obj->unk2D0;
     }
 }
 END_NONMATCH

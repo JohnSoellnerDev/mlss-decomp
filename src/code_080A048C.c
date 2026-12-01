@@ -6,7 +6,8 @@ struct OrbitNode
     struct OrbitNode *next;
     s32 unk4; /* X (8.8 fixed point) */
     s32 unk8; /* Y */
-    u8 filler0C[0x1B - 0x0C];
+    s32 unkC; /* height */
+    u8 filler10[0x1B - 0x10];
     u8 unk1B; /* bit 7 (OrbitFlagBits) toggled on every 5th node by place_members_on_orbit */
 };
 
@@ -59,6 +60,12 @@ struct SpriteModeByte
     u8 hi : 4;
 };
 
+struct BodyFlag0Bits
+{
+    u8 bit0 : 1;
+    u8 hi : 7;
+};
+
 struct BodyFlagBits
 {
     u8 lo5 : 5;
@@ -66,9 +73,18 @@ struct BodyFlagBits
     u8 hi : 2;
 };
 
+/* A body's trail of sprite nodes (sprite_node_take). */
+struct NodeList
+{
+    u8 filler0[4];
+    struct SpriteEntry *sprite;
+    struct OrbitNode *head;
+};
+
 struct Body
 {
-    u8 filler0[8];
+    u8 filler0[4];
+    struct NodeList *list;
     struct SpriteEntry *sprite;
     struct OrbitNode *nodes;
     s32 x;
@@ -138,7 +154,9 @@ struct Hero
 
 struct World
 {
-    u8 filler0[0x70];
+    u8 filler0[0x0A];
+    u8 modeByte;
+    u8 filler0B[0x70 - 0x0B];
     struct Hero *heroA;
     struct Hero *heroB;
 };
@@ -155,6 +173,12 @@ struct PoseTable
     u8 filler0[0x2A];
     u16 value2A;
 };
+
+/* from + delta * step / 5 */
+static inline s32 lerp_fifths(s32 from, s32 delta, s32 step)
+{
+    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(delta * step, 5) + from;
+}
 
 void sprite_set_action(struct Body *body, u32 action, s32 arg, u32 extra);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct Body *owner);
@@ -186,9 +210,154 @@ void place_targets(struct Body *body, s32 x, s32 y, s32 z, s32 flag);
 void set_motion_offsets(struct Body *body, u32 a);
 void schedule_pose_task(struct Body *body);
 
-ASM_FUNC("asm/code_080A048C/place_chain_nodes.s", void place_chain_nodes(void))
+NONMATCH("asm/code_080A048C/place_chain_nodes.s", void place_chain_nodes(struct Body *body))
+{
+    struct OrbitNode *node;
+    struct Body *owner;
+    struct Body *other;
+    struct Hero *hero;
+    s32 progress;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    s32 len;
+    s32 ofsX;
+    s32 ofsY;
+    s32 i;
 
-ASM_FUNC("asm/code_080A048C/build_twin_part_chain.s", void build_twin_part_chain(struct Body *body))
+    node = (struct OrbitNode *)&body->nodes;
+    hero = (struct Hero *)body->data;
+    owner = &hero->body;
+    other = owner->child;
+    other->moveProgress += 6;
+    if ((s16)other->moveProgress > 0x100)
+        other->moveProgress = 0x100;
+    progress = (s16)other->moveProgress;
+
+    dx = other->x - owner->x;
+    dy = other->y - owner->y;
+    dz = other->z - 0x2000;
+    dz -= owner->z;
+    len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
+    if (len < 0x24)
+        len = 0x24;
+    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(progress * 36 * dx, len);
+    ofsY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 0x2400, len) * 0x8C / 0x100;
+    dx -= ofsX;
+    i = 5;
+    while (i-- > 0)
+    {
+        node->unk4 = lerp_fifths(ofsX, dx, i) + owner->x;
+        node->unk8 = lerp_fifths(ofsY, dy - ofsY, i) + owner->y;
+        node->unkC = lerp_fifths(owner->z, dz, i) + 0x2000;
+        node = node->next;
+    }
+
+    other = other->child;
+    dx = other->x - owner->x;
+    dy = other->y - owner->y;
+    dz = other->z - 0x2000;
+    dz -= owner->z;
+    len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
+    if (len < 0x24)
+        len = 0x24;
+    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(progress * 36 * dx, len);
+    ofsY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 0x2400, len) * 0x8C / 0x100;
+    dx -= ofsX;
+    body->child->x = lerp_fifths(ofsX, dx, 4) + owner->x;
+    body->child->y = lerp_fifths(ofsY, dy - ofsY, 4) + owner->y;
+    body->child->z = lerp_fifths(owner->z, dz, 4) + 0x2000;
+    i = 4;
+    while (i-- > 0)
+    {
+        node->unk4 = lerp_fifths(ofsX, dx, i) + owner->x;
+        node->unk8 = lerp_fifths(ofsY, dy - ofsY, i) + owner->y;
+        node->unkC = lerp_fifths(owner->z, dz, i) + 0x2000;
+        node = node->next;
+    }
+}
+END_NONMATCH
+
+struct Body *obj_spawn_linked(struct Body *parent, u32 kind, u32 value);
+struct NodeList *sprite_node_take(void);
+struct OrbitNode *sprite_node_alloc(s32 x, s32 y, s32 z);
+void end_anim_when_active(struct Body *body);
+void start_script_step(struct Body *body);
+void place_members_on_orbit(struct Body *body);
+/* Twin-part chain: once the sprite's flag 8 is set, spawns two parts that orbit a centre at
+   (0x2F00, 0x6C00) on opposite sides of a 0x5000 radius, and a trail body whose 20 sprite nodes
+   are laid along the two parts (nodes 0-9 follow partA, 10-19 partB), then waits for the end anim. */
+void build_twin_part_chain(struct Body *body)
+{
+    struct Body *partA;
+    struct Body *partB;
+    struct Body *trail;
+    s32 *angle;
+    s32 *radius;
+    struct SpriteEntry *sprite;
+    struct NodeList *list;
+    struct OrbitNode *node;
+    s32 i;
+
+    if (body->sprite->flags & 8)
+    {
+        sprite_set_action(body, 0x21, 0, 0);
+        ((struct SpriteModeByte *)&body->sprite->flags)->mode = 1;
+        set_slot_value(0x118, -1); /* plays sound 0x118 */
+
+        partA = obj_spawn_linked(body, 0x4034, 0);
+        ((struct BodyFlag0Bits *)&partA->flags)->bit0 = 1;
+        angle = &BODY_ORBIT_ANGLE(partA);
+        *angle = 0x4000;
+        radius = &partA->swing;
+        *radius = 0x5000;
+        partA->x = 0x2F00 - (*radius * (gCosineTable[(*angle / 0x100) & 0xFF] / 0x40)) / 0x100;
+        partA->y = 0x6C00 - (*radius * (gSineTable[(*angle / 0x100) & 0xFF] / 0x40)) / 0x100;
+        partA->z = 0;
+        sprite = partA->sprite;
+        sprite->unk6 = 4;
+        sprite->unk4 = 4;
+        partA->state = (u32)start_script_step;
+
+        /* partB sits half a turn (0x80 of 0x100) from partA */
+        partB = obj_spawn_linked(partA, 0x4034, 0);
+        ((struct BodyFlag0Bits *)&partB->flags)->bit0 = 1;
+        partB->x = 0x2F00 - (*radius * (gCosineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
+        partB->y = 0x6C00 - (*radius * (gSineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
+        partB->z = 0;
+        sprite = partB->sprite;
+        sprite->unk6 = 4;
+        sprite->unk4 = 4;
+        partB->state = (u32)place_members_on_orbit;
+
+        /* the trail's node list: 20 nodes, each placed on the part it follows */
+        trail = obj_spawn_linked(partB, 0x4034, 0);
+        ((struct BodyFlag0Bits *)&trail->flags)->bit0 = 1;
+        sprite = trail->sprite;
+        sprite->unk6 = 4;
+        sprite->unk4 = 4;
+        node = (struct OrbitNode *)&trail->nodes;
+        list = sprite_node_take();
+        trail->list = list;
+        list->sprite = trail->sprite;
+        list->head = node;
+        for (i = 1; i < 20; i++)
+        {
+            /* flag every node whose index is not a multiple of 10 (% through the IWRAM routine) */
+            if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(i - 1, 10) != 0)
+                ((struct OrbitFlagBits *)&node->unk1B)->bit7 = 1;
+            if (i < 10)
+                node->next = sprite_node_alloc(partA->x, partA->y, partA->z);
+            else
+                node->next = sprite_node_alloc(partB->x, partB->y, partB->z);
+            node = node->next;
+        }
+        if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(19, 10) != 0)
+            ((struct OrbitFlagBits *)&node->next->unk1B)->bit7 = 1;
+        node->next = NULL;
+        body->state = (u32)end_anim_when_active;
+    }
+}
 
 /* Starts an orbiting body's spiral-in: gEllipseStepScript holds 0-terminated scripts and body->height
    picks one. Reads its first step (its sign is the turn direction), sets the radius to close in to
@@ -518,12 +687,16 @@ void place_members_on_orbit(struct Body *body)
     copy_sprite_unk6(body, leader);
 }
 
+/* Spawns link effect 0x2ADB at the body's position (8.8 fixed point, converted to whole pixels), then
+ * links the body to its partner with partner_link_update and returns that result. */
 u32 link_to_partner_fx(struct Body *body, struct Body *partner, u32 mode)
 {
     effect_spawn_at(0x2ADB, body->x / 0x100, body->y / 0x100, body->z / 0x100, partner);
     return partner_link_update(body, partner, mode);
 }
 
+/* Ends the body's animation once its sprite's active flag (8) is set: resets the sprite to action 0 and
+   clears the body's state. */
 void end_anim_when_active(struct Body *body)
 {
     if (body->sprite->flags & 8)
@@ -533,6 +706,7 @@ void end_anim_when_active(struct Body *body)
     }
 }
 
+/* Same as end_anim_when_active: once the sprite's active flag (8) is set, resets it to action 0 and clears the body's state. */
 void end_anim_when_active_b(struct Body *body)
 {
     if (body->sprite->flags & 8)
@@ -542,39 +716,48 @@ void end_anim_when_active_b(struct Body *body)
     }
 }
 
+/* Waits for a body and its child to stop moving. Once both have stopped, it puts each on its
+   settled orbit angle (the child's is 0x2800, the body's 0xD800), starts a 0x3C-frame motion for
+   the body and hands over to orbit_parts_step. */
 void settle_members_then_orbit(struct Body *body)
 {
-    u32 movedBody;
-    u32 movedChild;
-    s32 negBody;
-    s32 negChild;
+    u32 bodyMoved;
+    u32 childMoved;
+    s32 bodyBusy;
+    s32 childBusy;
 
     body->moveProgress = 0;
-    movedBody = step_motion(body);
-    movedChild = step_motion(body->child);
-    negBody = -(u8)movedBody;
-    negChild = -(u8)movedChild;
-    if ((negChild | negBody) >= 0)
+    bodyMoved = step_motion(body);
+    childMoved = step_motion(body->child);
+    bodyBusy = -(u8)bodyMoved;
+    childBusy = -(u8)childMoved;
+    if ((childBusy | bodyBusy) >= 0)
     {
-        *(s32 *)&body->spanA = 0xD800;
-        *(s32 *)&body->child->spanA = 0x2800;
+        BODY_ORBIT_ANGLE(body) = 0xD800;
+        BODY_ORBIT_ANGLE(body->child) = 0x2800;
         set_motion_from_value(body, 0x3C);
         body->state = (u32)orbit_parts_step;
     }
 }
 
+/* Sets the body's state to start_fx_then_twin_chain, which starts the effect and then the twin chain. */
 s32 set_state_fx_twin_chain(struct Body *body)
 {
     body->state = (u32)start_fx_then_twin_chain;
     return 1;
 }
 
+/* Step handler: switch the body to start_fx_then_part_chain, which starts the
+ * effect and then runs the part chain. Returns 1 so the step runs once. */
 s32 set_state_fx_part_chain(struct Body *body)
 {
     body->state = (u32)start_fx_then_part_chain;
     return 1;
 }
 
+/* Body state: plays action 0x20 with the sprite's mode set to 1, spawns effect 0x2AC7 at the
+   body's position (each coordinate divided by 0x100), plays slot 0xD5, and moves on to
+   build_twin_part_chain. */
 void start_fx_then_twin_chain(struct Body *body)
 {
     sprite_set_action(body, 0x20, 0, 0);
@@ -584,6 +767,8 @@ void start_fx_then_twin_chain(struct Body *body)
     body->state = (u32)build_twin_part_chain;
 }
 
+/* Starts the body's sprite action 0x18, clears its sprite mode, spawns effect 0x2AAF at the body's
+ * position, and hands the body over to build_part_chain. */
 void start_fx_then_part_chain(struct Body *body)
 {
     sprite_set_action(body, 0x18, 0, 0);
@@ -592,17 +777,18 @@ void start_fx_then_part_chain(struct Body *body)
     body->state = (u32)build_part_chain;
 }
 
+/* Pairs hero A and hero B with the body's partner: they share its pose value, anim and speed, get count 0, then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
 u32 pair_heroes_with_partner(struct Body *body)
 {
     struct Hero *heroB;
     struct Body *bodyA;
     struct Body *bodyB;
     struct Body *partner;
-    u8 *table;
+    u8 *poseEntry;
     u32 anim;
 
-    table = gParty - (body->data->pose * 60 + 0x3C);
-    body->data->poseVal = ((struct PoseTable *)table)->value2A;
+    poseEntry = gParty - (body->data->pose * 60 + 0x3C);
+    body->data->poseVal = ((struct PoseTable *)poseEntry)->value2A;
     bodyA = &gWorld->heroA->body;
     heroB = gWorld->heroB;
     bodyB = &heroB->body;
@@ -674,6 +860,9 @@ void hero_pose_and_fx(struct Body *body)
     body->state = (u32)hero_step_and_set_pose;
 }
 
+/* Steps hero A's motion. When the motion has finished it, a hero whose mode is 2 or 4 (mode bits 1-2
+   equal 1 or 2) gets a half-speed rate (0x4000 / 2), its progress is reset and its active flag cleared.
+   The state then moves on to hero_advance_and_pose. */
 void hero_step_and_set_pose(struct Body *body)
 {
     struct Hero *hero;
@@ -692,27 +881,31 @@ void hero_step_and_set_pose(struct Body *body)
     }
 }
 
+/* Advances hero A's state progress. Once hero A has its move flag set, it poses
+ * hero A for the hand-off (image 0x2000 if its data has no pose, else 0x204D),
+ * switches it to sprite mode 1 when it is in a mode-2 or mode-4 state, and sends
+ * the calling body on to hero_a_move_to_partner_target. */
 void hero_advance_and_pose(struct Body *body)
 {
     struct Hero *hero;
-    struct Body *hbody;
+    struct Body *heroBody;
 
     hero = gWorld->heroA;
-    hbody = &hero->body;
-    state_stack_advance_progress(hbody);
+    heroBody = &hero->body;
+    state_stack_advance_progress(heroBody);
     if (hero->body.flags & 0x20)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
         {
-            if (hbody->data->pose == -1)
+            if (heroBody->data->pose == -1)
             {
-                sprite_set_action(hbody, 4, 0x2000, 0);
+                sprite_set_action(heroBody, 4, 0x2000, 0);
             }
             else
             {
-                sprite_set_action(hbody, 4, 0x204D, 0);
+                sprite_set_action(heroBody, 4, 0x204D, 0);
             }
-            ((struct SpriteModeByte *)&hbody->sprite->flags)->mode = 1;
+            ((struct SpriteModeByte *)&heroBody->sprite->flags)->mode = 1;
         }
         body->state = (u32)hero_a_move_to_partner_target;
     }
@@ -780,8 +973,254 @@ void hero_a_move_to_partner_target(struct Body *body)
     }
 }
 
-ASM_FUNC("asm/code_080A048C/hero_a_move_to_partner_step.s", void hero_a_move_to_partner_step(struct Body *body))
+extern u8 gSys[];
 
+struct SysKeys3E
+{
+    u8 filler0[0x3E];
+    u16 keys;
+};
+
+struct WorldModeBits
+{
+    u8 lo4 : 4;
+    u8 f45 : 2;
+    u8 hi2 : 2;
+} __attribute__((packed));
+
+struct WorldMode2Bits
+{
+    u8 lo2 : 2;
+    u8 g23 : 2;
+    u8 hi4 : 4;
+} __attribute__((packed));
+
+struct CcBits
+{
+    u8 lo7 : 7;
+    u8 top : 1;
+};
+
+void set_cur_flags_both(u32 value);
+s32 resolve_contact_action(struct Body *a, struct Body *b, u32 c, u32 d, u32 e);
+void obj_slot_update(struct Body *body);
+void hero_a_link_when_ready(struct Body *body);
+void enter_body_speed_z_step(struct Body *body);
+void hero_a_arm_full_step(struct Body *body);
+
+/* (copies of code_080A1DC8.c's helpers) */
+static inline void world_mode_set_bit5(void)
+{
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
+    bits->f45 = bits->f45 | 2;
+}
+
+static inline u32 world_mode_bit2(void)
+{
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
+}
+
+/* hero A's counterparts of the two above */
+static inline void world_mode_set_bit4(void)
+{
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
+    bits->f45 = bits->f45 | 1;
+}
+
+static inline u32 world_mode_bit3(void)
+{
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+}
+
+/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
+static inline u32 step_reached(struct Body *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (x < 0)
+        x = 0;
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (a->prevProgress > x)
+    {
+        r = 0;
+        goto fail;
+    }
+    t = a->progress;
+    r = 1;
+    if (t >= x)
+        goto done;
+fail:
+    r = 0;
+done:
+    return r;
+}
+
+/* Step length within x and progress at least x (x not clamped). */
+static inline u32 step_reached_at(struct Body *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (a->prevProgress > x)
+    {
+        r = 0;
+        goto fail;
+    }
+    t = a->progress;
+    r = 1;
+    if (t >= x)
+        goto done;
+fail:
+    r = 0;
+done:
+    return r;
+}
+
+/* Progress at least lo and step length within hi (clamped, lo at most hi). */
+static inline u32 step_in_window(struct Body *a, s32 lo, s32 hi)
+{
+    u32 r;
+    s32 t;
+
+    if (lo < 0)
+        lo = 0;
+    if (hi < 0)
+        hi = 0;
+    if (lo > 0x4000)
+        lo = 0x4000;
+    if (hi > 0x7FFF)
+        hi = 0x7FFF;
+    if (hi < lo)
+        lo = hi;
+    if (a->progress >= lo)
+    {
+        t = a->prevProgress;
+        r = 1;
+        if (t <= hi)
+            goto done;
+    }
+    r = 0;
+done:
+    return r;
+}
+
+NONMATCH("asm/code_080A048C/hero_a_move_to_partner_step.s", void hero_a_move_to_partner_step(struct Body *body))
+{
+    struct Hero *hero;
+    struct Body *a;
+    struct Body *partner;
+    s32 lo;
+    s32 end;
+    s32 hi;
+    s32 rate;
+    s32 result;
+
+    hero = gWorld->heroA;
+    a = &hero->body;
+    partner = body->partner;
+    lo = 0x4000;
+    end = 0x4000;
+    step_motion(a);
+    rate = (s16)hero->body.rate;
+    lo -= rate * 8;
+    hi = rate * 4 + end;
+    if (hero->body.progress < hi)
+        ((struct BodyFlagBits *)&hero->body.flags)->active = 0;
+    if ((hero->body.timer >> 12) != 0)
+        goto after;
+    if (step_in_window(&hero->body, lo, hi) && (((struct SysKeys3E *)gSys)->keys & 1))
+        a->timer = (a->timer & 0xFFF) | 0x2000;
+    if ((a->timer >> 12) != 0)
+        goto after;
+    if (step_reached(a, hi))
+    {
+        world_mode_set_bit4();
+        a->timer = (a->timer & 0xFFF) | 0x1000;
+        goto after;
+    }
+    if (a->progress > hi)
+        goto after;
+    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    {
+        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+            goto after;
+    }
+    world_mode_set_bit4();
+    if (world_mode_bit3())
+        goto after;
+    a->timer = (a->timer & 0xFFF) | 0x1000;
+after:
+    {
+        s32 tmode = a->timer >> 12;
+
+        if (tmode != 0 && step_in_window(a, end, hi) && tmode > 1)
+        {
+            void (*fn)(struct Body *);
+
+            a->timer &= 0xFFF;
+            fn = hero_a_link_when_ready;
+            body->state = (u32)fn;
+            fn(body);
+            return;
+        }
+    }
+    {
+        s32 x = lo;
+
+        if (x < 0)
+            x = 0;
+        if (x > 0x7FFF)
+            x = 0x7FFF;
+        if (step_reached_at(a, x))
+            set_cur_flags_both(0x40000000);
+    }
+    {
+        s32 dx = a->arcSpan;
+        s32 dy = a->arcRise;
+        s32 peak = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 14, dx);
+
+        if (step_reached_at(a, peak) && ((a->mode & 6) == 2 || (a->mode & 6) == 4))
+        {
+            if (a->data->pose == -1)
+                sprite_set_action(a, 6, 0x2000, 0);
+            else
+                sprite_set_action(a, 6, 0x204D, 0);
+            ((struct SpriteModeByte *)&a->sprite->flags)->mode = 1;
+        }
+    }
+    if (step_reached(a, 0x4000))
+    {
+        if ((a->mode & 6) == 2 || (a->mode & 6) == 4)
+        {
+            sprite_set_action(a, 7, 0x2000, 0);
+            ((struct SpriteModeByte *)&a->sprite->flags)->mode = 1;
+        }
+        if (partner->targetZ > 0x800)
+        {
+            partner->partner = a;
+            if ((partner->mode & 6) == 2 || (partner->mode & 6) == 4)
+                partner->state = (u32)enter_body_speed_z_step;
+        }
+    }
+    if ((a->flags & 0x20) == 0)
+        return;
+    set_slot_value(0x2A, -1);
+    ((struct CcBits *)&a->cc)->lo7 = 0;
+    a->scale = 0x100;
+    result = resolve_contact_action(a, partner, 0, 0, 0x040A1000);
+    a->count++;
+    if (result == 1)
+        obj_slot_update(a);
+    else
+        body->state = (u32)hero_a_arm_full_step;
+}
+END_NONMATCH
+
+/* Once hero A's sprite is visible and hero A is in mode 2 or 4 (the mode bits 1-2),
+   sets hero A's rate to full (0x4000), clears its progress and its active flag, then
+   moves body on to hero_a_advance_and_place. */
 void hero_a_arm_full_step(struct Body *body)
 {
     struct Hero *hero;

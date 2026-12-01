@@ -33,7 +33,8 @@ struct Fig
     s16 unkFA;
     s16 unkFC;
     s16 unkFE;
-    u8 filler100[0x110 - 0x100];
+    s16 unk100;
+    u8 filler102[0x110 - 0x102];
     u8 unk110;
     u8 filler111[0x11E - 0x111];
     u16 unk11E;
@@ -55,7 +56,9 @@ struct SysKeys
 {
     u8 filler0[0x42];
     u16 repeat;
-    u8 filler44[0x8C0 - 0x44];
+    u8 filler44[0x880 - 0x44];
+    u16 *oamPtr;      /* next free OAM entry of the buffer being filled */
+    u8 filler884[0x8C0 - 0x884];
     u8 lang;
 };
 
@@ -81,18 +84,24 @@ struct World
     struct Obj *slotObjs[2];
     u8 filler28C[0x290 - 0x28C];
     struct Obj *timerObj;
-    u8 filler294[0x2BF - 0x294];
+    u8 filler294[0x2B0 - 0x294];
+    u32 unk2B0;
+    u8 filler2B4[0x2BF - 0x2B4];
     u8 flags2BF;
     u8 filler2C0[0x2C2 - 0x2C0];
-    s8 scroll[3];
-    u8 filler2C5[0x2F9 - 0x2C5];
+    s8 scroll[3];     /* first list entry shown, per list kind */
+    s8 cursorRow[3];  /* row of the cursor in the 5 shown, per list kind */
+    u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
     u8 filler2FA[0x318 - 0x2FA];
     u32 tierBits;
-    u8 filler31C[0x33F - 0x31C];
+    u8 filler31C[0x32C - 0x31C];
+    u8 items2[0x33F - 0x32C]; /* entries of list kind 2 */
     u8 count0;
     u8 count1;
     u8 count2;
+    u8 filler342;
+    u8 sel[3];        /* selected entry (low 7 bits), per list kind */
 };
 
 struct Bits7E
@@ -130,7 +139,7 @@ struct Obj
     void (*unk4)(struct Obj *);
     struct Child *unk8;
     struct Obj *unkC;
-    u8 filler10[2];
+    u16 unk10;
     u16 unk12;
     u16 unk14;
     u16 unk16;
@@ -170,6 +179,13 @@ struct SlotChild
 extern struct World *gWorld;
 extern struct SysKeys gSys;
 struct Fig *candidate_for_slot(struct Fig *actor);
+
+/* A figure's handle: the target pointer stored for it is its Fig record at +8. */
+static inline struct Fig *fig_handle(struct Fig *f)
+{
+    return (struct Fig *)((u8 *)f + 8);
+}
+
 void draw_text(void *bank, u32 a, u32 b, u32 y, u32 text, u32 pal);
 void vram_slots_draw_number(void *bank, u32 a, u32 b, u32 y, u32 value, u32 pal, u32 p7, u32 p8);
 u32 vcount_store(u32 *p);
@@ -183,6 +199,13 @@ extern u8 gSlotTableX[];
 extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
+
+/* The item counts in gParty, indexed by item id. 0xFF: the item can't be used. */
+struct ItemCounts
+{
+    u8 filler0[0x8A];
+    u8 count[1];
+};
 
 struct EffRow
 {
@@ -232,66 +255,43 @@ static inline void *world_slot4(void)
 
 NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_rows(struct EffRow *obj))
 {
-    struct World *world;
-    struct Fig *active;
-    struct Fig *fig;
-    struct Unit24 *rec;
-    u8 *items;
     void *bank;
+    s32 count;
+    u8 *items;
+    u16 scroll;
     s32 kind;
     s32 row;
-    s32 count;
-    s32 scroll;
     s32 idx;
-    s32 timeUp;
-    s32 units;
-    s32 extent;
-    u32 item;
+    s32 item;
     u32 frame;
-    u32 y;
-    u32 palette;
-    u32 value;
     u32 vslot;
-    u32 text;
-    u32 slot;
-    u32 lang;
-    u32 marked;
-    u32 state;
-    u32 heroValue;
-    u32 tier;
 
     kind = obj->flags & 0xF;
-    world = gWorld;
-    bank = world->tileBank;
+    bank = gWorld->tileBank;
     row = obj->row;
     items = obj->items;
-
-    if (kind == 1)
+    switch (kind)
     {
-        count = world->count1;
+    case 0:
+        count = gWorld->count0;
         obj->count = count;
-    }
-    else if (kind > 1)
-    {
-        if (kind == 2)
-        {
-            count = world->count2;
-            obj->count = count;
-        }
-    }
-    else if (kind == 0)
-    {
-        count = world->count0;
+        break;
+    case 1:
+        count = gWorld->count1;
         obj->count = count;
+        break;
+    case 2:
+        count = gWorld->count2;
+        obj->count = count;
+        break;
     }
-
     if (row == 0)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, bank, 0x10E0);
     }
-    scroll = (u16)world->scroll[kind];
+    scroll = gWorld->scroll[kind];
 
-    for (;;)
+    do
     {
         idx = (s16)scroll + row;
         if (idx >= count)
@@ -300,131 +300,128 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
         }
         item = items[idx];
 
-        if (kind == 1)
+        switch (kind)
         {
-            rec = &world->units[item];
-            if (((world->tierBits >> (item << 1)) & 2) != 0)
+        case 0:
+        {
+            struct Fig *active = gWorld->active;
+            u32 pal;
+
+            if ((row == 0 && (active->unk11E & 0x1000)) || (row == 1 && (active->unk11E & 0x2000))
+                || (row == 2 && (active->unk11E & 0x4000)))
             {
-                value = rec->unk11;
+                pal = 3;
             }
             else
             {
-                value = rec->unk10;
+                pal = 1;
             }
-            frame = value;
-            active = world->active;
-            palette = 1;
-            if ((s32)value > (s16)active->unkFC)
+            draw_text(bank, 9, 0, (u16)(row * 0xB + 1), gTextLangTable[gSys.lang][item], pal);
+            break;
+        }
+        case 1:
+        {
+            struct Fig *active = gWorld->active;
+            struct Unit24 *rec = &gWorld->units[item];
+            u32 pal;
+            u32 y;
+
+            if ((gWorld->tierBits >> (item << 1)) & 2)
             {
-                palette = 3;
+                frame = rec->unk11;
             }
             else
             {
-                tier = active->unk11E >> 12;
-                if ((s32)item <= 2)
-                {
-                    if ((tier & 1) != 0)
-                    {
-                        palette = 3;
-                    }
-                }
-                else
-                {
-                    if ((tier & ((s32)item > 5 ? 4 : 2)) != 0)
-                    {
-                        palette = 3;
-                    }
-                }
+                frame = rec->unk10;
+            }
+            if ((s32)frame > active->unkFC
+                || ((active->unk11E >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+            {
+                pal = 3;
+            }
+            else
+            {
+                pal = 1;
             }
             y = (u16)(row * 0xB + 1);
-            lang = gSys.lang;
-            text = *(u32 *)((u32 *)rec->names)[lang];
-            draw_text(bank, 0xC, 0, y, text, palette);
-            vram_slots_draw_number(bank, 0xC, 0x60, y, value, palette, 1, 0);
+            draw_text(bank, 0xC, 0, y, *(u32 *)rec->names[gSys.lang], pal);
+            vram_slots_draw_number(bank, 0xC, 0x60, y, frame, pal, 1, 0);
+            break;
         }
-        else if (kind == 0)
+        case 2:
         {
-            active = world->active;
-            palette = 1;
-            if (row == 0)
-            {
-                if ((active->unk11E & 0x1000) != 0)
-                {
-                    palette = 3;
-                }
-            }
-            else if (row == 1)
-            {
-                if ((active->unk11E & 0x2000) != 0)
-                {
-                    palette = 3;
-                }
-            }
-            else if (row == 2)
-            {
-                if ((active->unk11E & 0x4000) != 0)
-                {
-                    palette = 3;
-                }
-            }
-            y = (u16)(row * 0xB + 1);
-            lang = gSys.lang;
-            text = (u32)gTextLangTable[lang][item];
-            draw_text(bank, 9, 0, y, text, palette);
-        }
-        else if (kind == 2)
-        {
-            heroValue = gParty[0x8A + item];
-            palette = 3;
+            u32 heroValue;
+            u32 pal;
+            u32 marked;
+            s32 slot;
+            u32 y;
+            u32 table;
+
+            heroValue = ((struct ItemCounts *)gParty)->count[item];
+            pal = 3;
             if (heroValue != 0)
             {
-                palette = 1;
+                pal = 1;
             }
-            frame = item << 4;
             marked = 0;
+            frame = item << 4;
             for (slot = 0; slot < 2; slot++)
             {
-                fig = world->figs[slot];
+                struct Fig *fig = gWorld->figs[slot];
+
                 if (fig == 0)
                 {
                     continue;
                 }
-                state = (u32)gItemTable[frame] - 1;
-                if (state > 0xD)
+                switch (gItemTable[frame])
                 {
-                    continue;
-                }
-                switch (state)
-                {
-                case 0:
+                case 1:
                     if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->unkF8)
                     {
                         marked = 1;
                     }
                     break;
-                case 1:
+                case 3:
+                    if ((fig->unk7E & 6) == 6)
+                    {
+                        marked = 1;
+                    }
+                    break;
+                case 11:
+                    if ((fig->unk7E & 6) == 2 && fig->unkFC < fig->unkFE)
+                    {
+                        marked = 1;
+                    }
+                    break;
+                case 12:
+                    if ((fig->unk7E & 6) == 2 && (fig->unkF6 < fig->unkF8 || fig->unkFC < fig->unkFE))
+                    {
+                        marked = 1;
+                    }
+                    break;
+                case 2:
                     if ((fig->unk7E & 6) == 2)
                     {
-                        if (fig->unk12C == 0x13)
+                        switch (fig->unk12C)
                         {
+                        default:
+                            if ((fig->unk11E & 0xC00) != 0 && (fig->unk120 & 0x38000) != 0)
+                            {
+                                marked = 1;
+                            }
+                            break;
+                        case 0x13:
                             if ((fig->unk11E & 0x800) == 0)
                             {
                                 marked = 1;
                             }
-                        }
-                        else if (fig->unk12C == 0x14)
-                        {
+                            break;
+                        case 0x14:
                             if ((fig->unk11E & 0x400) == 0)
                             {
                                 marked = 1;
                             }
-                        }
-                        else if ((fig->unk11E & 0xC00) != 0)
-                        {
-                            if ((fig->unk120 & 0x38000) != 0)
-                            {
-                                marked = 1;
-                            }
+                            break;
                         }
                         if ((fig->unk11E & 0xF1AB) != 0)
                         {
@@ -432,96 +429,178 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                         }
                     }
                     break;
-                case 2:
-                    if ((fig->unk7E & 6) == 6)
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case 10:
-                    if ((fig->unk7E & 6) == 2 && fig->unkFC < fig->unkFE)
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case 11:
-                    if ((fig->unk7E & 6) == 2 && (fig->unkF6 < fig->unkF8 || fig->unkFC < fig->unkFE))
-                    {
-                        marked = 1;
-                    }
-                    break;
-                case 12:
                 case 13:
+                case 14:
                     marked = 1;
-                    break;
-                default:
                     break;
                 }
             }
-            if (!marked)
+            if (marked == 0)
             {
-                palette = 3;
+                pal = 3;
             }
             y = (u16)(row * 0xB + 1);
-            lang = gSys.lang;
-            text = *(u32 *)(*(u32 *)(gItemTable + frame + 0xC) + (lang << 2));
-            text = *(u32 *)text;
-            draw_text(bank, 0xF, 8, y, text, palette);
-            vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, palette, 1, 0);
+            table = (u32)gItemTable;
+            table += 0xC;
+            draw_text(bank, 0xF, 8, y, **(u32 **)(*(u32 *)(table + frame) + gSys.lang * 4), pal);
+            vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, 0);
+            break;
         }
+        }
+
         row++;
         if (count <= row || row > 4)
         {
-            timeUp = 0;
-            break;
-        }
-        if ((vcount_store(&vslot) & 0xFF) > 0x46)
-        {
-            timeUp = 1;
-            break;
-        }
-    }
+            if ((s32)obj->flags < 0)
+            {
+                s32 units;
 
-    if (timeUp)
-    {
-        obj->row = row;
-    }
-    else if ((s32)obj->flags < 0)
-    {
-        obj->flags &= 0x7FFFFFFF;
-        obj->row = 0;
-        units = 0;
-        if (kind == 1)
-        {
-            units = (world->count1 * 0xB + 8) >> 3;
+                obj->flags &= 0x7FFFFFFF;
+                obj->row = 0;
+                switch (kind)
+                {
+                case 0:
+                    units = (u32)(gWorld->count0 * 0xB + 8) >> 3;
+                    break;
+                case 1:
+                    units = (u32)(gWorld->count1 * 0xB + 8) >> 3;
+                    break;
+                case 2:
+                    units = (u32)(gWorld->count2 * 0xB + 8) >> 3;
+                    break;
+                }
+                set_tile_slot(gWorld->slot4Tiles, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind],
+                              gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
+                draw_slot_frame(gWorld->slot4Tiles, 3, 2, 2);
+                fill_slot(gWorld->slot4Tiles, 2, 0x90);
+                obj->unk4 = copy_gauge_tiles;
+            }
+            else
+            {
+                copy_gauge_tiles(obj);
+            }
+            goto display;
         }
-        else if (kind == 0)
-        {
-            units = (world->count0 * 0xB + 8) >> 3;
-        }
-        else if (kind == 2)
-        {
-            units = (world->count2 * 0xB + 8) >> 3;
-        }
-        extent = 9;
-        if (!((s32)(gGaugeTableD[kind] - 2) < units))
-        {
-            extent = units + 2;
-        }
-        set_tile_slot(world->slot4Tiles, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind], extent);
-        draw_slot_frame(world->slot4Tiles, 3, 2, 2);
-        fill_slot(world->slot4Tiles, 2, 0x90);
-        obj->unk4 = copy_gauge_tiles;
-    }
-    else
-    {
-        copy_gauge_tiles(obj);
-    }
+    } while ((u8)vcount_store(&vslot) <= 0x46);
+    obj->row = row;
+display:
     draw_obj_display(obj);
 }
 END_NONMATCH
 
-ASM_FUNC("asm/code_0810BB0C/draw_obj_display.s", void draw_obj_display(void *obj))
+void set_world_effect(u32 flags);
+/* Draws the sprites of one list panel (kind 0, 1 or 2) into OAM and moves its scroll position so the
+ * cursor stays in view. kind 1 draws the single cursor sprite, kind 2 draws up to five item icons. */
+void draw_obj_display(void *obj)
+{
+    struct EffRow *list = obj;
+    s32 kind;
+    s8 *scroll;
+    s32 sel;
+
+    kind = list->flags & 0xF;
+    scroll = &gWorld->scroll[kind];
+    switch (kind)
+    {
+    case 0:
+        sel = gWorld->sel[0] & 0x7F;
+        break;
+    case 1:
+    {
+        u16 *oam;
+        s32 top;
+
+        sel = gWorld->sel[1] & 0x7F;
+        oam = gSys.oamPtr;
+        top = gSlotTableZ[1] * 8;
+        *oam++ = ((gWorld->cursorRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
+        *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
+        *oam++ = 0xD09D;
+        oam++;
+        gSys.oamPtr = oam;
+        break;
+    }
+    case 2:
+    {
+        u16 *oam;
+        s32 shown;
+        s32 i;
+
+        oam = gSys.oamPtr;
+        shown = gWorld->count2;
+        if (shown > 5)
+            shown = 5;
+        for (i = 0; i < shown; i++)
+        {
+            s32 y = i * 11;
+            s32 idx = *scroll + i;
+            u8 *entry;
+            u32 itemKind;
+
+            if (idx >= gWorld->count2)
+                idx -= gWorld->count2;
+            entry = gItemTable + gWorld->items2[idx] * 16;
+            itemKind = entry[2];
+            *oam++ = (y + 0x21) & 0xFF;
+            *oam++ = 0x6E;
+            *oam = (itemKind + 0xA8) | (((itemKind == 5 || itemKind == 7) ? 1 : 0) + 11) << 12;
+            oam += 2;
+        }
+        gSys.oamPtr = oam;
+        sel = gWorld->sel[2] & 0x7F;
+        break;
+    }
+    }
+    if ((s16)list->count > 5)
+    {
+        u16 *oam;
+        u16 x;
+        u16 y;
+
+        oam = gSys.oamPtr;
+        x = (gSlotTableX[kind] + (gGaugeTableC[kind] >> 1)) * 8;
+        y = gSlotTableZ[kind] * 8;
+        *oam++ = y & 0xFF;
+        *oam++ = x = (x + 8) & 0x1FF;
+        *oam++ = 0xB0A7;
+        oam++;
+        *oam++ = (y + (gGaugeTableD[kind] - 1) * 8) & 0xFF;
+        *oam++ = x | 0x2000;
+        *oam++ = 0xB0A7;
+        oam++;
+        gSys.oamPtr = oam;
+        if (gWorld->cursorRow[kind] == 0)
+        {
+            if (*scroll == (s16)list->count - 1 && sel == 0)
+                return;
+            if (sel < *scroll)
+            {
+                *scroll = sel;
+                set_world_effect(list->flags);
+            }
+            else if (*scroll < sel - 4)
+            {
+                *scroll = sel;
+                set_world_effect(list->flags);
+            }
+        }
+        else if (gWorld->cursorRow[kind] == 4)
+        {
+            if (sel < *scroll && sel + (s16)list->count - 5 == *scroll)
+            {
+                (*scroll)++;
+                if (*scroll >= (s16)list->count)
+                    *scroll = 0;
+                set_world_effect(list->flags);
+            }
+            else if (*scroll < sel - 4)
+            {
+                *scroll = sel - 4;
+                set_world_effect(list->flags);
+            }
+        }
+    }
+}
 
 /* Raster task that slides the timer window panel in, 3 lines a frame (obj->unk14 is the distance so
    far). Past 0x18 lines it snaps to 0x20, frees the timer's tile slots 4 and 5, sends the timer object
@@ -577,9 +656,11 @@ void slide_window_panel(struct Obj *obj)
     *win0v = win;
 }
 
+/* Sets up the status panel in slot 4: clears the old tiles, draws the panel frame and its title, then starts the
+   raster effect that slides the background out and back in once the panel is shown. */
 void setup_status_panel(void)
 {
-    struct Obj *line;
+    struct Obj *slideOut;
     u32 zero;
 
     zero = 0;
@@ -587,10 +668,10 @@ void setup_status_panel(void)
     set_tile_slot(world_slot4(), 0, zero, 0xD, zero, 0x12, 3);
     draw_slot_frame(world_slot4(), 1, 0, 0);
     draw_slot_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
-    line = raster_line_add(bg_slide_out, 0, 0);
-    line->unk14 = 0x18;
-    raster_line_add(bg_slide_timer, 2, 0)->unk8 = (struct Child *)line;
-    raster_line_add(bg_restore_while_busy, 0x18, 0)->unk8 = (struct Child *)line;
+    slideOut = raster_line_add(bg_slide_out, 0, 0);
+    slideOut->unk14 = 0x18;
+    raster_line_add(bg_slide_timer, 2, 0)->unk8 = (struct Child *)slideOut;
+    raster_line_add(bg_restore_while_busy, 0x18, 0)->unk8 = (struct Child *)slideOut;
 }
 
 static inline __typeof__(gWorld->timerObj) get_world_timerObj(void)
@@ -598,24 +679,27 @@ static inline __typeof__(gWorld->timerObj) get_world_timerObj(void)
     return gWorld->timerObj;
 }
 
+/* Starts the timer's status panel when no timer task exists yet: the timer task (kept in gWorld->timerObj,
+   flags0B bit 6 set), the raster line that slides the timer window in, and the window's WININ/WINOUT
+   shadow values. Then a retract_window_panel raster line starting at 0x18. */
 void create_status_objects(void)
 {
-    struct Obj *head;
-    struct Obj *sub;
-    s32 fl;
+    struct Obj *timerTask;
+    struct Obj *windowLine;
+    s32 flags;
 
     if (get_world_timerObj() == 0)
     {
         if (gWorld->timerObj == 0)
         {
-            head = task_create_list_4c(scroll_text_step, 0);
-            gWorld->timerObj = head;
-            fl = gWorld->flags0B;
-            fl |= 0x40;
-            gWorld->flags0B = fl;
-            sub = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-            gWorld->timerObj->unkC = sub;
-            sub->unk16 = gUnk_0200001A;
+            timerTask = task_create_list_4c(scroll_text_step, 0);
+            gWorld->timerObj = timerTask;
+            flags = gWorld->flags0B;
+            flags |= 0x40;
+            gWorld->flags0B = flags;
+            windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
+            gWorld->timerObj->unkC = windowLine;
+            windowLine->unk16 = gUnk_0200001A;
             {
                 register vu16 *win asm("r1") = (vu16 *)&gUnk_02000048;
                 *win = 0x3F3F;
@@ -627,23 +711,25 @@ void create_status_objects(void)
     }
 }
 
+/* Closes the window panel 3 pixels per frame: scrolls BG2 and BG3 with it and sets WIN0V to its edges
+ * while it is open; once it has closed, marks the object as done (unk4 = 0). */
 void retract_window_panel(struct Obj *obj)
 {
-    u16 old;
-    s32 bg2;
-    s32 old3;
+    u16 prevHeight;
+    s32 bgBase;
+    s32 prevPlus3;
     s32 height;
     s32 y;
-    s32 top;
-    s32 bottom;
-    s32 first;
-    s32 second;
-    u32 win;
+    s32 winTop;
+    s32 winBottom;
+    s32 leftEdge;
+    s32 rightEdge;
+    u32 winV;
     vu16 *shadow;
     vu32 *win0;
 
-    old = obj->unk14;
-    height = old - 3;
+    prevHeight = obj->unk14;
+    height = prevHeight - 3;
     obj->unk14 = height;
     if ((s16)height <= 0)
     {
@@ -651,22 +737,25 @@ void retract_window_panel(struct Obj *obj)
     }
     else
     {
-        bg2 = ((struct PanelInfo *)gWorld->timerObj->unkC)->unk16;
-        REG_BG2VOFS = bg2 - (old3 = old + 3);
+        bgBase = ((struct PanelInfo *)gWorld->timerObj->unkC)->unk16;
+        REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
         REG_BG3VOFS = gUnk_0200001E - obj->unk14;
         win0 = (vu32 *)REG_ADDR_WIN0V;
         shadow = &gUnk_0200001A;
-        first = shadow[0];
+        leftEdge = shadow[0];
         y = (s16)obj->unk14;
-        top = y - 0x99;
-        win = first - top;
-        second = shadow[0];
-        bottom = y - 0x8E;
-        win |= (second - bottom) << 8;
-        win |= ((shadow[0] - top) | ((shadow[0] - bottom) << 8)) << 16;
-        *win0 = win;
+        winTop = y - 0x99;
+        winV = leftEdge - winTop;
+        rightEdge = shadow[0];
+        winBottom = y - 0x8E;
+        winV |= (rightEdge - winBottom) << 8;
+        winV |= ((shadow[0] - winTop) | ((shadow[0] - winBottom) << 8)) << 16;
+        *win0 = winV;
     }
 }
+/* Returns the marker task for world slot `index`, creating it on first use. Returns 0 if the slot has no
+   figure. The marker follows the figure's panel; its speed depends on whether the second figure is
+   present, and on whether the figure has no fixed position (unkEC == -1). */
 struct Obj *spawn_slot_marker(u32 index)
 {
     struct Fig *fig;
@@ -705,26 +794,290 @@ struct Obj *spawn_slot_marker(u32 index)
     return marker;
 }
 
-ASM_FUNC("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct Obj *obj))
+u32 to_bcd(s32 value);
+void battle_display_draw_number(u32 high, u32 low, s32 x, s32 y, u32 angle);
 
-ASM_FUNC("asm/code_0810BB0C/draw_counter_display.s", void draw_counter_display(void))
+/* Draws the BCD number `value` as 8x8 digit sprites (tiles 0x49 + 2 * digit, palette 11) ending at x. */
+static inline void draw_digits_49(u32 value, u32 x, s32 y)
+{
+    s16 *oam;
 
+    y &= 0xFF;
+    oam = (s16 *)gSys.oamPtr;
+    do
+    {
+        s32 tile = (value & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | 0xB000;
+        oam += 4;
+        value >>= 4;
+    } while (value != 0);
+    gSys.oamPtr = (u16 *)oam;
+}
+
+/* Bit `bit` of `mask` is clear. */
+static inline u32 bit_clear(s32 mask, s32 bit)
+{
+    return (mask & (1 << bit)) == 0;
+}
+
+/* Draws the 8x8 icon sprite (tile 0x6F, palette pal) at x, y. */
+static inline void draw_icon_6f(u32 x, s32 y, s32 pal)
+{
+    s16 *oam = (s16 *)gSys.oamPtr;
+
+    y &= 0xFF;
+    oam[0] = y | 0x4000;
+    x &= 0x1FF;
+    oam[1] = x | 0xC000;
+    oam += 2;
+    oam[0] = (pal << 12) | 0x6F;
+    oam += 2;
+    gSys.oamPtr = (u16 *)oam;
+}
+
+NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct Obj *obj))
+{
+    struct Fig *fig = (struct Fig *)obj->unk8;
+    s32 pal;
+    s32 x;
+    s32 y;
+    s32 numX;
+    s32 numY;
+    u16 *oam;
+    u16 bits;
+    s16 *bpMax;
+
+    pal = 12;
+    if (fig->unkEC == -1)
+        pal = 11;
+    x = (s16)obj->unk12;
+    y = (s16)obj->unk14;
+    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B & 0x80))
+        return;
+    {
+        s16 *cur = (s16 *)&fig->unkFA;
+        s16 *max = (s16 *)&fig->unkF6;
+
+        if (*cur != *max)
+            battle_display_draw_number(to_bcd(*cur), to_bcd(*max), x + 0x14, y - 6, (s16)obj->unk10);
+        else
+            draw_digits_49(to_bcd(*max), x + 0x14, y - 6);
+    }
+    bpMax = (s16 *)&fig->unkFC;
+    numX = x + 0x28;
+    numY = y + 6;
+    if (fig->unk100 != fig->unkFC)
+    {
+        u32 hi = to_bcd(fig->unk100);
+        u32 lo = to_bcd(*bpMax);
+
+        if (fig->unkFC < 100)
+        {
+            if (fig->unkFC < 10)
+                numX = x + 0x20;
+        }
+        else
+        {
+            numX = x + 0x30;
+        }
+        battle_display_draw_number(hi, lo, numX, numY, (s16)obj->unk10);
+    }
+    else
+    {
+        u32 bcd = to_bcd(*bpMax);
+
+        if (fig->unkFC < 100)
+        {
+            if (fig->unkFC < 10)
+                numX = x + 0x20;
+        }
+        else
+        {
+            numX = x + 0x30;
+        }
+        draw_digits_49(bcd, numX, numY);
+    }
+    if ((s16)obj->unk10 > 0)
+    {
+        obj->unk10 -= 6;
+        if ((s16)obj->unk10 <= 0)
+        {
+            fig->unkFA = fig->unkF6;
+            fig->unk100 = fig->unkFC;
+            obj->unk10 = 0;
+        }
+    }
+    else if (fig->unkFA != fig->unkF6 || fig->unk100 != fig->unkFC)
+    {
+        obj->unk10 = 0x3A;
+    }
+    if (gWorld->flags0B & 0x80)
+        return;
+    oam = gSys.oamPtr;
+    bits = fig->unk11E & 0xFC;
+    if (bits != 0)
+    {
+        u16 idx;
+
+        if ((gWorld->unk2B0 & 0x3F) == 0x20)
+        {
+            s32 mask = bits >> 2;
+
+            do
+            {
+                obj->unk18++;
+                if ((s16)obj->unk18 > 5)
+                    obj->unk18 = 0;
+            } while (bit_clear(mask, (s16)obj->unk18));
+        }
+        idx = obj->unk18;
+        if ((s16)obj->unk18 >= 0)
+        {
+            u16 *p = oam++;
+            s32 bob = (gWorld->unk2B0 & 0x3F) < 0x20;
+
+            *p = ((y - 8 + (((s16)obj->unk18 & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
+            *oam++ = (x + 0x27) & 0x1FF;
+            *oam = (((s16)idx & 1) * 2 + 0x95) | 0xC000;
+            oam += 2;
+            *oam++ = (y - 8) & 0xFF;
+            *oam++ = ((x + 0x19) & 0x1FF) | 0x4000;
+            *oam = (((s16)idx / 2) * 4 + 0x89) | ((s16)idx > 3 ? 0xC000 : 0xB000);
+            oam += 2;
+        }
+    }
+    else
+    {
+        obj->unk18 = 0xFFFF;
+    }
+    *oam++ = (y & 0xFF) | 0x4000;
+    *oam++ = (x & 0x1FF) | 0xC000;
+    *oam = (pal << 12) | 0x6F;
+    gSys.oamPtr = oam + 2;
+}
+END_NONMATCH
+
+NONMATCH("asm/code_0810BB0C/draw_counter_display.s", void draw_counter_display(struct Obj *obj))
+{
+    struct Fig *fig = (struct Fig *)obj->unk8;
+    s32 pal;
+    s32 x;
+    s32 y;
+    s32 cur;
+    s32 max;
+    s32 shown;
+    s32 numX;
+    u32 bcd;
+    s16 *oam;
+
+    if (fig->unkEC == -1)
+        pal = 11;
+    else
+        pal = 12;
+    x = (s16)obj->unk12;
+    y = (s16)obj->unk14;
+    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B & 0x80))
+        return;
+    if ((s16)obj->unk16 == 1)
+    {
+        cur = fig->unkFC;
+        max = fig->unkFE;
+        shown = fig->unk100;
+    }
+    else if ((s16)obj->unk16 == 2)
+    {
+        cur = fig->unkF6;
+        max = fig->unkF8;
+        shown = fig->unkFA;
+    }
+    if (shown != cur)
+        battle_display_draw_number(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, (s16)obj->unk10);
+    else
+        draw_digits_49(to_bcd(cur), x + 0x15, y + 4);
+
+    if ((s16)obj->unk10 > 0)
+    {
+        obj->unk10 -= 6;
+        if ((s16)obj->unk10 <= 0)
+        {
+            fig->unkFA = fig->unkF6;
+            fig->unk100 = fig->unkFC;
+            obj->unk10 = 0;
+        }
+    }
+    else if (fig->unkFA != fig->unkF6 || fig->unk100 != fig->unkFC)
+    {
+        obj->unk10 = 0x3A;
+    }
+
+    bcd = to_bcd(max);
+    numX = x + 0x29;
+    if (max < 100)
+    {
+        if (max < 10)
+            numX = x + 0x21;
+    }
+    else
+    {
+        numX = x + 0x31;
+    }
+    {
+        u32 value = bcd;
+        s32 dx = numX;
+        s32 dy = (y + 4) & 0xFF;
+
+        oam = (s16 *)gSys.oamPtr;
+        do
+        {
+            s32 tile = (value & 0xF) * 2 + 0x49;
+
+            dx = (dx - 8) & 0x1FF;
+            oam[0] = dy | 0x8000;
+            oam[1] = dx;
+            oam[2] = tile | 0xB000;
+            oam += 4;
+            value >>= 4;
+        } while (value != 0);
+        gSys.oamPtr = (u16 *)oam;
+    }
+
+    if (!(gWorld->flags0B & 0x80))
+    {
+        y &= 0xFF;
+        oam[0] = y | 0x4000;
+        x &= 0x1FF;
+        oam[1] = x | 0xC000;
+        oam += 2;
+        oam[0] = (pal << 12) | 0x6F;
+        oam += 2;
+        gSys.oamPtr = (u16 *)oam;
+    }
+}
+END_NONMATCH
+
+/* Slides a status panel up one step per frame while the world is in a slide mode (the low two
+   bits of modeByte are 2 or 3), drawing its values. It stops at y 0x88 and then draws
+   each frame without moving. The attached child's y follows the panel, unless its mode is 1. */
 void panel_slide_step(struct Obj *obj)
 {
-    struct Child *sub;
-    u16 h;
+    struct Child *child;
+    u16 prevSlide;
 
     if ((((u32)gWorld->modeByte << 30) >> 30) > 1)
     {
         draw_panel_values(obj);
-        h = obj->unk14;
+        prevSlide = obj->unk14;
         if ((s16)obj->unk14 > 0x88)
         {
-            obj->unk14 = h - 4;
-            sub = obj->unk8;
-            if (sub != 0 && ((struct Bits7E *)&sub->unk7E)->mode != 1)
+            obj->unk14 = prevSlide - 4;
+            child = obj->unk8;
+            if (child != 0 && ((struct Bits7E *)&child->unk7E)->mode != 1)
             {
-                sub->unk10[1] = h + 0x14;
+                child->unk10[1] = prevSlide + 0x14;
             }
             if ((s16)obj->unk14 > 0x88)
             {
@@ -736,31 +1089,34 @@ void panel_slide_step(struct Obj *obj)
     }
 }
 
+/* Last step of a panel marker (its unk4 once the slide is over): moves the marker on 4 units a frame
+ * until it passes 0x9F, nudging its child's position with it. Once it's past, it forgets its world
+ * mark slot (marks[0], or marks[1] for the other figure) and stops (unk4 = 0). */
 void panel_slide_end(struct Obj *obj)
 {
-    struct Obj **slot;
-    struct Child *sub;
-    u16 h;
+    struct Obj **markSlot;
+    struct Child *child;
+    u16 prevSlide;
 
     draw_panel_values(obj);
-    h = obj->unk14;
+    prevSlide = obj->unk14;
     if ((s16)obj->unk14 <= 0x9F)
     {
-        obj->unk14 = h + 4;
-        sub = obj->unk8;
-        if (sub != 0 && ((struct Bits7E *)&sub->unk7E)->mode != 1)
+        obj->unk14 = prevSlide + 4;
+        child = obj->unk8;
+        if (child != 0 && ((struct Bits7E *)&child->unk7E)->mode != 1)
         {
-            sub->unk10[1] = h + 0x1C;
+            child->unk10[1] = prevSlide + 0x1C;
         }
         if ((s16)obj->unk14 <= 0x9F)
         {
             return;
         }
     }
-    slot = &gWorld->marks[0];
-    if (obj->unk8 == (*slot)->unk8)
+    markSlot = &gWorld->marks[0];
+    if (obj->unk8 == (*markSlot)->unk8)
     {
-        *slot = 0;
+        *markSlot = 0;
     }
     else
     {
@@ -769,7 +1125,10 @@ void panel_slide_end(struct Obj *obj)
     obj->unk4 = 0;
 }
 
-NONMATCH("asm/code_0810BB0C/update_slot_display.s", void update_slot_display(u32 index))
+/* Keeps figure slot `index`'s display object in step with the world's state byte. The slot's object is
+   created on first use; when the state changes, its sprite record is reloaded at the figure's position
+   for the state's frame and its animation step is set. A zero state releases the slot. */
+void update_slot_display(u32 index)
 {
     struct Obj *obj;
     struct Obj *slot;
@@ -777,21 +1136,23 @@ NONMATCH("asm/code_0810BB0C/update_slot_display.s", void update_slot_display(u32
     struct World *world;
     struct Fig *fig;
     struct SlotChild *rec;
-    s32 frameCount;
-    s32 t;
-    s32 stored;
-    u32 slotOff;
+    s32 frame;
+    s32 lastFrame;
+    s32 storedState;
+    u32 slotOffset;
     u8 *slotBase;
     u8 state;
 
     world = gWorld;
-    slotOff = index << 2;
+    slotOffset = index << 2;
     if ((world->flags0B & 8) != 0)
     {
         return;
     }
-    slotBase = (u8 *)world + 0x284;
-    slot = *(struct Obj **)(slotBase + slotOff);
+    {
+        u8 *slots = (u8 *)world + 0x284;
+        slot = *(struct Obj **)(slots + slotOffset);
+    }
     if (slot != 0)
     {
         obj = slot;
@@ -802,7 +1163,7 @@ NONMATCH("asm/code_0810BB0C/update_slot_display.s", void update_slot_display(u32
         created->unk8 = (struct Child *)slot;
         created->unk16 = 0;
         slotBase = (u8 *)gWorld + 0x284;
-        *(struct Obj **)(slotBase + slotOff) = created;
+        *(struct Obj **)(slotBase + slotOffset) = created;
         obj = created;
     }
     if (obj == 0)
@@ -818,20 +1179,20 @@ NONMATCH("asm/code_0810BB0C/update_slot_display.s", void update_slot_display(u32
     state = gWorld->stateByte;
     if (state == 2)
     {
-        frameCount = (fig->unk11E & 0x2000) ? 0x1D : 0x19;
+        frame = (fig->unk11E & 0x2000) ? 0x1D : 0x19;
     }
     else
     {
-        frameCount = (fig->unk11E & 0x1000) ? 0x1B : 0x17;
+        frame = (fig->unk11E & 0x1000) ? 0x1B : 0x17;
     }
-    if (frameCount > 3)
+    if (frame > 3)
     {
         state |= 0x20;
     }
-    t = frameCount - 1;
-    frameCount = t - fig->unkEC;
-    stored = ((s32)((u32)obj->unk16 << 16) >> 17) & 0x1F;
-    if (stored == state)
+    lastFrame = frame - 1;
+    frame = lastFrame - fig->unkEC;
+    storedState = ((s32)((u32)obj->unk16 << 16) >> 17) & 0x1F;
+    if (storedState == state)
     {
         return;
     }
@@ -844,7 +1205,7 @@ NONMATCH("asm/code_0810BB0C/update_slot_display.s", void update_slot_display(u32
         rec = (struct SlotChild *)spawn_obj_by_id(0x7001, 0, 2, 1);
         obj->unk8 = (struct Child *)rec;
     }
-    obj_load_record(rec, frameCount, -1, 0, 0);
+    obj_load_record(rec, frame, -1, 0, 0);
     rec->unk0 = fig->unkD8 / 0x100 - 0xE;
     rec->unk2 = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
     ((struct Bits1F *)&rec->unk1F)->top = 1;
@@ -855,25 +1216,29 @@ NONMATCH("asm/code_0810BB0C/update_slot_display.s", void update_slot_display(u32
     {
         ((struct Bits11 *)&rec->unk11)->mode = 1;
     }
-    stored = ((s32)((u32)obj->unk16 << 16) >> 17) & 0xF;
-    if (stored == gWorld->stateByte && (s16)rec->unk4 == 0x100)
+    storedState = ((s32)((u32)obj->unk16 << 16) >> 17) & 0xF;
+    if (storedState == gWorld->stateByte)
     {
-        sprite_entry_update((struct SlotChild *)rec);
-        obj->unk4 = clear_slot_entry;
+        if ((s16)rec->unk4 == 0x100)
+        {
+            sprite_entry_update((struct SlotChild *)rec);
+            obj->unk4 = clear_slot_entry;
+        }
+        else
+        {
+            ((struct Bits12 *)&rec->unk12)->bit4 = 1;
+            obj->unk4 = step_slot_object;
+        }
     }
     else
     {
-        if (stored != gWorld->stateByte)
-        {
-            rec->unk6 = 0x400;
-            rec->unk4 = 0x400;
-        }
+        rec->unk6 = 0x400;
+        rec->unk4 = 0x400;
         ((struct Bits12 *)&rec->unk12)->bit4 = 1;
         obj->unk4 = step_slot_object;
     }
     obj->unk16 = (state << 1) | index;
 }
-END_NONMATCH
 
 // Idle state of a figure's slot marker (after step_slot_object has shrunk it to full size): keeps the
 // sprite semi-transparent (OBJ mode 1) unless flags2BF bit 0 is set and the figure has no 0x300 status,
@@ -930,62 +1295,77 @@ void clear_slot_entry(struct Obj *obj)
     }
 }
 
+/* Per-frame step of a slot object. While world flag 0x80 is set, it releases the slot's child (gWorld->slotObjs,
+   picked by obj->unk16 & 1) and clears that slot. Otherwise it shrinks the child's scale by 0x40 a frame (8.8,
+   0x100 = 1.0) down to 1.0, where it clears the flag bit and switches to clear_slot_entry, then updates the sprite. */
 void step_slot_object(struct Obj *obj)
 {
-    struct SlotChild *sub;
-    struct Obj *entry;
-    s32 idx;
-    s32 shrunk;
+    struct SlotChild *child;
+    struct Obj *slotObj;
+    s32 slot;
+    s32 scale;
 
     if (gWorld->flags0B & 0x80)
     {
-        idx = obj->unk16 & 1;
-        entry = gWorld->slotObjs[idx];
-        if (entry != 0)
+        slot = obj->unk16 & 1;
+        slotObj = gWorld->slotObjs[slot];
+        if (slotObj != 0)
         {
-            obj_release_node(entry->unk8);
-            gWorld->slotObjs[idx] = 0;
-            entry->unk4 = 0;
+            obj_release_node(slotObj->unk8);
+            gWorld->slotObjs[slot] = 0;
+            slotObj->unk4 = 0;
         }
     }
     else
     {
-        sub = (struct SlotChild *)obj->unk8;
-        shrunk = sub->unk6 - 0x40;
-        sub->unk6 = shrunk;
-        sub->unk4 = shrunk;
-        if ((s16)shrunk <= 0x100)
+        child = (struct SlotChild *)obj->unk8;
+        scale = child->unk6 - 0x40;
+        child->unk6 = scale;
+        child->unk4 = scale;
+        if ((s16)scale <= 0x100)
         {
-            sub->unk6 = 0x100;
-            sub->unk4 = 0x100;
-            ((struct Bits12 *)&sub->unk12)->bit4 = 0;
+            child->unk6 = 0x100;
+            child->unk4 = 0x100;
+            ((struct Bits12 *)&child->unk12)->bit4 = 0;
             obj->unk4 = clear_slot_entry;
         }
-        sprite_entry_update(sub);
+        sprite_entry_update(child);
     }
 }
 
-NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(struct Fig *actor, s32 mode))
+/* Moves actor's target to the figure the player's d-pad points at: among the live figures, the
+   nearest one ahead of the current target in the pressed direction (0x40 up, 0x80 down, 0x20
+   left, 0x10 right), else the nearest behind it. Mode 1, 3 and 0x81 pick the actor's own
+   figures and the default target. Returns 1. */
+u32 pick_target_by_input(struct Fig *actor, s32 mode)
 {
     struct Fig *target;
-    struct Fig *own;
-    struct Fig *obj;
+    struct Fig *self;
+    struct Fig *cand;
+    s32 targetX;
+    s32 targetY;
     struct Fig *bestAhead;
     struct Fig *bestBehind;
-    s32 bestBehindQ;
+    s32 bestBehindScore;
     s32 bestScore;
-    s32 keys;
-    s32 tx;
-    s32 ty;
+    s32 i;
     s32 k;
-    s32 p;
-    s32 q;
-    s32 st;
-    s32 sq;
-    s32 sc;
-    s32 root;
+    s32 along;
+    s32 across;
+    s32 state;
+    s32 distSq;
+    s32 score;
 
     target = actor->target;
+
+    for (i = 0; i < 8; i++)
+    {
+        cand = gWorld->actors[i];
+        if ((cand->unk7E & 6) == 4)
+        {
+            bestAhead = cand;
+        }
+    }
 
     if (mode == 3)
     {
@@ -993,7 +1373,7 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
         {
             if (gSys.repeat & 0x80)
             {
-                target = (struct Fig *)((u8 *)candidate_for_slot(actor) + 8);
+                target = fig_handle(candidate_for_slot(actor));
             }
         }
         else if (gSys.repeat & 0x40)
@@ -1003,8 +1383,8 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
     }
     else if (mode == 1)
     {
-        own = (struct Fig *)((u8 *)actor + 8);
-        if (target == own && (gSys.repeat & 0x40))
+        self = fig_handle(actor);
+        if (target == self && (gSys.repeat & 0x40))
         {
             target = 0;
         }
@@ -1012,21 +1392,21 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
         {
             if (gSys.repeat & 0x80)
             {
-                target = own;
+                target = self;
             }
         }
         else if (gSys.repeat & 0xF0)
         {
-            if (gWorld->figs[1] != 0 && target == (struct Fig *)((u8 *)gWorld->figs[0] + 8))
+            if (gWorld->figs[1] != 0 && target == fig_handle(gWorld->figs[0]))
             {
                 if ((gWorld->figs[1]->unk7E & 6) == 2)
                 {
-                    target = (struct Fig *)((u8 *)gWorld->figs[1] + 8);
+                    target = fig_handle(gWorld->figs[1]);
                 }
             }
             else if ((gWorld->figs[0]->unk7E & 6) == 2)
             {
-                target = (struct Fig *)((u8 *)gWorld->figs[0] + 8);
+                target = fig_handle(gWorld->figs[0]);
             }
         }
     }
@@ -1038,7 +1418,7 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
         }
         else if (gSys.repeat & 0x80)
         {
-            target = (struct Fig *)((u8 *)actor + 8);
+            target = fig_handle(actor);
         }
     }
     else if (target == 0)
@@ -1050,90 +1430,87 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
     }
     else
     {
-        tx = target->unk38 / 0x100 + target->part->body->ofsX;
-        ty = target->unk3C / 0x100 + target->part->body->ofsY;
+        targetX = target->unk38 / 0x100 + target->part->body->ofsX;
+        targetY = target->unk3C / 0x100 + target->part->body->ofsY;
 
-        keys = gSys.repeat;
-        bestAhead = 0;
-        bestBehind = 0;
-        bestBehindQ = 0;
+        bestBehindScore = 0;
         bestScore = 0x7FFFFFFF;
+        bestBehind = 0;
+        bestAhead = 0;
 
-        if (keys & 0x40)
+        if (gSys.repeat & 0x40)
         {
             for (k = 0; k < 8; k++)
             {
-                obj = gWorld->actors[k];
-                st = obj->unk7E & 6;
-                if (st == 6)
+                cand = gWorld->actors[k];
+                state = cand->unk7E & 6;
+                if (state == 6)
                 {
                     continue;
                 }
-                p = ty - obj->unk44 / 0x100 - obj->body->ofsY;
-                q = obj->unk40 / 0x100 + obj->body->ofsX - tx;
-                if ((obj->unk110 & 0x20) == 0 && st == 4)
+                along = targetY - cand->unk44 / 0x100 - cand->body->ofsY;
+                across = cand->unk40 / 0x100 + cand->body->ofsX - targetX;
+                if ((cand->unk110 & 0x20) == 0 && state == 4)
                 {
-                    sq = p * p + q * q;
-                    if (p > 0)
+                    distSq = along * along + across * across;
+                    if (along > 0)
                     {
-                        sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sq, p);
-                        if (bestScore > sc)
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                        if (bestScore > score)
                         {
-                            bestScore = sc;
-                            bestAhead = obj;
+                            bestScore = score;
+                            bestAhead = cand;
                         }
                     }
                     else
                     {
-                        root = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(sq);
-                        sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(p * p, root);
-                        if (sc > bestBehindQ)
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        if (score > bestBehindScore)
                         {
-                            bestBehindQ = sc;
-                            bestBehind = obj;
+                            bestBehindScore = score;
+                            bestBehind = cand;
                         }
                     }
                 }
             }
         }
-        else if (keys & 0x80)
+        else if (gSys.repeat & 0x80)
         {
             for (k = 0; k < 8; k++)
             {
-                obj = gWorld->actors[k];
-                st = obj->unk7E & 6;
-                if (st == 6)
+                cand = gWorld->actors[k];
+                state = cand->unk7E & 6;
+                if (state == 6)
                 {
                     continue;
                 }
-                p = obj->unk44 / 0x100 + obj->body->ofsY - ty;
-                q = obj->unk40 / 0x100 + obj->body->ofsX - tx;
-                if ((obj->unk110 & 0x20) == 0 && st == 4)
+                along = cand->unk44 / 0x100 + cand->body->ofsY - targetY;
+                across = cand->unk40 / 0x100 + cand->body->ofsX - targetX;
+                if ((cand->unk110 & 0x20) == 0 && state == 4)
                 {
-                    sq = p * p + q * q;
-                    if (p > 0)
+                    distSq = along * along + across * across;
+                    if (along > 0)
                     {
-                        sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sq, p);
-                        if (bestScore > sc)
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                        if (bestScore > score)
                         {
-                            bestScore = sc;
-                            bestAhead = obj;
+                            bestScore = score;
+                            bestAhead = cand;
                         }
                     }
                     else
                     {
-                        root = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(sq);
-                        sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(p * p, root);
-                        if (sc > bestBehindQ)
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        if (score > bestBehindScore)
                         {
-                            bestBehindQ = sc;
-                            bestBehind = obj;
+                            bestBehindScore = score;
+                            bestBehind = cand;
                         }
                     }
                 }
             }
         }
-        else if (keys & 0x20)
+        else if (gSys.repeat & 0x20)
         {
             if (target == gWorld->defaultTarget)
             {
@@ -1143,72 +1520,70 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
             {
                 for (k = 0; k < 8; k++)
                 {
-                    obj = gWorld->actors[k];
-                    st = obj->unk7E & 6;
-                    if (st == 6)
+                    cand = gWorld->actors[k];
+                    state = cand->unk7E & 6;
+                    if (state == 6)
                     {
                         continue;
                     }
-                    p = tx - obj->unk40 / 0x100 - obj->body->ofsX;
-                    q = obj->unk44 / 0x100 + obj->body->ofsY - ty;
-                    if ((obj->unk110 & 0x20) == 0 && st == 4)
+                    along = targetX - cand->unk40 / 0x100 - cand->body->ofsX;
+                    across = cand->unk44 / 0x100 + cand->body->ofsY - targetY;
+                    if ((cand->unk110 & 0x20) == 0 && state == 4)
                     {
-                        sq = p * p + q * q;
-                        if (p > 0)
+                        distSq = along * along + across * across;
+                        if (along > 0)
                         {
-                            sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sq, p);
-                            if (bestScore > sc)
+                            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                            if (bestScore > score)
                             {
-                                bestScore = sc;
-                                bestAhead = obj;
+                                bestScore = score;
+                                bestAhead = cand;
                             }
                         }
                         else
                         {
-                            root = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(sq);
-                            sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(p * p, root);
-                            if (sc > bestBehindQ)
+                            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                            if (score > bestBehindScore)
                             {
-                                bestBehindQ = sc;
-                                bestBehind = obj;
+                                bestBehindScore = score;
+                                bestBehind = cand;
                             }
                         }
                     }
                 }
             }
         }
-        else if (keys & 0x10)
+        else if (gSys.repeat & 0x10)
         {
             for (k = 0; k < 8; k++)
             {
-                obj = gWorld->actors[k];
-                st = obj->unk7E & 6;
-                if (st == 6)
+                cand = gWorld->actors[k];
+                state = cand->unk7E & 6;
+                if (state == 6)
                 {
                     continue;
                 }
-                p = obj->unk40 / 0x100 + obj->body->ofsX - tx;
-                q = obj->unk44 / 0x100 + obj->body->ofsY - ty;
-                if ((obj->unk110 & 0x20) == 0 && st == 4)
+                along = cand->unk40 / 0x100 + cand->body->ofsX - targetX;
+                across = cand->unk44 / 0x100 + cand->body->ofsY - targetY;
+                if ((cand->unk110 & 0x20) == 0 && state == 4)
                 {
-                    sq = p * p + q * q;
-                    if (p > 0)
+                    distSq = along * along + across * across;
+                    if (along > 0)
                     {
-                        sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sq, p);
-                        if (bestScore > sc)
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                        if (bestScore > score)
                         {
-                            bestScore = sc;
-                            bestAhead = obj;
+                            bestScore = score;
+                            bestAhead = cand;
                         }
                     }
                     else
                     {
-                        root = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(sq);
-                        sc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(p * p, root);
-                        if (sc > bestBehindQ)
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        if (score > bestBehindScore)
                         {
-                            bestBehindQ = sc;
-                            bestBehind = obj;
+                            bestBehindScore = score;
+                            bestBehind = cand;
                         }
                     }
                 }
@@ -1217,15 +1592,14 @@ NONMATCH("asm/code_0810BB0C/pick_target_by_input.s", u32 pick_target_by_input(st
 
         if (bestAhead != 0)
         {
-            target = (struct Fig *)((u8 *)bestAhead + 8);
+            target = fig_handle(bestAhead);
         }
         else if (bestBehind != 0)
         {
-            target = (struct Fig *)((u8 *)bestBehind + 8);
+            target = fig_handle(bestBehind);
         }
     }
 
     actor->target = target;
     return 1;
 }
-END_NONMATCH

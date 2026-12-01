@@ -19,23 +19,10 @@ struct HeroSpriteBits
     u8 unk3 : 5;
 };
 
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
 struct HeroCcBits
 {
     u8 low : 7;
     u8 high : 1;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
 };
 
 struct SpriteListItem
@@ -147,13 +134,11 @@ struct World
 };
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 void step_motion(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
 u32 find_frame_entry(struct HeroBody *obj, u32 index);
@@ -161,23 +146,12 @@ void start_action_4(struct HeroBody *body);
 void hero_a_pick_partner(struct HeroBody *body);
 s32 resolve_contact_action(struct HeroBody *body, struct HeroBody *partner, u32 a, u32 b, u32 cb);
 void obj_slot_update(struct HeroBody *obj);
-void obj_free_parts(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 a, u32 b);
 
 /* hero mode bits 1-2 are 1 or 2 while the hero can still act (not knocked out) */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
-void hero_pair_settle(void);
-void hero_a_place_at_b(struct HeroBody *body);
-void hero_a_join_b(struct HeroBody *body);
-void hero_b_step_frames_7954(struct HeroBody *body);
-void hero_b_settle_on_partner(struct HeroBody *body);
 void hero_a_follow_b(struct HeroBody *body);
 void hero_pair_link_fx(struct HeroBody *body);
-void hero_pair_settle_b(struct HeroBody *body);
 void hero_pair_confirm_85ec(struct HeroBody *body);
 
 /*
@@ -261,9 +235,11 @@ void hero_a_follow_b(struct HeroBody *body)
     }
 }
 
-// Once hero B's animation has finished, hero A's hit on the target is resolved: if it isn't
-// taken over (result 1, obj_slot_update), the target gets the hit effect and both heroes
-// jump back to their home positions and return to action 4.
+/*
+ * Once hero B's animation has finished, hero A's hit on the target is resolved: if it isn't
+ * taken over (result 1, obj_slot_update), the target gets the hit effect and both heroes
+ * jump back to their home positions and return to action 4.
+ */
 void hero_pair_link_fx(struct HeroBody *self)
 {
     struct World *world = gWorld;

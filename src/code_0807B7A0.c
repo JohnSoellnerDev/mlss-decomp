@@ -25,7 +25,7 @@ struct SpriteNode
     struct SpriteNode *next;
     void (*callback)(void *);
     struct SpriteEntry *entry;
-    void *buffer;
+    void *buffer; /* sprite table key (tbl << 12 | index), as find_entry_code returns it */
     u16 timer;
 };
 
@@ -165,7 +165,11 @@ struct PoolObj
     u8 unkC5; /* height of its top above posZ (s8): number popups and markers are raised by it */
     u8 fillerC6;
     s8 biasX;
-    u8 fillerC8[0xD0 - 0xC8];
+    u16 unkC8;   /* unkC8-unkCC: copied from the owner's object by obj_spawn */
+    u16 unkCA;
+    u8 unkCC : 7;
+    u8 bitCC7 : 1;
+    u8 fillerCD[0xD0 - 0xCD];
 };
 
 extern u8 *gWorkBuf;
@@ -234,11 +238,34 @@ struct DrawNode
     u8 bits;
 };
 
+/* struct DrawNode.bits */
+struct DrawNodeBits
+{
+    u8 layer : 5; /* OAM layer it was drawn on, 0: drawn without one */
+    u8 rest : 3;
+};
+
+/* struct DrawChild.flags */
+struct DrawChildFlags
+{
+    u8 lo4 : 4;
+    u8 prio : 2;   /* OBJ priority */
+    u8 mirror : 1;
+    u8 hide : 1;
+};
+
+/* struct SpriteWorld.oamRow */
+struct OamRowBits
+{
+    u8 layer : 5;
+    u8 rest : 3;
+};
+
 struct SpriteWorld
 {
     u8 unk0[4];
-    u8 counter4;
-    u8 counter5;
+    u8 counter4; /* live entries whose state & 6 is 2 (release_object) */
+    u8 counter5; /* live entries whose state & 6 is 4 */
     u8 unk6;
     u8 oamRow;
     u8 unk8[0xA - 8];
@@ -247,8 +274,8 @@ struct SpriteWorld
     u8 unkD;
     u8 unkE[0x12 - 0xE];
     u16 unk12;
-    u16 unk14;
-    u16 scrollX;
+          u16 unk14; /* bit i set: sprite slot i is taken (alloc_slot_for_node) */
+      u16 scrollX;
     u16 scrollY;
     u8 unk1A[0x1C - 0x1A];
     struct SpriteInfo *info;
@@ -337,7 +364,7 @@ void obj_release_node(void *node);
 void obj_list_remove(void *node);
 void set_state_word_1780(void *resource, u32 value);
 void sprite_entry_update(struct SpriteEnt *ent);
-void alloc_slot_for_node(void);
+void alloc_slot_for_node(struct SpriteNode *task);
 void setup_obj_10bc(void *rec, u32 a, u32 group, u32 b, s32 c, s32 d, s32 e, s32 f);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 u32 block_flag_byte(void *obj);
@@ -357,43 +384,47 @@ u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 s
 void menu_entry_refresh(void *entry, u32 idx, u32 arg);
 struct PoolObj *obj_spawn(struct PoolObj *tmpl, u32 flags, s32 x, s32 y, s32 z, u32 vis, u32 extra);
 
+/* Walks the world's sprite list. Each node counts its timer down: when it reaches 0 (or goes negative
+   with flag 8 set in the entry's link flags), the entry is released, the node's buffer is freed and its
+   callback cleared. Otherwise the entry is parked at (0x78, 0x50), and if flag 0x20 is set it is updated
+   and the node's callback runs. */
 void update_sprite_list(void)
 {
     s32 visible;
     struct SpriteNode *node = gWorld->spriteList;
-    struct SpriteEntry *obj;
-    u32 flags;
+    struct SpriteEntry *entry;
+    u32 linkFlags;
 
     if (node != NULL)
     {
         do
         {
             s16 timer;
-            obj = node->entry;
+            entry = node->entry;
             timer = --node->timer;
 
             if (timer == 0)
             {
                 goto release;
             }
-            flags = obj->link8.flags;
-            if (timer < 0 && (8 & flags))
+            linkFlags = entry->link8.flags;
+            if (timer < 0 && (8 & linkFlags))
             {
                 goto release;
             }
-            obj->posX = 0x78;
-            obj->posY = 0x50;
+            entry->posX = 0x78;
+            entry->posY = 0x50;
             visible = 0x20;
-            visible &= flags;
+            visible &= linkFlags;
             if (visible)
             {
-                sprite_entry_update((struct SpriteEnt *)obj);
+                sprite_entry_update((struct SpriteEnt *)entry);
                 node->callback(node);
             }
             goto next;
 
         release:
-            obj_release_node(obj);
+            obj_release_node(entry);
             if (node->buffer != NULL)
             {
                 heap_free(node->buffer);
@@ -412,6 +443,252 @@ extern u16 gPartSetupA[];
 extern u16 gPartSetupB[];
 extern u8 gLevelExpTable[];
 
+/* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
+struct PartSlot
+{
+    u8 filler0[0x04];
+    void *obj4;
+    void *link8; /* listed in gWorld->list78 through this field */
+    u8 filler0C[0x10 - 0x0C];
+    u8 *obj10;
+    u8 filler14[0x18 - 0x14];
+    s32 posX;
+    s32 posY;
+    s32 posZ;
+    u8 filler24[0x30 - 0x24];
+    struct PartSlot *self;
+    u8 filler34[0x40 - 0x34];
+    s32 targetX;
+    s32 targetY;
+    s32 targetZ;
+    u8 filler4C[0x54 - 0x4C];
+    void *hook;
+    u8 filler58[0x7D - 0x58];
+    u8 unk7D;
+    u8 state;
+    u8 filler7F;
+    u8 unk80;
+    u8 unk81;
+    u8 filler82[0x98 - 0x82];
+    u16 unk98;
+    u8 filler9A[0xCB - 0x9A];
+    u8 ofsX;
+    u8 ofsY;
+    u8 ofsZ;
+    u8 fillerCE[0xD8 - 0xCE];
+    s32 homeX;
+    s32 homeY;
+    s32 homeZ;
+    u8 *setup;
+    u32 unkE8;
+    s16 mode;
+    u8 fillerEE[0xF0 - 0xEE];
+    u8 *copy;
+    u8 slot;
+    u8 unkF5;
+    u16 unkF6;
+    u16 unkF8;
+    u8 fillerFA[0xFC - 0xFA];
+    u16 unkFC;
+    u16 unkFE;
+    u8 filler100[0x102 - 0x100];
+    u16 unk102;
+    u16 unk104;
+    u16 unk106;
+    u16 unk108;
+    u16 unk10A;
+    u16 unk10C;
+    u8 filler10E[0x110 - 0x10E];
+    u8 flags110;
+    u8 filler111[0x11C - 0x111];
+    u16 unk11C;
+    u8 filler11E[0x120 - 0x11E];
+    union
+    {
+        u32 word;
+        u16 half[2];
+    } u120;
+    u8 filler124[0x12B - 0x124];
+    u8 unk12B;
+    u8 kind;
+    u8 unk12D;
+};
+
+struct PartSlotBits7E
+{
+    u8 bit0 : 1;
+    u8 mode : 2;
+    u8 rest : 5;
+};
+
+struct PartSlotBits80
+{
+    u8 low : 5;
+    u8 top : 3;
+};
+
+struct PartSlotBits110
+{
+    u8 low : 6;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+struct PartBits122
+{
+    u16 low : 7;
+    u16 kind : 2;
+    u16 rest : 7;
+};
+
+/* The part object's byte 0x1F: three 2-bit fields. */
+struct PartObjBits1F
+{
+    u8 a : 2;
+    u8 b : 2;
+    u8 c : 2;
+    u8 rest : 2;
+} __attribute__((packed));
+
+/* A 0x2C-byte part template (gPartTemplates); placing a part copies it to gWorkBuf + 0x33E0. */
+struct PartTemplate
+{
+    u32 words[11];
+};
+
+/* gWorld fields place_part_in_slot keeps a slot's object and state in while it rebuilds it. */
+struct PartWorld
+{
+    u8 filler0[0x88];
+    u8 anim[4];
+    u8 *obj;
+    u8 filler90[0x17E - 0x90];
+    u16 unkF6;
+    u8 filler180[0x184 - 0x180];
+    u16 unkFC;
+    u8 filler186[0x198 - 0x186];
+    u8 flags110;
+    u8 filler199[0x1AA - 0x199];
+    u16 flags122;
+};
+
+struct PartFlagBits
+{
+    u8 low : 6;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+struct PartKindBits
+{
+    u16 low : 7;
+    u16 kind : 2;
+    u16 rest : 7;
+} __attribute__((packed, aligned(2)));
+
+/* The halfword holding PartKindBits, read and written whole. */
+struct PartKindWord
+{
+    u16 value;
+};
+
+/* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
+struct PartRec
+{
+    u8 filler0[0x04];
+    void *obj4;
+    void *link8; /* listed in gWorld->list78 through this field */
+    u8 filler0C[0x10 - 0x0C];
+    u8 *obj10;
+    u8 filler14[0x18 - 0x14];
+    s32 posX;
+    s32 posY;
+    s32 posZ;
+    u8 filler24[0x30 - 0x24];
+    struct PartRec *self;
+    u8 filler34[0x40 - 0x34];
+    s32 targetX;
+    s32 targetY;
+    s32 targetZ;
+    u8 filler4C[0x54 - 0x4C];
+    void *hook;
+    u8 filler58[0x7D - 0x58];
+    u8 unk7D;
+    u8 state;
+    u8 filler7F;
+    u8 unk80;
+    u8 unk81;
+    u8 filler82[0x98 - 0x82];
+    u16 unk98;
+    u8 filler9A[0xCB - 0x9A];
+    u8 ofsX;
+    u8 ofsY;
+    u8 ofsZ;
+    u8 fillerCE[0xD8 - 0xCE];
+    s32 homeX;
+    s32 homeY;
+    s32 homeZ;
+    u8 *setup;
+    u32 unkE8;
+    s16 mode;
+    u8 fillerEE[0xF0 - 0xEE];
+    u8 *copy;
+    u8 slot;
+    u8 unkF5;
+    u16 unkF6;
+    u16 unkF8;
+    u8 fillerFA[0xFC - 0xFA];
+    u16 unkFC;
+    u16 unkFE;
+    u8 filler100[0x102 - 0x100];
+    u16 unk102;
+    u16 unk104;
+    u16 unk106;
+    u16 unk108;
+    u16 unk10A;
+    u16 unk10C;
+    u8 filler10E[0x110 - 0x10E];
+    struct PartFlagBits flags110;
+    u8 filler111[0x11C - 0x111];
+    u16 unk11C;
+    u8 filler11E[0x120 - 0x11E];
+    union
+    {
+        u32 word;
+        struct
+        {
+            u16 lo;
+            struct PartKindBits hi;
+        } half;
+    } u120;
+    u8 filler124[0x12B - 0x124];
+    u8 unk12B;
+    u8 kind;
+    u8 unk12D;
+};
+
+/* gWorld fields place_part_in_slot keeps a slot's object and state in while it rebuilds it. */
+struct PartWorldState
+{
+    u8 filler0[0x88];
+    u8 anim[4];
+    u8 *obj;
+    u8 filler90[0x17E - 0x90];
+    u16 unkF6;
+    u8 filler180[0x184 - 0x180];
+    u16 unkFC;
+    u8 filler186[0x198 - 0x186];
+    struct PartFlagBits flags110;
+    u8 filler199[0x1AA - 0x199];
+    struct PartKindBits flags122;
+};
+
+/* Copies bits 7-8 (0x180) of src into *dst. */
+static inline void part_copy_bits_180(s16 *dst, u16 src)
+{
+    *dst = (src & 0x180) | (*dst & ~0x180);
+}
+
 void anim_copy_state(void *a, void *b);
 void release_object(struct SpriteEntry *obj);
 void task_list_remove(void *node);
@@ -421,55 +698,46 @@ u32 rand_below(u32 n, u32 rnd);
 void anim_chance_start(void *a, u32 b);
 void anim_bit400_step(void *a, u32 b);
 
-NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 s8))
+NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep))
 {
-    u8 *st;
-    u8 *head;
+    struct PartRec *h;
     u8 *entry;
-    u8 *entrySp;
     u16 *setup;
     u8 *obj;
-    u8 *stateAddr;
-    u32 flag6;
-    s32 sum;
-    s32 i;
-    s32 row;
+    u8 *entrySp;
     u32 kind;
     u32 pick;
-    u32 bit6;
+    s16 sum;
+    s32 i;
     u16 setupH;
     void *hook;
     void *arg0;
+    struct PartObjBits1F bits;
 
-    flag6 = s4;
-    st = (u8 *)gWorld;
-    head = (u8 *)gWorld->slots[slot];
-    *(u32 *)(st + 0x8C) = *(u32 *)(head + 4);
-    *(u16 *)(st + 0x17E) = *(u16 *)(head + 0xF6);
-    *(u16 *)(st + 0x184) = *(u16 *)(head + 0xFC);
-    *(u16 *)(st + 0x1AA) = (*(u16 *)(st + 0x1AA) & 0xFE7F) | (*(u16 *)(head + 0x122) & 0x180);
-    anim_copy_state(head, st + 0x88);
-    release_object((struct SpriteEntry *)head);
-    task_list_remove(head);
-    ((void (*)(u32, u8 *, u32, u8 *))gMemRoutines)(0, head, 0x130, gMemRoutines);
-    *(u8 **)(head + 0x30) = head;
-    *(u32 *)(head + 4) = *(u32 *)(st + 0x8C);
-    head[0xF4] = (u8)slot;
-    head[0x110] = (head[0x110] & 0xBF) | ((flag6 & 1) << 6);
-    *(u16 *)(head + 0xEC) = (u16)mode;
-    *(u32 *)(head + 0x18) = a2 << 8;
-    *(u32 *)(head + 0x40) = a2 << 8;
-    *(u32 *)(head + 0xD8) = a2 << 8;
-    *(u32 *)(head + 0x1C) = a3 << 8;
-    *(u32 *)(head + 0x44) = a3 << 8;
-    *(u32 *)(head + 0xDC) = a3 << 8;
-    *(u32 *)(head + 0x20) = s0 << 8;
-    *(u32 *)(head + 0x48) = s0 << 8;
-    *(u32 *)(head + 0xE0) = s0 << 8;
-    *(u16 *)(head + 0x98) = 0x100;
-
-    *(u32 *)(head + 0x08) = *(u32 *)(st + 0x78);
-    stateAddr = head + 0x7E;
+    h = (struct PartRec *)gWorld->slots[slot];
+    ((struct PartWorldState *)gWorld)->obj = h->obj4;
+    ((struct PartWorldState *)gWorld)->unkF6 = h->unkF6;
+    ((struct PartWorldState *)gWorld)->unkFC = h->unkFC;
+    ((struct PartWorldState *)gWorld)->flags122.kind = h->u120.half.hi.kind;
+    anim_copy_state(h, ((struct PartWorldState *)gWorld)->anim);
+    release_object((struct SpriteEntry *)h);
+    task_list_remove(h);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, h, 0x130);
+    h->self = h;
+    h->obj4 = ((struct PartWorldState *)gWorld)->obj;
+    h->slot = slot;
+    h->flags110.bit6 = s4;
+    h->mode = mode;
+    h->posX = a2 << 8;
+    h->targetX = a2 << 8;
+    h->homeX = a2 << 8;
+    h->posY = a3 << 8;
+    h->targetY = a3 << 8;
+    h->homeY = a3 << 8;
+    h->posZ = s0 << 8;
+    h->targetZ = s0 << 8;
+    h->homeZ = s0 << 8;
+    h->unk98 = 0x100;
 
     if (mode < 0)
     {
@@ -478,266 +746,209 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
             entry = gParty + 0x3C;
             setup = gPartSetupA;
         }
-        else if (mode == -1)
+        if (mode == -1)
         {
             entry = gParty;
             setup = gPartSetupB;
         }
-        obj = *(u8 **)(st + 0x8C);
+        obj = ((struct PartWorldState *)gWorld)->obj;
         if (*(u16 *)(entry + 0xE) != 0)
         {
-            *(u32 *)(head + 0x08) = *(u32 *)(st + 0x78);
-            *(u32 *)(st + 0x78) = (u32)(head + 8);
-            head[0x7E] = (head[0x7E] & 0xF9) | 2;
+            h->link8 = gWorld->list78;
+            gWorld->list78 = (struct PoolObj *)&h->link8;
+            ((struct PartSlotBits7E *)&h->state)->mode = 1;
             obj_setup_load(obj, *setup);
             obj_load_record(obj, 0, -1, 0, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
             obj_load_record(obj, 0, pick, 0, 0);
-            obj[0x1F] = (((((obj[0x1F] & 0xFC) | 2) & 0xF3) | 8) & 0xCF) | 0x20;
+            bits = *(struct PartObjBits1F *)&obj[0x1F];
+            bits.a = 2;
+            bits.b = 2;
+            bits.c = 2;
+            *(struct PartObjBits1F *)&obj[0x1F] = bits;
         }
         else
         {
-            head[0x7E] = head[0x7E] | 6;
-            obj[0x1F] = obj[0x1F] & 0xFC & 0xF3 & 0xCF;
+            h->state |= 6;
+            bits = *(struct PartObjBits1F *)&obj[0x1F];
+            bits.a = 0;
+            bits.b = 0;
+            bits.c = 0;
+            *(struct PartObjBits1F *)&obj[0x1F] = bits;
             *(u16 *)(obj + 0xE) = 0;
         }
-        /* shared part of the offset-entry branches */
-        bit6 = head[0x110] & 0x40;
-        obj[0x11] = (obj[0x11] & 0xBF) | bit6;
+        ((struct PartFlagBits *)&obj[0x11])->bit6 = h->flags110.bit6;
         *(u16 *)(obj + 6) = 0x100;
         *(u16 *)(obj + 4) = 0x100;
-        *(u32 *)(head + 0xE8) = 0;
-        head[0xF5] = entry[0x30];
-        *(u16 *)(head + 0xF6) = *(u16 *)(entry + 0xE);
-        *(u16 *)(head + 0xF8) = *(u16 *)(entry + 0x12);
-        *(u16 *)(head + 0x106) = *(u16 *)(entry + 0x20);
-        *(u16 *)(head + 0x102) = *(u16 *)(entry + 0x1C);
-        *(u16 *)(head + 0x104) = *(u16 *)(entry + 0x24);
-        *(u16 *)(head + 0x108) = *(u16 *)(entry + 0x28);
-        *(u16 *)(head + 0xFC) = *(u16 *)(entry + 0x14);
-        *(u16 *)(head + 0xFE) = *(u16 *)(entry + 0x18);
-        head[0x80] = (head[0x80] & 0x1F) | 0x20;
-        *(u16 **)(head + 0xE4) = setup;
-        *(u8 **)(head + 0x10) = obj;
-        head[0x12B] = entry[0x35] + 1;
-        head[0x12C] = entry[0x37] + 1;
-        head[0x12D] = entry[0x38] + 1;
-        if (head[0x12C] == 0x19)
+        h->unkF5 = entry[0x30];
+        h->unkF6 = *(u16 *)(entry + 0xE);
+        h->unkF8 = *(u16 *)(entry + 0x12);
+        h->unk106 = *(u16 *)(entry + 0x20);
+        h->unk102 = *(u16 *)(entry + 0x1C);
+        h->unk104 = *(u16 *)(entry + 0x24);
+        h->unk108 = *(u16 *)(entry + 0x28);
+        h->unkFC = *(u16 *)(entry + 0x14);
+        h->unkFE = *(u16 *)(entry + 0x18);
+        ((struct PartSlotBits80 *)&h->unk80)->top = 1;
+        h->setup = (u8 *)setup;
+        h->unkE8 = 0;
+        h->obj10 = obj;
+        h->unk12B = entry[0x35] + 1;
+        h->kind = entry[0x37] + 1;
+        h->unk12D = entry[0x38] + 1;
+        if (h != NULL && h->kind == 0x19)
         {
-            u8 *party = gParty;
-            u32 acc;
-            u32 val;
-            s32 base;
-            u32 neg;
+            s32 acc;
+            s32 val;
+            u32 base;
 
-            if (party[0x8A] == 0xFF)
-            {
-                acc = 0;
-            }
+            acc = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 51 : 0;
+            if (gParty[0x8B] != 0xFF)
+                acc += gParty[0x8B] * 51;
+            if (gParty[0x8C] != 0xFF)
+                acc += gParty[0x8C] * 0x4C;
+            base = *(u16 *)(gParty + ~h->mode * 60 + 0x28);
+            if (gParty[0x8D] != 0xFF)
+                val = acc + gParty[0x8D] * 0x66;
             else
-            {
-                acc = party[0x8A] * 51;
-            }
-            if (party[0x8B] != 0xFF)
-            {
-                acc += party[0x8B] * 51;
-            }
-            if (party[0x8C] != 0xFF)
-            {
-                acc += party[0x8C] * 0x4C;
-            }
-            neg = ~(u32)(s32)*(s16 *)(head + 0xEC);
-            base = *(u16 *)(party + neg * 60 + 0x28);
-            if (party[0x8D] != 0xFF)
-            {
-                val = acc + party[0x8D] * 0x66;
-            }
-            else
-            {
                 val = acc;
-            }
-            if ((s32)val < 0)
-            {
-                val += 0xFF;
-            }
-            *(u16 *)(head + 0x108) = base + ((s32)val >> 8);
-            if ((s16)*(u16 *)(head + 0x108) > 999)
-            {
-                *(u16 *)(head + 0x108) = 999;
-            }
+            h->unk108 = base + val / 256;
+            if ((s16)h->unk108 > 999)
+                h->unk108 = 999;
         }
-        /* BB6C */
-        if (head[0x12D] == 0x1D)
-        {
-            st[0xD] = st[0xD] | 1;
-        }
+        if (h->unk12D == 0x1D)
+            gWorld->unkD |= 1;
     }
     else
     {
-        /* template branch */
-        u8 *node = head + 8;
+        h->link8 = gWorld->list78;
+        gWorld->list78 = (struct PoolObj *)&h->link8;
         entry = gPartTemplates + mode * 0x2C;
-        *(u32 *)(st + 0x78) = (u32)node;
         entrySp = *(u8 **)(entry + 8);
-        head[0x7E] = (head[0x7E] & 0xF9) | 4;
-        head[0x7D] = entrySp[0xA];
-        head[0xF5] = entry[4];
-        *(u16 *)(head + 0xF6) = *(u16 *)(entry + 6);
-        *(u16 *)(head + 0xF8) = *(u16 *)(entry + 6);
-        *(u16 *)(head + 0x106) = *(u16 *)(entry + 0x1A);
-        *(u16 *)(head + 0xF6) = *(u16 *)(entry + 6);
-        *(u16 *)(head + 0xF8) = *(u16 *)(entry + 6);
-        *(u16 *)(head + 0x106) = *(u16 *)(entry + 0x1A);
-        *(u16 *)(head + 0x104) = *(u16 *)(entry + 0x18);
+        ((struct PartSlotBits7E *)&h->state)->mode = 2;
+        h->unk7D = entrySp[0xA];
+        h->unkF5 = entry[4];
+        h->unkF6 = *(u16 *)(entry + 6);
+        h->unkF8 = *(u16 *)(entry + 6);
+        h->unk106 = *(u16 *)(entry + 0x1A);
+        h->unkF6 = *(u16 *)(entry + 6);
+        h->unkF8 = *(u16 *)(entry + 6);
+        h->unk106 = *(u16 *)(entry + 0x1A);
+        h->unk104 = *(u16 *)(entry + 0x18);
 
         sum = 0;
-        row = ((s32)head[0xF5] << 24) >> 24;
-        for (i = row - 1; i >= 0; i--)
-        {
-            sum = (u16)(sum + gLevelExpTable[12 * i + 4] + gLevelExpTable[0x4A8 + 12 * i]);
-        }
-        {
-            s32 t = (s16)sum;
-            t = (t + (((u16)sum) >> 15)) >> 1;
-            *(u16 *)(head + 0x108) = (u16)t;
-        }
+        for (i = (s8)h->unkF5 - 1; i >= 0; i--)
+            sum += gLevelExpTable[12 * i + 4] + gLevelExpTable[0x4A8 + 12 * i];
+        h->unk108 = sum / 2;
         if (entrySp[7] != 0)
-        {
-            head[0x80] = (head[0x80] & 0x1F) | ((entrySp[7] - 1) << 5);
-        }
+            ((struct PartSlotBits80 *)&h->unk80)->top = entrySp[7] - 1;
         else
-        {
-            head[0x81] = head[0x81] | 1;
-        }
-        *(u8 **)(head + 0xE4) = entrySp;
-        *(u32 *)(head + 0xE8) = *(u32 *)(entry + 0x20);
-        {
-            u8 *dst = gWorkBuf + slot * 0x2C + 0x33E0;
-            u32 *d = (u32 *)dst;
-            u32 *s = (u32 *)(gPartTemplates + mode * 0x2C);
-            *(u8 **)(head + 0xF0) = dst;
-            d[0] = s[0];
-            d[1] = s[1];
-            d[2] = s[2];
-            d[3] = s[3];
-            d[4] = s[4];
-            d[5] = s[5];
-            d[6] = s[6];
-            d[7] = s[7];
-            d[8] = s[8];
-            d[9] = s[9];
-            d[10] = s[10];
-        }
-        setupH = *(u16 *)(*(u8 **)(head + 0xE4));
+            h->unk81 |= 1;
+        h->setup = entrySp;
+        h->unkE8 = *(u32 *)(entry + 0x20);
+        h->copy = gWorkBuf + slot * 0x2C + 0x33E0;
+        ((struct PartTemplate *)(gWorkBuf + 0x33E0))[slot] = ((struct PartTemplate *)gPartTemplates)[mode];
+        setupH = *(u16 *)h->setup;
         if (setupH != 0)
         {
-            obj = *(u8 **)(st + 0x8C);
+            obj = ((struct PartWorldState *)gWorld)->obj;
             obj_setup_load(obj, setupH);
             obj_load_record(obj, 0, -1, 0, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
             obj_load_record(obj, 0, pick, 0, 0);
-            obj[0x1F] = (((((obj[0x1F] & 0xFC) | 2) & 0xF3) | 8) & 0xCF) | 0x20;
-            bit6 = head[0x110] & 0x40;
-            obj[0x11] = (obj[0x11] & 0xBF) | bit6;
+            bits = *(struct PartObjBits1F *)&obj[0x1F];
+            bits.a = 2;
+            bits.b = 2;
+            bits.c = 2;
+            *(struct PartObjBits1F *)&obj[0x1F] = bits;
+            ((struct PartFlagBits *)&obj[0x11])->bit6 = h->flags110.bit6;
             *(u16 *)(obj + 6) = 0x100;
             *(u16 *)(obj + 4) = 0x100;
-            *(u8 **)(head + 0x10) = obj;
+            h->obj10 = obj;
         }
-        if ((st[0xA] & 3) != 0)
+        if ((gWorld->unkA & 3) != 0)
         {
             hook = *(void **)(entry + 0x10);
             if (hook != NULL)
             {
-                arg0 = head;
+                arg0 = h;
                 do
                 {
                     ((void (*)(void *, void *, u32))hook)(arg0, 0, 0);
-                    hook = *(void **)(head + 0x54);
-                    arg0 = node;
-                } while (*(u32 *)(head + 0x54) != 0);
+                    hook = h->hook;
+                    arg0 = &h->link8;
+                } while (h->hook != 0);
             }
         }
     }
 
-    /* BE6E: common tail */
-    *(u16 *)(head + 0x10A) = 0x100;
-    *(u16 *)(head + 0x10C) = 0x100;
-    *(u16 *)(head + 0x11C) = 0x100;
-    entrySp = *(u8 **)(head + 0xE4);
-    head[0xCB] = entrySp[4];
-    head[0xCC] = entrySp[5];
-    head[0xCD] = entrySp[6];
-    if (s8 == 1)
+    h->unk10A = 0x100;
+    h->unk10C = 0x100;
+    h->unk11C = 0x100;
+    h->ofsX = h->setup[4];
+    h->ofsY = h->setup[5];
+    h->ofsZ = h->setup[6];
+    if (keep == 1)
     {
-        *(u16 *)(head + 0xF6) = *(u16 *)(st + 0x17E);
-        head[0x110] = (head[0x110] & 0x7F) | (st[0x198] & 0x80);
-        *(u16 *)(head + 0xFC) = *(u16 *)(st + 0x184);
-        *(u16 *)(head + 0x122) = (*(u16 *)(head + 0x122) & 0xFE7F) | (*(u16 *)(st + 0x1AA) & 0x180);
-        anim_copy_state(st + 0x88, head);
+        h->unkF6 = ((struct PartWorldState *)gWorld)->unkF6;
+        h->flags110.bit7 = ((struct PartWorldState *)gWorld)->flags110.bit7;
+        h->unkFC = ((struct PartWorldState *)gWorld)->unkFC;
+        h->u120.half.hi.kind = ((struct PartWorldState *)gWorld)->flags122.kind;
+        anim_copy_state(((struct PartWorldState *)gWorld)->anim, h);
     }
-    /* BF0A */
-    if ((stateAddr[0] & 6) == 2)
-    {
-        st[4] = st[4] + 1;
-    }
-    else if ((stateAddr[0] & 6) == 4)
-    {
-        st[5] = st[5] + 1;
-    }
-    set_state_word_1780(*(void **)(st + 0x244), st[5]);
+    if ((h->state & 6) == 2)
+        gWorld->counter4++;
+    else if ((h->state & 6) == 4)
+        gWorld->counter5++;
+    set_state_word_1780(gWorld->resource244, gWorld->counter5);
     if (mode < 0)
     {
-        u8 *a120;
-        kind = head[0x12C];
-        a120 = NULL;
-        if (kind == 0x14)
+        switch (h->kind)
         {
-            anim_bit400_step(head, 0xC8);
-            a120 = head + 0x120;
-        }
-        else if (kind == 0x13)
-        {
-            anim_chance_start(head, 0xC8);
-            a120 = head + 0x120;
-        }
-        else if (kind == 0x15)
-        {
-            pick = rand_below(3, mt19937_next());
-            if (pick == 0)
+        case 0x13:
+            anim_chance_start(h, 0xC8);
+            h->u120.word &= 0xFFFC7FFF;
+            break;
+        case 0x14:
+            anim_bit400_step(h, 0xC8);
+            h->u120.word &= 0xFFFC7FFF;
+            break;
+        case 0x15:
+            switch (rand_below(3, mt19937_next()))
             {
-                anim_chance_start(head, 0xC8);
-                a120 = head + 0x120;
+            case 0:
+                anim_chance_start(h, 0xC8);
+                h->u120.word &= 0xFFFC7FFF;
+                break;
+            case 1:
+                anim_bit400_step(h, 0xC8);
+                h->u120.word &= 0xFFFC7FFF;
+                break;
             }
-            else if (pick == 1)
-            {
-                anim_bit400_step(head, 0xC8);
-                a120 = head + 0x120;
-            }
-        }
-        if (a120 != NULL)
-        {
-            *(u32 *)a120 = *(u32 *)a120 & 0xFFFC7FFF;
+            break;
         }
     }
-    return (u32)head;
+    return (u32)h;
 }
 END_NONMATCH
 
+/* Releases a sprite entry: drops its count in gWorld, unlinks the child chain from its
+ * link, updates the shared state word and marks the entry released (mode 3, kind 0). */
 void release_object(struct SpriteEntry *obj)
 {
     if (obj != NULL)
     {
-        u32 st = obj->state & 6;
+        u32 modeBits = obj->state & 6;
         struct StateBits *bits = (struct StateBits *)&obj->state;
         struct SpriteLink *child;
 
-        if (st == 2)
+        if (modeBits == 2)
         {
             gWorld->counter4--;
         }
-        else if (st == 4)
+        else if (modeBits == 4)
         {
             gWorld->counter5--;
         }
@@ -760,6 +971,11 @@ void release_object(struct SpriteEntry *obj)
     }
 }
 
+/* Places the part in world slot `slot` at the spot its row of gRomMotionTable gives for the current
+ * layout: the three 10-bit signed offsets and the flag bit are read straight from the 4-byte entry
+ * (see struct MotionEntry in code_080F5884.c). For a slot that moves and a non-negative mode, the
+ * world scroll follows the slot's move when `flag` is set. Returns place_part_in_slot's result, or
+ * 0 when the slot is empty. */
 u32 place_from_table(s32 slot, s32 mode, s32 flag)
 {
     struct SpriteWorld *world = gWorld;
@@ -784,77 +1000,153 @@ u32 place_from_table(s32 slot, s32 mode, s32 flag)
             }
         }
         {
-            u32 index = gWorld->info->unk1;
-            u8 *tbl = (u8 *)gRomMotionTable + (((index << 1) + index) << 3) + (slot << 2);
+            u32 layout = gWorld->info->unk1;
+            u8 *motion = (u8 *)gRomMotionTable + (((layout << 1) + layout) << 3) + (slot << 2);
             result = place_part_in_slot(slot, mode,
-                ((s32)(*(u16 *)tbl << 22)) >> 22,
-                ((s32)(*(u32 *)tbl << 12)) >> 22,
-                ((s32)(*(u16 *)(tbl + 2) << 18)) >> 22,
-                (*(u32 *)tbl << 1) >> 31,
+                ((s32)(*(u16 *)motion << 22)) >> 22,
+                ((s32)(*(u32 *)motion << 12)) >> 22,
+                ((s32)(*(u16 *)(motion + 2) << 18)) >> 22,
+                (*(u32 *)motion << 1) >> 31,
                 0);
         }
     }
     return result;
 }
 
-ASM_FUNC("asm/code_0807B7A0/alloc_slot_for_node.s", void alloc_slot_for_node(void))
+/* Gives a sprite node's entry a sprite slot: nothing to do if the entry is hidden or has no palette
+   bits, and no new slot if a slot already shows the same palette; otherwise it takes the first
+   free slot (bit clear in gWorld->unk14) and loads the entry's sprite into it. */
+void alloc_slot_for_node(struct SpriteNode *task)
+{
+    struct SpriteEnt *ent;
+    u32 entryKey;
+    s32 palIndex;
+    s32 i;
+    s32 freeSlot;
+    u8 *rec;
 
-ASM_FUNC("asm/code_0807B7A0/alloc_slot_refresh_for_node.s", void alloc_slot_refresh_for_node(void))
+    ent = (struct SpriteEnt *)task->entry;
+    if (ent->flags12 & 0x20)
+    {
+        task->callback = NULL;
+        return;
+    }
+    if (ent->flags13 & 3)
+        return;
+    if ((((u32)gWorld->unkA << 30) >> 30) <= 1)
+        return;
+    if (ent->mask14 == 0)
+    {
+        task->callback = NULL;
+        return;
+    }
+    entryKey = (u16)find_entry_code(gWorld->table248, (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
+    palIndex = 0;
+    while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
+        palIndex++;
+    for (i = 0; i <= 7; i++)
+    {
+        if (((((u16)(gWorld->unk14 >> i)) ^ 1) & 1) == 0)
+        {
+            rec = (u8 *)(i * 0x1C + (u32)gWorld->table248->records);
+            if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
+            {
+                task->callback = NULL;
+                return;
+            }
+        }
+    }
+    freeSlot = 0;
+    while ((gWorld->unk14 >> freeSlot) & 1)
+        freeSlot++;
+    gWorld->unk14 |= 1 << freeSlot;
+    sprite_alloc(gWorld->table248, (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    task->callback = NULL;
+}
 
-NONMATCH("asm/code_0807B7A0/refresh_slots_for_mask.s", void refresh_slots_for_mask(struct SpriteEnt *ent, u32 arg))
+/*
+ * Gives a sprite task its sprite slot. A slot already holding the same palette row
+ * is refreshed and reused; otherwise the first free slot in gWorld->unk14 is taken.
+ * Tasks that are hidden, disabled or have no palette clear their callback and stop.
+ */
+void alloc_slot_refresh_for_node(struct SpriteNode *task)
+{
+    struct SpriteEnt *ent;
+    u32 key;
+    s32 palIndex;
+    s32 i;
+    s32 freeSlot;
+    u8 *rec;
+
+    ent = (struct SpriteEnt *)task->entry;
+    if (ent->flags12 & 0x20)
+    {
+        task->callback = NULL;
+        return;
+    }
+    if (ent->flags13 & 3)
+        return;
+    if ((((u32)gWorld->unkA << 30) >> 30) <= 1)
+        return;
+    if (ent->mask14 == 0)
+    {
+        task->callback = NULL;
+        return;
+    }
+    key = (u32)task->buffer;
+    palIndex = 0;
+    while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
+        palIndex++;
+    for (i = 0; i <= 7; i++)
+    {
+        if (((((u16)(gWorld->unk14 >> i)) ^ 1) & 1) == 0)
+        {
+            rec = (u8 *)(i * 0x1C + (u32)gWorld->table248->records);
+            if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
+            {
+                menu_entry_refresh(gWorld->table248, (u8)i, 0);
+                sprite_alloc(gWorld->table248, (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+                task->callback = NULL;
+                return;
+            }
+        }
+    }
+    freeSlot = 0;
+    while ((gWorld->unk14 >> freeSlot) & 1)
+        freeSlot++;
+    gWorld->unk14 |= 1 << freeSlot;
+    sprite_alloc(gWorld->table248, (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    task->callback = NULL;
+}
+
+/* For each bit set in ent->mask14, refreshes the first slot of the table248 records (eight records of
+   0x1C bytes) that is in use (byte 0, bits 0-1) and whose byte 1 low nibble is that bit number. */
+void refresh_slots_for_mask(struct SpriteEnt *ent, u32 mode)
 {
     u32 mask = ent->mask14;
-    u32 bit = 0;
-    
-    if (mask != 0)
+    u32 bitIndex = 0;
+
+    while (mask != 0)
     {
-        do
+        if (mask & 1)
         {
-            u32 low = mask & 1;
-            u32 rest = mask >> 1;
-            u32 nextBit = bit + 1;
+            s32 slot;
 
-            if (low)
+            for (slot = 0; slot <= 7; slot++)
             {
-                
-                
-                s32 slot;
-                u32 off;
-                struct SlotTable *tbl;
-                u32 idx;
-                u32 next;
+                u8 *entry = (u8 *)(slot * 0x1C + (u32)gWorld->table248->records);
 
-                for (slot = 0, off = 0; slot <= 7; slot += 2, off += 0x38)
+                if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
                 {
-                    u8 *part;
-
-                    tbl = gWorld->table248;
-                    part = tbl->records + off;
-                    if (((((u32)part[1]) << 28) >> 28) == bit && (part[0] & 3) != 0)
-                    {
-                        idx = slot;
-                    }
-                    else
-                    {
-                        next = slot + 1;
-                        tbl = gWorld->table248;
-                        part = tbl->records + off + 0x1C;
-                        if (((((u32)part[1]) << 28) >> 28) != bit || (part[0] & 3) == 0)
-                        {
-                            continue;
-                        }
-                        idx = next;
-                    }
-                    menu_entry_refresh(tbl, (u8)idx, (u8)arg);
+                    menu_entry_refresh(gWorld->table248, (u8)slot, (u8)mode);
                     break;
                 }
             }
-            mask = rest;
-            bit = nextBit;
-        } while (mask != 0);
+        }
+        mask >>= 1;
+        bitIndex++;
     }
 }
-END_NONMATCH
 
 /* Refreshes a shown sprite entry (flags12 bit 5) and puts it on the active list. An entry with
    half1C 0 and byte1E high nibble 6 has nothing to draw: when it has ptr54 it is just reset
@@ -1043,16 +1335,16 @@ void obj_bind_slots(struct PoolRecord *rec)
     obj_release_slots(rec);
 }
 
-NONMATCH("asm/code_0807B7A0/obj_spawn.s", struct PoolObj *obj_spawn(struct PoolObj *tmpl, u32 flags, s32 x, s32 y, s32 z, u32 vis, u32 extra))
+/* Takes a free slot from the object pool (0xD0-byte objects after gWorkBuf + 0x1000), clears it, links it
+   into the world's list and places it at x, y, z (pixels, stored as 8.8 fixed point). parent is the object
+   it is spawned from, or NULL. A nonzero groupFlags also sets up the object's sprite record. */
+struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra)
 {
-    struct PoolRecord *rec;
+    struct PoolRecord *record;
     struct PoolObj *obj;
     u16 group;
-    u8 *flagsPtr;
-    u32 v;
-    s32 bit8;
 
-    group = flags;
+    group = groupFlags;
     obj = (struct PoolObj *)(gWorkBuf + 0x1000);
     if (obj->flags76 & 6)
     {
@@ -1061,29 +1353,33 @@ NONMATCH("asm/code_0807B7A0/obj_spawn.s", struct PoolObj *obj_spawn(struct PoolO
             obj = (struct PoolObj *)((u8 *)obj + 0xD0);
         } while (obj->flags76 & 6);
     }
-    rec = obj->record;
+    record = obj->record;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
-    obj->record = rec;
-    obj->ring = tmpl;
+    obj->record = record;
+    obj->ring = parent;
     obj->next = gWorld->list78;
     gWorld->list78 = obj;
     if (group != 0)
     {
-        obj_bind_slots(rec);
-        ((struct RecFlags13 *)&rec->flags13)->b2 = 0;
-        ((struct RecFlags13 *)&rec->flags13)->b3 = 0;
-        setup_obj_10bc(rec, 0, group, 1, -1, -1, -1, -1);
-        rec->flags13 |= 4;
-        bit8 = 8;
-        rec->flags13 |= bit8;
-        obj_load_record(rec, 0, -1, 0, 0);
-        list_remove_active(rec);
-        obj_load_record(rec, 0, -1, 0, 0);
-        sprite_entry_update((struct SpriteEnt *)rec);
-        v = rec->flags1F;
-        v = ((((((v & 0xFFFFFFFC) | 2) & 0xFFFFFFF3) | bit8) & 0xFFFFFFCF) | 0x20) & 0x3F;
-        rec->flags1F = v | 0x80;
-        ((struct RecFlags11 *)&rec->flags11)->b6 = vis & 1;
+        obj_bind_slots(record);
+        ((struct RecFlags13 *)&record->flags13)->b2 = 0;
+        ((struct RecFlags13 *)&record->flags13)->b3 = 0;
+        setup_obj_10bc(record, 0, group, 1, -1, -1, -1, -1);
+        ((struct RecFlags13 *)&record->flags13)->b2 = 1;
+        ((struct RecFlags13 *)&record->flags13)->b3 = 1;
+        obj_load_record(record, 0, -1, 0, 0);
+        list_remove_active(record);
+        obj_load_record(record, 0, -1, 0, 0);
+        sprite_entry_update((struct SpriteEnt *)record);
+        {
+            struct ChildBits *bits = (struct ChildBits *)&record->flags1F;
+
+            bits->f0 = 2;
+            bits->f2 = 2;
+            bits->f4 = 2;
+            bits->f6 = 2;
+        }
+        ((struct RecFlags11 *)&record->flags11)->b6 = visible & 1;
     }
     ((struct PoolFlags *)&obj->flags76)->mode = 2;
     obj->unk10 = x << 8;
@@ -1093,17 +1389,17 @@ NONMATCH("asm/code_0807B7A0/obj_spawn.s", struct PoolObj *obj_spawn(struct PoolO
     obj->unk18 = z << 8;
     obj->posZ = z << 8;
     obj->unk90 = 0x100;
-    flagsPtr = (u8 *)obj + 0xCC;
-    if (tmpl != NULL)
+    if (parent != NULL)
     {
-        *(u16 *)((u8 *)obj + 0xC8) = *(u16 *)((u8 *)tmpl + 0xD0);
-        *flagsPtr = (*flagsPtr & 0x80) | (*((u8 *)tmpl + 0xD4) & 0x7F);
-        *(u16 *)((u8 *)obj + 0xCA) = *(u16 *)((u8 *)tmpl + 0xD2);
+        struct PoolObj *ownerObj = (struct PoolObj *)((u8 *)parent + 8);
+
+        obj->unkC8 = ownerObj->unkC8;
+        obj->unkCC = ownerObj->unkCC;
+        obj->unkCA = ownerObj->unkCA;
     }
-    *flagsPtr &= 0x7F;
+    obj->bitCC7 = 0;
     return obj;
 }
-END_NONMATCH
 
 /*
  * Spawns an object of type `type` for src's owner at `at`'s position (src's own when NULL), facing
@@ -1317,9 +1613,158 @@ void obj_release(struct PoolObj *obj)
     }
 }
 
-ASM_FUNC("asm/code_0807B7A0/draw_sprite_nodes.s", void draw_sprite_nodes(void))
+/* Draws every live draw node: each object's OAM rows go on the next free OAM layer (or the shared
+   row when its node has no layer) and each visible child is placed at its position. Nodes whose
+   object is gone go back on the free list. */
+void draw_sprite_nodes(void)
+{
+    struct DrawNode *prev;
+    struct DrawNode *node;
+    struct DrawNode *next;
+    struct DrawChild *child;
+    struct PoolObj *obj;
+    u32 oamLayer;
+    u32 oamCount;
+    u32 anyPlaced;
+    u32 oamAttr;
+    u32 hidden;
+    s32 x;
+    s32 y;
+    s32 z;
+    u32 oamCursor;
 
-ASM_FUNC("asm/code_0807B7A0/oam_place_points.s", void oam_place_points(u32 *cursor, u32 count, s32 x, s32 y, u32 extra, u32 attr0Or, u32 mirror))
+    prev = NULL;
+    oamLayer = ((u32)gWorld->oamRow << 27) >> 27;
+    for (node = gWorld->nodeUsed; node != NULL; node = next)
+    {
+        next = node->next;
+        obj = node->obj;
+        if (obj != NULL)
+        {
+            prev = node;
+            oamCursor = obj->oamStart;
+            oamCount = block_flag_byte(obj);
+            anyPlaced = 0;
+        }
+        else
+        {
+            if (prev != NULL)
+                prev->next = next;
+            else
+                gWorld->nodeUsed = next;
+            node->next = gWorld->nodeFree;
+            gWorld->nodeFree = node;
+            continue;
+        }
+        if (oamCount == 0)
+            continue;
+        if (((struct DrawNodeBits *)&node->bits)->layer != 0)
+        {
+            ((struct DrawNodeBits *)&node->bits)->layer = oamLayer;
+            oam_list_rows_a(oamCursor, oamCount, oamLayer);
+            oamLayer--;
+        }
+        else
+        {
+            oam_list_rows_b(oamCursor, oamCount);
+        }
+        for (child = node->child; child != NULL; child = child->next)
+        {
+            hidden = (u8)(child->flags & 0x80);
+            if (hidden != 0)
+                continue;
+            x = child->x / 256;
+            y = child->y / 256;
+            z = child->z / 256;
+            offset_three_words(gWorld->camera, &x, &y, &z, hidden);
+            oamAttr = (((u32)child->flags << 26) >> 30) << 10;
+            oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr, ((u32)child->flags << 25) >> 31);
+            if (!anyPlaced)
+            {
+                oamCursor = gModelCtx->unk38;
+                anyPlaced = 1;
+            }
+        }
+        if (anyPlaced)
+            gModelCtx->unk38 = oamCursor;
+    }
+    ((struct OamRowBits *)&gWorld->oamRow)->layer = oamLayer;
+}
+
+/* Writes `count` sprite parts into the OAM entry list at *oamList (each entry links to the next at +0x10,
+ * *oamList moves along it). The parts come from the 6-halfword point records at gWorkBuf + 0x37E8: y, attr0 bits,
+ * x, attr1 bits, tile, attr2 bits. x/y are the sprite's screen position; flipX mirrors the part horizontally
+ * (not for affine parts). Off-screen positions write nothing. */
+void oam_place_points(u32 *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX)
+{
+    u16 attr0 = attr0Bits;
+    u16 *pt;
+    u16 coord;
+
+    if (x < -0x40 || y < -0x40 || x > 0x130 || y > 0xE0)
+        return;
+    pt = (u16 *)(gWorkBuf + 0x37E8);
+    if (flipX == 0)
+    {
+        while (count-- != 0)
+        {
+            u16 *oam = (u16 *)*oamList;
+
+            coord = (*pt++ + y) & 0xFF;
+            oam[0] = coord | *pt++ | attr0;
+            coord = (*pt++ + x) & 0x1FF;
+            oam[1] = coord | *pt++;
+            oam[2] = *pt;
+            coord = *pt++ & 0xC00;
+            *(u32 *)(oam + 4) = (coord << 20) | zBits;
+            oam[3] = 0;
+            *oamList = *(u32 *)(*oamList + 0x10);
+        }
+    }
+    else
+    {
+        while (count-- != 0)
+        {
+            u16 *entry = (u16 *)*oamList;
+            u16 *oam;
+            u32 affine;
+
+            coord = (*pt++ + y) & 0xFF;
+            affine = *pt & 0x100;
+            oam = entry;
+            if (affine)
+            {
+                oam[0] = coord | *pt++ | attr0;
+                coord = (x - *pt++) & 0x1FF;
+                oam[1] = coord | *pt++;
+            }
+            else
+            {
+                oam[0] = coord | *pt++ | attr0;
+                coord = (x - *pt++) & 0x1FF;
+                oam[1] = coord | (*pt++ ^ 0x1000);
+            }
+            entry[2] = *pt;
+            coord = *pt++ & 0xC00;
+            *(u32 *)(oam + 4) = (coord << 20) | zBits;
+            oam[3] = 0;
+            *oamList = *(u32 *)(*oamList + 0x10);
+        }
+    }
+}
+
+/* Four OAM entries whose attr3 words hold one affine matrix */
+struct OamAffineQuad
+{
+    u16 attr0a[3];
+    vu16 pa : 16;
+    u16 attr0b[3];
+    vu16 pb : 16;
+    u16 attr0c[3];
+    vu16 pc : 16;
+    u16 attr0d[3];
+    vu16 pd : 16;
+};
 
 struct PartChild
 {
@@ -1341,288 +1786,134 @@ extern u8 *gMathRoutines;
 extern u8 iwram_div[];
 extern u8 iwram_sqrt[];
 
-NONMATCH("asm/code_0807B7A0/emit_active_parts_oam.s", u32 emit_active_parts_oam(u32 oam))
+/* Writes the OAM entries for every visible pool object, from the top layer down: multi-part objects emit each child part, single objects emit their frame, and objects with a height (posZ) above zero are drawn scaled through an affine slot. Returns the OAM position after the last entry. */
+u32 emit_active_parts_oam(u32 oam)
 {
-    struct SpriteWorld **wp = &gWorld;
     u32 out = oam;
     u32 level;
     struct PoolObj *obj;
-    struct PoolRecord *rec;
     struct PartKids *kids;
     struct PartChild *child;
-    u32 frame;
-    u16 *ent;
-    s32 cpos[3];
-    s32 pos[3];
+    u16 *frame;
+    s32 screenX;
+    s32 screenY;
+    s32 screenZ;
+    s32 entryX;
+    s32 entryY;
+    s32 entryZ;
     s32 scale;
-    s32 routine;
-    s32 left;
-    s32 n;
-    s32 cx;
-    s32 cy;
-    u32 busy;
-    u32 arg3;
-    s32 depth;
-    s32 c4;
-    s32 c6;
-    s32 d4;
-    s32 d6;
+    s32 quadCount;
+    u16 lowBits;
+    u8 noScale;
+    s32 offX;
+    s32 offY;
+    struct OamAffineQuad *affine;
 
-    if (((*wp)->unkA & 3) == 0)
-    {
+    if ((gWorld->unkA & 3) == 0)
         return out;
-    }
-    level = ((u32)(*wp)->oamRow << 27) >> 27;
-    for (obj = (*wp)->list78; obj != NULL; obj = obj->next)
+    level = ((u32)gWorld->oamRow << 27) >> 27;
+    for (obj = gWorld->list78; obj != NULL; obj = obj->next)
     {
-        rec = obj->record;
-        if (rec == NULL)
-        {
+        if (obj->record == NULL)
             continue;
-        }
-        if (rec->flags12 & 0x20)
-        {
+        if (obj->record->flags12 & 0x20)
             continue;
-        }
-        busy = obj->flags79;
-        if (busy & 1)
-        {
+        if (obj->flags79 & 1)
             continue;
-        }
         kids = (struct PartKids *)obj->unk4;
         if (kids != NULL)
         {
             if (kids->flags & 0x20)
-            {
                 continue;
-            }
-            child = kids->parts;
-            if (child == NULL)
+            for (child = kids->parts; child != NULL; child = child->next)
             {
-                continue;
-            }
-            for (; child != NULL; child = child->next)
-            {
+                u16 *src;
+                s32 left;
+
                 if (child->z < 0)
-                {
                     continue;
-                }
-                cpos[0] = child->x;
-                if (cpos[0] < 0)
-                {
-                    cpos[0] += 0xFF;
-                }
-                cpos[0] >>= 8;
-                cpos[1] = child->y;
-                if (cpos[1] < 0)
-                {
-                    cpos[1] += 0xFF;
-                }
-                cpos[1] >>= 8;
-                cpos[2] = 0;
-                offset_three_words((*wp)->camera, &cpos[0], &cpos[1], &cpos[2], 0);
-                cx = cpos[0];
-                cy = cpos[1];
-                if (cx < -64 || cy < -64 || cx > 304 || cy > 224)
-                {
+                screenX = child->x / 256;
+                screenY = child->y / 256;
+                screenZ = 0;
+                offset_three_words(gWorld->camera, &screenX, &screenY, &screenZ, 0);
+                if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                }
-                frame = (*wp)->frames[obj->frame78 >> 5];
-                ent = (u16 *)(frame + 2);
-                n = *(u16 *)frame - 1;
-                if (n == -1)
+                src = (u16 *)gWorld->frames[obj->frame78 >> 5];
+                left = *src++;
+                for (left--; left != -1; left--)
                 {
-                    continue;
-                }
-                if ((~n & 1) != 0)
-                {
-                    *(u16 *)(out + 0) = ((ent[0] + cy) & 0xFF) | ent[1];
-                    *(u16 *)(out + 2) = ((ent[2] + cx) & 0x1FF) | ent[3];
-                    *(u16 *)(out + 4) = ent[4];
+                    lowBits = (src[0] + screenY) & 0xFF;
+                    ((u16 *)out)[0] = lowBits | src[1];
+                    lowBits = (src[2] + screenX) & 0x1FF;
+                    ((u16 *)out)[1] = lowBits | src[3];
+                    ((u16 *)out)[2] = src[4];
                     out += 8;
-                    ent += 5;
-                    n -= 1;
-                    if (n == -1)
-                    {
-                        continue;
-                    }
+                    src += 5;
                 }
-                do
-                {
-                    *(u16 *)(out + 0) = ((ent[0] + cy) & 0xFF) | ent[1];
-                    *(u16 *)(out + 2) = ((ent[2] + cx) & 0x1FF) | ent[3];
-                    *(u16 *)(out + 4) = ent[4];
-                    *(u16 *)(out + 8) = ((ent[5] + cy) & 0xFF) | ent[6];
-                    *(u16 *)(out + 0xA) = ((ent[7] + cx) & 0x1FF) | ent[8];
-                    *(u16 *)(out + 0xC) = ent[9];
-                    out += 0x10;
-                    ent += 10;
-                    n -= 2;
-                } while (n != -1);
             }
             continue;
         }
 
         if (obj->posZ < 0)
-        {
             continue;
-        }
-        pos[0] = obj->posX;
-        if (pos[0] < 0)
-        {
-            pos[0] += 0xFF;
-        }
-        pos[0] = (pos[0] >> 8) + obj->biasX;
-        pos[1] = obj->posY;
-        if (pos[1] < 0)
-        {
-            pos[1] += 0xFF;
-        }
-        pos[1] >>= 8;
-        pos[2] = 0;
-        offset_three_words((*wp)->camera, &pos[0], &pos[1], &pos[2], 0);
-        cx = pos[0];
-        cy = pos[1];
-        if (cx < -64 || cy < -64 || cx > 304 || cy > 224)
-        {
+        entryX = obj->posX / 256 + obj->biasX;
+        entryY = obj->posY / 256;
+        entryZ = 0;
+        offset_three_words(gWorld->camera, &entryX, &entryY, &entryZ, 0);
+        if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        }
-        frame = (*wp)->frames[obj->frame78 >> 5];
-        n = *(u16 *)frame;
-        ent = (u16 *)(frame + 2);
-        arg3 = 0;
-        if (obj->posZ != 0)
+        frame = (u16 *)gWorld->frames[obj->frame78 >> 5];
+        quadCount = *frame++;
+        if (obj->posZ == 0 || (noScale = obj->flags79 & 2) != 0)
         {
-            arg3 = busy & 2;
-            if (arg3 == 0)
+            for (quadCount--; quadCount != -1; quadCount--)
             {
-                depth = obj->posZ;
-                if (depth < 0)
-                {
-                    depth += 0x7F;
-                }
-                scale = (depth >> 7) + 0x100;
-                if (scale > 0x200)
-                {
-                    scale = 0x200;
-                }
-                {
-                    u8 *dst = gSys + 0x80 + (level << 5) + ((gSys[0x888] & 1) << 10);
-
-                    *(u16 *)(dst + 6) = scale;
-                    *(u16 *)(dst + 0xE) = arg3;
-                    *(u16 *)(dst + 0x16) = arg3;
-                    *(u16 *)(dst + 0x1E) = scale;
-                }
-                if (n == 1)
-                {
-                    *(u16 *)(out + 0) = ((ent[0] + cy) & 0xFF) | ent[1] | 0x100;
-                    *(u16 *)(out + 2) = ((ent[2] + cx) & 0x1FF) | ent[3] | (level << 9);
-                    *(u16 *)(out + 4) = ent[4];
-                    out += 8;
-                    level -= 1;
-                    continue;
-                }
-                n -= 1;
-                left = level - 1;
-                if (n == -1)
-                {
-                    level = left;
-                    continue;
-                }
-                routine = (u32)iwram_div - (u32)iwram_sqrt;
-                if ((~n & 1) != 0)
-                {
-                    c4 = (s16)ent[0];
-                    c6 = (s16)ent[2];
-                    if (c4 != 0)
-                    {
-                        c4 = ((s32 (*)(s32, s32))(gMathRoutines + routine))(c4 << 8, scale);
-                    }
-                    if (c6 != 0)
-                    {
-                        c6 = ((s32 (*)(s32, s32))(gMathRoutines + routine))(c6 << 8, scale);
-                    }
-                    *(u16 *)(out + 0) = ((cy + c4) & 0xFF) | ent[1] | 0x100;
-                    *(u16 *)(out + 2) = ((cx + c6) & 0x1FF) | ent[3] | (level << 9);
-                    *(u16 *)(out + 4) = ent[4];
-                    out += 8;
-                    ent += 5;
-                    n -= 1;
-                    if (n == -1)
-                    {
-                        level = left;
-                        continue;
-                    }
-                }
-                do
-                {
-                    c4 = (s16)ent[0];
-                    c6 = (s16)ent[2];
-                    if (c4 != 0)
-                    {
-                        c4 = ((s32 (*)(s32, s32))(gMathRoutines + routine))(c4 << 8, scale);
-                    }
-                    if (c6 != 0)
-                    {
-                        c6 = ((s32 (*)(s32, s32))(gMathRoutines + routine))(c6 << 8, scale);
-                    }
-                    *(u16 *)(out + 0) = ((cy + c4) & 0xFF) | ent[1] | 0x100;
-                    *(u16 *)(out + 2) = ((cx + c6) & 0x1FF) | ent[3] | (level << 9);
-                    *(u16 *)(out + 4) = ent[4];
-                    d4 = (s16)ent[5];
-                    d6 = (s16)ent[7];
-                    if (d4 != 0)
-                    {
-                        d4 = ((s32 (*)(s32, s32))(gMathRoutines + routine))(d4 << 8, scale);
-                    }
-                    if (d6 != 0)
-                    {
-                        d6 = ((s32 (*)(s32, s32))(gMathRoutines + routine))(d6 << 8, scale);
-                    }
-                    *(u16 *)(out + 8) = ((cy + d4) & 0xFF) | ent[6] | 0x100;
-                    *(u16 *)(out + 0xA) = ((cx + d6) & 0x1FF) | ent[8] | (level << 9);
-                    *(u16 *)(out + 0xC) = ent[9];
-                    out += 0x10;
-                    ent += 10;
-                    n -= 2;
-                } while (n != -1);
-                level = left;
-                continue;
+                lowBits = (frame[0] + entryY) & 0xFF;
+                ((u16 *)out)[0] = lowBits | frame[1];
+                lowBits = (frame[2] + entryX) & 0x1FF;
+                ((u16 *)out)[1] = lowBits | frame[3];
+                ((u16 *)out)[2] = frame[4];
+                out += 8;
+                frame += 5;
             }
-        }
-        n -= 1;
-        if (n == -1)
-        {
             continue;
         }
-        if ((~n & 1) != 0)
+        scale = obj->posZ / 128 + 0x100;
+        if (scale > 0x200)
+            scale = 0x200;
+        affine = (struct OamAffineQuad *)(gSys + 0x80 + ((((u32)gSys[0x888] << 28) >> 31) << 10) + (level << 5));
+        affine->pa = scale;
+        affine->pb = noScale;
+        affine->pc = noScale;
+        affine->pd = scale;
+        if (quadCount == 1)
         {
-            *(u16 *)(out + 0) = ((ent[0] + cy) & 0xFF) | ent[1];
-            *(u16 *)(out + 2) = ((ent[2] + cx) & 0x1FF) | ent[3];
-            *(u16 *)(out + 4) = ent[4];
+            lowBits = (frame[0] + entryY) & 0xFF;
+            ((u16 *)out)[0] = lowBits | frame[1] | 0x100;
+            lowBits = (frame[2] + entryX) & 0x1FF;
+            ((u16 *)out)[1] = lowBits | frame[3] | (level << 9);
+            ((u16 *)out)[2] = frame[4];
             out += 8;
-            ent += 5;
-            n -= 1;
-            if (n == -1)
+        }
+        else
+        {
+            for (quadCount--; quadCount != -1; quadCount--)
             {
-                continue;
+                offX = (s16)frame[0];
+                offY = (s16)frame[2];
+                if (offX != 0)
+                    offX = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(offX << 8, scale);
+                if (offY != 0)
+                    offY = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(offY << 8, scale);
+                ((u16 *)out)[0] = ((entryY + offX) & 0xFF) | frame[1] | 0x100;
+                ((u16 *)out)[1] = ((entryX + offY) & 0x1FF) | frame[3] | (level << 9);
+                ((u16 *)out)[2] = frame[4];
+                out += 8;
+                frame += 5;
             }
         }
-        do
-        {
-            *(u16 *)(out + 0) = ((ent[0] + cy) & 0xFF) | ent[1];
-            *(u16 *)(out + 2) = ((ent[2] + cx) & 0x1FF) | ent[3];
-            *(u16 *)(out + 4) = ent[4];
-            *(u16 *)(out + 8) = ((ent[5] + cy) & 0xFF) | ent[6];
-            *(u16 *)(out + 0xA) = ((ent[7] + cx) & 0x1FF) | ent[8];
-            *(u16 *)(out + 0xC) = ent[9];
-            out += 0x10;
-            ent += 10;
-            n -= 2;
-        } while (n != -1);
+        level--;
     }
-    (*wp)->oamRow = ((*wp)->oamRow & 0xE0) | level;
+    ((struct OamRowBits *)&gWorld->oamRow)->layer = level;
     return out;
 }
-END_NONMATCH

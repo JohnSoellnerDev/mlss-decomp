@@ -149,7 +149,7 @@ struct Obj
     u8 unk29;
     u8 filler2A[0x32 - 0x2A];
     u16 unk32;
-    u8 filler34[0x36 - 0x34];
+    u16 unk34;
     u16 unk36;
     u8 filler38[0x40 - 0x38];
     u8 *map40;
@@ -234,43 +234,689 @@ extern u8 gUnk_02000001[];
 extern const u8 gFacingTable[];
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
+// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
+// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
+u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
-ASM_FUNC("asm/code_0804EA7C/obj_snap_to_tile_walls.s", void obj_snap_to_tile_walls(void))
+/* Obj.flags2: low nibble kept, high nibble = the sides (1, 2, 4, 8) obj_snap_to_tile_walls pushed it off. */
+struct Nibbles
+{
+    u8 lo : 4;
+    u8 hi : 4;
+} __attribute__((packed));
 
-ASM_FUNC("asm/code_0804EA7C/sweep_obj_motion.s", void sweep_obj_motion(struct Obj *obj))
+/* cell_offsets as obj_snap_to_tile_walls calls it: coordinates passed as plain ints. */
+typedef u8 *(*CellOffsetsFn)(struct Obj *obj, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC);
+u8 *cell_offsets(struct Obj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC);
+/* Per facing (4 bytes each): the sides to test, -1-terminated; 4-7 are the corners. */
+extern const s8 gWallSnapCommandTable[];
 
+NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls(struct Obj *obj))
+{
+    s32 hA;
+    s32 hB;
+    s32 hC;
+    s32 prevLeft;
+    s32 prevRight;
+    s32 prevTop;
+    s32 prevBottom;
+    s32 prevZLo;
+    s32 prevZHi;
+    s32 left;
+    s32 right;
+    s32 top;
+    s32 bottom;
+    s32 zLo;
+    s32 zHi;
+    s32 dir;
+    s32 pass;
+    const s8 *cmd;
+    s32 mask;
+    s32 x;
+    s32 y;
+    u8 *tile;
+    s32 c;
+    u8 b1;
+
+    b1 = obj->unk1;
+    if (!(b1 & 0x80))
+        return ((struct Nibbles *)&obj->flags2)->hi;
+    prevLeft = obj->unk18 - obj->unk32 / 2;
+    prevRight = prevLeft + obj->unk32;
+    prevTop = obj->unk1C - (obj->unk36 - 0x100);
+    prevBottom = obj->unk1C + 0x100;
+    prevZLo = obj->unk20 + obj->unk24;
+    prevZHi = prevZLo + obj->unk34;
+    left = obj->unk8 - obj->unk32 / 2;
+    right = left + obj->unk32;
+    top = obj->unkC - (obj->unk36 - 0x100);
+    bottom = top + obj->unk36;
+    zLo = obj->unk10 + obj->unk14;
+    zHi = zLo + obj->unk34;
+    dir = ((u32)b1 << 26) >> 29;
+    for (pass = 0; pass < 2; pass++)
+    {
+        cmd = &gWallSnapCommandTable[dir * 4];
+        do
+        {
+            x = obj->unk8;
+            y = obj->unkC;
+            mask = 0;
+            c = *cmd++;
+            if (c > 3 && (pass == 0 || ((struct Nibbles *)&obj->flags2)->hi != 0))
+                break;
+            switch (c)
+            {
+            case 0:
+            {
+                s32 tx = prevLeft / 0x1000;
+                s32 ty = prevTop / 0x1000 - pass;
+                s32 txEnd = (prevRight - 0x100) / 0x1000;
+
+                for (; tx <= txEnd; tx++)
+                {
+                    s32 cellLeft;
+                    s32 cellRight;
+                    s32 cellBottom;
+                    s32 flag;
+
+                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && ((ty + 1) << 12) > top)
+                    {
+                        y = ((ty + 1) << 12) + (obj->unk36 - 0x100);
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                        break;
+                    }
+                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
+                        continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
+                        || hC <= (s32)obj->unk20)
+                        continue;
+                    cellLeft = tx << 12;
+                    cellRight = (tx + 1) << 12;
+                    cellBottom = (ty + 1) << 12;
+                    if (((struct Nibbles *)&tile[2])->lo == 0xE && tx == prevLeft / 0x1000)
+                    {
+                        s32 cellTop;
+                        s32 dx;
+                        s32 dy;
+
+                        if (cellBottom - top - (left - cellLeft) <= 0)
+                            continue;
+                        cellTop = cellBottom - 0x1000;
+                        dx = left - cellLeft;
+                        dy = top - cellTop;
+                        x = dx + (0x1000 - dx - dy) / 2 + cellLeft + (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (dy + (0x1000 - dy - dx) / 2 + cellTop + (obj->unk36 - 0x100)) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                    }
+                    else if (((struct Nibbles *)&tile[2])->lo == 0xC && tx == txEnd)
+                    {
+                        s32 cellTop;
+                        s32 rr;
+                        s32 dy;
+
+                        if (cellBottom - top - (cellRight - right) <= 0)
+                            continue;
+                        cellTop = cellBottom - 0x1000;
+                        rr = right - cellLeft;
+                        dy = top - cellTop;
+                        x = dy + (rr - dy) / 2 + cellLeft - (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (rr + (dy - rr) / 2 + cellTop + (obj->unk36 - 0x100)) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                    }
+                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
+                    {
+                        flag = pass;
+                        switch ((*(u32 *)tile << 12) >> 28)
+                        {
+                        case 8:
+                            cellBottom -= 0x800;
+                            break;
+                        case 10:
+                            cellLeft += 0x800;
+                            break;
+                        case 11:
+                            cellRight -= 0x800;
+                            flag = 1;
+                        case 9:
+                        default:
+                            if (!flag)
+                                continue;
+                        }
+                        if (((cellLeft < prevRight && cellRight > left) || (cellRight > prevLeft && cellLeft < right))
+                            && cellBottom <= prevTop && cellBottom > top)
+                        {
+                            y = cellBottom + (obj->unk36 - 0x100);
+                            mask |= 2;
+                            ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                        }
+                    }
+                }
+                break;
+            }
+            case 1:
+            {
+                s32 tx = prevLeft / 0x1000;
+                s32 ty = (prevBottom - 0x100) / 0x1000 + pass;
+                s32 txEnd = (prevRight - 0x100) / 0x1000;
+
+                for (; tx <= txEnd; tx++)
+                {
+                    s32 cellLeft;
+                    s32 cellRight;
+                    s32 cellTop;
+                    s32 flag;
+
+                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && (ty << 12) < bottom)
+                    {
+                        y = (ty << 12) - 0x100;
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                        break;
+                    }
+                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
+                        continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
+                        || hC <= (s32)obj->unk20)
+                        continue;
+                    cellLeft = tx << 12;
+                    cellRight = (tx + 1) << 12;
+                    cellTop = ty << 12;
+                    if (((struct Nibbles *)&tile[2])->lo == 0xF && tx == prevLeft / 0x1000)
+                    {
+                        s32 a;
+                        s32 d;
+
+                        a = bottom - cellTop;
+                        d = left - cellLeft;
+                        if (a - d <= 0)
+                            continue;
+                        x = a + (d - a) / 2 + cellLeft + (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (d + (a - d) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                    }
+                    else if (((struct Nibbles *)&tile[2])->lo == 0xD && tx == txEnd)
+                    {
+                        s32 a;
+                        s32 g;
+
+                        a = bottom - cellTop;
+                        if (a - (cellRight - right) <= 0)
+                            continue;
+                        g = right - cellLeft;
+                        x = g + (0x1000 - g - a) / 2 + cellLeft - (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (a + (0x1000 - a - g) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                    }
+                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
+                    {
+                        flag = pass;
+                        switch ((*(u32 *)tile << 12) >> 28)
+                        {
+                        case 9:
+                            cellTop += 0x800;
+                            break;
+                        case 10:
+                            cellLeft += 0x800;
+                            break;
+                        case 11:
+                            cellRight -= 0x800;
+                            flag = 1;
+                        case 8:
+                        default:
+                            if (!flag)
+                                continue;
+                        }
+                        if (((cellLeft < prevRight && cellRight > left) || (cellRight > prevLeft && cellLeft < right))
+                            && cellTop >= prevBottom && cellTop < bottom)
+                        {
+                            y = cellTop - 0x100;
+                            mask |= 2;
+                            ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                        }
+                    }
+                }
+                break;
+            }
+            case 2:
+            {
+                s32 tx = prevLeft / 0x1000 - pass;
+                s32 ty = prevTop / 0x1000;
+                s32 tyEnd = (prevBottom - 0x100) / 0x1000;
+
+                for (; ty <= tyEnd; ty++)
+                {
+                    s32 cellTop;
+                    s32 cellBottom;
+                    s32 cellRight;
+                    s32 flag;
+
+                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && ((tx + 1) << 12) > left)
+                    {
+                        x = ((tx + 1) << 12) + (obj->unk32 >> 1);
+                        mask |= 1;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 8;
+                        break;
+                    }
+                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
+                        continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
+                        || hC <= (s32)obj->unk20)
+                        continue;
+                    cellTop = ty << 12;
+                    cellBottom = (ty + 1) << 12;
+                    cellRight = (tx + 1) << 12;
+                    if ((tile[2] & 0xF) == 0xE && ty == prevTop / 0x1000)
+                    {
+                        s32 cellLeft;
+                        s32 dx;
+                        s32 dy;
+
+                        if (cellRight - left - (top - cellTop) <= 0)
+                            continue;
+                        cellLeft = cellRight - 0x1000;
+                        dx = left - cellLeft;
+                        dy = top - cellTop;
+                        x = dx + (0x1000 - dx - dy) / 2 + (obj->unk32 >> 1) + cellLeft;
+                        x &= 0xFFFFFF00;
+                        y = dy + (0x1000 - dy - dx) / 2 + (obj->unk36 - 0x100) + cellTop;
+                        y &= 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 8;
+                    }
+                    else if ((tile[2] & 0xF) == 0xF && ty == tyEnd)
+                    {
+                        s32 cellLeft;
+                        s32 dx;
+                        s32 a;
+
+                        if (cellRight - left - (cellBottom - bottom) <= 0)
+                            continue;
+                        cellLeft = cellRight - 0x1000;
+                        dx = left - cellLeft;
+                        a = bottom - cellTop;
+                        x = a + (dx - a) / 2 + cellLeft + (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (dx + (a - dx) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 8;
+                    }
+                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
+                    {
+                        flag = pass;
+                        switch ((*(u32 *)tile << 12) >> 28)
+                        {
+                        case 8:
+                            cellBottom -= 0x800;
+                            break;
+                        case 9:
+                            cellTop += 0x800;
+                            break;
+                        case 11:
+                            cellRight -= 0x800;
+                            flag = 1;
+                        case 10:
+                        default:
+                            if (!flag)
+                                continue;
+                        }
+                        if (((cellTop < prevBottom && cellBottom > top) || (cellBottom > prevTop && cellTop < bottom))
+                            && cellRight <= prevLeft && cellRight > left)
+                        {
+                            x = cellRight + (obj->unk32 >> 1);
+                            mask |= 1;
+                            ((struct Nibbles *)&obj->flags2)->hi |= 8;
+                        }
+                    }
+                }
+                break;
+            }
+            case 3:
+            {
+                s32 tx = (prevRight - 0x100) / 0x1000 + pass;
+                s32 ty = prevTop / 0x1000;
+                s32 tyEnd = (prevBottom - 0x100) / 0x1000;
+
+                for (; ty <= tyEnd; ty++)
+                {
+                    s32 cellTop;
+                    s32 cellBottom;
+                    s32 cellLeft;
+                    s32 flag;
+
+                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && (tx << 12) < right)
+                    {
+                        x = (tx << 12) - (obj->unk32 >> 1);
+                        mask |= 1;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 2;
+                        break;
+                    }
+                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
+                        continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
+                        || hC <= (s32)obj->unk20)
+                        continue;
+                    cellTop = ty << 12;
+                    cellBottom = (ty + 1) << 12;
+                    cellLeft = tx << 12;
+                    if (((struct Nibbles *)&tile[2])->lo == 0xC && ty == prevTop / 0x1000)
+                    {
+                        s32 rr;
+                        s32 dy;
+
+                        rr = right - cellLeft;
+                        dy = top - cellTop;
+                        if (rr - dy <= 0)
+                            continue;
+                        x = dy + (rr - dy) / 2 + cellLeft - (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (rr + (dy - rr) / 2 + cellTop + (obj->unk36 - 0x100)) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 2;
+                    }
+                    else if (((struct Nibbles *)&tile[2])->lo == 0xD && ty == tyEnd)
+                    {
+                        s32 rr;
+                        s32 a;
+
+                        rr = right - cellLeft;
+                        if (rr - (cellBottom - bottom) <= 0)
+                            continue;
+                        a = bottom - cellTop;
+                        x = rr + (0x1000 - rr - a) / 2 + cellLeft - (obj->unk32 >> 1);
+                        x &= 0xFFFFFF00;
+                        y = (a + (0x1000 - a - rr) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                        mask = 3;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 2;
+                    }
+                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
+                    {
+                        flag = pass;
+                        switch ((*(u32 *)tile << 12) >> 28)
+                        {
+                        case 8:
+                            cellBottom -= 0x800;
+                            break;
+                        case 9:
+                            cellTop += 0x800;
+                            break;
+                        case 10:
+                            cellLeft += 0x800;
+                            flag = 1;
+                        default:
+                            if (!flag)
+                                continue;
+                        }
+                        if (((cellTop < prevBottom && cellBottom > top) || (cellBottom > prevTop && cellTop < bottom))
+                            && cellLeft >= prevRight && cellLeft < right)
+                        {
+                            x = cellLeft - (obj->unk32 >> 1);
+                            mask |= 1;
+                            ((struct Nibbles *)&obj->flags2)->hi |= 2;
+                        }
+                    }
+                }
+                break;
+            }
+            case 4:
+            {
+                s32 cx = prevLeft / 0x1000;
+                s32 tx = cx - 1;
+                s32 cy = prevTop / 0x1000;
+                s32 ty = cy - 1;
+
+                if ((cx << 12) > left && (cy << 12) > top)
+                {
+                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (hA > (s32)obj->unk20 && hA > zLo)
+                    {
+                        y = (cy << 12) + (obj->unk36 - 0x100);
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                    }
+                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
+                        && hB < zHi && hC > zLo && ((ty + 1) << 12) > top)
+                    {
+                        y = ((ty + 1) << 12) + (obj->unk36 - 0x100);
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                    }
+                }
+                break;
+            }
+            case 5:
+            {
+                s32 tx = (prevRight - 0x100) / 0x1000 + 1;
+                s32 cy = prevTop / 0x1000;
+                s32 ty = cy - 1;
+
+                if ((tx << 12) < right && (cy << 12) > top)
+                {
+                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (hA > (s32)obj->unk20 && hA > zLo)
+                    {
+                        y = (cy << 12) + (obj->unk36 - 0x100);
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                    }
+                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
+                        && hB < zHi && hC > zLo && ((ty + 1) << 12) > top)
+                    {
+                        y = ((ty + 1) << 12) + (obj->unk36 - 0x100);
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 1;
+                    }
+                }
+                break;
+            }
+            case 6:
+            {
+                s32 cx = prevLeft / 0x1000;
+                s32 tx = cx - 1;
+                s32 ty = (prevBottom - 0x100) / 0x1000 + 1;
+
+                if ((cx << 12) > left && (ty << 12) < bottom)
+                {
+                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (hA > (s32)obj->unk20 && hA > zLo)
+                    {
+                        y = (ty << 12) - 0x100;
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                    }
+                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
+                        && hB < zHi && hC > zLo && (ty << 12) < bottom)
+                    {
+                        y = (ty << 12) - 0x100;
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                    }
+                }
+                break;
+            }
+            case 7:
+            {
+                s32 tx = (prevRight - 0x100) / 0x1000 + 1;
+                s32 ty = (prevBottom - 0x100) / 0x1000 + 1;
+
+                if ((tx << 12) < right && (ty << 12) < bottom)
+                {
+                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
+                    if (hA > (s32)obj->unk20 && hA > zLo)
+                    {
+                        y = (ty << 12) - 0x100;
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                    }
+                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
+                        && hB < zHi && hC > zLo && (ty << 12) < bottom)
+                    {
+                        y = (ty << 12) - 0x100;
+                        mask |= 2;
+                        ((struct Nibbles *)&obj->flags2)->hi |= 4;
+                    }
+                }
+                break;
+            }
+            }
+            if (mask & 1)
+            {
+                obj->unk8 = x;
+                left = x - obj->unk32 / 2;
+                right = left + obj->unk32;
+            }
+            if (mask & 2)
+            {
+                obj->unkC = y;
+                top = y - (obj->unk36 - 0x100);
+                bottom = top + obj->unk36;
+            }
+        } while (*cmd != -1);
+    }
+    return ((struct Nibbles *)&obj->flags2)->hi;
+}
+END_NONMATCH
+
+/*
+ * Settles an object after it moved from its previous position (unk18..unk24) to its new one (unk8..unk14) across
+ * the tile map. The tiles under the object give the height of the ground it can stand on (groundZ) and the lowest
+ * ceiling above it (ceilZ). If the ground under it is between its old and new feet, it lands on that ground;
+ * otherwise it stays at its own base height. Its height (unk14) is clamped to zero and the landed flag is set.
+ */
+void sweep_obj_motion(struct Obj *obj)
+{
+    s32 hits[4];
+    s32 groundZ;
+    s32 ceilZ;
+    s32 baseZ;
+    s32 headZ;
+    u8 *tile;
+    u32 cell;
+    u32 kind;
+    u8 landed;
+
+    if (obj->unk8 == obj->unk18 && obj->unkC == obj->unk1C && obj->unk10 == obj->unk20 && obj->unk14 == obj->unk24)
+        return;
+    ceilZ = 0xFFFFFF;
+    groundZ = 0;
+    {
+        register s32 z asm("r1") = obj->unk10;
+        hits[3] = z + obj->unk14;
+    }
+    tile = tile_query(obj->map40, obj->unk8, obj->unkC, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1);
+    cell = *(u32 *)tile;
+    if (hits[2] >= 0)
+    {
+        kind = (cell << 12) >> 28;
+        if (kind == 6)
+            kind = 0;
+    }
+    baseZ = hits[0];
+    if (groundZ < hits[2])
+        groundZ = hits[2];
+    tile_query(obj->map40, obj->unk8 + ((obj->unk32 >> 1) - 0x100), obj->unkC - (obj->unk36 - 0x100), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
+    if (hits[1] >= 0 && ceilZ > hits[1])
+        ceilZ = hits[1];
+    if (ceilZ == 0xFFFFFF)
+        ceilZ = 0;
+    headZ = hits[3];
+    landed = FALSE;
+    if (groundZ > 0)
+    {
+        if (baseZ >= groundZ)
+        {
+            if (baseZ > headZ)
+                landed = TRUE;
+        }
+        else if (groundZ <= headZ)
+        {
+            landed = TRUE;
+        }
+    }
+    if (landed)
+    {
+        obj->unk14 = headZ - groundZ;
+        if (obj->unk14 < 0)
+            obj->unk14 = 0;
+        obj->unk10 = groundZ;
+        ((struct Bit6Bits *)&obj->unk1)->b6 = 1;
+    }
+    else
+    {
+        obj->unk14 = headZ - baseZ;
+        if (obj->unk14 < 0)
+            obj->unk14 = 0;
+        obj->unk10 = baseZ;
+        if (baseZ + obj->unk14 < 0)
+        {
+            obj->unk14 = 0;
+            obj->unk10 = 0;
+        }
+        ((struct Bit6Bits *)&obj->unk1)->b6 = 0;
+    }
+}
+
+/* Looks up the map cell at (x, y) and writes three offsets taken from its 32-bit word: nibble 0 (bits
+ * 20-23), nibble 1 (bits 16-19) and nibble 2 (bits 8-11), each times 0x800 and doubled when bit 31 is
+ * set. outB and outC are only set when bits 20-23 are non-zero; otherwise both are -1. Returns the cell. */
 u8 *cell_offsets(struct Obj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
 {
     u8 *cell = tile_ptr_at(obj->map40, x, y);
-    u32 a = (((*(u32 *)cell << 20) >> 28) << 11) << (*(u32 *)cell >> 31);
+    u32 offA = (((*(u32 *)cell << 20) >> 28) << 11) << (*(u32 *)cell >> 31);
 
-    *outA = a;
-    if ((cell[2] & 0xF0) != 0) {
-        u32 b = a + ((((*(u32 *)cell << 16) >> 28) << 11) << (*(u32 *)cell >> 31));
+    *outA = offA;
+    if ((cell[2] & 0xF0) != 0)
+    {
+        u32 offB = offA + ((((*(u32 *)cell << 16) >> 28) << 11) << (*(u32 *)cell >> 31));
 
-        *outB = b;
-        *outC = b + ((((*(u32 *)cell << 8) >> 28) << 11) << (*(u32 *)cell >> 31));
-    } else {
+        *outB = offB;
+        *outC = offB + ((((*(u32 *)cell << 8) >> 28) << 11) << (*(u32 *)cell >> 31));
+    }
+    else
+    {
         *outC = -1;
         *outB = -1;
     }
     return cell;
 }
 
-void write_oam_entry(struct Obj *obj, u16 a, u16 b)
+/* Writes the OAM entry of obj (obj->oam44) from its position: attr0 and attr1 get the screen X and Y
+   (the position in 8.8 fixed point, less the camera scroll cam_x and cam_y), attrE gets the palette
+   bank from flags0 and the sprite's priority from its Y position. */
+void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y)
 {
-    obj->oam44->attr0 = (obj->unk8 / 0x100) - ((s32)((u32)a << 16) >> 16);
-    obj->oam44->attr1 = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((s32)((u32)b << 16) >> 16);
+    obj->oam44->attr0 = (obj->unk8 / 0x100) - ((s32)((u32)cam_x << 16) >> 16);
+    obj->oam44->attr1 = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((s32)((u32)cam_y << 16) >> 16);
     obj->oam44->attrE = ((((u32)*(u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
 }
 
+/* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of flags0. */
 void obj_release_oam(struct Obj *obj)
 {
     unlink_d54(obj->oam44);
     ((struct Bit6Bits *)&obj->flags0)->b6 = 0;
 }
 
+/* Saves the object's current position (x, y, z and height) in its previous-position fields, before the position is moved, so the sweep can compare the two. */
 void save_prev_position(struct Obj *obj)
 {
     obj->unk18 = obj->unk8;
@@ -279,23 +925,28 @@ void save_prev_position(struct Obj *obj)
     obj->unk24 = obj->unk14;
 }
 
-u8 *set_low3_bits(u8 *ptr, u32 bits)
+/* Stores the value in the low three bits (lo3) of the byte at field and returns field, so a call can wrap an allocation. */
+u8 *set_low3_bits(u8 *field, u32 lo3)
 {
-    ((struct Lo3Bits *)ptr)->lo3 = bits;
-    return ptr;
+    ((struct Lo3Bits *)field)->lo3 = lo3;
+    return field;
 }
 
+/* Returns the link index (bits 29-30 of the linked object's first word, 0-3), or -1 when that object's flags say it has no link. obj->unk20 points at the linked object. */
 s32 obj_link_index(struct Obj *obj)
 {
-    struct Obj *target = (struct Obj *)obj->unk20;
+    struct Obj *linked = (struct Obj *)obj->unk20;
 
-    if ((target->flags0 & 7) == 3 || (target->flags2 & 0xF) == 3) {
-        return (*(u32 *)target << 1) >> 30;
+    if ((linked->flags0 & 7) == 3 || (linked->flags2 & 0xF) == 3) {
+        return (*(u32 *)linked << 1) >> 30;
     }
     return -1;
 }
 
-void update_linked_pos(struct Obj *obj, struct Obj **table, u8 a, u8 b)
+/* Steps the object's tile collision, then sets its draw position (unk1C) from its own position (unk14), plus the
+ * extent of the entry it is linked to (unk238 indexes entries). The link is dropped once the object reaches the
+ * end of that entry. */
+void update_linked_pos(struct Obj *obj, struct Obj **entries, u8 a, u8 b)
 {
     struct Obj *link;
     s32 pos;
@@ -303,7 +954,7 @@ void update_linked_pos(struct Obj *obj, struct Obj **table, u8 a, u8 b)
     obj_step_tile_collide(obj, a, b);
     link = 0;
     if (obj->unk238 != -1) {
-        link = table[obj->unk238];
+        link = entries[obj->unk238];
         if (obj->unk14 >= link->unk14 + link->unk18 + link->unk274) {
             obj->unk29 = 0xFF;
             obj->unk1 = -1;
@@ -318,27 +969,34 @@ void update_linked_pos(struct Obj *obj, struct Obj **table, u8 a, u8 b)
     obj->unk1C = pos;
 }
 
+/* Saves the object's position (unkC, unk10) into unk348/unk34C, then takes one step toward its goal when the object
+ * is active (bits 0 and 11 of unk20C set) and not frozen (bit 1 of unk35A clear). Returns 1 if it moved. */
 u8 update_if_active(struct Obj *obj)
 {
-    u8 result = 0;
+    u8 moved = 0;
 
     if ((obj->unk20C & 0x801) == 0x801 && (obj->unk35A & 2) == 0) {
         obj->unk348 = obj->unkC;
         obj->unk34C = obj->unk10;
-        result = obj_step_toward_goal(obj);
+        moved = obj_step_toward_goal(obj);
     }
-    return result;
+    return moved;
 }
 
+/* While the object has no target (unk25C == -1), every 8th frame (unk2B5 & 7 == 0) sets its
+ * 2-bit facing selector from gFacingTable, indexed by flags2's top bits and byte 0x26's bits 2-3. */
 void update_facing_bits(struct Obj *obj)
 {
     if (obj->unk25C == -1 && (obj->unk2B5 & 7) == 0)
     {
-        u32 value = gFacingTable[((obj->flags2 >> 5) << 2) + (((u32)((u8 *)obj)[0x26] << 28) >> 30)];
-        ((struct ObjSel353 *)obj)->sel = value;
+        u32 facing = gFacingTable[((obj->flags2 >> 5) << 2) + (((u32)((u8 *)obj)[0x26] << 28) >> 30)];
+        ((struct ObjSel353 *)obj)->sel = facing;
     }
 }
 
+/* Shifts the state history when a value is pending: the current state takes the previous one, the
+   pending value is stored in the half of the pair the object's select bit (unk352 bit 7) doesn't use,
+   and pending is cleared to -1. */
 void obj_shift_state_slots(struct Obj *obj)
 {
     if (obj->slots->unk13 != -1) {
@@ -348,44 +1006,50 @@ void obj_shift_state_slots(struct Obj *obj)
     }
 }
 
+/* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when flags35B bit 3 is set),
+   any other variant gets 0x1002. Then clears the timer unk4 and the bit 6 flag of unk212. */
 void obj_start_state(struct Obj *obj)
 {
-    u32 id;
+    u32 spriteId;
 
     ((struct Lo3Bits *)&obj->unk214)->lo3 = 3;
     if (obj->unk54 == 0) {
         if (obj->unk35B & 8) {
-            id = 0x1028;
+            spriteId = 0x1028;
         } else {
-            id = 0x1001;
+            spriteId = 0x1001;
         }
     } else {
-        id = 0x1002;
+        spriteId = 0x1002;
     }
-    obj_set_id(obj, id);
+    obj_set_id(obj, spriteId);
     obj->unk4 = 0;
     ((struct Bit6Bits *)&obj->unk212)->b6 = 0;
 }
 
+/* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
+ * unk54 is 0), and sets bit 2 of unk35A. */
 void obj_start_state_4(struct Obj *obj)
 {
-    u32 id;
+    u32 spriteId;
 
     ((struct Lo3Bits *)&obj->unk214)->lo3 = 4;
     if (obj->unk54 != 0) {
-        id = 0x1053;
+        spriteId = 0x1053;
     } else {
-        id = 0x1053;
-        id -= 0x15;
+        spriteId = 0x1053;
+        spriteId -= 0x15;
     }
-    obj_set_id(obj, id);
+    obj_set_id(obj, spriteId);
     obj->unk35A |= 4;
 }
 
-void obj_set_state_flags(struct Obj *obj, u8 value)
+// Sets the table id, after restoring the stage (unk214 bits 0-2) and facing (unk24 bits 0-2)
+// that the kind's own entry code may have changed. Kinds 5-9 and 10-12 run that entry code first.
+void obj_set_state_flags(struct Obj *obj, u8 table_id)
 {
-    u32 state = ((u32)obj->unk214 << 29) >> 29;
-    u32 dir = ((u32)((u8 *)obj)[0x24] << 29) >> 29;
+    u32 stage = ((u32)obj->unk214 << 29) >> 29;
+    u32 facing = ((u32)((u8 *)obj)[0x24] << 29) >> 29;
     u16 kind = obj->unk4;
 
     if ((u16)(kind - 5) <= 4) {
@@ -393,11 +1057,13 @@ void obj_set_state_flags(struct Obj *obj, u8 value)
     } else if ((u16)(kind - 10) <= 2) {
         obj_enter_stage3_unlink(obj);
     }
-    ((struct Lo3Bits *)&obj->unk214)->lo3 = state;
-    ((struct Lo3Bits *)&obj->unk24)->lo3 = dir;
-    obj_set_table_id(obj, value);
+    ((struct Lo3Bits *)&obj->unk214)->lo3 = stage;
+    ((struct Lo3Bits *)&obj->unk24)->lo3 = facing;
+    obj_set_table_id(obj, table_id);
 }
 
+/* Keeps the object's 3-bit state (unk214) and direction (unk24) fields, runs the start step for
+ * kinds 5-9 or the stage-3 unlink for kinds 10-12, then sets the table id with flag 7 to value. */
 void obj_set_state_flags_alt(struct Obj *obj, u8 value)
 {
     u32 state = ((u32)obj->unk214 << 29) >> 29;
@@ -414,6 +1080,9 @@ void obj_set_state_flags_alt(struct Obj *obj, u8 value)
     obj_set_table_id_flag7(obj, value);
 }
 
+/* Moves an object that forwards to a child, while its bit 0 of unk20C is set: unless unk2B5's low three bits are set,
+ * the position advances by the velocity (unk242 on x, unk244 on y); then motion_obj_step_motion runs, unless unk2B5
+ * bit 3 is set. */
 void child_forward_obj_step_motion(struct Obj *obj)
 {
     if (((struct Bit0 *)&obj->unk20C)->b0 != 0) {
@@ -555,21 +1224,28 @@ void obj_update_mode(struct Obj *obj)
     }
 }
 
-NONMATCH("asm/code_0804EA7C/obj_refresh_child_sprite.s", void obj_refresh_child_sprite(struct Obj *obj))
+/* Puts the object's sprite into its refresh state (and the attached child's too, when the child
+ * has flag 2 set), then marks the sprite slot for the object's 12-bit index as in use. */
+void obj_refresh_child_sprite(struct Obj *obj)
 {
-    struct VtEntry *e;
+    struct Obj *child;
+    struct VtEntry *refreshSlot;
 
     ((struct HalfBit0 *)&*((u8 *)obj + 0x20C))->bit0 = 0;
     ((struct Bits33C *)((u8 *)obj + 0x33C))->mid12 = 1;
     ((struct HalfBit4 *)&obj->sprite294->unk12)->bit4 = 1;
-    e = &obj->vtable338->e80;
-    e->fn((u8 *)obj + e->off, 2);
-    if (obj->child344 != 0 && (obj->child344->unk20F & 2) != 0) {
-        ((struct HalfBit0 *)&*((u8 *)obj->child344 + 0x20C))->bit0 = 0;
+    refreshSlot = (struct VtEntry *)((u8 *)obj->vtable338 + 0x80);
+    refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);
+    child = obj->child344;
+    if (child != NULL && (child->unk20F & 2) != 0) {
+        struct Obj *linked;
+        struct VtEntry *childRefresh;
+
+        ((struct HalfBit0 *)((u8 *)child + 0x20C))->bit0 = 0;
         ((struct HalfBit4 *)&obj->child344->sprite294->unk12)->bit4 = 1;
-        e = &obj->child344->vtable338->e80;
-        e->fn((u8 *)obj->child344 + e->off, 2);
+        linked = obj->child344;
+        childRefresh = (struct VtEntry *)((u8 *)linked->vtable338 + 0x80);
+        childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
     set_flag(gUnk_03000FC0 + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960, 1);
 }
-END_NONMATCH

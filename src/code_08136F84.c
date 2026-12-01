@@ -91,38 +91,16 @@ struct T3dModel
     struct Mat4 unk10;
 };
 
-extern u16 gUnk_02000050[];
-extern u16 gUnk_02000054;
-extern u16 gSys[];
-void fade_end(struct Fade *obj);
 extern const u8 gAppearCallback10Class[];
 extern const u8 gAppearCallback40Class[];
-extern const u8 gFadeClass[];
-extern const u8 gTaskRemoveClass[];
-extern const u8 gHeapTagHdrw[];
-extern const u8 gHeapTagHasd[];
-extern const u8 gHeapTagT3dc[];
-extern const u8 gHeapTagT3dl[];
-extern const u8 gHeapTagT3df[];
 
-void heap_free_a(void *p);
 void heap_free_b(void *p);
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
-void mat4_mul(struct Mat4 *out, struct Mat4 *a, struct Mat4 *b);
-void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_zxy(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z);
 void mat4_set_identity(struct Mat4 *m);
 void vec3_zero(struct Vec3 *v);
 void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
-void tree_walk_children(struct T3dNode *node);
-void t3d_node_free(struct T3dNode *node, u32 flags);
-struct T3dF *t3d_f_init(struct T3dF *f);
-void t3d_node_update(struct T3dNode *node, struct Mat4 *m);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 
+/* Copies the 16 entries of matrix src into dst, and tags dst with the Mat4 callback class
+ * (gAppearCallback40Class). */
 void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
 {
     dst->cb40 = gAppearCallback40Class;
@@ -144,6 +122,7 @@ void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
     dst->m[15] = src->m[15];
 }
 
+/* Initialises m as an identity matrix with the appearance-matrix class (gAppearCallback40Class) and returns m. */
 struct Mat4 *mat4_new_identity(struct Mat4 *m)
 {
     m->cb40 = gAppearCallback40Class;
@@ -151,31 +130,34 @@ struct Mat4 *mat4_new_identity(struct Mat4 *m)
     return m;
 }
 
+/* Transforms the point v by the 4x4 matrix m (row-vector form, translation in m[12..14]) and stores the
+ * result in dst. The result is built in a temporary first, so dst may be the same as v. */
 struct Vec3 *vec3_xform_to(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
 {
-    struct Vec3 tmp;
+    struct Vec3 result;
 
-    tmp.cb10 = gAppearCallback10Class;
-    vec3_zero(&tmp);
-    tmp.x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
-    tmp.y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
-    tmp.z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
+    result.cb10 = gAppearCallback10Class;
+    vec3_zero(&result);
+    result.x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
+    result.y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
+    result.z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
     dst->cb10 = gAppearCallback10Class;
-    vec3_copy(dst, &tmp);
-    tmp.cb10 = gAppearCallback10Class;
+    vec3_copy(dst, &result);
+    result.cb10 = gAppearCallback10Class;
     return dst;
 }
 
-struct Vec3 *vec3_xform_inplace(struct Vec3 *v, struct Mat4 *m)
+/* Transforms the point v by matrix m in place (through a temporary, see vec3_xform_to), and returns v. */
+struct Vec3 *vec3_xform_inplace(struct Vec3 *point, struct Mat4 *matrix)
 {
-    struct Vec3 tmp;
+    struct Vec3 result;
 
-    vec3_xform_to(&tmp, v, m);
-    v->x = tmp.x;
-    v->y = tmp.y;
-    v->z = tmp.z;
-    tmp.cb10 = gAppearCallback10Class;
-    return v;
+    vec3_xform_to(&result, point, matrix);
+    point->x = result.x;
+    point->y = result.y;
+    point->z = result.z;
+    result.cb10 = gAppearCallback10Class;
+    return point;
 }
 
 /* Scales v to unit length in Q8 (length 0x100): v = v * (0x10000 / |v|) / 0x100. */
@@ -188,6 +170,7 @@ void vec3_normalize_q24(struct Vec3 *v)
     v->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->z * invLength, 0x100);
 }
 
+/* Length of a fixed-point 3D vector: the square root (from the game's math routine table) of x*x + y*y + z*z. */
 s32 vec3_length(struct Vec3 *v)
 {
     return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z);
@@ -214,21 +197,25 @@ static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, st
     return dst;
 }
 
-struct Vec3 *vec3_cross_self(struct Vec3 *a, struct Vec3 *b)
+/* v = v x other (cross product, stored back into v); returns v. */
+struct Vec3 *vec3_cross_self(struct Vec3 *v, struct Vec3 *other)
 {
-    return vec3_cross_store(a, a, b);
+    return vec3_cross_store(v, v, other);
 }
 
+/* dst = a x b (cross product), returns dst. */
 struct Vec3 *vec3_cross_2(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     return vec3_cross_store(dst, a, b);
 }
 
+/* Dot product of two vectors: a . b. */
 s32 vec3_dot(struct Vec3 *a, struct Vec3 *b)
 {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
+/* Sets all three components of a vector to zero. */
 void vec3_zero(struct Vec3 *v)
 {
     v->x = 0;
@@ -236,19 +223,22 @@ void vec3_zero(struct Vec3 *v)
     v->z = 0;
 }
 
-struct Vec3 *vec3_scale_q8(struct Vec3 *v, s32 s)
+/* Scales each component of v by the Q8 factor scale (0x100 = 1.0), in place. */
+struct Vec3 *vec3_scale_q8(struct Vec3 *v, s32 scale)
 {
-    v->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->x * s, 0x100);
-    v->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->y * s, 0x100);
-    v->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->z * s, 0x100);
+    v->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->x * scale, 0x100);
+    v->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->y * scale, 0x100);
+    v->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->z * scale, 0x100);
     return v;
 }
 
-struct Vec3 *vec3_scale(struct Vec3 *dst, struct Vec3 *src, s32 s)
+/* Writes src multiplied by the integer factor scale into dst, tags dst with the appear callback class
+ * and returns dst. */
+struct Vec3 *vec3_scale(struct Vec3 *dst, struct Vec3 *src, s32 scale)
 {
-    s32 x = src->x * s;
-    s32 y = src->y * s;
-    s32 z = src->z * s;
+    s32 x = src->x * scale;
+    s32 y = src->y * scale;
+    s32 z = src->z * scale;
 
     dst->cb10 = gAppearCallback10Class;
     dst->x = x;
@@ -257,11 +247,14 @@ struct Vec3 *vec3_scale(struct Vec3 *dst, struct Vec3 *src, s32 s)
     return dst;
 }
 
+/* a = a x b (cross product, stored back into a), returns a. A second copy of vec3_cross_self, which the
+ * original also has as a separate function. */
 struct Vec3 *vec3_cross_self_2(struct Vec3 *a, struct Vec3 *b)
 {
     return vec3_cross_store(a, a, b);
 }
 
+/* Cross product: dst = a x b. Also sets dst's class pointer (cb10) to the Vec3 class. */
 struct Vec3 *vec3_cross(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     s32 x = a->y * b->z - a->z * b->y;
@@ -275,6 +268,7 @@ struct Vec3 *vec3_cross(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
     return dst;
 }
 
+/* Writes src negated (each component) into dst, tags dst with the appear callback class and returns dst. */
 struct Vec3 *vec3_neg_to(struct Vec3 *dst, struct Vec3 *src)
 {
     s32 x = -src->x;
@@ -288,6 +282,7 @@ struct Vec3 *vec3_neg_to(struct Vec3 *dst, struct Vec3 *src)
     return dst;
 }
 
+/* a -= b, component by component (the class tag cb10 is left alone). */
 void vec3_sub_self(struct Vec3 *a, struct Vec3 *b)
 {
     a->x -= b->x;
@@ -295,6 +290,7 @@ void vec3_sub_self(struct Vec3 *a, struct Vec3 *b)
     a->z -= b->z;
 }
 
+/* dst = a - b, component by component. Tags dst with the Vec3 class (cb10). Returns dst. */
 struct Vec3 *vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     s32 x = a->x - b->x;
@@ -308,13 +304,15 @@ struct Vec3 *vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
     return dst;
 }
 
-void vec3_add_self(struct Vec3 *a, struct Vec3 *b)
+/* Adds src to dst component-wise: dst += src. */
+void vec3_add_self(struct Vec3 *dst, struct Vec3 *src)
 {
-    a->x += b->x;
-    a->y += b->y;
-    a->z += b->z;
+    dst->x += src->x;
+    dst->y += src->y;
+    dst->z += src->z;
 }
 
+/* Vector add: dst = a + b (componentwise), sets dst's class word, and returns dst. */
 struct Vec3 *sub_08137468(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     s32 x = a->x + b->x;
@@ -328,6 +326,7 @@ struct Vec3 *sub_08137468(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
     return dst;
 }
 
+/* Copies the x, y and z components of the vector src into dst. */
 void vec3_copy(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x = src->x;
@@ -335,6 +334,7 @@ void vec3_copy(struct Vec3 *dst, struct Vec3 *src)
     dst->z = src->z;
 }
 
+/* Resets a Vec3's class pointer (cb10) to the callback-10 class. flags bit 0 also frees the vector. */
 void obj_callback_10_free(struct Vec3 *obj, u32 flags)
 {
     obj->cb10 = gAppearCallback10Class;
@@ -342,6 +342,7 @@ void obj_callback_10_free(struct Vec3 *obj, u32 flags)
         heap_free_b(obj);
 }
 
+/* Copies the vector src into dst, and tags dst with the Vec3 callback class (gAppearCallback10Class). Returns dst. */
 struct Vec3 *vec3_clone(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->cb10 = gAppearCallback10Class;
@@ -349,6 +350,7 @@ struct Vec3 *vec3_clone(struct Vec3 *dst, struct Vec3 *src)
     return dst;
 }
 
+/* Sets v to (x, y, z), tags it with the Vec3 class (gAppearCallback10Class) and returns v. */
 struct Vec3 *vec3_init(struct Vec3 *v, s32 x, s32 y, s32 z)
 {
     v->cb10 = gAppearCallback10Class;
@@ -358,6 +360,7 @@ struct Vec3 *vec3_init(struct Vec3 *v, s32 x, s32 y, s32 z)
     return v;
 }
 
+/* Sets v to the zero vector and tags it with gAppearCallback10Class (cb10). Returns v. */
 struct Vec3 *vec3_init_zero(struct Vec3 *v)
 {
     v->cb10 = gAppearCallback10Class;

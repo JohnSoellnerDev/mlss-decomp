@@ -37,6 +37,7 @@ that it already holds.
 
 #include <malloc.h>
 
+/* Called before malloc touches the pool. Empty here: the game is single-threaded. */
 void
 __malloc_lock (ptr)
      struct _reent *ptr;

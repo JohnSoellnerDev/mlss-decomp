@@ -1,55 +1,17 @@
-#include "global.h"
-
-struct PtRecord
-{
-    u8 filler0[4];
-    u16 unk4; /* sprite x scale, 8.8 (0x100 = 1:1) */
-    u16 unk6; /* sprite y scale, 8.8 */
-    u8 filler8[4];
-    u16 unkC; /* sprite rotation angle, 8.8 in 1/256 turns */
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
-
-struct PtObj
-{
-    u8 filler0[8];
-    struct PtRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
-    u32 model;
-};
-
-extern struct ModelCtx *gModelCtx;
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
-
-u32 block_flag_byte(struct PtRecord *rec);
-void oam_list_rows_b(u32 model, u32 h);
-void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
-void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
+#include "point1_obj.h"
+#include "ram_routines.h"
 
 
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped over a quarter turn (64/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_tilt_zoom8_6128(struct PtObj *obj)
+void obj_tilt_zoom8_6128(struct Point1Obj *obj)
 {
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 scale;
     s32 scaleSpeed;
     s32 *state;
-    struct PtRecord *rec;
+    struct ObjRecord *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -140,7 +102,7 @@ void obj_tilt_zoom8_6128(struct PtObj *obj)
    tipped over a quarter turn (64/256) around the x axis and then turned an eighth (32/256) in the
    screen plane, with the sprites drawn at double size; state is 2 words in obj->data (scale, scale
    speed), followed by each piece's offset (x, y, z). */
-void obj_turn_zoom4_6310(struct PtObj *obj)
+void obj_turn_zoom4_6310(struct Point1Obj *obj)
 {
     s16 *cosTable;
     s16 *sinTable;
@@ -148,11 +110,11 @@ void obj_turn_zoom4_6310(struct PtObj *obj)
     s16 *sinTip;
     s16 *cosTurn;
     s16 *sinTurn;
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 scale;
     s32 scaleSpeed;
     u32 *state;
-    struct PtRecord *rec;
+    struct ObjRecord *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -251,13 +213,13 @@ void obj_turn_zoom4_6310(struct PtObj *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped over a quarter turn (64/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_tilt_zoom8_6560(struct PtObj *obj)
+void obj_tilt_zoom8_6560(struct Point1Obj *obj)
 {
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 scale;
     s32 scaleSpeed;
     s32 *state;
-    struct PtRecord *rec;
+    struct ObjRecord *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -347,7 +309,7 @@ void obj_tilt_zoom8_6560(struct PtObj *obj)
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a quarter turn (64/256) around the x axis and then an eighth turn (32/256) around the
    z axis, with sprites at double size; state is 2 words in obj->data (scale, scale speed). */
-void obj_turn_zoom4_6748(struct PtObj *obj)
+void obj_turn_zoom4_6748(struct Point1Obj *obj)
 {
     s16 *cosTable;
     s16 *sinTable;
@@ -355,11 +317,11 @@ void obj_turn_zoom4_6748(struct PtObj *obj)
     s16 *sinp;
     s16 *cosp2;
     s16 *sinp2;
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 scale;
     s32 scaleSpeed;
     u32 *state;
-    struct PtRecord *rec;
+    struct ObjRecord *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -461,9 +423,9 @@ void obj_turn_zoom4_6748(struct PtObj *obj)
    once below -0x100, starts again at 0x100 with the x speed turned round, so the piece hops to and
    fro; y also drifts by 0x80 a frame. State is 4 words in obj->data (x offset, x speed, y offset,
    y speed; 1/256 px), followed by the piece's offset. */
-void obj_bounce_reverse_point(struct PtObj *obj)
+void obj_bounce_reverse_point(struct Point1Obj *obj)
 {
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 *state;
     s32 hopX;
     s32 speedX;
@@ -563,9 +525,9 @@ void obj_bounce_reverse_point(struct PtObj *obj)
    frame, like a spring, and its y speed by a 256th of the x offset, so the piece sways to and fro.
    State is 4 words in obj->data (x offset, y offset, x speed, y speed; 1/256 px), followed by the
    piece's offset. */
-void obj_swing_point(struct PtObj *obj)
+void obj_swing_point(struct Point1Obj *obj)
 {
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 *state;
     s32 swingX;
     s32 swingY;
@@ -667,26 +629,530 @@ void obj_swing_point(struct PtObj *obj)
     *state = speedY;
 }
 
-ASM_FUNC("asm/code_08186128/obj_spin_hop_rot90_model5.s", void obj_spin_hop_rot90_model5(void))
+/*
+ * One frame of an object made of five pieces that grows (scale), spins about the vertical axis
+ * (angle, +6 per frame), tilts around x and turns a quarter turn around z. Each piece's point is
+ * scaled, rotated with the sine/cosine tables (256 steps a turn), placed at the object's position
+ * and written as an OAM point. The object's data holds the state: scale, scaleSpeed, sizeAcc,
+ * frame, angle. The sprite's scale follows sizeAcc (ending at 0x200); the object faces left when
+ * flags bit 7 is set.
+ */
+void obj_spin_hop_rot90_model5(struct Point1Obj *obj)
+{
+    struct Point1Local pt;
+    s32 scale;
+    s32 scaleSpeed;
+    s32 sizeAcc;
+    s32 frame;
+    s32 angle;
+    struct ObjRecord *rec;
+    u32 attr;
+    u32 modelSaved;
+    s32 piece;
+    s32 *pyOut;
+    s32 *pzOut;
+    u32 *pmodelOut;
+    u32 *data;
+    s16 *cosTab;
+    s16 *cosPtr;
+    s16 *sinPtr;
+    s32 px;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 x2;
+    s32 t;
+    s32 dxPix;
 
-ASM_FUNC("asm/code_08186128/obj_spin_hop_rot45_model5.s", void obj_spin_hop_rot45_model5(void))
+    data = obj->data;
+    scale = *data++;
+    scaleSpeed = *data++;
+    sizeAcc = *data++;
+    frame = *data++;
+    angle = *data++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    attr = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, attr);
+    pyOut = &pt.y;
+    pzOut = &pt.z;
+    pmodelOut = &pt.model;
+    for (piece = 0; piece < 5; piece++) {
+        px = *data++;
+        pt.x = px;
+        pt.y = *data++;
+        pt.z = *data++;
+        sx = (px * scale) / 0x100;
+        pt.x = sx;
+        sy = (pt.y * scale) / 0x100;
+        pt.y = sy;
+        sz = (pt.z * scale) / 0x100;
+        pt.z = sz;
+        /* spin about the vertical axis */
+        rz = sz;
+        cosTab = gCosineTable;
+        cosPtr = cosTab + (angle & 0xFF);
+        rz = rz * (*cosPtr / 0x40);
+        sinPtr = &gSineTable[angle & 0xFF];
+        rz = (rz - (*sinPtr / 0x40) * sx) / 0x100;
+        pt.z = rz;
+        rx = (sx * (*cosPtr / 0x40) + (*sinPtr / 0x40) * sz) / 0x100;
+        pt.x = rx;
+        /* tilt around the x axis */
+        t = sy;
+        t = t * (gCosineTable[16] / 0x40);
+        ry = (t - (gSineTable[16] / 0x40) * rz) / 0x100;
+        pt.y = ry;
+        pt.z = (rz * (gCosineTable[16] / 0x40) + (gSineTable[16] / 0x40) * sy) / 0x100;
+        /* turn a quarter turn around the z axis */
+        t = rx;
+        t = t * (gCosineTable[64] / 0x40);
+        x2 = (t - (gSineTable[64] / 0x40) * ry) / 0x100;
+        pt.x = x2;
+        pt.y = (ry * (gCosineTable[64] / 0x40) + (gSineTable[64] / 0x40) * rx) / 0x100;
 
-ASM_FUNC("asm/code_08186128/obj_spin_swap_model5.s", void obj_spin_swap_model5(void))
+        if (obj->flags & 0x80) {
+            t = obj->posX;
+            dxPix = x2;
+            if (dxPix < 0) {
+                dxPix += 0xFF;
+            }
+            dxPix >>= 8;
+            pt.x = t - dxPix;
+        } else {
+            t = obj->posX;
+            dxPix = x2;
+            if (dxPix < 0) {
+                dxPix += 0xFF;
+            }
+            dxPix >>= 8;
+            pt.x = t + dxPix;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, pyOut, pzOut, 0);
+        oam_place_points(pmodelOut, attr, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
+        }
+    }
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale += scaleSpeed;
+    scaleSpeed = (scaleSpeed * 3) / 4;
+    sizeAcc += frame;
+    frame++;
+    angle += 6;
+    rec->unkC = ((obj->flags & 0x80) ? -sizeAcc : sizeAcc) / 8 << 8;
+    rec->unk4 = 0x200 - sizeAcc;
+    rec->unk6 = 0x200 - sizeAcc;
+    data = obj->data;
+    *data++ = scale;
+    *data++ = scaleSpeed;
+    *data++ = sizeAcc;
+    *data++ = frame;
+    *data = angle;
+}
 
-ASM_FUNC("asm/code_08186128/obj_spin_tilt67_model5.s", void obj_spin_tilt67_model5(void))
+/*
+ * One frame of an object made of five pieces that grows (scale), spins about the vertical axis
+ * (angle, +6 per frame), tilts around x and turns 45 degrees around z. Each piece's point is
+ * scaled, rotated with the sine/cosine tables (256 steps a turn), placed at the object's position
+ * and written as an OAM point. The object's data holds the state: scale, scaleSpeed, sizeAcc,
+ * frame, angle. The sprite's scale follows sizeAcc (ending at 0x200); the object faces left when
+ * flags bit 7 is set.
+ */
+void obj_spin_hop_rot45_model5(struct Point1Obj *obj)
+{
+    struct Point1Local pt;
+    s32 scale;
+    s32 scaleSpeed;
+    s32 sizeAcc;
+    s32 frame;
+    s32 angle;
+    struct ObjRecord *rec;
+    u32 attr;
+    u32 modelSaved;
+    s32 piece;
+    s32 *pyOut;
+    s32 *pzOut;
+    u32 *pmodelOut;
+    u32 *data;
+    s16 *cosTab;
+    s16 *cosPtr;
+    s16 *sinPtr;
+    s32 px;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 x2;
+    s32 t;
+    s32 dxPix;
+
+    data = obj->data;
+    scale = *data++;
+    scaleSpeed = *data++;
+    sizeAcc = *data++;
+    frame = *data++;
+    angle = *data++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    attr = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, attr);
+    pyOut = &pt.y;
+    pzOut = &pt.z;
+    pmodelOut = &pt.model;
+    for (piece = 0; piece < 5; piece++) {
+        px = *data++;
+        pt.x = px;
+        pt.y = *data++;
+        pt.z = *data++;
+        sx = (px * scale) / 0x100;
+        pt.x = sx;
+        sy = (pt.y * scale) / 0x100;
+        pt.y = sy;
+        sz = (pt.z * scale) / 0x100;
+        pt.z = sz;
+        /* spin about the vertical axis */
+        rz = sz;
+        cosTab = gCosineTable;
+        cosPtr = cosTab + (angle & 0xFF);
+        rz = rz * (*cosPtr / 0x40);
+        sinPtr = &gSineTable[angle & 0xFF];
+        rz = (rz - (*sinPtr / 0x40) * sx) / 0x100;
+        pt.z = rz;
+        rx = (sx * (*cosPtr / 0x40) + (*sinPtr / 0x40) * sz) / 0x100;
+        pt.x = rx;
+        /* tilt around the x axis */
+        t = sy;
+        t = t * (gCosineTable[16] / 0x40);
+        ry = (t - (gSineTable[16] / 0x40) * rz) / 0x100;
+        pt.y = ry;
+        pt.z = (rz * (gCosineTable[16] / 0x40) + (gSineTable[16] / 0x40) * sy) / 0x100;
+        /* turn around the z axis */
+        t = rx;
+        t = t * (gCosineTable[32] / 0x40);
+        x2 = (t - (gSineTable[32] / 0x40) * ry) / 0x100;
+        pt.x = x2;
+        pt.y = (ry * (gCosineTable[32] / 0x40) + (gSineTable[32] / 0x40) * rx) / 0x100;
+
+        if (obj->flags & 0x80) {
+            t = obj->posX;
+            dxPix = x2;
+            if (dxPix < 0) {
+                dxPix += 0xFF;
+            }
+            dxPix >>= 8;
+            pt.x = t - dxPix;
+        } else {
+            t = obj->posX;
+            dxPix = x2;
+            if (dxPix < 0) {
+                dxPix += 0xFF;
+            }
+            dxPix >>= 8;
+            pt.x = t + dxPix;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, pyOut, pzOut, 0);
+        oam_place_points(pmodelOut, attr, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
+        }
+    }
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale += scaleSpeed;
+    scaleSpeed = (scaleSpeed * 3) / 4;
+    sizeAcc += frame;
+    frame++;
+    angle += 6;
+    rec->unkC = ((obj->flags & 0x80) ? -sizeAcc : sizeAcc) / 8 << 8;
+    rec->unk4 = 0x200 - sizeAcc;
+    rec->unk6 = 0x200 - sizeAcc;
+    data = obj->data;
+    *data++ = scale;
+    *data++ = scaleSpeed;
+    *data++ = sizeAcc;
+    *data++ = frame;
+    *data = angle;
+}
+
+// Effect update: five sprite pieces tilt around the x axis, spin about the y axis and turn around the
+// z axis, then are drawn around the object's position (mirrored in x when flag 0x80 is set). The
+// effect zooms out: its scale and shrink step grow each frame and its angle keeps spinning.
+// obj->data holds, in order, scale, scaleSpeed, shrink, shrinkSpeed and spin, then the five pieces'
+// offsets (x, y, z).
+void obj_spin_swap_model5(struct Point1Obj *obj)
+{
+    struct Point1Local pt;
+    s32 scale;
+    s32 scaleSpeed;
+    s32 shrink;
+    s32 shrinkSpeed;
+    s32 spin;
+    struct ObjRecord *rec;
+    u32 attr;
+    u32 modelSaved;
+    s32 piece;
+    s32 *py;
+    s32 *pz;
+    u32 *pmodel;
+    u32 *data;
+    s32 srcX;
+    s32 srcY;
+    s32 srcZ;
+    s32 sy;
+    s32 sz;
+    s32 rz;
+    s32 rx;
+    s32 work;
+    s32 scaledX;
+    s32 tmp;
+    s32 offsetX;
+
+    data = obj->data;
+    scale = *data++;
+    scaleSpeed = *data++;
+    shrink = *data++;
+    shrinkSpeed = *data++;
+    spin = *data++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    attr = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, attr);
+    py = &pt.y;
+    pz = &pt.z;
+    pmodel = &pt.model;
+    for (piece = 0; piece < 5; piece++) {
+        srcX = *data++;
+        pt.x = srcX;
+        srcY = *data++;
+        pt.y = srcY;
+        srcZ = *data++;
+        pt.z = srcZ;
+        pt.x = (srcX * scale) / 0x100;
+        sy = (srcY * scale) / 0x100;
+        pt.y = sy;
+        sz = (srcZ * scale) / 0x100;
+        pt.z = sz;
+        /* tilt around the x axis */
+        tmp = sy;
+        tmp = tmp * (gCosineTable[64] / 0x40);
+        pt.y = (tmp - (gSineTable[64] / 0x40) * sz) / 0x100;
+        rz = (sz * (gCosineTable[64] / 0x40) + (gSineTable[64] / 0x40) * sy) / 0x100;
+        pt.z = rz;
+        /* spin around the y axis */
+        work = rz;
+        work = work * (gCosineTable[spin & 0xFF] / 0x40);
+        pt.z = (work - (gSineTable[spin & 0xFF] / 0x40) * pt.x) / 0x100;
+        scaledX = pt.x;
+        rx = (scaledX * (gCosineTable[spin & 0xFF] / 0x40) + (gSineTable[spin & 0xFF] / 0x40) * rz) / 0x100;
+        pt.x = rx;
+        /* turn around the z axis */
+        tmp = rx;
+        work = (tmp * (gCosineTable[82] / 0x40) - (gSineTable[82] / 0x40) * pt.y) / 0x100;
+        pt.x = work;
+        tmp = pt.y;
+        pt.y = (tmp * (gCosineTable[82] / 0x40) + (gSineTable[82] / 0x40) * rx) / 0x100;
+
+        if (obj->flags & 0x80) {
+            tmp = obj->posX;
+            offsetX = work;
+            if (offsetX < 0) {
+                offsetX += 0xFF;
+            }
+            offsetX >>= 8;
+            pt.x = tmp - offsetX;
+        } else {
+            tmp = obj->posX;
+            offsetX = work;
+            if (offsetX < 0) {
+                offsetX += 0xFF;
+            }
+            offsetX >>= 8;
+            pt.x = tmp + offsetX;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
+        }
+    }
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale += scaleSpeed;
+    scaleSpeed = (scaleSpeed * 3) / 4;
+    shrink += shrinkSpeed;
+    shrinkSpeed++;
+    spin += 6;
+    rec->unkC = ((obj->flags & 0x80) ? -shrink : shrink) / 8 << 8;
+    rec->unk4 = 0x200 - shrink;
+    rec->unk6 = 0x200 - shrink;
+    data = obj->data;
+    *data++ = scale;
+    *data++ = scaleSpeed;
+    *data++ = shrink;
+    *data++ = shrinkSpeed;
+    *data = spin;
+}
+
+/* Effect update: draws 5 pieces that spread out (scale grows by scaleSpeed, which slows to 3/4 each
+ * frame). Each piece is tipped by 48/256 of a turn around the x axis, turned by 82/256 around the y
+ * axis and spun by spin around the z axis, then drawn at the object's position (mirrored when flags
+ * bit 7 is set). The record's sprite angle and scale follow progress, which speeds up each frame.
+ * State is 5 words in obj->data (scale, scaleSpeed, progress, progressStep, spin), then each piece's
+ * offset (x, y, z). */
+void obj_spin_tilt67_model5(struct Point1Obj *obj)
+{
+    struct Point1Local pt;
+    s32 scale;
+    s32 scaleSpeed;
+    s32 progress;
+    s32 progressStep;
+    s32 spin;
+    struct ObjRecord *rec;
+    u32 attr;
+    u32 modelSaved;
+    s32 piece;
+    s32 *py;
+    s32 *pz;
+    u32 *pmodel;
+    u32 *state;
+    s32 offX;
+    s32 offY;
+    s32 offZ;
+    s32 scaledY;
+    s32 scaledZ;
+    s32 tippedZ;
+    s32 turnedX;
+    s32 spunX;
+    s32 work;
+    s32 tmp;
+    s32 pixX;
+
+    state = obj->data;
+    scale = *state++;
+    scaleSpeed = *state++;
+    progress = *state++;
+    progressStep = *state++;
+    spin = *state++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    attr = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, attr);
+    py = &pt.y;
+    pz = &pt.z;
+    pmodel = &pt.model;
+    for (piece = 0; piece < 5; piece++) {
+        offX = *state++;
+        pt.x = offX;
+        offY = *state++;
+        pt.y = offY;
+        offZ = *state++;
+        pt.z = offZ;
+        pt.x = (offX * scale) / 0x100;
+        scaledY = (offY * scale) / 0x100;
+        pt.y = scaledY;
+        scaledZ = (offZ * scale) / 0x100;
+        pt.z = scaledZ;
+        /* tilt around the x axis */
+        tmp = scaledY;
+        tmp = tmp * (gCosineTable[48] / 0x40);
+        pt.y = (tmp - (gSineTable[48] / 0x40) * scaledZ) / 0x100;
+        tippedZ = (scaledZ * (gCosineTable[48] / 0x40) + (gSineTable[48] / 0x40) * scaledY) / 0x100;
+        pt.z = tippedZ;
+        /* turn around the y axis */
+        work = tippedZ;
+        pt.z = (work * (gCosineTable[82] / 0x40) - (gSineTable[82] / 0x40) * pt.x) / 0x100;
+        work = pt.x;
+        turnedX = (work * (gCosineTable[82] / 0x40) + (gSineTable[82] / 0x40) * tippedZ) / 0x100;
+        pt.x = turnedX;
+        /* spin around the z axis */
+        spunX = turnedX;
+        spunX = spunX * (gCosineTable[spin & 0xFF] / 0x40);
+        spunX = (spunX - (gSineTable[spin & 0xFF] / 0x40) * pt.y) / 0x100;
+        pt.x = spunX;
+        work = pt.y;
+        pt.y = (work * (gCosineTable[spin & 0xFF] / 0x40) + (gSineTable[spin & 0xFF] / 0x40) * turnedX) / 0x100;
+
+        /* bit 7: mirrored */
+        if (obj->flags & 0x80) {
+            tmp = obj->posX;
+            pixX = spunX;
+            if (pixX < 0) {
+                pixX += 0xFF;
+            }
+            pixX >>= 8;
+            pt.x = tmp - pixX;
+        } else {
+            tmp = obj->posX;
+            pixX = spunX;
+            if (pixX < 0) {
+                pixX += 0xFF;
+            }
+            pixX >>= 8;
+            pt.x = tmp + pixX;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
+        }
+    }
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale += scaleSpeed;
+    scaleSpeed = (scaleSpeed * 3) / 4;
+    progress += progressStep;
+    progressStep++;
+    spin += 6;
+    rec->unkC = ((obj->flags & 0x80) ? -progress : progress) / 8 << 8;
+    rec->unk4 = 0x200 - progress;
+    rec->unk6 = 0x200 - progress;
+    state = obj->data;
+    *state++ = scale;
+    *state++ = scaleSpeed;
+    *state++ = progress;
+    *state++ = progressStep;
+    *state = spin;
+}
 
 /* Effect update: one piece that flies off, falls (gravity 0x40 per frame) and bounces while it spins
    16/256 of a turn per frame (the other way when mirrored by flags bit 7). On each landing its x speed
    halves and it bounces back up at bounceSpeed pixels per frame, which loses 1 per bounce until 0.
    State in obj->data: xOff, xVel, yOff, yVel, bounceSpeed (negative = up), angle, then the offset (x, y, z). */
-void obj_bounce_turn_point(struct PtObj *obj)
+void obj_bounce_turn_point(struct Point1Obj *obj)
 {
-    struct { s32 x; s32 y; s32 z; u32 model; } pt;
+    struct Point1Local pt;
     s32 *state;
     s32 xOff;
     s32 xVel;
     s32 angle;
-    struct PtRecord *rec;
+    struct ObjRecord *rec;
     u32 modelSaved;
     s32 yOff;
     s32 yVel;

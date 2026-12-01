@@ -19,13 +19,6 @@ struct HeroMirrorBits
     u8 unk7 : 1;
 };
 
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
 struct HeroSpriteBits
 {
     u8 unk0 : 1;
@@ -38,12 +31,6 @@ struct HeroSpriteFlag4Bits
     u8 unk0 : 4;
     u8 bit4 : 1;
     u8 unk5 : 3;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
 };
 
 struct HeroSpan
@@ -153,29 +140,10 @@ void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void enter_finish_rebuild(struct HeroBody *body);
 void schedule_pose_task(struct HeroBody *obj);
-void set_motion_speed_aux(struct HeroBody *body, u32 speed, u32 aux);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
-u32 find_frame_entry(struct HeroBody *obj, u32 index);
-s32 resolve_contact_action(struct HeroBody *body, struct HeroBody *partner, u32 a, u32 b, u32 cb);
-void obj_slot_update(struct HeroBody *obj);
 
 void hero_a_active_copy_pos_fx(struct HeroBody *body);
 void hero_a_step_16_b_idle_alt(struct HeroBody *body);
 void hero_b_active_place_at_a_pose(struct HeroBody *body);
-
-void hero_a_link_to_partner_fx(struct HeroBody *body);
-void hero_a_active_set_targets(struct HeroBody *body);
-void hero_a_active_fx_mirror(struct HeroBody *body);
-void hero_pair_place_finish_sprite(struct HeroBody *body);
-void hero_a_on_partner(struct HeroBody *body);
-void hero_a_active_step_12(struct HeroBody *body);
-void hero_a_active_follow_b_aux(struct HeroBody *body);
-void hero_a_step_threshold_c16c(struct HeroBody *body);
-void hero_a_sprite_set_targets(struct HeroBody *body);
-void hero_a_step_stage_fx(struct HeroBody *body);
-void active_targets_hero_pair_place_finish_b(struct HeroBody *body);
-
 void hero_b_pose_anim(struct HeroBody *body);
 void noop_state_080acec0(struct HeroBody *body);
 void hero_b_on_object(struct HeroBody *body);
@@ -262,6 +230,8 @@ void active_targets_hero_pair_place_finish_b(struct HeroBody *body)
     }
 }
 
+/* Advances hero B's motion. When that motion has finished (flags 0x20), hero A is handed over to
+ * hero_a_active_copy_pos_fx if it is drawn (active), and hero B's state is cleared. */
 void hero_b_active_hand_over(void)
 {
     struct Hero *hero_a = gWorld->heroA;
@@ -272,12 +242,14 @@ void hero_b_active_hand_over(void)
     state_stack_advance_progress(body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
-        if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero_a->body.mode))
             body_a->state = hero_a_active_copy_pos_fx;
         body_b->state = 0;
     }
 }
 
+/* Ready step of hero A's chain: when hero B is in a pose-animation mode (mode bits 1-2 are 1 or 2,
+   i.e. mode & 6 is 2 or 4), B switches to hero_b_pose_anim; then this body goes to its no-op state. */
 void hero_b_ready_chain(struct HeroBody *body)
 {
     struct Hero *hero_b = gWorld->heroB;
@@ -288,6 +260,9 @@ void hero_b_ready_chain(struct HeroBody *body)
     body->state = noop_state_080acec0;
 }
 
+/* Steps hero B's body. Once its progress passes 0x1FFF, plays sound 0x53; when
+ * the body is in mode 2 or 4, switches its sprite to action 1 (0x205F) and sets
+ * the sprite's flag bit 4, then returns the body to state 0. */
 void hero_b_progress_end(void)
 {
     struct Hero *hero_b = gWorld->heroB;
@@ -307,6 +282,8 @@ void hero_b_progress_end(void)
     }
 }
 
+/* Hero A's step: once its body has flag 0x20 set, a body in an active state (mode & 6 is 2 or 4)
+ * drops back to action 0 with no mirror and mode 0, then the caller moves to hero_a_step_16_b_idle_alt. */
 void hero_a_active_clear_anim(struct HeroBody *body)
 {
     struct Hero *hero_a = gWorld->heroA;
@@ -325,12 +302,14 @@ void hero_a_active_clear_anim(struct HeroBody *body)
     }
 }
 
+/* Hero B is drawn in its pose: restart its pose animation (image 0x2000, or 0x204D when it has
+ * a pose index), set the sprite's mode to 1, and hand hero A's body over to place-at-pose. */
 void hero_b_pose_anim(struct HeroBody *body)
 {
     struct Hero *hero_b = gWorld->heroB;
     struct HeroBody *body_b = &hero_b->body;
 
-    if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(hero_b->body.mode))
     {
         if (body_b->data->poseIndex == -1)
             sprite_set_action(body_b, 4, 0x2000, 0);
@@ -341,10 +320,17 @@ void hero_b_pose_anim(struct HeroBody *body)
     body->state = hero_b_active_place_at_a_pose;
 }
 
+/* Empty hero state: does nothing. */
 void noop_state_080acec0(struct HeroBody *body)
 {
 }
 
+/*
+ * Starts a hero pair in the current pose. Takes the pose's value from the party record (the
+ * party entry for poseIndex), gives both heroes A and B the partner's pointer and anim, clears
+ * their counters and sets their frame to 0x100, then moves the body to hero_b_on_object and
+ * schedules the partner's pose task. Returns 1.
+ */
 u32 pair_start_pose(struct HeroBody *body)
 {
     struct HeroData *data;
@@ -352,15 +338,15 @@ u32 pair_start_pose(struct HeroBody *body)
     struct HeroBody *body_b;
     struct HeroBody *partner;
     void *anim;
-    s32 pose;
-    u8 *record;
+    s32 poseIndex;
+    u8 *partyRecord;
     struct World *world;
     u8 **party = &gParty;
 
     data = body->data;
-    pose = data->poseIndex;
-    record = *party - (pose * 60 + 0x3C);
-    data->poseValue = *(u16 *)(record + 0x2A);
+    poseIndex = data->poseIndex;
+    partyRecord = *party - (poseIndex * 60 + 0x3C);
+    data->poseValue = *(u16 *)(partyRecord + 0x2A);
     world = gWorld;
     body_a = &world->heroA->body;
     body_b = &world->heroB->body;

@@ -16,12 +16,6 @@ struct SlotSource
     u16 unk10;
 };
 
-struct StripObj
-{
-    u8 filler0[0x4C];
-    u8 *dst;
-};
-
 struct ObjParams
 {
     u8 filler0[8];
@@ -39,20 +33,6 @@ struct ObjParamSrc
     s16 a;
     s16 b;
     s16 c;
-};
-
-struct ObjStripRec
-{
-    u8 filler0[4];
-    u32 unk4;
-    struct StripRec *rec;
-};
-
-struct StripRec
-{
-    s16 count;
-    s16 first;
-    s16 second;
 };
 
 struct StreamObj
@@ -96,12 +76,6 @@ struct World
     struct ScrollBlock *scrollBlock;
 };
 
-struct SysHead
-{
-    u8 filler0[2];
-    u16 unk2;
-};
-
 /* A special-mode point, 8.8 fixed point. */
 struct RecXYZ
 {
@@ -124,21 +98,12 @@ struct ScrollBlock
 };
 
 extern struct World *gWorld;
-extern const u16 gTileHalfTable[];
-extern const u8 gUnk_089F46B0[];
-extern u16 gUnk_02000018;
-extern u16 gUnk_0200001A;
-extern u16 gUnk_02000050;
 extern u8 *gWorkBuf;
-extern u16 gUnk_0200004A;
-extern u16 gUnk_0200025C;
-extern u16 gUnk_02000040;
-extern u8 gSys[];
+
+/* IRQ callback slot the special mode uses (set_irq_callback). */
+#define IRQ_SLOT_SPECIAL_MODE 2
 
 void reset_display_step(void);
-void add_obj_target_offset(u32 item, s32 a, s32 b);
-void update_scroll_shadows(void *task);
-void *task_create_list_40(void (*entry)(void *));
 void set_irq_callback(u32 kind, void *cb);
 u32 mt19937_next(void);
 void dma_win0_from_buffer(void);
@@ -147,6 +112,9 @@ extern const u8 gTagYbtb[];
 
 void advance_path(void);
 
+/* Starts reading a halfword stream. If the world's flag 0x2 is already set, the object's state is cleared.
+   Otherwise it sets that flag, takes the stream's first halfword as obj->unk10, clears unk12 and unk14, and
+   moves on to advance_path. */
 void stream_next_halfword(struct StreamObj *obj)
 {
     struct World *world = gWorld;
@@ -201,7 +169,7 @@ void load_records_from_stream(s16 *stream)
     world = gWorld;
     if (world->savedIrq2 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        points = (struct RecXYZ *)(gWorkBuf + WORKBUF_SPECIAL_POINTS);
         count = *stream++;
         world->pointCount = count;
         for (i = 0; i < count; i++)
@@ -213,13 +181,15 @@ void load_records_from_stream(s16 *stream)
     }
 }
 
+/* IRQ 2 handler while the special mode is on: runs the callback it replaced, clears the window
+   registers, refills the 0x500-byte block at VRAM 0x0600F000 and puts itself back for the next frame. */
 void reset_display_step(void)
 {
     ((void (*)(void))gWorld->savedIrq2)();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
     ((void (*)(u32, u8 *, u32))gMemRoutines)(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);
-    set_irq_callback(2, dma_win0_from_buffer);
+    set_irq_callback(IRQ_SLOT_SPECIAL_MODE, dma_win0_from_buffer);
 }
 
 /* Allocates an array of `count` effect nodes, all of kind 0x900 at (x, y, z); every node but the
@@ -244,6 +214,8 @@ struct EffectNode *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
     return nodes;
 }
 
+/* Fills a scroll slot's fields: fixed 400 at +0x10, the source's +0x10 value negated into +0x12, fixed 500 at +0x16.
+   Returns 1. The second argument is unused. */
 s32 sub_080E1FA4(struct ScrollSlot *dst, s32 unused, struct SlotSource *src)
 {
     dst->unk10 = 0x190;
@@ -252,6 +224,9 @@ s32 sub_080E1FA4(struct ScrollSlot *dst, s32 unused, struct SlotSource *src)
     return 1;
 }
 
+/* Fills p's three random fields from one mt19937 word: each is scaled by the matching src value
+   (a, b, c) with a random 0x100..0x1FF factor, and the leftover byte goes to unk14. Returns 1 or 2
+   from the low bit of that byte. */
 s32 randomize_obj_params(struct ObjParams *p, struct ObjParamSrc *src)
 {
     u32 rnd;

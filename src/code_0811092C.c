@@ -52,14 +52,6 @@ struct ActionRecord
     u8 unk23;
 };
 
-struct ActionFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 high : 4;
-};
-
 struct ActionObj
 {
     u8 filler0[0x08];
@@ -111,95 +103,18 @@ struct ActionObj
     s16 steps;
 };
 
-struct AngleStep
-{
-    u16 step;
-    u8 filler2[6];
-};
-
-extern const struct AngleStep gAngleStepTable[];
-extern const u16 gWaveSlotTable[];
-
-u8 step_motion(struct ActionObj *obj);
-void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
-void sound_stop_song(u32 song);
-void obj_release(struct ActionObj *obj);
-void wait_for_index(struct ActionObj *obj);
-void set_slot_value(u32 id, s32 value);
-void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct ActionObj *obj, s32 speed);
-void set_motion_from_value(struct ActionObj *obj, s32 value);
-void obj_detach_active(struct ActionRecord *record);
-void action_part_states_spawn_part_child(struct ActionObj *obj);
-void start_action_2_then_wait(struct ActionObj *obj);
-void start_action_2_then_wait_b(struct ActionObj *obj);
-void start_place_on_part_44(struct ActionObj *obj);
-void start_place_on_part_44_b(struct ActionObj *obj);
-void start_move_to_fixed_target(struct ActionObj *obj);
-void count_down_then_action_16(struct ActionObj *obj);
-void hero_marker_begin(struct ActionObj *obj);
-void hero_marker_reset(struct ActionObj *obj);
-void hero_marker_arrive(struct ActionObj *obj);
-void obj_anim_4_or_7_if_active(struct ActionObj *obj);
-void obj_anim_10_or_11_if_active(struct ActionObj *obj);
-void obj_anim_15_or_16(struct ActionObj *obj);
-void obj_anim_11_or_12(struct ActionObj *obj);
-void obj_wait_motion_spawn_part(struct ActionObj *obj);
-void obj_stop_anim_if_active(struct ActionObj *obj);
-void obj_spawn_part_chain(struct ActionObj *obj);
-void obj_start_anim11_if_active(struct ActionObj *obj);
-void obj_slide_in_from_left(struct ActionObj *obj);
-void obj_lookup_link_or_move(struct ActionObj *obj);
-void obj_fly_to_scene_target(struct ActionObj *obj);
-void obj_finish_when_idle(struct ActionObj *obj);
-void obj_motion_then_place_part(struct ActionObj *obj);
-void obj_place_at_scene_offset(struct ActionObj *obj);
-void node_chain_obj_release_when_idle(struct ActionObj *obj);
-void obj_list_remove(struct ActionObj *obj);
-u32 callback_return_1(void);
-u32 callback_return_0(void);
-void obj_link_or_cancel(struct ActionObj *obj);
-void obj_wait_motion_then_flags(struct ActionObj *obj);
-void obj_wave_step_a(struct ActionObj *obj);
-void arc_step(struct ActionObj *obj);
-void linear_step_then_arrive(struct ActionObj *obj);
-void ease_step(struct ActionObj *obj);
-void timed_effect_then_step(struct ActionObj *obj);
-void link_and_start_action_from_flags(void);
-struct ActionObj *obj_spawn_linked(struct ActionObj *parent, u32 kind, u32 value);
-void wait_progress_then_return_or_destroy(struct ActionObj *obj);
-void start_move_to_part(struct ActionObj *obj);
-u32 mark_chain_then_state(struct ActionObj *obj);
-u32 partner_link_update(struct ActionObj *obj, struct ActionObj *partner, u32 mode);
-void end_action_clear_b(struct ActionObj *obj);
-void sprite_entry_update(struct ActionRecord *record);
-void obj_list_push_default(struct ActionObj *obj);
-void countdown_anim_18(struct ActionObj *obj);
-void set_step_counter_12(struct ActionObj *obj);
-void end_action_clear(struct ActionObj *obj);
-void wait_progress_then_action_11(struct ActionObj *obj);
-void wait_progress_then_action_7(struct ActionObj *obj);
-void wait_progress_then_action_7_b(struct ActionObj *obj);
-void start_progress_30_then_wait(struct ActionObj *obj);
-void start_progress_30_then_wait_b(struct ActionObj *obj);
-void wait_child_then_place(struct ActionObj *obj);
-void start_part_offset_effect(struct ActionObj *obj);
-void start_part_place_b(struct ActionObj *obj);
-void start_part_place_c(struct ActionObj *obj);
-void start_part_place_list(struct ActionObj *obj);
-void start_part_place(struct ActionObj *obj);
-void wait_move_then_action_4(struct ActionObj *obj);
-void wait_move_then_action_4_b(struct ActionObj *obj);
-u8 candidates_advance_progress(struct ActionObj *obj);
-u32 lookup_part(struct ActionObj *obj);
 u32 lookup_link_slot(struct ActionObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
+void set_motion_start(struct ActionObj *obj, s32 speed);
+void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
 
+/* Action handler that ignores its object and returns -1 (no result). start_part_offset_effect installs it while the object's offset effect runs. */
 u32 action_handler_return_minus1(void)
 {
     return -1;
 }
 
+/* Looks up the link slot for obj. If it has one, returns it. Otherwise starts the 0x300 move
+ * with action 1, clears obj->link and returns 0. */
 s32 link_to_slot(struct ActionObj *obj)
 {
     register s32 slot asm("r4") = lookup_link_slot(obj);

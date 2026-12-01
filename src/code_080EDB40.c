@@ -23,7 +23,7 @@ struct Entity
     u8 unk136;
     u8 unk137;
     u8 filler138[0x146 - 0x138];
-    u16 unk146[8];
+          u16 unk146[8]; /* quad coordinates, set by set_quad_coords (four x/y pairs) */
     u8 filler156[0x198 - 0x156];
     void *unk198;
     u8 filler19C[0x1B0 - 0x19C];
@@ -45,7 +45,9 @@ struct Entity
     u16 unk21C;
           u8 filler21E[0x270 - 0x21E];
       u16 unk270;
-      u8 filler272[0x294 - 0x272];
+      u8 filler272[0x283 - 0x272];
+      u8 unk283; /* height in pixels above its position (place_list_text puts text above it) */
+      u8 filler284[0x294 - 0x284];
     struct SubObj *sub294;
     u8 filler298[0x2B6 - 0x298];
     u8 unk2B6;
@@ -130,13 +132,15 @@ struct ObjStateArgs
 /* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
 #define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
 
+/* A scripted camera or entity move. flags: bit 0 = x and y are whole pixels (shifted to 1/16 here);
+ * bits 1-2 = move type (1 = z is a 1/16 fraction or a whole number of 1/256 units, see start_track_move). */
 struct Track
 {
     s32 flags;
-    u32 mode;
-    s32 x;
+    u32 mode;      /* which entity list index the camera follows (entity_camera_offset) */
+    s32 x;         /* offset from the camera's position, 24.8 fixed point */
     s32 y;
-    u32 z;
+    u32 z;         /* speed or z value, packed as described above */
 };
 
 extern void *const gEntityModeDataTable[];
@@ -207,6 +211,18 @@ struct Lo2Bits
 {
     u8 lo2 : 2;
     u8 rest : 6;
+};
+
+/* Bitfield view of the Entity flag bytes at +0x130 and +0x137 (set_entity_field). */
+struct EntityBits130
+{
+    u8 filler0[0x130];
+    u8 lo2_130 : 2;
+    u8 bit2_130 : 1;
+    u8 rest_130 : 5;
+    u8 filler131[0x137 - 0x131];
+    u8 lo3_137 : 3;
+    u8 rest_137 : 5;
 };
 
 struct Mid5Half
@@ -547,11 +563,13 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
     return 1;
 }
 
+/* Resets one entity of the owner's list for reuse: idles it, reloads its record from args[1], clears
+ * two flags, and flips bit 6 of its sub-object by args[2]. Returns 1. */
 u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
 {
-    u32 idx = args[0];
+    u32 index = args[0];
     struct ObjList *list = owner->list;
-    struct Entity *entry = *(struct Entity **)((u8 *)list + 0x28 + (idx << 2));
+    struct Entity *entry = *(struct Entity **)((u8 *)list + 0x28 + (index << 2));
 
     obj_set_state(entry, 0);
     obj_load_record(entry->sub294, entry->sub294->unk21, args[1], 0, 0);
@@ -647,6 +665,25 @@ extern u32 gUnk_03000FF8; /* -> struct PartySpriteRec[2] */
 extern const u32 gRecordPtrTable[];
 void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip);
 
+/* gEffectState's key filters (+0x554) and the flag byte after them (+0x55A). */
+struct EffectKeyState
+{
+    u8 filler0[0x548];
+    u8 unk548;
+    u8 filler549[0x554 - 0x549];
+    u16 keys[3];
+    u8 bit0 : 1;
+    u8 keySet : 1;  /* a key filter is set */
+    u8 slot0 : 1;   /* the key was set for slot 0 */
+    u8 mode : 3;
+    u8 bros : 2;    /* bros 0 and 1 marked themselves */
+    u8 bit0_55B : 1;
+    u8 motionSlots : 4; /* motion slots (+0x2A0) in use, see set_motion_slot */
+    u8 rest55B : 3;
+};
+
+void apply_key_filter(struct ObjList *list, u16 keep);
+
 /* Script command: args = { slot, entry, frame, unk3, unk4, flip }. Sets party sprite record `slot`
    (gUnk_03000FF8) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
    into that sprite's record and flip (decode_coord_mode) and flips it again when `flip` bit 0 is set.
@@ -674,7 +711,38 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     return 1;
 }
 
-ASM_FUNC("asm/code_080EDB40/set_effect_key.s", void set_effect_key(void))
+NONMATCH("asm/code_080EDB40/set_effect_key.s", u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args))
+{
+    u32 slot = args[1];
+
+    ((struct EffectKeyState *)gEffectState)->keys[slot] = args[0];
+    if (args[0] != 0)
+    {
+        apply_key_filter(owner->list, args[0]);
+        if (slot == 1)
+        {
+            if (ent != NULL)
+            {
+                ((struct EffectKeyState *)gEffectState)->mode = ent->unk54 + 4;
+            }
+            else
+            {
+                u32 mode = ((struct EffectKeyState *)gEffectState)->unk548;
+                ((struct EffectKeyState *)gEffectState)->mode = mode;
+            }
+        }
+        ((struct EffectKeyState *)gEffectState)->slot0 = (slot == 0);
+        ((struct EffectKeyState *)gEffectState)->keySet = 1;
+    }
+    else
+    {
+        apply_key_filter(owner->list, ((struct EffectKeyState *)gEffectState)->keys[0]);
+        ((struct EffectKeyState *)gEffectState)->keySet = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
+        ((struct EffectKeyState *)gEffectState)->mode = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
+    }
+    return 1;
+}
+END_NONMATCH
 
 /* Script command: args = { entity index, test, value }. test >> 1 picks a condition on the owner list's
    entity, test bit 0 the result wanted (1: true, 0: false); when the condition gives it, value is
@@ -966,9 +1034,69 @@ u32 set_entity_box(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
     return 1;
 }
 
-ASM_FUNC("asm/code_080EDB40/step_entity_track.s", void step_entity_track(void))
+NONMATCH("asm/code_080EDB40/step_entity_track.s", u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struct Track *track))
+{
+    u8 *base;
+    u32 z;
+    s32 kind;
+    u32 slot;
 
-u32 set_quad_coords(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
+    base = (u8 *)entity + 0x100;
+    if ((track->flags & 1) != 0)
+    {
+        track->x <<= 4;
+        track->y <<= 4;
+        z = track->z;
+        if (z != 0x8000)
+            z <<= 4;
+        track->z = z;
+    }
+    kind = track->flags >> 1;
+    slot = track->mode;
+    if (kind == 1)
+    {
+        if (slot != 0)
+        {
+            u8 *xs = base + 0x32;
+            u8 *ys = base + 0x52;
+            u8 *zs = base + 0x72;
+            s32 i = (s16)(slot - 1) * 2;
+
+            track->x += *(s16 *)(xs + i);
+            track->y += *(s16 *)(ys + i);
+            z = track->z;
+            if (z != 0x8000)
+                z += *(s16 *)(zs + i);
+            track->z = z;
+        }
+        else
+        {
+            track->x += entity->unkC / 256;
+            track->y += entity->unk10 / 256;
+            z = track->z;
+            if (z != 0x8000)
+                z += (entity->unk14 + entity->unk18) / 256;
+            track->z = z;
+        }
+    }
+    {
+        u8 *xs = base + 0x32;
+        u8 *ys = base + 0x52;
+        u8 *zs = base + 0x72;
+        s32 i = (s16)slot * 2;
+
+        *(s16 *)(xs + i) = track->x;
+        *(s16 *)(ys + i) = track->y;
+        *(s16 *)(zs + i) = (track->z != 0x8000) ? track->z : (entity->unk14 + entity->unk18) / 256;
+    }
+    return 1;
+}
+END_NONMATCH
+
+/* Script command: reads a flags word and eight halfwords from the script args and stores the
+ * halfwords in the entity's quad coordinates (unk146). Bit 1 of the flags word picks the entity's
+ * linked partner (link344) instead of the entity itself. */
+u32 set_quad_coords(void *owner, struct Entity *entity, void *thread, u32 *cmds)
 {
     struct Entity *target;
     if ((*cmds++ & 2) != 0)
@@ -986,43 +1114,44 @@ u32 set_quad_coords(void *unused0, struct Entity *entity, void *unused2, u32 *cm
     return 1;
 }
 
-NONMATCH("asm/code_080EDB40/set_entity_field.s", u32 set_entity_field(void *unused0, struct Entity *entity, void *unused2, u32 *cmds))
+/*
+ * Script command: cmds[0] != 0 picks the entity's linked partner (link344) instead of the entity itself;
+ * cmds[1] selects the field and cmds[2] is the value stored in it (see the switch for each field).
+ * Always returns 1.
+ */
+u32 set_entity_field(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
 {
-    struct Entity *target;
     if (*cmds++ != 0)
-        target = entity->link344;
-    else
-        target = entity;
+        entity = entity->link344;
     switch (*cmds++)
     {
     case 0:
-        target->unk131 = *cmds;
+        entity->unk131 = *cmds;
         break;
     case 1:
-        target->unk2F4 = *cmds;
+        entity->unk2F4 = *cmds;
         break;
     case 2:
-        target->unk2F8 = *cmds;
+        entity->unk2F8 = *cmds;
         break;
     case 3:
-        target->unk136 = *cmds;
+        entity->unk136 = *cmds;
         break;
     case 4:
-        ((struct Lo3Bits *)&target->unk137)->lo3 = *cmds;
+        ((struct EntityBits130 *)entity)->lo3_137 = *cmds;
         break;
     case 5:
-        ((struct Lo2Bits *)&target->unk130)->lo2 = *cmds;
+        ((struct EntityBits130 *)entity)->lo2_130 = *cmds;
         break;
     case 6:
-        ((struct Flags8 *)&target->unk130)->bit2 = *cmds;
+        ((struct EntityBits130 *)entity)->bit2_130 = *cmds;
         break;
     case 7:
-        target->unk134 = *cmds;
+        entity->unk134 = *cmds;
         break;
     }
     return 1;
 }
-END_NONMATCH
 
 /* Script command: cmds[0] picks the entity (0) or its linked entity, cmds[1] picks one of its
  * four-halfword parameter groups, and cmds[2..5] are stored into it. */
@@ -1152,10 +1281,13 @@ u32 set_box_fields(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
     return 1;
 }
 
+/* Script command: picks the entity's mode from gEntityModeDataTable (cmds[0] is the index).
+ * Indices past the table set REC_MODE_SET off instead. Always returns 1. */
 u32 set_entity_mode(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
 {
     struct Record *rec = (struct Record *)((u8 *)entity + 0x58);
     u32 flags = entity->unk2B6 | 0x80;
+
     entity->unk2B6 = flags;
     switch (cmds[0])
     {
@@ -1171,7 +1303,7 @@ u32 set_entity_mode(void *unused0, struct Entity *entity, void *unused2, u32 *cm
     if ((s32)cmds[0] <= 0x33)
     {
         rec->unk140 = gEntityModeDataTable[cmds[0]];
-        rec->unkA0 = rec->unkA0 | 0x400;
+        rec->unkA0 = rec->unkA0 | REC_MODE_SET;
         ((struct Bits1 *)&rec->unk17E)->bit1 = 0;
         ((struct Bits1 *)&rec->unk17E)->bit0 = 0;
     }
@@ -1226,10 +1358,11 @@ u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2
 void entity_camera_offset(void *list, u32 mode, s32 *x, s32 *y);
 void sprites_obj_set_move_target(void *list, u32 type, u32 one, s32 x, s32 y, s32 z);
 
+/* Starts a scripted camera move to a track's offset from the camera. Whole-pixel values are shifted to 1/16 units, and a packed speed is unpacked, then the move is handed to the sprite list. */
 u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *track)
 {
-    s32 cx;
-    s32 cy;
+    s32 camX;
+    s32 camY;
     if ((track->flags & 1) != 0)
     {
         track->x = track->x << 4;
@@ -1237,30 +1370,34 @@ u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *t
     }
     if (((track->flags >> 1) & 3) == 1)
     {
-        u32 z = track->z;
-        u32 v;
-        if ((z & 0x40) != 0)
-            v = (z & 0xF) << 4;
+        u32 packed = track->z;
+        u32 speed;
+
+        if ((packed & 0x40) != 0)
+            speed = (packed & 0xF) << 4;
         else
-            v = z << 8;
-        track->z = v;
+            speed = packed << 8;
+        track->z = speed;
     }
-    entity_camera_offset(owner->list, track->mode, &cx, &cy);
+    entity_camera_offset(owner->list, track->mode, &camX, &camY);
     sprites_obj_set_move_target(owner->list, (track->flags >> 1) & 3, 1,
-        cx + track->x - 0x78, cy + track->y - 0x70, *(s16 *)&track->z);
+        camX + track->x - 0x78, camY + track->y - 0x70, *(s16 *)&track->z);
     rec->unkA0 = rec->unkA0 | 0x100;
     return 0;
 }
 
-NONMATCH("asm/code_080EDB40/set_motion_slot.s", u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmds))
+/* Starts a motion in effect slot cmd[0] (cmd[1..3]: x and y velocity, and the
+   duration or speed). Marks the slot as in use, converts the velocity into
+   per-frame steps for the slot, clears its flags and anchors it at obj's
+   height (or the default height when obj is 0). Returns 1. */
+u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmd)
 {
-    u32 *p = cmds;
+    u32 *p = cmd;
+    struct MotionSlot *slot = (struct MotionSlot *)(gEffectState + ((*p << 5) + 0x2A0));
     u32 k = *p++;
-    struct MotionSlot *slot = (struct MotionSlot *)(gEffectState + ((k << 5) + 0x2A0));
-    s32 old = gEffectState[0x55B];
-    u32 bits = (((u32)old << 27) >> 28) | (1 << k);
+    u32 bits = ((struct EffectKeyState *)gEffectState)->motionSlots | (1 << k);
 
-    ((struct Mid4Bits *)(gEffectState + 0x55B))->mid4 = bits & 0xF;
+    ((struct EffectKeyState *)gEffectState)->motionSlots = bits;
 
     p[1] = -p[1];
     p[2] = -p[2];
@@ -1296,8 +1433,233 @@ NONMATCH("asm/code_080EDB40/set_motion_slot.s", u32 set_motion_slot(void *unused
     slot->unk12 = p[2];
     return 1;
 }
-END_NONMATCH
 
-ASM_FUNC("asm/code_080EDB40/set_effect_flags.s", void set_effect_flags(void))
+/* Screen shake in gEffectState (see code_080EF3BC.c): the offset swings between -amp and +amp. */
+struct BobbingState
+{
+    u8 filler0[0x55D];
+    s8 step;
+    u16 count : 6;
+    u16 amp : 7;
+    u16 mode : 2;
+    u16 useAlt : 1;
+};
 
-ASM_FUNC("asm/code_080EDB40/place_list_text.s", void place_list_text(void))
+/* Command that starts the screen shake in gEffectState: args are useAlt (shake y instead of x), amp,
+   step and count, then the shake's mode is set to 2. Returns 1. */
+u32 set_effect_flags(void *unused0, void *unused1, s32 *args)
+{
+    ((struct BobbingState *)gEffectState)->useAlt = *args++;
+    ((struct BobbingState *)gEffectState)->amp = *args++;
+    ((struct BobbingState *)gEffectState)->step = *args++;
+    ((struct BobbingState *)gEffectState)->count = *args;
+    ((struct BobbingState *)gEffectState)->mode = 2;
+    return 1;
+}
+
+extern u8 gTextWidthTable[];
+extern u8 *gUnk_03000FCC;
+u32 lang_table_pair(void *obj, u32 table);
+void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+/* Places a text box for a list script command above (or beside) the speaking entity: picks the side
+ * the tail points to, keeps the box inside the screen, then draws it in the text holder gUnk_03000FCC. */
+u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
+{
+    struct Entity *speaker;
+    s32 tmp;
+    s32 boxX;
+    s32 boxY;
+    s32 leadX;
+    s32 leadY;
+    u16 tailX;
+    u8 boxH;
+    u32 flags;
+    u16 tiles;
+    u8 width;
+    s32 side;
+    s16 shift;
+    s32 tailPos;
+    s32 wrapX;
+    s32 span;
+    s32 left;
+
+    speaker = owner->list->entries[args[1]];
+    entity_camera_offset(owner->list, args[1], &boxX, &boxY);
+    tailX = boxX;
+    boxH = gTextWidthTable[(u8)args[2] << 1];
+    flags = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
+    if ((flags & 3) == 2)
+    {
+        if (boxH <= 3)
+            boxH = 4;
+        else
+            boxH = (boxH + 1) & ~1;
+    }
+    if ((flags & 0x300) == 0)
+    {
+        struct ObjList *list = owner->list;
+        u32 leadIdx = LIST_LEAD_HERO(list);
+        struct Entity *partner = *(struct Entity **)((u8 *)list + leadIdx * 4 + 0x28);
+
+        entity_camera_offset(list, leadIdx, &leadX, &leadY);
+        if ((speaker->unk283 >> 1) + 0x50 < boxY)
+        {
+            side = 2;
+            if (boxY - speaker->unk283 + partner->unk283 > leadY)
+            {
+                side = 0x82;
+                if (0xA0 - boxY > (boxH + 3) << 3)
+                    side = 1;
+            }
+        }
+        else
+        {
+            side = 1;
+            if (boxY < leadY)
+            {
+                side = 0x81;
+                if (boxY - speaker->unk283 > (boxH + 3) << 3)
+                    side = 2;
+            }
+        }
+        if (side & 0x80)
+        {
+            s32 dx = leadX - boxX;
+
+            if (dx >= 0)
+            {
+                if (dx <= 0xF)
+                {
+                    s32 v;
+
+                    flags |= 0xC0;
+                    v = (s16)tailX;
+                    v -= 0x18;
+                    tailX = v;
+                }
+            }
+            else if (dx > -0x10)
+            {
+                s32 v;
+
+                flags = (u16)(flags | 0x40);
+                v = (s16)tailX;
+                v += 0x18;
+                tailX = v;
+            }
+        }
+        flags |= (u16)((side << 8) & 0x300);
+    }
+    else if (flags & 0x40)
+    {
+        s32 v;
+
+        shift = (flags & 0x80) ? -0x18 : 0x18;
+        v = (s16)tailX;
+        v += shift;
+        tailX = v;
+    }
+    if ((flags & 0x300) == 0x200)
+        boxY = boxY - ((((boxH + 2) << 3) + speaker->unk283) + 0xD);
+    else
+        boxY -= 2;
+    if (boxY < 0)
+    {
+        boxY = 0;
+        if (flags & 0x100)
+        {
+            boxY = 0x10;
+            flags = (u16)(flags | 0x40);
+        }
+    }
+    else if (boxY + (boxH << 3) + 0x14 > 0x9F)
+    {
+        boxY = 0x90 - (boxH << 3);
+        if (flags & 0x200)
+        {
+            boxY -= 0x10;
+            flags = (u16)(flags | 0x40);
+        }
+    }
+    tiles = ((s32)args[2] >> 8) & 0xFF;
+    if (tiles == 0)
+        tiles = (lang_table_pair(gUnk_03000FCC, args[5]) >> 16) & 0xFF;
+    if ((flags & 3) == 2)
+    {
+        tiles = ((tiles + 2) / 3) * 3;
+        if (tiles & 1)
+            boxX += 4;
+    }
+    width = tiles;
+    if (width == 0)
+    {
+        tiles = 2;
+        width = 2;
+    }
+    if (boxX < 0)
+    {
+        tailX = 0x20;
+        flags &= 0xFF7F;
+        flags |= 0x40;
+    }
+    else if (boxX > 0xEF)
+    {
+        tailX = 0xD0;
+        flags |= 0xC0;
+    }
+    boxX = boxX - ((tiles << 2) + 0x10);
+    if (boxX + 0x18 > (s16)tailX)
+        boxX = (s16)tailX - 0x18;
+    else if (boxX + (tiles << 3) + 8 < (s16)tailX)
+        boxX = (s16)tailX - ((tiles << 3) + 8);
+    tailPos = (s16)tailX;
+    if (tailPos <= 0x17)
+    {
+        if ((u16)(flags & 0xC0) == 0xC0)
+            tailX = tailPos + 0x30;
+        else
+            tailX = 0x18;
+        boxX = 0;
+        flags &= 0xFF7F;
+        flags |= 0x40;
+        if (boxX < (s16)tailX - (tiles << 1) - 0x18)
+            boxX = (s16)tailX - (tiles << 1) - 0x18;
+    }
+    else if (tailPos > 0xD7)
+    {
+        if ((u16)(flags & 0xC0) == 0x40)
+            tailX = tailPos - 0x30;
+        else
+            tailX = 0xC8;
+        boxX = 0xD0 - (tiles << 3);
+        flags |= 0xC0;
+        if (boxX > (s16)tailX - 0x18)
+            boxX = (s16)tailX - 0x18;
+    }
+    if (boxX < 0)
+    {
+        if ((flags & 3) == 2)
+            boxX = (s16)((s16)tailX % 8);
+        else
+            boxX = 0;
+    }
+    else
+    {
+        tmp = tiles << 3;
+        if (boxX + tmp + 0x20 > 0xF0)
+        {
+            tmp = 0xD0 - tmp;
+            if ((flags & 3) == 2)
+                wrapX = tmp + ((s16)((s16)tailX % 8) - 8);
+            else
+                wrapX = tmp;
+            boxX = wrapX;
+        }
+    }
+    left = boxX;
+    span = (s16)tailX - left;
+    flags = (u16)(flags - 0x100);
+    draw_text_prim(gUnk_03000FCC, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
+                   (u8)args[4], args[5]);
+    return 1;
+}

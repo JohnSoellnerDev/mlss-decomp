@@ -72,9 +72,9 @@ struct Body
     u8 filler70[0x78 - 0x70];
     u8 flags78;
     u8 flags;
-    u16 unk7A;
-    u16 unk7C;
-    u16 unk7E;
+    u16 unk7A;        /* motion start (start_motion shifts it by 8) */
+    u16 unk7C;        /* motion speed, divided by 16 when the motion is timed */
+    u16 unk7E;        /* motion progress, 0x100 = 1.0 */
     u32 unk80;
     s32 landX;
     s32 landY;
@@ -86,15 +86,14 @@ struct Body
     u32 unkA0;
     u32 unkA4;
     s32 unkA8;
-    u16 counter;
+    u16 counter;      /* frames left to wait before the drop starts */
     u16 jumpDX;
     s16 jumpDY;
-    u16 unkB2;
+    u16 unkB2;        /* falling speed: adds to posZ each frame in fall_step_then_remove */
     u8 fillerB4[0xB8 - 0xB4];
     u16 unkB8;
 };
 
-extern void spawn_hero_children(void);
 extern void spawn_hero_children(void);
 extern void move_between_poses(void);
 extern void counter_then_begin_motion(struct Body *body);
@@ -234,18 +233,18 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
         u16 defScale = defender->defScale;
         s32 product;
         s32 damage;
-        s32 defense51;
+                  s32 defensePart;
 
-        damage = pow * 0x66;
-        product = damage * powScale;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage = product >> 8;
-        defense51 = defense * 3;
-        defense51 = defense51 + (defense51 << 4);
-        product = defScale * defense51;
+          damage = pow * 0x66;
+          product = damage * powScale;
+          if (product < 0)
+          {
+              product += 0xFF;
+          }
+          damage = product >> 8;
+          defensePart = defense * 3;
+          defensePart = defensePart + (defensePart << 4);
+          product = defScale * defensePart;
         if (product < 0)
         {
             product += 0xFF;
@@ -284,13 +283,16 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
     return slot;
 }
 
+/* Counts body->counter down to zero. Once it is zero and the sprite is idle (state 0), the body
+   gets its landing point from its group's position, starts its motion and turns into
+   fall_step_then_remove. */
 void counter_then_begin_motion(struct Body *body)
 {
-    u16 counter = body->counter;
+    u16 waitFrames = body->counter;
 
     if ((s16)body->counter != 0)
     {
-        body->counter = counter - 1;
+        body->counter = waitFrames - 1;
     }
     else
     {
@@ -298,58 +300,62 @@ void counter_then_begin_motion(struct Body *body)
 
         if (spriteState == 0)
         {
-            struct BodyData *group = body->data;
+            struct BodyData *data = body->data;
             s32 flags;
 
-            body->landX = group->posX - 0xA00;
-            body->landY = group->posY;
-            body->landZ = group->posZ + 0xD00;
+            body->landX = data->posX - 0xA00;
+            body->landY = data->posY;
+            body->landZ = data->posZ + 0xD00;
             flags = body->flags;
             flags |= 0x20;
             body->flags = flags;
             body->unk7C = 0x400;
             body->unk7A = spriteState;
             start_motion(body);
-            body->jumpDY = group->posZ + 0x680;
+            body->jumpDY = data->posZ + 0x680;
             body->unkB2 = spriteState;
             body->state = (void *)fall_step_then_remove;
         }
     }
 }
 
+/* One frame of a falling body: its fall speed (unkB2) eases toward the target height and is added to posZ.
+   Once the fall ends (unk80 is 0), the linked body (at body->data + 8) takes over with on_arrive and either
+   shows its landing pose or stops, and this body is released. */
 void fall_step_then_remove(struct Body *body)
 {
-    u16 *speed = &body->unkB2;
-    s32 gap = body->jumpDY - body->targetZ;
-    u32 zero;
+    u16 *fallSpeed = &body->unkB2;
+    s32 heightGap = body->jumpDY - body->targetZ;
+    u32 pending;
 
-    if (gap < 0)
+    if (heightGap < 0)
     {
-        gap += 7;
+        heightGap += 7;
     }
-    *speed = (gap >> 3) + *speed;
-    body->posZ += (s16)*speed;
-    zero = body->unk80;
-    if (zero == 0)
+    *fallSpeed = (heightGap >> 3) + *fallSpeed;
+    body->posZ += (s16)*fallSpeed;
+    pending = body->unk80;
+    if (pending == 0)
     {
-        struct Body *group = (struct Body *)((u8 *)body->data + 8);
+        struct Body *linked = (struct Body *)((u8 *)body->data + 8);
 
-        group->unk68 = (void *)on_arrive;
-        group->unk6C = body->unk6C;
-        body->unk6C = zero;
-        if (group->data->unkF6 != 0)
+        linked->unk68 = (void *)on_arrive;
+        linked->unk6C = body->unk6C;
+        body->unk6C = pending;
+        if (linked->data->unkF6 != 0)
         {
-            group->state = (void *)set_state_when_shown;
-            sprite_set_action(group, 0x13, 0, 0);
+            linked->state = (void *)set_state_when_shown;
+            sprite_set_action(linked, 0x13, 0, 0);
         }
         else
         {
-            obj_stop(group);
+            obj_stop(linked);
         }
         obj_release(body);
     }
 }
 
+/* Clears the body's unk80, then sets it to wait out its counter before counter_then_begin_motion starts the motion. */
 void reset_to_counter_state(struct Body *body)
 {
     body->unk80 = 0;
@@ -357,6 +363,7 @@ void reset_to_counter_state(struct Body *body)
     body->counter = 0;
 }
 
+/* Once body's sprite has finished its animation (flag 8), body waits for its index. */
 void set_state_when_shown(struct Body *body)
 {
     if ((body->sprite->flags & 8) != 0)
@@ -365,6 +372,9 @@ void set_state_when_shown(struct Body *body)
     }
 }
 
+/* When the body is free (unk80 == 0), starts a timed motion whose action mirrors the partner's
+ * pose (0xF - pose), sets the counter from unkA0, switches the state to anim_by_partner_pose and
+ * sets slot 0x62 to -1. */
 void start_timed_motion_if_free(struct Body *body)
 {
     if (body->unk80 == 0)
@@ -378,12 +388,16 @@ void start_timed_motion_if_free(struct Body *body)
     }
 }
 
+/* Step: switches the body to move_between_poses, which moves it to the spot between its partner's
+ * two poses. Returns 1. */
 s32 part_step_move_between_poses(struct Body *body)
 {
     body->state = (void *)move_between_poses;
     return 1;
 }
 
+/* Plays action 0x14 or 0x15 on the body when its partner's pose is -1 or -2 (no other pose
+   changes anything), then moves the body on to spawn_child_part. */
 void anim_by_partner_pose(struct Body *body)
 {
     struct Body *partner = body->partner;

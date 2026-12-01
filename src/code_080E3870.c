@@ -3,7 +3,9 @@
 
 struct SpinTask
 {
-    u8 filler0[0x12];
+    u8 filler0[4];
+    void *callback;
+    u8 filler8[0x12 - 8];
     u16 unk12;
     s16 unk14;
     u16 unk16;
@@ -24,6 +26,15 @@ struct FlagsB
     u8 hi2 : 2;
 };
 
+/* WorldRef.flagsB as bits, laid out at its offset (byte reads) */
+struct WorldFlags0B
+{
+    u8 filler0[0xB];
+    u8 lo5 : 5;
+    u8 bit5 : 1;
+    u8 hi2 : 2;
+};
+
 struct ObjA
 {
     u8 filler0[0xA];
@@ -36,7 +47,7 @@ struct WorldRef
     u8 flagsB;
     u8 filler0C[0x248 - 0xC];
     void *entry248;
-    u8 filler24C[4];
+    void *camera; /* for offset_three_words */
     void *unk250;
     u8 filler254[0x260 - 0x254];
     void *unk260; // VBlank callback saved while the HBlank scroll effect runs
@@ -44,10 +55,26 @@ struct WorldRef
     struct ObjA *obj2D8;
 };
 
+/* An OAM record of gModelCtx's list: the OBJ attributes, a sort key and the next free record. */
+struct OamRec
+{
+    u16 attr0;
+    u16 attr1;
+    u16 attr2;
+    u16 attr3;
+    u32 key;
+    u8 fillerC[4];
+    struct OamRec *next;
+};
+
 struct PendingCtx
 {
-    u8 filler0[0xC];
+    u8 filler0[2];
+    u8 count2;       /* OAM records used, two per place_layer_tile */
+    u8 filler3[0xC - 0x3];
     u16 pending[16]; /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
+    u8 filler2C[0x38 - 0x2C];
+    struct OamRec *cursor; /* next free OAM record */
 };
 
 struct SysBlock
@@ -76,7 +103,12 @@ void load_vram_tiles(void *p);
 extern u8 rect_fill_routine[];
 extern u8 var_block_routine[];
 extern u8 gUnk_02000080[];
+extern u8 gUnk_02000280[];
+extern u16 gUnk_02000008[]; /* RAM copies of REG_BG0CNT..REG_BG3CNT */
+void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
+/* RAM copy of rect_fill_routine, copied by unknown_thumb_080e4860 */
 extern void *gUnk_03000F8C;
+/* RAM copy of the var-block routines (base of the block starting at gUnk_08000AF0 + 0x80) */
 extern void *gUnk_03000F88;
 extern void *gModelCtx;
 extern u8 gUnk_03000F78[];
@@ -92,7 +124,11 @@ void *task_create_list_4c(void (*fn)(struct SpinTask *), void *obj);
 void copy_scroll_and_start_dma(void);
 void zoom_spin_task(struct SpinTask *task);
 struct SpinTask *sub_080E3870(s32 n);
+extern const u8 gSpriteHalfSizes[];
+void mem_copy_fast(void *dst, const void *src, u32 n);
 
+/* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
+ * VBlank-chained IRQ callback so the per-scanline scroll runs, and creates the zoom_spin_task that drives it. */
 struct SpinTask *sub_080E3870(s32 n)
 {
     struct SpinTask *task;
@@ -174,24 +210,344 @@ void apply_bg_scroll_shadows(void)
     REG_BG3VOFS = gUnk_0200001E;
 }
 
-ASM_FUNC("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTask *task))
-
-struct SpinTask *unknown_thumb_080e40dc(s32 n)
+NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTask *task))
 {
-    u32 obj = (u32)sub_080E3870(n);
-    if (n < 0)
-        ((struct SpinTask *)obj)->unk16 = 0x34;
+    u8 halfSizes[12];
+    s32 flags;
+    s32 flags2;
+    s32 speed;
+    s32 angle;
+    s32 sinv;
+    s32 cosv;
+    s32 top;
+    s32 rows;
+    s32 step;
+    s32 step2;
+    s32 i;
+    u32 *dst;
+    u8 **workBuf;
+    u32 h0;
+    u32 h1;
+    u32 h2;
+    u32 h3;
+    u32 v0;
+    u32 v1;
+    u32 v2;
+    u32 v3;
+    s32 t;
+    u32 vofs;
+    u16 *oamBase;
+    u16 *oam;
+    vu16 *aff;
+    u16 scale;
+    s32 k;
+    u16 a0;
+    u16 a1;
+    u32 bits;
+    u16 size;
+    s32 half;
+    s32 mode;
+    s32 dy;
+    s32 y;
+    u16 *mat;
+
+    ((struct WorldFlags0B *)gWorld)->bit5 ^= 1;
+    flags = (s16)task->unk16;
+    flags2 = (s16)task->unk16 >> 4;
+    speed = task->unk14;
+    task->unk12 += speed;
+    angle = (s16)task->unk12 / 0x100;
+    if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
+    {
+        set_irq_callback(2, apply_bg_scroll_shadows);
+        task->callback = 0;
+        return;
+    }
+    sinv = gSineTable[angle & 0xFF] / 64;
+    cosv = gCosineTable[angle & 0xFF] / 64;
+    top = ((0x100 - cosv - sinv) * 0x50) / 0x100;
+    rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
+    step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosv) - 0x100;
+    workBuf = &gWorkBuf;
+    dst = (u32 *)(*workBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE));
+    h0 = gUnk_02000010;
+    h1 = gUnk_02000014;
+    h2 = gUnk_02000018;
+    h3 = gUnk_0200001C;
+    v0 = gUnk_02000012;
+    v1 = gUnk_02000016;
+    v2 = gUnk_0200001A;
+    v3 = gUnk_0200001E;
+    for (i = 0; i < rows; i++)
+    {
+        t = ((i - top) * step) / 0x100 - top;
+        vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - i;
+        dst[0] = (vofs << 16) | h0;
+        vofs = (flags & 2) ? (t + v1) & 0xFFFF : 0x1000 - i;
+        dst[1] = (vofs << 16) | h1;
+        vofs = (flags & 4) ? (t + v2) & 0xFFFF : 0x1000 - i;
+        dst[2] = (vofs << 16) | h2;
+        vofs = (flags & 8) ? (t + v3) & 0xFFFF : 0x1000 - i;
+        dst[3] = (vofs << 16) | h3;
+        dst += 4;
+    }
+    step2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sinv) - 0x100;
+    for (; i < 160; i++)
+    {
+        t = ((i - rows) * step2) / 0x100 - rows;
+        vofs = (flags2 & 1) ? (t + v0) & 0xFFFF : 0x1000 - i;
+        dst[0] = (vofs << 16) | h0;
+        vofs = (flags2 & 2) ? (t + v1) & 0xFFFF : 0x1000 - i;
+        dst[1] = (vofs << 16) | h1;
+        vofs = (flags2 & 4) ? (t + v2) & 0xFFFF : 0x1000 - i;
+        dst[2] = (vofs << 16) | h2;
+        vofs = (flags2 & 8) ? (t + v3) & 0xFFFF : 0x1000 - i;
+        dst[3] = (vofs << 16) | h3;
+        dst += 4;
+    }
+    oamBase = (u16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x80));
+    oam = oamBase;
+    if (speed > 0)
+    {
+        scale = step2 + 0x100;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
+        aff[3];
+        aff[3] = 0x100;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = scale;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
+        aff[3];
+        aff[3] = 0xFF00;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = scale;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
+        aff[3];
+        aff[3] = 0x100;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = -scale;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
+        aff[3];
+        aff[3] = 0xFF00;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = -scale;
+        for (k = 0; k < 128; k++)
+        {
+            mem_copy_fast(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
+            a1 = oam[1];
+            bits = a1 << 16;
+            half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
+            a0 = oam[0];
+            mode = a0 & 0x300;
+            if (mode != 0x200)
+            {
+                if (mode == 0x300)
+                    half <<= 1;
+                dy = 0x50 - ((a0 & 0xFF) + half);
+                y = ((cosv + 0x100) * 0x50) / 0x100 - (dy * sinv) / 0x100 - half;
+                if (mode != 0)
+                {
+                    oam[0] = (a0 & 0xFF00) | (y & 0xFF);
+                    mat = oamBase + ((bits >> 25) & 0x1F) * 16;
+                    mat[15] = (mat[15] * scale) / 0x100;
+                }
+                else
+                {
+                    oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;
+                    size = a1 & 0x3000;
+                    oam[1] = (a1 & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
+                }
+            }
+            oam += 4;
+        }
+    }
     else
-        ((struct SpinTask *)obj)->unk16 = 0x43;
-    return (struct SpinTask *)obj;
+    {
+        scale = step + 0x100;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
+        aff[3];
+        aff[3] = 0x100;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = scale;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
+        aff[3];
+        aff[3] = 0xFF00;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = scale;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
+        aff[3];
+        aff[3] = 0x100;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = -scale;
+        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
+        aff[3];
+        aff[3] = 0xFF00;
+        aff[7];
+        aff[7] = 0;
+        aff[11];
+        aff[11] = 0;
+        aff[15];
+        aff[15] = -scale;
+        for (k = 0; k < 128; k++)
+        {
+            mem_copy_fast(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
+            a1 = oam[1];
+            bits = a1 << 16;
+            half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
+            a0 = oam[0];
+            mode = a0 & 0x300;
+            if (mode != 0x200)
+            {
+                if (mode == 0x300)
+                    half <<= 1;
+                dy = 0x50 - ((a0 & 0xFF) + half);
+                y = ((0x100 - sinv) * 0x50) / 0x100 - (dy * cosv) / 0x100 - half;
+                if (mode != 0)
+                {
+                    oam[0] = (a0 & 0xFF00) | (y & 0xFF);
+                    mat = oamBase + ((bits >> 25) & 0x1F) * 16;
+                    mat[15] = (mat[15] * scale) / 0x100;
+                }
+                else
+                {
+                    oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;
+                    size = a1 & 0x3000;
+                    oam[1] = (a1 & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
+                }
+            }
+            oam += 4;
+        }
+    }
+}
+END_NONMATCH
+
+/* Starts a zoom spin in direction dir (sub_080E3870), then rewrites the task's layer flags (unk16)
+ * with the opposite pair: 0x34 for a negative dir, 0x43 otherwise. */
+struct SpinTask *unknown_thumb_080e40dc(s32 dir)
+{
+    u32 task = (u32)sub_080E3870(dir);
+    if (dir < 0)
+        ((struct SpinTask *)task)->unk16 = 0x34;
+    else
+        ((struct SpinTask *)task)->unk16 = 0x43;
+    return (struct SpinTask *)task;
 }
 
+/* Uploads the shadow shape tiles to BG VRAM at 0x06004000 by DMA (queue mode 2, whole block). */
 void sub_080E40FC(void)
 {
     queue_display_entry(2, gShadowShapes083a16c8, (void *)0x06004000, -1, 0, 0);
 }
 
-ASM_FUNC("asm/code_080E3870/place_layer_tile.s", void place_layer_tile(void))
+NONMATCH("asm/code_080E3870/place_layer_tile.s", void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot))
+{
+    u16 bgcnt;
+    s32 col;
+    s32 row;
+    u32 idx;
+    u8 *objTiles;
+    u8 *chars;
+    u16 *map;
+    u32 tile0;
+    u16 tile1;
+    u32 pal;
+    s32 i;
+    s32 n;
+    u32 *dst;
+    u32 *src;
+    u32 add;
+    u32 fix;
+    struct PendingCtx *ctx;
+    struct OamRec *oam;
+
+    offset_three_words(gWorld->camera, &x, &y, &z, 0);
+    bgcnt = *(gUnk_02000008 + layer);
+    {
+        s32 scrollX = (&gUnk_02000010)[layer * 2] + 4;
+
+        col = (x + scrollX) / 8;
+    }
+    {
+        s32 scrollY = (&gUnk_02000012)[layer * 2] + 4;
+
+        row = (y + scrollY) / 8;
+    }
+    idx = col & 0x1F;
+    if ((bgcnt & 0x4000) && (col & 0x3F) > 0x1F)
+        idx += 0x400;
+    idx += (((bgcnt & (unsigned short)0x8000) ? 0x3F : 0x1F) & row) << 5;
+    map = (u16 *)(VRAM + (((bgcnt >> 8) & 0x1F) << 11));
+    tile0 = map[idx];
+    tile1 = map[idx + 1];
+    chars = (u8 *)VRAM + (((bgcnt >> 2) & 3) << 14);
+    objTiles = (u8 *)0x06010000;
+    MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, 0x20);
+    MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, 0x20);
+    pal = tile0 >> 12;
+    for (i = 0; i < 16; i++)
+    {
+        if (((s8 *)gUnk_03000F78)[i] == pal)
+            goto found;
+    }
+    for (i = 15; ((s8 *)gUnk_03000F78)[i] != -1; i--)
+        ;
+    ((struct PendingCtx *)gModelCtx)->pending[i] = 0x1FFF;
+    add = 0x04430443;
+    fix = 0x3DEF3DEF;
+    dst = (u32 *)(gUnk_02000280 + (i << 5));
+    src = (u32 *)(gUnk_02000080 + (pal << 5));
+    for (n = 0; n < 8; n++)
+    {
+        u32 c = *src;
+        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
+
+        carry = (carry + fix) ^ fix;
+        c += add;
+        *dst = ((u32)c - carry) | carry;
+        dst++;
+        src++;
+    }
+    *(u16 *)gSys |= 1 << (unsigned short)i;
+    ((s8 *)gUnk_03000F78)[i] = pal;
+found:
+    ctx = gModelCtx;
+    oam = ctx->cursor;
+    oam->attr0 = (y & 0xFF) | 0x4000;
+    oam->attr1 = (x & 0x1FF) | (((u32)tile0 & 0xC00) << 2);
+    oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
+    oam->key = 0x8FFFFFFF;
+    oam->attr3 = 0;
+    ctx->count2 += 2;
+    ((struct PendingCtx *)gModelCtx)->cursor = oam->next;
+}
+END_NONMATCH
 
 /* Marks each of the 16 OBJ palettes in gUnk_03000F78: 0xFF (-1) if its owner is 0xFFFF (free) or
  * 0x1FFF (lent to place_layer_tile), 0xFE (-2) if something else uses it. */
@@ -217,6 +573,8 @@ void refresh_slot_flags(void)
     }
 }
 
+/* Returns 1 while the world's entry248 object is still running (the entry is busy, not ready yet), 0 once
+ * it has finished. */
 u32 world_entry_ready(void)
 {
     if ((u8)sub_obj_running(gWorld->entry248) != 0)
@@ -224,6 +582,8 @@ u32 world_entry_ready(void)
     return 0;
 }
 
+/* Calls sub_08115F54 on the world's entry248 with the count from gWorld->obj2D8's unkA (0 when there
+   is no obj2D8), then sets gSys's pending word at 0x884 to -1. */
 void run_obj_entry(void)
 {
     struct ObjA *obj;
@@ -239,12 +599,17 @@ void run_obj_entry(void)
     }
 }
 
+/* Clears BG character VRAM 0x06004000-0x0600CFFF and the tilemap block at 0x0600F000-0x0600FFFF
+   (the function name is historical: it clears BG memory, not OBJ). Both fills go through the IWRAM fill routine. */
 void clear_obj_bg_vram(void)
 {
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06004000, 0x9000);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600F000, 0x1000);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06004000, 0x9000);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x0600F000, 0x1000);
 }
 
+/* Polled each frame while the world is being set up (task_wait_poll_flag). Returns 1 while a state is
+ * still busy (is_state_busy). Once the world is idle it writes 0 to gSys's pending palette-reload word
+ * (+0x884: 0 = no palettes to reload) and returns 0. */
 u32 poll_flag_bd0(void)
 {
     u8 busy = is_state_busy();
@@ -257,47 +622,157 @@ u32 poll_flag_bd0(void)
     return 0;
 }
 
+/* Fills the shadow buffer gUnk_02000080 with the fill value of the obj2D8 object (0 when there is none):
+   a fill of 0x200, then a fill of 0x400 with the value repeated in both halves of a word. Afterwards
+   resets the sys block's unk2 and unk0 to 0xFFFF and -1, and its unk884 to -1. */
 void clear_ewram_from_obj(void)
 {
     struct ObjA *obj;
-    u32 v;
+    u32 fillValue;
+
     obj = gWorld->obj2D8;
-    v = 0;
+    fillValue = 0;
     if (obj != 0)
-        v = obj->unkA;
-    ((void (*)(u32, void *, u32))gMemRoutines)(v, gUnk_02000080, 0x200);
-    v |= v << 16;
-    ((void (*)(u32, void *, u32))gMemRoutines)(v, gUnk_02000080, 0x400);
+        fillValue = obj->unkA;
+    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x200);
+    fillValue |= fillValue << 16;
+    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x400);
     ((struct SysBlock *)gSys)->unk2 = 0xFFFF;
     ((struct SysBlock *)gSys)->unk0 = -1;
     ((struct SysBlock *)gSys)->unk884 = -1;
 }
 
-ASM_FUNC("asm/code_080E3870/unknown_thumb_080e467c.s", void unknown_thumb_080e467c(void))
+/* Computes two coefficients (*outA, *outB) for an arc from (startX, startY) to (endX, endY), both above
+   groundY, scaled by scale. Returns 0 if scale is not positive or either point is at or below groundY,
+   else 1. The heights are reused for their square roots (gMathRoutines). Meaning of the outputs: unverified. */
+s32 unknown_thumb_080e467c(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY, s32 scale)
+{
+    s32 h0;
+    s32 h1;
+    s32 dy;
 
-ASM_FUNC("asm/code_080E3870/sub_080E4740.s", void sub_080E4740(void))
+    if (scale <= 0)
+        return 0;
+    h0 = startY - groundY;
+    h1 = endY - groundY;
+    if (h0 <= 0 || h1 <= 0)
+        return 0;
+    h0 = ((s32 (*)(s32))gMathRoutines)((h0 << 1) * scale);
+    *outB = -h0;
+    dy = startY - endY;
+    if (dy != 0)
+    {
+        h1 = ((s32 (*)(s32))gMathRoutines)((h1 << 1) * scale);
+        *outA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((endX - startX) * (h0 - h1) - dy, dy << 1);
+    }
+    else
+    {
+        *outA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((endX - startX) * scale, h0) / 2;
+    }
+    return 1;
+}
 
+NONMATCH("asm/code_080E3870/sub_080E4740.s", void sub_080E4740(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data))
+{
+  s32 acc;
+  u32 new_var;
+  s32 x;
+  s32 len;
+  u32 *line;
+  s32 end;
+  if (((((dst == NULL) || (color == 0)) || (data == NULL)) || (pitch < 0)) || (h < 0))
+  {
+    return;
+  }
+  end = (2 * h) * 4;
+  if (row >= end)
+  {
+    return;
+  }
+  acc = 0;
+  row--;
+  skip_row:
+  row++;
+
+  if (row >= 0)
+  {
+    goto draw_row;
+  }
+  new_var = (u32) (gUnk_08000AF0 + 0x80);
+  skip_run:
+  if ((*(data++)) == 0xFF)
+  {
+    goto skip_row;
+    line = (dst + (row & 7)) + (pitch * (row & (~7)));
+  }
+
+  if ((!x) && (!x))
+  {
+  }
+  len = *(data++);
+  if (len == 0)
+  {
+    return;
+  }
+  acc += len;
+  goto skip_run;
+  next_row:
+  row++;
+
+  if (row >= end)
+  {
+    return;
+  }
+  draw_row:
+  line = (dst + (row & 7)) + (pitch * (row & (~7)));
+
+  x = x0;
+  draw_run:
+  len = *(data++);
+
+  if (len == 0xFF)
+  {
+    goto next_row;
+  }
+  x = x + len;
+  len = *(data++);
+  if (len == 0)
+  {
+    return;
+  }
+  ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gUnk_03000F88) + ((((u32) (gUnk_08000AF0 + 0x1F8)) - new_var) & 0xFF)))(line, pitch, x, len, color, acc);
+  acc += len;
+  goto draw_run;
+}
+END_NONMATCH
+
+/* Copies the rect fill routine (rect_fill_routine up to var_block_routine) from ROM into IWRAM at buf,
+   rounded up to a word, and points gUnk_03000F8C (the RAM rect fill routine) at the copy. Returns the first
+   free byte after it. With buf == 0 the pointer goes back to the ROM routine and it returns 0. */
 u8 *set_text_buffer(u8 *buf)
 {
     u32 size;
-    u8 *aligned;
+    u8 *dst;
     u8 *src;
     if (buf == 0)
     {
         gUnk_03000F8C = rect_fill_routine;
         return 0;
     }
-    aligned = (u8 *)(((u32)buf + 3) & -4);
+    dst = (u8 *)(((u32)buf + 3) & -4);
     src = rect_fill_routine;
     size = (u32)var_block_routine - (u32)src;
-    cpu_set(src, aligned, (size << 10) >> 11);
-    gUnk_03000F8C = aligned;
-    return aligned + size;
+    cpu_set(src, dst, (size << 10) >> 11);
+    gUnk_03000F8C = dst;
+    return dst + size;
 }
 
+/* Copies the var-block routines from ROM into IWRAM at buf (rounded up to a word). gUnk_03000F88
+   then points at the copy and gUnk_03000F8C at the copy of rect_fill_routine; with buf == 0 they
+   point into ROM instead. Returns the first free byte after the copy. */
 u8 *unknown_thumb_080e4860(u8 *buf)
 {
-    u8 *aligned;
+    u8 *dst;
     u8 *src;
     u32 size;
     u32 off;
@@ -307,17 +782,412 @@ u8 *unknown_thumb_080e4860(u8 *buf)
         gUnk_03000F88 = gUnk_08000AF0 + 0x80;
         return 0;
     }
-    aligned = (u8 *)(((u32)buf + 3) & -4);
+    dst = (u8 *)(((u32)buf + 3) & -4);
     src = gUnk_08000AF0 + 0x80;
     size = (u32)var_block_routine - (u32)src;
-    cpu_set(src, aligned, (size << 10) >> 11);
-    gUnk_03000F88 = aligned;
-    gUnk_03000F8C = aligned + (off = (u32)rect_fill_routine - (u32)src);
-    return aligned + size;
+    cpu_set(src, dst, (size << 10) >> 11);
+    gUnk_03000F88 = dst;
+    gUnk_03000F8C = dst + (off = (u32)rect_fill_routine - (u32)src);
+    return dst + size;
 }
 
-ASM_FUNC("asm/code_080E3870/sub_080E48C0.s", void sub_080E48C0(void))
+#include "model_vertex.h"
 
-ASM_FUNC("asm/code_080E3870/sub_080E4B44.s", void sub_080E4B44(void))
+/* A vertex of a SpinMesh: its source position and the position sub_080E4D98 works out from it */
+struct MeshVertex
+{
+    s32 *src;
+    s32 x;
+    s32 y;
+    s32 z;
+};
 
-ASM_FUNC("asm/code_080E3870/sub_080E4D98.s", void sub_080E4D98(void))
+/* What a mesh triangle is drawn with */
+struct MeshFaceDef
+{
+    u32 tile;
+    s32 unk4;
+    u8 unk8;
+    u8 side : 2;
+    u8 unk9_2 : 6;
+};
+
+/* A triangle as sub_080E4B44 gets it */
+struct MeshTri
+{
+    s32 *p[3];
+    struct MeshFaceDef *def;
+};
+
+/* A triangle of a SpinMesh */
+struct MeshFace
+{
+    u8 mask;   /* gLowBitMasks4[side] */
+    u8 side;
+    u16 tile;
+    s32 unk4;
+    s32 *v[3]; /* &MeshVertex.x */
+};
+
+/* A model built by sub_080E4B44: the header, then its vertices, then its faces */
+struct SpinMesh
+{
+    u32 faceCount : 8;
+    u32 vertexCount : 10;
+    u32 flag18 : 1;
+    u32 unk0_19 : 13;
+    struct SpinMesh *next;
+    void *xform;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 angleX;
+    s32 angleY;
+    s32 angleZ;
+    struct MeshVertex verts[0];
+};
+
+extern const u8 gTagObj3C[];
+extern const u8 gLowBitMasks4[];
+void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
+void mem_copy_fast(void *dst, const void *src, u32 n);
+
+/* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the
+   new count. */
+static inline s32 mesh_add_vertex(s32 **verts, s32 *v, s32 n)
+{
+    s32 i;
+
+    for (i = 0;; i++)
+    {
+        if (i == n)
+        {
+            verts[n] = v;
+            return n + 1;
+        }
+        if (verts[i] == v)
+            return n;
+    }
+}
+
+/* A position copied as a whole (ldmia/stmia) */
+struct SpinVec
+{
+    s32 x;
+    s32 y;
+    s32 z;
+};
+
+/* Rotates the pair (*pa, *pb) by the angle's high byte (gCosineTable/gSineTable at 1/64, 8.8 result). */
+static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
+{
+    u8 a = angle / 256;
+
+    if (a != 0)
+    {
+        s32 a0 = *pa;
+
+        *pa = (a0 * (gCosineTable[a] / 64) - (gSineTable[a] / 64) * *pb) / 256;
+        *pb = (*pb * (gCosineTable[a] / 64) + (gSineTable[a] / 64) * a0) / 256;
+    }
+}
+
+/* A link of a chain moved by sub_080E48C0: each link is pulled back to within len of its neighbours */
+struct ChainLink
+{
+    s16 len;
+    u8 flags; /* bit 0: moves */
+    u8 unk3;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 unk1C;
+    s32 unk20;
+    s32 unk24;
+};
+
+/* Advances a chain of `count` links one frame: a link with flag bit 0 moves by its velocity,
+   one without it stops. Then each pair of neighbours that is stretched past its rest length
+   (cur->len) is pulled back together, the two links getting equal and opposite velocity
+   changes, in 12-bit fixed point. */
+void sub_080E48C0(struct ChainLink *links, s32 count)
+{
+    s32 i;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    s32 dist;
+    s32 restLen;
+    struct ChainLink *cur;
+    struct ChainLink *prev;
+    struct ChainLink *next;
+
+    if (links == NULL)
+        return;
+    if (count <= 0)
+        return;
+    for (i = 0; i < count; i++)
+    {
+        if (links[i].flags & 1)
+        {
+            links[i].x += links[i].vx;
+            links[i].y += links[i].vy;
+            links[i].z += links[i].vz;
+        }
+        else
+        {
+            links[i].vx = 0;
+            links[i].vz = 0;
+            links[i].vy = 0;
+        }
+    }
+    for (i = 0; i < count; i++)
+    {
+        cur = &links[i];
+        if (i > 0)
+        {
+            prev = &links[i - 1];
+            dx = prev->x - cur->x;
+            dy = prev->y - cur->y;
+            dz = prev->z - cur->z;
+            dist = dx * dx + dy * dy + dz * dz;
+            restLen = cur->len;
+            if (restLen * restLen < dist)
+            {
+                dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dist);
+                dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dist - restLen) << 12, dist);
+                dx = dx * dist / 0x10000;
+                dy = dy * dist / 0x10000;
+                dz = dz * dist / 0x10000;
+                cur->vx += dx;
+                cur->vy += dy;
+                cur->vz += dz;
+                prev->vx -= dx;
+                prev->vy -= dy;
+                prev->vz -= dz;
+            }
+        }
+        if (i < count - 1)
+        {
+            next = &links[i + 1];
+            dx = next->x - cur->x;
+            dy = next->y - cur->y;
+            dz = next->z - cur->z;
+            dist = dx * dx + dy * dy + dz * dz;
+            restLen = cur->len;
+            if (restLen * restLen < dist)
+            {
+                dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dist);
+                dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dist - restLen) << 12, dist);
+                dx = dx * dist / 0x10000;
+                dy = dy * dist / 0x10000;
+                dz = dz * dist / 0x10000;
+                cur->vx += dx;
+                cur->vy += dy;
+                cur->vz += dz;
+                next->vx -= dx;
+                next->vy -= dy;
+                next->vz -= dz;
+            }
+        }
+    }
+}
+
+/* Builds a SpinMesh from triangles: the distinct vertices (by pointer) go into one array, the mesh
+   is allocated with its vertices and one face per triangle (its tile and side from the triangle's
+   MeshFaceDef, its mask from gLowBitMasks4), and the mesh is linked after list (or starts it when
+   list is NULL). */
+struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri *tris, s32 count)
+{
+    s32 *verts[32];
+    u8 masks[4];
+    s32 vertCount;
+    s32 i;
+    s32 j;
+    u32 size;
+    struct SpinMesh *mesh;
+    struct MeshVertex *vtx;
+    struct MeshFace *faces;
+
+    vertCount = 0;
+    for (i = 0; i < count; i++)
+    {
+        vertCount = mesh_add_vertex(verts, tris[i].p[0], vertCount);
+        vertCount = mesh_add_vertex(verts, tris[i].p[1], vertCount);
+        vertCount = mesh_add_vertex(verts, tris[i].p[2], vertCount);
+    }
+    mesh = heap_alloc_raw(1, vertCount * sizeof(struct MeshVertex) + (size = count * sizeof(struct MeshFace) + sizeof(struct SpinMesh)), gTagObj3C);
+    mesh->faceCount = count;
+    mesh->vertexCount = vertCount;
+    mesh->xform = xform;
+    mesh->x = 0;
+    mesh->y = 0;
+    mesh->z = 0;
+    mesh->angleX = 0;
+    mesh->angleY = 0;
+    mesh->angleZ = 0;
+    if (list != NULL)
+    {
+        mesh->next = list->next;
+        list->next = mesh;
+    }
+    else
+    {
+        mesh->next = NULL;
+    }
+    vtx = mesh->verts;
+    for (j = 0; j < vertCount; j++)
+        vtx[j].src = verts[j];
+    faces = (struct MeshFace *)&vtx[vertCount];
+    mem_copy_fast(masks, gLowBitMasks4, sizeof(masks));
+    for (j = 0; j < count; j++)
+    {
+        struct MeshFaceDef *def = tris[j].def;
+
+        faces[j].mask = masks[def->side];
+        faces[j].side = def->side;
+        faces[j].tile = def->tile;
+        faces[j].unk4 = def->unk4;
+        faces[j].v[0] = &vtx[model_find_vertex(verts, tris[j].p[0])].x;
+        faces[j].v[1] = &vtx[model_find_vertex(verts, tris[j].p[1])].x;
+        faces[j].v[2] = &vtx[model_find_vertex(verts, tris[j].p[2])].x;
+    }
+    return mesh;
+}
+
+extern u32 gUnk_03000F90;
+u16 sub_080E5590(u32 tile, u32 extra);
+u32 sub_080E5B00(void);
+extern u8 gUnk_030003CC[];
+NONMATCH("asm/code_080E3870/sub_080E4D98.s", u16 *sub_080E4D98(struct SpinMesh *mesh, u16 *oam, s32 n))
+{
+    s32 pos[3];
+    struct SpinMesh *p;
+    s32 i;
+
+    if (gUnk_03000F90 == 0)
+        return oam;
+    for (; mesh != NULL; mesh = mesh->next)
+    {
+        struct MeshVertex *verts;
+
+        pos[0] = mesh->x;
+        pos[1] = mesh->y;
+        pos[2] = mesh->z;
+        for (p = mesh->xform; p != NULL; p = p->xform)
+        {
+            spin_rotate(&pos[1], &pos[2], p->angleX);
+            spin_rotate(&pos[2], &pos[0], p->angleY);
+            spin_rotate(&pos[0], &pos[1], p->angleZ);
+            pos[0] += p->x;
+            pos[1] += p->y;
+            pos[2] += p->z;
+        }
+        if (pos[2] <= 0x7FFF)
+            continue;
+        if (pos[2] > 0x100000)
+            continue;
+
+        verts = mesh->verts;
+        i = mesh->vertexCount;
+        while (i-- > 0)
+        {
+            struct MeshVertex *v = &verts[i];
+
+            *(struct SpinVec *)&v->x = *(struct SpinVec *)v->src;
+            for (p = mesh; p != NULL; p = p->xform)
+            {
+                spin_rotate(&v->y, &v->z, p->angleX);
+                spin_rotate(&v->z, &v->x, p->angleY);
+                spin_rotate(&v->x, &v->y, p->angleZ);
+            }
+        }
+
+        {
+            struct MeshFace *face;
+
+            i = (s8)mesh->faceCount;
+            face = (struct MeshFace *)&verts[mesh->vertexCount] + i;
+            while (i-- > 0)
+            {
+                s32 *a;
+                s32 *b;
+                s32 *c;
+                s32 dx1;
+                s32 dy1;
+                s32 dx2;
+                s32 dy2;
+                s32 area;
+                s32 sx;
+                s32 sy;
+                s32 s;
+                s32 pa;
+                s32 pb;
+                s32 pc;
+                s32 pd;
+                u8 *aff;
+                u32 extra;
+                u16 pal;
+
+                face--;
+                a = face->v[0];
+                b = face->v[1];
+                c = face->v[2];
+                dx1 = (b[0] - a[0]) / 2;
+                dy1 = (b[1] - a[1]) / 2;
+                dx2 = (c[0] - a[0]) / 2;
+                dy2 = (c[1] - a[1]) / 2;
+                area = (dx1 * dy2 - dx2 * dy1) / 256 * 32;
+                if (area <= 0)
+                    continue;
+                sx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((b[0] + c[0]) / 2 - face->mask * 0x100 + pos[0] - 0x100) * 0x100, pos[2]) + 0x78;
+                sy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((b[1] + c[1]) / 2 - face->mask * 0x100 + pos[1] - 0x100) * 0x100, pos[2]) + 0x50;
+                if (sx < -0x20 || sy < -0x20 || sx > 0x110 || sy > 0xC0)
+                    continue;
+                s = face->mask * pos[2] / 16;
+                pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * dy2, area);
+                if (pa > 0x7FFF)
+                    continue;
+                if (pa < -0x7FFF)
+                    continue;
+                pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * -dx2, area);
+                if (pb > 0x7FFF)
+                    continue;
+                if (pb < -0x7FFF)
+                    continue;
+                pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * -dy1, area);
+                if (pc > 0x7FFF)
+                    continue;
+                if (pc < -0x7FFF)
+                    continue;
+                pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * dx1, area);
+                if (pd > 0x7FFF)
+                    continue;
+                if (pd < -0x7FFF)
+                    continue;
+                aff = gUnk_030003CC + ((u32)(gSys[0x888] << 28) >> 31) * 0x400 + n * 0x20;
+                *(u16 *)(aff + 6) = pa;
+                *(u16 *)(aff + 0xE) = pb;
+                *(u16 *)(aff + 0x16) = pc;
+                *(u16 *)(aff + 0x1E) = pd;
+                if (*(u32 *)mesh & 0x40000)
+                    extra = sub_080E5B00();
+                else
+                    extra = 0;
+                pal = sub_080E5590(face->unk4, extra);
+                oam[0] = (sy & 0xFF) | 0x300;
+                oam[1] = (sx & 0x1FF) | (face->side << 14) | (n << 9);
+                n++;
+                oam[2] = (pal << 12) | face->tile;
+                *(s32 *)(oam + 4) = (pos[2] + (a[2] + b[2] + c[2]) / 2) >> 8;
+                oam[3] = 0;
+                oam = *(u16 **)(oam + 8);
+            }
+        }
+    }
+    return oam;
+}
+END_NONMATCH

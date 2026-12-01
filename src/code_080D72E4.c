@@ -237,7 +237,7 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     s32 lead14;
     s32 lead12;
     s32 tmode;
-    u32 m;
+    u32 modeBits;
     void (*fn)(struct HeroBody *);
 
     a = &gWorld->heroA->body;
@@ -343,8 +343,8 @@ finish:
 
     if (step_reached(b, mark))
     {
-        m = a->mode & 6;
-        if (m == 2 || m == 4)
+        modeBits = a->mode & 6;
+        if (modeBits == 2 || modeBits == 4)
         {
             sprite_set_action(a, 1, 0x2024, 0);
             ((struct HeroSpriteBits *)&a->sprite->flags)->mode = 0;
@@ -355,14 +355,14 @@ finish:
         return;
 
     set_slot_value(0xAF, -1);
-    m = a->mode & 6;
-    if (m == 2 || m == 4)
+    modeBits = a->mode & 6;
+    if (modeBits == 2 || modeBits == 4)
     {
         sprite_set_action(a, 3, 0x2024, 0);
         ((struct HeroSpriteBits *)&a->sprite->flags)->mode = 1;
     }
-    m = b->mode & 6;
-    if (m == 2 || m == 4)
+    modeBits = b->mode & 6;
+    if (modeBits == 2 || modeBits == 4)
     {
         b->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 6);
         b->progress = 0;

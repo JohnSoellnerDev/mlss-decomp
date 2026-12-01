@@ -362,16 +362,17 @@ struct SlotObjectFlags
     u16 f9 : 2;
 };
 
-u32 cmd_slot_flag_20(void *obj, u32 unused, u32 *p)
+/* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0. Returns 1 (done). */
+u32 cmd_slot_flag_20(void *obj, u32 unused, u32 *args)
 {
-    u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[p[1]];
+    u8 *slot = ((struct WorldSlotTable *)gWorld)->slots[args[1]];
     u32 flag = 0;
 
-    if (p[0] == 0)
+    if (args[0] == 0)
     {
         flag = 1;
     }
-    ((struct Flags110 *)(entry + 0x110))->bit5 = flag;
+    ((struct Flags110 *)(slot + 0x110))->bit5 = flag;
     return 1;
 }
 
@@ -388,63 +389,71 @@ struct Lo7Bits
     u8 bit7 : 1;
 };
 
+/* Script command: picks the slot entry by args[0], then sets its halfword at +0xD0 to args[1], its 7-bit field
+ * at +0xD4 to args[2] with bit 7 set, and its halfword at +0xD2 to args[3]. Returns 1 (done). */
 u32 cmd_slot_set_fields(struct OwnerObj *obj, u32 unused, u32 *p)
 {
-  u8 *entry = ((struct WorldSlotTable *) gWorld)->slots[*(p++)];
-  long v = *(p++);
-  u8 low;
-  u32 hi;
-  u16 *new_var;
-  u32 new_var2;
-  u8 *flags;
-  *((u16 *) (entry + 0xD0)) = v;
-  new_var2 = (0, *p);
-  hi = new_var2;
-  ;
-  flags = entry + 0xD4;
-  ((struct Lo7Bits *) flags)->lo7 = (*(p++)) & 0x7F;
-  hi = (0, *p);
-  *(new_var = (u16 *) (entry + 0xD2)) = hi;
-  ((struct Lo7Bits *) flags)->bit7 = 1;
-  return 1;
-}
-
-u32 obj_slot_set_fields(struct OwnerObj *obj, u8 *node, u32 *p)
-{
-    u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[((u32)node[0xFD] << 28) >> 28];
-    u32 v = *p++;
-    u32 low;
-    u32 hi;
+    u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[*(p++)];
+    long value = *(p++);
+    u32 halfword;
+    u16 *dst;
+    u32 flagsByte;
     u8 *flags;
 
-    *(u16 *)(entry + 0xD0) = v;
-    low = *p;
-    hi = low;
+    *((u16 *)(entry + 0xD0)) = value;
+    flagsByte = (0, *p);
+    halfword = flagsByte;
+    ;
     flags = entry + 0xD4;
-    ((struct Lo7Bits *)flags)->lo7 = *p++ & 0x7F;
-    hi = *p;
-    *(u16 *)(entry + 0xD2) = hi;
+    ((struct Lo7Bits *)flags)->lo7 = (*(p++)) & 0x7F;
+    halfword = (0, *p);
+    *(dst = (u16 *)(entry + 0xD2)) = halfword;
     ((struct Lo7Bits *)flags)->bit7 = 1;
     return 1;
 }
 
-u32 cmd_call_cf0(void *obj, u32 unused, s32 *p)
+/* Script command: sets the slot that node's index byte (+0xFD) picks in the world's slot table. Writes
+ * args[0] to the slot's halfword at +0xD0, args[1] (7 bits) to the flags at +0xD4 with bit 7 set, and
+ * args[2] to the halfword at +0xD2. Returns 1 (done). */
+u32 obj_slot_set_fields(struct OwnerObj *owner, u8 *node, u32 *args)
+{
+    u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[((u32)node[0xFD] << 28) >> 28];
+    u32 value = *args++;
+    u32 field;
+    u32 value2;
+    u8 *flags;
+
+    *(u16 *)(entry + 0xD0) = value;
+    field = *args;
+    value2 = field;
+    flags = entry + 0xD4;
+    ((struct Lo7Bits *)flags)->lo7 = *args++ & 0x7F;
+    value2 = *args;
+    *(u16 *)(entry + 0xD2) = value2;
+    ((struct Lo7Bits *)flags)->bit7 = 1;
+    return 1;
+}
+
+/* Script command 0x74: when args[0] is negative, takes the current record (world +0x7C); otherwise
+ * takes slot args[0] of the world's slot table. If that record's +0x54 word is set, its target at +8
+ * goes to set_targets_from_record. Always returns 1. */
+u32 cmd_call_cf0(void *obj, u32 unused, s32 *args)
 {
     u8 *world = gWorld;
     u8 *cur = *(u8 **)(world + 0x7C);
 
     if (cur != 0)
     {
-        s32 idx = p[0];
+        s32 slot = args[0];
         u8 *rec;
 
-        if (idx < 0)
+        if (slot < 0)
         {
             rec = cur;
         }
         else
         {
-            rec = ((struct WorldSlotTable *)world)->slots[idx];
+            rec = ((struct WorldSlotTable *)world)->slots[slot];
         }
         if (*(u32 *)(rec + 0x54) != 0)
         {
@@ -454,40 +463,44 @@ u32 cmd_call_cf0(void *obj, u32 unused, s32 *p)
     return 1;
 }
 
-u32 cmd_obj_chain(struct OwnerObj *obj, u8 *dst, u32 *p)
+/* Object-chain command. Opcode 0 waits until an entry in the record's slot chain (the list that starts at
+ * slot + 8 and links through each entry's first word) has its +0x4C word set, then sets bit 0x200 in the
+ * record's flags at +0xA0. Opcode 1 waits until the slot's +0x54 word is set, then copies the record's saved
+ * word at +0x14 over its first word. Returns 1 while it has to wait, 0 when done. */
+u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
 {
-    switch (p[0])
+    switch (args[0])
     {
     case 0:
     {
-        u8 *node = ((struct WorldSlotTable *)gWorld)->slots[((u32)dst[0xFD] << 28) >> 28] + 8;
+        u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[((u32)rec[0xFD] << 28) >> 28] + 8;
         register u16 *flags asm("r2");
         register u16 oldFlags asm("r1");
-        register u32 bitv asm("r3");
-        register u32 result asm("r0");
+        register u32 bit asm("r3");
+        register u32 newFlags asm("r0");
 
-        while (node != 0)
+        while (entry != 0)
         {
-            if (*(u32 *)(node + 0x4C) != 0)
+            if (*(u32 *)(entry + 0x4C) != 0)
                 break;
-            node = *(u8 **)node;
+            entry = *(u8 **)entry;
         }
-        if (node == 0)
+        if (entry == 0)
             return 1;
-        flags = (u16 *)(dst + 0xA0);
+        flags = (u16 *)(rec + 0xA0);
         oldFlags = *flags;
-        bitv = 0x200;
-        result = bitv | oldFlags;
-        *flags = result;
+        bit = 0x200;
+        newFlags = bit | oldFlags;
+        *flags = newFlags;
         break;
     }
     case 1:
     {
-        u8 *slot = ((struct WorldSlotTable *)gWorld)->slots[((u32)dst[0xFD] << 28) >> 28];
+        u8 *slot = ((struct WorldSlotTable *)gWorld)->slots[((u32)rec[0xFD] << 28) >> 28];
 
         if (*(u32 *)(slot + 0x54) != 0)
         {
-            *(u32 *)dst = *(u32 *)(dst + 0x14);
+            *(u32 *)rec = *(u32 *)(rec + 0x14);
             break;
         }
         return 1;
@@ -496,40 +509,45 @@ u32 cmd_obj_chain(struct OwnerObj *obj, u8 *dst, u32 *p)
     return 0;
 }
 
-u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *p)
+/* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld + 0x2C1. Always returns 1. */
+u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
 {
     u8 *world = gWorld;
-    u32 v = p[0];
+    u32 value = args[0];
 
-    *(u16 *)(world + 0x2B4) = v;
+    *(u16 *)(world + 0x2B4) = value;
     world[0x2C1] |= 8;
     return 1;
 }
 
-u32 cmd_key_word(void *obj, u32 unused, u32 *p)
+/* Script command: sets which of the 10 key bits are enabled from args[0]. A set bit in args[0] means
+ * that key is disabled, so the stored enable mask is its inverse. */
+u32 cmd_key_word(void *obj, u32 unused, u32 *args)
 {
     struct SysKeys78 *sys = (struct SysKeys78 *)gSys;
-    u16 low = ~*p & 0x3FF;
+    u16 enable = ~*args & 0x3FF;
 
-    sys->keys.low = low;
+    sys->keys.low = enable;
     return 1;
 }
 
-u32 cmd_swap_slots(void *obj, u32 unused, u32 *p)
+/* Script command: swaps two of the world's 8 slots, args[0] and args[1] (slot pointers at gWorld + 0x58),
+ * and stores each object's new slot index at its byte 0xF4. */
+u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
 {
     u8 *world = gWorld;
-    u32 ia = p[0];
-    u32 off = ia << 2;
+    u32 indexA = args[0];
+    u32 off = indexA << 2;
     u8 **table = (u8 **)(world + 0x58);
-    u8 **slot_a = (u8 **)((u8 *)table + off);
-    u8 *old_a = *slot_a;
-    u8 **slot_b = table + p[1];
-    u8 *old_b = *slot_b;
+    u8 **slotA = (u8 **)((u8 *)table + off);
+    u8 *oldA = *slotA;
+    u8 **slotB = table + args[1];
+    u8 *oldB = *slotB;
 
-    *slot_a = old_b;
-    *slot_b = old_a;
-    (*slot_a)[0xF4] = ia;
-    ((struct WorldSlotTable *)gWorld)->slots[p[1]][0xF4] = p[1];
+    *slotA = oldB;
+    *slotB = oldA;
+    (*slotA)[0xF4] = indexA;
+    ((struct WorldSlotTable *)gWorld)->slots[args[1]][0xF4] = args[1];
     return 1;
 }
 
@@ -560,17 +578,22 @@ struct WorldBit3
 
 struct WorldBit4
 {
+    u8 filler0[0x2BF];
     u8 lo4 : 4;
     u8 bit4 : 1;
     u8 hi3 : 3;
 };
 
-NONMATCH("asm/code_080F8900/world_cmds_cmd_world_mode.s", u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *p))
+/* World-mode script command: the first word is the sub-op and the word after it the value. Sub-op 0
+   spawns the slot markers (or only sets their callbacks when the value is 0), 1 sets the world flag,
+   2 stores (value == 0) in gWorld bit 3 and updates or releases the slot objects, 3 starts or
+   releases the timer display, 4 stores the value in gWorld bit 4. Returns 1. */
+u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *args)
 {
-    switch (*p++)
+    switch (*args++)
     {
     case 0:
-        if (p[0] != 0)
+        if (args[0] != 0)
         {
             spawn_slot_markers();
         }
@@ -580,11 +603,11 @@ NONMATCH("asm/code_080F8900/world_cmds_cmd_world_mode.s", u32 world_cmds_cmd_wor
         }
         break;
     case 1:
-        set_world_flag0((u8)p[0]);
+        set_world_flag0((u8)args[0]);
         break;
     case 2:
-        ((struct WorldBit3 *)(gWorld + 0xB))->bit3 = (p[0] == 0);
-        if (p[0] != 0)
+        ((struct WorldBit3 *)(gWorld + 0xB))->bit3 = (args[0] == 0);
+        if (args[0] != 0)
         {
             update_slot_markers();
         }
@@ -594,7 +617,7 @@ NONMATCH("asm/code_080F8900/world_cmds_cmd_world_mode.s", u32 world_cmds_cmd_wor
         }
         break;
     case 3:
-        if (p[0] != 0)
+        if (args[0] != 0)
         {
             start_timer_display();
         }
@@ -604,17 +627,11 @@ NONMATCH("asm/code_080F8900/world_cmds_cmd_world_mode.s", u32 world_cmds_cmd_wor
         }
         break;
     case 4:
-    {
-        u8 *world = gWorld;
-        u32 v = p[0];
-
-        ((struct WorldBit4 *)(world + 0x2BF))->bit4 = v & 1;
+        ((struct WorldBit4 *)gWorld)->bit4 = args[0];
         break;
-    }
     }
     return 1;
 }
-END_NONMATCH
 
 struct EffectMode
 {
@@ -622,10 +639,13 @@ struct EffectMode
     u8 mode : 2;
 };
 
-u32 cmd_effect_mode(void *obj, u32 unused, u32 *p)
+/* Script command 0x6C: sets the effect's 2-bit mode from the command's first argument: mode 0 when
+   bit 0 is set, otherwise mode 1 when bit 1 is set and mode 2 when it isn't. Then makes the world
+   apply the hero stats again (state_apply_hero_stats). */
+u32 cmd_effect_mode(void *obj, u32 unused, u32 *args)
 {
     u8 *effect = *(u8 **)(gWorld + 0x2D8);
-    u32 op = *p;
+    u32 op = *args;
     u32 mode;
 
     if ((((u8)op ^ 1) & 1) != 0)
@@ -649,52 +669,65 @@ u32 cmd_effect_mode(void *obj, u32 unused, u32 *p)
 
 u32 cmd_update_and_store(u8 *dst, u32 arg, u32 *p, u32 arg3);
 
-u8 cmd_reward_or_update(struct OwnerObj *obj, u32 arg, u32 *p, u32 arg3)
+/* Script command 0x34 (reward / item change): a record whose first field is 0 and whose kind
+ * (bits 7 and up of the flag word) is 4 changes an item count. The item is the flag word's low
+ * 7 bits, the amount is the record's word 4 (negated when word 3 is set), and the change goes
+ * through change_item_count. Any other record is handed to cmd_update_and_store. */
+u8 cmd_reward_or_update(struct OwnerObj *obj, u32 rec, u32 *cmd, u32 vars)
 {
-    if (p[1] == 0)
+    if (cmd[1] == 0)
     {
-        if ((s32)p[2] >> 7 == 4)
+        if ((s32)cmd[2] >> 7 == 4)
         {
-            p[2] &= 0x7F;
-            if (p[3] != 0)
+            cmd[2] &= 0x7F;
+            if (cmd[3] != 0)
             {
-                p[4] = -p[4];
+                cmd[4] = -cmd[4];
             }
-            change_item_count(((u8 *)p)[8], *(s16 *)((u8 *)p + 0x10));
+            change_item_count(((u8 *)cmd)[8], *(s16 *)((u8 *)cmd + 0x10));
             return 1;
         }
     }
-    return cmd_update_and_store((u8 *)obj + 0x1C, arg, p, arg3);
+    return cmd_update_and_store((u8 *)obj + 0x1C, rec, cmd, vars);
 }
 
-u32 cmd_find_slot_set_var(struct OwnerObj *obj, u8 *var, s16 *p, u32 ctx)
+/* Script command: find a slot by the record's key (the largest key for mode 0,
+   the smallest for mode 1, the widest span for mode 2) and store its result in
+   the record's variable. */
+u32 cmd_find_slot_set_var(struct OwnerObj *obj, u8 *var, s16 *rec, u32 ctx)
 {
     u32 value;
 
-    switch (*(s32 *)(p + 2))
+    switch (*(s32 *)(rec + 2))
     {
     case 0:
-        value = slot_find_max_key(obj, *(s32 *)(p + 4));
+        value = slot_find_max_key(obj, *(s32 *)(rec + 4));
         break;
     case 1:
-        value = slot_find_min_key(obj, *(s32 *)(p + 4));
+        value = slot_find_min_key(obj, *(s32 *)(rec + 4));
         break;
     case 2:
-        value = slot_widest_span(obj, *(s32 *)(p + 4));
+        value = slot_widest_span(obj, *(s32 *)(rec + 4));
         break;
     }
-    set_var((u8 *)ctx, var + 0x18, obj->state + 0x1794, var + 0xA8, p[0], value);
+    set_var((u8 *)ctx, var + 0x18, obj->state + 0x1794, var + 0xA8, rec[0], value);
     return 1;
 }
 
-u32 cmd_slot_get_set_var(struct OwnerObj *obj, u8 *var, s16 *p, u32 ctx)
+/* Script command 0x64: sets the variable named by args[0] to one field of a slot (slot index in
+   args[2], the field selector a 32-bit value at args + 4), then returns 1 to carry on. */
+u32 cmd_slot_get_set_var(struct OwnerObj *obj, u8 *thread, s16 *args, u32 frame)
 {
-    u32 value = slot_get_field(obj, p[2], *(s32 *)(p + 4));
+    u32 value = slot_get_field(obj, args[2], *(s32 *)(args + 4));
 
-    set_var((u8 *)ctx, var + 0x18, obj->state + 0x1794, var + 0xA8, p[0], value);
+    set_var((u8 *)frame, thread + 0x18, obj->state + 0x1794, thread + 0xA8, args[0], value);
     return 1;
 }
 
+/* Runs one flag record command. The opcode at *p selects the action: 0 ORs the operand into the world's
+   flag word unless world[0x2F8] is set; 1 ends the record (copies dst[5] to dst[0]) when the state's
+   flag word lacks the operand's bit; 2 sets the text pointers, then runs the voice message or the timer
+   display. Returns 0 when the record ends, 1 to carry on. */
 u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
 {
     switch ((s32)*p++)
@@ -731,12 +764,14 @@ u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
     return 1;
 }
 
-u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *p)
+/* Script command: sets the world's flag at gWorld + 0x2F8 (flag2F8) to 1 when args[0] is 0, and to 0
+ * when args[0] is 1. Other values leave it alone. Always returns 1. */
+u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *args)
 {
     u8 *dst;
     u8 val;
 
-    switch (p[0])
+    switch (args[0])
     {
     case 0:
         dst = gWorld + 0x2F8;
@@ -753,19 +788,22 @@ u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *p)
     return 1;
 }
 
-u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *p)
+// Script command: refreshes slot args[0] (its view, record and flag 6), then marks the slot's
+// entry as changed (bit 4 of the byte at +0x12). Slots below 8 live in the world's slot table;
+// higher numbers index the work buffer. Returns 1.
+u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *args)
 {
     u8 *entry;
-    register s32 idx asm("r4");
+    register s32 slot asm("r4");
 
-    refresh_slot_view(obj, p[0]);
-    slot_reload_record(obj, p[0], p[2]);
-    slot_set_flag6(obj, p[0], ((s8 *)p)[8]);
-    idx = *(s32 *)p;
-    if (idx < 8)
+    refresh_slot_view(obj, args[0]);
+    slot_reload_record(obj, args[0], args[2]);
+    slot_set_flag6(obj, args[0], ((s8 *)args)[8]);
+    slot = *(s32 *)args;
+    if (slot < 8)
     {
         struct WorldSlotTable *world = (struct WorldSlotTable *)gWorld;
-        register u8 *offset asm("r1") = (u8 *)(idx * sizeof(u8 *));
+        register u8 *offset asm("r1") = (u8 *)(slot * sizeof(u8 *));
         register u32 slots asm("r0");
         slots = (u32)world->slots;
         slots += (u32)offset;
@@ -775,7 +813,7 @@ u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *p)
     {
         register u32 offset asm("r0");
         u8 **work = (u8 **)&gWorkBuf;
-        offset = sizeof(struct WorkRec) * idx;
+        offset = sizeof(struct WorkRec) * slot;
         offset += (u32)*work;
         entry = (u8 *)offset + 0x300;
     }
@@ -783,48 +821,62 @@ u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *p)
     return 1;
 }
 
-u32 cmd_slot_shift_pos(struct OwnerObj *obj, u32 unused, s32 *p)
+/*
+ * Script command: moves slot `args[0]`'s position by the offsets args[1..3] and sets the owner's
+ * slot for the current base (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well)
+ * to that position. Returns 0.
+ */
+u32 cmd_slot_shift_pos(struct OwnerObj *obj, u32 unused, s32 *args)
 {
-    u8 base = obj->state[0x179C];
-    u8 idx;
-    s16 x, y, z;
+    u8 slotBase = obj->state[0x179C];
+    u8 slot;
+    s16 curX, curY, curZ;
 
-    if (base < 7)
+    if (slotBase < 7)
     {
-        idx = base - 1;
+        slot = slotBase - 1;
     }
     else
     {
-        idx = base - 7;
+        slot = slotBase - 7;
     }
-    slot_read_pos(obj, (s16)p[0], &x, &y, &z);
-    slot_set_pos_abs(obj, idx, p[1] + x, p[2] + y, p[3] + z);
+    slot_read_pos(obj, (s16)args[0], &curX, &curY, &curZ);
+    slot_set_pos_abs(obj, slot, args[1] + curX, args[2] + curY, args[3] + curZ);
     return 0;
 }
 
-u32 cmd_slot_resync_pos(struct OwnerObj *obj, u32 unused, s16 *p)
+/*
+ * Script command: reads the position of slot args[0] and sets the owner's slot for the current base
+ * (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well) to that position. Returns 0.
+ */
+u32 cmd_slot_resync_pos(struct OwnerObj *obj, u32 unused, s16 *args)
 {
-    u8 base = obj->state[0x179C];
-    u8 idx;
+    u8 slotBase = obj->state[0x179C];
+    u8 slot;
     s16 x, y, z;
 
-    if (base < 7)
+    if (slotBase < 7)
     {
-        idx = base - 1;
+        slot = slotBase - 1;
     }
     else
     {
-        idx = base - 7;
+        slot = slotBase - 7;
     }
-    slot_read_pos(obj, p[0], &x, &y, &z);
-    slot_set_pos_abs(obj, idx, x, y, z);
+    slot_read_pos(obj, args[0], &x, &y, &z);
+    slot_set_pos_abs(obj, slot, x, y, z);
     return 0;
 }
 
-u32 cmd_slot_flag_copy(struct OwnerObj *obj, u32 *dst, u32 *p)
+/*
+ * Script command: args[0] picks a slot record (slots 0-7 come from the world's slot table, the others from
+ * the work buffer's pool). When the record's word at +0x94 being zero differs from args[1], stores args[2]
+ * into *out. Returns 1.
+ */
+u32 cmd_slot_flag_copy(struct OwnerObj *obj, u32 *out, u32 *args)
 {
-    u32 zero = 0;
-    register s32 idx asm("r3") = p[0];
+    u32 isZero = 0;
+    register s32 idx asm("r3") = args[0];
     u8 *entry;
 
     if (idx < 8)
@@ -844,46 +896,52 @@ u32 cmd_slot_flag_copy(struct OwnerObj *obj, u32 *dst, u32 *p)
         entry = (u8 *)offset + 0x300;
     }
     if (*(u32 *)(entry + 0x94) == 0)
-        zero = 1;
-    if (zero != p[1])
-        *dst = p[2];
+        isZero = 1;
+    if (isZero != args[1])
+        *out = args[2];
     return 1;
 }
 
-u32 cmd_slot_set_stream(struct OwnerObj *obj, u8 *node, u32 *p)
+/* Script command: unpacks a position from the owner's stream (at 0x1C) and sets the slot it addresses, a
+   value taken from stream word 4 (mode 1 when the low bits of word 3 are 1) and a motion start, then marks
+   the node done in its bit 1 (0xA0). The slot index is the state byte 0x179C minus 1, or minus 7 from 7 on. */
+u32 cmd_slot_set_stream(struct OwnerObj *obj, u8 *node, u32 *stream)
 {
-    s32 bit = 2;
+    s32 doneBit = 2;
     u8 base = obj->state[0x179C];
-    u8 idx;
-    u32 x;
-    u32 y;
-    u32 z;
-    u32 mode;
+    u8 slot;
+    u32 posX;
+    u32 posY;
+    u32 posZ;
+    u32 valueMode;
     s32 value;
 
     if (base < 7)
     {
-        idx = base - 1;
+        slot = base - 1;
     }
     else
     {
-        idx = base - 7;
+        slot = base - 7;
     }
-    unpack_stream_values((u8 *)obj + 0x1C, p, &x, &y, &z);
-    value = p[4];
-    mode = 0;
-    if ((p[3] & 3) == 1)
+    unpack_stream_values((u8 *)obj + 0x1C, stream, &posX, &posY, &posZ);
+    value = stream[4];
+    valueMode = 0;
+    if ((stream[3] & 3) == 1)
     {
-        mode = 1;
+        valueMode = 1;
     }
-    slot_set_value(obj, idx, value, mode);
-    slot_set_vec(idx, x, y, z, 0);
-    slot_start_motion(idx, 1);
-    *(u16 *)(node + 0xA0) |= bit;
+    slot_set_value(obj, slot, value, valueMode);
+    slot_set_vec(slot, posX, posY, posZ, 0);
+    slot_start_motion(slot, 1);
+    *(u16 *)(node + 0xA0) |= doneBit;
     return 0;
 }
 
-u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *dst, u32 *p, u32 flag)
+/* Wait command: the source selects a world flag (0: the word at gWorld + 0x40; 1: bit 1 of the world's
+   flagsB, which is cleared when read; 2: bit 0 of flagsB). Once it is set, copies rec[5] into rec[0] and
+   finishes (returns 0); until then the script keeps waiting (returns 1). */
+u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *rec, u32 *p, u32 flag)
 {
     switch ((s32)*p)
     {
@@ -904,90 +962,101 @@ u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *dst, u32 *p, u32 flag)
     }
     if (flag != 0)
     {
-        dst[0] = dst[5];
+        rec[0] = rec[5];
         return 0;
     }
     return 1;
 }
 
-u32 cmd_owner_flag_copy(struct OwnerObj *obj, u32 *dst, u32 *p)
+/* Script command: reads a slot selector and a mode word. In mode 0 it tests the slot's flags (+0xA0 of the
+ * slot's 0x100-byte block in the owner's state, bit 3 ignored) and copies the next word to *dst when the
+ * result matches the expected bit that follows. */
+u32 cmd_owner_flag_copy(struct OwnerObj *owner, u32 *dst, u32 *args)
 {
-    u32 sel = (u8)(*p++ + 1);
-    u32 flag = *p++;
+    u32 slot = (u8)(*args++ + 1);
+    u32 mode = *args++;
     u32 bit;
 
-    if (flag == 0)
+    if (mode == 0)
     {
-        u8 *part = obj->state;
-        u32 x;
+        u8 *base = owner->state;
+        u32 flags;
 
-        part += sel << 8;
-        x = *(u16 *)(part + 0xA0) & 0xFF7;
-        bit = ((-x) | x) >> 31;
+        base += slot << 8;
+        flags = *(u16 *)(base + 0xA0) & 0xFF7;
+        bit = ((-flags) | flags) >> 31;
     }
-    if (bit != *p)
+    if (bit != *args)
     {
         return 1;
     }
-    *dst = p[1];
+    *dst = args[1];
     return 1;
 }
 
-u8 cmd_restore_word0(void *obj, void *arg, u32 *p)
+/* Script command 0x4D: if args[0] is set, marks bit 1 of the world's byte 0x2BF, then restores the
+ * owner's saved word0 (restore_obj_word0 on the owner's script object at +0x1C) from rec. */
+u8 cmd_restore_word0(void *owner, void *rec, u32 *args)
 {
-    if (p[0] != 0)
+    if (args[0] != 0)
     {
         gWorld[0x2BF] |= 2;
     }
-    return restore_obj_word0((u8 *)obj + 0x1C, arg);
+    return restore_obj_word0((u8 *)owner + 0x1C, rec);
 }
 
-u32 cmd_owner_set_var(struct OwnerObj *obj, u8 *var, u32 *p, u32 ctx)
+/* Record command: sets a variable of the vars block from the 16-bit argument args[0]. args[1]
+   picks the part whose flag bit (word +0xA0, bit 0) is stored with it: 0 the object's state
+   itself, 1 the part at index args[2] (0x100 + args[2] << 8 into the state). */
+u32 cmd_owner_set_var(struct OwnerObj *obj, u8 *vars, u32 *args, u32 ctx)
 {
     s32 varBase = 0x100;
     u8 *part;
-    u8 *owner;
+    u8 *state;
 
-    switch (p[1])
+    switch (args[1])
     {
     case 0:
         part = obj->state;
-        owner = part;
+        state = part;
         break;
     case 1:
     {
-        u32 off = (p[2] << 8) + varBase;
+        u32 off = (args[2] << 8) + varBase;
         u8 *st = obj->state;
 
         part = st + off;
-        owner = st;
+        state = st;
         break;
     }
     default:
-        owner = obj->state;
+        state = obj->state;
         break;
     }
-    set_var((u8 *)ctx, var + 0x18, owner + 0x1794, var + 0xA8, *(s16 *)p, *(u16 *)(part + 0xA0) & 1);
+    set_var((u8 *)ctx, vars + 0x18, state + 0x1794, vars + 0xA8, *(s16 *)args, *(u16 *)(part + 0xA0) & 1);
     return 1;
 }
 
-u32 cmd_owner_part_copy(struct OwnerObj *obj, u32 *dst, u32 *p)
+/* VM command: picks the owner's part to test, either its state (sel 0) or the part at offset
+   ((args[1] << 8) + 0x100) into the state (sel 1). If that part's flags at +0xA0 have bit 0 set, the
+   command's value (args[0]) is copied to dst. Returns 1. */
+u32 cmd_owner_part_copy(struct OwnerObj *owner, u32 *dst, u32 *args)
 {
-    u32 sel = *p++;
+    u32 sel = *args++;
     u8 *part;
 
     switch (sel)
     {
     case 0:
-        part = obj->state;
+        part = owner->state;
         break;
     case 1:
-        part = obj->state + ((p[1] << 8) + 0x100);
+        part = owner->state + ((args[1] << 8) + 0x100);
         break;
     }
     if (*(u16 *)(part + 0xA0) & 1)
     {
-        *dst = *p;
+        *dst = *args;
     }
     return 1;
 }
@@ -996,21 +1065,24 @@ void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
 void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_start_motion(u32 idx, u32 flag);
-u32 cmd_owner_part_reset(struct OwnerObj *obj, u32 unused, u32 *p)
+/* Command: resets one of the owner's part records. Arg 0 picks the owner's base record, arg 1 picks
+ * the record at the offset given by the next word, anything else uses `addr` directly. The record's
+ * first word is copied to the one after it, its ready flag (+0xA0) is set, then a short delay runs. */
+u32 cmd_owner_part_reset(struct OwnerObj *obj, u32 addr, u32 *args)
 {
     u8 *part;
     s16 count;
 
-    switch (*p++)
+    switch (*args++)
     {
     case 0:
         part = obj->state;
         break;
     case 1:
-        part = obj->state + (((*p + 1) << 24) >> 16);
+        part = obj->state + (((*args + 1) << 24) >> 16);
         break;
     default:
-        part = (u8 *)unused;
+        part = (u8 *)addr;
         break;
     }
     *(u32 *)(part + 4) = *(u32 *)part;
@@ -1021,7 +1093,10 @@ u32 cmd_owner_part_reset(struct OwnerObj *obj, u32 unused, u32 *p)
     return 1;
 }
 
-u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 idx)
+/* Script command for resetting an object's params. Parameter 0 resets the owner's own state. Parameter 1
+ * resets slot `slot`'s state when that slot's flag bit is clear, and records the slot number in its low nibble.
+ * Always returns 1. */
+u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 slot)
 {
     u8 *part;
 
@@ -1032,13 +1107,13 @@ u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 idx)
         reset_obj_params_b((u8 *)obj + 0x1C, part, *params, 0, 1, 0xFF);
         break;
     case 1:
-        if (idx <= 5)
+        if (slot <= 5)
         {
-            part = obj->state + ((idx << 8) + 0x100);
+            part = obj->state + ((slot << 8) + 0x100);
             if (((part[0xA0] ^ 1) & 1) != 0)
             {
                 reset_obj_params_b((u8 *)obj + 0x1C, part, *params, 0, 1, 0xFF);
-                ((struct SlotIdxLo4 *)part)->lo4 = idx;
+                ((struct SlotIdxLo4 *)part)->lo4 = slot;
             }
         }
         break;
@@ -1046,6 +1121,8 @@ u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 idx)
     return 1;
 }
 
+/* Command handler: for part p[0] of the owner's state (0x100 bytes per part), clears the u16 at +0x7A0
+   and shifts the u32 at +0x704 down into +0x700 (the previous value is dropped). Returns 1 (done). */
 u32 cmd_part_shift(struct OwnerObj *obj, u32 unused, u32 *p)
 {
     u8 *part = obj->state + (p[0] << 8);
@@ -1056,29 +1133,32 @@ u32 cmd_part_shift(struct OwnerObj *obj, u32 unused, u32 *p)
     return 1;
 }
 
-u32 cmd_find_part_copy(struct OwnerObj *obj, u32 *dst, u32 *p, u8 key)
+/* Script command: searches the owner's part table (16 records of 0x100 bytes from state+0x700, or
+   the one record args[1] when args[0] is 0) for an active record whose key byte is `key`. On a hit it
+   copies the record's dst[5] word into dst[0] and returns 0; otherwise returns 1. */
+u32 cmd_find_part_copy(struct OwnerObj *obj, u32 *dst, u32 *args, u8 key)
 {
-    u8 *part = obj->state + 0x700;
-    u32 start = 16;
+    u8 *rec = obj->state + 0x700;
+    u32 count = 16;
     s16 remaining;
 
-    if (p[0] == 0)
+    if (args[0] == 0)
     {
-        part += p[1] * 0x100;
-        start = 1;
+        rec += args[1] * 0x100;
+        count = 1;
     }
-    remaining = start;
+    remaining = count;
     if (remaining != 0)
     {
         do
         {
-            if ((*(u16 *)(part + 0xA0) & 1) != 0 && part[0xA4] == key)
+            if ((*(u16 *)(rec + 0xA0) & 1) != 0 && rec[0xA4] == key)
             {
                 dst[0] = dst[5];
                 return 0;
             }
             remaining--;
-            part += 0x100;
+            rec += 0x100;
         } while (remaining > 0);
     }
     return 1;
@@ -1088,14 +1168,16 @@ u32 slot_find_max_key(void *unused0, s32 threshold);
 u32 slot_find_min_key(void *unused0, s32 threshold);
 u32 slot_widest_span(void *unused0, s32 threshold);
 s32 slot_get_field(void *obj, s32 idx, s32 field);
-u32 cmd_part_flag4(struct OwnerObj *obj, u32 unused, u32 *p)
+/* Script command: args[0] == 0 sets, == 1 clears, bit 0x4 of the u16 flags at +0x7A0 of part record
+ * args[1] (records are 0x100 bytes from the owner's state). Any other op does nothing. Returns 1. */
+u32 cmd_part_flag4(struct OwnerObj *obj, u32 unused, u32 *args)
 {
     u16 flagBit = 4;
-    u8 *part = obj->state + (p[1] << 8);
+    u8 *part = obj->state + (args[1] << 8);
 
     u16 *flags;
 
-    switch (p[0])
+    switch (args[0])
     {
     case 0:
         flags = (u16 *)(part + 0x7A0);
@@ -1111,18 +1193,21 @@ u32 cmd_part_flag4(struct OwnerObj *obj, u32 unused, u32 *p)
     return 1;
 }
 
-u32 cmd_node_stream(struct OwnerObj *obj, u8 *node)
+/* Runs a record's command stream: while node_step has more to do, decodes the next command into args
+ * and runs it, stopping early when a command reports it is done. Returns 0 if the record is inactive
+ * (bit 0 of byte 0xA0 clear), otherwise 1. */
+u32 cmd_node_stream(struct OwnerObj *obj, u8 *rec)
 {
-    u32 buf[13];
+    u32 args[13];
 
-    if (((node[0xA0] ^ 1) & 1) != 0)
+    if (((rec[0xA0] ^ 1) & 1) != 0)
     {
         return 0;
     }
-    while ((u8)node_step(obj, node) == 0)
+    while ((u8)node_step(obj, rec) == 0)
     {
-        decode_stream_run(node, buf, gUnk_03000FC0, obj->state + 0x1700, obj->state + 0x1794, node + 0xA8);
-        if ((u8)run_node_command(obj, node, buf) == 0)
+        decode_stream_run(rec, args, gUnk_03000FC0, obj->state + 0x1700, obj->state + 0x1794, rec + 0xA8);
+        if ((u8)run_node_command(obj, rec, args) == 0)
         {
             return 1;
         }
@@ -1130,71 +1215,124 @@ u32 cmd_node_stream(struct OwnerObj *obj, u8 *node)
     return 1;
 }
 
-void cmd_slot_clear_flag2(struct OwnerObj *obj, u8 *node, u8 idx)
+/* a slot object's word at 0x80: its flags (set by the slot flag commands) */
+struct SlotObjFlags80
 {
-    u8 *entry;
-    register u32 slot asm("r2") = idx;
+    u8 filler0[0x80];
+    u32 flags80;
+};
 
-    if (slot < 8)
+/* a slot node's halfword at 0xA0: its flags */
+struct NodeFlagsA0
+{
+    u8 filler0[0xA0];
+    u16 flags;
+};
+
+/* Clears flag 0x2 of a slot node once its slot object's flags word (+0x80) is zero. The node is
+   slot `idx` of the owner's 16 slot nodes; the slot object is the world's slot idx for idx < 8, else
+   the work buffer's object for that index. */
+void cmd_slot_clear_flag2(struct OwnerObj *owner, u8 *node, u8 idx)
+{
+    u8 *slotObj;
+    register u32 slotIdx asm("r2") = idx;
+
+    if (slotIdx < 8)
     {
         struct WorldSlotTable *world = (struct WorldSlotTable *)gWorld;
-        register u32 offset asm("r1") = slot * sizeof(u8 *);
+        register u32 offset asm("r1") = slotIdx * sizeof(u8 *);
         register u32 slots asm("r0") = (u32)world->slots;
         slots += offset;
-        entry = *(u8 **)slots + 8;
+        slotObj = *(u8 **)slots + 8;
     }
     else
     {
         register u32 offset asm("r0");
-        u8 **work = (u8 **)&gWorkBuf;
-        offset = sizeof(struct WorkRec) * slot;
-        offset += (u32)*work;
-        entry = (u8 *)offset + 0x300;
+        u8 **workBuf = (u8 **)&gWorkBuf;
+        offset = sizeof(struct WorkRec) * slotIdx;
+        offset += (u32)*workBuf;
+        slotObj = (u8 *)offset + 0x300;
     }
-    if (*(u32 *)(entry + 0x80) == 0)
-        *(u16 *)(node + 0xA0) &= 0xFFFD;
+    if (((struct SlotObjFlags80 *)slotObj)->flags80 == 0)
+        ((struct NodeFlagsA0 *)node)->flags &= 0xFFFD;
 }
 
-static inline s32 part_scan_stop(u8 *part, u8 *node, s32 b, s32 cnt)
+/* a part's byte 0xFE: its level in the low 3 bits */
+struct PartLevelFE
 {
-    u16 flags;
-    s32 nb;
-    s32 pb;
+    u8 filler0[0xFE];
+    u8 level : 3;
+    u8 hi5 : 5;
+};
 
-    if (part == node)
+/* Checks the 6 parts of the owner's state (0x100 bytes apart) against node: a part still in level mode
+   (flag 0x1000) must not be below node's level (one level higher when idx is past it), and a part not in
+   it must have no busy bits (0xFF7). When every part passes, node's level mode (0x1000) is cleared. */
+void cmd_part_scan(struct OwnerObj *obj, u8 *node, u8 idx)
+{
+    u8 *part;
+    s32 i;
+    s32 canClear;
+    u16 levelBit;
+    u16 busyMask;
+    s32 nodeLevel;
+    s32 partLevel;
+
+    part = obj->state + 0x100;
+    canClear = 1;
+    i = 0;
+    levelBit = 0x1000;
+    busyMask = 0xFF7;
+    for (; i <= 5; i++, part += 0x100)
     {
-        return 0;
-    }
-    flags = *(u16 *)(part + 0xA0);
-    if ((flags & 0x1000) != 0)
-    {
-        nb = node[0xFE] & 7;
-        pb = part[0xFE] & 7;
-        if (b > cnt)
+        if (part != node)
         {
-            return pb < nb + 1;
+            if (levelBit & *(u16 *)(part + 0xA0))
+            {
+                nodeLevel = ((struct PartLevelFE *)node)->level;
+                partLevel = ((struct PartLevelFE *)part)->level;
+                if (idx > i ? partLevel < nodeLevel + 1 : partLevel < nodeLevel)
+                {
+                    canClear = 0;
+                    break;
+                }
+            }
+            else
+            {
+                register u32 busy asm("r0") = busyMask & *(u16 *)(part + 0xA0);
+
+                if (busy)
+                {
+                    canClear = 0;
+                    break;
+                }
+            }
         }
-        return pb < nb;
     }
-    return (flags & 0xFF7) != 0;
+    if (canClear)
+    {
+        *(u16 *)(node + 0xA0) &= 0xEFFF;
+    }
 }
 
-ASM_FUNC("asm/code_080F8900/cmd_part_scan.s", void cmd_part_scan(struct OwnerObj *obj, u8 *node, u8 idx))
-
+/* If the owner's state word at +0x1788 has flag 0x4000 set, clears flag 0x200 of the node's flags
+ * (the u16 at +0xA0). */
 void clear_node_bit9(struct OwnerObj *obj, u8 *node)
 {
     if (*(u32 *)(obj->state + 0x1788) & 0x4000)
     {
-        *(u16 *)(node + 0xA0) &= 0xFDFF;
+        *(u16 *)(node + 0xA0) &= ~0x200;
     }
 }
 
+/* Clears flag 0x800 of the node's flags (u16 at +0xA0) once the part that the node's slot (high nibble
+ * of byte 0xFD) names has no busy bit (0x20 in its flags at +0x7A0). Parts are 0x100 bytes each, from obj->state. */
 void slot_clear_flag800_if_idle(struct OwnerObj *obj, u8 *node)
 {
-    u32 idx = node[0xFD] >> 4;
+    u32 partIdx = node[0xFD] >> 4;
     u8 *state = obj->state;
 
-    if ((*(u16 *)((idx << 8) + (u32)state + 0x7A0) & 0x20) == 0)
+    if ((*(u16 *)((partIdx << 8) + (u32)state + 0x7A0) & 0x20) == 0)
     {
         *(u16 *)(node + 0xA0) &= 0xF7FF;
     }
@@ -1232,127 +1370,145 @@ void set_world_flag0(u8 flag);
 void update_slot_markers(void);
 void release_slot_objects(void);
 void release_timer_tiles(void);
-u32 create_text_entry(u8 *owner, u8 idx, u32 a, u32 b, u32 c)
+/* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount
+ * records (init_text_obj), stores it in the owner's textEntries[idx] and returns its records pointer. */
+u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 recordCount)
 {
     u32 *slot;
-    void *text;
+    struct TextHolder *holder;
     u32 off = (u32)idx << 2;
 
     owner += 0x20;
     slot = (u32 *)(owner + off);
 
-    text = heap_alloc2(8, 0, gTextEntryTag, 0);
-    text = init_text_obj(text, a, b, c);
-    *slot = (u32)text;
-    return load_u32(text);
+    holder = heap_alloc2(8, 0, gTextEntryTag, 0);
+    holder = init_text_obj(holder, regionBase, regionSize, recordCount);
+    *slot = (u32)holder;
+    return load_u32(holder);
 }
 
-u16 read_entry_half_1a0(struct OwnerObj *obj, u8 idx)
+/* Returns the halfword at offset 0x1A0 of entry idx of the owner's state block (entries are 0x100 bytes apart). */
+u16 read_entry_half_1a0(struct OwnerObj *owner, u8 idx)
 {
-    return *(u16 *)(obj->state + ((u32)idx << 8) + 0x1A0);
+    return *(u16 *)(owner->state + ((u32)idx << 8) + 0x1A0);
 }
 
-void unknown_thumb_080f95f2(struct OwnerObj *obj, u8 value)
+/* Stores value as a 32-bit word at offset 0x1784 of the owner's state block. */
+void unknown_thumb_080f95f2(struct OwnerObj *owner, u8 value)
 {
-    *(u32 *)(obj->state + 0x1784) = value;
+    *(u32 *)(owner->state + 0x1784) = value;
 }
 
+/* Sets the owner state's word at +0x177C to value: the slot number the scene also copies
+ * there (see code_080F2448.c, near line 556). */
 void sub_080F9608(struct OwnerObj *obj, u8 value)
 {
     *(u32 *)(obj->state + 0x177C) = value;
 }
 
+/* Stores value as a 32-bit word at offset 0x1780 of the owner's state block (field not yet named). */
 void set_state_word_1780(struct OwnerObj *obj, u8 value)
 {
     *(u32 *)(obj->state + 0x1780) = value;
 }
 
+/* Sets the bits in mask in both of obj's owner-state flag words (+0x1788 and +0x1798). Same as set_cur_flags_both, for an owner given as a parameter. */
 void unknown_thumb_080f962c(struct OwnerObj *obj, u32 mask)
 {
     *(u32 *)(obj->state + 0x1788) |= mask;
     *(u32 *)(obj->state + 0x1798) |= mask;
 }
 
+/* Clears the bits in mask in obj's owner-state flag word at +0x1788 (the counterpart of owner_set_flags_1788). */
 void owner_clear_flags_1788(struct OwnerObj *obj, u32 mask)
 {
     *(u32 *)(obj->state + 0x1788) &= ~mask;
 }
 
+/* Sets the bits in mask in obj's state flag word at +0x1788 (the same word owner_clear_flags_1788 clears). */
 void owner_set_flags_1788(struct OwnerObj *obj, u32 mask)
 {
     *(u32 *)(obj->state + 0x1788) |= mask;
 }
 
-NONMATCH("asm/code_080F8900/sub_080F9674.s", void sub_080F9674(struct OwnerObj *obj, u8 idx))
+/* Zeroes slot idx's two 256-byte buffers in obj's state block, at +0x100 and +0x700 past the slot's
+ * 256-byte offset, with the RAM fill routine (value 0). */
+void sub_080F9674(struct OwnerObj *obj, u8 idx)
 {
-    u32 off = (u32)idx << 8;
-    u32 size = 0x100;
-    u8 *st;
+    u32 offset = idx << 8;
+    u8 *buf;
 
-    st = obj->state;
-    gMemRoutines(0, st + (off + size), size);
-    off += 0x700;
-    gMemRoutines(0, obj->state + off, size);
+    buf = obj->state + (offset + 0x100);
+    gMemRoutines(0, buf, 0x100);
+    buf = obj->state + (offset + 0x700);
+    gMemRoutines(0, buf, 0x100);
 }
-END_NONMATCH
 
-void reset_entry_part(struct OwnerObj *obj, u8 idx, u32 a)
+/* Clears the part slot's unk1A0 field and restarts the slot's script from the top, as a mode-1 call
+   with arg as its parameter. */
+void reset_entry_part(struct OwnerObj *obj, u8 idx, u32 arg)
 {
     u32 params[2];
     u8 *state;
     struct PartCtl *part;
 
     params[0] = 1;
-    params[1] = a;
+    params[1] = arg;
     state = obj->state;
     part = (struct PartCtl *)(((u32)idx << 8) + (u32)state);
     part->unk1A0 = 0;
     cmd_reset_obj_part(obj, obj->state, params, idx);
 }
 
-void reset_root_params(struct OwnerObj *obj, u32 a)
+/* Resets the root parameter block of owner (at +0x1C, on owner's state) for a new use, with arg as its first word. */
+void reset_root_params(struct OwnerObj *owner, u32 arg)
 {
-    reset_obj_params_b((u8 *)obj + 0x1C, obj->state, a, 0, 1, 0xFF);
+    reset_obj_params_b((u8 *)owner + 0x1C, owner->state, arg, 0, 1, 0xFF);
 }
 
+/* Places slot idx's sprite: its first position word is unk4 + unk8, its second is unkA + unk6, and its
+ * unkE is 0x7FFF minus the second (ordering value). */
 void unknown_thumb_080f970e(struct SlotTable *table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = table->entries;
-    struct SlotPos *obj;
+    struct SlotPos *sprite;
     struct SlotEntry *entry;
-    u32 sum1;
+    u32 pos;
 
     base += off;
     entry = (struct SlotEntry *)base;
-    obj = entry->sprite;
-    obj->unk0 = entry->unk4 + entry->unk8;
-    sum1 = entry->unkA;
+    sprite = entry->sprite;
+    sprite->unk0 = entry->unk4 + entry->unk8;
+    pos = entry->unkA;
     base = (u8 *)(u32)entry->unk6;
-    sum1 += (u32)base;
-    obj->unk2 = sum1;
-    obj->unkE = 0x7FFF - sum1;
+    pos += (u32)base;
+    sprite->unk2 = pos;
+    sprite->unkE = 0x7FFF - pos;
 }
 
+/* Counts down a slot entry's count0D one step. Returns 0 when the entry is free (flag0F clear) or its
+ * countdown has just ended, in which case its sprite is detached and the entry is freed; returns 1
+ * while it is still counting. */
 u32 slot_countdown_step(struct SlotTable *table, u8 idx)
 {
     u32 off = (u32)idx << 4;
-    u32 n;
-    u8 count;
+    u32 count;
+    u8 remaining;
 
     if (((struct SlotEntry *)(table->entries + off))->flag0F == 0)
     {
         return 0;
     }
-    n = ((struct SlotEntry *)(table->entries + off))->count0D;
-    if (n == 0)
+    count = ((struct SlotEntry *)(table->entries + off))->count0D;
+    if (count == 0)
     {
         return 1;
     }
-    n = n - 1;
-    ((struct SlotEntry *)(table->entries + off))->count0D = n;
-    count = n;
-    if (count != 0)
+    count = count - 1;
+    ((struct SlotEntry *)(table->entries + off))->count0D = count;
+    remaining = count;
+    if (remaining != 0)
     {
         return 1;
     }
@@ -1360,11 +1516,12 @@ u32 slot_countdown_step(struct SlotTable *table, u8 idx)
         struct SlotEntry *entry = (struct SlotEntry *)(table->entries + off);
 
         obj_detach_active(entry->sprite);
-        entry->flag0F = count;
+        entry->flag0F = remaining;
     }
     return 0;
 }
 
+/* Detaches the sprite of slot idx from the active list and marks the slot as free (flag0F = 0). */
 void slot_detach_entry(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = (struct SlotEntry *)(table->entries + ((u32)idx << 4));
@@ -1373,12 +1530,13 @@ void slot_detach_entry(struct SlotTable *table, u8 idx)
     entry->flag0F = 0;
 }
 
-void heap_free_owner(struct HeapOwner *obj, u32 flags)
+/* Frees the owner's heap block. With bit 0 of flags set, also frees the owner struct itself. */
+void heap_free_owner(struct HeapOwner *owner, u32 flags)
 {
-    heap_free(obj->block);
+    heap_free(owner->block);
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(owner);
     }
 }
 
@@ -1537,7 +1695,176 @@ void owner_step(struct Owner *owner)
     }
 }
 
-ASM_FUNC("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98d8(void))
+void entity_camera_offset(struct ObjList *list, u32 idx, s32 *x, s32 *y);
+u32 lang_table_pair(struct TextEntry *entry, u32 arg);
+void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg))
+{
+  u16 sx16;
+  u32 attr;
+  u32 idx;
+  u8 *ent;
+  s32 cx;
+  s32 cy;
+  u32 mode;
+  s32 d;
+  s32 w;
+  s32 fix16;
+  s32 lim;
+  s32 tail;
+  sx16 = x;
+  attr = 9;
+  idx = (((u32) ((u8 *) owner->list)[0x208]) << 29) >> 31;
+  ent = ((u8 **) (((u8 *) owner->list) + 0x28))[idx];
+  entity_camera_offset(owner->list, idx, &cx, &cy);
+  if (y > 0x54)
+  {
+    mode = 2;
+    if (((y - 8) + ent[0x283]) > cy)
+    {
+      mode = 0x82;
+      if ((0xA0 - y) > 0x30)
+      {
+        mode = 1;
+      }
+    }
+  }
+  else
+  {
+    mode = 1;
+    if (y < cy)
+    {
+      mode = 0x81;
+      if ((y - 8) > 0x30)
+      {
+        mode = 2;
+      }
+    }
+  }
+  if (mode & 0x80)
+  {
+    d = cx - x;
+    if (d >= 0)
+    {
+      if (d <= 0xF)
+      {
+        attr |= 0xC0;
+        sx16 = (((u32) (sx16 << 16)) - 0x180000) >> 16;
+      }
+    }
+    else
+      if (d > (-0x10))
+    {
+      attr = (u16) (attr | 0x40);
+      sx16 = (((u32) (sx16 << 16)) + 0x180000) >> 16;
+    }
+  }
+  attr |= (mode << 8) & 0x300;
+  if ((attr & 0x300) == 0x200)
+  {
+    y -= 0x3D;
+  }
+  else
+  {
+    y -= 2;
+  }
+  if (y < 0)
+  {
+    y = 0;
+    if (attr & 0x100)
+    {
+      y = 0x10;
+      attr = (u16) (attr | 0x40);
+    }
+  }
+  else
+    if ((y + 0x2C) > 0x9F)
+  {
+    y = 0x78;
+    if (attr & 0x200)
+    {
+      y = 0x68;
+      attr = (u16) (attr | 0x40);
+    }
+  }
+  w = (lang_table_pair(owner->entry, arg) >> 16) & 0xFF;
+  if (x < 0)
+  {
+    sx16 = 0x20;
+    attr &= 0xFF7F;
+    attr |= 0x40;
+  }
+  else
+    if (x > 0xEF)
+  {
+    sx16 = 0xD0;
+    attr |= 0xC0;
+  }
+  x = x - ((w << 2) + 0x10);
+  if ((x + 0x18) > ((s16) sx16))
+  {
+    x = ((s16) sx16) - 0x18;
+  }
+  else
+    if (((x + (w << 3)) + 8) < ((s16) sx16))
+  {
+    x = ((s16) sx16) - ((w << 3) + 8);
+  }
+  fix16 = sx16 << 16;
+  lim = fix16 >> 16;
+  if (lim <= 0x17)
+  {
+    if ((attr & 0xC0) == 0xC0)
+    {
+      sx16 = lim + 0x30;
+    }
+    else
+    {
+      sx16 = 0x18;
+    }
+    x = 0;
+    attr = (attr & 0xFF7F) | 0x40;
+    fix16 = sx16 << 16;
+    tail = ((fix16 >> 16) - (w << 1)) - 0x18;
+    if (x < tail)
+    {
+      x = tail;
+    }
+  }
+  else
+    if (lim > 0xD7)
+  {
+    if ((attr & 0xC0) == 0x40)
+    {
+      sx16 = lim - 0x30;
+    }
+    else
+    {
+      sx16 = 0xC8;
+    }
+    x = 0xD0 - (w << 3);
+    attr |= 0xC0;
+    tail = (cy = ((s16) sx16) - 0x18);
+    fix16 = sx16 << 16;
+    if (x > tail)
+    {
+      x = tail;
+    }
+  }
+  if (x < 0)
+  {
+    x = 0;
+  }
+  else
+    if (((x + (w << 3)) + 0x20) > 0xF0)
+  {
+    x = 0xD0 - (w << 3);
+  }
+  lim = (fix16 >> 16) - x;
+  attr = (u16) (attr - 0x100);
+  draw_text_prim(owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) lim, attr, 0, arg);
+}
+END_NONMATCH
 
 extern u8 *gCurObj;
 extern const u8 gOwnerEntryTag[];
@@ -1715,11 +2042,14 @@ void slot_load_object(struct Owner *owner, u32 index)
     }
 }
 
+/* Copies table entry idx (0x40 bytes each, from the owner's table at +0x158) into the node it points to:
+ * the 16-bit field at +0x12 goes to node+0xE, byte +0xF to node+0x20, and the four bit fields of +0x10/+0x11
+ * go to the flag bits at node+0x1F. */
 void slot_store_object(void *owner, u32 idx)
 {
-    u32 t = idx << 24;
+    u32 offset = idx << 24;
     u8 **table = (u8 **)(*(u8 **)((u8 *)owner + 0x14) + 0x158);
-    u8 *entry = *table + (t >> 18);
+    u8 *entry = *table + (offset >> 18);
     u8 *node = *(u8 **)entry;
 
     *(u16 *)(node + 0xE) = *(u16 *)(entry + 0x12);

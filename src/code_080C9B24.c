@@ -32,13 +32,6 @@ struct HeroCcBits
     u8 high : 1;
 };
 
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
 struct HeroSpan
 {
     s16 a;

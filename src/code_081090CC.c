@@ -30,13 +30,6 @@ struct World
     u8 flags2C1;
 };
 
-struct WorldFlags
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
 struct AnimObj
 {
     u8 filler0[8];
@@ -79,18 +72,7 @@ struct AnimObj
     u8 filler12B;
     u8 unk12C;
 };
-struct AnimPoseFlags
-{
-    u8 low0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
-struct AnimFlags77
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
 
 struct AnimMode120
 {
@@ -189,39 +171,43 @@ s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance);
 s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance);
 s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance);
 
-s32 anim_bit200_step(struct AnimObj *obj, s32 value)
+/* Rolls the ANIM_STATUS_BIT200 status for a figure's party member: it can't be
+ * set while bit 0x100 or 0x200 is already on, and the chance is lowered by 30 for
+ * kind 0x10 and by 60 for kind 0x12 before the roll against half of it. Returns 1
+ * when the status was set. */
+s32 anim_bit200_step(struct AnimObj *obj, s32 chance)
 {
     u8 *party;
     u8 *entry;
-    s32 actor;
+    s32 partyIdx;
     u8 kind;
     s32 half;
 
-    if (obj->bits & 0x300)
+    if (obj->bits & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))
     {
         return 0;
     }
     party = gParty;
-    actor = ~obj->index;
-    entry = party + (((actor << 4) - actor) << 2);
+    partyIdx = ~obj->index;
+    entry = party + (((partyIdx << 4) - partyIdx) << 2);
     kind = entry[0x37];
     if (kind != 0x10)
     {
         if (kind == 0x12)
         {
-            value -= 0x3C;
+            chance -= 0x3C;
         }
     }
     else
     {
-        value -= 0x1E;
+        chance -= 0x1E;
     }
-    half = value / 2;
+    half = chance / 2;
     if (half < rand_below(100, mt19937_next()))
     {
         return 0;
     }
-    obj->bits |= 0x200;
+    obj->bits |= ANIM_STATUS_BIT200;
     ((struct AnimMode121 *)&obj->unk121)->mid = 1;
     return 1;
 }
@@ -436,7 +422,6 @@ s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance)
     return 1;
 }
 
-
 /* Applies stat change C (the third of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
  * becomes factor11C (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
  * 6) and always works; a lower one lowers it (bits bit 7) and has to pass a roll: a party member
@@ -498,7 +483,8 @@ s32 anim_set_motion_c(struct AnimObj *obj, u16 factor, s32 chance)
     return 1;
 }
 
-
+/* Clears the release bit (0x100) and the mid field. A slot-less object (index < 0) that is not
+   flagged 0x20 gets a state_hero_marker_begin task that holds it; a slotted object resets its sprite action. */
 void anim_bit100_release(struct AnimObj *obj)
 {
     if (obj->bits & 0x100)

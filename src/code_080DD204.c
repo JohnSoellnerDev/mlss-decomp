@@ -61,6 +61,27 @@ struct SpriteNode
     u32 unkC;
 };
 
+// A 0x1C-byte trail node; ActorObj embeds the head of its chain at 0x0C (next, posX, posY, posH, ...).
+struct TrailNode
+{
+    struct TrailNode *next;
+    s32 x;
+    s32 y;
+    s32 h;
+    u8 filler10[0x16 - 0x10];
+    s16 life;
+    u8 filler18[0x1B - 0x18];
+    u8 flags1B;
+};
+
+// TrailNode.flags1B
+struct TrailFlagBits
+{
+    u8 low4 : 4;
+    u8 mode : 2;
+    u8 high : 2;
+};
+
 struct ActorObj
 {
     u8 filler0[0x04];
@@ -71,7 +92,7 @@ struct ActorObj
     s32 posY;
     s32 posH;
     u8 filler1C[0x22 - 0x1C];
-    u16 fxLife;
+    s16 fxLife;
     u8 filler24[0x28 - 0x24];
     struct ActorPart *data;
     struct ActorObj *owner;
@@ -263,17 +284,22 @@ void obj_action_d_pose_mode1_then_e0b4(struct ActorObj *obj);
 void obj_action_9_pose_mode1_then_e104(struct ActorObj *obj);
 void obj_action_9_pose_mode1_then_e180(struct ActorObj *obj);
 
-NONMATCH("asm/code_080DD204/obj_timed_spawn_child.s", void obj_timed_spawn_child(struct ActorObj *obj))
+/* Each frame: moves the object by its dx/dy offsets and height step. While its timer runs it counts
+   the timer down. When the timer runs out and spawnLeft is above 0, it spawns one child (0x417E) at
+   the target, gives it state obj_begin_fall_to_owner_alt and timer 2, then sets the state to
+   obj_timed_bounce_or_finish. */
+void obj_timed_spawn_child(struct ActorObj *obj)
 {
     struct ActorObj *child;
     u16 timer;
 
-    s16 *dxp = &obj->dx;
+    register s16 *dxp asm("r3") = &obj->dx;
+    s16 *dyp = &obj->dy;
     u16 *dhp = (u16 *)&obj->dh;
 
     *dhp = *dhp + obj->dhStep;
     obj->posX = obj->baseX + *dxp;
-    obj->posY = obj->baseY + obj->dy;
+    obj->posY = obj->baseY + *dyp;
     obj->posH = obj->baseH + (s16)*dhp;
     timer = obj->timer;
     if ((s16)obj->timer > 0)
@@ -308,7 +334,6 @@ NONMATCH("asm/code_080DD204/obj_timed_spawn_child.s", void obj_timed_spawn_child
     }
     obj->state = obj_timed_bounce_or_finish;
 }
-END_NONMATCH
 
 /* One frame of the fall: adds dhStep to the height offset and places obj at its base point plus the
  * offsets. While the timer runs it counts down; when it runs out and lookup_slot finds nothing, obj
@@ -561,10 +586,125 @@ void obj_fall_spawn_fx_offscreen(struct ActorObj *obj)
     }
 }
 
-ASM_FUNC("asm/code_080DD204/obj_spawn_aimed_child_pair.s", void obj_spawn_aimed_child_pair(struct ActorObj *obj))
+// Spawns an aimed child at the actor's position, with a trail object behind it: the trail gets a
+// sprite node and lives for 20 frames. The child is aimed at its owner's part target, its direction
+// scaled to 0x4000 (x, y are reused for the offset to the target), then runs obj_child_trail_update.
+void obj_spawn_aimed_child_pair(struct ActorObj *obj)
+{
+    s32 x = obj->posX / 0x100 - 0x14;
+    s32 y = obj->posY / 0x100 + 1;
+    s32 h = obj->posH / 0x100 + 0x10;
+    struct ActorObj *owner = obj->owner;
+    struct ActorObj *child;
+    struct ActorObj *trail;
+    struct SpriteNode *node;
+    struct ActorPart *ownerPart;
+    s32 dist;
 
-ASM_FUNC("asm/code_080DD204/obj_child_trail_update.s", void obj_child_trail_update(struct ActorObj *obj))
+    child = obj_spawn(obj->data, 0x4152, x, y, h, 1, 1);
+    child->child = obj->child;
+    obj->child = child;
+    effect_spawn_at(0xCC1, x, y, h, obj);
+    trail = obj_spawn(obj->data, 0x417F, x, y, h, 1, 1);
+    trail->child = child->child;
+    child->child = trail;
+    ((struct ObjFlags79Bit0 *)trail)->bit0 = 1;
+    node = sprite_node_take();
+    trail->node4 = node;
+    node->unk4 = (u32)trail->pose;
+    node->unk8 = (u32)&trail->node0C;
+    trail->fxLife = 20;
+    trail->timer = 1;
+    trail->spawnLeft = 5;
+    ownerPart = owner->data;
+    x = (ownerPart->targetX - obj->posX) / 4;
+    y = (ownerPart->targetY - obj->posY) / 4;
+    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x * x + y * y);
+    child->targetX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x << 14, dist);
+    child->targetY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y << 14, dist);
+    child->dx = 0x200;
+    child->byte74 = 0xFF;
+    child->owner = owner;
+    ((struct Flags78Bits *)&child->dir)->kind = 2;
+    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
+    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
+    child->childValue = obj->childValue;
+    obj_list_push_arg(child, 0);
+    child->state = obj_child_trail_update;
+}
 
+struct TrailNode *sprite_node_alloc(s32 x, s32 y, s32 h);
+struct TrailNode *sprite_node_release(struct TrailNode *node);
+/*
+ * Per-frame update of a trailing object: speeds it up along its target direction and lowers its height,
+ * ages the trail nodes of its child (the node list's life counts down, and the last node is linked to a new
+ * one, spawned every few frames while the object is on screen to the right of the camera and the trail is
+ * short), frees trail nodes once the child's effect has ended, and releases both objects when it is over.
+ */
+void obj_child_trail_update(struct ActorObj *obj)
+{
+    s16 *dx = &obj->dx;
+    struct ActorObj *child;
+    struct TrailNode *node;
+    struct TrailNode *tail;
+    struct TrailNode *head;
+    s32 *left;
+    s32 screenX;
+    s32 screenY;
+    s32 screenH;
+
+    *dx += 4;
+    obj->posX += (*dx * obj->targetX) / 0x4000;
+    obj->posY += (*dx * obj->targetY) / 0x4000;
+    obj->posH = obj->posH * 240 / 256;
+    child = obj->child;
+    for (node = (struct TrailNode *)child->node4->unk8; node != NULL; node = node->next)
+    {
+        if (node->life > 0)
+        {
+            node->life--;
+        }
+        if (node->life == 4)
+        {
+            ((struct TrailFlagBits *)&node->flags1B)->mode = 1;
+        }
+        tail = node;
+    }
+    screenX = obj->posX / 0x100;
+    screenY = obj->posY / 0x100;
+    screenH = obj->posH / 0x100;
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    if ((s16)child->timer <= 15 && screenX > 0)
+    {
+        left = &child->spawnLeft;
+        if (*left != 0)
+        {
+            (*left)--;
+        }
+        else
+        {
+            child->timer++;
+            *left = 5;
+            node = sprite_node_alloc(obj->posX, obj->posY, obj->posH);
+            node->life = 20;
+            tail->next = node;
+        }
+    }
+    while (child->fxLife == 0 && child->node0C != NULL)
+    {
+        child->timer--;
+        head = (struct TrailNode *)child->node0C;
+        *(struct TrailNode *)&child->node0C = *head;
+        sprite_node_release(head);
+    }
+    if (child->fxLife == 0)
+    {
+        obj_release(child);
+        obj_release(obj);
+    }
+}
+
+/* Counts the effect task's frame counter up; after 10 frames it releases the task's object (unk8) and clears unk4. */
 void fx_task_tick_release(struct FxTask *task)
 {
     s32 count = task->counter + 1;
@@ -577,6 +717,9 @@ void fx_task_tick_release(struct FxTask *task)
     }
 }
 
+/* Checks the object against a slot. When the lookup finds nothing, the object bounces back: its
+ * horizontal speed is reversed and halved, its vertical speed and height offset are cleared, it
+ * falls with the offscreen-FX state and plays action 0. Returns what lookup_slot returned. */
 u32 obj_slot_found_recoil(struct ActorObj *obj, u32 slot)
 {
     u32 found = lookup_slot(obj, slot);
@@ -593,22 +736,28 @@ u32 obj_slot_found_recoil(struct ActorObj *obj, u32 slot)
 }
 
 void obj_fall_spawn_fx_then_finish(struct ActorObj *obj);
+/* Start the fall that brings this object down onto its owner's target: a jump
+   from its base to the owner's target height, then the spawn-effects-then-finish
+   state. */
 void obj_begin_fall_to_owner(struct ActorObj *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorPart *data = obj->owner->data;
-    s32 targetH = data->targetH;
+    struct ActorPart *ownerPart = obj->owner->data;
+    s32 targetH = ownerPart->targetH;
     s32 offY = -1;
     s32 offH = -8;
 
     *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh,
-                                data->targetX - obj->baseX,
-                                data->targetY - (obj->baseY + offY),
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh,
+                                ownerPart->targetX - obj->baseX,
+                                ownerPart->targetY - (obj->baseY + offY),
                                 targetH - (obj->baseH + offH), 0x4800, obj->param9C, 0x100, 0);
     obj->state = obj_fall_spawn_fx_then_finish;
 }
 
+/* Starts the fall onto the owner's part: the part's target height becomes the object's ground
+ * level, jump_velocity works out the arc from its base to the target (dx, dy, dh, damping 0x100)
+ * and the object moves on to obj_timed_spawn_child. */
 void obj_begin_fall_to_owner_alt(struct ActorObj *obj)
 {
     s32 *ground = &obj->ground;
@@ -618,6 +767,7 @@ void obj_begin_fall_to_owner_alt(struct ActorObj *obj)
     s32 offH = -8;
 
     *ground = targetH;
+    /* ground + 0x18 is obj->dy: the arc's Y velocity is reached through the ground pointer */
     obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh,
                                 data->targetX - obj->baseX,
                                 data->targetY - (obj->baseY + offY),

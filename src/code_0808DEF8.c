@@ -104,6 +104,7 @@ struct PoseFlagBits
 };
 
 #define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
+#define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
 struct PoseDirBits
 {
@@ -122,8 +123,8 @@ struct DataLockBits
 struct ListEntry
 {
     u8 filler0[0x2A];
-    u16 value;
-    u16 value2;
+    u16 value;  /* +0x2A: the stat hero setups copy into data->slotValue */
+    u16 value2; /* +0x2C: the stat jump-orbit setups copy into data->slotValue */
 };
 
 extern u8 *gParty;
@@ -488,24 +489,28 @@ void jump_arc_fall_b(struct Actor *obj)
     obj->state = finish_fall;
 }
 
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
 void finish_fall(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Waits for the current pose's animation to finish (POSE_FLAG_ANIM_DONE), then starts idle action 0
+   with sprite arg 0x2000 and clears the state. */
 void jump_orbit_finish_if_pose_visible_e(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = 0;
     }
 }
 
+/* Spawns the orbit child for the actor's slot: slot -1 uses the first variant, any other slot the _b one. */
 void dispatch_slot_spawn_ext(struct Actor *obj)
 {
     if (obj->data->slot == -1)
@@ -514,6 +519,9 @@ void dispatch_slot_spawn_ext(struct Actor *obj)
         orbit_slots_spawn_orbit_child_b(obj);
 }
 
+/* Ends an action in mode 1: unlocks the actor's data, releases its child, clears the pose's
+   turn and hold bits, sets the pose result to 0x10 and returns the actor to sprite action 0
+   with no state. */
 void end_action(struct Actor *obj)
 {
     if (((struct ActBits *)&obj->action)->mode == 1)
@@ -533,6 +541,9 @@ void end_action(struct Actor *obj)
     }
 }
 
+/* Starts the jump-orbit setup for slot A: uses the animation table gAnim374, clears the actor's
+   switches, copies the slot's stat (party entry at +0x3C, value at +0x2A) into data->slotValue, and
+   moves the actor on to jump_orbit_start_jump_arc_a. Returns 1. */
 s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
 {
     struct ListEntry *entry;
@@ -545,38 +556,45 @@ s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
     return 1;
 }
 
+/* Sets up the second jump-orbit actor: its animation is gAnim278, its data's slotValue is taken from
+   the first party entry, and its height offset dh is half of the square root of 0x6E1E40 minus 0x58.
+   The state moves on to jump_orbit_start_jump_arc_b. */
 s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
 {
-    u8 *list;
-    s32 start;
-    s32 (*fn)(s32);
+    u8 *party;
+    s32 length;
+    s32 (*isqrt)(s32);
 
     obj->anim = gAnim278;
-    list = gParty;
+    party = gParty;
     clear_switches(obj);
-    obj->data->slotValue = ((struct ListEntry *)list)->value;
+    obj->data->slotValue = ((struct ListEntry *)party)->value;
     obj->state = jump_orbit_start_jump_arc_b;
-    fn = (s32 (*)(s32))gMathRoutines;
-    start = fn(0x006E1E40);
-    obj->dh = (start - 0x58) / 2;
+    isqrt = (s32 (*)(s32))gMathRoutines;
+    length = isqrt(0x006E1E40);
+    obj->dh = (length - 0x58) / 2;
     return 1;
 }
 
+/* Starts the jump arc: silences slot 0x2B, computes the arc's rise speed from the math routine's
+   result, sets the sprite action and pose mode, and hands the object over to the rise state. */
 void jump_orbit_start_jump_arc_a(struct Actor *obj)
 {
-    s32 start;
-    s32 (*fn)(s32);
+    s32 riseTime;
+    s32 (*mathFn)(s32);
 
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(s32))gMathRoutines;
-    start = fn(0x005A1440);
-    obj->dh = (start - 0x48) / 2;
+    mathFn = (s32 (*)(s32))gMathRoutines;
+    riseTime = mathFn(0x005A1440);
+    obj->dh = (riseTime - 0x48) / 2;
     obj->speed = -0x48;
     sprite_set_action(obj, 5, 0x204D, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
     obj->state = jump_orbit_arc_rise_a;
 }
 
+/* Starts the jump arc: plays sound 0x2B, sets the upward speed to -0x58, plays action 5, sets
+ * the pose's mode to 1 and moves on to jump_orbit_arc_rise_b. */
 void jump_orbit_start_jump_arc_b(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -586,6 +604,10 @@ void jump_orbit_start_jump_arc_b(struct Actor *obj)
     obj->state = jump_orbit_arc_rise_b;
 }
 
+/* Rising part of a jump arc: dh (vertical speed) grows by speed each frame and the height follows
+ * it. While dh is positive the actor keeps climbing. Once it is not, the apex is past and the arc
+ * switches to jump_orbit_arc_land_a, unless try_park_in_slot takes the actor, in which case it
+ * plays action 6 and sets the pose and phase flags. */
 void jump_orbit_arc_rise_a(struct Actor *obj)
 {
     u16 *dhp;
@@ -608,17 +630,21 @@ void jump_orbit_arc_rise_a(struct Actor *obj)
     }
 }
 
+/* Rise of a jump arc: each frame adds speed to dh (the height offset above baseH) and sets
+ * h = baseH + dh. While dh is above 0 the arc keeps rising. Otherwise it goes on to
+ * jump_orbit_arc_land_b, and if the hero can't park in a slot it starts action 6 with pose mode 1
+ * and phase 1. */
 void jump_orbit_arc_rise_b(struct Actor *obj)
 {
-    u16 *dhp;
+    u16 *dhPtr;
     s32 speed;
-    s32 h;
+    s32 newH;
 
-    dhp = (u16 *)&obj->dh;
+    dhPtr = (u16 *)&obj->dh;
     speed = obj->speed;
-    obj->dh = *dhp + speed;
-    h = obj->baseH + obj->dh;
-    obj->h = h;
+    obj->dh = *dhPtr + speed;
+    newH = obj->baseH + obj->dh;
+    obj->h = newH;
     if (obj->dh > 0)
         return;
     obj->state = jump_orbit_arc_land_b;
@@ -630,18 +656,21 @@ void jump_orbit_arc_rise_b(struct Actor *obj)
     }
 }
 
+/* Landing part of a jump arc: each frame adds speed to dh and sets h = baseH + dh, until h reaches the
+   ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the landing
+   (jump_orbit_finish_if_pose_visible_a). */
 void jump_orbit_arc_land_a(struct Actor *obj)
 {
-    u16 *dhp;
+    u16 *dhPtr;
     s32 speed;
-    s32 h;
+    s32 newH;
 
-    dhp = (u16 *)&obj->dh;
+    dhPtr = (u16 *)&obj->dh;
     speed = obj->speed;
-    *dhp = *dhp + speed;
-    h = obj->baseH + obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    *dhPtr = *dhPtr + speed;
+    newH = obj->baseH + obj->dh;
+    obj->h = newH;
+    if (newH <= obj->data->ground)
     {
         ((struct ObjFlagBits *)&obj->flags)->phase = 0;
         obj->h = obj->data->ground;
@@ -651,18 +680,20 @@ void jump_orbit_arc_land_a(struct Actor *obj)
     }
 }
 
+/* Landing step of an orbit jump: add the fall speed to the height offset dh, then when the actor
+ * reaches the ground, snap it onto it, play the landing action and hand over to the pose-visible check. */
 void jump_orbit_arc_land_b(struct Actor *obj)
 {
-    u16 *dhp;
+    u16 *dhPtr;
     s32 speed;
-    s32 h;
+    s32 height;
 
-    dhp = (u16 *)&obj->dh;
+    dhPtr = (u16 *)&obj->dh;
     speed = obj->speed;
-    *dhp = *dhp + speed;
-    h = obj->baseH + obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    *dhPtr = *dhPtr + speed;
+    height = obj->baseH + obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         ((struct ObjFlagBits *)&obj->flags)->phase = 0;
         obj->h = obj->data->ground;
@@ -672,15 +703,19 @@ void jump_orbit_arc_land_b(struct Actor *obj)
     }
 }
 
+/* Waits for the landing pose's animation to finish (POSE_FLAG_ANIM_DONE), then sets the actor back
+ * to its standing image 0x204D (action 0) and clears its state so it stops waiting. */
 void jump_orbit_finish_if_pose_visible_a(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Once the pose's flag 8 is set (its animation has finished), plays action 0 with 0x2000 and
+ * clears the state, which ends the jump-orbit sequence. */
 void jump_orbit_finish_if_pose_visible_b(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
@@ -1145,6 +1180,8 @@ void jump_orbit_circle_b(struct Actor *obj)
 }
 
 
+/* Ends the jump-orbit action's second half: unlocks the object's data, then ends the action at once
+ * when its action bits (0x38) are set. Otherwise it counts the step up and ends the action after 24 steps. */
 void jump_orbit_end_b(struct Actor *obj)
 {
     u16 step;
@@ -1162,13 +1199,15 @@ void jump_orbit_end_b(struct Actor *obj)
     }
 }
 
+/* Ending state of a jump-orbit: unlocks the actor's data, then ends the action at once if an action kind was
+ * set (the action was interrupted, ACT_KIND_MASK), otherwise after 20 frames of step counting. */
 void jump_orbit_end_a(struct Actor *obj)
 {
     u16 step;
 
     if (obj->data != NULL)
         ((struct DataLockBits *)&obj->data->lock)->locked = 0;
-    if (obj->action & 0x38)
+    if (obj->action & ACT_KIND_MASK)
         end_action(obj);
     else
     {
@@ -1179,6 +1218,7 @@ void jump_orbit_end_a(struct Actor *obj)
     }
 }
 
+/* Ends the action when its action bits (0x38) are set, or when the pose's flag bit 8 is set. */
 void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
 {
     if (obj->action & 0x38)
@@ -1187,22 +1227,27 @@ void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
         end_action(obj);
 }
 
+/* Starts the jump-orbit spawn: clears the switches, copies the u16 at +0x2C of this hero's
+   gParty record (index ~slot) into data->slotValue, and sets the spawn dispatcher with end_action
+   as the callback. */
 s32 jump_orbit_setup_slot_spawn(struct Actor *obj)
 {
-    u32 *value;
-    u8 *list;
-    struct ListEntry *entry;
+    u32 *slotValue;
+    u8 *party;
+    struct ListEntry *member;
 
     clear_switches(obj);
-    value = &obj->data->slotValue;
-    list = gParty;
-    entry = (struct ListEntry *)(list + (~obj->data->slot) * 0x3C);
-    *value = entry->value2;
+    slotValue = &obj->data->slotValue;
+    party = gParty;
+    member = (struct ListEntry *)(party + (~obj->data->slot) * 0x3C);
+    *slotValue = member->value2;
     obj->state = jump_orbit_dispatch_slot_spawn;
     obj->callback = end_action;
     return 1;
 }
 
+/* Starts the pause jump for the party member the actor's slot names: slot -1 is the lead member
+   (pause_jump_a), slot -2 the second one (pause_jump_b). Then on_arrive runs when the jump ends. */
 s32 jump_orbit_dispatch_slot_pause_jump(struct Actor *obj)
 {
     s16 slot = obj->data->slot;
@@ -1215,6 +1260,7 @@ s32 jump_orbit_dispatch_slot_pause_jump(struct Actor *obj)
     return 1;
 }
 
+/* Spawns the orbit child for the actor's slot: slot -1 is the lead member (spawn_orbit_child_a), any other slot the second one (spawn_orbit_child_b). */
 void jump_orbit_dispatch_slot_spawn(struct Actor *obj)
 {
     if (obj->data->slot == -1)
@@ -1223,6 +1269,9 @@ void jump_orbit_dispatch_slot_spawn(struct Actor *obj)
         jump_orbit_spawn_orbit_child_b(obj);
 }
 
+/* Starts the pause jump: uses the animation table gAnim374, copies the slot value from the second
+   party record (Luigi, 0x3C bytes each) into the actor's data, plays action 4 and arms the jump
+   arc for 2 frames. */
 s32 pause_jump_b(struct Actor *obj)
 {
     struct ListEntry *entry;
@@ -1238,14 +1287,17 @@ s32 pause_jump_b(struct Actor *obj)
     return 1;
 }
 
+/* Starts the pause jump: sets the pause animation (gAnim278), clears the switches, copies the
+   first party member's value into the actor's slot value, plays action 4 at 0x2000, and moves on
+   to jump_orbit_jump_timer_arc_b for 2 frames. */
 s32 pause_jump_a(struct Actor *obj)
 {
-    struct ListEntry *entry;
+    struct ListEntry *lead;
 
     obj->anim = gAnim278;
-    entry = (struct ListEntry *)gParty;
+    lead = (struct ListEntry *)gParty;
     clear_switches(obj);
-    obj->data->slotValue = entry->value;
+    obj->data->slotValue = lead->value;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->pose->result = 0x30;
     obj->timer = 2;
@@ -1253,6 +1305,8 @@ s32 pause_jump_a(struct Actor *obj)
     return 1;
 }
 
+/* Jump-arc timer step: counts the actor's timer down one frame. When it reaches zero, sets the pose
+   result to 0x10 and starts the jump arc (jump_orbit_start_jump_arc_c). */
 void jump_orbit_jump_timer_arc_a(struct Actor *obj)
 {
     s32 timer = obj->timer - 1;
@@ -1265,6 +1319,7 @@ void jump_orbit_jump_timer_arc_a(struct Actor *obj)
     }
 }
 
+/* Counts the pause jump's timer down; when it runs out, sets the pose result to 0x10 and starts the rising half of the orbit jump. */
 void jump_orbit_jump_timer_arc_b(struct Actor *obj)
 {
     s32 timer = obj->timer - 1;
@@ -1277,6 +1332,10 @@ void jump_orbit_jump_timer_arc_b(struct Actor *obj)
     }
 }
 
+/* Starts the rising half of the orbit jump: slot 0x2B is set to -1, the starting height is the
+   integer square root of a fixed value (gMathRoutines), the object's dh is half the distance above
+   that height, its speed is -0x90, sprite action 5 starts, the pose is set to mode 1 and the state
+   moves to jump_orbit_arc_rise_c. */
 void jump_orbit_start_jump_arc_c(struct Actor *obj)
 {
     s32 start;
@@ -1292,15 +1351,19 @@ void jump_orbit_start_jump_arc_c(struct Actor *obj)
     obj->state = jump_orbit_arc_rise_c;
 }
 
+/* Starts the rising half of the orbit jump, the variant with the higher start: slot 0x2B is set to -1,
+ * the starting height is the integer square root of a fixed value (gMathRoutines), the object's dh is
+ * half the distance above that height, its speed is -0xB0, sprite action 5 starts, the pose is set to
+ * mode 1 and the state moves to jump_orbit_arc_rise_d. */
 void jump_orbit_start_jump_arc_d(struct Actor *obj)
 {
-    s32 start;
-    s32 (*fn)(s32);
+    s32 startRoot;
+    s32 (*isqrt)(s32);
 
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(s32))gMathRoutines;
-    start = fn(0x00DC7900);
-    obj->dh = (start - 0xB0) / 2;
+    isqrt = (s32 (*)(s32))gMathRoutines;
+    startRoot = isqrt(0x00DC7900);
+    obj->dh = (startRoot - 0xB0) / 2;
     obj->speed = -0xB0;
     sprite_set_action(obj, 5, 0x2000, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;

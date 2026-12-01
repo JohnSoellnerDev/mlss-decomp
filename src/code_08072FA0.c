@@ -248,18 +248,20 @@ void spawn_child_at_base(struct ActorObj *obj)
     }
 }
 
+/* Counts the timer down; when it runs out, takes the owner's part position as the target, starts
+   the dive motion (speed 0x280) with the trail flag set, and moves on to finish_when_index_zero. */
 void timer_then_target_from_owner(struct ActorObj *obj)
 {
     obj->timer--;
     if ((s16)obj->timer <= 0)
     {
-        struct ActorPart *part;
+        struct ActorPart *ownerPart;
         s32 flags;
 
         sprite_set_action(obj, 1, 0, 0);
-        obj->targetX = (part = obj->owner->part)->targetX;
-        obj->targetY = part->targetY;
-        obj->targetH = part->targetH;
+        obj->targetX = (ownerPart = obj->owner->part)->targetX;
+        obj->targetY = ownerPart->targetY;
+        obj->targetH = ownerPart->targetH;
         flags = obj->flags79;
         flags |= 0x20;
         obj->flags79 = flags;
@@ -352,9 +354,12 @@ void slide_step(struct ActorObj *obj)
     }
 }
 
+/* Counts the actor's timer down while its pose is ready (pose flag 8). When it runs out, the actor
+   goes to action 4, sets its target to its own position lifted 0x80 px, starts the settle motion
+   (flags79 bit 5, speed 0x400) and waits for its index to reach zero (notify_when_index_zero). */
 void wait_timer_then_settle(struct ActorObj *obj)
 {
-    s32 flags;
+    s32 flags79;
 
     if (obj->pose->flags & 8)
     {
@@ -365,9 +370,9 @@ void wait_timer_then_settle(struct ActorObj *obj)
             obj->targetX = obj->posX;
             obj->targetY = obj->posY;
             obj->targetH = obj->posH + 0x8000;
-            flags = obj->flags79;
-            flags |= 0x20;
-            obj->flags79 = flags;
+            flags79 = obj->flags79;
+            flags79 |= 0x20;
+            obj->flags79 = flags79;
             obj->motionSpeed = 0x400;
             obj->motionStart = 0;
             start_motion(obj);
@@ -456,7 +461,6 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
     s32 tgtH;
     s32 zero;
     s32 none;
-    s32 timer;
     u16 now;
 
     obj->targetX--;
@@ -465,11 +469,10 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
         effect_spawn_at(0x2276, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->targetX = 5;
     }
-    timer = obj->timer - 0x180;
+    obj->timer -= 0x180;
     zero = 0;
     none = -1;
-    obj->timer = timer;
-    obj->pose->unkC = timer;
+    obj->pose->unkC = obj->timer;
     part = obj->owner->part;
     tgtX = part->targetX;
     tgtY = part->targetY;

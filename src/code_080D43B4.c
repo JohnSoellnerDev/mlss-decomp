@@ -117,13 +117,6 @@ struct Hero
     struct HeroBody body;
 };
 
-struct WorldModeBits
-{
-    u8 low4 : 4;
-    u8 mid : 2;
-    u8 high : 2;
-};
-
 struct DrawNode
 {
     struct DrawNode *next;
@@ -164,34 +157,16 @@ void obj_release(void *obj);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void enter_finish_rebuild(struct HeroBody *body);
 void set_motion_start(struct HeroBody *body, u32 speed);
-void schedule_pose_task(struct HeroBody *obj);
 void state_stack_advance_progress(struct HeroBody *body);
 void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
-struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
 
-void hero_a_step16_when_b_idle(struct HeroBody *body);
-void hero_pair_place_both_finish_sprite(struct HeroBody *body);
-void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body);
-void hero_pair_place_both_tracked(struct HeroBody *body);
-void hero_b_spawn_child_chain(struct HeroBody *body);
-void hero_b_place_at_a_height(struct HeroBody *body);
 void hero_b_link_partner_step16(struct HeroBody *body);
+void hero_pair_place_both_finish_adv(struct HeroBody *body);
+void hero_b_place_at_a_height(struct HeroBody *body);
 void hero_b_step_keys_d4a18(struct HeroBody *body);
-void hero_a_mode_place_finish(struct HeroBody *body);
-void hero_b_window_d5114(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 a, u32 b);
-void hero_b_step_window_d3c38(struct HeroBody *body);
-void hero_b_end_a(struct HeroBody *body);
 u32 find_frame_entry(struct HeroBody *obj, u32 index);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void hero_pair_place_both_finish_adv(struct HeroBody *body);
 
 /* Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), gives hero A action
    0x2037 and hero B action 0x2055, sends hero B (speed 0x200) to 10 pixels left of the partner's
@@ -397,6 +372,9 @@ void hero_pair_place_both_finish_adv(struct HeroBody *body)
     }
 }
 
+/* Last step of hero B's child alignment: releases the child's own child, copies hero B's position onto its
+   child, switches hero B to action 1 (0x2066) when its mode is 2 or 4, switches the child to action 1 (0x2095)
+   if it has one, and moves on to hero_b_place_at_a_height. */
 void hero_b_child_align_finish(struct HeroBody *body)
 {
     struct Hero *hero_b = gWorld->heroB;

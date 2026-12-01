@@ -36,9 +36,18 @@ struct ActorWorld
     u8 *partners[8];
 };
 
+/* The sprite node an object draws with (sprite_node_take). */
+struct ActorNode
+{
+    struct ActorNode *next;
+    struct ActorPose *pose;
+    void **link;
+};
+
 struct ActorObj
 {
-    u8 filler0[0x08];
+    u8 filler0[0x04];
+    struct ActorNode *node;
     struct ActorPose *pose;
     /* the next object's chainNext field (a chain linked through +0xC), NULL at the end; each
        link's posX/posY/posH follow it (obj_fan_out_children walks it as s32 words) */
@@ -91,6 +100,38 @@ struct ActorObj
 // ActorObj.flags: targetX/targetY/targetH are absolute, not relative to the position
 // (read and cleared by start_motion).
 #define ACTOR_FLAG_ABS_TARGET 0x20
+
+/* ActorObj.mode (+0x77) as bits, as a view of the whole object. */
+struct ActorFlags77
+{
+    u8 filler0[0x77];
+    u8 lo5 : 5;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
+};
+
+/* ActorObj.dir (+0x78) as bits. */
+struct ActorFlags78
+{
+    u8 low5 : 5;
+    u8 kind : 3;
+};
+
+/* gWorld's two heroes; each hero's ActorObj starts at +8. */
+struct ActorHeroWorld
+{
+    u8 filler0[0x70];
+    u8 *heroA;
+    u8 *heroB;
+};
+
+extern struct ActorHeroWorld *gWorld;
+extern s32 gArcSpanX[];
+extern s32 gArcSpanY[];
+void part_arc_move(struct ActorObj *obj);
+s32 obj_link_place_remove(struct ActorObj *obj, u32 other);
+void obj_start_countdown_action9(struct ActorObj *obj);
 
 s32 is_state_busy(void);
 s32 query_contact(struct ActorObj *obj, s32 a, s32 b);
@@ -156,7 +197,86 @@ struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h
 void on_arrive(struct ActorObj *obj);
 void obj_stop(struct ActorObj *obj);
 
-ASM_FUNC("asm/code_080667F8/obj_spawn_pair_child.s", void obj_spawn_pair_child(struct ActorObj *obj))
+struct ActorNode *sprite_node_take(void);
+void *sprite_node_alloc(s32 x, s32 y, s32 h);
+void obj_fan_out_children(struct ActorObj *obj);
+void obj_owner_slot_action(struct ActorObj *obj);
+void obj_motion_init_600(struct ActorObj *obj);
+s32 obj_query_contact_action1(struct ActorObj *obj, struct ActorObj *owner, s32 b);
+/* Spawns the trailing pair for an object whose pose has flag 8: a child (sprite 0x4092, or 0x4093
+ * when param9C is set) that is linked into the owner's chain, and a tail (0x4094) that follows the
+ * child through a chain of five sprite nodes. The object then hands over to obj_owner_slot_action. */
+void obj_spawn_pair_child(struct ActorObj *obj)
+{
+    struct ActorObj *child;
+    struct ActorObj *tail;
+    struct ActorNode *node;
+    void **chainLink;
+    void **nextLink;
+    s32 i;
+
+    if (!(obj->pose->flags & 8))
+        return;
+    if (obj->param9C == 0)
+        sprite_set_action(obj, 7, 0, 0);
+    else
+        sprite_set_action(obj, 0xB, 0, 0);
+    if (obj->param9C == 0)
+        child = obj_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+                          obj->baseH / 0x100 + 0x13, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+    else
+        child = obj_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+                          obj->baseH / 0x100 + 0x13, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+    if (obj->paramA0 == 1)
+        obj->child->child = child;
+    else
+        obj->child = child;
+    ((struct ActorFlags78 *)&child->dir)->kind = 1;
+    ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
+    ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    child->handler68 = on_arrive;
+    child->link = obj->link;
+    child->owner = obj->owner;
+    obj_list_push_default(child);
+    child->handler5C = (s32 (*)(struct ActorObj *, s32, s32))obj_query_contact_action1;
+    child->byte74 = obj->byte74;
+    child->state = obj_motion_init_600;
+
+    tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
+                     obj->baseH / 0x100 + 0x10, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+    child->child = tail;
+    ((struct ActorFlags78 *)&tail->dir)->kind = 0;
+    ((struct ActorFlags77 *)tail)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
+    ((struct ActorFlags77 *)tail)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    tail->handler68 = on_arrive;
+    tail->link = obj->link;
+    tail->owner = child;
+    tail->byte74 = obj->byte74;
+    tail->state = obj_fan_out_children;
+    chainLink = &tail->chainNext;
+    node = sprite_node_take();
+    tail->node = node;
+    node->pose = tail->pose;
+    node->link = chainLink;
+    for (i = 0; i < 5; i++)
+    {
+        nextLink = sprite_node_alloc(tail->posX, tail->posY, tail->posH);
+        *chainLink = nextLink;
+        chainLink = nextLink;
+    }
+    *chainLink = 0;
+    tail->dx = tail->baseX / 0x100;
+    tail->dy = tail->baseY / 0x100;
+    tail->dh = tail->baseH / 0x100;
+    tail->targetX = child->baseX;
+    tail->targetY = child->baseY;
+    tail->targetH = child->baseH;
+    obj->state = obj_owner_slot_action;
+    if (obj->paramA0 == 0)
+        set_slot_value(0x12B, -1);
+    else
+        set_slot_value(0x12B, -1);
+}
 
 /* Remembers the start point (dx, dy, dh, in px) and moves obj at speed 0x600 to its owner's part,
  * 2 units further in Y and 16 px (0x1000, 24.8) higher, as an absolute target. The child is put on
@@ -296,9 +416,11 @@ void obj_fan_out_children(struct ActorObj *obj)
     }
 }
 
-s32 obj_query_contact_action1(struct ActorObj *obj, struct ActorObj *owner, s32 b)
+/* Contact handler for kind 3: if query_contact refuses, pass its result on. Otherwise resolve the contact
+ * on owner, play action 1, and start the 8-tick timer that ends in obj_child_timer_finish. */
+s32 obj_query_contact_action1(struct ActorObj *obj, struct ActorObj *owner, s32 kind)
 {
-    s32 result = query_contact(obj, (s32)owner, b);
+    s32 result = query_contact(obj, (s32)owner, kind);
     if (result != 0)
     {
         return result;
@@ -311,6 +433,7 @@ s32 obj_query_contact_action1(struct ActorObj *obj, struct ActorObj *owner, s32 
     return 0;
 }
 
+/* Stores the object's movement target position: x, y and height. */
 void obj_set_target_xyh(struct ActorObj *obj, s32 x, s32 y, s32 h)
 {
     obj->targetX = x;
@@ -318,6 +441,7 @@ void obj_set_target_xyh(struct ActorObj *obj, s32 x, s32 y, s32 h)
     obj->targetH = h;
 }
 
+/* Moves the child object to this object's position each frame; once the index reaches 0, releases both the child and this object. */
 void obj_track_child_then_finish(struct ActorObj *obj)
 {
     obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posH);
@@ -328,6 +452,8 @@ void obj_track_child_then_finish(struct ActorObj *obj)
     }
 }
 
+/* Keeps obj's child on obj while obj moves. Once obj's index is 0 (it has arrived), starts the 0x1E-tick
+ * timer that ends in obj_child_timer_finish. */
 void obj_track_child_timer(struct ActorObj *obj)
 {
     obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posH);
@@ -338,6 +464,8 @@ void obj_track_child_timer(struct ActorObj *obj)
     }
 }
 
+/* Looks for the object's child in its slot: the grandchild when paramA0 is 1, else the child. Once that is
+ * gone, frees slot 0x114 and plays action 8 (variant 0) or 0xC, then moves on to obj_active_motion_14c_b. */
 void obj_owner_slot_action(struct ActorObj *obj)
 {
     struct ActorObj *target;
@@ -365,6 +493,9 @@ void obj_owner_slot_action(struct ActorObj *obj)
     }
 }
 
+/* Action for the object at index 0 (the one that waits on the slots): picks song 0x129 or 0x12A and sprite
+ * action 5 or 9 by paramA0 and param9C, sets the slot value for paramA0 to -1, then moves the object on to
+ * obj_active_action_6_or_a. Other objects are left alone. */
 void obj_wait_slots_action(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -397,6 +528,8 @@ void obj_wait_slots_action(struct ActorObj *obj)
     }
 }
 
+/* Sets paramA0 to 1, records in param9C whether the owner's part has a slot (slot != -1), and moves
+   the object to obj_idle_check_motion. */
 s32 obj_check_owner_slot_a0_1(struct ActorObj *obj)
 {
     obj->paramA0 = 1;
@@ -412,6 +545,9 @@ s32 obj_check_owner_slot_a0_1(struct ActorObj *obj)
     return 1;
 }
 
+/* Idle start for an object that follows its owner's part: paramA0 is cleared, and param9C is 0 when
+   the owner's part has no slot (slot -1) and 1 when it has one. Then the object moves to
+   obj_idle_check_motion. Returns 1. */
 s32 obj_check_owner_slot_a0_0(struct ActorObj *obj)
 {
     obj->paramA0 = 0;
@@ -427,11 +563,16 @@ s32 obj_check_owner_slot_a0_0(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets the object's hook (handler54) to obj_spawn_effect_child, which runs on the next step and
+   spawns the linked effect child. */
 void part_hook_next(struct ActorObj *obj)
 {
     obj->handler54 = obj_spawn_effect_child;
 }
 
+/* Once the actor's pose has flag 8 set, it switches to sprite action 0xD and starts a motion at
+   speed 0x14C to its base point (dx, dy in pixels, target height baseH; flags 0x20 set), then
+   waits idle. */
 void obj_active_motion_14c_b(struct ActorObj *obj)
 {
     u8 *flags;
@@ -450,6 +591,8 @@ void obj_active_motion_14c_b(struct ActorObj *obj)
     }
 }
 
+/* While the object's pose has flag 8, plays action 6 (or action 0xA when param9C is set, the other side)
+   and moves the object on to obj_spawn_pair_child. */
 void obj_active_action_6_or_a(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -466,6 +609,8 @@ void obj_active_action_6_or_a(struct ActorObj *obj)
     }
 }
 
+/* Once no state is busy, starts the idle action (2) and sets the motion speed dx and dy to the
+ * base position in whole pixels. If paramA0 is set, param9C flips between 0 and 1 on each start. */
 void obj_idle_check_motion(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -481,23 +626,26 @@ void obj_idle_check_motion(struct ActorObj *obj)
     }
 }
 
+/* Spawns the linked child 0x4095 of obj, sets bits 0 and 3 of its flags and gives it obj's byte75 minus 2,
+   then sets obj's sprite action to 0 and clears its state. */
 void obj_spawn_effect_child(struct ActorObj *obj)
 {
     struct ActorObj *child = obj_spawn_linked(obj, 0x4095, 0);
-    u8 *fp;
+    u8 *childFlags;
     s32 flags;
     s32 count;
-    fp = &child->flags;
-    flags = *fp;
+    childFlags = &child->flags;
+    flags = *childFlags;
     flags |= 1;
     flags |= 8;
-    *fp = flags;
+    *childFlags = flags;
     count = obj->byte75;
     child->byte75 = count - 2;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = 0;
 }
 
+/* Chain step: when the object's index is 0, plays animation action 0 and moves to wait_for_index. */
 void obj_index_wait_idle_action0(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -507,4 +655,78 @@ void obj_index_wait_idle_action0(struct ActorObj *obj)
     }
 }
 
-ASM_FUNC("asm/code_080667F8/obj_spawn_part_start.s", void obj_spawn_part_start(struct ActorObj *obj))
+NONMATCH("asm/code_080667F8/obj_spawn_part_start.s", void obj_spawn_part_start(struct ActorObj *obj))
+{
+    struct ActorObj *child;
+    struct ActorObj *a;
+    struct ActorPart *bPart;
+    struct ActorPart *part;
+    s32 *py;
+    s32 dx;
+    s32 dy;
+    s32 dist;
+    s32 duration;
+    s32 half;
+    s32 curve;
+    u32 idx;
+
+    if (!(obj->pose->flags & 8))
+        return;
+    sprite_set_action(obj, 8, 0, 0);
+    effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+    child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
+                      obj->posH / 0x100 + 0xC, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+    ((struct ActorFlags78 *)&child->dir)->kind = 1;
+    ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
+    ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    child->handler68 = on_arrive;
+    child->link = obj->link;
+    child->owner = obj->owner;
+    obj_list_push_default(child);
+    child->byte74 = obj->byte74;
+    child->handler58 = obj_link_place_remove;
+    child->handler5C = 0;
+    child->handler60 = 0;
+    child->dx = child->baseX / 0x100;
+    child->dy = child->baseY / 0x100;
+    child->dh = child->baseH / 0x100;
+    a = (struct ActorObj *)(gWorld->heroA + 8);
+    bPart = ((struct ActorObj *)(gWorld->heroB + 8))->part;
+    if (bPart->slot >= 0 || a->part->slot >= 0)
+    {
+        part = a->part;
+        if (part->slot < 0)
+        {
+            dx = part->targetX + 0x2800 - (child->dx << 8);
+            py = &part->targetY;
+        }
+        else
+        {
+            dx = bPart->targetX + 0x2800 - (child->dx << 8);
+            py = &bPart->targetY;
+        }
+    }
+    else
+    {
+        idx = obj->paramA0 & 1;
+        dx = gArcSpanX[idx] - (child->dx << 8);
+        py = &gArcSpanY[idx];
+    }
+    dy = *py - (child->dy << 8);
+    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    duration = dist / 0x1CC;
+    half = duration / 2;
+    curve = 0x800 / (half * half);
+    if (curve == 1)
+        curve = 2;
+    child->param9C = -curve;
+    child->paramA0 = duration;
+    child->paramA4 = dx;
+    child->paramA8 = dy;
+    child->timer = 0;
+    child->targetH = 8;
+    child->state = part_arc_move;
+    obj->state = obj_start_countdown_action9;
+    set_slot_value(0x128, -1);
+}
+END_NONMATCH

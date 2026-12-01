@@ -112,8 +112,6 @@ void obj_spawn_part_child(struct ActorObj *obj);
 void obj_index_zero_slot_timer(struct ActorObj *obj);
 u32 obj_link_other_then_idle(struct ActorObj *obj, struct ActorObj *partner);
 u32 obj_notify_lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 obj_link_owner_move_part(struct ActorObj *obj);
-void obj_lookup_part_b_then_state(void);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void obj_list_push_default(struct ActorObj *obj);
 s32 resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
@@ -129,8 +127,6 @@ void obj_list_remove(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 void jump_obj_pose_active_clear_state(struct ActorObj *obj);
-u32 obj_pair_link_state(struct ActorObj *obj);
-u32 actor_lookup_or_remove(struct ActorObj *obj, u32 slot);
 
 /* Knocked out of a hop (its child was hit): drifts right 0x133 a frame while the height follows
    the vertical speed (param9C) and the gravity (paramA0) slows it. On the ground: plays the
@@ -162,6 +158,8 @@ void jump_obj_fall_step(struct ActorObj *obj)
     }
 }
 
+/* Once the landed pose is ready (flag 8): links the object to its owner's contact (kind 0x13 when the
+ * owner's part has a slot, else 0x12), plays sprite action 6, and waits for the index. */
 void obj_land_pose_link(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -175,18 +173,21 @@ void obj_land_pose_link(struct ActorObj *obj)
     }
 }
 
+/* Returns the slot lookup_slot finds for obj. If there is none, sets obj's param9C to 1 and returns 0. */
 u32 obj_find_slot(struct ActorObj *obj, u32 slot)
 {
-    u32 result = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, slot);
 
-    if (result != 0)
+    if (found != 0)
     {
-        return result;
+        return found;
     }
     obj->param9C = 1;
     return 0;
 }
 
+/* Once the current animation has ended (pose flag 8), starts idle action 0 (sprite 0x4071) and
+   moves on to wait_for_index. */
 void jump_obj_pose_active_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -196,9 +197,11 @@ void jump_obj_pose_active_idle(struct ActorObj *obj)
     }
 }
 
-u32 obj_query_part_then_idle(struct ActorObj *obj, u32 a, u32 b)
+/* Checks the object for contact with other (query_contact, kind). If something is found, returns it.
+ * Otherwise the object waits for its index (wait_for_index) and returns 0. */
+u32 obj_query_part_then_idle(struct ActorObj *obj, u32 other, u32 kind)
 {
-    u32 result = query_contact(obj, a, b);
+    u32 result = query_contact(obj, other, kind);
 
     if (result != 0)
     {
@@ -208,6 +211,7 @@ u32 obj_query_part_then_idle(struct ActorObj *obj, u32 a, u32 b)
     return 0;
 }
 
+/* Unlinks obj from its owner (partner_link_update mode 0xFF), then moves obj on to obj_index_zero_timer. */
 u32 obj_link_owner_then_wait(struct ActorObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -215,6 +219,8 @@ u32 obj_link_owner_then_wait(struct ActorObj *obj)
     return 0;
 }
 
+/* Idle state for an object with index 0: once it has been picked, it switches its sprite to
+ * action 6 and waits in wait_for_index. */
 void obj_index_zero_idle(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -224,6 +230,8 @@ void obj_index_zero_idle(struct ActorObj *obj)
     }
 }
 
+/* Waiting state for the index-0 object: once it is picked, it starts a 12-frame timer and moves on
+ * to obj_timer_effect_then_state. Other objects stay put. */
 void obj_index_zero_timer(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -233,21 +241,25 @@ void obj_index_zero_timer(struct ActorObj *obj)
     }
 }
 
+/* For the index-0 object: stops song 0x81, picks a random target between paramA0 and paramA4
+ * into paramA8, and moves on to obj_counter_motion_to_owner. */
 void obj_pick_random_target(struct ActorObj *obj)
 {
-    s32 span;
-    u32 rnd;
+    s32 range;
+    u32 roll;
 
     if (obj->index == 0)
     {
         sound_stop_song(0x81);
-        span = obj->paramA4 - obj->paramA0;
-        rnd = mt19937_next();
-        obj->paramA8 = obj->paramA0 + rnd % span;
+        range = obj->paramA4 - obj->paramA0;
+        roll = mt19937_next();
+        obj->paramA8 = obj->paramA0 + roll % range;
         obj->state = obj_counter_motion_to_owner;
     }
 }
 
+/* Records in param9C whether the owner's part holds a slot (1) or none (0, slot == -1), then moves the
+ * object to actor_wait_ready_show_sprite. Always returns 1. */
 u32 obj_check_owner_slot(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -262,6 +274,8 @@ u32 obj_check_owner_slot(struct ActorObj *obj)
     return 1;
 }
 
+/* First-run setup for a random step sequence: when param9C is unset, picks 1-4 (mt19937 & 3 + 1) and sets
+   the 20 and 60 frame counters (paramA0, paramA4). Then the object waits in obj_wait_busy_then_state. */
 u32 obj_init_random_steps(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -274,13 +288,15 @@ u32 obj_init_random_steps(struct ActorObj *obj)
     return 1;
 }
 
+/* Counts the object's timer down one frame. When it runs out: sets action 5, spawns effect 0x1810
+ * (kept in gUnk_03000E3C), moves on to actor_move_countdown_next and queues sound 0xAF. */
 void obj_timer_effect_then_state(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         gUnk_03000E3C = effect_from_table_obj(obj, 0x1810);
@@ -289,13 +305,16 @@ void obj_timer_effect_then_state(struct ActorObj *obj)
     }
 }
 
+/* Counts down paramA8 each frame. When it runs out, the counter sprite switches to action 4 and
+ * starts moving to a spot 0x1600 to the right of its owner's part target, at the owner's
+ * target Y and its base height, then waits in obj_index_zero_timer. */
 void obj_counter_motion_to_owner(struct ActorObj *obj)
 {
-    s32 t = obj->paramA8;
+    s32 timer = obj->paramA8;
 
-    t--;
-    obj->paramA8 = t;
-    if (t <= 0)
+    timer--;
+    obj->paramA8 = timer;
+    if (timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0x1600;
@@ -309,6 +328,8 @@ void obj_counter_motion_to_owner(struct ActorObj *obj)
     }
 }
 
+/* Waits until the world is free (is_state_busy is 0), then starts the hop: sprite action 2, height speed 0x300
+ * (targetH), gravity 0x66 (paramA8). The state then becomes actor_fly_then_land_ext. */
 void obj_wait_busy_then_state(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)
@@ -320,6 +341,9 @@ void obj_wait_busy_then_state(struct ActorObj *obj)
     }
 }
 
+/* Once the pose is active (flags & 8), starts the object's motion to its owner's part target, paramA4 px
+ * to the side (<< 8 for 1/256 px), at height baseH and speed 0x200, then waits in obj_index_zero_random_wait.
+ * Sound slot 0x81 is set to its current volume (-1) at the same time. */
 void obj_pose_active_move_to_owner(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -337,13 +361,15 @@ void obj_pose_active_move_to_owner(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down; when it runs out, the object starts moving to its owner's part
+ * (a 0x800 offset to the right), switches to action 5 and hands over to the idle state. */
 void obj_timer_move_then_sprite(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0x800;
@@ -361,9 +387,9 @@ void obj_timer_move_then_sprite(struct ActorObj *obj)
     }
 }
 
-// Counts the timer down; when it runs out, plans a parabolic jump from the current position to the
-// owner's part target: duration = horizontal distance / speed (param9C), height curve = baseH / duration²,
-// then hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song).
+/* Counts the timer down; when it runs out, plans a parabolic jump from the current position to the
+   owner's part target: duration = horizontal distance / speed (param9C), height curve = baseH / duration^2,
+   then hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song). */
 void obj_timer_arc_setup(struct ActorObj *obj)
 {
     s32 timer = obj->timer;
@@ -437,6 +463,8 @@ void obj_arc_descend(struct ActorObj *obj)
     }
 }
 
+/* Stops song 0x111, then looks up the part for obj. If it is found, returns it. Otherwise the object
+   falls to idle (obj_fall_to_idle) and 0 is returned. */
 u32 obj_lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b)
 {
     u32 result;
@@ -451,6 +479,7 @@ u32 obj_lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b)
     return 0;
 }
 
+/* Links obj to its owner (partner_link_update mode 0xFF), then hands obj over to obj_arc_descend. */
 u32 obj_link_owner_then_descend(struct ActorObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -458,6 +487,8 @@ u32 obj_link_owner_then_descend(struct ActorObj *obj)
     return 0;
 }
 
+/* Falls one step: lowers the object's height (posH) by 0x200 a frame. When it reaches the ground (0 or
+   below) it lands at height 0 and moves to wait_for_index. */
 void obj_fall_to_idle(struct ActorObj *obj)
 {
     obj->posH += -0x200;
@@ -468,6 +499,7 @@ void obj_fall_to_idle(struct ActorObj *obj)
     }
 }
 
+/* An object with index 0 stops: its sprite goes to action 0, and its state handler is cleared (0 stored as the state). */
 void obj_index_zero_clear_state(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -479,18 +511,21 @@ void obj_index_zero_clear_state(struct ActorObj *obj)
     }
 }
 
+/* Sets the object's state to obj_set_action2_then_state (plays sprite action 2 on the next step); returns 1. */
 u32 unknown_part_steps_0806affc(struct ActorObj *obj)
 {
     obj->state = obj_set_action2_then_state;
     return 1;
 }
 
+/* Stops song 0x81, then returns the result of lookup_part for obj with the same a and b. */
 u32 obj_notify_lookup_part(struct ActorObj *obj, u32 a, u32 b)
 {
     sound_stop_song(0x81);
     return lookup_part(obj, a, b);
 }
 
+/* Stops the current song, links the partner to this object, then moves to wait_for_index. Always returns 0. */
 u32 obj_link_other_then_idle(struct ActorObj *obj, struct ActorObj *partner)
 {
     sound_stop_song(0x81);
@@ -499,6 +534,8 @@ u32 obj_link_other_then_idle(struct ActorObj *obj, struct ActorObj *partner)
     return 0;
 }
 
+/* For the index-0 object of a slot: stops the slot's song (0x81), then starts the 0xFF-frame countdown
+   in obj_timer_action6_idle. */
 void obj_index_zero_slot_timer(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -509,9 +546,11 @@ void obj_index_zero_slot_timer(struct ActorObj *obj)
     }
 }
 
+/* For the object at index 0: stops song 0x81, switches to sprite action 4 and waits a random
+   time, param9C plus a random amount below paramA0 frames, before obj_timer_move_then_sprite. */
 void obj_index_zero_random_wait(struct ActorObj *obj)
 {
-    s32 base;
+    s32 minWait;
     u32 rnd;
 
     if (obj->index == 0)
@@ -519,42 +558,48 @@ void obj_index_zero_random_wait(struct ActorObj *obj)
         sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
         rnd = mt19937_next();
-        base = obj->param9C;
-        obj->timer = base + rnd % obj->paramA0;
+        minWait = obj->param9C;
+        obj->timer = minWait + rnd % obj->paramA0;
         obj->state = obj_timer_move_then_sprite;
     }
 }
 
+/* Part step that has nothing to do: always reports the step as done (returns 1). */
 u32 unknown_part_steps_0806b0c0(void)
 {
     return 1;
 }
 
+/* Switches the jump object to its wait-until-ready state for action 2 (jump_obj_wait_ready_action2); returns 1. */
 u32 sub_0806B0C4(struct ActorObj *obj)
 {
     obj->state = jump_obj_wait_ready_action2;
     return 1;
 }
 
+/* Plays sprite action 2, then moves the object to obj_pose_active_move_to_base. */
 void obj_set_action2_then_state(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_pose_active_move_to_base;
 }
 
+/* Counts obj->timer down one frame. When it runs out, obj plays action 6 and goes back to wait_for_index. */
 void obj_timer_action6_idle(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->state = wait_for_index;
     }
 }
 
+/* Waits until no state is busy (is_state_busy), then starts sprite action 2 (the ready pose) and moves
+ * on to obj_pose_active_move_to_owner. */
 void jump_obj_wait_ready_action2(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)
@@ -564,6 +609,8 @@ void jump_obj_wait_ready_action2(struct ActorObj *obj)
     }
 }
 
+/* If the pose's flag 0x08 is set, sends the actor back to its base position (plus 0x8000 in height)
+ * with its own motion and then waits on a timer; the slot 0x112 sound is cleared on the way. */
 void obj_pose_active_move_to_base(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -581,6 +628,8 @@ void obj_pose_active_move_to_base(struct ActorObj *obj)
     }
 }
 
+/* For the lead object (index 0): starts a 30-frame timer and moves its state on to
+ * obj_timer_arc_setup. Other indices do nothing. */
 void obj_index_zero_timer30(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -590,6 +639,9 @@ void obj_index_zero_timer30(struct ActorObj *obj)
     }
 }
 
+/* Pose active, move-to-owner step: once the pose's animation has finished (flags & 8), starts
+   action 4 and moves the actor to the owner's part, offset 0x5000 in x, at the same height as
+   the base. Then waits 10 frames in actor_timed_effect_then_child. */
 void unknown_code_0806b1d8(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)

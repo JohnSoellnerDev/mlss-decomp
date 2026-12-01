@@ -189,28 +189,32 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed);
 s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
 void set_motion_speed_aux(struct Actor *obj, u32 value, s32 aux);
 
-u32 search_frame_pairs(struct Actor *a, struct Actor *b)
+/* Tries every frame entry of self against every frame entry of other until contact_face reports a
+ * contact face for one pair. Returns that face, or 0 when no pair touches. */
+u32 search_frame_pairs(struct Actor *self, struct Actor *other)
 {
-    s32 ia;
-    s32 ib;
-    s32 check;
+    s32 selfIdx;
+    s32 otherIdx;
+    s32 face;
 
-    ia = 0;
-    while (ia >= 0)
+    selfIdx = 0;
+    while (selfIdx >= 0)
     {
-        ia = find_frame_entry(a, ia);
-        ib = 0;
-        while (ib >= 0)
+        selfIdx = find_frame_entry(self, selfIdx);
+        otherIdx = 0;
+        while (otherIdx >= 0)
         {
-            ib = find_frame_entry(b, ib);
-            check = contact_face(a, b);
-            if (check != 0)
-                return check;
+            otherIdx = find_frame_entry(other, otherIdx);
+            face = contact_face(self, other);
+            if (face != 0)
+                return face;
         }
     }
     return 0;
 }
 
+/* Returns the candidate held in obj's slot (the slot table is indexed by obj->slot + 8), or NULL
+ * while the manager has no target. */
 struct Rec *candidate_for_slot(struct Rec *obj)
 {
     struct CandMgr *mgr = gWorld;
@@ -220,68 +224,76 @@ struct Rec *candidate_for_slot(struct Rec *obj)
     return NULL;
 }
 
-struct Rec *active_candidate(struct Rec *obj)
+/* Returns the candidate to use for rec: the manager's current candidate, or its target when the current one
+   is rec itself. Only a candidate whose flags7E bits 1-2 equal 2 counts as active; otherwise returns NULL. */
+struct Rec *active_candidate(struct Rec *rec)
 {
     struct CandMgr *mgr = gWorld;
-    struct Rec *c = mgr->cur;
+    struct Rec *cand = mgr->cur;
 
-    if (c == obj)
-        c = mgr->target;
-    if (c != NULL && (c->flags7E & 6) == 2)
-        return c;
+    if (cand == rec)
+        cand = mgr->target;
+    if (cand != NULL && (cand->flags7E & 6) == 2)
+        return cand;
     return NULL;
 }
 
+/* Height of the actor for its current frame: the frame's height value k6 in pixels, scaled by the
+ * pose's two scale factors (unk6, unkA) when it has a pose (1/256 px), plus the actor's h. */
 s32 height_from_frame_scale(struct Actor *obj)
 {
-    s32 v = obj->data->frame->k6;
+    s32 height = obj->data->frame->k6;
 
     if (obj->pose != NULL)
     {
-        s32 t = v * obj->pose->unk6 * obj->pose->unkA;
-        if (t < 0)
-            t += 0xFF;
-        v = t >> 8;
+        s32 scaled = height * obj->pose->unk6 * obj->pose->unkA;
+        if (scaled < 0)
+            scaled += 0xFF;
+        height = scaled >> 8;
     }
     else
     {
-        v = v << 8;
+        height = height << 8;
     }
-    v += obj->h;
-    return v;
+    height += obj->h;
+    return height;
 }
 
-void copy_pos_to_active_candidate(struct Actor *obj)
+/* Copies the actor's position (x, y, h) onto the active candidate's record, the one active_candidate() returns for the actor's data. */
+void copy_pos_to_active_candidate(struct Actor *actor)
 {
-    struct RecPos *p = (struct RecPos *)((u8 *)active_candidate(obj->data) + 8);
+    struct RecPos *pos = (struct RecPos *)((u8 *)active_candidate(actor->data) + 8);
 
-    p->x = obj->x;
-    p->y = obj->y;
-    p->h = obj->h;
+    pos->x = actor->x;
+    pos->y = actor->y;
+    pos->h = actor->h;
 }
 
-void set_progress(struct Actor *obj, s32 value)
+/* Sets the actor's progress counter (its 16-bit progress field) to the given value. */
+void set_progress(struct Actor *obj, s32 progress)
 {
-    obj->progress = value;
+    obj->progress = progress;
 }
 
+/* Counts the actor's progress down by one while it is above zero. Returns 1 once it has reached zero, else 0. */
 u32 tick_progress(struct Actor *obj)
 {
     s16 *progress = &obj->progress;
     s32 value;
-    u32 result;
+    u32 done;
 
     if (*progress > 0) {
         (*progress)--;
     }
     value = *progress;
-    result = 1;
+    done = 1;
     if (value != 0) {
-        result = 0;
+        done = 0;
     }
-    return result;
+    return done;
 }
 
+/* Condition check: returns 1 once the actor's progress counter has run down to zero, else 0. */
 u32 progress_is_zero(struct Actor *obj)
 {
     if (obj->progress != 0)
@@ -289,18 +301,24 @@ u32 progress_is_zero(struct Actor *obj)
     return 1;
 }
 
-void set_speed_from_delta(struct Actor *obj, s32 value)
+/* Sets motionSpeed to speed / |delta| in 12-bit fixed point, where delta is the actor's (dx, dy, dh)
+ * offset. The move's speed is scaled so that it is 'speed' per length of the offset. */
+void set_speed_from_delta(struct Actor *obj, s32 speed)
 {
     s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(obj->dx * obj->dx + obj->dy * obj->dy + obj->dh * obj->dh);
 
-    obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value << 12, len);
+    obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed << 12, len);
 }
 
+/* Sets motionSpeed to 4 / divisor in 12-bit fixed point (the same as speed / |delta| below, with
+ * speed 4: 0x4000 = 4 << 12), so a divisor of 0x4000 gives motionSpeed 0x1000 = 1.0. */
 void sub_08087FCC(struct Actor *obj, s32 divisor)
 {
     obj->motionSpeed = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, divisor);
 }
 
+/* Raises the object's height by one frame: adds the speed offsetA to heightStep and sets h to baseH plus it.
+   Returns 0 while h is still below heightLimit; otherwise clamps h there, stops the speed and returns 1. */
 u32 advance_height(struct Actor *obj)
 {
     obj->heightStep += obj->offsetA;
@@ -312,26 +330,30 @@ u32 advance_height(struct Actor *obj)
     return 1;
 }
 
-s32 parabola_height(s32 t, s32 v, s32 s, s32 h)
+/* Height of a parabolic arc at fraction `fraction` (0x4000 = the end) of a span `span`, from
+   base height `baseHeight` with offset `offset`. A negative offset makes the arc a two-sided curve
+   (sums the three squared terms); otherwise it is the single squared term. Fixed-point: 14 fraction
+   bits, 8 for the square. */
+s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
-    if (s < 0)
+    if (offset < 0)
     {
-        s32 q = v * (0x4000 - t);
+        s32 scaled = span * (0x4000 - fraction);
         s32 a;
         s32 b;
         s32 c;
         s32 d;
 
-        if (q < 0)
-            q += 0x3FFF;
-        a = (q >> 14) - s;
-        b = v - s;
+        if (scaled < 0)
+            scaled += 0x3FFF;
+        a = (scaled >> 14) - offset;
+        b = span - offset;
         {
-            s32 sq = s * s;
+            s32 sq = offset * offset;
 
             if (sq < 0)
                 sq += 0xFF;
-            c = h - (sq >> 8);
+            c = baseHeight - (sq >> 8);
         }
         {
             s32 e = b * b;
@@ -350,25 +372,28 @@ s32 parabola_height(s32 t, s32 v, s32 s, s32 h)
     }
     else
     {
-        s32 q = v * t;
+        s32 scaled = span * fraction;
         s32 a;
         s32 e;
 
-        if (q < 0)
-            q += 0x3FFF;
-        a = (q >> 14) - s;
+        if (scaled < 0)
+            scaled += 0x3FFF;
+        a = (scaled >> 14) - offset;
         e = a * a;
         if (e < 0)
             e += 0xFF;
-        return h - (e >> 8);
+        return baseHeight - (e >> 8);
     }
 }
 
+// Folds the position v into the range [lo, hi], works out two distances from its ends with
+// iwram_sqrt (8.8 fixed point) and returns v in whole units. outA gets the sum of the two
+// distances and outB the one from lo; both are negated when v was folded.
 u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
 {
     s32 flip = 0;
-    s32 s1;
-    s32 s2;
+    s32 distHi;
+    s32 distLo;
 
     if (v < lo)
     {
@@ -386,10 +411,10 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
     {
         v = hi;
     }
-    s1 = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((v - hi) << 8);
-    s2 = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((v - lo) << 8);
-    *outA = s2 + s1;
-    *outB = s2;
+    distHi = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((v - hi) << 8);
+    distLo = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((v - lo) << 8);
+    *outA = distLo + distHi;
+    *outB = distLo;
     if (flip)
     {
         *outA = -*outA;
@@ -404,15 +429,19 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
     }
 }
 
+/* Returns t, the root of y*t*t + (2x + y)*t - 2z = 0 that takes the minus sign on the square root. The square
+   root and the division go through gMathRoutines (iwram_sqrt, iwram_div). */
 s32 distance_step(s32 x, s32 y, s32 z)
 {
-    s32 a = (x << 1) + y;
-    u32 r = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(a * a + ((z * y) << 3));
-    s32 q = -(s32)r - a;
+    s32 halfB = (x << 1) + y;
+    u32 root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(halfB * halfB + ((z * y) << 3));
+    s32 numer = -(s32)root - halfB;
 
-    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(q, y << 1);
+    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(numer, y << 1);
 }
 
+/* Frames the object takes to rise from its base height to heightLimit, given its vertical speed (dh)
+ * and gravity (offsetA). Uses distance_step. */
 s32 distance_step_for_height(struct Actor *obj)
 {
     return distance_step(obj->dh, obj->offsetA, obj->heightLimit - obj->baseH);
@@ -468,24 +497,28 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
     return length;
 }
 
+/* One step of a link-candidate pair: each candidate still waiting (flags7E bits 1-2 equal to 2)
+   gets flags81 bit 2 set, then the object moves on to arbitrate_candidates. */
 void mark_candidate_pair(struct Actor *obj)
 {
-    struct Rec *a = gWorld->candA;
-    struct Rec *b = gWorld->candB;
+    struct Rec *candA = gWorld->candA;
+    struct Rec *candB = gWorld->candB;
 
-    if ((a->flags7E & 6) == 2)
+    if ((candA->flags7E & 6) == 2)
     {
-        u8 *p = &a->flags81;
-        *p |= 4;
+        u8 *flags = &candA->flags81;
+        *flags |= 4;
     }
-    if ((b->flags7E & 6) == 2)
+    if ((candB->flags7E & 6) == 2)
     {
-        u8 *p = &b->flags81;
-        *p |= 4;
+        u8 *flags = &candB->flags81;
+        *flags |= 4;
     }
     obj->unk4 = (u32)arbitrate_candidates;
 }
 
+/* Runs the object's step motion. When it's done (returns 0), clears the pose's bit 4, spawns the
+ * placement effect 0x33 at the object's base, sets the pose mode to 1 and goes on to obj_finish_placement. */
 void finish_step_and_place(struct Actor *obj)
 {
     if ((u8)step_motion(obj) == 0)
@@ -498,10 +531,13 @@ void finish_step_and_place(struct Actor *obj)
     }
 }
 
+/* Idle state: the actor does nothing. timed_wait_step switches to it once the placement wait is over. */
 void noop_state_080883dc(struct Actor *obj)
 {
 }
 
+/* Counts the timer down each frame. When it reaches 1, the pose's blend amount goes back to 0x10
+ * and the actor returns to the state it saved in motion_timed. */
 void timed_motion_done(struct Actor *obj)
 {
     obj->timer--;
@@ -513,31 +549,35 @@ void timed_motion_done(struct Actor *obj)
     }
 }
 
-void place_part_sprite(struct Actor *obj)
+/* Plays the current frame's effect at the pose's base position, if the frame names one, owned by the
+ * pose's filler8 slot. Then clears pose->unk54 and actor->unk4. */
+void place_part_sprite(struct Actor *actor)
 {
-    struct Pose *pose = obj->pose;
+    struct Pose *pose = actor->pose;
 
     if (pose->frame->count != 0) {
-        u16 count = pose->frame->count;
+        u16 effectId = pose->frame->count;
 
-        effect_spawn_at(count, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct Actor *)&pose->filler8);
+        effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct Actor *)&pose->filler8);
     }
     pose->unk54 = 0;
-    obj->unk4 = 0;
+    actor->unk4 = 0;
 }
 
+/* Queued task: stops the object unless its pose's status111 bit 1 is set (the record is still in use). */
 void stop_unless_flagged(struct Actor *obj)
 {
     struct Pose *pose = obj->pose;
-    u8 f = pose->status111 & 2;
+    u8 flagged = pose->status111 & 2;
 
-    if (f == 0)
+    if (flagged == 0)
     {
         obj_stop(pose->filler8);
-        obj->unk4 = f;
+        obj->unk4 = flagged;
     }
 }
 
+/* Waits for the object's index to reach 0. Then it runs callback68 if the object has one, and sets link to 0 (the index value). */
 void link_index_state(struct Actor *obj)
 {
     u32 index = obj->index;
@@ -550,14 +590,16 @@ void link_index_state(struct Actor *obj)
     }
 }
 
+/* Waits for the motion to finish, then plays the rebuild action (image 0x2000 for a free slot,
+   0x204D otherwise) and hands the actor over to finish_rebuild. */
 void start_rebuild(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags & 0x20)
+    if (obj->flags & ACTOR_FLAG_MOTION_DONE)
     {
-        u32 m = obj->mode & 6;
+        u32 modeBits = obj->mode & 6;
 
-        if (m == 2 || m == 4)
+        if (modeBits == 2 || modeBits == 4)
         {
             if (obj->data->slot == -1)
                 sprite_set_action(obj, 8, 0x2000, 0);
@@ -736,6 +778,7 @@ void set_motion_start(struct Actor *obj, u32 speed)
 
 NONMATCH("asm/code_08087E1C/set_motion_offsets.s", void set_motion_offsets(struct Actor *obj, u32 value))
 {
+    struct HalfPair *th;
     u16 *hs;
     s32 outA;
     s32 outB;
@@ -748,7 +791,6 @@ NONMATCH("asm/code_08087E1C/set_motion_offsets.s", void set_motion_offsets(struc
     s32 sum;
     s32 root;
     u32 start;
-    struct HalfPair *th;
 
     th = (struct HalfPair *)&obj->targetH;
     lo = th->lo << 8;

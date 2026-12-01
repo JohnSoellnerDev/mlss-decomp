@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct SpriteObj;
 
@@ -27,7 +28,8 @@ struct TweenEntry
     s16 velY;
     u16 frame;
     u16 duration; // frames from start to end in interpolate mode
-    u8 filler34[0x36 - 0x34];
+    u8 angle; // direction of travel, 256 steps (tween_move_to)
+    u8 filler35;
     u16 unk36;
     u16 unk38;
     u16 unk3A;
@@ -78,7 +80,7 @@ struct StatsCtx
     u8 filler24[0x30 - 0x24];
     void *sprite30;
     u8 filler34[0x156 - 0x34];
-    u8 flag156;
+    u8 flag156; // 1 while the palette fade started by start_sub_obj runs
     u8 filler157;
     struct TweenEntry *tweens;
     u8 filler15C[0x17E - 0x15C];
@@ -229,6 +231,32 @@ u32 sub_obj_running(void *obj);
 void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
 void setup_obj_10bc(void *obj, u32 bank, s32 val, u32 one, s32 a, s32 b, s32 c, s32 d);
 u32 draw_decimal_sprites(u32 digits, u32 value, u32 oam, u32 x, u32 y, u32 mode, s32 a, s32 b);
+u32 decimal_digits(s32 x);
+
+// One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
+struct OamAttrs
+{
+    u32 y : 8;
+    u32 affineMode : 2;
+    u32 objMode : 2;
+    u32 mosaic : 1;
+    u32 bpp : 1;
+    u32 shape : 2;
+    u32 x : 9;
+    u32 matrixNum : 5;
+    u32 size : 2;
+    u16 tileNum : 10;
+    u16 priority : 2;
+    u16 paletteNum : 4;
+    u16 affineParam;
+};
+
+// First digit tile of each digit font (draw_decimal_sprites flags & 3)
+struct DigitTileBases
+{
+    u32 tile[3];
+};
+extern const struct DigitTileBases gDigitTileBases;
 
 extern u8 gSys[];
 extern u8 *gParty;
@@ -248,6 +276,46 @@ void menu_transition_step(struct ScreenView *screen);
 void screen_pending_redraw(struct ScreenView *screen);
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
 void mem_copy_fast(void *dst, const void *src, u32 n);
+extern const u8 gTimeTemplate[];
+
+/* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
+ * next one, unless the sprite is entirely above the screen (y negative and below its height
+ * from gTimeTemplate[shape][size]). */
+static inline u16 *draw_sprite_inline(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+{
+    u8 heights[3][4];
+    u16 attrY;
+    u16 attrX;
+    u8 flip;
+
+    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    if ((s16)y < 0 && (s16)y < heights[shape][size])
+        return oam;
+    attrY = y & 0xFF;
+    attrX = x & 0x1FF;
+    flip = flipV << 4 | flipH << 3;
+    oam[0] = attrY | (shape << 14 | mode << 10);
+    oam[1] = attrX | (size << 14 | flip << 9);
+    oam[2] = (palette << 12 | prio << 10) | tile;
+    oam += 4;
+    return oam;
+}
+
+/* draw_sprite_inline with a signed y and the attributes built in place (as in code_081233BC.c). */
+static inline u16 *draw_sprite_inline_s(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+{
+    u8 heights[3][4];
+
+    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    if (y < 0 && y < heights[shape][size])
+        return oam;
+    oam[0] = (y & 0xFF) | (shape << 14 | mode << 10);
+    oam[1] = (x & 0x1FF) | (size << 14 | (u8)(flipV << 4 | flipH << 3) << 9);
+    oam[2] = (palette << 12 | prio << 10) | tile;
+    oam += 4;
+    return oam;
+}
+
 void update_obj_list(void);
 void obj_list_pass_0a8c(void);
 u32 obj_draw_list(struct ScreenView *screen, u32 oam);
@@ -311,9 +379,131 @@ u32 screen_wave_frame(struct ScreenView *screen)
     return phase;
 }
 
-ASM_FUNC("asm/code_081218F0/tween_move_to.s", void tween_move_to(void))
+u16 arc_tan2(s16 y, s16 x);
+NONMATCH("asm/code_081218F0/tween_move_to.s", void tween_move_to(struct ScreenView *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, u16 speed))
+{
+    s32 dx;
+    s32 dy;
+    s32 dxPixels;
+    s32 dyPixels;
+    s32 angle;
+    u32 spd = speed;
 
-ASM_FUNC("asm/code_081218F0/tween_step.s", void tween_step(void))
+    x <<= 8;
+    y <<= 8;
+    if (relative == 1)
+    {
+        x += screen->tweens[index].x;
+        y += screen->tweens[index].y;
+    }
+    screen->tweens[index].startX = screen->tweens[index].x;
+    screen->tweens[index].startY = screen->tweens[index].y;
+    screen->tweens[index].endX = x;
+    screen->tweens[index].endY = y;
+    dx = screen->tweens[index].endX - screen->tweens[index].startX;
+    dy = screen->tweens[index].startY - screen->tweens[index].endY;
+    dxPixels = dx / 0x100;
+    dyPixels = dy / 0x100;
+    if (dx < -0x1000 || dx > 0x1000 || dy < -0x1000 || dy > 0x1000)
+    {
+        dx = dxPixels;
+        dy = dyPixels;
+    }
+    angle = arc_tan2(dy, dx);
+    screen->tweens[index].angle = angle / 0x100 + ((angle / 0x80) & 1);
+    if (mode == 1)
+    {
+        u16 s;
+        s32 vel;
+        s16 v;
+
+        if ((s16)spd == 0)
+            s = screen->tweens[index].unk3A;
+        else
+            s = spd;
+        vel = (s16)s;
+        v = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000 + (((gSineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1);
+        screen->tweens[index].velX = v;
+        v = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000 + (((gCosineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1));
+        screen->tweens[index].velY = v;
+        screen->tweens[index].unk36 = screen->tweens[index].velX;
+        screen->tweens[index].unk38 = screen->tweens[index].velY;
+    }
+    else
+    {
+        s32 vel;
+
+        screen->tweens[index].duration = spd;
+        vel = (s16)((MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / screen->tweens[index].duration);
+        screen->tweens[index].unk36 = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000;
+        screen->tweens[index].unk38 = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000);
+    }
+    screen->tweens[index].frame = 0;
+    ((struct TweenFlags *)&screen->tweens[index].flags3C)->mode = mode;
+}
+END_NONMATCH
+
+/*
+ * Advances one of the screen's tweens by a frame. Mode 2 (interpolate) moves from start to end over
+ * `duration` frames; any other active mode moves by its velocity, and each axis stops at its end once it
+ * gets there. Returns 1 when the tween has just finished, 0 while it is still moving, and 0xFF when it is
+ * idle (no mode set).
+ */
+u8 tween_step(struct ScreenView *screen, u8 index)
+{
+    u8 done;
+
+    if ((screen->tweens[index].flags3C & 1) && (screen->tweens[index].flags3C & 6))
+    {
+        screen->tweens[index].frame++;
+        if ((screen->tweens[index].flags3C & 6) == 4)
+        {
+            screen->tweens[index].x = screen->tweens[index].startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((screen->tweens[index].endX - screen->tweens[index].startX) * screen->tweens[index].frame, screen->tweens[index].duration);
+            screen->tweens[index].y = screen->tweens[index].startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((screen->tweens[index].endY - screen->tweens[index].startY) * screen->tweens[index].frame, screen->tweens[index].duration);
+            screen->tweens[index].sprite->oam0 = screen->tweens[index].x / 256;
+            screen->tweens[index].sprite->oam1 = screen->tweens[index].y / 256;
+            if (screen->tweens[index].frame >= screen->tweens[index].duration)
+            {
+                screen->tweens[index].duration = 0;
+                screen->tweens[index].unk36 = 0;
+                screen->tweens[index].unk38 = 0;
+                ((struct TweenFlags *)&screen->tweens[index].flags3C)->mode = 0;
+                return 1;
+            }
+        }
+        else
+        {
+            screen->tweens[index].x += screen->tweens[index].velX;
+            screen->tweens[index].y += screen->tweens[index].velY;
+            screen->tweens[index].sprite->oam0 = screen->tweens[index].x / 256;
+            screen->tweens[index].sprite->oam1 = screen->tweens[index].y / 256;
+            done = 0;
+            if ((screen->tweens[index].endX >= screen->tweens[index].startX && screen->tweens[index].endX - 0x100 <= screen->tweens[index].x)
+                || (screen->tweens[index].endX <= screen->tweens[index].startX && screen->tweens[index].endX + 0x100 >= screen->tweens[index].x))
+            {
+                screen->tweens[index].x = screen->tweens[index].endX;
+                screen->tweens[index].sprite->oam0 = screen->tweens[index].x / 256;
+                done = 1;
+            }
+            if ((screen->tweens[index].endY >= screen->tweens[index].startY && screen->tweens[index].endY - 0x100 <= screen->tweens[index].y)
+                || (screen->tweens[index].endY <= screen->tweens[index].startY && screen->tweens[index].endY + 0x100 >= screen->tweens[index].y))
+            {
+                screen->tweens[index].y = screen->tweens[index].endY;
+                screen->tweens[index].sprite->oam1 = screen->tweens[index].y / 256;
+                done |= 2;
+            }
+            if (done == 3)
+            {
+                screen->tweens[index].duration = 0;
+                screen->tweens[index].unk36 = 0;
+                screen->tweens[index].unk38 = 0;
+                ((struct TweenFlags *)&screen->tweens[index].flags3C)->mode = 0;
+                return 1;
+            }
+        }
+    }
+    return (screen->tweens[index].flags3C & 6) == 0 ? 0xFF : 0;
+}
 
 // Copies the drawing state of each of the screen's 12 tweens' sprites (position,
 // tile and palette, flag bits) into the tween's saved fields.
@@ -596,7 +786,9 @@ void screen_view_update(struct ViewOwner *owner)
     }
 }
 
-NONMATCH("asm/code_081218F0/unknown_thumb_081225d0.s", void unknown_thumb_081225d0(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode))
+/* Fills the w x h block of tiles at (x, y) of a 64-byte-wide tilemap, in pixels /8. With mode 0 every
+ * cell gets 0; otherwise the cells get start, start+1, ... in row order. */
+void unknown_thumb_081225d0(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
 {
     u16 i;
     u16 j;
@@ -611,7 +803,7 @@ NONMATCH("asm/code_081218F0/unknown_thumb_081225d0.s", void unknown_thumb_081225
     {
         for (j = x; j < w; j++)
         {
-            row = map + i * 32;
+            row = (u16 *)((u32)(i << 6) + (u32)map);
             if (mode == 0)
             {
                 row[j] = mode;
@@ -623,50 +815,57 @@ NONMATCH("asm/code_081218F0/unknown_thumb_081225d0.s", void unknown_thumb_081225
         }
     }
 }
-END_NONMATCH
 
-u32 sub_08122654(u32 unused, u32 x)
+/* Returns the 4bpp tile number (0-1023, 32 bytes each) of VRAM address addr, relative to the char base block that BG0CNT selects. Same as vram_tile_index in code_08128B60.c. */
+u32 sub_08122654(u32 unused, u32 addr)
 {
-    return ((x - ((gUnk_02000008 & 0xC) << 12)) << 17) >> 22;
+    return ((addr - ((gUnk_02000008 & 0xC) << 12)) << 17) >> 22;
 }
 
+/* Releases the object slots held by the stats screen's sprite (ctx->sprite30). */
 void release_obj_slots(struct StatsCtx *ctx)
 {
     obj_release_slots(ctx->sprite30);
 }
 
+/* Refreshes the stats screen's sprite (ctx->sprite30) with its current state. */
 void update_sprite_obj(struct StatsCtx *ctx)
 {
     sprite_update_cd0(ctx->sprite30);
 }
 
+/* Stub that always returns 0 (false / no action). */
 u32 stub_return_0(void)
 {
     return 0;
 }
 
-void set_tween_anim(struct StatsCtx *ctx, u8 idx, u32 anim, s32 arg)
+/* Loads animation record animId, at frame cell, into the sprite of tween slot tweenIndex. */
+void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell)
 {
-    obj_load_record(ctx->tweens[idx].sprite, anim, arg, 0, 0);
+    obj_load_record(ctx->tweens[tweenIndex].sprite, animId, cell, 0, 0);
 }
 
-void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 val)
+/* Makes sure tween slot idx has a sprite for spriteId (bank = (spriteId >> 12) - 1). A missing sprite is created
+ * and loads record 0; an existing one is set up again for spriteId. */
+void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId)
 {
     struct TweenEntry *entry = &ctx->tweens[idx];
-    void *old = entry->sprite;
+    void *sprite = entry->sprite;
 
-    if (old == 0)
+    if (sprite == 0)
     {
-        void *created = create_obj_de4((val >> 12) - 1, val, 1, -1, -1, -1, -1);
+        void *created = create_obj_de4((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
         entry->sprite = created;
-        obj_load_record(created, 0, -1, 0, (u32)old);
+        obj_load_record(created, 0, -1, 0, (u32)sprite);
     }
     else
     {
-        setup_obj_10bc(old, (val >> 12) - 1, val, 1, -1, -1, -1, -1);
+        setup_obj_10bc(sprite, (spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
     }
 }
 
+/* Returns 1 when the unpack queue is empty (gUnk_03000C80 is the number of jobs waiting in it), else 0. */
 u32 unknown_thumb_08122714(void)
 {
     if (gUnk_03000C80[0] == 0)
@@ -676,74 +875,88 @@ u32 unknown_thumb_08122714(void)
     return 0;
 }
 
-void sub_08122730(struct StatsCtx *ctx, u8 idx, s32 val)
+/* Gives stats tween `index` a sprite for resource id `resourceId` (bits 12-15: bank + 1, bits 0-11: entry). */
+void sub_08122730(struct StatsCtx *stats, u8 index, s32 resourceId)
 {
-    ctx->tweens[idx].sprite = create_obj_de4((val >> 12) - 1, val, 1, -1, -1, -1, -1);
+    stats->tweens[index].sprite = create_obj_de4((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
 }
 
+/* Checks the palette fade that start_sub_obj started (flag156). Returns 1 while
+ * sub_obj_running still reports it busy; once it has finished, clears flag156 and returns 0. */
 u32 sub_08122768(struct StatsCtx *ctx)
 {
-    u32 result;
+    u32 busy;
 
     if ((u8)sub_obj_running(ctx->sub20) != 0)
     {
-        result = 1;
+        busy = 1;
     }
     else
     {
         ctx->flag156 = 0;
-        result = 0;
+        busy = 0;
     }
-    return result;
+    return busy;
 }
 
+/* Starts the stats screen's sub-object: fades its palette out to the fade colour over 8 frames on all
+ * BG and OBJ rows (mode 4 = PALETTE_FADE_OUT), and marks the context as running (flag156). */
 void start_sub_obj(struct StatsCtx *ctx)
 {
-    sub_08115F54(ctx->sub20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    sub_08115F54(ctx->sub20, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     ctx->flag156 = 1;
 }
 
+// Starts the stats screen's sub-object display: flags every palette bank for reload (gSys +0x884 = -1),
+// fades the sub-object's palette back in from colour 0 over 8 frames on all BG and OBJ rows, writes the
+// saved display word to 0x02000000 and marks the context as running.
 void start_sub_obj_display(struct StatsCtx *ctx)
 {
-    u32 off = 0x884;
+    u32 paletteReloadOff = 0x884;
 
-    *(s32 *)(gSys + off) = -1;
+    *(s32 *)(gSys + paletteReloadOff) = -1;
     sub_08115F54(ctx->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(vu16 *)0x02000000 = ctx->displayShadow17E;
     ctx->flag156 = 1;
 }
 
-void unknown_thumb_08122818(void *unused, s16 v, u8 idx)
+/* Sets one entry of the window-V shadow (gUnk_02000044, 16-bit per scanline index) from a signed value.
+ * Zero or negative stores the magnitude alone; positive packs the window edges as (0xA0 - magnitude) on top
+ * and 0xA0 (the bottom of the 160-line screen) below. */
+void unknown_thumb_08122818(void *unused, s16 value, u8 index)
 {
-    s32 t = v;
-    u16 mag;
+    s32 absValue = value;
+    u16 magnitude;
 
-    if (v < 0)
+    if (value < 0)
     {
-        t = -v;
+        absValue = -value;
     }
-    mag = t;
-    if (v <= 0)
+    magnitude = absValue;
+    if (value <= 0)
     {
-        ((u16 *)gUnk_02000044)[idx] = mag;
+        ((u16 *)gUnk_02000044)[index] = magnitude;
     }
     else
     {
-        u32 off = idx << 1;
+        u32 off = index << 1;
         register u32 base asm("r1") = (u32)gUnk_02000044;
         u16 *p = (u16 *)(off + base);
         register u32 w asm("r1");
 
-        w = ((0xA0 - mag) << 8) | 0xA0;
+        w = ((0xA0 - magnitude) << 8) | 0xA0;
         *p = w;
     }
 }
 
+/* Draw callback for the brothers' level numbers. The screen argument is unused; the sprites go
+   into the OAM list at oam, and the next free OAM index is returned. */
 u32 draw_bro_levels(void *unused, u32 oam)
 {
     return bro_levels_draw(oam);
 }
 
+/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gUnk_03000FE4 into WIN0H (0x04000040) on every line (repeat, destination fixed). */
 void window_irq_callback(void)
 {
     vu32 *dma = (vu32 *)REG_ADDR_DMA0SAD;
@@ -755,22 +968,328 @@ void window_irq_callback(void)
     dma[2] = 0xA2400001;
 }
 
-struct WindowObj *sub_081228E4(struct WindowObj *obj, u8 kind)
+/* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */
+struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind)
 {
-    task_insert(obj, kind);
-    obj->klass = gWindowChildClass;
-    return obj;
+    task_insert(window, kind);
+    window->klass = gWindowChildClass;
+    return window;
 }
 
-ASM_FUNC("asm/code_081218F0/draw_decimal_sprites.s", u32 draw_decimal_sprites(u32 digits, u32 value, u32 oam, u32 x, u32 y, u32 mode, s32 a, s32 b))
+NONMATCH("asm/code_081218F0/draw_decimal_sprites.s", u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing))
+{
+    u8 fl = flags;
+    u16 left = x;
+    u16 top = y;
+    u16 w = width;
+    u16 count;
+    u8 step;
+    s32 i;
 
-ASM_FUNC("asm/code_081218F0/draw_number_tiles.s", void draw_number_tiles(void))
+    count = decimal_digits(value);
+    if (spacing == -1)
+        step = 8;
+    else
+        step = spacing;
+    for (i = 0; i < count; i++)
+    {
+        s32 place = 1;
+        struct DigitTileBases bases = gDigitTileBases;
+        u16 px = left + i * step;
+        s32 j;
+        u16 tile;
+        u32 pal;
 
-ASM_FUNC("asm/code_081218F0/text_sprites_b.s", void text_sprites_b(void))
+        if (w != count)
+        {
+            switch (fl & 0x18)
+            {
+            case 0x10:
+                px += (w - count) * step;
+                break;
+            case 8:
+                px += ((w - count) * step) >> 1;
+                break;
+            }
+        }
+        for (j = 0; j < count - i - 1; j++)
+            place *= 10;
+        tile = bases.tile[fl & 3] + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * 2 + 0x20;
+        value -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * place;
+        if (palette != -1)
+            pal = (u8)palette;
+        else if (fl & 4)
+            pal = 4;
+        else
+        {
+            u8 bit = fl & 2;
 
-ASM_FUNC("asm/code_081218F0/draw_member_status.s", void draw_member_status(void))
+            pal = bit != 0;
+        }
+        ((u16 *)oam)[0] = top | 0x8000;
+        ((u16 *)oam)[1] = px;
+        ((u16 *)oam)[2] = (pal << 12) | 0x400 | tile;
+        oam += 8;
+    }
+    return oam;
+}
+END_NONMATCH
 
-ASM_FUNC("asm/code_081218F0/draw_two_values.s", void draw_two_values(void))
+/*
+ * Draws a decimal number as one OAM sprite per digit, starting at (x, y) and 8 pixels apart. The
+ * number is shown in a field of `width` digits: flag 0x10 right-aligns it in that field, 0x08 centres it.
+ * Flag 1 picks the second tile set (0x35 instead of 0x21) and flag 4 the palette 4. Returns the digit count.
+ */
+u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width)
+{
+    u16 digits;
+    s32 i;
+    u8 digitWidth = 8;
 
-ASM_FUNC("asm/code_081218F0/draw_stat.s", void draw_stat(void))
-ASM_FUNC("asm/code_081218F0/draw_party_stats.s", void draw_party_stats(void))
+    digits = decimal_digits(value);
+    for (i = 0; i < digits; i++)
+    {
+        s32 placeValue = 1;
+        s32 j;
+
+        oam->y = y;
+        oam->objMode = 0;
+        oam->bpp = 0;
+        oam->shape = 2;
+        oam->x = x + i * digitWidth;
+        if (width != digits)
+        {
+            switch (flags & 0x18)
+            {
+            case 0x10:
+                oam->x += (width - digits) * 8;
+                break;
+            case 8:
+                oam->x += ((width - digits) * 8) >> 1;
+                break;
+            }
+        }
+        oam->size = 0;
+        for (j = 0; j < digits - i - 1; j++)
+            placeValue *= 10;
+        if (flags & 1)
+            oam->tileNum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, placeValue) * 2 + 0x35;
+        else
+            oam->tileNum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, placeValue) * 2 + 0x21;
+        value -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, placeValue) * placeValue;
+        oam->priority = 1;
+        if (flags & 4)
+            oam->paletteNum = 4;
+        else
+            oam->paletteNum = 0;
+        oam++;
+    }
+    return digits;
+}
+
+/* Draws a save slot's play time as hh:mm (hours capped at 99, minutes at 59, both padded to two
+   digits) with the slot's value (its unkA8) drawn before the clock. Returns the OAM cursor. */
+u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
+{
+    oam = (u16 *)draw_decimal_sprites(0x10, value, (u32)oam, 0x88, 0x28, 4, -1, 7);
+    if (hours > 99)
+        oam = (u16 *)draw_decimal_sprites(2, 99, (u32)oam, 0xBA, 0x28, 1, -1, -1);
+    else
+    {
+        if (hours < 10)
+            oam = (u16 *)draw_decimal_sprites(2, 0, (u32)oam, 0xBA, 0x28, 1, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(0x12, hours, (u32)oam, 0xBA, 0x28, 2, -1, 6);
+    }
+    if (minutes > 59)
+        oam = (u16 *)draw_decimal_sprites(2, 59, (u32)oam, 0xC8, 0x28, 1, -1, -1);
+    else
+    {
+        if (minutes < 10)
+            oam = (u16 *)draw_decimal_sprites(2, 0, (u32)oam, 0xC8, 0x28, 1, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(0x12, minutes, (u32)oam, 0xC8, 0x28, 2, -1, 6);
+    }
+    oam = draw_sprite_inline_s(oam, 0xC5, 0x28, 0, 2, 0, 0x4A, 2, 1, 0, 0);
+    oam = draw_sprite_inline_s(oam, 0x7C, 0x20, 0, 1, 3, 0xAC, 2, 1, 0, 0);
+    oam = draw_sprite_inline_s(oam, 0xBC, 0x20, 0, 0, 2, 0xCC, 2, 1, 0, 0);
+    return oam;
+}
+
+/* Draws the status icon for each of the two party members (column i, 0x28
+   apart): a set flag picks the highlighted tile and palette 3 instead of
+   tile 0xC0 and palette 2. Returns the advanced OAM pointer. */
+u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
+{
+  u16 tiles[2] = {(member0Active) ? (0xD4) : (0xC0), (member1Active) ? (0xD4) : (0xC0)};
+  u8 pals[2] = {(member0Active) ? (3) : (2), (member1Active) ? (3) : (2)};
+  s32 i;
+  int flip;
+  flip = 0;
+  for (i = 0; i < 2; i++)
+  {
+    oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
+    oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
+  }
+
+  return oam;
+}
+
+extern const u8 gTimeTemplate[];
+/* Draws the two values as number boxes, the first one at the right (x 0xA0), the second 0x28 to its left.
+ * With onlyFirst set, only the first is drawn. Returns the OAM pointer after the last sprite. */
+u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
+{
+    u8 values[2];
+    s32 i;
+    u16 y;
+
+    values[0] = first;
+    values[1] = second;
+    for (i = 0; i < 2; i++)
+    {
+        if (i != 0 && onlyFirst)
+            break;
+        y = 0x60;
+        oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
+        oam = (u16 *)draw_decimal_sprites(0x10, values[i], (u32)oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
+    }
+    return (u32)oam;
+}
+
+/* A row of gRowTable (20 bytes): gear with two stat bonuses (as in code_081171F8.c). */
+struct GearRow
+{
+    u8 filler0[6];
+    u8 stat1;     /* stat kind of the first bonus */
+    u8 filler7;
+    u16 amount1;
+    u8 stat2;     /* stat kind of the second bonus */
+    u8 fillerB;
+    u16 amount2;
+    u8 fillerE[0x11 - 0xE];
+    u8 wearers;   /* bit per bro (0: Mario, 1: Luigi) who can wear it */
+    u8 filler12[0x14 - 0x12];
+};
+
+extern const struct GearRow gRowTable[];
+u16 *draw_markers(u16 *oam, u8 cur, u8 other);
+
+/* One bro's record in gParty (0x3C bytes, as in code_081233BC.c). */
+struct PartyMember
+{
+    u8 filler0[0xE];
+    u16 hp;         /* never above hpMax */
+    u16 hpMaxBase;  /* hpMax without gear */
+    u16 hpMax;
+    u16 bp;         /* never above bpMax */
+    u16 bpMaxBase;  /* bpMax without gear */
+    u16 bpMax;
+    u16 unk1A;      /* unk1C without gear */
+    u16 unk1C;
+    u16 unk1E;      /* unk20 without gear */
+    u16 unk20;
+    u16 unk22;      /* unk24 without gear */
+    u16 unk24;
+    u16 unk26;      /* unk28 without gear */
+    u16 unk28;
+    u8 filler2A[0x31 - 0x2A];
+    u8 unk31;       /* a gRowTableC row, or 0xFF */
+    u8 unk32;       /* a gRowTable row */
+    u8 filler33[0x3C - 0x33];
+};
+
+struct PartyState
+{
+    struct PartyMember members[2];
+    u16 unk78[8];
+    u16 unk88;
+    u8 unk8A[0x20];
+    u8 unkAA[8];
+    u8 unkB2[8];
+    u8 unkBA[0x38];
+    u8 unkF2[0x38];
+};
+
+#define PARTY ((struct PartyState *)gParty)
+
+/* GearRow.stat1 / stat2 kinds used here: the max HP bonus. Kind 103 is the other bonus shown
+   on the stats screen (unk22 plus gear). */
+#define GEAR_STAT_HP_MAX 100
+#define GEAR_STAT_UNK22 103
+
+NONMATCH("asm/code_081218F0/draw_stat.s", u16 *draw_stat(u16 *oam, u8 member, u8 stat))
+{
+    s32 x = (((stat - 100) & 2) >> 1) * 0x68;
+
+    switch (stat)
+    {
+    case 100:
+        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x12), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        break;
+    case 103:
+        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x24), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        break;
+    case 101:
+        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x18), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        break;
+    case 102:
+        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x1C), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        break;
+    }
+    oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+    return oam;
+}
+END_NONMATCH
+// Draws the stats screen's two numbers for one bro in a gear row: max HP and the unk22 stat, each
+// with the gear's bonus added, and an arrow up or down when it differs from the value in effect.
+// The row's markers come last. Skipped when the bro doesn't wear that gear, or when it is
+// already shown and nothing changed (unless forced).
+u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
+{
+    s32 value;
+
+    if (PARTY->unkF2[gear] == 1 && PARTY->members[bro ^ 1].unk32 == gear && !forceDraw)
+        return oam;
+    if (((gRowTable[gear].wearers >> bro) & 1) == 0)
+        return oam;
+
+    if (gRowTable[gear].stat1 == GEAR_STAT_HP_MAX)
+        value = PARTY->members[bro].hpMaxBase + gRowTable[gear].amount1;
+    else if (gRowTable[gear].stat2 == GEAR_STAT_HP_MAX)
+        value = PARTY->members[bro].hpMaxBase + gRowTable[gear].amount2;
+    else
+        value = PARTY->members[bro].hpMaxBase;
+    if (value > 999)
+        value = 999;
+    if (value != 0)
+    {
+        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
+        if (PARTY->members[bro].hpMax < value)
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+        else if (PARTY->members[bro].hpMax > value)
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
+        else
+            oam = draw_sprite_inline_s(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
+    }
+
+    if (gRowTable[gear].stat1 == GEAR_STAT_UNK22)
+        value = PARTY->members[bro].unk22 + gRowTable[gear].amount1;
+    else if (gRowTable[gear].stat2 == GEAR_STAT_UNK22)
+        value = PARTY->members[bro].unk22 + gRowTable[gear].amount2;
+    else
+        value = PARTY->members[bro].unk22;
+    if (value > 999)
+        value = 999;
+    if (value != 0)
+    {
+        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
+        if (PARTY->members[bro].unk24 < value)
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+        else if (PARTY->members[bro].unk24 > value)
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
+        else
+            oam = draw_sprite_inline_s(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
+    }
+
+    oam = draw_markers(oam, gRowTable[prevGear].stat2, gRowTable[gear].stat2);
+    return oam;
+}

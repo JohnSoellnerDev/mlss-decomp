@@ -93,14 +93,8 @@ void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
 u32 partner_link_update(struct WaveObj *obj, struct WaveObj *owner, u32 flag);
-void obj_detach_active(struct WavePose *pose);
 void obj_list_remove(struct WaveObj *obj);
 void obj_release(void *obj);
-void release_object(struct WavePart *part);
-void task_list_remove(struct WavePart *part);
-
-extern u8 gUnk_03000E7C;
-extern u8 gUnk_03000E7D;
 
 void obj_wave_left(struct WaveObj *obj);
 void obj_spawn_child_arc(struct WaveObj *obj);
@@ -183,21 +177,24 @@ void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
 void anim_bit1_chance(void *part, u32 chance);
 u32 query_or_arm_wait(struct WaveObj *obj);
 
-NONMATCH("asm/code_08071CC8/spawn_slot_sprite.s", void spawn_slot_sprite(struct WaveObj *obj))
+/* When obj's pose has flag 8 set, launches the slot sprite: the link sprite and obj switch to their
+   hit poses, the song stops, and the first world slot's child (shot) is set up to fly from obj
+   towards the target's x, with a parabola whose start speed and height come from the distance. */
+void spawn_slot_sprite(struct WaveObj *obj)
 {
-    struct WaveObj *table;
-    struct WaveObj *slot;
+    struct WaveObj *shooter;
+    struct WaveObj *shot;
     s32 timerStart;
     u8 poseFlags;
     s32 dx;
     s32 speed;
     s32 half;
     s32 ratio;
-    s32 mask;
+    register s32 mask asm("r0");
 
-    timerStart = 8;
     poseFlags = obj->pose->flags;
-    mask = timerStart;
+    mask = 8;
+    timerStart = mask;
     mask &= poseFlags;
     if (mask != 0)
     {
@@ -205,29 +202,29 @@ NONMATCH("asm/code_08071CC8/spawn_slot_sprite.s", void spawn_slot_sprite(struct 
         sprite_set_action(obj->link, 6, 0, 0);
         sound_stop_song(0x6C);
         effect_spawn_at(0x21C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        table = gWorld->slots[0];
-        slot = (struct WaveObj *)((u8 *)table + 8);
-        sprite_entry_update(slot->pose);
-        sprite_set_action(slot, 2, 0x40AE, 0);
-        slot->x = obj->x - 0x2000;
-        slot->y = obj->y;
-        slot->h = obj->h + 0x800;
-        slot->state = move_by_velocity;
-        ((struct Bits7F *)&table->unk7F)->bit6 = 0;
-        ((struct Bits7F *)&table->unk7F)->bit5 = 0;
-        slot->cb68 = on_arrive;
-        slot->unk6C = obj->unk6C;
-        slot->owner = obj->owner;
-        obj_list_push_default(slot);
-        slot->cb58 = (void (*)(struct WaveObj *))obj_setup_and_place;
-        slot->cb60 = lookup_part_b_then_step;
-        table->param4 = 0;
-        table->unkB8 = timerStart;
+        shooter = gWorld->slots[0];
+        shot = (struct WaveObj *)((u8 *)shooter + 8);
+        sprite_entry_update(shot->pose);
+        sprite_set_action(shot, 2, 0x40AE, 0);
+        shot->x = obj->x - 0x2000;
+        shot->y = obj->y;
+        shot->h = obj->h + 0x800;
+        shot->state = move_by_velocity;
+        ((struct Bits7F *)&shooter->unk7F)->bit6 = 0;
+        ((struct Bits7F *)&shooter->unk7F)->bit5 = 0;
+        shot->cb68 = on_arrive;
+        shot->unk6C = obj->unk6C;
+        shot->owner = obj->owner;
+        obj_list_push_default(shot);
+        shot->cb58 = (void (*)(struct WaveObj *))obj_setup_and_place;
+        shot->cb60 = lookup_part_b_then_step;
+        shooter->param4 = 0;
+        shooter->unkB8 = timerStart;
         obj->state = handle_group_mode;
-        table->phase = obj->owner->part->targetX + 0x800;
-        table->unkB6 = slot->x / 0x100;
-        table->unkBA = slot->h / 0x100;
-        dx = (table->unkB6 << 8) - table->phase;
+        shooter->phase = obj->owner->part->targetX + 0x800;
+        shooter->unkB6 = shot->x / 0x100;
+        shooter->unkBA = shot->h / 0x100;
+        dx = (shooter->unkB6 << 8) - shooter->phase;
         speed = dx / 0x166;
         half = speed / 2;
         ratio = 0x4000 / (half * half);
@@ -235,14 +232,13 @@ NONMATCH("asm/code_08071CC8/spawn_slot_sprite.s", void spawn_slot_sprite(struct 
         {
             ratio = 2;
         }
-        *(s32 *)&table->dy = -ratio;
-        table->select = speed;
-        *(s32 *)&table->timer = -dx;
-        table->unkB4 = 0;
+        *(s32 *)&shooter->dy = -ratio;
+        shooter->select = speed;
+        *(s32 *)&shooter->timer = -dx;
+        shooter->unkB4 = 0;
         set_slot_value(0x8C, -1);
     }
 }
-END_NONMATCH
 
 /* After spawn_slot_sprite threw the slot-0 object, waits for its result (param4 of gWorld->slots[0],
    0 while it is still flying). 1: plays action 7 (0x40B4) on the actor and on what it carries, and
@@ -306,6 +302,9 @@ void move_by_velocity(struct WaveObj *obj)
     }
 }
 
+/* One frame of a fall under speed: the height moves by param0 and param0 loses param4 (gravity). On
+ * reaching the ground (h <= 0) the object lands on action 4, takes its owner's unk75 and its part's
+ * target, aims at its base height and moves on to wait_timer_then_place after 8 frames. */
 void accelerate_height(struct WaveObj *obj)
 {
     u8 *flags;
@@ -330,6 +329,9 @@ void accelerate_height(struct WaveObj *obj)
     }
 }
 
+/* State after landing: every 8 frames it spawns effect 0x21E9 at the object's base position and
+ * restarts the timer. Once the object's motion has arrived (index 0), it switches to action 0x40AA
+ * and goes back to state 0. */
 void wait_timer_then_place(struct WaveObj *obj)
 {
     obj->timer--;

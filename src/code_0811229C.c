@@ -282,6 +282,10 @@ void obj_update_orbit_pos(struct SceneObj *obj)
 }
 
 
+/* Once the object's sprite has finished its animation (flags12 bit 3), counts its phase down. While
+ * phases are left, spawns effect 0x2700 at the object's position every 1000 frames (timer 0x3E7);
+ * when the phase runs out, switches it to action 5 in sprite mode 1 and hands over to
+ * obj_anim6_spawn_child. */
 void obj_countdown_then_place(struct SceneObj *obj)
 {
     if (obj->sprite->flags12 & 8)
@@ -555,6 +559,9 @@ void obj_anim_c_link_pair(struct SceneObj *obj)
 }
 
 
+/* Waiting state: eases the object's blend level toward its owner's count (two steps away, on the side
+ * given by phase). When the blend reaches zero, the object is removed from the list and the owner's
+ * mode counter drops by one. */
 void obj_wait_blend_then_detach(struct SceneObj *obj)
 {
     s32 count;
@@ -582,6 +589,9 @@ void obj_wait_blend_then_detach(struct SceneObj *obj)
 }
 
 
+/* Scene wait: while the scene's unkB4 flag is 0, counts the object's timer down and sets the flag to 1 when it
+ * runs out. Once the flag is 1 nothing happens. Any other value starts action 3, sets the sprite's mode to 1,
+ * plays sound 0x88 and moves to obj_start_anim4_if_active. */
 void obj_wait_scene_b4_then_anim4(struct SceneObj *obj)
 {
     if (obj->data->unkB4 == 1)
@@ -683,13 +693,15 @@ NONMATCH("asm/code_0811229C/obj_set_motion_from_keys.s", void obj_set_motion_fro
     s32 lenSq;
     s32 len;
     u32 result;
+    s16 *range;
 
-    clamped = clamp_reflect_offsets(&out1, &out2, ((s16 *)&obj->unk88)[0] << 8, ((s16 *)&obj->unk88)[1] << 8, b << 8);
+    range = (s16 *)&obj->unk88;
+    clamped = clamp_reflect_offsets(&out1, &out2, range[0] << 8, range[1] << 8, b << 8);
     obj->unk92 = clamped;
     b = (s16)clamped;
     spanX = (obj->unk84 >> 16) - (s16)obj->unk84;
     spanZ = (obj->unk8C >> 16) - (s16)obj->unk8C;
-    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(out1 * ((out1 * ((s32)b - ((s16 *)&obj->unk88)[0])) / 0x40), out2 * (out2 / 0x40));
+    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(out1 * ((out1 * ((s32)b - range[0])) / 0x40), out2 * (out2 / 0x40));
     lenSq = spanX * spanX + first * first + spanZ * spanZ;
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq);
     if (len != 0)

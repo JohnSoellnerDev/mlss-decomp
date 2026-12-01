@@ -75,66 +75,10 @@ struct ActorObj
     s16 dh;
 };
 
-s32 is_state_busy(void);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
-void obj_release(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
-void map_obj_wait_action2(struct ActorObj *obj);
-void map_obj_place_at_base(struct ActorObj *obj);
-void map_obj_place_owner_sprite(struct ActorObj *obj);
-void obj_pose_active_action0_clear(struct ActorObj *obj);
-void obj_pose_active_choose_motion(struct ActorObj *obj);
-void pose_steps_obj_wait_ready_action2_b(struct ActorObj *obj);
-void sound_stop_song(u32 song);
-void map_obj_action5_spawn(struct ActorObj *obj);
-void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj);
-void obj_pose_active_action0c_timer8(struct ActorObj *obj);
-void obj_pose_active_action8(struct ActorObj *obj);
-void obj_pose_active_timer4_action9(struct ActorObj *obj);
-void obj_pose_active_action6_timer1(struct ActorObj *obj);
-void obj_pose_active_aim_part_action3(struct ActorObj *obj);
-void obj_pos_x_dec_then_cull(struct ActorObj *obj);
-void obj_pose_active_callback_clear_link(struct ActorObj *obj);
-void obj_pose_active_action2(struct ActorObj *obj);
-void obj_pose_active_timer_action7_effect(struct ActorObj *obj);
-void obj_wait_ready_action2_external(struct ActorObj *obj);
-void pose_steps_obj_pose_active_timer_action_d(struct ActorObj *obj);
-void pose_steps_obj_index_zero_action4(struct ActorObj *obj);
-s32 obj_query_link_slot_wait(struct ActorObj *obj);
-void obj_timer_down_then_idle(struct ActorObj *obj);
-void obj_pose_active_action5(struct ActorObj *obj);
-void obj_pose_active_timer_action_a(struct ActorObj *obj);
-void obj_pose_active_spawn_child_b(struct ActorObj *obj);
-void obj_move_and_cull(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
-u32 lookup_link_slot(struct ActorObj *obj);
-s32 query_contact(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-extern u32 gUnk_03000E3C;
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void map_obj_action4_wait(struct ActorObj *obj);
-void map_obj_settle_count(struct ActorObj *obj);
-void obj_index_zero_reset_x(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
-void obj_advance_x_until_param(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct ActorObj *obj);
-void obj_pose_active_action1_timer8(struct ActorObj *obj);
-void obj_index_zero_setup_action4(struct ActorObj *obj);
-void obj_index_zero_slot_action4(struct ActorObj *obj);
-void obj_index_zero_slot_action4_b(struct ActorObj *obj);
-s32 obj_query_part_start_motion(struct ActorObj *obj);
-void obj_part_ba_zero_finish(struct ActorObj *obj);
-void obj_slide_step_then_wrap(struct ActorObj *obj);
-s32 obj_query_part_place_and_finish(struct ActorObj *obj);
-s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, u32 a);
-void map_obj_spawn_child(struct ActorObj *obj);
 void obj_timer_down_action7_then_idle(struct ActorObj *obj);
-void obj_arc_step_timer(struct ActorObj *obj);
 
 /* One frame of a jump along an arc: x and y go linearly from the start point by (paramA4,
  * paramA8) over paramA0 frames, the height follows a parabola around its middle frame. When the
@@ -162,4 +106,37 @@ void obj_arc_step_timer(struct ActorObj *obj)
     }
 }
 
-ASM_FUNC("asm/code_08061058/obj_timer_end_build_anim_record.s", void obj_timer_end_build_anim_record(void))
+/* gUnk_03000E18: the anim record the build path is played from (gBuildAnimRecord). */
+extern u32 gUnk_03000E18;
+/* gUnk_03000E28: the path's 5 points as (x, y) pixel pairs (gBuildAnimPoints). */
+extern s16 gUnk_03000E28[][2];
+extern const s16 gAnimOffsetTable[][4][2];
+extern const u8 gHeapTagAnimRecord[];
+void *heap_alloc2(u32 size, u32 a, const void *tag, u32 c);
+void *clear_anim_record(void *block);
+void init_anim_record(u32 rec, void *points, u16 count, s16 c);
+void obj_poll_anim_buffer(struct ActorObj *obj);
+/* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
+ * around its owner's target, offset by gAnimOffsetTable) in gUnk_03000E28, starts it on a new anim record in
+ * gUnk_03000E18, and switches the object to polling that record. */
+void obj_timer_end_build_anim_record(struct ActorObj *obj)
+{
+    s32 i;
+
+    if ((s16)--obj->timer <= 0)
+    {
+        sprite_set_action(obj, 4, 0, 0);
+        obj->paramA4 = 0;
+        set_slot_value(0xD8, -1);
+        gUnk_03000E18 = (u32)clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
+        gUnk_03000E28[0][0] = obj->baseX / 0x100;
+        gUnk_03000E28[0][1] = obj->baseY / 0x100;
+        for (i = 1; i <= 4; i++)
+        {
+            gUnk_03000E28[i][0] = obj->owner->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
+            gUnk_03000E28[i][1] = obj->owner->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
+        }
+        init_anim_record(gUnk_03000E18, gUnk_03000E28, 5, 0x100);
+        obj->state = obj_poll_anim_buffer;
+    }
+}

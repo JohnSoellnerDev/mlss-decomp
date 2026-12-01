@@ -89,6 +89,13 @@ void release_obj_131c(u32 handle);
 u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
 void update_slot_bounds(u32 table, u32 index);
 
+/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles. */
+struct HandleCount
+{
+    u8 busy : 1;
+    u8 count : 7;
+} __attribute__((packed));
+
 struct SprBits11
 {
     u8 lo : 6;
@@ -124,7 +131,53 @@ struct ObjBits20F
     u8 rest : 5;
 };
 
-// Sets the mirror bit (bit 6 of the sprite byte at +0x11).
+/* A field object as load_object_def fills it from its record and init_object_from_def copies it
+   from another object: the flag bytes at 0x20C-0x20F (with a 3-bit field in bits 15-17 of the
+   word) and the box sizes (8.8) from a gTeeheeValleyRodsAndOrbsAnim + 0x15E1E row. */
+struct DefObj
+{
+    u8 filler0[0x55];
+    u8 unk55;
+    u8 filler56[0x20C - 0x56];
+    u32 active : 1; /* 0x20C */
+    u32 f20C_1 : 3;
+    u32 f20C_4 : 1;
+    u32 f20C_5 : 1;
+    u32 f20C_6 : 1;
+    u32 f20C_7 : 1;
+    u32 f20D_0 : 1; /* 0x20D */
+    u32 f20D_1 : 1;
+    u32 f20D_2 : 1;
+    u32 f20D_3 : 1;
+    u32 f20D_4 : 1;
+    u32 f20D_5 : 1;
+    u32 f20D_6 : 1;
+    u32 layers : 3; /* bits 15-17 */
+    u32 f20E_2 : 1;
+    u32 f20E_3 : 3;
+    u32 f20E_6 : 1;
+    u32 f20E_7 : 1;
+    u32 f20F_0 : 1; /* 0x20F */
+    u32 f20F_1 : 1;
+    u32 f20F_2 : 1;
+    u32 f20F_3 : 5;
+    u8 filler210[0x216 - 0x210];
+    u32 f216_0 : 1;
+    u32 f216_1 : 1;
+    u32 f216_2 : 6;
+    u8 filler217[0x222 - 0x217];
+    u8 unk222;
+    u8 unk223;
+    u8 filler224[0x228 - 0x224];
+    u32 unk228;
+    u32 unk22C;
+    u8 filler230[0x272 - 0x230];
+    u16 box272[6];
+};
+
+extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
+
+/* Sets the mirror bit (bit 6 of the sprite byte at +0x11). */
 static inline void spr_set_b6(u8 *spr, u32 flag)
 {
     ((struct SprBits11 *)(spr + 0x11))->b6 = flag;
@@ -149,24 +202,29 @@ void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u32 advance
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
+/* Script command "set slot flag": cmd[0] is the slot's index in the owner's object list, cmd[1] the
+ * value for the slot's flag0 bit. */
 u32 cmd_set_slot_flag(struct Owner *owner, u32 unused, u32 *cmd)
 {
     owner->list->slots[cmd[0]].flag0 = cmd[1];
     return 1;
 }
 
-u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *key_ptr, u8 key)
+/* Script command: looks for an active record (bit 0 of +0xA0) whose key byte (+0xA4) is `key`. args[0] == 0
+ * searches only record args[1]; otherwise all 12 records of the owner's state are searched. On a hit, cmd[0]
+ * gets cmd[5] and the function returns 0; otherwise it returns 1. */
+u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *args, u8 key)
 {
     u8 *rec = (u8 *)owner->state + 0xA8;
-    u32 start = 12;
+    u32 count = 12;
     s16 remaining;
 
-    if (key_ptr[0] == 0)
+    if (args[0] == 0)
     {
-        rec += key_ptr[1] * 0xA8;
-        start = 1;
+        rec += args[1] * 0xA8;
+        count = 1;
     }
-    remaining = start;
+    remaining = count;
     if (remaining != 0)
     {
         do
@@ -183,14 +241,15 @@ u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *key_ptr, u8 key)
     return 1;
 }
 
-u32 cmd_set_next_flag4(struct Owner *owner, u32 unused, u32 *p)
+/* Script command: cmd[0] == 0 sets bit 4 of record cmd[1]'s u16 flags at +0x148, 1 clears it; other values do nothing. Returns 1. */
+u32 cmd_set_next_flag4(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u16 flagBit = 4;
-    u8 *rec = (u8 *)owner->state + (p[1] * 0xA8);
+    u8 *rec = (u8 *)owner->state + (cmd[1] * 0xA8);
 
     u16 *flags;
 
-    switch (p[0])
+    switch (cmd[0])
     {
     case 0:
         flags = (u16 *)(rec + 0x148);
@@ -206,46 +265,51 @@ u32 cmd_set_next_flag4(struct Owner *owner, u32 unused, u32 *p)
     return 1;
 }
 
-// Runs the record while bit 0 of its flags (+0xA0) is set.
+/* Runs a script record while it is enabled (bit 0 of its flags at +0xA0): each step advances
+   the record, decodes its next stream run into words, and dispatches it. Stops when the record
+   ends or a dispatch returns 0. Returns 1 when the record ran, 0 when it's disabled. */
 u32 run_record(struct Owner *owner, u8 *rec)
 {
-    u32 buf[13];
+    u32 words[13];
     u32 advanced;
 
     if (((rec[0xA0] ^ 1) & 1) != 0)
         return 0;
     while ((advanced = (u8)record_advance(owner, rec)) == 0)
     {
-        decode_stream_run(rec, buf, gUnk_03000FC0, (u8 *)owner->state + 0x908,
+        decode_stream_run(rec, words, gUnk_03000FC0, (u8 *)owner->state + 0x908,
                           (u8 *)owner->state + 0x99C, advanced);
-        if ((u8)record_dispatch(owner, rec, buf) == 0)
+        if ((u8)record_dispatch(owner, rec, words) == 0)
             break;
     }
     return 1;
 }
 
+/* Releases the handles pushed for this owner (cmd_push_handle), then clears the handle count
+ * and the busy bit in OwnerState.busy9A2. */
 void owner_release_handles(struct Owner *owner)
 {
     s16 remaining = owner->state->busy9A2 >> 1;
-    u32 *slot = owner->state->handles;
+    u32 *handle = owner->state->handles;
 
     if (remaining != 0)
     {
         do
         {
-            if (*slot != 0)
+            if (*handle != 0)
             {
-                release_obj_131c(*slot);
-                *slot = 0;
+                release_obj_131c(*handle);
+                *handle = 0;
             }
             remaining--;
-            slot++;
+            handle++;
         } while (remaining > 0);
     }
     owner->state->busy9A2 = owner->state->busy9A2 & 1;
-    ((struct FlagBit0 *)&owner->state->busy9A2)->b0 = 0;
+    ((struct HandleCount *)&owner->state->busy9A2)->busy = 0;
 }
 
+/* Zeroes the owner's 13 command records (0xA8 bytes each, from owner->state) with the RAM fill routine. */
 void clear_command_records(struct Owner *owner)
 {
     s16 remaining = 13;
@@ -259,6 +323,8 @@ void clear_command_records(struct Owner *owner)
     } while (remaining > 0);
 }
 
+/* Ticks the timer of the object in owner's slot[index]: while the object's flag 0x08 is set, the
+ * countdown at word9C runs; at zero the object gets flag 0x10 and the timer's halfA0 bit 0x20 flips. */
 void tick_slot_timer(struct Owner *owner, struct SlotTimer *timer, u8 index)
 {
     u8 *obj = owner->list->slots[index].obj;
@@ -275,17 +341,20 @@ void tick_slot_timer(struct Owner *owner, struct SlotTimer *timer, u8 index)
     }
 }
 
-void toggle_on_motion_done(struct Owner *owner, u8 *state, u8 id)
+/* Flips bit 1 of the word at +0xA0 of the script thread once the tween of object slot `slot` has finished. */
+void toggle_on_motion_done(struct Owner *owner, u8 *thread, u8 slot)
 {
-    if ((u8)tween_step(owner->list, id) == 1)
-        *(u16 *)(state + 0xA0) ^= 2;
+    if ((u8)tween_step(owner->list, slot) == 1)
+        *(u16 *)(thread + 0xA0) ^= 2;
 }
 
+/* Returns the owner state's mode byte (mode9A1): begin_state_mode sets it to 2, and the state scripts set it to 1 or 2. */
 u8 state_mode(struct Owner *owner)
 {
     return owner->state->mode9A1;
 }
 
+/* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save block (gUnk_03000FC0). */
 void owner_stop(struct Owner *owner)
 {
     u32 *word;
@@ -296,6 +365,8 @@ void owner_stop(struct Owner *owner)
     *word &= -2;
 }
 
+/* When the owner keeps its own 12 slot objects (flags9A3 bit 0), clears the mark byte 0x20 of each
+ * one; then clears the owner's command records. */
 void clear_slot_marks(struct Owner *owner)
 {
     if (owner->state->flags9A3 & 1)
@@ -316,16 +387,21 @@ void clear_slot_marks(struct Owner *owner)
 
 void owner_reset_commands(struct Owner *owner)
 {
+    // Clears the owner's 13 command records, then resets its state.
     clear_command_records(owner);
     owner_reset(owner);
 }
 
+/* Starts the owner's state block on arg: resets the object parameters at owner+0x1C from the state,
+ * then sets the state's mode to 2. */
 void begin_state_mode(struct Owner *owner, u32 arg)
 {
     reset_obj_params_b((u8 *)owner + 0x1C, (u8 *)owner->state, arg, 0, 1, 0xFF);
     owner->state->mode9A1 = 2;
 }
 
+/* Clears the owner's entry rectangles: slot 4 of its entry block is cleared, then the map rects
+   selected by mask 0x10 are copied. */
 void owner_clear_entries(struct Owner *owner)
 {
     clear_slot_rect(owner->entry, 4);
@@ -385,6 +461,117 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u32 arg)
     return owner;
 }
 
-ASM_FUNC("asm/code_080FB4E0/load_object_def.s", void load_object_def(void))
+extern const u32 gRecordPtrTable[];
+void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
+/* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8 fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
+struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
+{
+    u8 *table_hdr;
+    u8 *entry;
+    s32 frac_x;
+    s32 frac_y;
+    s32 frac_z;
+    s32 x;
+    s32 y;
+    s32 z;
+    u32 enabled;
+    u32 v;
 
-ASM_FUNC("asm/code_080FB4E0/init_object_from_def.s", void init_object_from_def(void))
+    table_hdr = (u8 *)*(gRecordPtrTable + def);
+    entry = table_hdr - ((table_hdr[7] << 8) | table_hdr[6]) + index * 20;
+    frac_x = entry[3] & 0x1F;
+    x = ((entry[0] << 4) + ((entry[3] & 0x10) ? (frac_x | ~0x1F) : frac_x)) << 8;
+    frac_y = entry[4] & 0x1F;
+    y = ((entry[1] << 4) + ((entry[4] & 0x10) ? (frac_y | ~0x1F) : frac_y)) << 8;
+    frac_z = ((entry[4] >> 2) & 0x18) | (entry[3] >> 5);
+    z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
+    obj_set_or_add_pos(obj, x, y, z, 1, 0);
+    enabled = entry[0x10] & 1;
+    obj->active = enabled;
+    obj->f20F_1 = enabled;
+    obj->f20C_1 = (entry[0x10] >> 1) & 7;
+    obj->f20C_4 = (entry[0x10] >> 4) & 1;
+    obj->f20C_5 = (entry[0x10] >> 5) & 1;
+    obj->f20C_6 = (entry[0x10] >> 6) & 1;
+    obj->f20C_7 = (entry[0x10] >> 7) & 1;
+    obj->f20D_0 = entry[0x11] & 1;
+    obj->f20D_1 = (entry[0x11] >> 1) & 1;
+    obj->f20D_3 = (entry[0x11] >> 2) & 1;
+    obj->f20D_4 = (entry[0x11] >> 3) & 1;
+    obj->f20D_2 = (entry[0x12] >> 7) & 1;
+    obj->f20D_5 = (entry[0x11] >> 4) & 1;
+    obj->f20D_6 = (entry[0x11] >> 5) & 1;
+    obj->f20E_2 = (entry[0x11] >> 6) & 1;
+    obj->f20E_3 = (entry[0x12] >> 3) & 7;
+    obj->f20E_6 = (entry[0x11] >> 7) & 1;
+    obj->f20E_7 = (entry[0x12] >> 6) & 1;
+    v = entry[5] & 0x7F;
+    obj->unk222 = (v == 0x7F) ? 0xFF : v;
+    v = entry[6] & 0x3F;
+    obj->unk223 = (v == 0x3F) ? 0xFF : v;
+    obj->f216_1 = (entry[2] >> 7) & 1;
+    obj->unk55 = entry[7];
+    obj->unk228 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
+    obj->unk22C = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
+    if ((obj->layers = entry[0x12] & 7) == 0)
+    {
+        obj->layers = 1;
+        obj->f20F_2 = 0;
+    }
+    else
+    {
+        obj->f20F_2 = 1;
+    }
+    obj->f20F_0 = 1;
+    return obj;
+}
+
+/* Sets obj up from definition entry `index` (9 bytes per entry in the table): six box limits in
+   bytes 2-7 (each << 8), and the layer count in byte 0x12 (0 means one layer, not overlaid).
+   The flags and values that don't come from the table are copied from `source`. */
+void init_object_from_def(u8 index, struct DefObj *source, struct DefObj *obj)
+{
+    const u8 *entry;
+
+    entry = gTeeheeValleyRodsAndOrbsAnim + 0x15E1E + index * 9;
+    obj->active = 0;
+    obj->f20F_1 = 0;
+    obj->box272[3] = entry[5] << 8;
+    obj->box272[4] = entry[6] << 8;
+    obj->box272[5] = entry[7] << 8;
+    obj->box272[0] = entry[2] << 8;
+    obj->box272[1] = entry[3] << 8;
+    obj->box272[2] = entry[4] << 8;
+    obj->f20C_1 = source->f20C_1;
+    obj->f20C_4 = source->f20C_4;
+    obj->f20C_5 = source->f20C_5;
+    obj->f20C_6 = source->f20C_6;
+    obj->f20C_7 = source->f20C_7;
+    obj->f20D_0 = source->f20D_0;
+    obj->f20D_1 = source->f20D_1;
+    obj->f20D_3 = source->f20D_3;
+    obj->f20D_4 = source->f20D_4;
+    obj->f20D_2 = source->f20D_2;
+    obj->f20D_5 = source->f20D_5;
+    obj->f20D_6 = source->f20D_6;
+    obj->f20E_2 = source->f20E_2;
+    obj->f20E_3 = source->f20E_3;
+    obj->f20E_6 = source->f20E_6;
+    obj->f20E_7 = source->f20E_7;
+    obj->unk222 = source->unk222;
+    obj->unk223 = source->unk223;
+    obj->f216_1 = source->f216_1;
+    obj->unk55 = source->unk55;
+    obj->unk228 = source->unk228;
+    obj->unk22C = source->unk22C;
+    if ((obj->layers = entry[0x12] & 7) == 0)
+    {
+        obj->layers = 1;
+        obj->f20F_2 = 0;
+    }
+    else
+    {
+        obj->f20F_2 = 1;
+    }
+    obj->f20F_0 = source->f20F_0;
+}

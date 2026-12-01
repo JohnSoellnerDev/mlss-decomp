@@ -1,5 +1,7 @@
 #include "global.h"
 
+#define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
+
 struct ActorPose
 {
     u8 filler0[0x0C];
@@ -89,67 +91,31 @@ struct ActorObj
 s32 is_state_busy(void);
 s32 query_contact(struct ActorObj *obj, s32 a, s32 b);
 s32 obj_query_contact(struct ActorObj *obj, s32 a, s32 b);
-u32 lookup_slot(struct ActorObj *obj);
-u32 lookup_link_slot(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
+/* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */
 extern u32 gUnk_03000E3C;
 void obj_pose_active_place_sprite_a(struct ActorObj *obj);
 void obj_pose_active_finish(struct ActorObj *obj);
 void obj_active_place_wait(struct ActorObj *obj);
-void obj_active_move_to_owner(struct ActorObj *obj);
-void obj_active_move_to_owner_action_d(struct ActorObj *obj);
-void obj_active_spawn_child_5(struct ActorObj *obj);
-void obj_action2_cmd10(struct ActorObj *obj);
-void obj_timer_next_action(struct ActorObj *obj);
-void obj_timer_action_a_slot(struct ActorObj *obj);
-void obj_timer_remove_action_f(struct ActorObj *obj);
-void obj_child_timer_finish(struct ActorObj *obj);
-void obj_active_spawn_part_sprite(struct ActorObj *obj);
-void obj_spawn_pair_child(struct ActorObj *obj);
-void obj_motion_to_owner_800(struct ActorObj *obj);
-void obj_idle_check_motion(struct ActorObj *obj);
-void obj_no_child_action_c(struct ActorObj *obj);
 void obj_wait_ready_action2_c(struct ActorObj *obj);
 void glide_obj_wait_ready_action2(struct ActorObj *obj);
-void glide_obj_wait_ready_action2_b(struct ActorObj *obj);
-void glide_obj_timer_action8(struct ActorObj *obj);
-void obj_spawn_effect_child(struct ActorObj *obj);
-void obj_set_target_xyh(struct ActorObj *obj, s32 x, s32 y, s32 h);
-void obj_counter_action8(struct ActorObj *obj);
-void obj_active_timer_action_b(struct ActorObj *obj);
-void obj_active_wait_state(struct ActorObj *obj);
-void obj_active_motion_14c(struct ActorObj *obj);
-void obj_active_motion_14c_b(struct ActorObj *obj);
-void obj_index_wait_idle_action0(struct ActorObj *obj);
-void obj_init_timer_14(struct ActorObj *obj);
 void glide_obj_index_wait_action4(struct ActorObj *obj);
-void obj_index_wait_slot_then_state(struct ActorObj *obj);
-void obj_spawn_linked_child(struct ActorObj *obj);
-void obj_timer_dispatch_10_11(struct ActorObj *obj);
 void obj_timer_spawn_child_b(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
-void resolve_contact_action(struct ActorObj *a, struct ActorObj *b, s32 c, s32 d, u32 e);
-void obj_active_action_6_or_a(struct ActorObj *obj);
-void obj_track_child_timer(struct ActorObj *obj);
 void obj_respawn_child_6(struct ActorObj *obj);
 void obj_respawn_child_7_move(struct ActorObj *obj);
-void obj_wait_slots_action(struct ActorObj *obj);
 void obj_index_wait_finish_child(struct ActorObj *obj);
-void obj_track_child_then_finish(struct ActorObj *obj);
 u32 obj_link_lookup_action1(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
 
+/* Once the object has no child left, plays sprite action 0 (idle) and moves it to wait_for_index. */
 void obj_no_sprite_idle_b(struct ActorObj *obj)
 {
     if (obj->child == NULL)
@@ -159,18 +125,21 @@ void obj_no_sprite_idle_b(struct ActorObj *obj)
     }
 }
 
+/* Part step: hands the object over to obj_wait_ready_action2_c and reports 1 (done). */
 s32 unknown_part_steps_08065b34(struct ActorObj *obj)
 {
     obj->state = obj_wait_ready_action2_c;
     return 1;
 }
 
+/* Part step: hands a gliding object to glide_obj_wait_ready_action2 and reports the step done (1). */
 s32 sub_08065B40(struct ActorObj *obj)
 {
     obj->state = glide_obj_wait_ready_action2;
     return 1;
 }
 
+/* Queries contact for obj; when there is none (result 0), switches the sprite to action 3 and moves on to obj_pose_active_finish. Returns the query result. */
 s32 obj_query_part_action3(struct ActorObj *obj, s32 a, s32 b)
 {
     s32 result = query_contact(obj, a, b);
@@ -182,6 +151,9 @@ s32 obj_query_part_action3(struct ActorObj *obj, s32 a, s32 b)
     return result;
 }
 
+/* Once the pose reports flag 8, switches to sprite action 3, starts effect 0x151D (kept in
+   gUnk_03000E3C), makes the contact query the object's handler and moves on to
+   obj_pose_active_finish. */
 void obj_pose_active_effect_c(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -193,6 +165,8 @@ void obj_pose_active_effect_c(struct ActorObj *obj)
     }
 }
 
+/* Finishes a placed sprite: sets slot 0xAD to -1, spawns effect 0xEFF at the object's tile
+   position (base x/y/h in 8.8 fixed point, shifted down to whole units), then frees the object. */
 void obj_place_sprite_finish_b(struct ActorObj *obj)
 {
     set_slot_value(0xAD, -1);
@@ -200,6 +174,7 @@ void obj_place_sprite_finish_b(struct ActorObj *obj)
     obj_release(obj);
 }
 
+/* Chain step: once the object is no longer busy, plays animation action 2 and moves to obj_active_place_wait. */
 void obj_wait_ready_action2_c(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -209,6 +184,8 @@ void obj_wait_ready_action2_c(struct ActorObj *obj)
     }
 }
 
+/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) on the
+ * glide object and moves its state on to obj_pose_active_place_sprite_a. */
 void glide_obj_wait_ready_action2(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -218,34 +195,40 @@ void glide_obj_wait_ready_action2(struct ActorObj *obj)
     }
 }
 
-s32 obj_query_contact(struct ActorObj *obj, s32 a, s32 b)
+/* Contact handler (handler5C) for an object: passes the query_contact result for the other object and kind back to the caller. */
+s32 obj_query_contact(struct ActorObj *obj, s32 other, s32 kind)
 {
-    return query_contact(obj, a, b);
+    return query_contact(obj, other, kind);
 }
 
+/* Once the object's pose reports flag 8, switches it to sprite action 3, plays the burst effect,
+   sets a 0x4A-frame timer, clears slot 0x119 and moves on to obj_timer_spawn_child_b. */
 void obj_active_place_wait(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
         sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(0x230A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        effect_spawn_at(EFFECT_ACTIVE_BURST, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = 0x4A;
         set_slot_value(0x119, -1);
         obj->state = obj_timer_spawn_child_b;
     }
 }
 
+// Once the pose's animation has finished, starts the glide back to the owner: sets sprite
+// action 3, aims at the owner's part (a fixed offset to the right), and hands over to
+// glide_obj_index_wait_action4 until the object arrives. Plays sound 0x81.
 void obj_active_move_to_owner(struct ActorObj *obj)
 {
     u8 *flags;
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0x1800;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
-        *flags |= 0x20;
+        *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);

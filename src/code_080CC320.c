@@ -12,33 +12,6 @@ struct HeroSprite
     u8 frame;
 };
 
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
 struct HeroSpan
 {
     s16 a;
@@ -144,36 +117,7 @@ struct World
     struct Hero *heroB;
 };
 
-struct KeyState
-{
-    u8 filler0[0x3C];
-    u16 held;
-};
-
 extern struct World *gWorld;
-extern struct KeyState gSys;
-
-void set_slot_value(u32 id, s32 value);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_speed_aux(struct HeroBody *body, u32 speed, u32 aux);
-void hero_pair_follow_ae14(struct HeroBody *body);
-void state_stack_advance_progress(struct HeroBody *body);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void hero_pair_anim_a_wait(struct HeroBody *body);
-void hero_pair_find_partner(struct HeroBody *body);
-void hero_b_step_window_cb508(struct HeroBody *body);
-void hero_b_sprite_active_place_finish(struct HeroBody *body);
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 rnd);
-void step_motion(struct HeroBody *body);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
-void enter_finish_rebuild(struct HeroBody *body);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void hero_pair_z_step_place_partner(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
 
 /* Which d-pad directions lead from the current target (body->partner) to another one: for
    each direction, the six world objects ahead of it are scored by distance² / distance ahead

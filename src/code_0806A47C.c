@@ -75,78 +75,25 @@ struct PoseModeBits
     u8 rest : 5;
 };
 
-extern u32 gUnk_03000E3C;
-
 void obj_release(struct ActorObj *obj);
 void jump_obj_fall_step(struct ActorObj *obj);
 void obj_jump_setup(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
-void start_motion(struct ActorObj *obj);
-u32 mt19937_next(void);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj, u32 a, u32 b);
-u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void wait_for_index(struct ActorObj *obj);
-void actor_stop_when_pose_active(struct ActorObj *obj);
-void actor_wait_ready_show_sprite(struct ActorObj *obj);
-void actor_fly_then_land_ext(struct ActorObj *obj);
-void actor_move_countdown_next(struct ActorObj *obj);
-void actor_drift_left_release(struct ActorObj *obj);
-void obj_set_action2_then_state(struct ActorObj *obj);
-void jump_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_pose_active_move_to_owner(struct ActorObj *obj);
-void obj_pose_active_move_to_base(struct ActorObj *obj);
-void obj_timer_effect_then_state(struct ActorObj *obj);
-void obj_timer_arc_setup(struct ActorObj *obj);
-void obj_arc_descend(struct ActorObj *obj);
-void obj_fall_to_idle(struct ActorObj *obj);
-void obj_index_zero_timer(struct ActorObj *obj);
-void obj_index_zero_timer30(struct ActorObj *obj);
-void obj_timer_action6_idle(struct ActorObj *obj);
-void obj_wait_busy_then_state(struct ActorObj *obj);
-void obj_counter_motion_to_owner(struct ActorObj *obj);
-void obj_timer_move_then_sprite(struct ActorObj *obj);
-void obj_timer_move_part_target(struct ActorObj *obj);
-void obj_timer_move_sprite(struct ActorObj *obj);
-void obj_timer_place_sprite_then_wait(struct ActorObj *obj);
-void obj_index_zero_random_wait(struct ActorObj *obj);
-void obj_timer_place_sprite_index(struct ActorObj *obj);
-void obj_timer_place_sprite_index_zero(struct ActorObj *obj);
-void obj_spawn_part_child(struct ActorObj *obj);
-void obj_index_zero_slot_timer(struct ActorObj *obj);
-u32 obj_link_other_then_idle(struct ActorObj *obj, struct ActorObj *partner);
-u32 obj_notify_lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 obj_link_owner_move_part(struct ActorObj *obj);
-void obj_lookup_part_b_then_state(void);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_list_push_default(struct ActorObj *obj);
-s32 resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
-void actor_release_when_free(struct ActorObj *obj);
-void actor_timed_effect_then_child(struct ActorObj *obj);
-void obj_land_pose_link(struct ActorObj *obj);
 void obj_jump_arc_fly(struct ActorObj *obj);
 void jump_obj_pose_active_idle(struct ActorObj *obj);
-void obj_index_zero_clear_state(struct ActorObj *obj);
-u32 obj_link_owner_then_descend(struct ActorObj *obj);
-u32 obj_lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b);
-void obj_list_remove(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct ActorObj *obj);
-void jump_obj_pose_active_clear_state(struct ActorObj *obj);
-u32 obj_pair_link_state(struct ActorObj *obj);
-u32 actor_lookup_or_remove(struct ActorObj *obj, u32 slot);
 
-NONMATCH("asm/code_0806A47C/obj_jump_arc_land.s", void obj_jump_arc_land(struct ActorObj *obj))
+/*
+ * One frame of a jump arc. If the child was hit it drops away and the jump falls
+ * (jump_obj_fall_step). Otherwise obj and its child move along the arc from the start point
+ * to the target. At the apex the pose changes; past it, once obj is near its owner's part, the
+ * child is released, obj lands on the part and goes back to obj_jump_setup.
+ */
+void obj_jump_arc_land(struct ActorObj *obj)
 {
     struct ActorObj *child;
-    s32 x;
-    s32 variant;
+    s32 arcX;
 
     child = obj->child;
     if (child->param9C != 0)
@@ -158,17 +105,19 @@ NONMATCH("asm/code_0806A47C/obj_jump_arc_land.s", void obj_jump_arc_land(struct 
     }
     else
     {
-        x = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-        obj->posX = x;
+        arcX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+        obj->posX = arcX;
         obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
         obj->posH = ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C
             + (obj->targetH << 8) + (obj->dh << 8);
-        child->posX = x;
+        child->posX = arcX;
         child->posY = obj->posY;
         child->posH = obj->posH;
         obj->timer++;
         if ((s16)obj->timer == obj->paramA0 / 2)
         {
+            register u32 variant asm("r2");
+
             if (obj->targetY == 1)
                 variant = 0x2000;
             else
@@ -178,6 +127,8 @@ NONMATCH("asm/code_0806A47C/obj_jump_arc_land.s", void obj_jump_arc_land(struct 
         }
         if ((s16)obj->timer > obj->paramA0 / 2 && obj->posH < obj->owner->part->targetH + 0x1800)
         {
+            register u32 variant asm("r2");
+
             obj_release(obj->child);
             obj->timer = 10;
             obj->posY = obj->owner->part->targetY;
@@ -192,7 +143,6 @@ NONMATCH("asm/code_0806A47C/obj_jump_arc_land.s", void obj_jump_arc_land(struct 
         }
     }
 }
-END_NONMATCH
 
 /* Waits out obj->timer, then starts a jump from the object's base position to its part's target:
  * links to its owner, takes the jump pose (action 5), and sets up the parabola obj_jump_arc_fly

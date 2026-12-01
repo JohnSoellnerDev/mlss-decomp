@@ -40,9 +40,47 @@ struct SceneState
     u8 filler0[0x14];
     s32 x14;
     void *sceneTable;
-    u8 filler1C[0x1CB4 - 0x1C];
+    u8 bg0[0x840 - 0x1C];           /* tile objects set up by obj_setup_tiles */
+    u8 bg1[0x1064 - 0x840];
+    u8 bg2[0x1888 - 0x1064];
+    s32 unk1888;
+    s32 unk188C;
+    s32 unk1890;
+    s32 unk1894;
+    void *objs[256];                /* from the state record's object list, zero-filled */
+    void *obj1C98;
+    void *obj1C9C;
+    u8 *timer;
+    u8 *bounds;
+    u8 *window;
+    void *transition;               /* gTransitionClassDf60 object */
+    u8 *digits;
     void *iris;
-    u8 filler1CB8[0x1F30 - 0x1CB8];
+    s32 unk1CB8;
+    s32 unk1CBC;
+    u8 filler1CC0[4];
+    u16 flags;
+    u16 unk1CC6;
+    u16 unk1CC8;
+    u16 dimPalette[0x40];           /* the first 4 palette rows, recoloured */
+    u8 filler1D4A[0x1F12 - 0x1D4A];
+    u16 unk1F12;
+    u16 unk1F14;
+    u16 unk1F16;
+    u16 unk1F18;
+    u16 unk1F1A;
+    u16 unk1F1C;
+    u8 filler1F1E[0x1F20 - 0x1F1E];
+    u8 stateIndex;                  /* record of gSceneStateTable_083CCAC0 */
+    u8 unk1F21;
+    u8 unk1F22;
+    u8 filler1F23;
+    s16 unk1F24;
+    s16 unk1F26;
+    u16 unk1F28;
+    u16 unk1F2A;
+    s16 unk1F2C;
+    u8 filler1F2E[0x1F30 - 0x1F2E];
     void *gameTask;
 };
 
@@ -146,6 +184,12 @@ struct Obj
 };
 
 
+/* The facing direction (0-7) in unk24's low 3 bits. */
+static inline u32 obj_facing(struct Obj *obj)
+{
+    return ((u32)obj->unk24 << 29) >> 29;
+}
+
 u32 read_var(u16 id);
 void write_var(u16 id, u16 value);
 u8 game_var_read(s32 index);
@@ -228,11 +272,13 @@ extern const u8 gHeapTagSceneKind2[];
 extern const u8 gHeapTagSceneKind3[];
 extern const u8 gHeapTagSceneKind4[];
 
-void obj_halt(struct Obj *obj, u8 flag)
+/* Halts the object: clears its seq mid2 bits and unk2B4, then hands it to the zone entry handler when
+ * entry is nonzero, or to the zone move handler when entry is 0. */
+void obj_halt(struct Obj *obj, u8 entry)
 {
     ((struct SeqBits *)&obj->seq)->mid2 = 0;
     obj->unk2B4 = 0;
-    if (flag == 0)
+    if (entry == 0)
     {
         obj->handlerB = (void *)enter_zone_move;
     }
@@ -242,7 +288,11 @@ void obj_halt(struct Obj *obj, u8 flag)
     }
 }
 
-NONMATCH("asm/code_08151144/edge_facing_ok.s", u32 edge_facing_ok(struct Obj *obj, s32 x, s32 y, u8 dir, u8 s0, u8 s1))
+/* Whether obj's facing is one of the directions that may pass the edge at (x, y). The edge sits at
+ * the object's width (width283 * 0x100) from its origin: near the corner any of dirDiag, dirY or dirX
+ * passes, past the edge in y only dirY passes (it's the side the point is on), past it in x only dirX,
+ * and past both only dirDiag. */
+u32 edge_facing_ok(struct Obj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 dirX)
 {
     s32 edge;
 
@@ -251,60 +301,55 @@ NONMATCH("asm/code_08151144/edge_facing_ok.s", u32 edge_facing_ok(struct Obj *ob
     {
         if (y <= edge)
         {
-            if ((((u32)obj->unk24 << 29) >> 29) == dir)
-            {
+            if (obj_facing(obj) == dirDiag || obj_facing(obj) == dirY || obj_facing(obj) == dirX)
                 return 1;
-            }
-            if ((((u32)obj->unk24 << 29) >> 29) == s0)
-            {
+        }
+        else
+        {
+            if (obj_facing(obj) == dirY)
                 return 1;
-            }
-            if ((((u32)obj->unk24 << 29) >> 29) != s1)
-            {
-                return 0;
-            }
-            return 1;
         }
-        if ((((u32)obj->unk24 << 29) >> 29) == s0)
-        {
-            return 1;
-        }
-        return 0;
     }
-    if (y <= edge)
+    else
     {
-        if ((((u32)obj->unk24 << 29) >> 29) == s1)
+        if (y <= edge)
         {
-            return 1;
+            if (obj_facing(obj) == dirX)
+                return 1;
         }
-        return 0;
-    }
-    if ((((u32)obj->unk24 << 29) >> 29) == dir)
-    {
-        return 1;
+        else
+        {
+            if (obj_facing(obj) == dirDiag)
+                return 1;
+        }
     }
     return 0;
 }
-END_NONMATCH
 
-void obj_random_cell(struct Obj *obj, s32 zero)
+/* Picks a random entry (table slots 4-7) as the object's cell value, sets the low 3 mode
+   bits of flags214 to 1, and moves the object to the cell at baseKind plus the frame
+   attribute for its unk216 and facing (gFrameAttrTable). */
+void obj_random_cell(struct Obj *obj, s32 baseKind)
 {
     u8 kind;
-    u16 *tbl;
+    u16 *table;
     u8 *cell;
-    u16 start;
+    u16 value;
     s32 idx;
 
-    kind = (u8)zero;
-    tbl = obj->tbl;
+    kind = (u8)baseKind;
+    table = obj->tbl;
     idx = rand_below(4, mt19937_next());
     cell = (u8 *)obj->cell294;
-    start = tbl[idx + 4];
-    cell[0x20] = start;
+    value = table[idx + 4];
+    cell[0x20] = value;
     ((struct Lo3Bits *)&obj->flags214)->low3 = 1;
     obj_set_cell_coord(obj, kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8], 0);
 }
 
+/* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out
+   of reach of the parent's target, it reloads its wait (timerB from entryIndex) and sets the
+   handlers zone_timer_step (slot[0]) and zone_start_move (slot[3]). */
 void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot)
 {
     if ((s8)zone_point_code(parent, obj, 0) == -1)
@@ -339,13 +384,16 @@ void obj_reset_home(void *parent, struct Obj *obj)
     obj->handlerB = (void *)zone_entry_handler;
 }
 
+/* Turns the object off (not active) and unlinks it from its sprite. */
 void obj_deactivate(struct Obj *obj)
 {
     obj_set_active(obj, 0);
     obj_set_sprite_link(obj, 0);
 }
 
-void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot)
+/* Loads the record for the object's kind (0 or 1) into its cell, marks its low3 state as 1, and hands the
+ * object's next step to follow_entry_axis. */
+void obj_load_kind_record(s32 unused, struct Obj *obj, void **handler)
 {
     s32 kind;
 
@@ -360,7 +408,7 @@ void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot)
         break;
     }
     ((struct Lo3Bits *)&obj->flags214)->low3 = 1;
-    slot[0] = follow_entry_axis;
+    handler[0] = follow_entry_axis;
 }
 
 /* Once obj's cell value v2C passes 0xDF, clears obj's and its linked object's flags and starts the
@@ -391,6 +439,8 @@ void obj_roll_spawn(s32 unused, struct Obj *obj, void **slot)
     }
 }
 
+/* Runs when an object's wait in its zone is over (see zone_timer_step): picks a new random cell (kind 0),
+ * puts zone_move_handler in slot[3] for the next wait, and runs that handler now. */
 void zone_start_move(void *parent, struct Obj *obj, void **slot)
 {
     void (*handler)();
@@ -401,6 +451,8 @@ void zone_start_move(void *parent, struct Obj *obj, void **slot)
     handler(parent, obj, slot);
 }
 
+/* Counts down the wait (timerB) of an object that is still in its zone. If it has left the zone it
+   halts. When the wait runs out, the handler in slot[0] is replaced by slot[3] (zone_start_move). */
 void zone_timer_step(void *parent, struct Obj *obj, void **slot)
 {
     if ((s8)zone_point_code(parent, obj, 0) == -1)
@@ -417,19 +469,22 @@ void zone_timer_step(void *parent, struct Obj *obj, void **slot)
     }
 }
 
-void spawn_small_handler(s32 unused0, s32 unused1, void **slot)
+/* Handler for a small spawn (see obj_roll_spawn): the object moves on to obj_jump_step. */
+void spawn_small_handler(s32 unused0, s32 unused1, void **next)
 {
-    *slot = obj_jump_step;
+    next[0] = obj_jump_step;
 }
 
+/* Handler for a big spawn (see obj_roll_spawn): puts obj_apply_speed_xy in the slot, so the object moves by its speed in x and y next. */
 void spawn_big_handler(s32 unused0, s32 unused1, void **slot)
 {
     *slot = obj_apply_speed_xy;
 }
 
-void zone_pick_handler(void *parent, struct Obj *obj, void **out)
+/* Picks the handler for an object in a zone: entry_switch_handler when the object is not linked; otherwise obj_load_kind_record, for the active entry if it is within reach, else for the other entry, or nothing when neither is. The chosen handler goes to *out. */
+void zone_pick_handler(void *owner, struct Obj *obj, void **out)
 {
-    u8 idx;
+    u8 entry;
     void *handler;
 
     if (obj->linked == 0)
@@ -438,11 +493,11 @@ void zone_pick_handler(void *parent, struct Obj *obj, void **out)
     }
     else
     {
-        find_active_entry(parent, &idx);
-        if (!entry_within_reach(obj, ((void **)parent)[idx + 10]))
+        find_active_entry(owner, &entry);
+        if (!entry_within_reach(obj, ((void **)owner)[entry + 10]))
         {
-            idx = idx == 0;
-            if (!entry_within_reach(obj, ((void **)parent)[idx + 10]))
+            entry = entry == 0;
+            if (!entry_within_reach(obj, ((void **)owner)[entry + 10]))
                 return;
         }
         handler = obj_load_kind_record;
@@ -450,31 +505,37 @@ void zone_pick_handler(void *parent, struct Obj *obj, void **out)
     *out = handler;
 }
 
-void obj_jump_step(s32 unused, struct Obj *obj, void **slot)
+/* Jump step: each frame the height dz drops by jumpCount, and jumpCount grows by 0x20 (gravity).
+   When dz reaches the ground, the object lands: dz is clamped to 0, the bit3 flag in flags20D is
+   cleared, and obj_air_step becomes the next handler. */
+void obj_jump_step(s32 unused, struct Obj *obj, void **next)
 {
     obj->field18.dz -= obj->jumpCount;
     if (obj->field18.dz <= 0)
     {
         obj->field18.dz = 0;
         ((struct Bit3Bits *)&obj->flags20D)->bit3 = 0;
-        slot[0] = (void *)obj_air_step;
+        next[0] = (void *)obj_air_step;
     }
     else
         obj->jumpCount += 0x20;
 }
 
+/* Moves the object one frame by its X and Y speeds (speedX, speedY). The first argument is unused. */
 void obj_apply_speed_xy(s32 unused, struct Obj *obj)
 {
     obj->x += obj->speedX;
     obj->y += obj->speedY;
 }
 
-void obj_air_step(s32 unused, struct Obj *obj, void **slot)
+/* Airborne step: while the height dz is above 255 it restarts the jump (jumpCount = jumpInit) and hands over
+   to obj_jump_step; below that it just moves the object by its X and Y speeds. */
+void obj_air_step(s32 unused, struct Obj *obj, void **next)
 {
     if (obj->field18.dz > 255)
     {
         obj->jumpCount = obj->jumpInit;
-        slot[0] = obj_jump_step;
+        next[0] = obj_jump_step;
     }
     else
     {
@@ -535,23 +596,27 @@ void scene_setup(s32 scene)
     }
 }
 
+/* Stores value at byte index of the 0x53C area in the save block (gUnk_03000FC0). */
 void store_byte_base_53c(s32 index, u8 value)
 {
-    u8 *base = gUnk_03000FC0 + 0x53C;
+    u8 *area = gUnk_03000FC0 + 0x53C;
 
-    base[index] = value;
+    area[index] = value;
 }
 
+/* Reads the byte-sized game variable at index (variable ids start at 0x1B90, see read_var). */
 u8 game_var_read(s32 index)
 {
     return read_var(index + 0x1B90);
 }
 
+/* Sets game variable number index (counted from 0x1B90, the first game variable) to value. */
 void game_var_write(s32 index, u8 value)
 {
     write_var(index + 0x1B90, value);
 }
 
+/* Runs the object callbacks pending at the end of a step (run_pending_obj_callbacks). */
 void obj_run_callbacks(void)
 {
     run_pending_obj_callbacks();
@@ -560,11 +625,16 @@ void obj_run_callbacks(void)
 void *heap_alloc(u32 size, u32 pool, const void *tag, u32 flags);
 extern const u8 gHeapTagObjTableBuf[];
 
+/*
+ * Resets a table object to its start state: zero position and velocity, y at
+ * -0x640 (0xFFFF9C00), radius 0x50, scale 1.0 (0x10000), and allocates its
+ * 160-row table, every row set to 0xEF (empty). Returns the object.
+ */
 struct Obj *obj_init_table(struct Obj *obj)
 {
-    s32 i;
-    u16 *buf;
-    u16 fill;
+    s32 row;
+    u16 *table;
+    u16 emptyRow;
 
     obj->posX = 0;
     obj->posY = 0;
@@ -581,16 +651,13 @@ struct Obj *obj_init_table(struct Obj *obj)
     obj->base = 0x10000;
     obj->unk40 = 0;
     obj->value = 0x10000;
-    buf = heap_alloc(0x1C8, 1, gHeapTagObjTableBuf, 0);
-    obj->rows = buf;
-    fill = 0xEF;
-    for (i = 0x9F; i >= 0; i--)
-        buf[i] = fill;
+    table = heap_alloc(0x1C8, 1, gHeapTagObjTableBuf, 0);
+    obj->rows = table;
+    emptyRow = 0xEF;
+    for (row = 0x9F; row >= 0; row--)
+        table[row] = emptyRow;
     return obj;
 }
-
-
-
 
 struct SysKeys28
 {
@@ -720,31 +787,37 @@ void obj_place_on_screen(struct Obj *obj, struct CamXY *cam)
     dma_copy_or_queue(obj->rows, gUnk_03001014 + 4, 228 * sizeof(u16), 0x10, 1);
 }
 
-NONMATCH("asm/code_08151144/obj_build_iris_rows.s", void obj_build_iris_rows(struct Obj *obj, s32 *pos))
+/* Builds the window table of an iris (circle) wipe, one u16 per screen line (228 lines): the left
+ * and right edge of the circle on that line, packed as (left << 8) | right and clamped to the
+ * screen. Lines outside the circle, and every line when flag 1 is clear, are empty (0). */
+void obj_build_iris_rows(struct Obj *obj, s32 *offset)
 {
-    s32 cx;
-    s32 cy;
+    s32 centerX;
+    s32 centerY;
     s32 radius;
-    s32 y;
+    s32 line;
     s32 dy;
-    s32 half;
+    s32 halfWidth;
     s32 left;
     s32 right;
     s32 i;
-    s32 k;
 
-    cx = (pos[0] + obj->x) >> 8;
-    cy = (pos[1] + obj->y) >> 8;
+    centerX = (offset[0] + obj->x) >> 8;
+    centerY = (offset[1] + obj->y) >> 8;
     if (obj->flags & 1)
     {
         radius = obj->field30.radius;
-        for (y = 0; y <= 0xE3; y++)
+        for (line = 0; line <= 0xE3; line++)
         {
-            if (y > cy - radius && y < cy + radius)
+            if (line <= centerY - radius || line >= centerY + radius)
             {
-                dy = y - cy;
-                half = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(radius * radius - dy * dy);
-                left = cx - half;
+                ((u16 *)obj->rows)[line] = 0;
+            }
+            else
+            {
+                dy = line - centerY;
+                halfWidth = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(radius * radius - dy * dy);
+                left = centerX - halfWidth;
                 if (left <= 0)
                 {
                     left = 1;
@@ -753,7 +826,7 @@ NONMATCH("asm/code_08151144/obj_build_iris_rows.s", void obj_build_iris_rows(str
                 {
                     left = 0xEF;
                 }
-                right = cx + half;
+                right = centerX + halfWidth;
                 if (right <= 0)
                 {
                     right = 1;
@@ -762,11 +835,7 @@ NONMATCH("asm/code_08151144/obj_build_iris_rows.s", void obj_build_iris_rows(str
                 {
                     right = 0xEF;
                 }
-                ((u16 *)obj->rows)[y] = ((left << 8) | right);
-            }
-            else
-            {
-                ((u16 *)obj->rows)[y] = 0;
+                ((u16 *)obj->rows)[line] = ((left << 8) | right);
             }
         }
     }
@@ -778,36 +847,40 @@ NONMATCH("asm/code_08151144/obj_build_iris_rows.s", void obj_build_iris_rows(str
         }
     }
 }
-END_NONMATCH
 
+/* Sets (on != 0) or clears (on == 0) bit 3 (0x08) of obj->flags. */
 void obj_set_flag_08(struct Obj *obj, s32 on)
 {
     if (on == 0)
     {
-        s32 f = obj->flags;
-        s32 m = -9;
-        m &= f;
-        obj->flags = m;
+        s32 flags = obj->flags;
+        s32 mask = -9; /* ~0x08 */
+        mask &= flags;
+        obj->flags = mask;
     }
     else
     {
-        s32 f = obj->flags;
-        s32 m = 8;
-        m |= f;
-        obj->flags = m;
+        s32 flags = obj->flags;
+        s32 mask = 8;
+        mask |= flags;
+        obj->flags = mask;
     }
 }
 
+/* Sets the object's behavior table pointer. field30 is a union, shared with the radius. */
 void obj_set_behavior_table(struct Obj *obj, void *table)
 {
     obj->field30.behavior = table;
 }
 
+/* Returns the object's base value, the reference that obj_set_value_steps measures its value from. */
 s32 obj_get_base(struct Obj *obj)
 {
     return obj->base;
 }
 
+/* Sets the object's target value, flags it (flags bit 2), and sets its step count to the distance
+ * from its base value, in tenths. */
 void obj_set_value_steps(struct Obj *obj, s32 value)
 {
     obj->flags |= 4;
@@ -817,29 +890,33 @@ void obj_set_value_steps(struct Obj *obj, s32 value)
 
 void call_zeroed_arg_block(struct Obj *obj)
 {
-    s32 args[2];
+    // Builds the iris rows with no offset: the zeroed {x, y} pair is the shift to apply.
+    s32 offset[2];
 
-    args[1] = 0;
-    args[0] = 0;
-    obj_build_iris_rows(obj, args);
+    offset[1] = 0;
+    offset[0] = 0;
+    obj_build_iris_rows(obj, offset);
 }
 
+/* Clears flag 0x01 in the object's flags (set again by obj_set_flag_01). */
 void obj_clear_flag_01(struct Obj *obj)
 {
-    s32 f;
-    s32 m;
+    s32 flags;
+    s32 masked;
 
-    f = obj->flags;
-    m = -2;
-    m &= f;
-    obj->flags = m;
+    flags = obj->flags;
+    masked = -2;
+    masked &= flags;
+    obj->flags = masked;
 }
 
+/* Sets flag 0x01 in the object's flags (the counterpart of the clear above it). */
 void obj_set_flag_01(struct Obj *obj)
 {
     obj->flags |= 1;
 }
 
+/* Starts the wobble that obj_place_on_screen runs: phase 1 and vertical speed vy. Skipped when the object is frozen (flag 0x20). */
 void obj_set_vy_if_free(struct Obj *obj, s32 vy)
 {
     if ((obj->flags & 0x20) == 0)
@@ -849,42 +926,47 @@ void obj_set_vy_if_free(struct Obj *obj, s32 vy)
     }
 }
 
+/* Returns 1 when the point target is inside obj's iris circle. The circle is centred on anchor plus
+ * the object's position; its radius is field30.radius scaled by base / 256 and then by 3/4. */
 u32 obj_point_in_iris(struct Obj *obj, s32 *target, s32 *anchor)
 {
-    s32 ax;
-    s32 ay;
+    s32 centreX;
+    s32 centreY;
     s32 dx;
     s32 dy;
-    s32 limit;
+    s32 radius;
     s32 reach;
     s32 dist;
 
-    ax = anchor[0] + obj->x;
-    ay = anchor[1] + obj->y;
-    dx = target[0] - ax;
-    dy = target[1] - ay;
+    centreX = anchor[0] + obj->x;
+    centreY = anchor[1] + obj->y;
+    dx = target[0] - centreX;
+    dy = target[1] - centreY;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    limit = obj->base / 0x100 * obj->field30.radius;
-    reach = (limit << 1) + limit;
+    radius = obj->base / 0x100 * obj->field30.radius;
+    reach = (radius << 1) + radius;
     if (reach < 0)
     {
         reach += 3;
     }
-    limit = reach >> 2;
-    if (dist < limit)
+    radius = reach >> 2;
+    if (dist < radius)
     {
         return 1;
     }
     return 0;
 }
 
+/* Sets up an iris object: the anchor point becomes its position, x and y
+ * become the offset from the anchor to target, and its iris rows and flags
+ * are rebuilt around the anchor. radius goes into field30. */
 void obj_set_iris(struct Obj *obj, s32 *target, s32 *anchor, s32 radius)
 {
-    struct XY { s32 x, y; } *off;
+    struct XY { s32 x, y; } *offset;
 
     obj->field30.radius = radius;
-    off = (struct XY *)&obj->x;
-    *off = *(struct XY *)anchor;
+    offset = (struct XY *)&obj->x;
+    *offset = *(struct XY *)anchor;
     obj->x = target[0] - obj->x;
     obj->y = target[1] - obj->y;
     obj_build_iris_rows(obj, anchor);
@@ -892,26 +974,31 @@ void obj_set_iris(struct Obj *obj, s32 *target, s32 *anchor, s32 radius)
     obj_set_flag_08(obj, 1);
 }
 
+// Address of the object's position block (x, at offset 0xC), so a caller can reach x, y and h from one pointer.
 void *obj_ofs_addr(struct Obj *obj)
 {
     return &obj->x;
 }
 
+/* Nudges the object 4 pixels (0x400 in 24.8 fixed point) a frame while the d-pad is held in the system's raw
+ * key state (gSys + 0x28): right and left move x, down and up move y. */
 void obj_apply_flag_offsets(struct Obj *obj)
 {
-    u8 *base = gSys;
+    u8 *sys = gSys;
 
-    if (*(u16 *)(base + 0x28) & 0x10)
+    if (*(u16 *)(sys + 0x28) & 0x10)
         obj->x += 0x400;
-    if (*(u16 *)(base + 0x28) & 0x20)
+    if (*(u16 *)(sys + 0x28) & 0x20)
         obj->x -= 0x400;
-    if (*(u16 *)(base + 0x28) & 0x80)
+    if (*(u16 *)(sys + 0x28) & 0x80)
         obj->y += 0x400;
-    if (*(u16 *)(base + 0x28) & 0x40)
+    if (*(u16 *)(sys + 0x28) & 0x40)
         obj->y -= 0x400;
 }
 
-void obj_destroy_iris(struct Obj *obj, u32 freeObj)
+/* Frees an iris effect object: releases its sub-object and row table, and frees the object itself when
+   bit 0 of freeFlags is set. */
+void obj_destroy_iris(struct Obj *obj, u32 freeFlags)
 {
     if (obj->field28.sub28 != 0)
     {
@@ -921,16 +1008,14 @@ void obj_destroy_iris(struct Obj *obj, u32 freeObj)
     {
         heap_free_a(obj->rows);
     }
-    if ((freeObj & 1) != 0)
+    if ((freeFlags & 1) != 0)
     {
         heap_free_b(obj);
     }
 }
 
-extern u8 gGameMode;
 extern u8 *gGamePtr;
 s32 obj_get_value(void *obj);
-void game_var_write(s32 index, u8 value);
 /* Saves the minigame's results in script vars: the level reached in 0x1CD9 (6 in modes above 5)
  * and the score (the digits object at +0x1CB0) in 0x1CDA. A level or score above the records
  * read at setup (+0x1F24 / +0x1F26) becomes the new record in 0x1CDF / 0x1CE0. Game var 0x1C
@@ -960,7 +1045,8 @@ void sync_script_vars(void)
     game_var_write(0x1C, gGamePtr[0x1F20]);
 }
 
-/* The per-line buffer at gUnk_03001014 that hblank_iris_window reads. */
+/* One entry per screen line of the iris window, in the HBlank buffer (gUnk_03001014) that
+ * hblank_iris_window reads. */
 struct IrisBuf
 {
     s16 surfaceY;      /* the surface's world y in pixels (code_08154490) */
@@ -1010,31 +1096,33 @@ void hblank_iris_window(void)
 }
 
 
+/* Returns 1 when the hitboxes of a and b overlap, 0 when they are apart horizontally or vertically.
+   Each box is centred on the object's position; its half sizes come from field28. */
 u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
 {
-    s32 hwA;
-    s32 hhA;
-    s32 hwB;
-    s32 hhB;
-    s16 ta;
-    s16 tb;
+    s32 aHalfW;
+    s32 aHalfH;
+    s32 bHalfW;
+    s32 bHalfH;
+    s16 aTop;
+    s16 bTop;
     s32 dx;
     s32 dy;
 
-    hwA = a->field28.half.halfW >> 1;
-    hhA = a->field28.half.halfH >> 1;
-    hwB = b->field28.half.halfW >> 1;
-    hhB = b->field28.half.halfH >> 1;
+    aHalfW = a->field28.half.halfW >> 1;
+    aHalfH = a->field28.half.halfH >> 1;
+    bHalfW = b->field28.half.halfW >> 1;
+    bHalfH = b->field28.half.halfH >> 1;
     dx = ((u32)((a->posX > b->posX) ? a->posX - b->posX
               : (a->posX < b->posX) ? b->posX - a->posX : 0) << 8) >> 16;
-    ta = (a->posY >> 8) - hhA;
-    tb = (b->posY >> 8) - hhB;
-    dy = (u16)((ta > tb) ? ta - tb : (ta < tb) ? tb - ta : 0);
-    if ((s16)dx > hwA + hwB)
+    aTop = (a->posY >> 8) - aHalfH;
+    bTop = (b->posY >> 8) - bHalfH;
+    dy = (u16)((aTop > bTop) ? aTop - bTop : (aTop < bTop) ? bTop - aTop : 0);
+    if ((s16)dx > aHalfW + bHalfW)
     {
         return 0;
     }
-    if ((s16)dy > hhA + hhB)
+    if ((s16)dy > aHalfH + bHalfH)
     {
         return 0;
     }
@@ -1043,16 +1131,49 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
 
 
 
-extern u8 gSceneStateTable_083CCAC0[];
+/* One 32-byte record of gSceneStateTable_083CCAC0, picked by the scene's stateIndex. */
+struct SceneStateRec
+{
+    const void *tilesA;     /* BG tiles for 0x0600B800 */
+    u32 extraA;
+    const void *tilesB;     /* BG tiles for 0x0600E800 */
+    u32 extraB;
+    u8 *objs;               /* 16-byte object records, ended by a zero word */
+    const void *tilesC;     /* BG tiles for 0x0600E000 */
+    u16 unk18;
+    u8 unk1A;
+    u8 unk1B;
+    u16 unk1C;
+    u8 filler1E[2];
+};
+
+extern struct SceneStateRec gSceneStateTable_083CCAC0[];
 static inline u8 *state_rec_for(u8 *game)
 {
-    return gSceneStateTable_083CCAC0 + (game[0x1F20] << 5);
+    return (u8 *)gSceneStateTable_083CCAC0 + (game[0x1F20] << 5);
 }
 
 extern u16 gUnk_02000050;
 extern u16 gUnk_02000054;
 extern u16 gUnk_0200000A;
 extern u16 gUnk_02000080;
+extern const u8 gUnk_08002D2C[];
+
+/* gSys: the BG palette rows to upload (u16 at 2) and the mode flags at 0x888 */
+struct SysPalDirty
+{
+    u8 filler0[2];
+    u16 bgPalDirty;
+};
+struct SysFlags888View { u8 filler0[0x888]; u8 flags888; };
+/* gSys + 0x888 as bits: bit 5 picks the palette bank of freshly loaded sprite records */
+struct SysFlags888Bits
+{
+    u8 filler0[0x888];
+    u8 lo5 : 5;
+    u8 bit5 : 1;
+    u8 hi2 : 2;
+};
 extern u32 gUnk_03000C84;
 extern const u8 gSceneDisplayClass[];
 extern const u8 gTransitionClassDf60[];
@@ -1071,181 +1192,195 @@ void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 u32 read_varlen_plus1(const void *src);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
-NONMATCH("asm/code_08151144/scene_init_display.s", void *scene_init_display(void *obj, u32 kind, const void *table))
+/* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
+   palette registers, the scene's tiles and tilemap, a dimmed copy of the palette, the scroll
+   buffer and the transition object. Returns the scene. */
+void *scene_init_display(void *obj, u32 kind, const void *table)
 {
-    u8 *s;
+    struct SceneState *scene;
     s32 mode;
-    s32 set;
+    s32 pal;
     s32 i;
-    s32 k;
-    s32 r;
-    s32 g;
-    s32 b;
-    u16 px;
-    u16 *p;
-    u8 *buf;
-    u32 packed;
-    void *objA;
-    u8 *ent;
+    s32 j;
+    s32 n;
+    u8 *unpacked;
+    const u8 *packedGfx;
 
-    s = obj;
-    task_insert(s, (u8)kind, (u32)table);
-    *(void **)(s + 0x18) = (void *)gSceneTable08cdde80;
-    obj_clear_tile_ptrs(s + 0x1C);
-    obj_clear_tile_ptrs(s + 0x840);
-    obj_clear_tile_ptrs(s + 0x1064);
+    scene = obj;
+    task_insert(scene, kind, (u32)table);
+    scene->sceneTable = (void *)gSceneTable08cdde80;
+    obj_clear_tile_ptrs(scene->bg0);
+    obj_clear_tile_ptrs(scene->bg1);
+    obj_clear_tile_ptrs(scene->bg2);
     *(u16 *)0x02000000 = 0;
-    *(u16 *)(s + 0x1CC4) = 0;
+    scene->flags = 0;
 
     mode = ((s32)((u32)gGameMode << 27)) >> 27;
     if (mode > 5)
     {
-        s[0x1F20] = 1;
-        *(u16 *)(s + 0x1CC4) = *(u16 *)(s + 0x1CC4) | 0x20;
+        scene->stateIndex = 1;
+        scene->flags |= 0x20;
     }
     else
     {
-        s[0x1F20] = mode;
+        scene->stateIndex = mode;
     }
 
-    ent = state_rec_for(s);
-    *(u16 *)(s + 0x1F16) = *(u16 *)(ent + 0x1C);
-    ent = state_rec_for(s);
-    *(u16 *)(s + 0x1F18) = *(u16 *)(ent + 0x1C) - 0x64;
-    *(u16 *)(s + 0x1F1A) = 0xE;
-    *(u16 *)(s + 0x1F1C) = 0x1F4;
-    s[0x1F21] = 0;
-    s[0x1F22] = 0;
-    *(s32 *)(s + 0x1CB4) = 0;
-    *(u16 *)(s + 0x1CC6) = 0;
-    *(s32 *)(s + 0x1C98) = 0;
-    *(s32 *)(s + 0x1C9C) = 0;
-    *(s32 *)(s + 0x1CA0) = 0;
-    *(s32 *)(s + 0x1CA4) = 0;
-    *(u16 *)(s + 0x1F24) = read_var(0x1CDF);
-    *(u16 *)(s + 0x1F26) = read_var(0x1CE0);
-    *(u16 *)(s + 0x1F28) = 0;
-    *(u16 *)(s + 0x1F2A) = 0;
-    *(u16 *)(s + 0x1F2C) = 0;
+    scene->unk1F16 = gSceneStateTable_083CCAC0[scene->stateIndex].unk1C;
+    scene->unk1F18 = gSceneStateTable_083CCAC0[scene->stateIndex].unk1C - 0x64;
+    scene->unk1F1A = 0xE;
+    scene->unk1F1C = 0x1F4;
+    scene->unk1F21 = 0;
+    scene->unk1F22 = 0;
+    scene->iris = 0;
+    scene->unk1CC6 = 0;
+    scene->obj1C98 = 0;
+    scene->obj1C9C = 0;
+    scene->timer = 0;
+    scene->bounds = 0;
+    scene->unk1F24 = read_var(0x1CDF);
+    scene->unk1F26 = read_var(0x1CE0);
+    scene->unk1F28 = 0;
+    scene->unk1F2A = 0;
+    scene->unk1F2C = 0;
 
-    objA = heap_alloc2(0x1C, 1, gHeapTagSceneTask, 0);
-    task_insert(objA, 8, (u32)gHeapTagSceneTask);
-    *(u32 *)((u8 *)objA + 0x18) = (u32)gSceneDisplayClass;
-    *(void **)(s + 0x1F30) = objA;
-    *(void **)((u8 *)objA + 0x14) = s;
-    gGamePtr = s;
-    gUnk_02000050 = 0xDF;
-    *(u16 *)0x04000050 = gUnk_02000050;
-    gUnk_02000054 = 0x1F;
-    *(u16 *)0x04000054 = gUnk_02000054;
+    {
+        void **slot = &scene->gameTask;
+        void *task = heap_alloc2(0x1C, 1, gHeapTagSceneTask, 0);
+
+        task_insert(task, 8, (u32)gHeapTagSceneTask);
+        *(u32 *)((u8 *)task + 0x18) = (u32)gSceneDisplayClass;
+        *slot = task;
+        *(void **)((u8 *)task + 0x14) = scene;
+    }
+    gGamePtr = (u8 *)scene;
+    {
+        register vu16 *reg asm("r1");
+        register vu16 *shadow asm("r2");
+
+        shadow = (vu16 *)&gUnk_02000050;
+        *shadow = 0xDF;
+        reg = (vu16 *)0x04000050;
+        *reg = *shadow;
+        shadow += 2;
+        *shadow = 0x1F;
+        reg += 2;
+        *reg = *shadow;
+    }
     *(u16 *)0x04000000 = *(u16 *)0x02000000 & 0xFBFF;
-    (&gUnk_0200000A)[0] = 0x1701;
-    (&gUnk_0200000A)[1] = 0x5801;
-    (&gUnk_0200000A)[2] = 0x1D02;
-
-    packed = 0x0800AF20;
-    k = read_varlen_plus1((const void *)packed);
-    buf = heap_alloc(k, 1, gHeapTagSceneUnpack, 0);
-    ((void (*)(const void *, void *))gUnk_03000C84)((const void *)packed, buf);
-    cpu_fast_set(buf, (void *)0x06000000, 0x2000);
-    if (buf != 0)
     {
-        heap_free_a(buf);
+        register vu16 *p asm("r1") = &gUnk_0200000A;
+
+        *p = 0x1701;
+        p++;
+        *p = 0x5801;
+        p++;
+        *p = 0x1D02;
     }
 
-    if ((gSys[0x888] & 6) == 2)
-    {
+    packedGfx = gUnk_08002D2C + 0x81F4;
+    unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
+    ((void (*)(const void *, void *))gUnk_03000C84)(packedGfx, unpacked);
+    cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
+    if (unpacked != 0)
+        heap_free_a(unpacked);
+
+    if ((((struct SysFlags888View *)gSys)->flags888 & 6) == 2)
         cpu_fast_set(gScenePaletteB, &gUnk_02000080, 0x80);
-    }
     else
-    {
         cpu_fast_set(gScenePaletteA, &gUnk_02000080, 0x80);
-    }
     gUnk_02000080 = 0x190;
 
-    for (set = 0; set <= 15; set++)
+    for (pal = 0; pal <= 15; pal++)
     {
-        if (set == 0 || set == 2)
+        if (pal == 0 || pal == 2)
         {
             for (i = 0; i <= 15; i++)
             {
-                p = (u16 *)((u8 *)&gUnk_02000080 + (set << 5) + (i << 1));
-                px = *p;
-                r = (((s32)(px & 0x1F)) * 3) >> 1;
-                if (r > 0x1F)
-                {
-                    r = 0x1F;
-                }
-                g = (((s32)((px >> 5) & 0x1F)) * 3) >> 1;
-                if (g > 0x1F)
-                {
-                    g = 0x1F;
-                }
-                b = (((s32)((px >> 10) & 0x1F)) * 3) >> 1;
+                u16 *p = (u16 *)((i << 1) + (pal << 5) + (u32)&gUnk_02000080);
+                u16 px = *p;
+                u16 r, g, b;
+
+                b = ((px >> 10) & 0x1F) * 3 / 2;
                 if (b > 0x1F)
-                {
                     b = 0x1F;
-                }
+                g = ((px >> 5) & 0x1F) * 3 / 2;
+                if (g > 0x1F)
+                    g = 0x1F;
+                r = (px & 0x1F) * 3 / 2;
+                if (r > 0x1F)
+                    r = 0x1F;
                 *p = r | (g << 5) | (b << 10);
             }
         }
         else
         {
-            for (i = 0; i <= 15; i++)
+            for (j = 0; j <= 15; j++)
             {
-                p = (u16 *)((u8 *)&gUnk_02000080 + (set << 5) + (i << 1));
-                px = *p;
-                r = (((s32)(px & 0x1F)) * 5) >> 1;
-                if (r > 0x1F)
-                {
-                    r = 0x1F;
-                }
-                g = (((s32)((px >> 5) & 0x1F)) * 5) >> 1;
-                if (g > 0x1F)
-                {
-                    g = 0x1F;
-                }
-                b = (((s32)((px >> 10) & 0x1F)) * 5) >> 1;
+                u16 *p = (u16 *)((j << 1) + (pal << 5) + (u32)&gUnk_02000080);
+                u16 px = *p;
+                u16 r, g, b;
+
+                b = ((px >> 10) & 0x1F) * 5 / 2;
                 if (b > 0x1F)
-                {
                     b = 0x1F;
-                }
+                g = ((px >> 5) & 0x1F) * 5 / 2;
+                if (g > 0x1F)
+                    g = 0x1F;
+                r = (px & 0x1F) * 5 / 2;
+                if (r > 0x1F)
+                    r = 0x1F;
                 *p = r | (g << 5) | (b << 10);
             }
         }
     }
 
     cpu_fast_set(gSceneTilemap, (void *)0x0600C000, 0x400);
-    *(u16 *)(gSys + 2) = *(u16 *)(gSys + 2) | 0x7FFF;
+    ((struct SysPalDirty *)gSys)->bgPalDirty |= 0x7FFF;
 
-    for (k = 0; k < 0x40; k++)
     {
-        px = ((u16 *)&gUnk_02000080)[k];
-        b = (((s32)((px >> 10) & 0x1F)) * 2);
-        if (b > 0x1F)
+        s32 mask = 0x1F;
+        u16 *dst = scene->dimPalette;
+        u16 *src = &gUnk_02000080;
+
+        for (n = 0x3F; n >= 0; n--)
         {
-            b = 0x1F;
+            s32 px = *src;
+            s32 r, g, b;
+
+            b = ((px >> 10) & mask) * 2;
+            if (b > 0x1F)
+                b = 0x1F;
+            g = (px >> 5) & mask;
+            if (g > 0x1F)
+                g = 0x1F;
+            r = (px & mask) >> 1;
+            if (r > 0x1F)
+                r = 0x1F;
+            *dst = r | (g << 5) | (b << 10);
+            dst++;
+            src++;
         }
-        g = (px >> 5) & 0x1F;
-        r = (px & 0x1F) >> 1;
-        if (r > 0x1F)
-        {
-            r = 0x1F;
-        }
-        ((u16 *)(s + 0x1CCA))[k] = r | (g << 5) | (b << 10);
     }
 
     gUnk_03001014 = heap_alloc_raw(0, 0x560, gHeapTagScrollBuf);
-    *(void **)(s + 0x1CB4) = obj_init_table(heap_alloc2(0x44, 0, gHeapTagSceneTable, 0));
-    gSys[0x888] |= 0x20;
-    *(s32 *)(s + 0x1CB0) = 0;
-    objA = heap_alloc2(8, 1, gHeapTagSceneObjB, 0);
-    obj_reset_e400(objA);
-    ((void **)objA)[1] = (void *)gTransitionClassDf60;
-    *(void **)(s + 0x1CAC) = objA;
-    return s;
+    {
+        void **slot = &scene->iris;
+
+        *slot = obj_init_table(heap_alloc2(0x44, 0, gHeapTagSceneTable, 0));
+    }
+    ((struct SysFlags888Bits *)gSys)->bit5 = 1;
+    scene->digits = 0;
+    {
+        void **slot = &scene->transition;
+        void *trans = heap_alloc2(8, 1, gHeapTagSceneObjB, 0);
+
+        obj_reset_e400(trans);
+        ((void **)trans)[1] = (void *)gTransitionClassDf60;
+        *slot = trans;
+    }
+    return scene;
 }
-END_NONMATCH
 
 struct SysHalf2
 {
@@ -1297,7 +1432,6 @@ void scene_teardown(struct SceneState *state, u32 task)
 }
 
 extern u16 gUnk_02000008;
-extern u8 gSceneStateTable_083CCAC0[];
 extern const u8 gHeapTagTimer[];
 extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
@@ -1308,120 +1442,101 @@ void *obj_clear_bounds(void *obj);
 void *obj_create_digits(void *obj);
 void obj_set_value(void *obj, s16 value);
 void *window_obj_setup(void *obj, u32 a, u32 b, u32 c, u32 d);
+
+static inline void window_set_unkA2(void *window, u16 value)
+{
+    *(u16 *)((u8 *)window + 0xA2) = value;
+}
 void *obj_create(void *unused, void *record);
 
-NONMATCH("asm/code_08151144/scene_build_state.s", void scene_build_state(u8 *game))
+/* Builds the scene's per-state parts: the iris colour and window tables, the BG tiles of the
+   current state, the timer, bounds and digit objects, the window or the BG2 tiles, and the
+   scene's object list (one per table entry, up to 256). */
+void scene_build_state(struct SceneState *scene)
 {
     s32 i;
-    s32 red;
-    s32 green;
-    s32 redStep;
-    s32 greenStep;
-    u16 flags;
-    u16 *flagsP;
-    s32 slot;
-    void *def;
-    void *obj;
-    u8 *rec;
+    s32 j;
+    s32 irisRed;
+    s32 irisGreen;
+    s32 irisRedStep;
+    s32 irisGreenStep;
+    u8 *bg0Tiles;
+    s32 objIndex;
+    u8 *objDef;
+    void **dst;
 
-    flagsP = (u16 *)(game + 0x1CC4);
-    if (game[0x1F20] == 0)
-    {
-        flags = *flagsP & 4;
-    }
+    if (scene->stateIndex == 0)
+        scene->flags &= 4;
     else
+        scene->flags |= 4;
+
+    irisRed = 0x1F00;
+    irisGreen = 0x1800;
+    irisRedStep = 0x22;
+    irisGreenStep = 0x1A;
+    for (i = 0, bg0Tiles = scene->bg0; i < 228; i++)
     {
-        flags = *flagsP | 4;
+        ((struct IrisBuf *)gUnk_03001014)->color[i] = (irisRed >> 8) | ((irisGreen >> 8) << 5);
+        irisRed -= irisRedStep;
+        irisGreen -= irisGreenStep;
     }
-    *flagsP = flags;
+    for (j = 0; j < 228; j++)
+        ((struct IrisBuf *)gUnk_03001014)->win0h[j] = 0;
 
-    redStep = 0x22;
-    greenStep = 0x1A;
-    red = 0x1F00;
-    green = 0x1800;
-    for (i = 0; i < 228; i++)
-    {
-        *(u16 *)(gUnk_03001014 + 0x1CC + (i << 1)) = ((red >> 8) | ((green >> 8) << 5));
-        red -= redStep;
-        green -= greenStep;
-    }
+    scene->unk1888 = 0;
+    scene->unk188C = 0;
+    scene->unk1890 = 0;
+    scene->unk1894 = 0;
+    scene->unk1F12 = scene->unk1F1A;
+    scene->unk1CB8 = 0;
+    scene->unk1CBC = 0;
+    scene->unk1F14 = 0;
 
-    for (i = 0; i < 228; i++)
-    {
-        *(u16 *)(gUnk_03001014 + 4 + (i << 1)) = 0;
-    }
+    scene->unk1CC8 = gSceneStateTable_083CCAC0[scene->stateIndex].unk1B;
+    obj_setup_tiles(bg0Tiles, gSceneStateTable_083CCAC0[scene->stateIndex].tilesA,
+                    ((s32)((u32)gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
+                    0x20, 0, 0, (void *)0x0600B800, gSceneStateTable_083CCAC0[scene->stateIndex].extraA);
+    obj_setup_tiles(scene->bg1, gSceneStateTable_083CCAC0[scene->stateIndex].tilesB,
+                    ((s32)((u32)gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
+                    0x20, 0, 0, (void *)0x0600E800, gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
 
-    *(s32 *)(game + 0x1888) = 0;
-    *(s32 *)(game + 0x188C) = 0;
-    *(s32 *)(game + 0x1890) = 0;
-    *(s32 *)(game + 0x1894) = 0;
-    *(u16 *)(game + 0x1F12) = *(u16 *)(game + 0x1F1A);
-    *(s32 *)(game + 0x1CB8) = 0;
-    *(s32 *)(game + 0x1CBC) = 0;
-    *(u16 *)(game + 0x1F14) = 0;
-
-    rec = state_rec_for(game);
-    *(u16 *)(game + 0x1CC8) = rec[0x1B];
-    rec = state_rec_for(game);
-    obj_setup_tiles(game + 0x1C, *(void **)rec, ((s32)((u32)*(u16 *)(rec + 0x18) << 21)) >> 16, 0x20, 0, 0, (void *)0x0600B800, *(u32 *)(rec + 4));
-
-    rec = state_rec_for(game);
-    obj_setup_tiles(game + 0x840, *(void **)(rec + 8), ((s32)((u32)*(u16 *)(rec + 0x18) << 21)) >> 16, 0x20, 0, 0, (void *)0x0600E800, *(u32 *)(rec + 0xC));
-
-    *(void **)(game + 0x1CA0) = obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0));
-    *(void **)(game + 0x1CA4) = obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0));
-    *(void **)(game + 0x1CB0) = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
+    dst = (void **)&scene->timer;
+    *dst = obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0));
+    dst = (void **)&scene->bounds;
+    *dst = obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0));
+    dst = (void **)&scene->digits;
+    *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
     if (((s32)((u32)gGameMode << 27) >> 27) > 5)
-    {
-        obj_set_value(*(void **)(game + 0x1CB0), *(s16 *)(game + 0x1F2C));
-    }
+        obj_set_value(scene->digits, scene->unk1F2C);
 
-    *(void **)(game + 0x1CA8) = 0;
-    if ((*(u16 *)(game + 0x1CC4) & 4) == 0)
+    dst = (void **)&scene->window;
+    *dst = 0;
+    if ((scene->flags & 4) == 0)
     {
-        obj = heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0);
-        obj = window_obj_setup(obj, 0, 2, 0x1C, 0xD);
-        *(void **)(game + 0x1CA8) = obj;
-        *(u16 *)((u8 *)obj + 0xA2) = 0x6F;
+        *dst = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
+        window_set_unkA2(*dst, 0x6F);
     }
     else
     {
         gUnk_02000008 = 0x1C03;
-        rec = state_rec_for(game);
-        obj_setup_tiles(game + 0x1064, *(void **)(rec + 0x14), 0x60, 0x20, 0, 0, (void *)0x0600E000, 0);
+        obj_setup_tiles(scene->bg2, gSceneStateTable_083CCAC0[scene->stateIndex].tilesC,
+                        0x60, 0x20, 0, 0, (void *)0x0600E000, 0);
     }
 
-    if ((gGameMode & 0x20) != 0)
-    {
-        *(u16 *)(game + 0x1CC4) = *(u16 *)(game + 0x1CC4) | 2;
-    }
+    if (gGameMode & 0x20)
+        scene->flags |= 2;
 
-    def = *(void **)(state_rec_for(game) + 0x10);
-    slot = 0;
-    for (;;)
+    objDef = gSceneStateTable_083CCAC0[scene->stateIndex].objs;
+    objIndex = 0;
+    while (objIndex <= 0xFF && *(u32 *)objDef != 0)
     {
-        if (*(u32 *)def == 0)
-        {
-            break;
-        }
-        obj = obj_create(game, def);
-        *(void **)(game + 0x1898 + (slot << 2)) = obj;
-        def = (u8 *)def + 0x10;
-        slot++;
-        if (slot > 255)
-        {
-            break;
-        }
+        scene->objs[objIndex] = obj_create(scene, objDef);
+        objDef += 0x10;
+        objIndex++;
     }
-    if (slot <= 255)
-    {
-        for (i = slot; i <= 255; i++)
-        {
-            *(u32 *)(game + 0x1898 + (i << 2)) = 0;
-        }
-    }
+    for (; objIndex <= 0xFF; objIndex++)
+        scene->objs[objIndex] = 0;
 
-    *(void **)(game + 0x1C98) = *(void **)(game + 0x1898);
-    *(void **)(game + 0x1C9C) = *(void **)(game + 0x189C);
+    scene->obj1C98 = scene->objs[0];
+    scene->obj1C9C = scene->objs[1];
 }
-END_NONMATCH

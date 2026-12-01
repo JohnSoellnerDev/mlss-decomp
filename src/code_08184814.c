@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct ObjRecord
 {
@@ -39,9 +40,6 @@ struct ModelCtx
 };
 
 extern struct ModelCtx *gModelCtx;
-
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 u32 block_flag_byte(struct ObjRecord *rec);
 void oam_list_rows_b(u32 model, u32 h);

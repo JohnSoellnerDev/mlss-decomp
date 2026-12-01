@@ -15,6 +15,13 @@ struct HalfBit2
     u16 hi : 13;
 };
 
+struct HalfBits7
+{
+    u16 lo : 7;
+    u16 mid2 : 2;
+    u16 hi : 7;
+};
+
 struct HalfBit4
 {
     u16 lo : 4;
@@ -35,6 +42,16 @@ struct EnemyRec
     u8 aimFrame[4];   /* sprite frame while aiming, per variant */
     u8 aimTime[4];    /* frames spent aiming before the leap, per variant */
     u16 leapSpeed[4]; /* speed of the leap at the hero, per variant */
+};
+
+/* The record of a hovering enemy that leads a group (enemy_state_run_move); bobSpeed goes to
+ * Actor.hopStep. */
+struct HoverRec
+{
+    u8 bobAmp;        /* amplitude of the hover bob (times sin / 64) */
+    u8 bobSpeed;
+    u16 hoverHeight;  /* hover height above the ground, in 16 px units */
+    u16 hoverSpeed;   /* how fast the hover height is approached, per frame */
 };
 
 struct Bits3
@@ -73,6 +90,15 @@ struct Behavior
     s32 homeY;
     s32 homeZ;
     s32 homeDz;
+};
+
+/* Behavior.flags as bits (bit 4: enemy_partner_walk_step's next walk aims straight at the hero) */
+struct BehaviorFlags
+{
+    u8 filler0[0x17E];
+    u8 lo4 : 4;
+    u8 bit4 : 1;
+    u8 rest : 3;
 };
 
 /* Behavior.flags / Actor.flags1D6: a move started by start_move_to is in progress */
@@ -161,7 +187,9 @@ struct Actor
     u8 filler20F[0x212 - 0x20F];
     u16 mode212;
     u8 mode;
-    u8 filler215[0x23E - 0x215];
+    u8 filler215;
+    u8 flags216;
+    u8 filler217[0x23E - 0x217];
     u16 speed2;
     u8 filler240[0x242 - 0x240];
     s16 vx;
@@ -198,7 +226,15 @@ u8 probe_body_hit(struct Owner *owner, struct Actor *body, s32 x, s32 y, s32 z, 
 u8 boxes_overlap(s16 *bounds, struct Actor *a, struct Actor *b, s32 zAbove, s32 zBelow);
 void obj_set_or_add_pos(struct Actor *ent, s32 x, s32 y, s32 z, u32 a, u32 b);
 void start_z_move(struct Actor *ent, s32 z, u16 speed, u8 rel, s32 zLimit);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
+// A byte the caller builds straight in its stack slot (slot address first, then the value):
+// the zero-length array makes this one-byte union BLKmode, so it never goes through a register.
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
+u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
 u8 *obj_probe_tile_heights(struct Actor *obj, s32 x, s32 y, s32 *h0, s32 *h1, s32 *h2);
 void obj_set_cell_coord(struct Actor *ent, u32 cell, u32 arg);
 void enemy_touch_partner_or_step(struct Owner *owner, struct Actor *ent, void **out);
@@ -320,14 +356,20 @@ void enemy_approach_partner(struct Owner *owner, struct Actor *ent, void **out)
     }
 }
 
-NONMATCH("asm/code_08141008/enemy_init_group_random.s", void enemy_init_group_random(struct Owner *owner, struct Actor *ent))
+/* Sets up the group leader of a random-attack group: the other members of the group are switched off,
+   a random variant (0-3) is picked and stored in the AI block with its wait time, and the enemy takes
+   that variant's leap speed and hop step from its record. Then its three state handlers are installed. */
+void enemy_init_group_random(struct Owner *owner, struct Actor *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = ent->rec;
     u8 *sensor = ent->sensor;
     u8 n;
     s32 pick;
-    u16 timerVal;
+    u16 waitTime;
+    u16 *speeds;
+    u16 *indexPtr;
+    u32 zero;
 
     ((struct HalfBit4 *)&ent->flags33E)->bit4 = 1;
     for (n = 1; n < sensor[0] + 1; n++)
@@ -338,13 +380,16 @@ NONMATCH("asm/code_08141008/enemy_init_group_random.s", void enemy_init_group_ra
         obj_set_active(sibling, 0);
     }
     pick = rand_below(4, mt19937_next());
-    *(u16 *)(ai + 0x178) = pick;
-    timerVal = ((u8 *)rec)[*(u16 *)(ai + 0x178) + 0x16];
-    *(u16 *)(ai + 0x17A) = timerVal;
-    ent->speed2 = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[3];
-    ent->moveSpeed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[3];
+    indexPtr = (u16 *)(ai + 0x178);
+    zero = 0;
+    *indexPtr = pick;
+    waitTime = ((u8 *)rec)[*indexPtr + 0x16];
+    *(u16 *)(ai + 0x17A) = waitTime;
+    speeds = (u16 *)((u8 *)rec + *indexPtr * 2);
+    ent->speed2 = speeds[3];
+    ent->moveSpeed = speeds[3];
     ent->landZ = ent->posZ + ent->dz;
-    ent->phase = 0;
+    ent->phase = zero;
     ent->hopStep = ((u8 *)rec)[1];
     ((struct HalfBit2 *)&ent->flags20E)->bit2 = 1;
     ((struct HalfBit5 *)&ent->flags20D)->bit5 = 1;
@@ -352,9 +397,93 @@ NONMATCH("asm/code_08141008/enemy_init_group_random.s", void enemy_init_group_ra
     *(void **)(ai + 0x148) = enemy_timer_then_cell;
     *(void **)(ai + 0x150) = enemy_prepare_move_to_partner;
 }
-END_NONMATCH
 
-ASM_FUNC("asm/code_08141008/enemy_state_run_move.s", void enemy_state_run_move(struct Owner *owner, struct Actor *ent))
+extern u8 gUnk_02000001[];
+void enemy_sibling_noop_state(void);
+/* Per-frame movement of a hovering enemy: bobs its height with a sine, drifts its hover height toward
+   the rec's target (unless the tile below blocks it), then updates the enemy's linked sibling parts to
+   follow it or to park them. Calls the state's update callbacks before and after. */
+void enemy_state_run_move(struct Owner *owner, struct Actor *ent)
+{
+    u8 *ai = (u8 *)ent + 0x58;
+    struct HoverRec *rec = (struct HoverRec *)ent->rec;
+    u8 idx;
+    u8 bobAmp;
+    s32 *landZ;
+    s32 height;
+    s32 bob;
+    s32 phaseStep;
+    s32 bobSpeed;
+    s8 frame;
+    u16 hoverHeight;
+    u16 hoverSpeed;
+    s32 targetHeight;
+    s32 tileA;
+    s32 tileB;
+    s32 tileC;
+    u8 i;
+    struct Actor *sibling;
+
+    find_active_entry(owner, &idx);
+    (*(void (**)(struct Owner *, struct Actor *, void **))(ai + 0x150))(owner, ent, (void **)(ai + 0x148));
+    bobAmp = rec->bobAmp;
+    landZ = &ent->landZ;
+    height = *landZ - ent->posZ;
+    bob = gSineTable[ent->phase & 0xFF] / 0x40;
+    ent->dz = height + bobAmp * bob;
+    bobSpeed = ent->hopStep;
+    frame = ent->sprite->frame20;
+    phaseStep = frame * bobSpeed + 8;
+    ent->phase = ((phaseStep / 0x10) + ent->phase) & 0xFF;
+    if (!(*tile_query(ent->layer290, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1) & 0x80))
+    {
+        hoverHeight = rec->hoverHeight;
+        hoverSpeed = rec->hoverSpeed;
+        targetHeight = hoverHeight << 12;
+        if (*landZ - ent->posZ > targetHeight)
+        {
+            *landZ -= hoverSpeed;
+            if (*landZ - ent->posZ <= targetHeight)
+                *landZ = ent->posZ + targetHeight;
+        }
+        else if (*landZ - ent->posZ < targetHeight)
+        {
+            *landZ += hoverSpeed;
+            if (*landZ - ent->posZ >= targetHeight)
+                *landZ = ent->posZ + targetHeight;
+        }
+    }
+    for (i = 1; i < ent->sensor[0] + 1; i++)
+    {
+        sibling = ((struct Actor **)((u8 *)owner + ent->group * 4 + 0x28))[i];
+        if (((struct Byte56 *)&sibling->flags1D6)->bit5 != 0)
+        {
+            sibling->state = enemy_sibling_noop_state;
+            ((struct HalfBits7 *)&sibling->mode212)->mid2 = 0;
+            obj_set_sprite_link(sibling, 0);
+            obj_set_or_add_pos(sibling, ent->posX, ent->posY, ent->posZ + ent->dz, 1, 0);
+            ((struct Byte56 *)&sibling->flags20C)->bit5 = 0;
+            ((struct Byte56 *)&sibling->flags20C)->bit7 = 0;
+            ((struct Byte56 *)&sibling->flags20C)->bit6 = 0;
+            ((struct Bits1 *)&sibling->flags33C)->bit0 = 0;
+            ((struct Byte56 *)&sibling->flags1D6)->bit5 = 0;
+        }
+        else if ((*(u32 *)&sibling->flags20C & (u32)gUnk_02000001) == (u32)gUnk_02000001
+                 && ((sibling->flags216 & 0x20) || ((struct HalfBits7 *)&sibling->mode212)->mid2 == 2))
+        {
+            sibling->state = enemy_sibling_noop_state;
+            ((struct HalfBits7 *)&sibling->mode212)->mid2 = 0;
+            obj_set_sprite_link(sibling, 0);
+            obj_set_active(sibling, 0);
+            obj_set_or_add_pos(sibling, ent->posX, ent->posY, ent->posZ + ent->dz, 1, 0);
+            ((struct Byte56 *)&sibling->flags20C)->bit5 = 0;
+            ((struct Byte56 *)&sibling->flags20C)->bit7 = 0;
+            ((struct Byte56 *)&sibling->flags20C)->bit6 = 0;
+            ((struct Bits1 *)&sibling->flags33C)->bit0 = 0;
+        }
+    }
+    (*(void (**)(struct Owner *, struct Actor *, void **))(ai + 0x148))(owner, ent, (void **)(ai + 0x148));
+}
 
 /* Enemy AI step: counts timerB down. When it runs out the enemy goes to mode 4, its sprite plays
  * once at the variant's rate (EnemyRec.frames, byte 0x1E + variant), it shows frame group 1
@@ -380,250 +509,200 @@ void enemy_timer_then_cell(u8 *owner, struct Actor *ent, void **out)
     }
 }
 
+/* The step of size stepX / stepY towards the facing of obj (Actor.dir bits 0-2, clockwise from up)
+ * in *dx / *dy; returns the facing, 0xFF if out of range. */
+static inline u8 facing_offset(struct Actor *obj, s32 *dx, s32 *dy, s32 stepX, s32 stepY)
+{
+    switch (((u32)obj->dir << 29) >> 29)
+    {
+    case 0:
+        *dx = 0;
+        *dy = -stepY;
+        return 0;
+    case 1:
+        *dx = stepX;
+        *dy = -stepY;
+        return 1;
+    case 2:
+        *dx = stepX;
+        *dy = 0;
+        return 2;
+    case 3:
+        *dx = stepX;
+        *dy = stepY;
+        return 3;
+    case 4:
+        *dx = 0;
+        *dy = stepY;
+        return 4;
+    case 5:
+        *dx = -stepX;
+        *dy = stepY;
+        return 5;
+    case 6:
+        *dx = -stepX;
+        *dy = 0;
+        return 6;
+    case 7:
+        *dx = -stepX;
+        *dy = -stepY;
+        return 7;
+    }
+    return 0xFF;
+}
+
 NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void **out))
 {
-    u8 *ai = (u8 *)ent + 0x58;
+    struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = ent->rec;
     u8 *sensor = ent->sensor;
     u8 idx;
-    u32 index;
     struct Actor *target;
     struct Actor *cand;
     s16 box[8];
     u8 k;
+    u8 j;
     u8 limit;
-    s32 dx = 0;
-    s32 dy = 0;
+    s32 dx;
+    s32 dy;
     u8 dirAfter;
     s8 tdx;
-    s32 tdy;
+    s8 tdy;
     s32 x;
     s32 y;
     s32 hA;
     s32 hB;
     s32 hC;
     u8 *tile;
-    s32 tileX;
-    s32 tileY;
-    u32 found = 0;
 
     if (ent->sprite->unk2C <= 0x5F)
-    {
         return;
-    }
     if (find_active_entry(owner, &idx) != 0)
-    {
-        index = idx;
-    }
+        target = *(struct Actor **)((u8 *)owner + idx * 4 + 0x28);
     else
-    {
-        index = ((u32)owner->flags208 << 30) >> 31;
-    }
-    target = ((struct Actor **)((u8 *)owner + 0x28))[index];
-    obj_box_to_stack(box, ent, 0x11, (u16)(*(u16 *)(ai + 0x178) + 0x22));
+        target = *(struct Actor **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
+    obj_box_to_stack(box, ent, 0x11, (u16)(ai->index + 0x22));
     if (boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
-    {
         return;
-    }
     for (k = 0; k < sensor[1]; k++)
     {
         obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
         if (point_in_box(box, target, 0x7FFF, 0))
-        {
             return;
-        }
         if (point_in_box(box, ent, 0x7FFF, 0))
-        {
             return;
-        }
     }
-    *(u16 *)(ai + 0x17C) = 0;
-    limit = sensor[0] + 1;
+    ai->timer = 0;
+    limit = ent->sensor[0] + 1;
     for (k = 1; k < limit; k++)
     {
         cand = ((struct Actor **)((u8 *)owner + ent->group * 4 + 0x28))[k];
-        if (cand->flags20C & 0x02000001)
-        {
+        if (*(u32 *)&cand->flags20C & (u32)gUnk_02000001)
             continue;
-        }
         if ((cand->mode212 & 0x180) == 0x80)
-        {
             continue;
-        }
         if ((cand->mode212 & 0x180) == 0x100)
-        {
             continue;
-        }
-        found = 1;
-        break;
-    }
-    if (found == 0)
-    {
-        return;
-    }
 
-    dirAfter = 0xFF;
-    switch (target->dir & 7)
-    {
-    case 0:
-        dx = 0;
-        dy = -0x2000;
-        dirAfter = 0;
-        break;
-    case 1:
-        dx = 0x2000;
-        dy = -0x2000;
-        dirAfter = 1;
-        break;
-    case 2:
-        dx = 0x2000;
-        dy = 0;
-        dirAfter = 2;
-        break;
-    case 3:
-        dx = 0x2000;
-        dy = 0x2000;
-        dirAfter = 3;
-        break;
-    case 4:
-        dx = 0;
-        dy = 0x2000;
-        dirAfter = 4;
-        break;
-    case 5:
-        dx = -0x2000;
-        dy = 0x2000;
-        dirAfter = 5;
-        break;
-    case 6:
-        dx = -0x2000;
-        dy = 0;
-        dirAfter = 6;
-        break;
-    case 7:
-        dx = -0x2000;
-        dy = -0x2000;
-        dirAfter = 7;
-        break;
-    }
-    switch (dirAfter)
-    {
-    case 0:
-        tdx = 0;
-        tdy = -1;
-        break;
-    case 1:
-        tdx = 1;
-        tdy = -1;
-        break;
-    case 2:
-        tdx = 1;
-        tdy = 0;
-        break;
-    case 3:
-        tdx = 1;
-        tdy = 1;
-        break;
-    case 4:
-        tdx = 0;
-        tdy = 1;
-        break;
-    case 5:
-        tdx = -1;
-        tdy = 1;
-        break;
-    case 6:
-        tdx = -1;
-        tdy = 0;
-        break;
-    case 7:
-        tdx = -1;
-        tdy = -1;
-        break;
-    default:
-        tdx = 0;
-        tdy = 0;
-        break;
-    }
-    if (target->vx != 0)
-    {
-        dx *= 4;
-    }
-    if (target->vy != 0)
-    {
-        dy *= 4;
-    }
-
-    tile = tile_query(ent->layer290, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
-    if (probe_body_hit(owner, cand, target->posX + dx, target->posY + dy, 0, 1, 0) != 0)
-    {
-        return;
-    }
-    if (*tile & 0x80)
-    {
-        return;
-    }
-    tileX = target->posX;
-    if (tileX < 0)
-    {
-        tileX += 0xFFF;
-    }
-    tileX = (tileX >> 12) + tdx;
-    tileY = ent->posY;
-    if (tileY < 0)
-    {
-        tileY += 0xFFF;
-    }
-    tileY = (tileY >> 12) + tdy;
-    tile = obj_probe_tile_heights(ent, tileX, tileY, &hA, &hB, &hC);
-    if (*tile & 0x80)
-    {
-        return;
-    }
-
-    x = target->posX + dx;
-    y = target->posY + dy;
-    for (k = 0; k < sensor[1]; k++)
-    {
-        obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
-        if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
+        dirAfter = facing_offset(target, &dx, &dy, 0x2000, 0x2000);
+        switch (dirAfter)
         {
-            return;
+        case 0:
+            tdx = 0;
+            tdy = -1;
+            break;
+        case 1:
+            tdx = 1;
+            tdy = -1;
+            break;
+        case 2:
+            tdx = 1;
+            tdy = 0;
+            break;
+        case 3:
+            tdx = 1;
+            tdy = 1;
+            break;
+        case 4:
+            tdx = 0;
+            tdy = 1;
+            break;
+        case 5:
+            tdx = -1;
+            tdy = 1;
+            break;
+        case 6:
+            tdx = -1;
+            tdy = 0;
+            break;
+        case 7:
+            tdx = -1;
+            tdy = -1;
+            break;
+        default:
+            tdx = 0;
+            tdy = 0;
+            break;
         }
-    }
-    x = target->posX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 2);
-    y = target->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 2);
-    for (k = 0; k < sensor[1]; k++)
-    {
-        obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
-        if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
+        if (target->vx != 0)
+            dx *= 4;
+        if (target->vy != 0)
+            dy *= 4;
+
+        tile = tile_query(ent->layer290, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
+        if (probe_body_hit(owner, cand, target->posX + dx, target->posY + dy, 0, 1, 0) != 0)
+            return;
+        if (*tile & 0x80)
+            return;
+        tile = obj_probe_tile_heights(ent, target->posX / 0x1000 + tdx, ent->posY / 0x1000 + tdy, &hA, &hB, &hC);
+        if (*tile & 0x80)
+            return;
+
+        x = target->posX + dx;
+        y = target->posY + dy;
+        for (j = 0; j < sensor[1]; j++)
         {
-            return;
+            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
+                return;
         }
+        x = target->posX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 2);
+        y = target->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 2);
+        for (j = 0; j < sensor[1]; j++)
+        {
+            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
+                return;
+        }
+
+        cand->state = enemy_activate;
+        obj_set_active(cand, 1);
+        obj_set_sprite_link(cand, 1);
+        cand->state = enemy_activate;
+        ((struct Byte56 *)&cand->flags20D)->bit6 = 0;
+        ((struct ByteLo2 *)&cand->flags20E)->bit2 = 1;
+        ((struct Byte56 *)&cand->flags20D)->bit5 = 0;
+        obj_set_or_add_pos(cand, ent->posX, ent->posY + 0x200, ent->posZ + ent->dz + 0x1000, 1, 0);
+        start_z_move(cand, cand->posZ + cand->dz + 0x180, 0xA0, 0, 0);
+        ai->timer = k;
+        start_move_to(cand, target->posX + dx, target->posY + dy, 0x180, (u8)0);
+        ((struct Byte56 *)&cand->flags20C)->bit5 = 1;
+        ((struct Byte56 *)&cand->flags20C)->bit7 = 1;
+        ((struct Byte56 *)&cand->flags20C)->bit6 = 1;
+        ((struct Bits1 *)&cand->flags33C)->bit0 = 1;
+        ((struct Bits1 *)&cand->flags33C)->field1 = 0;
+        ((struct Bits4 *)&cand->sprite->flags12)->bit4 = 0;
+        ((struct Bits3 *)&cand->mode)->field0 = 3;
+        obj_load_record(cand->sprite, 3, 0, 0, 0);
+        sprite_step_e6a0(cand->sprite);
+        break;
     }
+    if (ai->timer == 0)
+        return;
 
-    cand->state = enemy_activate;
-    obj_set_active(cand, 1);
-    obj_set_sprite_link(cand, 1);
-    cand->state = enemy_activate;
-    ((struct Byte56 *)&cand->flags20D)->bit6 = 0;
-    ((struct ByteLo2 *)&cand->flags20E)->bit2 = 1;
-    ((struct Byte56 *)&cand->flags20D)->bit5 = 0;
-    obj_set_or_add_pos(cand, ent->posX, ent->posY + 0x200, ent->posZ + ent->dz + 0x1000, 1, 0);
-    start_z_move(cand, cand->posZ + cand->dz + 0x180, 0xA0, 0, 0);
-    *(u16 *)(ai + 0x17C) = k;
-    start_move_to(cand, target->posX + dx, target->posY + dy, 0x180, (u8)0);
-    cand->flags20C |= 0xE0;
-    ((struct Bits3 *)&cand->flags33C)->field0 = 0;
-    ((struct Bits4 *)&cand->sprite->flags12)->bit4 = 0;
-    ((struct ModeBits *)&cand->mode)->bit3 = 0;
-    ((struct ModeBits *)&cand->mode)->lo2 = 3;
-    obj_load_record(cand->sprite, 3, 0, 0, 0);
-    sprite_step_e6a0(cand->sprite);
-
-    ((struct Bits3 *)&ent->sprite->flags12)->field0 = 0;
+    ((struct Bits1 *)&ent->sprite->flags12)->field1 = 0;
     obj_set_cell_coord(ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)ent->dir << 29) >> 29, 2), 0);
-    *(u16 *)(ai + 0x17A) = ((u8 *)rec)[*(u16 *)(ai + 0x178) + 0x16];
+    ai->timerB = ((u8 *)rec)[ai->index + 0x16];
     *out = enemy_timer_then_cell;
 }
 END_NONMATCH
@@ -665,28 +744,32 @@ void enemy_step_or_bump_update(struct Owner *owner, struct Actor *ent)
     }
 }
 
-NONMATCH("asm/code_08141008/enemy_prepare_move_to_partner.s", void enemy_prepare_move_to_partner(struct Owner *owner, struct Actor *ent, void **out))
+/* Moves an enemy towards its chosen partner unless a sensor box already covers it. The speed
+ * comes from the enemy's record (index 7 when it is switching to a free partner, else 3), and
+ * the enemy faces the partner before it starts the move. */
+void enemy_prepare_move_to_partner(struct Owner *owner, struct Actor *ent, void **state)
 {
-    u8 *ai = (u8 *)ent + 0x58;
+    u8 *aiState = (u8 *)ent + 0x58;
     struct EnemyRec *rec = ent->rec;
     u8 *sensor = ent->sensor;
     u8 idx;
-    u32 index;
-    struct Actor *partner;
+    u32 partnerIndex;
+    register struct Actor *partner asm("r5");
     s16 box[8];
-    u16 speed;
     s32 dx;
     s32 dy;
+    u32 facing;
+    u8 zero;
 
     if (find_active_entry(owner, &idx) != 0)
     {
-        index = idx;
+        partnerIndex = idx;
     }
     else
     {
-        index = ((u32)owner->flags208 << 30) >> 31;
+        partnerIndex = ((u32)owner->flags208 << 30) >> 31;
     }
-    partner = ((struct Actor **)((u8 *)owner + 0x28))[index];
+    partner = ((struct Actor **)((u8 *)owner + 0x28))[partnerIndex];
     for (idx = 0; idx < sensor[1]; idx++)
     {
         obj_box_to_stack(box, ent, 0x22, idx * 8 + 2);
@@ -695,30 +778,30 @@ NONMATCH("asm/code_08141008/enemy_prepare_move_to_partner.s", void enemy_prepare
             return;
         }
     }
-    if (*out == enemy_switch_to_free_partner)
+    if (*state == enemy_switch_to_free_partner)
     {
-        speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[7];
+        ent->moveSpeed = ((u16 *)((u8 *)rec + *(u16 *)(aiState + 0x178) * 2))[7];
     }
     else
     {
-        speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[3];
+        ent->moveSpeed = ((u16 *)((u8 *)rec + *(u16 *)(aiState + 0x178) * 2))[3];
     }
-    ent->moveSpeed = speed;
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
     if ((dx | dy) != 0)
     {
         u16 angle = angle_of_vector16(dx, dy);
-        ent->angle = (u32)(angle + 0x10) >> 8;
+        facing = (u32)(angle + 0x10) >> 8;
     }
     else
     {
-        ent->angle = 0xFF;
+        facing = 0xFF;
     }
-    start_move_to(ent, partner->posX, partner->posY, ent->moveSpeed, (u8)0);
+    zero = 0;
+    ent->angle = facing;
+    start_move_to(ent, partner->posX, partner->posY, ent->moveSpeed, zero);
     step_pos_xy_plain(ent);
 }
-END_NONMATCH
 
 /* Enemy state for a hovering enemy: runs its current AI handler, then (unless it is aiming at,
  * moving to or returning from a hero) bobs it up and down on a sine wave above landZ and moves
@@ -773,16 +856,17 @@ void enemy_state_wander_run(struct Owner *owner, struct Actor *ent)
     }
 }
 
+/* Enemy idle wait: counts the wait timer down. When it runs out, aims at the partner if one is in the sensor, else restarts the wait from the record and picks a random wander time (table entries 0x14-0x17) before moving on to wander at a random edge. */
 void enemy_wait_then_wander(u8 *owner, struct Actor *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *table = ent->table;
     struct EnemyRec *rec = ent->rec;
     u16 *timer = &ent->timer;
-    s32 t = *timer;
+    s32 ticks = *timer;
     s32 next;
 
-    if (t == 0)
+    if (ticks == 0)
     {
         if (enemy_partner_in_sensor(owner, ent))
         {
@@ -793,7 +877,7 @@ void enemy_wait_then_wander(u8 *owner, struct Actor *ent, void **out)
     }
     else
     {
-        next = t - 1;
+        next = ticks - 1;
     }
     *timer = next;
     if (step_pos_xy_c(ent))
@@ -935,40 +1019,37 @@ void enemy_move_to_partner_3d(struct Owner *owner, struct Actor *ent, void **out
     }
 }
 
-NONMATCH("asm/code_08141008/enemy_collide_random_kick.s", void enemy_collide_random_kick(struct Owner *owner, struct Actor *ent, void **out))
+/* Enemy AI step after its wait: picks a random variant (table[variant] is the speed,
+ * table[variant + 4] the sprite frame), then a random kick (table[0x18 + side]) and collides with
+ * the owner's active partner in the 0x22 box via collide_react. Hands over to
+ * enemy_touch_partner_or_step. */
+void enemy_collide_random_kick(struct Owner *owner, struct Actor *ent, void **out)
 {
     u16 *table = ent->table;
-    u8 idx;
-    s32 pick;
-    s32 pick2;
+    u8 activeSlot;
+    s32 variant;
+    s32 side;
     u16 speed;
     u16 kick;
     void *partner;
-    u8 index;
 
-    pick = rand_below(4, mt19937_next());
+    variant = rand_below(4, mt19937_next());
     ((struct Bits3 *)&ent->mode)->field0 = 4;
     {
         struct Sprite *sprite = ent->sprite;
-        u16 *entry = &table[(s8)pick];
+        u16 *entry = (u16 *)((s8)variant * 2 + (u32)table);
         sprite->frame20 = entry[4];
         speed = entry[0];
     }
-    pick2 = rand_below(2, mt19937_next());
-    kick = table[pick2 + 0x18];
-    if (find_active_entry(owner, &idx) != 0)
-    {
-        index = idx;
-    }
+    side = rand_below(2, mt19937_next());
+    kick = table[side + 0x18];
+    if (find_active_entry(owner, &activeSlot) != 0)
+        partner = *(void **)((u8 *)owner + activeSlot * 4 + 0x28);
     else
-    {
-        index = ((u32)owner->flags208 << 30) >> 31;
-    }
-    partner = ((void **)((u8 *)owner + 0x28))[index];
+        partner = *(void **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
     collide_react(owner, ent, partner, kick, speed, (s8)*((u8 *)table + 0x40), (s8)*((u8 *)table + 0x41), 0x22, 0);
     *out = enemy_touch_partner_or_step;
 }
-END_NONMATCH
 
 /* Enemy AI step: when its timer has run out and a hero touches it inside its 0x22 box on its own
  * height (or the other hero is on its height), turn to that hero (enemy_turn_to_partner); else the
@@ -1083,38 +1164,40 @@ void enemy_turn_to_partner(struct Owner *owner, struct Actor *ent, void **out)
     *out = enemy_wait_sprite_timer;
 }
 
-NONMATCH("asm/code_08141008/enemy_start_partner_walk.s", void enemy_start_partner_walk(struct Owner *owner, struct Actor *ent, void **out))
+/* Starts an enemy's walk that follows a partner: loads the walk animation, picks the partner from
+ * the owner's active entry, starts the move toward it, and saves the start position in the AI
+ * block for the leap. Then the AI goes on with enemy_partner_walk_step. */
+void enemy_start_partner_walk(struct Owner *owner, struct Actor *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = ent->rec;
-    u16 *ip = (u16 *)((u8 *)ent + 0x1D0);
-    u8 idx;
-    u32 index;
-    struct Actor *partner;
-    u16 timerVal;
+    u16 *indexPtr = (u16 *)((u8 *)ent + 0x1D0);
+    u8 activeIdx;
+    u32 partnerIdx;
+    u16 wait;
     u16 speed;
 
-    timerVal = ((u8 *)rec)[*ip + 0x2E];
-    ent->timerB = timerVal;
+    wait = ((u8 *)rec)[*indexPtr + 0x2E];
+    ent->timerB = wait;
     obj_load_record(ent->sprite, 3, -1, 0, 0);
     sprite_step_e6a0(ent->sprite);
-    ent->sprite->frame20 = ((u8 *)rec)[*ip + 0x2A];
+    ent->sprite->frame20 = ((u8 *)rec)[*indexPtr + 0x2A];
     ((struct Bits1 *)&ent->sprite->flags12)->field1 = 0;
     ((struct Bits3 *)&ent->mode)->field0 = 1;
-    if (find_active_entry(owner, &idx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
     {
-        index = idx;
+        partnerIdx = activeIdx;
     }
     else
     {
-        index = ((u32)owner->flags208 << 30) >> 31;
+        partnerIdx = ((u32)owner->flags208 << 30) >> 31;
     }
-    partner = ((struct Actor **)((u8 *)owner + 0x28))[index];
+    owner = (struct Owner *)((struct Actor **)((u8 *)owner + 0x28))[partnerIdx];
     ((struct Bits3 *)&ent->mode)->field0 = 1;
     obj_load_record(ent->sprite, 3, -1, 0, 0);
     sprite_step_e6a0(ent->sprite);
     speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[0x1D];
-    start_move_to(ent, partner->posX, partner->posY, speed, (u8)0);
+    start_move_to(ent, ((struct Actor *)owner)->posX, ((struct Actor *)owner)->posY, speed, (u8)0);
     *(s32 *)(ai + 0x184) = ent->posX;
     *(s32 *)(ai + 0x188) = ent->posY;
     *(s32 *)(ai + 0x18C) = ent->posZ;
@@ -1123,40 +1206,39 @@ NONMATCH("asm/code_08141008/enemy_start_partner_walk.s", void enemy_start_partne
     ((struct Bits4 *)(ai + 0x17E))->bit4 = 0;
     *out = enemy_partner_walk_step;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_08141008/enemy_partner_walk_step.s", void enemy_partner_walk_step(struct Owner *owner, struct Actor *ent, void **out))
+/* Enemy AI step for a walk that follows a partner: while a walk is under way it waits for the
+ * sprite's animation and then re-aims; otherwise, when its timer runs out, it picks a hero (or
+ * the group's target) on its level, aims at it and walks to it. It goes home when it has left
+ * its area or has no partner to walk to. Between walks it steps its position. */
+void enemy_partner_walk_step(struct Owner *owner, struct Actor *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = ent->rec;
     struct Actor *partner;
-    u8 idx;
+    u8 activeIdx;
     s16 box[8];
-    u32 (*math)(u32, u32);
+    u32 (*divide)(u32, u32);
     s32 dx;
     s32 dy;
     s32 dir;
-    u32 facing;
+    u16 facing;
     u32 speed;
-    s32 timerVal;
-    s32 flags;
-    s32 bit;
-    u8 zero;
-    s32 x;
-    s32 y;
-    s32 inside;
+    s32 timerLeft;
+    u8 relative;
+    s32 inBox;
 
     if (ent->flags1D6 & 1)
     {
         if (ent->sprite->flags12 & 8)
         {
-            timerVal = ent->timerB - 1;
-            ent->timerB = timerVal;
-            if ((timerVal << 16) == 0)
+            timerLeft = ent->timerB - 1;
+            ent->timerB = timerLeft;
+            if ((timerLeft << 16) == 0)
             {
                 ent->timerB = (s8)((u8 *)rec)[ent->index + 0x2E];
                 ((struct Bits3 *)&ent->mode)->field0 = 3;
-                math = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
+                divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
                 dx = partner->posX - ent->posX;
                 dy = partner->posY - ent->posY;
                 if ((dx | dy) != 0)
@@ -1168,30 +1250,29 @@ NONMATCH("asm/code_08141008/enemy_partner_walk_step.s", void enemy_partner_walk_
                 {
                     dir = -1;
                 }
-                facing = math(dir, 2);
-                obj_set_cell_coord(ent, facing, 0);
+                obj_set_cell_coord(ent, divide(dir, 2), 0);
                 ((struct Bits1 *)(ai + 0x17E))->bit0 = 0;
             }
         }
         return;
     }
-    timerVal = ent->timerB - 1;
-    ent->timerB = timerVal;
-    if ((timerVal << 16) == 0)
+    timerLeft = ent->timerB - 1;
+    ent->timerB = timerLeft;
+    if ((timerLeft << 16) == 0)
     {
         obj_box_to_stack(box, ent, 0x22, 0);
-        inside = point_in_box(box, ent, 0x7FFF, 0);
-        if (!inside)
+        inBox = point_in_box(box, ent, 0x7FFF, 0);
+        if (!inBox)
         {
             *out = enemy_start_return_home;
             return;
         }
-        if (find_active_entry(owner, &idx) == 0)
+        if (find_active_entry(owner, &activeIdx) == 0)
         {
             *out = enemy_start_return_home;
             return;
         }
-        partner = ((struct Actor **)((u8 *)owner + 0x28))[idx];
+        partner = ((struct Actor **)((u8 *)owner + 0x28))[activeIdx];
         if (partner->posZ != ent->posZ)
         {
             if (partner != owner->tgtB && owner->tgtB->posZ != ent->posZ)
@@ -1204,7 +1285,7 @@ NONMATCH("asm/code_08141008/enemy_partner_walk_step.s", void enemy_partner_walk_
         if (*(u8 *)(ai + 0x17E) & 0x10)
         {
             ((struct Bits3 *)&ent->mode)->field0 = 3;
-            math = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
+            divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
             if ((dx | dy) != 0)
@@ -1216,7 +1297,7 @@ NONMATCH("asm/code_08141008/enemy_partner_walk_step.s", void enemy_partner_walk_
             {
                 dir = -1;
             }
-            obj_set_cell_coord(ent, math(dir, 2), 0);
+            obj_set_cell_coord(ent, divide(dir, 2), 0);
             speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[0x19];
         }
         else
@@ -1237,17 +1318,11 @@ NONMATCH("asm/code_08141008/enemy_partner_walk_step.s", void enemy_partner_walk_
         {
             facing = 0xFF;
         }
-        zero = 0;
+        relative = 0;
         ent->angle = facing;
-        x = partner->posX + (partner->vx << 4);
-        y = partner->posY + (partner->vy << 4);
-        start_move_to(ent, x, y, speed, zero);
-        flags = *(u8 *)(ai + 0x17E);
-        bit = (((((u32)flags >> 4) ^ 1) & 1)) << 4;
-        *(u8 *)(ai + 0x17E) = (flags & -0x11) | bit;
-        timerVal = ((u8 *)rec)[*(u16 *)(ai + 0x178) + 0x2E];
-        *(u16 *)(ai + 0x17A) = timerVal;
+        start_move_to(ent, partner->posX + (partner->vx << 4), partner->posY + (partner->vy << 4), speed, relative);
+        ((struct BehaviorFlags *)ai)->bit4 = !((struct BehaviorFlags *)ai)->bit4;
+        ((struct Behavior *)ai)->timerB = ((u8 *)rec)[((struct Behavior *)ai)->index + 0x2E];
     }
     step_pos_xy_plain(ent);
 }
-END_NONMATCH

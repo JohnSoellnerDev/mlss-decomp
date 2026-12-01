@@ -1,5 +1,4 @@
 #include "global.h"
-#include "ram_routines.h"
 
 struct ActorDesc
 {
@@ -113,33 +112,6 @@ struct PoseBits6
     u8 high : 1;
 } __attribute__((packed));
 
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
-
-struct ActionBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct PoseBits12
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-// The child takes over bits 5 and 6 of the flag byte at +0x7F of its part.
-static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->sub8)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
-}
-
 // The spawned child takes over the kind and two flag bits of its parent.
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
 {
@@ -148,74 +120,37 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void obj_wait_ready_action3(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_wait_ready_action2_next(struct ActorObj *obj);
-void obj_action3_place_sprite(struct ActorObj *obj);
 void obj_begin_chain(struct ActorObj *obj);
 void obj_motion_fast_start(struct ActorObj *obj);
-void obj_free_place_remove(struct ActorObj *obj);
-void obj_free_clear_remove(struct ActorObj *obj);
-void chain_obj_spawn_child_launch(struct ActorObj *obj);
-void obj_begin_move_fixed_x(struct ActorObj *obj);
-void obj_notify_action5_or_7(struct ActorObj *obj);
-void obj_timer_action6_or_8(struct ActorObj *obj);
 void chain_obj_index_wait_action4(struct ActorObj *obj);
-void obj_pose_action_b(struct ActorObj *obj);
-void chain_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_begin_linked_wait(struct ActorObj *obj);
-void obj_timer_action_a_idle(struct ActorObj *obj);
 void obj_timer_action5(struct ActorObj *obj);
 void obj_timer_action6(struct ActorObj *obj);
-void obj_timer_action6_spawn(struct ActorObj *obj);
-void obj_spawn_child_11c(struct ActorObj *obj);
-void obj_wait_ready_place(struct ActorObj *obj);
 void obj_timer_place_a(struct ActorObj *obj);
 void obj_action_e_idle(struct ActorObj *obj);
 void obj_place_and_notify(struct ActorObj *obj);
+void obj_pose_action_b(struct ActorObj *obj);
+void chain_obj_wait_ready_action2(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
-void obj_index_wait_action5(struct ActorObj *obj);
-void obj_motion_slow_start(struct ActorObj *obj);
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_arc_motion_step(struct ActorObj *obj);
-void obj_counter_release(struct ActorObj *obj);
-void obj_index_action5(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_alloc_anim(struct ActorObj *obj);
 u32 obj_query_part3(struct ActorObj *obj);
 u32 obj_unlink_end(struct ActorObj *obj);
 void obj_idle_action8(struct ActorObj *obj);
-s32 chain_metric(struct ActorObj *obj);
-void obj_list_push_arg(struct ActorObj *obj, u32 arg);
-void obj_chain_cull(struct ActorObj *obj);
-void chain_link_end(struct ActorObj *obj);
-u32 obj_lookup_action1(struct ActorObj *obj, struct ActorObj *partner);
-void obj_action_a_timer(struct ActorObj *obj);
-void obj_sync_target_place(struct ActorObj *obj);
-extern u8 gSys[];
-u8 poll_spline_path(u32 buf, s32 *x, s32 *h);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-extern s32 gUnk_03000E40;
-extern s32 gUnk_03000E44;
-void obj_stop(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
-void heap_free_b(void *p);
-extern u32 gUnk_03000E18;
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void set_slot_value(u32 id, s32 value);
 void start_motion(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
-void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 mt19937_next(void);
 
+/* Per-frame update of a chained effect object: while its owner is not hidden (unk76 bit 7) and has
+   no height, it is linked to the owner (partner_link_update). Its timer counts down, and when it
+   reaches zero the object's part timer is cleared if the part has no child, and the object is released. */
 void obj_chain_cull(struct ActorObj *obj)
 {
     s32 t;
@@ -236,6 +171,9 @@ void obj_chain_cull(struct ActorObj *obj)
     }
 }
 
+/* Waits until the object's child has finished, then stops song 0x10B and sets sprite action 0xD. One
+ * placement is used up (paramA0 counts the placements left): with more to go it waits 12 frames
+ * and places again, otherwise it goes idle. */
 void obj_chain_wait(struct ActorObj *obj)
 {
     if (obj->child == 0)
@@ -255,6 +193,8 @@ void obj_chain_wait(struct ActorObj *obj)
     }
 }
 
+/* Records in param9C whether the owner's part has a slot (slot != -1), marks the object as one step
+   from placing (paramA0 = 1) and moves it to obj_place_and_notify. */
 u32 obj_check_target_slot(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -270,6 +210,8 @@ u32 obj_check_target_slot(struct ActorObj *obj)
     return 1;
 }
 
+/* Random wait step: param9C is 0 when the owner's part has no slot (slot -1), 1 otherwise. paramA0 gets a
+   random 2 or 3, and the object waits for the ready action 2 state. */
 u32 unknown_code_0806355c(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -285,19 +227,23 @@ u32 unknown_code_0806355c(struct ActorObj *obj)
     return 1;
 }
 
+/* Plays sprite action 0xE on obj and moves it to wait_for_index. */
 void obj_action_e_idle(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0xE, 0, 0);
     obj->state = wait_for_index;
 }
 
+/* Counts the object's place timer down one frame at a time. When it runs out, plays
+ * sprite action 0xA, spawns effect 0x105D at the object's base (in 0x100 units), and
+ * moves on to obj_pose_action_b. */
 void obj_timer_place_a(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -305,6 +251,7 @@ void obj_timer_place_a(struct ActorObj *obj)
     }
 }
 
+/* When the pose's flag bit 3 is set, switches the sprite to action 0xB and starts obj_begin_chain. */
 void obj_pose_action_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -314,6 +261,8 @@ void obj_pose_action_b(struct ActorObj *obj)
     }
 }
 
+/* Once the pose has flag 8 set: plays sprite action 0xA, spawns effect 0x105D at the object's base
+ * position (0x100 units), starts sound 0x10A at its last volume, and moves on to obj_pose_action_b. */
 void obj_place_and_notify(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -325,6 +274,7 @@ void obj_place_and_notify(struct ActorObj *obj)
     }
 }
 
+/* Chain step: waits until the object is no longer busy, then plays animation action 2 and moves to obj_motion_fast_start. */
 void chain_obj_wait_ready_action2(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)
@@ -334,9 +284,11 @@ void chain_obj_wait_ready_action2(struct ActorObj *obj)
     }
 }
 
+/* Once the actor's pose has finished its animation, sends it on a fast motion to the fixed
+   target (0x7000, 0x6800) and sets the state that waits for it to arrive. */
 void obj_motion_fast_start(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         obj->targetX = 0x7000;
         obj->targetY = 0x6800;
@@ -350,6 +302,8 @@ void obj_motion_fast_start(struct ActorObj *obj)
     }
 }
 
+/* Waiting for the chain: once the object's index reaches 0, it plays action 4 (or 7 when param9C
+ * is set) and hands over to the timer state. */
 void chain_obj_index_wait_action4(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -366,6 +320,8 @@ void chain_obj_index_wait_action4(struct ActorObj *obj)
     }
 }
 
+/* When the pose's flag 8 is set, plays action 5 (action 8 if param9C is set), waits 30
+   frames, then hands over to obj_timer_action6. */
 void obj_timer_action5(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -383,13 +339,15 @@ void obj_timer_action5(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down one frame at a time. When it runs out, plays sprite action 6
+ * (action 9 if param9C is set) and moves on to obj_place_and_notify. */
 void obj_timer_action6(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         if (obj->param9C == 0)
         {

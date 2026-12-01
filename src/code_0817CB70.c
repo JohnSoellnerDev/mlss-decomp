@@ -1,54 +1,5 @@
-#include "global.h"
-
-struct ObjRecord
-{
-    u8 filler0[4];
-    u16 unk4; /* sprite x scale, 8.8 (0x100 = 1:1) */
-    u16 unk6; /* sprite y scale, 8.8 (0xFF00 = flipped) */
-    u8 filler8[4];
-    u16 unkC; /* sprite rotation angle, 8.8 in 1/256 turns */
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
-
-struct Point1Obj
-{
-    u8 filler0[8];
-    struct ObjRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
-/* Point1Obj.flags: the object faces left, so x offsets and angles are mirrored. */
-#define POINT1_OBJ_MIRRORED 0x80
-
-struct Point1Local
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
-    u32 model;
-};
-
-extern struct ModelCtx *gModelCtx;
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
-
-u32 block_flag_byte(struct ObjRecord *rec);
-void oam_list_rows_b(u32 model, u32 h);
-void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
-void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
+#include "point1_obj.h"
+#include "ram_routines.h"
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when flag
 // 0x80 is set), raised by 12 px and moved 1 px in z, and shrinks the sprite by 0x20/256 per frame. State in
@@ -87,7 +38,7 @@ void obj_point_shrink_cb70(struct Point1Obj *obj)
         offsetZ = *state++;
         pt.y -= 0xC00;
         pt.z = offsetZ - 0x100;
-        if (obj->flags & 0x80) {
+        if (obj->flags & POINT1_OBJ_MIRRORED) {
             base = obj->posX;
             offset = offsetX;
             if (offset < 0) {
@@ -454,8 +405,7 @@ void obj_drift_point_cfe0(struct Point1Obj *obj)
         pt.x = pieceX;
         pieceY += offY;
         pt.y = pieceY;
-        /* flags bit 7: mirrored in x */
-        if (obj->flags & 0x80) {
+        if (obj->flags & POINT1_OBJ_MIRRORED) {
             base = obj->posX;
             ofs = pieceX;
             if (ofs < 0) {

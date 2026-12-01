@@ -75,7 +75,8 @@ struct SpriteObj
     struct SpriteRecord *record;
     u8 filler0C[0x0E - 0x0C];
     u16 unkE;
-    u8 filler10[0x13 - 0x10];
+    u8 filler10[0x12 - 0x10];
+    u8 flags12;
     u8 flags13;
     u8 filler14[0x16 - 0x14];
     u16 unk16;
@@ -149,7 +150,7 @@ void sprite_set_action(void *obj, u32 a, u32 b, u32 c);
 void place_targets(struct SpriteObj *obj, s32 col, s32 row, s32 z, s32 extra);
 void set_step_and_offsets(struct SpriteObj *obj, s32 a, s32 b);
 void obj_start_anim(struct SpriteObj *obj);
-void oam_write_tiles(u32 tiles, s32 x, s32 y, u32 prio, u32 right);
+void oam_write_tiles(u32 tiles, u32 x, s32 y, u32 prio, u32 right);
 void setup_obj_10bc(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
 void obj_load_record(void *obj, u32 a, u32 b, u32 c, u32 d);
 s32 obj_step_z(void *obj);
@@ -242,6 +243,13 @@ struct SysHalves
     u16 w2;
 };
 
+/* gSys + 0x880: the next free OAM entry of the buffer being filled */
+struct SysOam
+{
+    u8 filler0[0x880];
+    u16 *oamPtr;
+};
+
 extern u8 gUnk_02000080[];
 u8 sub_obj_running(void *obj);
 void obj_draw_tile_rows(void *disp, void *rows, void *palette, u32 res, u32 height, u32 p30, u32 zero);
@@ -251,109 +259,122 @@ static inline __typeof__(gWorld->display) get_world_display(void)
     return gWorld->display;
 }
 
-NONMATCH("asm/code_0807ED70/sprite_objects_draw_obj_tiles.s", void sprite_objects_draw_obj_tiles(u32 col, u32 row))
+/* Draws the world display's palette fade into the BG palette shadow for this frame. A fade that is running
+   is reversed (resuming it with its remaining frames kept), an idle one is started, and the rows it covers
+   are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
+void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
     if (gWorld->flags0C & 4)
     {
         if (sub_obj_running(gWorld->display) == 1)
         {
-            u16 mark = ((struct DispObj *)gWorld->display)->unk34;
+            u16 savedFrames = ((struct DispObj *)gWorld->display)->unk34;
 
             sub_0811733C(gWorld->display, 1);
-            ((struct DispObj *)gWorld->display)->unk34 = mark;
+            ((struct DispObj *)gWorld->display)->unk34 = savedFrames;
         }
         else
         {
-            u8 busy = sub_obj_running(gWorld->display);
-            u16 res;
+            u8 zero = sub_obj_running(gWorld->display);
 
-            if (busy != 0)
+            if (zero != 0)
                 return;
-            res = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((row << 8) + ((s32)col / 2), col);
-            sub_08115F54(gWorld->display, 4, 0, res, 0xFF, busy, busy, busy);
+            sub_08115F54(gWorld->display, 4, 0,
+                         (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
+                         0xFF, zero, zero, zero);
         }
-        ((struct DispObj *)gWorld->display)->unk4A = row;
-        {
-            struct DispObj *disp = gWorld->display;
-            u16 res = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(disp->unk4A << 5, disp->unk34);
-
-            disp = get_world_display();
-            obj_draw_tile_rows(disp, disp->rows, gUnk_02000080, res, disp->unk36, disp->unk30, 0);
-        }
+        ((struct DispObj *)gWorld->display)->unk4A = tileRow;
+        obj_draw_tile_rows(gWorld->display, ((struct DispObj *)gWorld->display)->rows, gUnk_02000080,
+                           (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)gWorld->display)->unk4A << 5,
+                                                                         ((struct DispObj *)gWorld->display)->unk34),
+                           ((struct DispObj *)gWorld->display)->unk36, ((struct DispObj *)gWorld->display)->unk30, 0);
         ((struct SysHalves *)&gSys)->w2 |= ((struct DispObj *)gWorld->display)->unk36;
         sub_08117380(gWorld->display);
-        gWorld->flags0C |= 2;
+        ((struct Bits0C *)&gWorld->flags0C)->bit1 = 1;
     }
 }
-END_NONMATCH
 
 static inline u32 part_key(struct SpriteObj *part)
 {
     return part->unk16 | ((((u32)part->flags1E << 28) >> 16) + 0x1000);
 }
 
+/* the same fields, read as a byte */
+struct Bits1FP
+{
+    u8 f0 : 2;
+    u8 f1 : 2;
+    u8 f2 : 2;
+    u8 f3 : 2;
+} __attribute__((packed));
+
 static inline void part_copy_flags(struct SpriteObj *body, struct SpriteObj *part)
 {
-    ((struct Bits1F *)&part->flags1F)->f0 = ((struct Bits1F *)&body->record->flags1F)->f0;
-    ((struct Bits1F *)&part->flags1F)->f1 = ((struct Bits1F *)&body->record->flags1F)->f1;
-    ((struct Bits1F *)&part->flags1F)->f2 = ((struct Bits1F *)&body->record->flags1F)->f2;
-    ((struct Bits1F *)&part->flags1F)->f3 = ((struct Bits1F *)&body->record->flags1F)->f3;
+    ((struct Bits1F *)&part->flags1F)->f0 = ((struct Bits1FP *)&body->record->flags1F)->f0;
+    ((struct Bits1F *)&part->flags1F)->f1 = ((struct Bits1FP *)&body->record->flags1F)->f1;
+    ((struct Bits1F *)&part->flags1F)->f2 = ((struct Bits1FP *)&body->record->flags1F)->f2;
+    ((struct Bits1F *)&part->flags1F)->f3 = ((struct Bits1FP *)&body->record->flags1F)->f3;
     part->unkE = body->record->unkE + 0xFF;
 }
 
-NONMATCH("asm/code_0807ED70/set_body_part.s", void set_body_part(struct SpriteObj *body, s32 kind, s32 x, s32 y, s32 step))
+/* Sets one of the hero's body-part sprites from a part kind, placed at the body's record plus (dx, dy).
+   Kinds 1 and 2 pick the side sprite (gWorld->partsA, variant 0 or 1); kind -1 points the pose sprite
+   (gWorld->partsB) in the 8-way direction of (dx, dy); other kinds pick a pose frame from a table, offset
+   by step. A kind with 0xFF000000 set is chosen from the mode bits in gWorld->flags0A instead. */
+void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
 {
-    struct SpriteObj *partB;
-    struct SpriteObj *part;
-    s32 sub;
-    s32 index;
-    s32 dir;
+    struct SpriteObj *pose_part;
+    struct SpriteObj *side_part;
+    s32 side;
+    s32 pose_index;
+    s32 aim_dir;
     s32 mode;
 
-    part = gWorld->partsA[*(s16 *)((u8 *)body->ring + 0xEC) + 2];
+    side_part = gWorld->partsA[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
-        mode = gWorld->flags0A & 0xC0;
-        if (mode == 0x80)
+        s32 flags = gWorld->flags0A & 0xC0;
+
+        if (flags == 0x80)
             kind &= 0x00FFFFFF;
         else
         {
             kind = -2;
-            if (mode == 0x40)
+            if (flags == 0x40)
                 kind++;
         }
     }
-    sub = -1;
+    side = -1;
     if (kind != -1)
     {
         if (kind == 1)
-            sub = 0;
+            side = 0;
         else if (kind == 2)
-            sub = 1;
-        if (sub != -1)
+            side = 1;
+        if (side != -1)
         {
-            if (part == NULL)
+            if (side_part == NULL)
             {
-                part = spawn_obj_by_id(0x20B1, sub, 0, 1);
-                sprite_entry_update(part);
-                part_copy_flags(body, part);
+                side_part = spawn_obj_by_id(0x20B1, side, 0, 1);
+                sprite_entry_update(side_part);
+                part_copy_flags(body, side_part);
             }
-            else if (part->unk21 != sub)
+            else if (side_part->unk21 != side)
             {
-                obj_load_record(part, sub, -1, 0, 0);
-                sprite_entry_update(part);
+                obj_load_record(side_part, side, -1, 0, 0);
+                sprite_entry_update(side_part);
             }
         }
     }
     if (kind != -2)
     {
-        part->x = body->record->x;
-        part->y = body->record->y;
-        gWorld->partsA[*(s16 *)((u8 *)body->ring + 0xEC) + 2] = part;
+        side_part->x = body->record->x;
+        side_part->y = body->record->y;
+        gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
     if ((gWorld->flags0C & 0x10) == 0)
         return;
-    partB = gWorld->partsB[*(s16 *)((u8 *)body->ring + 0xEC) + 2];
+    pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
         mode = gWorld->flags0A & 0xC0;
@@ -368,117 +389,114 @@ NONMATCH("asm/code_0807ED70/set_body_part.s", void set_body_part(struct SpriteOb
     }
     if (kind == -1)
     {
-        s32 angle = atan2_angle(x, y);
+        s32 angle = atan2_angle(dx, dy);
 
-        dir = ((angle / 16 + 5) / 2) & 7;
-        if (partB == NULL)
+        aim_dir = ((angle / 16 + 5) / 2) & 7;
+        if (pose_part == NULL)
         {
-            partB = spawn_obj_by_id(0x20B2, dir, 0, 1);
-            sprite_entry_update(partB);
-            partB->unkE = 0;
+            pose_part = spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
+            sprite_entry_update(pose_part);
+            pose_part->unkE = 0;
         }
-        else
+        else if (part_key(pose_part) != 0x20B2)
         {
-            if (part_key(partB) != 0x20B2)
-            {
-                obj_bind_slots(partB);
-                ((struct Bits13 *)&partB->flags13)->bit2 = 0;
-                ((struct Bits13 *)&partB->flags13)->bit3 = 0;
-                setup_obj_10bc(partB, 0, 0x20B2, 1, kind, kind, kind, kind);
-                ((struct Bits13 *)&partB->flags13)->bit2 = 1;
-                ((struct Bits13 *)&partB->flags13)->bit3 = 1;
-                obj_load_record(partB, 0, kind, 0, 0);
-                list_remove_active(partB);
-            }
-            else if (partB->unk21 == dir)
-                goto tail_b;
-            obj_load_record(partB, dir, kind, 0, 0);
-            sprite_entry_update(partB);
+            obj_bind_slots(pose_part);
+            ((struct Bits13 *)&pose_part->flags13)->bit2 = 0;
+            ((struct Bits13 *)&pose_part->flags13)->bit3 = 0;
+            setup_obj_10bc(pose_part, 0, 0x20B2, 1, kind, kind, kind, kind);
+            ((struct Bits13 *)&pose_part->flags13)->bit2 = 1;
+            ((struct Bits13 *)&pose_part->flags13)->bit3 = 1;
+            obj_load_record(pose_part, 0, kind, 0, 0);
+            list_remove_active(pose_part);
+            obj_load_record(pose_part, aim_dir, kind, 0, 0);
+            sprite_entry_update(pose_part);
+        }
+        else if (pose_part->unk21 != aim_dir)
+        {
+            obj_load_record(pose_part, aim_dir, kind, 0, 0);
+            sprite_entry_update(pose_part);
         }
     }
     else
     {
-        index = 0;
+        pose_index = 0;
         switch (kind)
         {
-        case 0x60:
-            index = 0x11;
-            break;
-        case 0x10:
-            index = 0xC;
-            break;
         case 1:
-            index = 2;
-            break;
-        case 0:
-            index = 0xA;
+            pose_index = 2;
             break;
         case 2:
-            index = 3;
+            pose_index = 3;
             break;
         case 3:
-            index = 0x1A - (step << 1);
-            goto add_step;
-        case 0x30:
-            index = 0x13;
+            pose_index = 0x1A - (step << 1);
             break;
-        case 0x20:
-            index = 0xE;
+        case 0:
+            pose_index = 0xA;
             break;
         case 0x40:
-            index = 0xB;
+            pose_index = 0xB;
             break;
-        case 0x50:
-            index = 0xF;
-            break;
-        case 0xB0:
-            index = 0x18;
+        case 0x10:
+            pose_index = 0xC;
             break;
         case 0x80:
-            index = 0xD;
+            pose_index = 0xD;
             break;
-        case 0x70:
-            index = 0x16;
+        case 0x20:
+            pose_index = 0xE;
             break;
-        case 0x90:
-            index = 0x12;
-            break;
-        case 0xA0:
-            index = 0x14;
-            break;
-        case 0xD0:
-            index = 0x15;
+        case 0x50:
+            pose_index = 0xF;
             break;
         case 0xC0:
-            index = 0x10;
+            pose_index = 0x10;
+            break;
+        case 0x60:
+            pose_index = 0x11;
+            break;
+        case 0x90:
+            pose_index = 0x12;
+            break;
+        case 0x30:
+            pose_index = 0x13;
+            break;
+        case 0xA0:
+            pose_index = 0x14;
+            break;
+        case 0xD0:
+            pose_index = 0x15;
+            break;
+        case 0x70:
+            pose_index = 0x16;
             break;
         case 0xE0:
-            index = 0x17;
+            pose_index = 0x17;
+            break;
+        case 0xB0:
+            pose_index = 0x18;
             break;
         case 0xF0:
-            index = 0x19;
+            pose_index = 0x19;
             break;
         }
-add_step:
-        index += step << 1;
-        if (partB == NULL)
+        pose_index += step << 1;
+        if (pose_part == NULL)
         {
-            partB = spawn_obj_by_id(0x2083, index, 0, 1);
-            sprite_entry_update(partB);
-            partB->unkE = 0;
+            pose_part = spawn_obj_by_id(0x2083, pose_index, 0, 1);
+            sprite_entry_update(pose_part);
+            pose_part->unkE = 0;
         }
-        else if (partB->unk21 != index)
+        else if (pose_part->unk21 != pose_index)
         {
-            obj_load_record(partB, index, -1, 0, 0);
-            sprite_entry_update(partB);
+            obj_load_record(pose_part, pose_index, -1, 0, 0);
+            sprite_entry_update(pose_part);
         }
     }
-tail_b:
-    partB->x = body->record->x + x;
-    partB->y = body->record->y + y;
-    gWorld->partsB[*(s16 *)((u8 *)body->ring + 0xEC) + 2] = partB;
+    pose_part->x = body->record->x + dx;
+    pose_part->y = body->record->y + dy;
+    gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
 }
-END_NONMATCH
 
 /* Frees the part sprites set_body_part attached to obj's hero (gWorld->partsA and partsB at
    HERO_PART_SLOT), each with obj_bind_slots, flags13 bits 2-3 cleared, list_push_active and
@@ -509,8 +527,6 @@ void obj_free_parts(struct SpriteObj *obj)
     }
 }
 
-ASM_FUNC("asm/code_0807ED70/body_set_pose.s", void body_set_pose(void))
-
 /* Per-hero flag groups in the party record: three 6-bit "open" sets and three
    "done" sets, packed without gaps (the fourth set crosses a word boundary). */
 struct PartyHero
@@ -527,6 +543,121 @@ struct PartyHero
     u8 filler10[0x3C - 0x10];
 } __attribute__((packed, aligned(4)));
 
+/* A hero's body object (body_set_pose): position in 1/256 pixels, and its hero data, whose byte
+   at 0xF4 is the unit of its sprite in gWorld->partsByUnit. */
+struct HeroBody
+{
+    u8 filler0[0x10];
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 filler1C[0x28 - 0x1C];
+    u8 *data;
+};
+
+extern const u8 gPartUnitByArt[];
+extern const u16 gSlotIdByArt[];
+extern const u8 gPoseXLimitByArt[];
+extern const u16 gPoseKeyRows[];
+void set_slot_value(u32 id, s32 value);
+
+/* Places the hero body's sprite part for pose `art` at the body's screen position, clamped to the
+   camera's edges. The part is rebound to its pose key row when the key for the current pose has
+   changed; for art 2 the party's pose slot is also flagged done and cleared from open. */
+void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
+{
+    u8 unitByArt[8];
+    u16 slotByArt[8];
+    u8 limitByArt[8];
+    u16 poseKeys[5][8];
+    struct SpriteObj *part;
+    s32 z;
+    s32 xLimit;
+    u8 *sys = (u8 *)&gSys;
+
+    part = gWorld->partsByUnit[body->data[0xF4]];
+    if (art == 6 && (part->flags12 & 0x20) == 0)
+        return;
+    mem_copy_fast(unitByArt, gPartUnitByArt, 8);
+    mem_copy_fast(slotByArt, gSlotIdByArt, 0x10);
+    mem_copy_fast(limitByArt, gPoseXLimitByArt, 8);
+    mem_copy_fast(poseKeys, gPoseKeyRows, 0x50);
+    z = body->z / 0x100 - y + 0x40;
+    x += body->x / 0x100;
+    y = body->y / 0x100 + 0x40;
+    xLimit = limitByArt[art];
+    offset_three_words(gWorld->camera, (u32)&x, (u32)&y, (u32)&z, 0);
+    if (x < xLimit)
+        x = xLimit;
+    else if (0xF0 - xLimit < x)
+        x = 0xF0 - xLimit;
+    if (y < 0x1C)
+        y = 0x1C;
+    if (part_key(part) != poseKeys[MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(sys[0x8C0], 5)][art])
+    {
+        u16 key = poseKeys[sys[0x8C0]][art];
+
+        obj_bind_slots(part);
+        ((struct Bits13 *)&part->flags13)->bit2 = 0;
+        ((struct Bits13 *)&part->flags13)->bit3 = 0;
+        setup_obj_10bc(part, 0, key, 1, -1, -1, -1, -1);
+        ((struct Bits13 *)&part->flags13)->bit2 = 1;
+        ((struct Bits13 *)&part->flags13)->bit3 = 1;
+        obj_load_record(part, 0, -1, 0, 0);
+        list_remove_active(part);
+    }
+    obj_load_record(part, unitByArt[art], -1, 0, 0);
+    sprite_entry_update(part);
+    part->x = x;
+    part->y = y;
+    part->unkE = z;
+    ((struct Bits12 *)&part->flags12)->mid2 = 1;
+    set_slot_value(slotByArt[art], -1);
+    if (art == 2)
+    {
+        ((struct Bits0C *)&gWorld->flags0B)->bit0 = 1;
+        if ((gWorld->flags0A & 0xC0) == 0xC0)
+        {
+            switch (gWorld->poseSlot)
+            {
+            case 0:
+                ((struct PartyHero *)gParty)->done0 |= 1;
+                ((struct PartyHero *)gParty)->open0 &= ~1;
+                break;
+            case 1:
+                ((struct PartyHero *)gParty)->done0 |= 2;
+                ((struct PartyHero *)gParty)->open0 &= ~2;
+                break;
+            case 2:
+                ((struct PartyHero *)gParty)->done1 |= 1;
+                ((struct PartyHero *)gParty)->open1 &= ~1;
+                break;
+            case 3:
+                ((struct PartyHero *)gParty)->done2 |= 1;
+                ((struct PartyHero *)gParty)->open2 &= ~1;
+                break;
+            case 4:
+                ((struct PartyHero *)gParty)[1].done0 |= 1;
+                ((struct PartyHero *)gParty)[1].open0 &= ~1;
+                break;
+            case 5:
+                ((struct PartyHero *)gParty)[1].done1 |= 1;
+                ((struct PartyHero *)gParty)[1].open1 &= ~1;
+                break;
+            case 6:
+                ((struct PartyHero *)gParty)[1].done1 |= 2;
+                ((struct PartyHero *)gParty)[1].open1 &= ~2;
+                break;
+            case 7:
+                ((struct PartyHero *)gParty)[1].done2 |= 1;
+                ((struct PartyHero *)gParty)[1].open2 &= ~1;
+                break;
+            }
+        }
+    }
+}
+
+
 extern const u8 gHeroCounterTable[];
 extern const u8 gHeroThresholdTable[];
 extern const u8 gHeroIndexTable[];
@@ -536,10 +667,10 @@ u32 inc_counter(u16 id);
 
 NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
 {
+    s32 count;
     u8 counterIds[8];
     u8 thresholds[8];
     u8 indices[8];
-    s32 count;
     struct PartyHero *party;
 
     if (!(gWorld->flags0B & 1))
@@ -756,6 +887,8 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
     return -1;
 }
 
+/* Sends the display's queued update to the hardware (sub_0811733C with value 1) when a flush is requested
+   (flags0C bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
     if (gWorld->flags0C & 2)
@@ -765,6 +898,8 @@ void display_flush(void)
     }
 }
 
+/* Takes `obj` off the active object list (gWorld->objs, linked by activeNext) and clears its
+   four slots58 handlers and its link. Does nothing if the object is not on the list. */
 void obj_list_remove(struct SpriteObj *obj)
 {
     struct SpriteObj *prev = NULL;
@@ -791,6 +926,8 @@ void obj_list_remove(struct SpriteObj *obj)
     }
 }
 
+/* Adds obj to the front of the world's object list (gWorld->objs) unless it is already on it. Its state handler
+ * becomes partner_link_update, with arg in the three slots after it, and the low 3 bits of flags77 are cleared. */
 void obj_list_push_arg(struct SpriteObj *obj, u32 arg)
 {
     if (obj->activeNext == NULL)
@@ -805,6 +942,8 @@ void obj_list_push_arg(struct SpriteObj *obj, u32 arg)
     }
 }
 
+/* If obj isn't on the active object list yet (activeNext == NULL), puts it at the front of gWorld->objs,
+ * sets its three default handlers (slots58) and clears the low 3 bits of flags77. */
 void obj_list_push_default(struct SpriteObj *obj)
 {
     if (obj->activeNext == NULL)
@@ -818,6 +957,9 @@ void obj_list_push_default(struct SpriteObj *obj)
     }
 }
 
+/* Starts a hero body sprite's pose: action 0xB with the Mario pose (0x2039) when the hero index at ring+0xEC is
+ * -1, otherwise the Luigi pose (0x2068). Marks its record as posed, places it 24 px left and 6 px down from its
+ * position, sets its step, and hands over to obj_start_anim. */
 void obj_start_pose(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0xB, *(s16 *)((u8 *)obj->ring + 0xEC) == -1 ? 0x2039 : 0x2068, 0);
@@ -827,6 +969,9 @@ void obj_start_pose(struct SpriteObj *obj)
     obj->stateFn = (void *)obj_start_anim;
 }
 
+/* Once the sprite's motion has finished, starts its pose animation (0x2039 when the
+ * hero index at ring+0xEC is -1, otherwise 0x2068), marks its record as posed, spawns
+ * effect 0x33 at its position and makes the task wait for the animation to finish. */
 void obj_update_pose(struct Task *task)
 {
     struct SpriteObj *obj = task->obj;
@@ -843,20 +988,25 @@ void obj_update_pose(struct Task *task)
     }
 }
 
+/* Falls the object one step (obj_step_z). Once its record's flag 8 is set: on landing (not in the
+ * air any more) the task goes on to task_begin_obj; while still in the air it keeps stepping in task_step_z. */
 void obj_step_task(struct Task *task)
 {
     struct SpriteObj *obj = task->obj;
-    u8 done = obj_step_z(obj);
+    u8 inAir = obj_step_z(obj);
 
     if (obj->record->flags12 & 8)
     {
-        if (done == 0)
+        if (inAir == 0)
             task_begin_obj(task);
         else
             task->fn = (void *)task_step_z;
     }
 }
 
+/* Counts the task's timer down; when it reaches zero, clears the object's mid3 bits. Once
+   the timer has run out and the object is between its unk18 floor and 0xC00, it is set back
+   to action 0 and the task is finished (fn = NULL). */
 void obj_timer_task(struct Task *task)
 {
     struct SpriteObj *obj = task->obj;
@@ -877,25 +1027,31 @@ void obj_timer_task(struct Task *task)
     }
 }
 
+/* Pauses the display: sub_08117380 saves the running counter (unk34) into unk44 and clears it. */
 void display_pause(void)
 {
     sub_08117380(gWorld->display);
 }
 
-void display_finish(u32 value)
+/* Finishes the world display's pending update: hands `fade` to the display routine sub_0811733C. */
+void display_finish(u32 fade)
 {
-    sub_0811733C(gWorld->display, value);
+    sub_0811733C(gWorld->display, fade);
 }
 
+/* Draws a sprite block (kind, origin x/y, size w x h) on the world's display through
+ * sub_08115F54, with its last two arguments left at 0. */
 void draw_sprite_block(u32 kind, u32 x, u32 y, u32 w, u32 h)
 {
-    u16 px = x;
-    u16 pw = w;
-    u16 ph = h;
+    u16 left = x;
+    u16 width = w;
+    u16 height = h;
 
-    sub_08115F54(gWorld->display, (u8)kind, px, (u16)y, pw, ph, 0, 0);
+    sub_08115F54(gWorld->display, (u8)kind, left, (u16)y, width, height, 0, 0);
 }
 
+/* Draws a small sprite of the given kind at (x, y) on the world's display (gWorld->display) through the display
+ * routine sub_08115F54, with 0xFF as its fourth argument and gSys & 0x6000 as its fifth. */
 void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
@@ -903,54 +1059,62 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
     sub_08115F54(gWorld->display, (u8)kind, px, (u16)y, 0xFF, gSys & 0x6000, 0, 0);
 }
 
+/* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */
 u16 number_popup_raster(void)
 {
-    return *(vu16 *)REG_ADDR_DISPSTAT & 2;
+    return REG_DISPSTAT & DISPSTAT_HBLANK_FLAG;
 }
 
+/* Default raster (HBlank) interrupt handler: does nothing. Used for nodes that have no handler of their own. */
 void raster_irq_default(void)
 {
 }
 
-NONMATCH("asm/code_0807ED70/oam_write_tiles.s", void oam_write_tiles(u32 tiles, s32 x, s32 y, u32 prio, u32 right))
+/* Writes a BCD number as OBJ sprites into the OAM buffer, one 8-pixel digit per entry, least
+ * significant digit first and moving left. With rightAlign set, x first becomes the number's
+ * right edge. prio is the sprite priority. */
+void oam_write_tiles(u32 digits, u32 x, s32 y, u32 prio, u32 rightAlign)
 {
-    u8 *base = (u8 *)&gSys;
     u16 *oam;
-    u32 attr0 = (y & 0xFF) | 0xFFFF8000;
-    u32 shift;
 
-    if (right != 0)
-        x = number_right_edge(tiles, x);
-    oam = (u16 *)*(u32 *)(base + 0x880);
-    shift = prio << 12;
+    if (rightAlign != 0)
+    {
+        x = number_right_edge(digits, x);
+    }
+    y &= 0xFF;
+    oam = ((struct SysOam *)&gSys)->oamPtr;
     do
     {
-        x = (x - 8) & 0x1FF;
-        oam[0] = attr0;
-        oam[1] = x;
-        oam[2] = (((tiles & 0xF) << 1) + 0x49) | shift;
-        oam += 4;
-        tiles >>= 4;
-    } while (tiles != 0);
-    *(u32 *)(base + 0x880) = (u32)oam;
-}
-END_NONMATCH
+        s32 tile = (digits & 0xF) * 2 + 0x49;
 
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | (prio << 12);
+        oam += 4;
+        digits >>= 4;
+    } while (digits != 0);
+    ((struct SysOam *)&gSys)->oamPtr = oam;
+}
+
+/* Counts a number's frames down without drawing it: sets the world's pending flag (flags0B bit 1)
+ * and decrements data->count. When the count runs out it resets it to 0x14 and hands the task to
+ * task_slide_step. */
 void task_anim_countdown(struct Task *task)
 {
     struct TaskData *data = task->data;
 
     {
-        int b = gWorld->flags0B;
+        int flags = gWorld->flags0B;
 
-        b |= 2;
-        gWorld->flags0B = b;
+        flags |= 2;
+        gWorld->flags0B = flags;
     }
     {
-        s32 count = data->count - 1;
+        s32 framesLeft = data->count - 1;
 
-        data->count = count;
-        if ((u16)count == 0)
+        data->count = framesLeft;
+        if ((u16)framesLeft == 0)
         {
             data->count = 0x14;
             task->fn = (void *)task_slide_step;
@@ -958,23 +1122,25 @@ void task_anim_countdown(struct Task *task)
     }
 }
 
+/* Draws a number popup's digits at its position, sets the world's pending flag (flags0B bit 1)
+ * and counts down data->count frames. When they run out it hands the task to popup_rise_step_b. */
 void task_draw_step_a(struct Task *task)
 {
     struct TaskData *data = task->data;
-    struct SpriteObj *obj = task->obj;
+    struct SpriteObj *digits = task->obj;
 
-    oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
+    oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        int b = gWorld->flags0B;
+        int flags = gWorld->flags0B;
 
-        b |= 2;
-        gWorld->flags0B = b;
+        flags |= 2;
+        gWorld->flags0B = flags;
     }
     {
-        s32 count = data->count - 1;
+        s32 framesLeft = data->count - 1;
 
-        data->count = count;
-        if ((u16)count == 0)
+        data->count = framesLeft;
+        if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
             task->fn = (void *)(popup_rise_step_b);
@@ -982,6 +1148,9 @@ void task_draw_step_a(struct Task *task)
     }
 }
 
+/* One frame of a number before it rises: draws it at the task's position, sets the screen-dirty
+   bit, and counts data->count down. When the count runs out it resets it and hands the task to
+   popup_rise_step. */
 void task_draw_step_b(struct Task *task)
 {
     struct TaskData *data = task->data;
@@ -989,16 +1158,16 @@ void task_draw_step_b(struct Task *task)
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        int b = gWorld->flags0B;
+        int flags = gWorld->flags0B;
 
-        b |= 2;
-        gWorld->flags0B = b;
+        flags |= 2;
+        gWorld->flags0B = flags;
     }
     {
-        s32 count = data->count - 1;
+        s32 framesLeft = data->count - 1;
 
-        data->count = count;
-        if ((u16)count == 0)
+        data->count = framesLeft;
+        if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
             task->fn = (void *)(popup_rise_step);
@@ -1006,43 +1175,49 @@ void task_draw_step_b(struct Task *task)
     }
 }
 
+/* Walks a list of OAM rows and writes each one's sprite point into the point buffer at
+ * gWorkBuf + 0x37E8: five halfwords per row (y, attr0, x, attr1 with the layer bits, tile).
+ * Sets row->hw6 to 1 so the row counts as emitted. count is the number of rows. */
 void oam_list_rows_a(struct OamRow *row, s32 count, u32 layer)
 {
-    u16 *dst;
+    u16 *out;
     u32 layerBits;
-    u16 attr1;
-    u16 attr2;
+    u16 yAttr;
+    u16 xAttr;
 
-    dst = (u16 *)(gWorkBuf + 0x37E8);
+    out = (u16 *)(gWorkBuf + 0x37E8);
     layerBits = layer << 9;
     while (--count != -1)
     {
-        attr1 = row->hw0;
-        *dst++ = *(u8 *)row - 0x50;
-        *dst++ = (attr1 & 0xFF00) | 0x100;
-        attr2 = row->hw2;
-        *dst++ = (attr2 & 0x1FF) - 0x78;
-        *dst++ = (attr2 & 0xC000) | layerBits;
-        *dst++ = row->hw4;
+        yAttr = row->hw0;
+        *out++ = *(u8 *)row - 0x50;
+        *out++ = (yAttr & 0xFF00) | 0x100;
+        xAttr = row->hw2;
+        *out++ = (xAttr & 0x1FF) - 0x78;
+        *out++ = (xAttr & 0xC000) | layerBits;
+        *out++ = row->hw4;
         row->hw6 = 1;
         row = row->next;
     }
 }
 
+/* Copies a list of sprite rows into the OAM shadow buffer (gWorkBuf + 0x37E8) as five halfwords per row:
+   y and its shape bits, x and its flip/size bits, and the tile. Each row's hw6 is set to 1 once emitted.
+   count is the number of rows. */
 void oam_list_rows_b(struct OamRow *row, s32 count)
 {
     u16 *dst;
-    u16 v;
+    u16 attr;
 
     dst = (u16 *)(gWorkBuf + 0x37E8);
     while (--count != -1)
     {
-        v = row->hw0;
-        *dst++ = (u8)v - 0x50;
-        *dst++ = v & 0xFF00;
-        v = row->hw2;
-        *dst++ = (v & 0x1FF) - 0x78;
-        *dst++ = v & 0xFE00;
+        attr = row->hw0;
+        *dst++ = (u8)attr - 0x50;
+        *dst++ = attr & 0xFF00;
+        attr = row->hw2;
+        *dst++ = (attr & 0x1FF) - 0x78;
+        *dst++ = attr & 0xFE00;
         *dst++ = row->hw4;
         row->hw6 = 1;
         row = row->next;
@@ -1051,14 +1226,15 @@ void oam_list_rows_b(struct OamRow *row, s32 count)
 
 struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc)
 {
-    struct SpriteState *st;
+    struct SpriteState *state;
     struct SpriteNode *node;
 
-    st = gWorld;
-    node = st->nodeFree;
-    st->nodeFree = node->next;
-    node->next = st->nodeUsed;
-    st->nodeUsed = node;
+    /* Takes a node off the free list, moves it to the used list, and links it to desc and its value. */
+    state = gWorld;
+    node = state->nodeFree;
+    state->nodeFree = node->next;
+    node->next = state->nodeUsed;
+    state->nodeUsed = node;
     ((struct Lo5 *)&node->u0C.flags0C)->lo5 = 0;
     desc->node = node;
     node->unk4 = desc->value;
@@ -1066,50 +1242,57 @@ struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc)
     return node;
 }
 
+/* Takes the first node off the free list, pushes it onto the used list, clears its low 5 flag bits and returns it. */
 struct SpriteNode *sprite_node_take(void)
 {
-    struct SpriteState *st = gWorld;
-    struct SpriteNode *node = st->nodeFree;
+    struct SpriteState *state = gWorld;
+    struct SpriteNode *node = state->nodeFree;
 
-    st->nodeFree = node->next;
-    node->next = st->nodeUsed;
-    st->nodeUsed = node;
+    state->nodeFree = node->next;
+    node->next = state->nodeUsed;
+    state->nodeUsed = node;
     ((struct Lo5 *)&node->u0C.flags0C)->lo5 = 0;
     return node;
 }
 
-u8 *work_buf_entry_addr(u32 index)
+/* Address of fixed pool slot `slot` (0xD0 bytes each) in gWorkBuf, which starts at gWorkBuf + 0x980. */
+u8 *work_buf_entry_addr(u32 slot)
 {
-    u8 **buf = &gWorkBuf;
-    u32 offset = index * 0xD0;
+    u8 **workBuf = &gWorkBuf;
+    u32 offset = slot * 0xD0;
     offset += 0x980;
-    return *buf + offset;
+    return *workBuf + offset;
 }
 
+/* Returns node to the front of the world's node pool. Hands back the link node carried, so a caller can
+   walk on through a chain it was releasing. Does nothing for NULL. */
 s32 sprite_node_release(struct SpriteNode *node)
 {
-    s32 ret;
+    s32 rest;
 
     if (node == NULL)
         return 0;
-    ret = (s32)node->next;
+    rest = (s32)node->next;
     node->next = gWorld->nodePool;
     gWorld->nodePool = node;
-    return ret;
+    return rest;
 }
 
-struct SpriteNode *sprite_node_alloc(u32 a, u32 b, u32 d)
+/* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
+struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z)
 {
     struct SpriteNode *node = gWorld->nodePool;
 
     gWorld->nodePool = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
-    node->unk4 = a;
-    node->unk8 = b;
-    node->u0C.unkC = d;
+    node->unk4 = x;
+    node->unk8 = y;
+    node->u0C.unkC = z;
     return node;
 }
 
+/* Takes a sprite node off the front of the world's node pool, clears its 0x1C bytes (the memory
+ * routine's fill with 0), and returns it. */
 struct SpriteNode *sprite_node_alloc_default(void)
 {
     struct SpriteNode *node = gWorld->nodePool;
@@ -1119,6 +1302,8 @@ struct SpriteNode *sprite_node_alloc_default(void)
     return node;
 }
 
+/* Releases a sprite object: rebinds its slots, clears flags13 bits 2 and 3, pushes it onto the active
+   list, then hands it back with release_obj_131c. Does nothing for NULL. */
 void obj_release_node(struct SpriteObj *obj)
 {
     if (obj != NULL)
@@ -1133,40 +1318,48 @@ void obj_release_node(struct SpriteObj *obj)
 
 void obj_detach_active(void *obj)
 {
+    // Frees the object's slots, then takes it off the active list.
     obj_bind_slots(obj);
     list_remove_active(obj);
 }
 
-void obj_setup_load(struct SpriteObj *obj, u32 arg)
+/* Sets up a sprite object from the setup id: binds its slots, loads the setup's graphics record
+ * with the two flags13 bits cleared and then set, and takes the object off the active list. */
+void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
 {
     obj_bind_slots(obj);
     ((struct Bits13 *)&obj->flags13)->bit2 = 0;
     ((struct Bits13 *)&obj->flags13)->bit3 = 0;
-    setup_obj_10bc(obj, 0, arg, 1, -1, -1, -1, -1);
+    setup_obj_10bc(obj, 0, spriteId, 1, -1, -1, -1, -1);
     ((struct Bits13 *)&obj->flags13)->bit2 = 1;
     ((struct Bits13 *)&obj->flags13)->bit3 = 1;
     obj_load_record(obj, 0, -1, 0, 0);
     list_remove_active(obj);
 }
 
-void offset_words_camera(u32 a, u32 b, u32 d, u32 e)
+/* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
+void offset_words_camera(u32 x, u32 y, u32 z, u32 w)
 {
-    offset_words_by_camera(gWorld->camera, a, b, d, e);
+    offset_words_by_camera(gWorld->camera, x, y, z, w);
 }
 
-void offset_three_words_camera(u32 a, u32 b, u32 d, u32 e)
+/* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera (gWorld->camera); hide is passed through. */
+void offset_three_words_camera(u32 x, u32 y, u32 z, u32 hide)
 {
-    offset_three_words(gWorld->camera, a, b, d, e);
+    offset_three_words(gWorld->camera, x, y, z, hide);
 }
 
+/* Writes value as a screen entry through the world's camera (gWorld->camera). */
 void unknown_code_08080474(u32 value)
 {
     write_screen_entry(gWorld->camera, value);
 }
 
-void write_entry_offsets_camera(u32 a, u32 b, u32 d, u32 e, u32 f)
+/* Writes the entry's screen offsets for the world camera (see write_entry_offsets). The fifth argument is
+ * passed on unchanged: write_entry_offsets does not read it. */
+void write_entry_offsets_camera(u32 entry, u32 x, u32 y, u32 z, u32 unused)
 {
-    write_entry_offsets(gWorld->camera, a, b, d, e, f);
+    write_entry_offsets(gWorld->camera, entry, x, y, z, unused);
 }
 
 struct SlotFlags

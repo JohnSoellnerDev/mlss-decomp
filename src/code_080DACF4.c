@@ -96,10 +96,10 @@ struct ActorObj
     s32 paramA0;
     s32 paramA4;
     s32 unkA8;
-    u16 timer;
-    s16 dx;
+        u16 timer;
+    s16 dx; /* hop velocity: X and Y offsets, damped by 0xFD/0x100 per frame */
     s16 dy;
-    s16 dh;
+    s16 dh; /* hop velocity: height, gained by dhStep (gravity) each frame */
 };
 
 u32 is_state_busy(void);
@@ -260,19 +260,22 @@ void obj_spawn_child_part(struct ActorObj *obj)
     }
 }
 
+/* One frame of a falling hop (set up by jump_velocity): adds dhStep to the height velocity dh, places
+   the object at its base point plus the hop offsets, and releases it once it is falling and at or
+   below its ground height. */
 void anim_steps_obj_fall_step(struct ActorObj *obj)
 {
-    s16 *dyp;
-    s16 *dhp;
-    u16 dxw = obj->dx;
+    s16 *dyPtr;
+    s16 *dhPtr;
+    u16 dxCopy = obj->dx;
 
-    obj->dx = dxw;
-    dyp = &obj->dy;
-    dhp = &obj->dh;
+    obj->dx = dxCopy;
+    dyPtr = &obj->dy;
+    dhPtr = &obj->dh;
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + *dyp;
-    obj->posH = obj->baseH + *dhp;
+    obj->posY = obj->baseY + *dyPtr;
+    obj->posH = obj->baseH + *dhPtr;
     if (obj->dh <= 0 && obj->posH <= obj->ground)
     {
         obj->posH = obj->ground;
@@ -337,6 +340,9 @@ void obj_damp_and_spawn_child(struct ActorObj *obj)
     }
 }
 
+/* One frame of a hop that has been launched and is coming down: damps the X/Y velocities,
+ * applies gravity to the height and places the object. When it reaches the part's target
+ * height it snaps there and hands over to obj_pose_update_if_active_b. */
 void obj_damp_step_limit(struct ActorObj *obj)
 {
     obj->dx = obj->dx * 0xFD / 0x100;
@@ -352,19 +358,22 @@ void obj_damp_step_limit(struct ActorObj *obj)
     }
 }
 
+/* One frame of a falling child (launched by the parent's hop, see obj_damp_step_limit for the hop itself):
+ * applies gravity (dhStep) to the height offset dh, places the object at base + offset, and once dh has come
+ * back to zero and the object is at or below its ground height, it snaps to the ground and is released. */
 void obj_fall_step_b(struct ActorObj *obj)
 {
-    s16 *dyp;
-    s16 *dhp;
-    u16 dxw = obj->dx;
+    s16 *dyField;
+    s16 *dhField;
+    u16 dxValue = obj->dx;
 
-    obj->dx = dxw;
-    dyp = &obj->dy;
-    dhp = &obj->dh;
+    obj->dx = dxValue;
+    dyField = &obj->dy;
+    dhField = &obj->dh;
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->dx;
-    obj->posY = obj->baseY + *dyp;
-    obj->posH = obj->baseH + *dhp;
+    obj->posY = obj->baseY + *dyField;
+    obj->posH = obj->baseH + *dhField;
     if (obj->dh <= 0 && obj->posH <= obj->ground)
     {
         obj->posH = obj->ground;
@@ -372,6 +381,7 @@ void obj_fall_step_b(struct ActorObj *obj)
     }
 }
 
+/* Once the object's pose has its done bit (0x08) set, runs on_arrive for the object. */
 void obj_pose_update_if_active_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -380,6 +390,7 @@ void obj_pose_update_if_active_b(struct ActorObj *obj)
     }
 }
 
+/* Calls on_arrive for the object when its pose's animation has ended (pose flags bit 3). */
 void obj_pose_update_if_active_c(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
@@ -388,6 +399,9 @@ void obj_pose_update_if_active_c(struct ActorObj *obj)
     }
 }
 
+/* Looks up slot's result for obj. When it is 0, the hop stops: dx reverses and halves (a bounce), dy and
+ * dh are cleared, obj moves on to anim_steps_obj_move_step_b and its sprite action is cancelled (-1).
+ * Returns the lookup result. */
 u32 obj_start_move_if_zero_b(struct ActorObj *obj, u32 slot)
 {
     u32 result = lookup_slot(obj, slot);
@@ -403,18 +417,22 @@ u32 obj_start_move_if_zero_b(struct ActorObj *obj, u32 slot)
     return result;
 }
 
+/* Step: switches the object to obj_start_timed_motion_4, which runs timed motion 4; returns 1 (step done). */
 u32 obj_to_start_timed_motion_4(struct ActorObj *obj)
 {
     obj->state = obj_start_timed_motion_4;
     return 1;
 }
 
+/* Step: switches the object to obj_start_timed_motion_2, which runs timed motion 2; returns 1 (step done). */
 u32 obj_to_start_timed_motion_2(struct ActorObj *obj)
 {
     obj->state = obj_start_timed_motion_2;
     return 1;
 }
 
+/* Random choice of the object's next timed motion: sets the state to obj_start_timed_motion_2 or
+ * obj_start_timed_motion_4, from one mt19937 roll. Returns 1. */
 u32 obj_random_timed_motion_pick(struct ActorObj *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
@@ -428,6 +446,8 @@ u32 obj_random_timed_motion_pick(struct ActorObj *obj)
     return 1;
 }
 
+/* Starts motion 4 (table 0x1B) with a 0x30-frame timer, and sets handler50 to obj_create_part_notify_then_state,
+   the step that launches the object. */
 void obj_start_timed_motion_4(struct ActorObj *obj)
 {
     obj->timer = 0x30;
@@ -435,6 +455,8 @@ void obj_start_timed_motion_4(struct ActorObj *obj)
     obj->handler50 = obj_create_part_notify_then_state;
 }
 
+/* Starts motion 2 (table 0x1B) with a 0x30-frame timer; when the timer runs out, the object moves to
+ * obj_action2_pose2_then_spawn. */
 void obj_start_timed_motion_2(struct ActorObj *obj)
 {
     obj->timer = 0x30;
@@ -442,32 +464,35 @@ void obj_start_timed_motion_2(struct ActorObj *obj)
     obj->handler50 = obj_action2_pose2_then_spawn;
 }
 
+/* One frame of a falling object: moves X and height by their speeds (height speed drops by 0x5E
+   each frame), converts the 1/256-pixel position to screen pixels, and releases the object once it
+   has left the left edge (x < -16) or the bottom (y > 272). */
 void anim_steps_obj_move_step_b(struct ActorObj *obj)
 {
     s32 pos[3];
-    s32 v;
+    s32 coord;
 
     obj->posX = obj->baseX + obj->dx;
     obj->posH = obj->baseH + obj->dh;
     obj->dh -= 0x5E;
-    v = obj->posX;
-    if (v < 0)
+    coord = obj->posX;
+    if (coord < 0)
     {
-        v += 0xFF;
+        coord += 0xFF;
     }
-    pos[0] = v >> 8;
-    v = obj->posY;
-    if (v < 0)
+    pos[0] = coord >> 8;
+    coord = obj->posY;
+    if (coord < 0)
     {
-        v += 0xFF;
+        coord += 0xFF;
     }
-    pos[1] = v >> 8;
-    v = obj->posH;
-    if (v < 0)
+    pos[1] = coord >> 8;
+    coord = obj->posH;
+    if (coord < 0)
     {
-        v += 0xFF;
+        coord += 0xFF;
     }
-    pos[2] = v >> 8;
+    pos[2] = coord >> 8;
     offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     if (pos[0] < -16 || pos[1] > 272)
     {
@@ -475,6 +500,8 @@ void anim_steps_obj_move_step_b(struct ActorObj *obj)
     }
 }
 
+/* Launches the object: jump_velocity sets its dh step from the dx/dy/dh velocity, sound 0x69 plays,
+ * the sprite switches to action 4 and mode 2, then obj_damp_and_spawn_child takes over. */
 void obj_create_part_notify_then_state(struct ActorObj *obj)
 {
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, 0);
@@ -484,6 +511,8 @@ void obj_create_part_notify_then_state(struct ActorObj *obj)
     obj->state = obj_damp_and_spawn_child;
 }
 
+/* Starts action 2 with the pose in mode 2, then waits in obj_spawn_child_part until the pose's
+ * animation is done and the child can be thrown. */
 void obj_action2_pose2_then_spawn(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -491,6 +520,8 @@ void obj_action2_pose2_then_spawn(struct ActorObj *obj)
     obj->state = obj_spawn_child_part;
 }
 
+/* Counts the timer down while the actor waits. When it runs out, the actor joins the default list and
+ * moves to its owner's target, 0x800 above it, then waits 8 frames before the next motion step. */
 void obj_wait_target_h800_motion(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -512,6 +543,9 @@ void obj_wait_target_h800_motion(struct ActorObj *obj)
     }
 }
 
+// Only the object with index 0 runs this: counts its timer down; when it goes negative the object
+// takes a target 0x2800 to the right of its owner's data, starts a motion at speed 0x400 with action 2,
+// and moves to obj_index_prep_a_motion_part_b.
 void obj_index_timer_motion_b(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -536,6 +570,9 @@ void obj_index_timer_motion_b(struct ActorObj *obj)
     }
 }
 
+// Counts the timer down; when it goes negative the object takes its target from its owner's
+// data, starts a motion at speed 0x200 with action 8, turns the slot value off, sets the
+// timer to 0x18 and moves to obj_index_timer_motion_c.
 void obj_target_motion_action8_notify(struct ActorObj *obj)
 {
     s32 timer = obj->timer - 1;
@@ -557,6 +594,9 @@ void obj_target_motion_action8_notify(struct ActorObj *obj)
     }
 }
 
+/* For the lead part (index 0): counts down obj->timer, and when it runs out stops the song and sends
+ * the object toward its owner's target, 40 px to the side (0x2800 in 1/256 px), then waits for the
+ * prep state to finish. */
 void obj_index_timer_motion_c(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -582,6 +622,8 @@ void obj_index_timer_motion_c(struct ActorObj *obj)
     }
 }
 
+/* Once obj's index is 0: takes obj off the object list, moves it to its data's target at speed 0x600
+ * (flags bit 5 set), starts action 2 and goes on to obj_pose_update_if_index_zero. */
 void obj_index_prep_a_motion_part(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -601,6 +643,9 @@ void obj_index_prep_a_motion_part(struct ActorObj *obj)
     }
 }
 
+// For the first part (index 0): takes the object off the list, copies the part's target position,
+// marks it active (flag bit 5), starts a motion at speed 0x600 and plays action 2. Then it waits
+// in obj_pose_update_if_index_zero_b.
 void obj_index_prep_a_motion_part_b(struct ActorObj *obj)
 {
     s32 index = obj->index;
@@ -620,18 +665,24 @@ void obj_index_prep_a_motion_part_b(struct ActorObj *obj)
     }
 }
 
+/* Step: switches the object to obj_wait_ready_notify_8d_then_state, which waits until no state is
+ * busy, then sends slot 0x8D its notice. Returns 1. */
 u32 obj_to_wait_ready_notify_8d(struct ActorObj *obj)
 {
     obj->state = obj_wait_ready_notify_8d_then_state;
     return 1;
 }
 
+/* Step handler: switch the object to obj_wait_ready_notify_8d_then_state_b,
+ * which waits until ready, sends notify 0x8d, then moves to state B.
+ * Returns 1 so the step runs once. */
 u32 obj_to_wait_ready_notify_8d_b(struct ActorObj *obj)
 {
     obj->state = obj_wait_ready_notify_8d_then_state_b;
     return 1;
 }
 
+/* Picks at random which of the two notify-then-wait states the object enters next; always returns 1. */
 u32 obj_random_notify_pick(struct ActorObj *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
@@ -645,6 +696,7 @@ u32 obj_random_notify_pick(struct ActorObj *obj)
     return 1;
 }
 
+/* Once the object's index is 0, runs its arrival handler (on_arrive); otherwise does nothing. */
 void obj_pose_update_if_index_zero(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -653,6 +705,8 @@ void obj_pose_update_if_index_zero(struct ActorObj *obj)
     }
 }
 
+/* Waits while the world is busy (is_state_busy). Once it is free, sends slot 0x8D its -1 value
+ * (set_slot_value) and moves the object on to obj_target_part_motion_speed5. */
 void obj_wait_ready_notify_8d_then_state(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -662,6 +716,8 @@ void obj_wait_ready_notify_8d_then_state(struct ActorObj *obj)
     }
 }
 
+/* State: once the actor's index reaches 0 (it has arrived), finishes it through on_arrive.
+ * Otherwise does nothing and waits. */
 void obj_pose_update_if_index_zero_b(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -670,6 +726,7 @@ void obj_pose_update_if_index_zero_b(struct ActorObj *obj)
     }
 }
 
+/* Waits until no state is busy. Then sets slot 0x8D to -1 and moves on to obj_target_part_motion_speed2. */
 void obj_wait_ready_notify_8d_then_state_b(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -679,6 +736,9 @@ void obj_wait_ready_notify_8d_then_state_b(struct ActorObj *obj)
     }
 }
 
+/* Aims the object at its owner's target (X offset by 0x2800, the 40-pixel side step), sets flag bit 5 and a
+ * motion speed of 0x500, starts the motion, switches to sprite action 2 and moves on to
+ * obj_link_partner_span_start. */
 void obj_target_part_motion_speed5(struct ActorObj *obj)
 {
     obj->targetX = obj->owner->data->targetX + 0x2800;
@@ -692,6 +752,9 @@ void obj_target_part_motion_speed5(struct ActorObj *obj)
     obj->state = obj_link_partner_span_start;
 }
 
+/* Aims obj at its owner's target, 0x2800 to the side, starts a slow motion
+ * (speed 0x200) with the flag 0x20 set, puts the sprite in action 2, and then
+ * waits 24 frames in obj_anim3_timer24_then_next. */
 void obj_target_part_motion_speed2(struct ActorObj *obj)
 {
     obj->targetX = obj->owner->data->targetX + 0x2800;

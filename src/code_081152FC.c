@@ -1,10 +1,13 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct MenuTask
 {
     u8 filler0[0x12];
     u8 flags12;
 };
+
+#define MENU_TASK_ANIM_DONE 0x08 // MenuTask.flags12: the current animation has finished
 
 struct MenuTaskBits
 {
@@ -223,6 +226,14 @@ struct TableNibPacked
     u8 hi4 : 4;
 } __attribute__((packed));
 
+/* Bit views of the bytes of a struct TableEntry *e */
+#define ENTRY_BITS0(e) ((struct TableBits0 *)&(e)->byte0)
+#define ENTRY_BITS0_R(e) ((struct TableBits0Packed *)&(e)->byte0)
+#define ENTRY_NIB(e, field) ((struct TableNib *)&(e)->field)
+#define ENTRY_NIB_R(e, field) ((struct TableNibPacked *)&(e)->field)
+/* palette row obj->u4C of a 0x200-byte palette buffer */
+#define PAL_ROW(obj, base) ((u16 *)(base) + (obj)->u4C)
+
 extern const struct EntryRef *const gEntryLookup0[];
 extern const struct EntryRef *const gEntryLookup1[];
 extern const struct EntryRef *const gEntryLookup2[];
@@ -267,6 +278,8 @@ void obj_start_if_free(struct MenuObj *obj);
 void screen_helpers_obj_release_when_idle(struct MenuObj *obj);
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 flag);
 
+/* Starts the hold: the owner's target plays action 4, the hold timer runs 0x20 frames (see
+ * obj_timer_release_hold), and the hold sound 0x120 starts. */
 void obj_begin_wait(struct MenuObj *obj)
 {
     sprite_set_action(obj->owner->target, 4, 0, 0);
@@ -276,6 +289,8 @@ void obj_begin_wait(struct MenuObj *obj)
     set_slot_value(0x120, -1);
 }
 
+/* Runs while the owner's target moves. When the motion is done, the callback becomes
+ * obj_place_from_entry if unk9C is set, else obj_end_wait. */
 void obj_select_callback(struct MenuObj *obj)
 {
     if (step_motion(obj->owner->target) == 0) {
@@ -283,6 +298,10 @@ void obj_select_callback(struct MenuObj *obj)
     }
 }
 
+/* Releases the menu's two link lists: plays the 0x1D action on the menu object,
+ * marks its task as mode 1, releases every object still on each link's cursor
+ * list (gWorld->link60, then link64), marks their tasks as mode 1, and sets the
+ * menu's callback to obj_unlink_if_flagged. */
 void world_links_release(struct MenuObj *obj)
 {
     struct MenuCursor *cursor;
@@ -302,6 +321,8 @@ void world_links_release(struct MenuObj *obj)
     obj->callback = obj_unlink_if_flagged;
 }
 
+/* Shows a menu object: plays its action 0x1B, sets its task's mode to 1, spawns effect 0x2AAF at
+ * the object's position and makes obj_setup_world_links its next callback. */
 void screen_helpers_obj_show_at(struct MenuObj *obj)
 {
     sprite_set_action(obj, 0x1B, 0, 0);
@@ -310,9 +331,12 @@ void screen_helpers_obj_show_at(struct MenuObj *obj)
     obj->callback = obj_setup_world_links;
 }
 
-u32 obj_step_path(struct MenuObj *obj, u32 arg)
+// One step of obj's path to partner: links it through partner_link_update (non-zero while that is
+// busy, and returned as is). Each step counts stepAE; once it reaches unk9C the object plays
+// action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
+u32 obj_step_path(struct MenuObj *obj, u32 partner)
 {
-    u32 result = partner_link_update(obj, arg, 0xFF);
+    u32 result = partner_link_update(obj, partner, 0xFF);
 
     if (result != 0) {
         return result;
@@ -323,18 +347,22 @@ u32 obj_step_path(struct MenuObj *obj, u32 arg)
         ((struct MenuTaskBits *)obj->task)->mode = 1;
         obj->callback = screen_helpers_obj_release_when_idle;
     }
-    effect_spawn_at(0x2B03, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (void *)arg);
+    effect_spawn_at(0x2B03, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (void *)partner);
     return 0;
 }
 
+/* Releases this object once its motion is over (step_motion returns 0) or its task's animation has
+ * finished (MENU_TASK_ANIM_DONE). Stops song 0x10C first. */
 void screen_helpers_obj_release_when_idle(struct MenuObj *obj)
 {
-    if (step_motion(obj) == 0 || (obj->task->flags12 & 8) != 0) {
+    if (step_motion(obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
         sound_stop_song(0x10C);
         obj_release(obj);
     }
 }
 
+/* Callback that waits out the object's action: once none of its action bits (flags76 bits 3-5) are
+ * set, it clears the callback and the scene's mode113 flag so the menu can go on. */
 void obj_clear_when_unflagged(struct MenuObj *obj)
 {
     if ((obj->flags76 & 0x38) == 0) {
@@ -343,12 +371,16 @@ void obj_clear_when_unflagged(struct MenuObj *obj)
     }
 }
 
+/* Ends the object's wait: starts the wait state (obj_begin_wait), then clears the scene's mode113 flag so the menu can go on. */
 void obj_end_wait(struct MenuObj *obj)
 {
     obj_begin_wait(obj);
     obj->scene->mode113 = 0;
 }
 
+/* Menu selection is done: the menu's callback becomes obj_start_if_free, and the owner's target
+ * object moves to the cell the scene index picks (cell index + 2). It is placed at that cell's
+ * sub-record position, offset by (0x1C, 1, 0x18) in 0x100 units, at motion speed 0x200. */
 void obj_place_from_entry(struct MenuObj *obj)
 {
     struct MenuCursor *cursor;
@@ -363,6 +395,9 @@ void obj_place_from_entry(struct MenuObj *obj)
     set_motion_start(obj, 0x200);
 }
 
+/* Callback set by world_links_release: once the menu object's task has flags12 bit 3 set (the flag
+ * screen_helpers_obj_release_when_idle also waits for), clears unk54 on both world links (gWorld->link60,
+ * link64), stops the object's sprite action and drops the callback, so this runs only once. */
 void obj_unlink_if_flagged(struct MenuObj *obj)
 {
     if ((obj->task->flags12 & 8) != 0) {
@@ -373,9 +408,12 @@ void obj_unlink_if_flagged(struct MenuObj *obj)
     }
 }
 
+/* Callback set by obj_place_from_entry: waits while the owner's target is still moving. Once it has
+ * stopped, stops song 0xD5 and moves on to obj_end_wait, running it at once. */
 void obj_start_if_free(struct MenuObj *obj)
 {
-    if (step_motion(obj->owner->target) == 0) {
+    if (step_motion(obj->owner->target) == 0)
+    {
         sound_stop_song(0xD5);
         obj->callback = obj_end_wait;
         obj->callback(obj);
@@ -475,10 +513,13 @@ void menu_obj_step(struct MenuObj *obj)
     }
 }
 
+/* Empty menu object method: a placeholder that does nothing. */
 void owner_method_noop(void)
 {
 }
 
+/* Releases a menu object: points its vtable at gMenuVtable, frees the child task at +0x20 and the
+ * child at +0x24 if they exist, then removes the object's own task with the given kind. */
 void sub_081157F4(struct MenuObj *obj, u32 kind)
 {
     obj->vtable = gMenuVtable;
@@ -491,24 +532,28 @@ void sub_081157F4(struct MenuObj *obj, u32 kind)
     task_remove(obj, kind);
 }
 
+/* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
+   sprite child (task kind 8, vtable gClassDd28, parent = obj) and its fade child (menu_obj_init). */
 struct MenuObj *sub_08115828(struct MenuObj *obj, u8 kind, const void *tag)
 {
-    struct MenuObj *child;
+    struct MenuObj *sprite;
 
     task_insert(obj, kind, tag);
     obj->vtable = gMenuVtable;
     obj->cursor1C = 0;
     obj->state1D = 0;
-    child = heap_alloc2(0x1C, 0, gTagSdrw, 0);
-    task_insert(child, 8, gTagSdrw);
-    child->vtable = gClassDd28;
-    obj->child20 = child;
+    sprite = heap_alloc2(0x1C, 0, gTagSdrw, 0);
+    task_insert(sprite, 8, gTagSdrw);
+    sprite->vtable = gClassDd28;
+    obj->child20 = sprite;
     obj->child24 = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
     obj->child20->parent14 = obj;
     *(vu16 *)0x02000000 = 0x1140;
     return obj;
 }
 
+/* Inserts obj as task `kind` with the sprite class vtable (gClassDd28) and returns it. Unlike
+ * sub_08115828, it creates no sprite or fade children. */
 struct MenuObj *sub_081158A0(struct MenuObj *obj, u8 kind, const void *tag)
 {
     task_insert(obj, kind, tag);
@@ -583,126 +628,164 @@ static inline u8 record_b(void *rec, u32 off)
     return *((u8 *)rec + off);
 }
 
+/* &obj->entries2C[slot] */
+static inline struct TableEntry *sprite_slot(struct MenuTable *obj, u8 slot)
+{
+    return &((struct TableEntry *)obj->entries2C)[slot];
+}
+
+#define SPRITE_SLOT(obj, slot) (*sprite_slot(obj, slot))
+/* obj->entries2C[slot] as an lvalue, and its address */
+#define SLOT_AT(obj, slot) (((struct TableEntry *)(obj)->entries2C)[slot])
+#define SLOT_PTR(obj, slot) ((struct TableEntry *)(((((slot) << 3) - (slot)) << 2) + (u32)(obj)->entries2C))
+#define SLOT_PTR2(obj, slot) ((struct TableEntry *)((u32)(obj)->entries2C + ((((slot) << 3) - (slot)) << 2)))
+#define SLOT_BITS0(obj, slot) ((struct TableBits0 *)&sprite_slot(obj, slot)->byte0)
+#define SLOT_NIB(obj, slot, field) ((struct TableNib *)&sprite_slot(obj, slot)->field)
+#define SLOT_BITS0_R(obj, slot) ((struct TableBits0Packed *)&sprite_slot(obj, slot)->byte0)
+#define SLOT_NIB_R(obj, slot, field) ((struct TableNibPacked *)&sprite_slot(obj, slot)->field)
+
+/* gSys[0x888]: bits 1-2 select the language set (see code_080554E4.c) */
+struct SysFlags888View
+{
+    u8 filler0[0x888];
+    u8 flags888;
+};
+
 NONMATCH("asm/code_081152FC/sprite_alloc.s", u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr))
 {
-    struct RecordTables tables;
-    u32 slot;
-    void *recTable;
-    u32 slotX8;
-    u32 keyX4;
-    u32 off;
-    u32 palette;
-    u32 index;
-    u32 keyTable;
-    struct TableEntry *walk;
-    struct TableEntry *e;
-    void *buf;
-    u32 paletteBits;
+  struct TableEntry *walk = obj->entries2C;
+  int new_var;
+  struct RecordTables tables = *((const struct RecordTables *) gRecordTableRom);
+  u8 slot;
+  s32 i;
+  u32 tbl;
+  u32 idx;
+  u8 **recTable;
+  if (mode == 0xFF)
+  {
+    for (i = 0; i < obj->count24; i++, walk++)
+    {
+      if ((walk->byte0 & 3) == 0)
+      {
+        slot = i;
+        break;
+      }
+    }
 
-    tables = *(const struct RecordTables *)gRecordTableRom;
-    if (mode == 0xFF) {
-        index = 0;
-        walk = (struct TableEntry *)obj->entries2C;
-        while (index < obj->count24 && (walk->byte0 & 3) != 0) {
-            index++;
-            walk++;
+    if (i == obj->count24)
+    {
+      return 0xFF;
+    }
+  }
+  else
+  {
+    slot = mode;
+  }
+  tbl = key >> 12;
+  idx = key & 0xFFF;
+  if (tbl > 10)
+  {
+    return 0xFF;
+  }
+  recTable = tables.table[tbl];
+  ((struct TableBits0 *) (&SLOT_AT(obj, slot).byte0))->lo2 = 1;
+  ((struct TableBits0 *) (&SLOT_AT(obj, slot).byte0))->mid3 = ((*((u16 *) recTable[idx])) & 0x70) >> 4;
+  if (attr == 0xFF)
+  {
+    ((struct TableBits0 *) (&SLOT_AT(obj, slot).byte0))->bit2 = ((*((u16 *) recTable[idx])) & 0x80) >> 7;
+    ((struct TableNib *) (&SLOT_AT(obj, slot).byte1))->lo4 = recTable[idx][0] & 0xF;
+  }
+  else
+  {
+    ((struct TableBits0 *) (&SLOT_AT(obj, slot).byte0))->bit2 = (attr & 0x10) >> 4;
+    ((struct TableNib *) (&SLOT_AT(obj, slot).byte1))->lo4 = attr & 0xF;
+  }
+  ((struct TableNib *) (&SLOT_AT(obj, slot).byte1))->hi4 = ((*((u16 *) (recTable[idx] + 2))) & 0xF0) >> 4;
+  ((struct TableNib *) (&SLOT_AT(obj, slot).byte2))->lo4 = recTable[idx][2] & 0xF;
+  SLOT_AT(obj, slot).used3 = *((u16 *) (recTable[idx] + 4));
+  ((struct TableNib *) (&SLOT_AT(obj, slot).byte4))->lo4 = ((*((u16 *) (recTable[idx] + 6))) & 0xF0) >> 4;
+  ((struct TableNib *) (&SLOT_AT(obj, slot).byte4))->hi4 = recTable[idx][6] & 0xF;
+  if ((*((u16 *) (recTable[idx] + 6))) != 0)
+  {
+    SLOT_AT(obj, slot).byte5 = *((u16 *) (recTable[idx] + 8));
+  }
+  SLOT_AT(obj, slot).unk6 = 0;
+  SLOT_AT(obj, slot).unk8 = 0;
+  SLOT_AT(obj, slot).byte18 = 1;
+  ((struct TableNib *) (&SLOT_AT(obj, slot).byte19))->lo4 = 0;
+  ((struct TableNib *) (&SLOT_AT(obj, slot).byte19))->hi4 = 0;
+  {
+    struct TableEntry *e = SLOT_PTR(obj, slot);
+    e->tiles0C = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
+  }
+  obj->u4C = (((struct TableBits0Packed *) (&SLOT_AT(obj, slot).byte0))->bit2 << 8) + (((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->lo4 << 4);
+  cpu_set(gUnk_02000080 + (obj->u4C << 1), ((u8 *) obj->buf1C) + (obj->u4C << 1), 0x04000008);
+  cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
+  {
+    struct TableEntry *e = SLOT_PTR(obj, slot);
+    if ((((struct TableBits0Packed *) (&e->byte0))->mid3 & 6) != 0)
+    {
+      struct TableEntry *e2;
+      e->buf10 = heap_alloc(0x20, 0, gSpriteBufTagSecond, 0);
+      e2 = SLOT_PTR(obj, slot);
+      new_var = 0x20;
+      if ((((u32) (e2->byte2 << 28)) == ((u32) (e2->byte1 << 28))) || ((e2->byte0 & 4) != 0))
+      {
+        struct TableEntry *e3;
+        if ((((struct SysFlags888View *) gSys)->flags888 & 6) == 0)
+        {
+          cpu_set(recTable[idx] + 0xC, e2->buf10, 0x04000008);
         }
-        if (index == obj->count24) {
-            return 0xFF;
+        else
+        {
+          cpu_set(recTable[idx] + 0x2C, e2->buf10, 0x04000008);
         }
-        slot = index;
-    } else {
-        slot = mode;
-    }
-
-    keyTable = key >> 12;
-    if (keyTable >= 11) {
-        return 0xFF;
-    }
-    recTable = tables.table[keyTable];
-    slotX8 = slot << 3;
-    off = (slotX8 - slot) << 2;
-    e = sprite_entry_at(obj, off);
-    ((struct TableBits0 *)&e->byte0)->lo2 = 1;
-    keyX4 = (key & 0xFFF) << 2;
-    ((struct TableBits0 *)&e->byte0)->mid3 = (record_h(sprite_record(recTable, keyX4), 0) & 0x70) >> 4;
-
-    if (attr != 0xFF) {
-        ((struct TableBits0 *)&e->byte0)->bit2 = (attr >> 4) & 1;
-        palette = attr & 0xF;
-    } else {
-        ((struct TableBits0 *)&e->byte0)->bit2 = (record_h(sprite_record(recTable, keyX4), 0) >> 7) & 1;
-        palette = record_b(sprite_record(recTable, keyX4), 0) & 0xF;
-    }
-    ((struct TableNib *)&e->byte1)->lo4 = palette;
-
-    ((struct TableNib *)&e->byte1)->hi4 = (record_h(sprite_record(recTable, keyX4), 2) & 0xF0) >> 4;
-    ((struct TableNib *)&e->byte2)->lo4 = record_b(sprite_record(recTable, keyX4), 2) & 0xF;
-    e->used3 = record_h(sprite_record(recTable, keyX4), 4);
-    ((struct TableNib *)&e->byte4)->lo4 = ((record_h(sprite_record(recTable, keyX4), 6) & 0xF0) >> 4) & 0xF;
-    ((struct TableNib *)&e->byte4)->hi4 = record_b(sprite_record(recTable, keyX4), 6) & 0xF;
-    if (record_h(sprite_record(recTable, keyX4), 6) != 0) {
-        e->byte5 = record_h(sprite_record(recTable, keyX4), 8);
-    }
-    e->unk6 = 0;
-    e->unk8 = 0;
-    e->byte18 = 1;
-    ((struct TableNib *)&e->byte19)->lo4 = 0;
-    ((struct TableNib *)&e->byte19)->hi4 = 0;
-
-    buf = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
-    e->tiles0C = buf;
-
-    obj->u4C = (((struct TableBits0 *)&e->byte0)->bit2 << 8) + (((struct TableNib *)&e->byte1)->lo4 << 4);
-    cpu_set(gUnk_02000080 + (obj->u4C << 1), obj->buf1C + (obj->u4C << 1), 0x04000008);
-    cpu_set(gUnk_02000080 + (obj->u4C << 1), e->tiles0C, 0x04000008);
-
-    if ((((struct TableBits0 *)&e->byte0)->mid3 & 6) != 0) {
-        buf = heap_alloc(0x20, 0, gSpriteBufTagSecond, 0);
-        e->buf10 = buf;
-        if (((struct TableNib *)&e->byte2)->lo4 == ((struct TableNib *)&e->byte1)->lo4
-            || (e->byte0 & 4) != 0) {
-            if ((*((u8 *)gSys + 0x888) & 6) == 0) {
-                cpu_set((u8 *)sprite_record(recTable, keyX4) + 0xC, e->buf10, 0x04000008);
-            } else {
-                cpu_set((u8 *)sprite_record(recTable, keyX4) + 0x2C, e->buf10, 0x04000008);
-            }
-            if (((struct TableNib *)&e->byte1)->hi4 == ((struct TableNib *)&e->byte2)->lo4) {
-                buf = heap_alloc(0x20, 0, gSpriteBufTagThird, 0);
-                e->buf14 = buf;
-                if ((*((u8 *)gSys + 0x888) & 6) == 0) {
-                    cpu_set((u8 *)sprite_record(recTable, keyX4) + 0x4C, e->buf14, 0x04000008);
-                } else {
-                    cpu_set((u8 *)sprite_record(recTable, keyX4) + 0x6C, e->buf14, 0x04000008);
-                }
-            } else {
-                e->buf14 = 0;
-            }
-        } else {
-            obj->u4C = ((e->byte0 >> 2) & 1) << 8;
-            obj->u4C = obj->u4C + (((struct TableNib *)&e->byte2)->lo4 << 4);
-            cpu_set(gUnk_02000080 + (obj->u4C << 1), e->buf10, 0x04000008);
-            if ((e->byte1 & 0xF0) == 0xF0 || ((struct TableNib *)&e->byte1)->hi4 == ((struct TableNib *)&e->byte1)->lo4) {
-                e->buf14 = 0;
-            } else {
-                buf = heap_alloc(0x20, 0, gSpriteBufTagThird, 0);
-                e->buf14 = buf;
-                obj->u4C = (((e->byte0 >> 2) & 1) << 8) + (((struct TableNib *)&e->byte1)->hi4 << 4);
-                cpu_set(gUnk_02000080 + (obj->u4C << 1), e->buf14, 0x04000008);
-            }
+        e3 = SLOT_PTR(obj, slot);
+        if (((struct TableNibPacked *) (&e3->byte1))->hi4 == ((struct TableNibPacked *) (&e3->byte2))->lo4)
+        {
+          e3->buf14 = heap_alloc(new_var, 0, gSpriteBufTagThird, 0);
+          if ((((struct SysFlags888View *) gSys)->flags888 & 6) == 0)
+          {
+            cpu_set(recTable[idx] + 0x4C, SLOT_AT(obj, slot).buf14, 0x04000008);
+          }
+          else
+          {
+            cpu_set(recTable[idx] + 0x6C, SLOT_AT(obj, slot).buf14, 0x04000008);
+          }
         }
-    }
-
-    e = sprite_entry_at(obj, off);
-    paletteBits = 1 << ((struct TableNib *)&e->byte1)->lo4;
-    paletteBits <<= ((e->byte0 >> 2) & 1) << 4;
-    obj->flags28 |= paletteBits;
-    if ((e->byte0 & 0x38) == 0) {
-        if (e->byte5 != 0) {
-            e->unk8 = 0xFFFF;
+        else
+        {
+          e3->buf14 = 0;
         }
+      }
+      else
+      {
+        struct TableEntry *e3;
+        obj->u4C = (((struct TableBits0Packed *) (&e2->byte0))->bit2 << 8) + (((struct TableNibPacked *) (&e2->byte2))->lo4 << 4);
+        cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
+        e3 = SLOT_PTR(obj, slot);
+        if (((e3->byte1 & 0xF0) != 0xF0) && (((struct TableNibPacked *) (&e3->byte1))->hi4 != ((struct TableNibPacked *) (&e3->byte1))->lo4))
+        {
+          e3->buf14 = heap_alloc(new_var, 0, gSpriteBufTagThird, 0);
+          obj->u4C = (((struct TableBits0Packed *) (&SLOT_AT(obj, slot).byte0))->bit2 << 8) + (((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->hi4 << 4);
+          cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).buf14, 0x04000008);
+        }
+        else
+        {
+          SLOT_AT(obj, slot).buf14 = 0;
+        }
+      }
     }
-    return (u8)slot;
+  }
+  {
+    struct TableEntry *e = SLOT_PTR(obj, slot);
+    obj->flags28 |= (1 << ((struct TableNibPacked *) (&e->byte1))->lo4) << (((struct TableBits0Packed *) (&e->byte0))->bit2 << 4);
+    if (((e->byte0 & 0x38) == 0) && (e->byte5 != 0))
+    {
+      e->unk8 = 0xFFFF;
+    }
+  }
+  return slot;
 }
 END_NONMATCH
 
@@ -908,4 +991,406 @@ u32 find_entry_code(u32 unused, u32 key)
     return 0xFFFF;
 }
 
-ASM_FUNC("asm/code_081152FC/menu_table_update.s", void menu_table_update(void))
+void heap_free_b(void *p);
+NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct MenuTable *obj))
+{
+    u32 release;
+    struct TableEntry *e;
+    s32 i;
+    u16 colors[2];
+
+    release = 0;
+    e = obj->entries2C;
+    if (obj->unk34 == 0 && obj->flags28 == 0)
+        return;
+    for (i = 0; i < obj->count24; i++, e++) {
+        if (*(s8 *)&e->byte18 == 0)
+            continue;
+        if ((e->byte0 & 3) != 1)
+            continue;
+        obj->u4C = (ENTRY_BITS0_R(e)->bit2 << 8) + (ENTRY_NIB_R(e, byte1)->lo4 << 4);
+        switch (ENTRY_BITS0_R(e)->mid3) {
+        case 0:
+            if (e->unk8 == 0xFFFF) {
+                e->unk8 = ENTRY_NIB_R(e, byte1)->hi4 + 1;
+                break;
+            }
+            if (e->byte5 != 0 && (e->unk8 == ENTRY_NIB_R(e, byte4)->lo4 || e->unk8 == ENTRY_NIB_R(e, byte4)->hi4 - 1))
+                colors[0] = e->byte5;
+            else
+                colors[0] = e->used3;
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk6, colors[0]) != 0)
+                break;
+            ((void (*)(void *, void *, u32, u32, u32, u32))obj->unk58)(PAL_ROW(obj, obj->buf1C), e->tiles0C,
+                ENTRY_NIB_R(e, byte1)->hi4, ENTRY_NIB_R(e, byte2)->lo4, 0x10, e->unk8);
+            e->unk8++;
+            if (ENTRY_NIB_R(e, byte2)->lo4 < e->unk8)
+                e->unk8 = ENTRY_NIB_R(e, byte1)->hi4;
+            e->unk6 = 0;
+            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+            if (ENTRY_BITS0_R(e)->bit2)
+                gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            else
+                gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            break;
+        case 1:
+            if (e->unk8 == 0xFFFF) {
+                e->unk8 = ENTRY_NIB_R(e, byte1)->hi4 + 1;
+                break;
+            }
+            if (e->byte5 != 0 && (e->unk8 == ENTRY_NIB_R(e, byte4)->lo4 || e->unk8 == ENTRY_NIB_R(e, byte4)->hi4 - 1))
+                colors[0] = e->byte5;
+            else
+                colors[0] = e->used3;
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk6, colors[0]) != 0)
+                break;
+            ((void (*)(void *, void *, u32, u32, u32, u32))obj->unk58)(PAL_ROW(obj, obj->buf1C), e->tiles0C,
+                ENTRY_NIB_R(e, byte1)->hi4, ENTRY_NIB_R(e, byte2)->lo4, 0x10, e->unk8);
+            if (*(s8 *)&e->byte18 == -1 && e->unk8 == 0)
+                e->byte18 = 1;
+            else if (*(s8 *)&e->byte18 == 1 && e->unk8 == ENTRY_NIB_R(e, byte2)->lo4 - ENTRY_NIB_R(e, byte1)->hi4)
+                e->byte18 = 0xFF;
+            e->unk8 += *(s8 *)&e->byte18;
+            e->unk6 = 0;
+            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+            if (ENTRY_BITS0_R(e)->bit2)
+                gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            else
+                gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            break;
+        case 2:
+        case 3:
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk6, e->used3) == 0) {
+                if (e->byte5 != 0) {
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        colors[0] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        colors[1] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                }
+                switch (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6, e->used3)) {
+                case 1:
+                    cpu_set(e->buf10, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                    break;
+                case 2:
+                    if (e->buf14 == NULL)
+                        cpu_set(e->tiles0C, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                    else
+                        cpu_set(e->buf14, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                    break;
+                case 0:
+                case 3:
+                    cpu_set(e->tiles0C, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                    e->unk6 = 0;
+                    break;
+                }
+                if (e->byte5 != 0) {
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = colors[0];
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
+                }
+                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+                if (ENTRY_BITS0_R(e)->bit2)
+                    gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+                else
+                    gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+                if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6, e->used3) == 1) {
+                    if (ENTRY_BITS0_R(e)->mid3 == 3 && e->buf14 == NULL) {
+                        if (e->byte5 != 0) {
+                            if (e->unk8 != 0xFFFF)
+                                e->unk6 = 0xFFF;
+                        } else {
+                            release = 1;
+                        }
+                    }
+                } else if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6, e->used3) == 2) {
+                    if (e->buf14 == NULL) {
+                        e->unk6 = 0;
+                    } else if (ENTRY_BITS0_R(e)->mid3 == 3) {
+                        if (e->byte5 != 0 && e->unk8 != 0xFFFF)
+                            e->unk6 |= 0xFFFF;
+                        else
+                            release = 1;
+                    }
+                }
+            }
+            if (e->byte5 == 0)
+                break;
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk8, e->byte5) != 0)
+                break;
+            switch (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8, e->byte5)) {
+            case 1:
+                if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                    PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->lo4];
+                if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                    PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->hi4];
+                break;
+            case 2:
+                if (e->buf14 == NULL) {
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
+                } else {
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->lo4];
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->hi4];
+                }
+                break;
+            case 0:
+            case 3:
+                if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                    PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
+                if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                    PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
+                e->unk8 = 0;
+                break;
+            }
+            if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+            if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+            if (ENTRY_BITS0_R(e)->bit2)
+                gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            else
+                gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8, e->byte5) == 1) {
+                if (ENTRY_BITS0_R(e)->mid3 == 3 && e->buf14 == NULL) {
+                    if (e->unk6 != 0xFFFF)
+                        e->unk8 = 0xFFF;
+                    else
+                        release = 1;
+                }
+            } else if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8, e->byte5) == 2) {
+                if (e->buf14 == NULL) {
+                    e->unk8 = 0;
+                } else if (ENTRY_BITS0_R(e)->mid3 == 3) {
+                    if (e->unk6 == 0xFFFF)
+                        release = 1;
+                    else
+                        e->unk8 |= 0xFFFF;
+                }
+            }
+            break;
+        case 4:
+        case 5:
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk6 << 5, e->used3) == 0) {
+                if (e->byte5 != 0) {
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        colors[0] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        colors[1] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                }
+                switch (ENTRY_NIB_R(e, byte19)->lo4) {
+                case 0:
+                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C), e->tiles0C, e->buf10, 0x10,
+                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6 << 5, e->used3));
+                    break;
+                case 1:
+                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C), e->buf10, e->buf14, 0x10,
+                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6 << 5, e->used3));
+                    break;
+                case 2:
+                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C), e->buf14, e->tiles0C, 0x10,
+                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6 << 5, e->used3));
+                    break;
+                case 3:
+                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C), e->buf10, e->tiles0C, 0x10,
+                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk6 << 5, e->used3));
+                    break;
+                }
+                if (e->byte5 != 0) {
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = colors[0];
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
+                }
+                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+                if (ENTRY_BITS0_R(e)->bit2)
+                    gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+                else
+                    gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+                if (e->used3 <= e->unk6) {
+                    e->unk6 = 0;
+                    if (ENTRY_BITS0_R(e)->mid3 == 5) {
+                        if (e->buf14 == NULL || ++ENTRY_NIB_R(e, byte19)->lo4 > 1) {
+                            if (e->unk8 == 0xFFFF || e->byte5 == 0)
+                                release = 1;
+                            else
+                                e->unk6 |= 0xFFFF;
+                        }
+                    } else if (e->buf14 == NULL) {
+                        ENTRY_NIB_R(e, byte19)->lo4 ^= 3;
+                    } else if (++ENTRY_NIB_R(e, byte19)->lo4 > 2) {
+                        ENTRY_NIB_R(e, byte19)->lo4 = 0;
+                    }
+                }
+            }
+            if (e->byte5 == 0)
+                break;
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk8 << 5, e->byte5) == 0) {
+                switch (ENTRY_NIB_R(e, byte19)->hi4) {
+                case 0:
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
+                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
+                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    break;
+                case 1:
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
+                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4, (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
+                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4, (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    break;
+                case 2:
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
+                            (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->lo4, (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
+                            (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->hi4, (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    break;
+                case 3:
+                    if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
+                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4, (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
+                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4, (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk8 << 5, e->byte5));
+                    break;
+                }
+                if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
+                    PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
+                    PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                if (ENTRY_BITS0_R(e)->bit2)
+                    gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+                else
+                    gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
+            }
+            if (e->byte5 <= e->unk8) {
+                e->unk8 = 0;
+                if (ENTRY_BITS0_R(e)->mid3 == 5) {
+                    if (e->buf14 == NULL || ++ENTRY_NIB_R(e, byte19)->lo4 > 1) {
+                        if (e->unk6 == 0xFFFF)
+                            release = 1;
+                        else
+                            e->unk8 |= 0xFFFF;
+                    }
+                } else if (e->buf14 == NULL) {
+                    ENTRY_NIB_R(e, byte19)->hi4 ^= 3;
+                } else if (++ENTRY_NIB_R(e, byte19)->hi4 > 2) {
+                    ENTRY_NIB_R(e, byte19)->hi4 = 0;
+                }
+            }
+            break;
+        }
+        if (ENTRY_BITS0_R(e)->mid3 != 0 && e->byte5 != 0 && e->unk8 != 0xFFFF)
+            e->unk8++;
+        if (e->unk6 != 0xFFFF)
+            e->unk6++;
+        if (release) {
+            menu_entry_refresh(obj, i, 0);
+            release = 0;
+        }
+    }
+    if (obj->unk34 == 0)
+        return;
+    obj->unk4A += *(s8 *)&obj->unk48;
+    if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unk4A << 5, obj->unk34) == 0) {
+        obj_draw_tile_rows(obj, (u32)obj->buf1C, gUnk_02000080,
+            (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk36, obj->unk30, 0);
+        obj_draw_tile_rows(obj, (u32)obj->buf1C + 0x200, gUnk_02000280,
+            (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk38, obj->unk30, 0);
+        gSys[1] |= obj->unk36;
+        gSys[0] |= obj->unk38;
+    }
+    if (obj->unk32 & 8) {
+        if (*(s8 *)&obj->unk48 == 1 && obj->unk34 <= obj->unk4A) {
+            obj->unk48 = 0xFF;
+            obj->unk4A = obj->unk34;
+            return;
+        }
+        if (obj->unk48 != 0xFF || obj->unk4A != 0)
+            return;
+        if (obj->unk32 & 0x10) {
+            if (obj != NULL) {
+                struct TableEntry *entry;
+                s32 n;
+
+                obj->vtable = gMenuTableVtable;
+                entry = obj->entries2C;
+                for (n = 0; n < obj->count24; n++, entry++) {
+                    if ((entry->byte0 & 3) != 0) {
+                        if (ENTRY_BITS0_R(entry)->mid3 & 6) {
+                            if (entry->buf14 != NULL)
+                                heap_free_b(entry->buf14);
+                            heap_free_b(entry->buf10);
+                        }
+                        heap_free_b(entry->tiles0C);
+                    }
+                }
+                if (obj->entries2C != NULL)
+                    heap_free_a(obj->entries2C);
+                if (obj->buf20 != NULL)
+                    heap_free_a(obj->buf20);
+                if (obj->buf1C != NULL)
+                    heap_free_a(obj->buf1C);
+                task_remove(obj, 3);
+            }
+        } else {
+            obj->unk32 = 0;
+            obj->unk30 = 0;
+            obj->unk34 = 0;
+            obj->unk46 = 0;
+            obj->unk48 = 0;
+        }
+    } else if ((obj->unk32 & 4) ? obj->unk34 <= obj->unk4A : obj->unk4A == 0) {
+        if (obj->unk32 & 0x10) {
+            if (obj != NULL) {
+                struct TableEntry *entry;
+                s32 n;
+
+                obj->vtable = gMenuTableVtable;
+                entry = obj->entries2C;
+                for (n = 0; n < obj->count24; n++, entry++) {
+                    if ((entry->byte0 & 3) != 0) {
+                        if (ENTRY_BITS0_R(entry)->mid3 & 6) {
+                            if (entry->buf14 != NULL)
+                                heap_free_b(entry->buf14);
+                            heap_free_b(entry->buf10);
+                        }
+                        heap_free_b(entry->tiles0C);
+                    }
+                }
+                if (obj->entries2C != NULL)
+                    heap_free_a(obj->entries2C);
+                if (obj->buf20 != NULL)
+                    heap_free_a(obj->buf20);
+                if (obj->buf1C != NULL)
+                    heap_free_a(obj->buf1C);
+                task_remove(obj, 3);
+            }
+        } else {
+            obj->unk32 = 0;
+            obj->unk30 = 0;
+            obj->unk34 = 0;
+            obj->unk46 = 0;
+            obj->unk48 = 0;
+        }
+    }
+}
+END_NONMATCH

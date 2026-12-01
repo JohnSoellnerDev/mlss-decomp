@@ -15,16 +15,29 @@ struct ChooseBit4
 
 struct SysInput
 {
-    u8 filler0[0x3E];
+    u8 filler0[0x2A];
+    u16 keys2A;
+    u8 filler2C[0x3E - 0x2C];
     u16 keys3E;
 };
 
+#define KEY_A 1
+#define KEY_B 2
 #define KEY_R 0x100
 #define KEY_L 0x200
+
+/* sound played when a hero marker can't be used (the buzzer) */
+#define SE_KEY_BLOCKED 0x15F
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
+
+/* hero selection value meaning "no hero selected" */
+#define HERO_SEL_NONE 0xFF
+
+/* figure flags11E: the bits cleared when a figure's busy state is reset (bits 10-11) */
+#define FIG_BITS11E_CLEAR_MASK 0xF3FF
 
 struct FlagBit3
 {
@@ -81,7 +94,8 @@ struct WorldObj
     s32 xD8;
     u8 fillerDC[0xEC - 0xDC];
     s16 animIndex;
-    u8 filler0EE[0xF4 - 0xEE];
+    u8 filler0EE[0xF0 - 0xEE];
+    const struct PartTemplate *partF0; /* an enemy's gPartTemplates entry */
     u8 unkF4;
     u8 filler0F5[0xF6 - 0xF5];
     u16 hp;
@@ -93,9 +107,11 @@ struct WorldObj
     u8 filler111[0x11E - 0x111];
     u16 bits11E;
     u8 filler120[0x122 - 0x120];
-    u8 flags122;
-    u8 filler123[0x12B - 0x123];
+    u16 flags122;
+    u8 filler124[0x12B - 0x124];
     u8 mode12B;
+    u8 unk12C;
+    u8 unk12D;
 };
 
 /* The bit for the object's mode (mode76 bits 1-2), for the masks of busy modes. */
@@ -122,12 +138,16 @@ struct World
     u8 unk4;
     u8 unk5;
     u8 filler6[2];
-    u8 phase8;
+    u8 phase8 : 4;
+    u8 phase8Hi : 4;
     u8 unk9;
     u8 filler0A;
     u8 flags0B;
     u8 flags0C;
-    u8 filler0D[0x58 - 0x0D];
+    u8 filler0D[0x16 - 0x0D];
+    u16 unk16;
+    u16 unk18;
+    u8 filler1A[0x58 - 0x1A];
     struct WorldObj *list58[8];
     struct WorldObj *chain;
     struct WorldObj *curObj;
@@ -147,12 +167,15 @@ struct World
     u8 flags2BE;
     u8 level2BF;
     u8 figMode;
-    u8 filler2C1[0x2C4 - 0x2C1];
+    u8 flags2C1;
+    u8 filler2C2[0x2C4 - 0x2C2];
     u8 slot2C4[2][3];
     u8 slot2CA[2][3];
     u8 slot2D0[2][3];
     s16 timer2D6;
-    u8 filler2D8[0x310 - 0x2D8];
+    u8 filler2D8[0x2F9 - 0x2D8];
+    u8 unk2F9;
+    u8 filler2FA[0x310 - 0x2FA];
     void *status310;
     u8 filler314[0x31C - 0x314];
     u8 entry31C[0x33E - 0x31C];
@@ -170,6 +193,8 @@ struct World
     u8 order34E[2];
     u8 filler350[0x368 - 0x350];
     u8 *marker368;
+    u8 filler36C[0x3A6 - 0x36C];
+    u8 unk3A6;
 };
 
 struct FigInner
@@ -213,12 +238,6 @@ struct FlagBits56
     u8 rest : 1;
 };
 
-struct NibbleLo
-{
-    u8 lo4 : 4;
-    u8 hi4 : 4;
-};
-
 struct WorldPart
 {
     u8 filler0[0xFC];
@@ -227,6 +246,27 @@ struct WorldPart
 
 extern struct World *gWorld;
 extern u8 *gWorkBuf;
+
+/* an entry of gPartTemplates: an enemy's battle data */
+struct PartTemplate
+{
+    u8 filler0[0x24];
+    u16 unk24; /* added to gWorld->unk16 at the end of a won battle */
+    u16 unk26; /* added to gWorld->unk18 */
+    u8 filler28[0x2C - 0x28];
+};
+
+extern const struct PartTemplate gPartTemplates[];
+
+/* gWorkBuf at the end of a battle */
+struct WorkResults
+{
+    u8 filler0[0x8E3E];
+    u16 enemyIds[4];   /* gPartTemplates index of each kind of enemy beaten (gWorld->unk3A6 kinds) */
+    u8 enemyCounts[4]; /* how many of that kind */
+    u8 rewardFlags[4]; /* give_reward's flag for rewards[i] */
+    u16 rewards[4];    /* kind << 7 | index; gWorld flags2BE bits 3-5 of them */
+};
 
 void sprite_set_action(struct HeroActor *actor, u32 action, u32 a2, u32 a3);
 
@@ -263,7 +303,7 @@ void state_effect_mode_2(void);
 void state_effect_release(void);
 void state_clear_hero_flags(void);
 void state_choose_hero(struct StateOwner *owner);
-void state_update_hero_markers(void);
+void state_update_hero_markers(struct StateOwner *owner);
 void world_mode_step(struct StateOwner *owner);
 void draw_obj_pose(struct WorldObj *obj);
 void motion_step(struct WorldObj *obj);
@@ -294,7 +334,6 @@ void refresh_world_object(struct WorldObj *obj, u32 kind);
 void sprite_entry_update(void *entry);
 void hero_marker_sync(void);
 void set_slot_value(u32 id, s32 value);
-void sprite_set_action(struct HeroActor *actor, u32 action, u32 a2, u32 a3);
 void obj_release_node(void *node);
 void state_status_release(void *status);
 void release_marker_object(void);
@@ -321,13 +360,6 @@ struct SpriteFlags12
     u8 bit3 : 1;
     u8 bit4 : 1;
     u8 hi : 3;
-};
-
-struct Bits3to5
-{
-    u8 lo : 3;
-    u8 mid : 3;
-    u8 hi : 2;
 };
 
 /* gWorld->flags2BE as bitfields */
@@ -549,73 +581,147 @@ u32 process_object_chain(void)
     return modes;
 }
 
-NONMATCH("asm/code_08100FFC/world_mode_step.s", void world_mode_step(struct StateOwner *owner))
+/* Per-frame step of the world map's current object, once no object is busy: runs its callback and
+ * clears its flags 5 and 6. With the menu open, sets the walk phase from the selected hero and
+ * moves the object's position along by that hero's step; otherwise the phase counts from
+ * counter347. Then hands over to state_update_hero_markers. */
+void world_mode_step(struct StateOwner *owner)
 {
     struct World *world;
-    struct WorldObj *entry;
-    u8 *obj;
-    struct WorldObj *part;
-    void (*method)(u8 *);
-    s32 partFc;
-    s32 delta;
-    u8 *rec;
+    struct WorldObj *curObj;
+    u8 *actor;
+    struct WorldPart *part;
+    s32 fc;
+    u32 step;
     u32 steps;
-    u32 value;
-    u32 phase;
 
     if ((u8)is_state_busy() != 0)
-    {
         return;
-    }
     if (gWorld->flags0B & 4)
-    {
         return;
-    }
-    entry = gWorld->curObj;
-    obj = (u8 *)entry + 8;
-    method = (void (*)(u8 *))((u32 *)*(u32 **)(obj + 0x6C))[1];
-    method(obj);
-    ((struct FlagBits56 *)&entry->flags7F)->b6 = 0;
-    ((struct FlagBits56 *)&entry->flags7F)->b5 = 0;
+    curObj = gWorld->curObj;
+    actor = (u8 *)curObj + 8;
+    ((void (*)(u8 *))((u32 *)*(u32 **)(actor + 0x6C))[1])(actor);
+    ((struct FlagBits56 *)&curObj->flags7F)->b6 = 0;
+    ((struct FlagBits56 *)&curObj->flags7F)->b5 = 0;
     world = gWorld;
     if (world->menuMode == 1)
     {
-        steps = (u8)((gWorld->heroSel & 0x7F) / 3) + 1;
-        ((struct NibbleLo *)&gWorld->phase8)->lo4 = steps | (steps << 2);
-        part = *(struct WorldObj **)(obj + 0x28);
-        partFc = ((struct WorldPart *)part)->fc;
+        steps = (u8)((world->heroSel & 0x7F) / 3) + 1;
+        world->phase8 = steps | (steps << 2);
+        part = *(struct WorldPart **)(actor + 0x28);
+        fc = part->fc;
         if ((gWorld->level2BF >> 6) <= 1)
-        {
-            rec = gWorld->table1B8 + gWorld->heroSel * 24;
-            delta = rec[0x10];
-        }
+            step = gWorld->table1B8[gWorld->heroSel * 24 + 0x10];
         else
-        {
-            rec = gWorld->table1B8 + gWorld->heroSel * 24;
-            delta = rec[0x11];
-        }
-        ((struct WorldPart *)part)->fc = partFc - delta;
+            step = gWorld->table1B8[gWorld->heroSel * 24 + 0x11];
+        part->fc = fc - step;
     }
     else
     {
-        s32 lowMask = 0xF;
-        s32 highMask = -16;
-        value = ((world->counter347 & 0x7F) + 1) & lowMask;
-        world->phase8 = (highMask & world->phase8) | value;
-        world = gWorld;
-        if (world->curObj->animIndex == -2)
-        {
-            phase = world->phase8;
-            world->phase8 = (highMask & phase) | (((phase << 28) >> 26) & lowMask);
-        }
+        world->phase8 = (world->counter347 & 0x7F) + 1;
+        if (gWorld->curObj->animIndex == -2)
+            gWorld->phase8 = gWorld->phase8 << 2;
     }
     owner->state = (u32)state_update_hero_markers;
     set_cur_flags(8);
 }
-END_NONMATCH
 
 
-ASM_FUNC("asm/code_08100FFC/state_update_hero_markers.s", void state_update_hero_markers(void))
+extern u8 *gUnk_03000FC0;
+u8 test_flag(u8 *table, u8 *tableB, u16 id);
+s32 dispatch_slot_by_flags(struct HeroActor *actor);
+s32 setup_slot_by_flags(struct HeroActor *actor);
+void state_hero_anim_begin(struct StateOwner *owner);
+/* Hero markers: while a hero can be picked (level2BF bit 0, no hero selected yet), A and B pick the figure in
+ * their slot (list58[6] for A, list58[7] for B) and set it up or dispatch it. Keys on an empty or blocked slot
+ * buzz. Then a frame with no busy mode resets the pick and starts the hero animation or chooses a hero. */
+void state_update_hero_markers(struct StateOwner *owner)
+{
+    struct WorldObj *hero;
+    u32 modes;
+
+    modes = process_object_chain();
+    if (!(modes & 2))
+        gWorld->heroSel = 0xFF;
+    if ((gWorld->level2BF & 1) && (modes & 4) && gWorld->heroSel == 0xFF)
+    {
+        if (!(gWorld->flags2C1 & 8) && (((struct SysInput *)gSys)->keys2A & (KEY_R | KEY_L)))
+            set_slot_value(SE_KEY_BLOCKED, -1);
+
+        hero = gWorld->list58[6];
+        if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
+        {
+            if (!(gWorld->flags2C1 & 8) && (((struct SysInput *)gSys)->keys2A & KEY_A))
+                set_slot_value(SE_KEY_BLOCKED, -1);
+        }
+        else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
+                 && (((struct SysInput *)gSys)->keys3E & KEY_A))
+        {
+            switch (gWorld->unk2F9)
+            {
+            case 1:
+            case 3:
+                if (!(hero->bits11E & 0x1000))
+                {
+                    if (gWorld->phase8 == 0)
+                        gWorld->phase8 = 1;
+                    dispatch_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                }
+                break;
+            case 2:
+                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x230) && !(hero->bits11E & 0x2000))
+                {
+                    if (gWorld->phase8 == 0)
+                        gWorld->phase8 = 2;
+                    *(u32 *)&hero->unkB0 = 1;
+                    setup_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                }
+                break;
+            }
+        }
+
+        hero = gWorld->list58[7];
+        if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
+        {
+            if (!(gWorld->flags2C1 & 8) && (((struct SysInput *)gSys)->keys2A & KEY_B))
+                set_slot_value(SE_KEY_BLOCKED, -1);
+        }
+        else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
+                 && (((struct SysInput *)gSys)->keys3E & KEY_B))
+        {
+            switch (gWorld->unk2F9)
+            {
+            case 1:
+            case 3:
+                if (!(hero->bits11E & 0x1000))
+                {
+                    if (gWorld->phase8 == 0)
+                        gWorld->phase8 = 4;
+                    dispatch_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                }
+                break;
+            case 2:
+                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x230) && !(hero->bits11E & 0x2000))
+                {
+                    if (gWorld->phase8 == 0)
+                        gWorld->phase8 = 8;
+                    *(u32 *)&hero->unkB0 = 2;
+                    setup_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                }
+                break;
+            }
+        }
+    }
+    if (modes == 0)
+    {
+        ((struct ChooseBit0 *)&gWorld->level2BF)->b0 = 0;
+        if (gWorld->timer2D6 != 0)
+            state_hero_anim_begin(owner);
+        else
+            state_choose_hero(owner);
+    }
+}
 
 /* Battle turn state: waits (re-arming itself) until the world's object list is idle. Then sets the
    owner's speed: for an acting object in mode 4-6 it is timer2D6 / 10, at least 1. Clears timer2D6,
@@ -879,27 +985,113 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
 }
 
 
-ASM_FUNC("asm/code_08100FFC/state_play_result_effects.s", void state_play_result_effects(void))
-
-void state_fig_flags_reset(void *owner)
+void chance_add_symbol(const struct PartTemplate *part, s32 bonus, s32 sure);
+void add_random_symbol_200(void);
+void give_reward(u32 item, u32 amount, u32 flag);
+void state_setup_status_display(struct StateOwner *owner);
+/* The results of a finished battle: the two figures that won (ctrl bits 6 == 2) give their kind and
+   item, a figure of kind 10 adds to the bonus and item 0x20 makes the symbol draws sure. Each beaten
+   enemy kind and each enemy object adds its symbol chances, 0x17 adds random symbols, the rewards are
+   given, and items 0x1A / 0x1B double the unk18 / unk16 totals. Then the status display starts. */
+void state_play_result_effects(struct StateOwner *owner)
 {
-    u32 modes = process_object_chain();
+    struct WorldObj *figure;
+    struct WorldObj *enemy;
+    const struct PartTemplate *template;
+    u32 kind1 = 0;
+    u32 kind2 = 0;
+    u32 item1 = 0;
+    u32 item2 = 0;
+    s32 tens;
+    s32 bonus;
+    s32 sure;
+    s32 count;
+    u8 extra;
+    s32 i;
 
-    if (!(modes & 2))
+    figure = gWorld->fig2;
+    if (figure != NULL && (figure->ctrl7E & 6) == 2)
     {
-        gWorld->heroSel = 0xFF;
+        figure->bits11E = 0;
+        kind2 = figure->unk12C;
+        item2 = figure->unk12D;
     }
-    if (modes != 0)
+    figure = gWorld->fig1;
+    if (figure != NULL && (figure->ctrl7E & 6) == 2)
+    {
+        figure->bits11E = 0;
+        kind1 = figure->unk12C;
+        item1 = figure->unk12D;
+    }
+    ((struct WorldBits2BE *)gWorld)->mid = 0;
+
+    tens = 0;
+    if (kind1 == 10)
+        tens++;
+    if (kind2 == 10)
+        tens++;
+    bonus = tens * 12;
+    sure = (item1 == 0x20) | (item2 == 0x20);
+
+    for (i = 0; i < gWorld->unk3A6; i++)
+    {
+        template = &gPartTemplates[((struct WorkResults *)gWorkBuf)->enemyIds[i]];
+        for (count = ((struct WorkResults *)gWorkBuf)->enemyCounts[i]; count > 0; count--)
+            chance_add_symbol(template, bonus, sure);
+    }
+
+    for (i = 0; i < 6; i++)
+    {
+        enemy = gWorld->list58[i];
+        if (enemy->partF0 != NULL)
+        {
+            gWorld->unk16 += enemy->partF0->unk24;
+            gWorld->unk18 += enemy->partF0->unk26;
+            if (!(enemy->flags122 & 0x180))
+                chance_add_symbol(enemy->partF0, bonus, sure);
+        }
+    }
+
+    extra = (kind1 == 0x17);
+    count = extra;
+    if (kind2 == 0x17)
+        count++;
+    for (; count != 0; count--)
+        add_random_symbol_200();
+
+    for (i = 0; i < ((struct WorldBits2BE *)gWorld)->mid; i++)
+        give_reward((u8)(((struct WorkResults *)gWorkBuf)->rewards[i] >> 7),
+                    ((struct WorkResults *)gWorkBuf)->rewards[i] & 0x7F,
+                    ((struct WorkResults *)gWorkBuf)->rewardFlags[i]);
+
+    if (item1 == 0x1A || item2 == 0x1A)
+        gWorld->unk18 *= 2;
+    if (!(gWorld->flags2C1 & 1) && (item1 == 0x1B || item2 == 0x1B))
+        gWorld->unk16 *= 2;
+    owner->state = (u32)state_setup_status_display;
+}
+
+/* Runs the object chain. If no hero-mode object is busy, the hero selection is cleared; if any
+   object is busy, both figures' busy bits are cleared. With nothing busy, the heroes' stats are applied. */
+void state_fig_flags_reset(struct StateOwner *owner)
+{
+    u32 busyModes = process_object_chain();
+
+    if (!(busyModes & 2))
+    {
+        gWorld->heroSel = HERO_SEL_NONE;
+    }
+    if (busyModes != 0)
     {
         struct WorldObj *fig = gWorld->fig1;
         if (fig != NULL && fig->unk54 == 0)
         {
-            fig->bits11E &= 0xF3FF;
+            fig->bits11E &= FIG_BITS11E_CLEAR_MASK;
         }
         fig = gWorld->fig2;
         if (fig != NULL && fig->unk54 == 0)
         {
-            fig->bits11E &= 0xF3FF;
+            fig->bits11E &= FIG_BITS11E_CLEAR_MASK;
         }
     }
     else
@@ -975,6 +1167,10 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     s32 n;
     s16 anim;
 
+    /* Walk end: each figure that is still walking slides left (x18 is in 1/256 px) until it reaches
+     * the focus character's last x plus 0x20 px. When none is left walking, the walk-end map
+     * rects are drawn into slot4 (language-dependent glyph tiles), the figures switch to their
+     * stand sprite, and the owner moves on to state_draw_rows. */
     walking = 0;
     for (i = 0; i < 2; i++)
     {
@@ -1012,6 +1208,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
                 (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180, 0x9000);
     }
 
+    /* Portrait and text rows; n is the number of rows, from the world's mid count (WorldBits2BE). */
     n = 3;
     if (((struct WorldBits2BE *)gWorld)->mid != 0)
         n = (((struct WorldBits2BE *)gWorld)->mid * 11 + 1) / 8 + 2;
@@ -1028,13 +1225,15 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     set_tile_slot(gWorld->slot4, 2, 0, 0xF, 6, 0xF, 0xB);
     fill_slot(gWorld->slot4, 2, 0x90);
 
+    /* Each walking-stopped figure switches to its stand sprite (Mario's when animIndex is -1, else Luigi's)
+     * and gets its sprite flags cleared. */
     fig = gWorld->fig1;
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
     {
         if (fig->animIndex == -1)
-            fig_sprite_action_0(fig, 0x2003);
+            fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
-            fig_sprite_action_0(fig, 0x2050);
+            fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->bit4 = 0;
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
     }
@@ -1042,9 +1241,9 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
     {
         if (fig->animIndex == -1)
-            fig_sprite_action_0(fig, 0x2003);
+            fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
-            fig_sprite_action_0(fig, 0x2050);
+            fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->bit4 = 0;
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
     }

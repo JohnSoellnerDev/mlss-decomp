@@ -979,7 +979,122 @@ void obj_grow_spin_point_a1d4(struct Point1Obj *obj)
     *state = angle;
 }
 
-ASM_FUNC("asm/code_08189190/obj_spin_model5.s", void obj_spin_model5(struct Point1Obj *obj))
+/* Draws a five-point model that spins and zooms: each point is scaled by zoom, turned by yaw
+   and then tilted by a fixed angle, moved to the object's position and placed as an OAM point.
+   The spin state (zoom, yaw, offset) is then advanced and written back to obj->data. */
+void obj_spin_model5(struct Point1Obj *obj)
+{
+    struct Point1Local pt;
+    s16 *cosYaw;
+    s16 *sinYaw;
+    s16 *cosTilt;
+    s16 *sinTilt;
+    struct ObjRecord *rec;
+    s32 zoom;
+    s32 zoomVel;
+    s32 yaw;
+    s32 offY;
+    s32 offVel;
+    u32 *cursor;
+    u32 attr;
+    u32 modelSaved;
+    s32 i;
+    s32 *py;
+    s32 *pz;
+    u32 *pmodel;
+    s32 baseX;
+    s32 scaledX;
+    s32 scaledY;
+    s32 scaledZ;
+    s32 yawZ;
+    s32 yawX;
+    s32 tiltY;
+    s32 tiltZ;
+    s32 t;
+    s32 pos;
+
+    cursor = obj->data;
+    zoom = *cursor++;
+    zoomVel = *cursor++;
+    yaw = *cursor++;
+    offY = *cursor++;
+    offVel = *cursor++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    attr = block_flag_byte(rec);
+    modelSaved = 0;
+    oam_list_rows_b(pt.model, attr);
+    py = &pt.y;
+    pz = &pt.z;
+    pmodel = &pt.model;
+    for (i = 0; i < 5; i++) {
+        baseX = *cursor++;
+        pt.x = baseX;
+        pt.y = *cursor++;
+        pt.z = *cursor++;
+        scaledX = (baseX * zoom) / 0x100;
+        pt.x = scaledX;
+        scaledY = (pt.y * zoom) / 0x100;
+        pt.y = scaledY;
+        scaledZ = (pt.z * zoom) / 0x100;
+        pt.z = scaledZ;
+        tiltY = scaledZ;
+        cosYaw = &gCosineTable[yaw & 0xFF];
+        tiltY = tiltY * (*cosYaw / 0x40);
+        sinYaw = &gSineTable[yaw & 0xFF];
+        yawZ = (tiltY - (*sinYaw / 0x40) * scaledX) / 0x100;
+        pt.z = yawZ;
+        yawX = ((scaledX * (*cosYaw / 0x40)) + ((*sinYaw / 0x40) * scaledZ)) / 0x100;
+        pt.x = yawX;
+        t = scaledY;
+        cosTilt = &gCosineTable[12];
+        t = t * (*cosTilt / 0x40);
+        sinTilt = &gSineTable[12];
+        tiltY = (t - (*sinTilt / 0x40) * yawZ) / 0x100;
+        pt.y = tiltY;
+        tiltZ = ((yawZ * (*cosTilt / 0x40)) + ((*sinTilt / 0x40) * scaledY)) / 0x100;
+        pt.z = tiltZ;
+        pt.y = tiltY + offY;
+
+        if (obj->flags & 0x80) {
+            t = obj->posX;
+            pos = yawX;
+            if (pos < 0) {
+                pos += 0xFF;
+            }
+            pos >>= 8;
+            pt.x = t - pos;
+        } else {
+            t = obj->posX;
+            pos = yawX;
+            if (pos < 0) {
+                pos += 0xFF;
+            }
+            pos >>= 8;
+            pt.x = t + pos;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!modelSaved) {
+            pt.model = gModelCtx->model;
+            modelSaved = 1;
+        }
+    }
+    if (modelSaved) {
+        gModelCtx->model = pt.model;
+    }
+    zoom += zoomVel;
+    yaw += 8;
+    offY -= offVel;
+    cursor = obj->data;
+    *cursor++ = zoom;
+    *cursor++ = zoomVel;
+    *cursor++ = yaw;
+    *cursor++ = offY;
+    *cursor = offVel;
+}
 
 /*
  * Effect update: draws 1 piece that falls. Its y offset grows by the y speed, which grows by

@@ -70,6 +70,9 @@ struct Partner
     s32 posY;
     s32 posZ;
     s32 unk18;
+    u8 filler1C[0x242 - 0x1C];
+    s16 vx;
+    s16 vy;
 };
 
 struct Owner
@@ -113,7 +116,9 @@ struct Enemy
     u8 filler25[0x34 - 0x25];
     s32 prevX;
     s32 prevY;
-    u8 filler3C[0x100 - 0x3C];
+    u8 filler3C[0x52 - 0x3C];
+    u16 unk52;
+    u8 filler54[0x100 - 0x54];
     u16 wanderDist[4];
     u8 filler108[0x130 - 0x108];
     u16 wanderSteps[2];
@@ -123,7 +128,9 @@ struct Enemy
     void *unk1A0[2];
     u8 filler1A8[0x1B0 - 0x1A8];
     struct Record *rec;
-    u8 filler1B4[0x1D0 - 0x1B4];
+    u8 filler1B4[0x1BA - 0x1B4];
+    u16 unk1BA;
+    u8 filler1BC[0x1D0 - 0x1BC];
     u16 index;
     u16 unk1D2;
     u16 unk1D4;
@@ -189,6 +196,13 @@ struct Enemy
     u8 unk33E;
     u8 filler33F[0x344 - 0x33F];
     struct Enemy *body;
+};
+
+/* ent->rec and the sensor box pointer after it (ai + 0x158), copied as one */
+struct RecSensor
+{
+    struct Record *rec;
+    void *sensor;
 };
 
 u8 step_pos_xy_plain(struct Enemy *ent);
@@ -379,6 +393,9 @@ void enemy_run_return(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
 }
 
+/* Resets the enemy's body flags for a newly placed body (the bits are not all named yet): in 0x20D sets bit 3
+ * and clears bits 2, 5 and 6; clears bit 2 of 0x20E and 0x20F; clears bits 15-17 of the word at 0x20C and sets
+ * bits 5-7 of the byte there. */
 void enemy_clear_body_flags(struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk20E)->bit2 = 0;
@@ -394,12 +411,14 @@ void enemy_clear_body_flags(struct Enemy *ent)
     ((struct Flags8 *)&ent->unk20D)->bit2 = 0;
 }
 
-void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *out)
+/* Starts an enemy running back to its home point (homeZ plus homeDZ for height) at speed 0x200
+   for 0x3C frames. Its next step, enemy_run_return, is written to nextFn[0]. */
+void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *nextFn)
 {
     obj_set_or_add_pos(ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDZ, 0, 0);
     ent->speed = 0x200;
     ent->runLeft = 0x3C;
-    out[0] = (u32)enemy_run_return;
+    nextFn[0] = (u32)enemy_run_return;
 }
 
 NONMATCH("asm/code_08147904/enemy_move_to_partner.s", void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out))
@@ -411,6 +430,7 @@ NONMATCH("asm/code_08147904/enemy_move_to_partner.s", void enemy_move_to_partner
     u32 index;
     s32 pick;
     u16 speed;
+    u8 zero = 0;
 
     if (find_active_entry(owner, &idx) != 0)
     {
@@ -423,21 +443,24 @@ NONMATCH("asm/code_08147904/enemy_move_to_partner.s", void enemy_move_to_partner
     partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
     pick = rand_below(4, mt19937_next());
     speed = *(u16 *)((u8 *)rec + pick * 2 + 0x2E);
-    start_move_to(ent, partner->posX, partner->posY, speed, (u8)0);
+    start_move_to(ent, partner->posX, partner->posY, speed, zero);
     *(s32 *)(ai + 0x184) = ent->posX;
     *(s32 *)(ai + 0x188) = ent->posY;
     *out = (u32)enemy_step_wait;
 }
 END_NONMATCH
 
-void enemy_start_guard(struct Owner *owner, struct Enemy *ent, u32 *out)
+/* Starts a guard: a random entry of the enemy's record sets unk1D4 from its byte 0x1E, the enemy
+ * is marked in bit 4 of unk1D6, guard mode 1 is set in unk214, and the next handler is
+ * enemy_guard_aim. */
+void enemy_start_guard(struct Owner *owner, struct Enemy *ent, u32 *next)
 {
     struct Record *rec = ent->rec;
     s32 pick = rand_below(4, mt19937_next());
 
-    u8 *slot = (u8 *)(pick + (u32)rec);
+    u8 *entry = (u8 *)(pick + (u32)rec);
 
-    ent->unk1D4 = slot[0x1E];
+    ent->unk1D4 = entry[0x1E];
     {
         u8 *p = &ent->unk1D6;
         *p = *p | 0x10;
@@ -448,33 +471,35 @@ void enemy_start_guard(struct Owner *owner, struct Enemy *ent, u32 *out)
         *p = *p | 4;
     }
     ((struct Mode3 *)&ent->unk214)->mode = 1;
-    out[0] = (u32)enemy_guard_aim;
+    next[0] = (u32)enemy_guard_aim;
 }
 
+/* Picks a random distance from the wander table and a random step count, walks the enemy to the edge of its box with wander_to_edge, then hands over to enemy_seek_partner. The step counts sit at +0x30 of the table. */
 void enemy_wander_to_edge(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
     u16 *table = ent->wanderDist;
-    s32 pick1 = rand_below(4, mt19937_next());
-    u16 dist = table[pick1];
-    s32 pick2 = rand_below(2, mt19937_next());
-    u16 steps = *(u16 *)((u8 *)table + pick2 * 2 + 0x30);
+    s32 distIdx = rand_below(4, mt19937_next());
+    u16 speed = table[distIdx];
+    s32 stepsIdx = rand_below(2, mt19937_next());
+    u16 steps = *(u16 *)((u8 *)table + stepsIdx * 2 + 0x30);
 
-    wander_to_edge(ent, steps, dist);
+    wander_to_edge(ent, steps, speed);
     ((struct Mode3 *)&ent->unk214)->mode = 3;
     out[0] = (u32)enemy_seek_partner;
 }
 
+/* Puts the enemy into its idle state: sets the idle flag (unk33E bit 4, which enemy_release_body clears),
+ * reloads its record fields, and makes run_state_handler its update, with enemy_wander_to_edge as the step. */
 void enemy_go_idle(struct Owner *owner, struct Enemy *ent)
 {
-    {
-        u8 *p = &ent->unk33E;
-        *p = *p | 0x10;
-    }
+    ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
     ent->unk198 = run_state_handler;
     ent->unk1A0[0] = enemy_wander_to_edge;
 }
 
+/* Waits for the enemy's step to end (step_pos_xy_plain returns 0), then sets the next state to
+ * enemy_move_home in out[0]. */
 void enemy_step_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
     if (step_pos_xy_plain(ent) == 0)
@@ -483,6 +508,8 @@ void enemy_step_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
 }
 
+/* Picks one of the record's four speeds at random, then starts the enemy moving back to its home
+   point at that speed. Once there it switches to enemy_home_step. */
 void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
     struct Record *rec = ent->rec;
@@ -492,15 +519,18 @@ void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out)
     *out = (u32)enemy_home_step;
 }
 
-void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *out)
+/* Move handler for the way back home: once the enemy has stepped to its home point (step_pos_xy_plain
+ * returns 0), it takes its wait time from the record, goes to tick_store, and sets enemy_wander_to_edge as
+ * the state after that. */
+void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *states)
 {
     struct Record *rec = ent->rec;
 
     if (step_pos_xy_plain(ent) == 0)
     {
         ent->unk1D2 = rec->unk3E;
-        out[0] = (u32)tick_store;
-        out[3] = (u32)enemy_wander_to_edge;
+        states[0] = (u32)tick_store;
+        states[3] = (u32)enemy_wander_to_edge;
     }
 }
 
@@ -525,7 +555,70 @@ void enemy_release_body(struct Owner *owner, struct Enemy *ent)
     ent->unk1A0[0] = enemy_zone_pick;
 }
 
-ASM_FUNC("asm/code_08147904/enemy_jump_partner.s", void enemy_jump_partner(void))
+void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
+u8 probe_body_hit(struct Owner *owner, struct Enemy *body, s32 x, s32 y, s32 z, u32 a, u32 b);
+void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
+void sprite_step_e6a0(void *sprite);
+void enemy_timer_expire(struct Owner *owner, struct Enemy *ent, u32 *out);
+/* Makes the enemy's body jump onto the active partner's position: a long leap (0x39 units ahead of the
+   partner when both partners are in state 4), otherwise a short one (0x20 ahead). The jump is skipped if
+   the landing tile is solid or the body would hit something. On success the body is activated, linked to
+   the sprite, and the jump's end callback (enemy_timer_expire) is returned in out. */
+void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
+{
+    u8 *ai = (u8 *)ent->body + 0x58;
+    struct Enemy *body = ent->body;
+    struct Partner *partner;
+    u8 idx;
+    u8 *slot;
+    u32 index;
+    s32 landZ;
+    s32 tileB;
+    s32 tileC;
+    u8 blocked;
+    u8 solid;
+
+    slot = &idx;
+    if (find_active_entry(owner, slot) == 0)
+        index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
+    else
+        index = idx;
+    *slot = index;
+    partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
+    if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)owner->unk204)->unk4 == 4)
+    {
+        blocked = *(u8 *)tile_query(ent->layer290, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39,
+                                    &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
+        if (blocked)
+            return;
+        blocked = probe_body_hit(owner, ent, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39, landZ, 1, 0);
+        if (blocked)
+            return;
+        obj_set_or_add_pos(body, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39, landZ, 1, 0);
+    }
+    else
+    {
+        solid = *(u8 *)tile_query(ent->layer290, partner->posX + partner->vx * 0x20, partner->posY + partner->vy * 0x20,
+                                  &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
+        if (solid)
+            return;
+        blocked = probe_body_hit(owner, ent, partner->posX + partner->vx * 0x20, partner->posY + partner->vy * 0x20, landZ, 1, 0);
+        if (blocked)
+            return;
+        obj_set_or_add_pos(body, partner->posX + partner->vx * 0x20, partner->posY + partner->vy * 0x20, landZ, 1, 0);
+    }
+    ((struct Flags8 *)&body->sprite->unk11)->bit7 = 1;
+    *(s32 *)(ai + 0x188) = partner->posY;
+    ((struct Flags8 *)&ent->body->unk20D)->bit3 = 0;
+    obj_set_active(ent->body, 1);
+    obj_set_sprite_link(ent->body, 1);
+    ((struct Mode3 *)&ent->body->unk214)->mode = 1;
+    obj_load_record(ent->body->sprite, 1, -1, 0, 0);
+    sprite_step_e6a0(ent->body->sprite);
+    ent->body->unk1BA = ent->body->unk52;
+    *(u16 *)(ai + 0x17C) = 0;
+    *out = (u32)enemy_timer_expire;
+}
 
 NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out))
 {
@@ -536,7 +629,6 @@ NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struc
     u8 *slot;
     u32 index;
     s32 dy;
-    s32 dzAdd;
     u8 blocked;
 
     slot = &idx;
@@ -549,24 +641,24 @@ NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struc
         index = idx;
     }
     *slot = index;
-    partner = owner->party[idx];
+    partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
     ent->posX = ent->body->posX;
     ent->posY = ent->body->posY;
     ent->posZ = ent->body->posZ;
     dy = ent->body->homeY - partner->posY;
     if (dy >= 0)
     {
-        dzAdd = dy + 0xA000;
+        dy += 0xA000;
+        ent->unk18 = partner->unk18 + dy;
     }
     else
     {
-        dzAdd = 0xA000;
+        ent->unk18 = partner->unk18 + 0xA000;
     }
-    ent->unk18 = partner->unk18 + dzAdd;
     rec = *(struct Record **)(ai + 0x158);
-    (void)*(u32 *)(ai + 0x15C);
-    ent->speed = rec->unk30;
-    *(u16 *)(ai + 0x17A) = rec->unk2E;
+    (void)*(vu32 *)(ai + 0x15C);
+    ent->speed = *(vu16 *)((u8 *)rec + 0x30);
+    *(u16 *)(ai + 0x17A) = *(vu16 *)((u8 *)rec + 0x2E);
     blocked = tile_blocks_move(owner, ent->posX, ent->posY, ent->posZ, ent->unk27A, 1, 0);
     if (blocked != 0)
     {
@@ -578,8 +670,8 @@ NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struc
     ((struct Flags8 *)((u8 *)ent + 0x20C))->bit5 = 1;
     obj_set_sprite_link(ent, 1);
     ((struct Flags8 *)&ent->unk20F)->bit2 = 1;
-    *(u16 *)(ai + 0x17C) = rec->unk32;
-    ent->unk23E = rec->unk34;
+    *(u16 *)(ai + 0x17C) = *(vu16 *)((u8 *)rec + 0x32);
+    ent->unk23E = *(vu16 *)((u8 *)rec + 0x34);
     out[0] = (u32)enemy_fall_decay;
 }
 END_NONMATCH
@@ -637,33 +729,30 @@ void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
     }
 }
 
-NONMATCH("asm/code_08147904/enemy_start_bump.s", void enemy_start_bump(struct Owner *owner, struct Enemy *ent, u32 *out))
+/* Enemy AI state: bumps into the partner (the active entry, or the companion when there is none) with a
+   random push from the enemy's wander table, then switches to waiting before the next bump. */
+void enemy_start_bump(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
-    u16 *table = ent->wanderDist;
-    u8 pick = rand_below(4, mt19937_next());
-    u16 *entry;
-    u8 idx;
-    u32 index;
+    u8 activeIdx;
+    u8 *wanderDist;
     struct Partner *partner;
-    u16 part;
+    u8 pick;
+    u16 offset;
+    u16 *entry;
 
-    if (find_active_entry(owner, &idx) != 0)
-    {
-        index = idx;
-    }
+    wanderDist = (u8 *)ent + 0x100;
+    pick = rand_below(4, mt19937_next());
+    if (find_active_entry(owner, &activeIdx) != 0)
+        partner = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
     else
-    {
-        index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
-    }
-    partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
-    part = table[rand_below(2, mt19937_next()) + 0x18];
-    entry = table + pick;
-    collide_react(owner, ent, partner, part, entry[0], *(s8 *)((u8 *)table + 0x40), *(s8 *)((u8 *)table + 0x41), 0x22, 0);
+        partner = *(struct Partner **)((u8 *)owner + (((u32)*(u8 *)&owner->flags208 << 30) >> 31) * 4 + 0x28);
+    offset = ((u16 *)wanderDist)[rand_below(2, mt19937_next()) + 0x18];
+    entry = (u16 *)(pick * 2 + (u32)wanderDist);
+    collide_react(owner, ent, partner, offset, entry[0], (s8)wanderDist[0x40], (s8)wanderDist[0x41], 0x22, 0);
     ((struct Mode3 *)&ent->unk214)->mode = 3;
     ent->sprite->unk20 = entry[4];
     *out = (u32)enemy_bump_wait;
 }
-END_NONMATCH
 
 /* Enemy state after enemy_start_bump: every rec->unk1A frames (counted down in unk1D4) it checks
    whether its box (0x14 x 0x22) overlaps the active brother's, and if enemy_companion_hit says
@@ -756,31 +845,34 @@ void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
     *out = (u32)enemy_move_to_target;
 }
 
-void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *out)
+/* Chooses the enemy's next state while it moves toward its target. Its probe box is checked against the active
+ * partner's box: clear of it, the enemy starts a hop; still touching it, the enemy keeps stepping until its
+ * counter (enemy+0x1D2) runs out, then it aims and moves. Writes the new state through stateOut. */
+void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     register struct Enemy *enemy asm("r5") = ent;
-    register u32 *slot asm("r6") = out;
+    register u32 *stateSlot asm("r6") = stateOut;
     u8 *ai = (u8 *)enemy + 0x58;
     struct Partner *partner;
-    struct { s16 box[8]; u8 idx; } local;
-    u32 index;
-    u32 next;
+    struct { s16 box[8]; u8 idx; } probe;
+    u32 partnerIdx;
+    u32 nextState;
     register u8 *arg asm("r1");
 
-    arg = (u8 *)&local;
+    arg = (u8 *)&probe;
     arg += 16;
     if (find_active_entry(owner, arg) != 0)
     {
-        u8 *ip = &local.idx;
+        u8 *ip = &probe.idx;
 
-        index = *ip;
+        partnerIdx = *ip;
     }
     else
-        index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
-    partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
-    obj_box_mirror_to_stack(local.box, enemy, 0x14, 0x26);
-    if (boxes_overlap(local.box, enemy, partner, 0x7FFF, 0x7FFF) == 0)
-        next = (u32)enemy_hop_start;
+        partnerIdx = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
+    partner = ((struct Partner **)((u8 *)owner + 0x28))[partnerIdx];
+    obj_box_mirror_to_stack(probe.box, enemy, 0x14, 0x26);
+    if (boxes_overlap(probe.box, enemy, partner, 0x7FFF, 0x7FFF) == 0)
+        nextState = (u32)enemy_hop_start;
     else
     {
         u16 *counter = (u16 *)(ai + 0x17A);
@@ -788,29 +880,31 @@ void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *out)
         *counter = value;
         if ((u16)value != 0 && step_pos_xy_plain(enemy) != 0)
             return;
-        next = (u32)enemy_aim_and_move;
+        nextState = (u32)enemy_aim_and_move;
     }
-    *slot = next;
+    *stateSlot = nextState;
 }
 
 void start_z_move(struct Enemy *ent, s32 z, u32 a, u32 b, u32 c);
-NONMATCH("asm/code_08147904/enemy_hop_start.s", void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out))
+/* Starts a hop toward the partner the enemy is after (the active entry's, else the one the owner's
+ * flag picks): walks to it at the record's speed for this index, rises by the record's hop height,
+ * turns to face its velocity, saves its home position, and hands off to enemy_fall_pos. */
+void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Record *rec = ent->rec;
     struct Partner *partner;
-    u8 idx;
+    u8 activeIdx;
     u32 index;
     u16 speed;
     u8 kind;
-    u8 zb;
     u8 zero = 0;
     s32 (*divFn)(s32, s32);
-    s32 value;
+    s32 dir8;
 
-    if (find_active_entry(owner, &idx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
     {
-        index = idx;
+        index = activeIdx;
     }
     else
     {
@@ -819,18 +913,18 @@ NONMATCH("asm/code_08147904/enemy_hop_start.s", void enemy_hop_start(struct Owne
     partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
     speed = *(u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2 + 0x3E);
     start_move_to(ent, partner->posX, partner->posY, speed, zero);
-    zb = *(u8 *)((u8 *)rec + *(u16 *)(ai + 0x178) + 0x3A);
-    start_z_move(ent, ent->posZ + ent->unk18 + (zb << 8), speed, 0, 0);
+    kind = *(u8 *)((u8 *)rec + *(u16 *)(ai + 0x178) + 0x3A);
+    start_z_move(ent, ent->posZ + ent->unk18 + (kind << 8), speed, 0, 0);
     divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     if ((ent->vx | ent->vy) != 0)
     {
-        value = (((u16)angle_of_vector16(ent->vx, ent->vy) + 0x1000) >> 13) & 7;
+        dir8 = (((u16)angle_of_vector16(ent->vx, ent->vy) + 0x1000) >> 13) & 7;
     }
     else
     {
-        value = -1;
+        dir8 = -1;
     }
-    kind = divFn(value, 2);
+    kind = divFn(dir8, 2);
     if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2) != kind)
     {
         obj_set_cell_coord(ent, kind, 0);
@@ -842,7 +936,6 @@ NONMATCH("asm/code_08147904/enemy_hop_start.s", void enemy_hop_start(struct Owne
     *(s32 *)(ai + 0x190) = ent->unk18;
     *out = (u32)enemy_fall_pos;
 }
-END_NONMATCH
 
 /* Hop back home: turns to face its home spot (homeX/homeY, saved by enemy_hop_start where the hop
  * began), moves back to it in 3D (homeZ + homeDZ, at the speed rec->unk4A[index]), takes sprite
@@ -875,33 +968,31 @@ void enemy_hop_3d(struct Owner *owner, struct Enemy *ent, u32 *out)
     *out = (u32)enemy_z_fall_step;
 }
 
-NONMATCH("asm/code_08147904/enemy_collide_settle.s", void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out))
+/* Enemy state after a collision: picks a random kick from its table (at +0x100) and collides
+ * with a partner from the party, then sets its cell coordinate and its sprite action from the
+ * kick's entries, switches to mode 3 and moves on to enemy_idle_walk. */
+void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
-    u16 *table = ent->wanderDist;
-    u16 *entry;
-    u8 pick = rand_below(4, mt19937_next());
-    u8 idx;
-    u32 index;
+    u8 partyIdx;
+    u8 *table;
     struct Partner *partner;
+    u8 pick;
+    u16 *kick;
 
-    if (find_active_entry(owner, &idx) != 0)
-    {
-        index = idx;
-    }
+    table = (u8 *)ent + 0x100;
+    pick = rand_below(4, mt19937_next());
+    if (find_active_entry(owner, &partyIdx) != 0)
+        partner = *(struct Partner **)((u8 *)owner + partyIdx * 4 + 0x28);
     else
-    {
-        index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
-    }
-    partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
-    entry = table + pick;
-    collide_react(owner, ent, partner, entry[0x18], entry[0], *(s8 *)((u8 *)ent->wanderDist + 0x40), *(s8 *)((u8 *)ent->wanderDist + 0x41), 0x22, 0);
+        partner = *(struct Partner **)((u8 *)owner + (((u32)*(u8 *)&owner->flags208 << 30) >> 31) * 4 + 0x28);
+    kick = (u16 *)(pick * 2 + (u32)table);
+    collide_react(owner, ent, partner, kick[0x18], kick[0], (s8)table[0x40], (s8)table[0x41], 0x22, 0);
     obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8], 0);
     ((struct Mode3 *)&ent->unk214)->mode = 3;
-    ent->sprite->unk20 = entry[4];
+    ent->sprite->unk20 = kick[4];
     ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 0;
     *out = (u32)enemy_idle_walk;
 }
-END_NONMATCH
 
 /*
  * Enemy state while it wanders (set up by enemy_collide_settle): every rec->unk1A frames

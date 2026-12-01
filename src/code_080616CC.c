@@ -7,7 +7,7 @@ struct ActorPose
     u16 unkC;
     u8 filler0E[0x11 - 0x0E];
     u8 unk11;
-    u8 flags;
+    u8 flags; /* bit 3 (8): the current pose has finished */
     u8 filler13[0x20 - 0x13];
     u8 mode;
 };
@@ -166,9 +166,6 @@ struct ParamEntry
     s32 duration; /* frames between the effects obj_tick_counter_place spawns (paramA4) */
 };
 extern struct ParamEntry gParamTable[];
-extern u32 gUnk_03000E18;
-extern s32 gUnk_03000E1C;
-extern s32 gUnk_03000E20;
 void obj_wait_ready_setup_motion(struct ActorObj *obj);
 void obj_timer_end_build_anim_record(struct ActorObj *obj);
 void obj_remove_child_idle(struct ActorObj *obj);
@@ -238,28 +235,30 @@ void obj_begin_approach(struct ActorObj *obj)
     }
 }
 
+// The lead object (index 0) goes back to its base point at 0x3000 below it, at speed 0x280, and
+// idles there (action 5) until the owner releases it; the other objects do nothing.
 void obj_begin_idle_at_base(struct ActorObj *obj)
 {
-    s32 idx = obj->index;
-    s32 f;
+    s32 index = obj->index;
+    s32 bits;
 
-    if (idx == 0)
+    if (index == 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetH = obj->baseH - 0x3000;
-        f = obj->flags;
-        f |= 0x20;
-        obj->flags = f;
+        bits = obj->flags;
+        bits |= 0x20;
+        obj->flags = bits;
         obj->motionSpeed = 0x280;
-        obj->motionStart = idx;
+        obj->motionStart = index;
         start_motion(obj);
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
         obj->handler58 = (s32 (*)(struct ActorObj *, u32))obj_unlink_reset;
-        f = obj->mode;
-        f |= 0x20;
-        obj->mode = f;
+        bits = obj->mode;
+        bits |= 0x20;
+        obj->mode = bits;
         obj->timer = 0;
         obj->paramA8 = 0;
         obj->state = obj_count_timer_then_move;
@@ -303,6 +302,9 @@ void obj_begin_move_to_owner(struct ActorObj *obj)
     }
 }
 
+/* State after obj_begin_move_to_owner, for the first object (index 0). It restarts sound 0xD9 and
+ * drops to the base point: speed 0x280, action 5, to 0x50 pixels below its base height (0x60 when
+ * timer is set). Then it goes on to obj_begin_move_to_params. */
 void obj_begin_drop_to_base(struct ActorObj *obj)
 {
     u8 *flags;
@@ -336,6 +338,8 @@ struct PoseBit11
 
 void obj_begin_move_to_params(struct ActorObj *obj)
 {
+    /* When index is 0, takes the move target from params 9C/A0/A4 (in whole units, stored 8.8), sets the
+       move flag and speed 0x300, starts the motion, plays sprite action 6 and waits in obj_wait_action7. */
     s32 idx = obj->index;
     s32 f;
 
@@ -356,14 +360,17 @@ void obj_begin_move_to_params(struct ActorObj *obj)
     }
 }
 
-u32 obj_unlink_reset(struct ActorObj *obj, u32 a, u32 b)
+/* Unlinks obj from its partner, makes it the first object of its group (index 0), and moves it on to
+   obj_begin_move_to_params. Used as the handler58 callback. */
+u32 obj_unlink_reset(struct ActorObj *obj, u32 partner, u32 mode)
 {
-    partner_link_update(obj, a, b);
+    partner_link_update(obj, partner, mode);
     obj->index = 0;
     obj->state = obj_begin_move_to_params;
     return 0;
 }
 
+/* Once the object is index 0 of its group, plays sprite action 7 and moves on to obj_action0_to_idle. */
 void obj_wait_action7(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -373,6 +380,8 @@ void obj_wait_action7(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer up (it stops at 0x3FFF). While the owner's base height is above 0, paramA8 is
+ * set. An index-0 object then takes action 3, its pose gets mode 0x10 and it moves to its owner. */
 void obj_count_timer_then_move(struct ActorObj *obj)
 {
     if (obj->timer <= 0x3FFF)
@@ -391,27 +400,32 @@ void obj_count_timer_then_move(struct ActorObj *obj)
     }
 }
 
+/* For object 0 only: moves it to 0x30 pixels above its base point (8.8 fixed point), sets the
+   flag 0x20 and a slow speed (0x280), starts the motion and plays action 5. The state then goes
+   on to obj_action3_begin. */
 void obj_begin_hover_at_base(struct ActorObj *obj)
 {
-    s32 idx = obj->index;
-    s32 f;
+    s32 index = obj->index;
+    s32 flags;
 
-    if (idx == 0)
+    if (index == 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetH = obj->baseH - 0x3000;
-        f = obj->flags;
-        f |= 0x20;
-        obj->flags = f;
+        flags = obj->flags;
+        flags |= 0x20;
+        obj->flags = flags;
         obj->motionSpeed = 0x280;
-        obj->motionStart = idx;
+        obj->motionStart = index;
         start_motion(obj);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = obj_action3_begin;
     }
 }
 
+/* Copies the object's base position into its arc params (in whole pixels, base / 0x100), then
+ * switches the object to base_moves_obj_wait_ready_action2. Returns 1. */
 s32 obj_store_base_as_params(struct ActorObj *obj)
 {
     obj->param9C = obj->baseX / 0x100;
@@ -421,6 +435,7 @@ s32 obj_store_base_as_params(struct ActorObj *obj)
     return 1;
 }
 
+/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. */
 void obj_action0_to_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -430,6 +445,8 @@ void obj_action0_to_idle(struct ActorObj *obj)
     }
 }
 
+/* For the first object in its group (index 0), starts sprite action 3 and moves the object to the
+   approach state (obj_begin_approach); the pose is flagged with mode 0x10. */
 void obj_action3_begin(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -440,6 +457,8 @@ void obj_action3_begin(struct ActorObj *obj)
     }
 }
 
+/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) on the
+ * object and moves its state on to obj_action3_wait_pose, which waits for the pose to be ready. */
 void base_moves_obj_wait_ready_action2(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -449,6 +468,8 @@ void base_moves_obj_wait_ready_action2(struct ActorObj *obj)
     }
 }
 
+/* Waits until the object's pose has its flag 8 set; then plays action 3, sets the pose's mode to 0x10
+ * and moves the object to obj_pose_active_aim_at_owner_part. */
 void obj_action3_wait_pose(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -459,6 +480,9 @@ void obj_action3_wait_pose(struct ActorObj *obj)
     }
 }
 
+/* Counts paramA0 up to paramA4 (the frames between placements). Each time it gets there, it starts
+   again from 0 and spawns a placement effect at the unit's base: 0x125C for variant 0, 0x1274
+   for the other variant (param9C). */
 void obj_tick_counter_place(struct ActorObj *obj)
 {
     obj->paramA0++;
@@ -563,28 +587,32 @@ void obj_begin_table_jump(struct ActorObj *obj)
     }
 }
 
+/* Keeps spawning the variant's trail effects (obj_tick_counter_place). Once the object's index is 0, it
+ * loads the variant's timer after the jump (gParamTable unk1C) and moves on to obj_timer_down_idle7. */
 void obj_tick_wait_table_timer(struct ActorObj *obj)
 {
     obj_tick_counter_place(obj);
     if (obj->index == 0)
     {
-        s32 idx = obj->param9C;
+        s32 variant = obj->param9C;
 
-        obj->timer = gParamTable[idx].unk1C;
+        obj->timer = gParamTable[variant].unk1C;
         obj->state = obj_timer_down_idle7;
     }
 }
 
+/* Action 4: starts the action-4 pose and loads the timer from the param table. Param 0 and the other
+ * variants stop their own song (0xD8 or 0xD9), clear slot 0x88, and hand over to action 5, which counts the timer down. */
 void obj_tick_action4_timer(struct ActorObj *obj)
 {
     obj_tick_counter_place(obj);
     if (obj->index == 0)
     {
-        s32 idx;
+        s32 paramIdx;
 
         sprite_set_action(obj, 4, 0, 0);
-        idx = obj->param9C;
-        obj->timer = gParamTable[idx].unk10;
+        paramIdx = obj->param9C;
+        obj->timer = gParamTable[paramIdx].unk10;
         if (obj->param9C == 0)
         {
             sound_stop_song(0xD8);
@@ -599,6 +627,7 @@ void obj_tick_action4_timer(struct ActorObj *obj)
     }
 }
 
+/* Sets the wait mode (param9C) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite. Returns 1. */
 s32 unknown_part_steps_08062044(struct ActorObj *obj)
 {
     obj->param9C = 1;
@@ -606,6 +635,7 @@ s32 unknown_part_steps_08062044(struct ActorObj *obj)
     return 1;
 }
 
+/* Puts the object into wait variant 0 (param9C = 0) and hands it to base_moves_obj_wait_ready_place_sprite. Returns 1. */
 s32 sub_08062058(struct ActorObj *obj)
 {
     obj->param9C = 0;
@@ -613,32 +643,36 @@ s32 sub_08062058(struct ActorObj *obj)
     return 1;
 }
 
+/* Each frame: runs the placement counter, then counts the timer down. When it reaches zero, starts
+   action 7 and waits for the index to reach zero (wait_for_index). */
 void obj_timer_down_idle7(struct ActorObj *obj)
 {
-    s32 t;
+    s32 remaining;
 
     obj_tick_counter_place(obj);
-    t = obj->timer;
-    t--;
-    obj->timer = t;
-    if ((s16)t <= 0)
+    remaining = obj->timer;
+    remaining--;
+    obj->timer = remaining;
+    if ((s16)remaining <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
     }
 }
 
+/* Once the pose has finished, counts the actor's timer down. When it runs out, starts action 5
+   and moves the actor on to obj_begin_table_jump. */
 void obj_timer_down_action5(struct ActorObj *obj)
 {
-    s32 t;
+    s32 timer;
 
     obj_tick_counter_place(obj);
     if (obj->pose->flags & 8)
     {
-        t = obj->timer;
-        t--;
-        obj->timer = t;
-        if ((s16)t <= 0)
+        timer = obj->timer;
+        timer--;
+        obj->timer = timer;
+        if ((s16)timer <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_begin_table_jump;
@@ -646,6 +680,8 @@ void obj_timer_down_action5(struct ActorObj *obj)
     }
 }
 
+/* Once the actor's pose has flag 8 set, it sets slots 0 and 0x88 to -1 and starts sprite action 3
+   or 7 (by bit 0 of param9C) for 4 frames, then waits in obj_timer_action4_or_8. */
 void obj_slot_notify_action(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -888,6 +924,8 @@ void obj_update_jump_arc(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation has played out (pose flag 8), plays action 0 and goes on to
+ * obj_spawn_child_when_none, which spawns the child once the thrown object is gone. */
 void obj_action0_then_spawn(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -897,21 +935,23 @@ void obj_action0_then_spawn(struct ActorObj *obj)
     }
 }
 
+/* One frame of a leftward scroll: advances the pose's counter, moves posX left by 2.5 pixels (0x280 in 8.8 fixed point), puts posY on the line through the object's target and dx/dy, and releases the object once it is off the left edge. */
 void obj_update_scroll_left(struct ActorObj *obj)
 {
-    s32 x;
+    s32 newX;
 
     obj->pose->unkC += 0x1600;
-    x = obj->posX;
-    x += -0x280;
-    obj->posX = x;
-    obj->posY = ((x - (obj->dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
-    if (x < -0x20)
+    newX = obj->posX;
+    newX += -0x280;
+    obj->posX = newX;
+    obj->posY = ((newX - (obj->dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
+    if (newX < -0x20)
     {
         obj_release(obj);
     }
 }
 
+/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. Same as obj_action0_to_idle. */
 void obj_action0_to_idle_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -921,16 +961,18 @@ void obj_action0_to_idle_b(struct ActorObj *obj)
     }
 }
 
+/* Once the pose flag 8 is set, counts obj->timer down. When it runs out, the object plays action 4
+ * (variant param9C == 0) or action 8 (variant 1) and goes on to obj_spawn_child_sprite. */
 void obj_timer_action4_or_8(struct ActorObj *obj)
 {
-    s32 t;
+    s32 timer;
 
     if (obj->pose->flags & 8)
     {
-        t = obj->timer;
-        t--;
-        obj->timer = t;
-        if ((s16)t <= 0)
+        timer = obj->timer;
+        timer--;
+        obj->timer = timer;
+        if ((s16)timer <= 0)
         {
             if ((obj->param9C & 1) == 0)
             {
@@ -945,25 +987,29 @@ void obj_timer_action4_or_8(struct ActorObj *obj)
     }
 }
 
+/* Jump arc setup, variant a: param9C (the arc's height curve) goes up by 2, or to 2 when it is
+ * already above 2. Then paramA0 (the arc's frames) is set to 1 and the object waits for its flag. */
 s32 obj_bump_param_9c_a(struct ActorObj *obj)
 {
-    s32 *p = &obj->param9C;
-    u32 v = *p;
+    s32 *param = &obj->param9C;
+    u32 value = *param;
 
-    if (v > 2)
+    if (value > 2)
     {
-        v = 2;
+        value = 2;
     }
     else
     {
-        v += 2;
+        value += 2;
     }
-    *p = v;
+    *param = value;
     obj->paramA0 = 1;
     obj->state = obj_wait_ready_action_flag;
     return 1;
 }
 
+// Step: param9C is 0 when the owner part has no slot (slot -1), else 1. Then it arms
+// paramA0 and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
 s32 obj_param_from_slot_a(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -979,37 +1025,44 @@ s32 obj_param_from_slot_a(struct ActorObj *obj)
     return 1;
 }
 
+/* State entry: switches the object to obj_remove_child_idle, which removes its child once it is idle.
+   Returns 1. */
 s32 unknown_part_steps_080628f0(struct ActorObj *obj)
 {
     obj->state = obj_remove_child_idle;
     return 1;
 }
 
+/* Step: param9C is stepped to 2 if it is above 2, else up by 2, paramA0 is cleared, and the object
+ * moves on to obj_wait_ready_action_flag. Returns 1 (step done). */
 s32 obj_bump_param_9c_b(struct ActorObj *obj)
 {
-    s32 *p = &obj->param9C;
-    u32 v = *p;
+    s32 *param = &obj->param9C;
+    u32 value = *param;
 
-    if (v > 2)
+    if (value > 2)
     {
-        v = 2;
+        value = 2;
     }
     else
     {
-        v += 2;
+        value += 2;
     }
-    *p = v;
+    *param = value;
     obj->paramA0 = 0;
     obj->state = obj_wait_ready_action_flag;
     return 1;
 }
 
+/* Part step: hands the object over to obj_wait_ready_spawn_glide and reports 1 (done). */
 s32 unknown_part_steps_08062928(struct ActorObj *obj)
 {
     obj->state = obj_wait_ready_spawn_glide;
     return 1;
 }
 
+/* Sets param9C to 0 when the owner part has no link slot (slot == -1), otherwise to 1, clears
+ * paramA0 and waits for the ready flag. Always returns 1. */
 s32 obj_param_from_slot_b(struct ActorObj *obj)
 {
     if (obj->owner->part->slot == -1)
@@ -1025,6 +1078,7 @@ s32 obj_param_from_slot_b(struct ActorObj *obj)
     return 1;
 }
 
+/* Releases the child object if there is one, then switches obj to the wait_for_index state. */
 void obj_remove_child_idle(struct ActorObj *obj)
 {
     if (obj->child != NULL)
@@ -1034,6 +1088,9 @@ void obj_remove_child_idle(struct ActorObj *obj)
     obj->state = wait_for_index;
 }
 
+/* Waits for the actor's child to be gone. While a child is still out, waits for it (wait_for_index).
+ * Once the child is gone and the state machine is free, plays action 0xA and moves on to
+ * obj_spawn_child_glide, which throws the next child. */
 void obj_wait_ready_spawn_glide(struct ActorObj *obj)
 {
     if (obj->child != NULL)
@@ -1047,9 +1104,11 @@ void obj_wait_ready_spawn_glide(struct ActorObj *obj)
     }
 }
 
+/* Wait until the world is free, then pick the sprite action from bit 0 of param9C (action 6 when
+   it is set, 2 when not) and move on to obj_slot_notify_action. Drops the child first. */
 void obj_wait_ready_action_flag(struct ActorObj *obj)
 {
-    s32 bit;
+    s32 flag;
 
     if (obj->child != NULL)
     {
@@ -1057,8 +1116,8 @@ void obj_wait_ready_action_flag(struct ActorObj *obj)
     }
     if (is_state_busy() == 0)
     {
-        bit = obj->param9C & 1;
-        switch (bit)
+        flag = obj->param9C & 1;
+        switch (flag)
         {
         case 0:
             sprite_set_action(obj, 2, 0, 0);

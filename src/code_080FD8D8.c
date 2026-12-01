@@ -15,6 +15,32 @@ struct FigWorld
     u8 *fig[2];
     u8 filler88[0x2C0 - 0x88];
     u8 flags2C0;
+    u8 filler2C1;
+    s8 scroll[3];          /* first list entry shown, per list kind */
+    s8 cursorRow[3];       /* cursor row in the 5 shown, per list kind */
+    s8 savedScroll[2][3];  /* scroll[] of each hero's last turn */
+    s8 savedRow[2][3];     /* cursorRow[] of each hero's last turn */
+    u8 filler2D4[0x314 - 0x2D4];
+    u16 unk314;
+    u16 unk316;
+    u32 tierBits;
+    u8 status31C[0x320 - 0x31C];
+    u8 list0[3];           /* entries of list kind 0 */
+    u8 list1[0x32C - 0x323];
+    u8 list2[0x33E - 0x32C];
+    u8 unk33E;
+    u8 count[3];           /* entries in each list */
+    u8 unk342;
+    u8 sel[3];             /* selected entry (low 7 bits), per list kind */
+    u8 filler346[0x349 - 0x346];
+    u8 unk349;
+    u8 pick0[2];           /* each hero's last pick in list 0 */
+    u8 pick1[2];
+    u8 pick2[2];
+    u8 unk350[2];
+    u8 unk352;
+    u8 filler353[0x3A5 - 0x353];
+    u8 unk3A5;
 };
 
 struct FigPart
@@ -100,6 +126,14 @@ struct FigFlags2C0
     u8 bit3 : 1;
     u8 bit4 : 1;
     u8 hi3 : 3;
+};
+
+struct ObjFlags7F
+{
+    u8 filler0[0x7F];
+    u8 lo3 : 3;
+    u8 bit3 : 1;
+    u8 hi4 : 4;
 };
 
 struct ObjFlags11
@@ -216,9 +250,9 @@ void refresh_sprite_state(void);
 void noop_stub_080826AC(void);
 void world_objects_tick(void);
 void state_menu_open_active(void);
-void state_select_targets(void);
+void state_select_targets();
 void create_status_objects(void);
-void hero_select_begin(void);
+void hero_select_begin();
 void figure_status_enter(struct StateOwner *owner);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_set_timer(u32 idx, u32 value);
@@ -272,19 +306,23 @@ void state_start(struct StateOwner *owner)
     }
 }
 
+/* Battle state after the bros' turn starts with a joint move pending (a bro's turn, slot < 0, and
+   flags0C bit 7). When neither bro is under status bit 8, the joint move starts (figure_pair_begin),
+   keeping this state as the saved one; otherwise the turn goes on to state_select_by_status, with
+   state_wait_menu as the saved state. */
 void state_ready_check(struct StateOwner *owner)
 {
     struct FigWorld *world;
-    u8 *fig1;
-    u8 *fig2;
+    u16 *statusA;
+    u16 *statusB;
     void (*fn)(struct StateOwner *);
 
     world = gWorld;
-    if (*(s16 *)(world->cur + 0xEC) < 0 && (world->flags0C & 0x80))
+    if (((struct Battler *)world->cur)->slot < 0 && (world->flags0C & 0x80))
     {
-        fig1 = world->fig[0] + 0x11E;
-        fig2 = world->fig[1] + 0x11E;
-        if (((*(u16 *)fig1 | *(u16 *)fig2) & 0x100) == 0)
+        statusA = &((struct Battler *)world->fig[0])->status;
+        statusB = &((struct Battler *)world->fig[1])->status;
+        if (((*statusA | *statusB) & 0x100) == 0)
         {
             *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
             owner->callback = (u32)figure_pair_begin;
@@ -543,23 +581,26 @@ void state_camera(struct StateOwner *owner)
     }
 }
 
+/* Message state: once nothing is busy and unkB bit 2 is clear, plays the message sound (3, or 0x15 when flags2C0
+   bit 2 is clear), shows the message text (0x2039 or 0x2068 by the same bit) on the figure part that isn't the
+   active one, sets that figure to mode 2 and hands the owner to state_fig_active_call. */
 void state_message(struct StateOwner *owner)
 {
     struct FigWorld *world;
-    struct FigPart *part;
-    u32 text;
-    u32 slot;
+    struct FigPart *figPart;
+    u32 msgText;
+    u32 sound;
 
     if (is_state_busy())
         return;
     if (gWorld->unkB & 4)
         return;
-    slot = (gWorld->flags2C0 & 4) ? 3 : 0x15;
-    set_slot_value(slot, -1);
+    sound = (gWorld->flags2C0 & 4) ? 3 : 0x15;
+    set_slot_value(sound, -1);
     world = gWorld;
-    part = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
-    text = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
-    sprite_set_action(part, 2, text, 0);
+    figPart = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
+    msgText = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
+    sprite_set_action(figPart, 2, msgText, 0);
     ((struct FigBits *)&gWorld->flags2C0)->mode = 2;
     owner->callback = (u32)state_fig_active_call;
 }
@@ -735,37 +776,216 @@ void figure_pair_place(struct StateOwner *owner)
     }
 }
 
+/*
+ * Steps the bro whose turn it is (chosen by bit 2 of flags2C0, the other one is the next to act).
+ * When its motion is done it stops, copies its position into the part's target block, marks the
+ * pair as finished (mode 2) and sets obj's timer to 10.
+ */
 void figure_pair_step(struct FigObj *obj)
 {
     struct FigWorld *world;
     struct FigPart *part;
-    u32 addr;
-    u32 addr2;
-    u32 addr3;
-    u32 sel;
-    u32 bit;
+    u32 dst;
+    u32 dstY;
+    u32 dstH;
+    u32 active;
+    u32 bit2;
 
     world = gWorld;
-    bit = ((u32)world->flags2C0 << 29) >> 31;
-    sel = 1;
-    sel ^= bit;
-    part = (struct FigPart *)(world->fig[sel] + 8);
+    bit2 = ((u32)world->flags2C0 << 29) >> 31;
+    active = 1;
+    active ^= bit2;
+    part = (struct FigPart *)(world->fig[active] + 8);
     if (!step_motion(part))
     {
         sprite_set_action(part, 0, -1, 0);
-        addr = (u32)part->unk28 + 0xD8;
-        *(u32 *)addr = part->unk10;
-        addr2 = addr + 4;
-        *(u32 *)addr2 = part->unk14;
-        addr3 = addr2 + 4;
-        *(u32 *)addr3 = part->unk18;
+        dst = (u32)part->unk28 + 0xD8;
+        *(u32 *)dst = part->unk10;
+        dstY = dst + 4;
+        *(u32 *)dstY = part->unk14;
+        dstH = dstY + 4;
+        *(u32 *)dstH = part->unk18;
         ((struct FigBits *)&gWorld->flags2C0)->mode = 2;
         obj->unk4 = *(u32 *)(gWorkBuf + 0x8E58);
         obj->unk10 = 0xA;
     }
 }
 
-ASM_FUNC("asm/code_080FD8D8/state_select_targets.s", void state_select_targets(void))
+/* A gParty entry (0x3C bytes per bro): three groups of 6 bits, 3 of each used by
+   state_select_targets for entries 0-2, 3-5 and 6-8 of the third menu list */
+struct PartyBits
+{
+    u8 filler0[7];
+    u8 lo7 : 2;
+    u8 bitsA : 6;
+    u16 bitsB : 6;
+    u16 bitsC : 6;
+    u16 hi8 : 4;
+};
+
+/* An entry of gStatusRowA (hero A) or gStatusRowB (hero B), 0x18 bytes */
+struct StatusRow
+{
+    u8 filler0[0x11];
+    u8 cost;            /* compared with the bro's BP */
+    u8 filler12[0x18 - 0x12];
+};
+
+extern struct StatusRow gStatusRowA[];
+extern struct StatusRow gStatusRowB[];
+extern u8 *gUnk_03000FC0;
+extern u8 *gParty;
+u8 test_flag(u8 *table, u8 *tableB, u16 id);
+void anim_ensure_pose(u8 *obj);
+void set_cur_flags_pending(u32 flags);
+void figure_vectors_setup(struct StateOwner *owner);
+
+/* Fills the target menus for the current battler: the two-entry status list (list0, with the
+   hero-only entries), the status rows the party can pick (list1 with the affordable count) and the
+   status flags for the fighter pair. Waits while the battler's timer (unk10) runs down. */
+void state_select_targets(struct FigObj *obj)
+{
+    u8 *cur;
+    u8 *other;
+    s32 has_hero_a;
+    s32 has_hero_b;
+    s32 side;
+    s32 i;
+    struct PartyBits *party_entry;
+    struct StatusRow *rows;
+    s32 n_unaffordable;
+    s32 n_list1;
+    s32 bit;
+    u16 timer;
+
+    timer = obj->unk10;
+    if ((s16)obj->unk10 != 0)
+    {
+        obj->unk10 = timer - 1;
+        return;
+    }
+    cur = gWorld->cur;
+    has_hero_a = 0;
+    has_hero_b = 0;
+    side = ~((struct Battler *)cur)->slot;
+    *(u32 *)(cur + 0x34) = 0;
+    for (i = 0; i < 8; i++)
+    {
+        other = gWorld->list[i];
+        if (other + 8 != 0 && ((other[0x7E] & 6) == 2 || (other[0x7E] & 6) == 4))
+        {
+            anim_ensure_pose(other);
+            if (((struct Battler *)other)->slot == SLOT_HERO_B)
+                has_hero_b = 1;
+            else if (((struct Battler *)other)->slot == SLOT_HERO_A)
+                has_hero_a = 1;
+        }
+    }
+    ((struct FigFlags2C0 *)gWorld)->bit3 = 0;
+    i = 0;
+    gWorld->status31C[i++] = 0;
+    if (gWorld->fig[0] != 0 && gWorld->fig[1] != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))
+        gWorld->status31C[i++] = 1;
+    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x234))
+        gWorld->status31C[i++] = 3;
+    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x233))
+        gWorld->status31C[i++] = 2;
+    gWorld->unk33E = i;
+    i = 0;
+    gWorld->list0[i++] = 0;
+    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203))
+        gWorld->list0[i++] = 1;
+    if (side == 0)
+    {
+        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x208))
+            gWorld->list0[i++] = 2;
+    }
+    else
+    {
+        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x209))
+            gWorld->list0[i++] = 2;
+    }
+    gWorld->count[0] = i;
+    party_entry = (struct PartyBits *)(gParty + side * 0x3C);
+    rows = gStatusRowA;
+    if (side != 0)
+        rows = gStatusRowB;
+    n_unaffordable = 0;
+    n_list1 = 0;
+    if (has_hero_a && has_hero_b)
+    {
+        bit = 1;
+        if (side == 0)
+        {
+            for (i = 0; i < 3; i++)
+            {
+                if (party_entry->bitsA & bit)
+                {
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                        n_unaffordable++;
+                    gWorld->list1[n_list1++] = i;
+                }
+                bit <<= 1;
+            }
+            for (bit = 1; i < 6; i++)
+            {
+                if (party_entry->bitsB & bit)
+                {
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                        n_unaffordable++;
+                    gWorld->list1[n_list1++] = i;
+                }
+                bit <<= 1;
+            }
+            for (bit = 1; i < 9; i++)
+            {
+                if (party_entry->bitsC & bit)
+                {
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                        n_unaffordable++;
+                    gWorld->list1[n_list1++] = i;
+                }
+                bit <<= 1;
+            }
+        }
+        else
+        {
+            for (i = 0; i < 3; i++)
+            {
+                if (party_entry->bitsA & bit)
+                {
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                        n_unaffordable++;
+                    gWorld->list1[n_list1++] = i;
+                }
+                bit <<= 1;
+            }
+            for (bit = 1; i < 6; i++)
+            {
+                if (party_entry->bitsB & bit)
+                {
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                        n_unaffordable++;
+                    gWorld->list1[n_list1++] = i;
+                }
+                bit <<= 1;
+            }
+            for (bit = 1; i < 9; i++)
+            {
+                if (party_entry->bitsC & bit)
+                {
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                        n_unaffordable++;
+                    gWorld->list1[n_list1++] = i;
+                }
+                bit <<= 1;
+            }
+        }
+    }
+    gWorld->count[1] = (n_list1 > n_unaffordable) ? n_list1 : 0;
+    obj->unk4 = (u32)figure_vectors_setup;
+    set_cur_flags_pending(2);
+}
 
 /* Starts moving each bro that is on the field and free (status bits 8-9 clear) to a spot beside
    its home X over 4 frames, with its move animation and facing the way it goes: in front of home
@@ -883,4 +1103,104 @@ void figure_status_enter(struct StateOwner *owner)
     create_status_objects();
     owner->callback = (u32)hero_select_begin;
 }
-ASM_FUNC("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(void))
+void place_at_active(u32 kind);
+void setup_status_panel(void);
+void set_status_entry(u32 value, void *dst, u32 flag);
+void hero_select_step(struct StateOwner *owner);
+extern u8 *gParty;
+NONMATCH("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(struct StateOwner *owner))
+{
+  u8 *new_var;
+  s32 hero;
+  s32 k;
+  place_at_active(0xF);
+  hero = ~((struct Battler *) gWorld->cur)->slot;
+  gWorld->unk342 = 0x80;
+  {
+    u32 pick = gWorld->pick0[hero];
+    s32 i;
+    gWorld->sel[0] = 0x80;
+    if (pick != 0xFF)
+    {
+      for (i = 0; i < gWorld->count[0]; i++)
+      {
+        if (gWorld->list0[i] == pick)
+        {
+          gWorld->sel[0] = i | 0x80;
+          break;
+        }
+      }
+
+    }
+  }
+  {
+    u32 pick = gWorld->pick1[hero];
+    s32 i;
+    gWorld->sel[1] = 0x80;
+    if (pick != 0xFF)
+    {
+      for (i = 0; i < gWorld->count[1]; i++)
+      {
+        if (gWorld->list1[i] == pick)
+        {
+          gWorld->sel[1] = i | 0x80;
+          break;
+        }
+      }
+
+    }
+  }
+  gWorld->tierBits = *((u32 *) ((new_var = gParty) - (-(hero * 0x3C))));
+  {
+    u32 pick = gWorld->pick2[hero];
+    s32 i;
+    gWorld->sel[2] = 0x80;
+    if (pick != 0xFF)
+    {
+      s32 sel;
+      s32 row;
+      for (i = 0; i < gWorld->count[2]; i++)
+      {
+        if (gWorld->list2[i] >= pick)
+        {
+          gWorld->sel[2] = i | 0x80;
+          break;
+        }
+      }
+
+      sel = gWorld->sel[2] & 0x7F;
+      row = gWorld->savedRow[hero][2];
+      if ((sel - row) < 0)
+      {
+        sel += gWorld->count[2];
+      }
+      if (gWorld->count[2] > 5)
+      {
+        sel -= row;
+      }
+      else
+      {
+        row = sel;
+        sel = 0;
+      }
+      gWorld->savedScroll[hero][2] = sel;
+      gWorld->savedRow[hero][2] = row;
+      gWorld->unk349 = 0xFF;
+    }
+  }
+  for (k = 0; k < 3; k++)
+  {
+    gWorld->scroll[k] = gWorld->savedScroll[hero][k];
+    gWorld->cursorRow[k] = gWorld->savedRow[hero][k];
+  }
+
+  gWorld->unk352 = gWorld->unk350[hero];
+  gWorld->unk314 = 0;
+  gWorld->unk316 = 0x7F;
+  setup_status_panel();
+  set_status_entry(gWorld->unk33E, gWorld->status31C, 0);
+  gWorld->unk3A5 = 0;
+  ((struct ObjFlags7F *) gWorld->cur)->bit3 = 0;
+  owner->callback = (u32) hero_select_step;
+}
+END_NONMATCH

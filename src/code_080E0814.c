@@ -97,6 +97,27 @@ struct RecXYZ
     s32 z;
 };
 
+/* World byte 7: the next free OAM affine matrix, counted down. */
+struct WorldAffineBits
+{
+    u8 filler0[0x7];
+    u8 affineNext : 5;
+    u8 hi3 : 3;
+};
+
+/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
+struct OamAffineParams
+{
+    u8 filler0[0x6];
+    vu16 pa : 16;
+    u8 filler8[0x6];
+    vu16 pb : 16;
+    u8 filler10[0x6];
+    vu16 pc : 16;
+    u8 filler18[0x6];
+    vu16 pd : 16;
+};
+
 struct ScrollBlock
 {
     u8 filler0[4];
@@ -135,7 +156,99 @@ extern const u8 gTagYbtb[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void *task_push_list_50(void *next, void *obj);
 
-ASM_FUNC("asm/code_080E0814/unknown_thumb_080e0814.s", void unknown_thumb_080e0814(void))
+/* One link of a chain (0x28 bytes): sub_080E48C0 moves the active ones and keeps neighbours
+   within `len` of each other. Positions and velocities are 24.8 fixed point. */
+struct ChainNode
+{
+    s16 len;
+    u8 flags;
+    u8 filler3;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 filler1C[0x28 - 0x1C];
+};
+
+struct ChainSpr
+{
+    u16 unk0;
+    u16 unk2;
+    u16 unk4;
+    u16 unk6;
+    u32 unk8;
+    u8 fillerC[4];
+    struct ChainSpr *next;
+};
+
+struct ChainSprAttr2
+{
+    u16 tile : 10;
+    u16 prio : 2;
+    u16 pal : 4;
+};
+
+struct SprPool
+{
+    u8 filler0[0x38];
+    struct ChainSpr *freeSpr;
+};
+
+extern struct SprPool *gModelCtx;
+void sub_080E48C0(struct ChainNode *nodes, s32 count);
+void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
+void unknown_code_08084032(struct ChainSpr *obj, s32 x, s32 y);
+
+NONMATCH("asm/code_080E0814/unknown_thumb_080e0814.s", void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count))
+{
+    struct ChainSpr *spr;
+    s32 pos[3];
+    s32 i;
+    u32 flags;
+    u32 pal;
+
+    for (i = 0; i < count; i++)
+    {
+        nodes[i].vz -= 0x56;
+        if (nodes[i].z < 0 && nodes[i].vz < 0)
+        {
+            nodes[i].vx = 0;
+            nodes[i].vy = 0;
+            nodes[i].vz = 0;
+            nodes[i].z = 0;
+        }
+    }
+    sub_080E48C0(nodes, count);
+    spr = gModelCtx->freeSpr;
+    flags = 0;
+    for (i = 0; i < count; i++)
+    {
+        pos[0] = nodes[i].x / 256;
+        pos[1] = nodes[i].y / 256;
+        pos[2] = nodes[i].z / 256;
+        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        pos[0] -= 4;
+        pos[1] -= 4;
+        pal = 1;
+        if (pos[0] >= -4 && pos[1] >= -4 && pos[0] <= 244 && pos[1] <= 164)
+        {
+            spr->unk6 = 0;
+            spr->unk8 = (pos[2] << 14) | 0x80000000;
+            spr->unk0 = 0;
+            spr->unk2 = 0;
+            spr->unk4 = 0;
+            unknown_code_08084032(spr, pos[0], pos[1]);
+            spr->unk4 = (spr->unk4 & 0xFC00) | 4 | (flags & 0x3FF);
+            spr->unk4 = (spr->unk4 & 0x0FFF) | (pal << 12) | (flags & 0x3FF);
+            spr->unk4 = (spr->unk4 & 0xF3FF) | ((spr->unk8 >> 30) << 10);
+            spr = spr->next;
+        }
+    }
+    gModelCtx->freeSpr = spr;
+}
+END_NONMATCH
 
 struct DmaCtl0
 {
@@ -152,6 +265,15 @@ struct WorldBit1
 
 struct WorldBit5
 {
+    u8 lo5 : 5;
+    u8 bit5 : 1;
+    u8 hi2 : 2;
+};
+
+/* World.flags0B as bits, laid out at its offset (byte reads) */
+struct WorldFlags0B
+{
+    u8 filler0[0xB];
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 hi2 : 2;
@@ -198,29 +320,32 @@ void enter_special_mode(u32 mode)
     }
 }
 
+/* Leaves the special mode if one was entered: restores the two saved display registers, puts back the
+   IRQ callback that was saved on entry, clears the 0x500-byte block at VRAM 0x0600F000 and switches off
+   DMA channel 0's control bits. */
 void leave_special_mode(void)
 {
- struct World *world = gWorld;
- u32 saved = world->saved260;
- register u16 *ram asm("r1");
- struct DmaCtl0 *dma;
- if (saved != 0) {
- ram = &gUnk_02000050;
- *ram = world->tile26C;
- ram -= 3;
- *ram = world->tile26E;
- ram -= 5;
- *ram = 0xF0;
- set_irq_callback(2, (void *)saved);
- gWorld->tile26C = 0;
- gWorld->tile26E = 0;
- gWorld->saved260 = 0;
- ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)0x0600F000, 0x500);
- dma = (struct DmaCtl0 *)0x040000B0;
- dma->cnt_h = *(vu16 *)&dma->cnt_h & 0xC5FF;
- dma->cnt_h = *(vu16 *)&dma->cnt_h & 0x7FFF;
- *(vu16 *)&dma->cnt_h;
- }
+    struct World *world = gWorld;
+    u32 savedIrq = world->saved260;
+    register u16 *ram asm("r1");
+    struct DmaCtl0 *dma;
+    if (savedIrq != 0) {
+        ram = &gUnk_02000050;
+        *ram = world->tile26C;
+        ram -= 3;
+        *ram = world->tile26E;
+        ram -= 5;
+        *ram = 0xF0;
+        set_irq_callback(2, (void *)savedIrq);
+        gWorld->tile26C = 0;
+        gWorld->tile26E = 0;
+        gWorld->saved260 = 0;
+        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)0x0600F000, 0x500);
+        dma = (struct DmaCtl0 *)0x040000B0;
+        dma->cnt_h = *(vu16 *)&dma->cnt_h & 0xC5FF;
+        dma->cnt_h = *(vu16 *)&dma->cnt_h & 0x7FFF;
+        *(vu16 *)&dma->cnt_h;
+    }
 }
 
 void offset_three_words(u32 item, s32 *a, s32 *b, s32 *c, u32 d);
@@ -289,20 +414,272 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     }
 }
 
-ASM_FUNC("asm/code_080E0814/scale_point_list.s", void scale_point_list(void))
+/* Scales the world's point list (count270 points at gWorkBuf + 0x52F0, 24.8 fixed point) by
+ * scaleX, scaleY and scaleZ, then reverses its order when the X and Z scales have opposite signs.
+ * Does nothing unless saved260 is set. */
+void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
+{
+    struct RecXYZ *points;
+    struct RecXYZ swap;
+    s32 count;
+    s32 reverseOrder;
+    s32 i;
 
-ASM_FUNC("asm/code_080E0814/rotate_point_list_shifted.s", void rotate_point_list_shifted(void))
+    if (gWorld->saved260 != 0)
+    {
+        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        count = gWorld->count270;
+        reverseOrder = scaleX * scaleZ;
+        for (i = 0; i < count; i++)
+        {
+            points[i].x = (points[i].x * scaleX) / 256;
+            points[i].y = (points[i].y * scaleY) / 256;
+            points[i].z = (points[i].z * scaleZ) / 256;
+        }
+        if (reverseOrder < 0)
+        {
+            for (i = 0, count--; i < count; i++, count--)
+            {
+                swap = points[i];
+                points[i] = points[count];
+                points[count] = swap;
+            }
+        }
+    }
+}
 
-ASM_FUNC("asm/code_080E0814/rotate_point_list_y.s", void rotate_point_list_y(void))
+/* While the special (iris) mode is on, turns its point list by angle (0-255) in the y/z plane,
+ * then reverses the list's order when the cosine is negative (the point order is kept facing the
+ * camera). */
+void rotate_point_list_shifted(s32 angle)
+{
+    struct RecXYZ *points;
+    struct RecXYZ swap;
+    s32 cosine;
+    s32 sine;
+    s32 y;
+    s32 z;
+    s32 count;
+    s32 i;
 
-ASM_FUNC("asm/code_080E0814/rotate_point_list.s", void rotate_point_list(void))
+    if (gWorld->saved260 != 0)
+    {
+        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        count = gWorld->count270;
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = gSineTable[angle & 0xFF] / 64;
+        for (i = 0; i < count; i++)
+        {
+            y = points[i].y;
+            z = points[i].z;
+            points[i].y = (y * cosine - z * sine) / 256;
+            points[i].z = (z * cosine + y * sine) / 256;
+        }
+        if (cosine < 0)
+        {
+            for (i = 0, count--; i < count; i++, count--)
+            {
+                swap = points[i];
+                points[i] = points[count];
+                points[count] = swap;
+            }
+        }
+    }
+}
 
-ASM_FUNC("asm/code_080E0814/rasterize_outline_rows.s", void rasterize_outline_rows(void))
+/* While the special (iris) mode is on, turns its point list by angle (0-255) in the x/z plane. */
+void rotate_point_list_y(s32 angle)
+{
+    struct RecXYZ *points;
+    s32 cosine;
+    s32 sine;
+    s32 x;
+    s32 z;
+    s32 count;
+    s32 i;
 
+    if (gWorld->saved260 != 0)
+    {
+        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        count = gWorld->count270;
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = gSineTable[angle & 0xFF] / 64;
+        for (i = 0; i < count; i++)
+        {
+            z = points[i].z;
+            x = points[i].x;
+            points[i].z = (z * cosine - x * sine) / 256;
+            points[i].x = (x * cosine + z * sine) / 256;
+        }
+    }
+}
+
+/* While the special (iris) mode is on, turns its point list by angle (0-255) in the x/y plane,
+ * then reverses the list's order when the cosine is negative (the point order is kept facing the
+ * camera). */
+void rotate_point_list(s32 angle)
+{
+    struct RecXYZ *points;
+    struct RecXYZ swap;
+    s32 cosine;
+    s32 sine;
+    s32 x;
+    s32 y;
+    s32 count;
+    s32 i;
+
+    if (gWorld->saved260 != 0)
+    {
+        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        count = gWorld->count270;
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = gSineTable[angle & 0xFF] / 64;
+        for (i = 0; i < count; i++)
+        {
+            x = points[i].x;
+            y = points[i].y;
+            points[i].x = (x * cosine - y * sine) / 256;
+            points[i].y = (y * cosine + x * sine) / 256;
+        }
+        if (cosine < 0)
+        {
+            for (i = 0, count--; i < count; i++, count--)
+            {
+                swap = points[i];
+                points[i] = points[count];
+                points[count] = swap;
+            }
+        }
+    }
+}
+
+NONMATCH("asm/code_080E0814/rasterize_outline_rows.s", void rasterize_outline_rows(s32 x, s32 y, s32 z))
+{
+    u8 *rows;
+    struct RecXYZ *pts;
+    struct RecXYZ *p;
+    struct RecXYZ cur;
+    u32 n;
+    s32 prevX;
+    s32 prevY;
+    s32 x0;
+    s32 y0;
+    s32 x1;
+    s32 y1;
+    u8 *out;
+    s32 dx;
+    s32 dy;
+    s32 step;
+    s32 err;
+    u32 v;
+    u32 old;
+    u8 left;
+
+    if (gWorld->saved260 == 0)
+        return;
+    ((struct WorldFlags0B *)gWorld)->bit5 ^= 1;
+    rows = gWorkBuf + ((((((u32)gWorld->flags0B << 26) >> 31) * 5) << 7) + 0x3EF0);
+    pts = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+    n = gWorld->count270;
+    ((void (*)(s32, u8 *, u32))gMemRoutines)(-1, rows, 0x280);
+    p = pts + n - 1;
+    cur.x = p->x / 0x100 + x;
+    cur.y = p->y / 0x100 + y;
+    cur.z = p->z / 0x100 + z;
+    offset_three_words(gWorld->item24C, &cur.x, &cur.y, &cur.z, 0);
+    while (n-- != 0)
+    {
+        p = pts++;
+        prevX = cur.x;
+        prevY = cur.y;
+        cur.x = p->x / 0x100 + x;
+        cur.y = p->y / 0x100 + y;
+        cur.z = p->z / 0x100 + z;
+        offset_three_words(gWorld->item24C, &cur.x, &cur.y, &cur.z, 0);
+        if (prevY < cur.y)
+        {
+            x0 = prevX;
+            y0 = prevY;
+            x1 = cur.x;
+            y1 = cur.y;
+            out = rows;
+        }
+        else
+        {
+            x0 = cur.x;
+            y0 = cur.y;
+            x1 = prevX;
+            y1 = prevY;
+            out = rows + 1;
+        }
+        if (y1 > 0 && y0 < 0xA0)
+        {
+            dx = x1 - x0;
+            y1++;
+            dy = y1 - y0;
+            if (dx < 0)
+            {
+                step = -1;
+                dx = -dx;
+            }
+            else
+            {
+                step = 1;
+            }
+            if (y0 < 0)
+            {
+                for (err = dx * y0; err < 0; err += dy)
+                    x0 += step;
+                y0 = 0;
+            }
+            else
+            {
+                err = 0;
+                out += y0 * 4;
+            }
+            if (y1 > 0xA0)
+                y1 = 0xA0;
+            y1 -= y0;
+            while (--y1 != 0)
+            {
+                err -= dx;
+                old = out[0];
+                while (err < 0)
+                {
+                    x0 += step;
+                    err += dy;
+                }
+                if (x0 < 0)
+                    v = 0;
+                else if (x0 < 0xF0)
+                    v = (u8)x0;
+                else
+                    v = 0xF0;
+                left = old;
+                if (left == 0xFF)
+                    out[0] = v;
+                else if (left < v)
+                    out[2] = v;
+                else
+                {
+                    out[2] = old;
+                    out[0] = v;
+                }
+                out += 4;
+            }
+        }
+    }
+}
+END_NONMATCH
+
+/* Moves a stream-driven object along its path. The stream holds triples (dx, dy, frames):
+   when the frame count runs out, the next triple shifts the world's item offset by the change from
+   the last point and sets the new frame count. A negative count ends the path: it undoes the
+   offset, clears the world's bit 1 and returns the object to state 0. */
 void advance_path(struct StreamObj *obj)
 {
     u16 *stream;
-    u16 timer;
+    u16 frames;
 
     if ((s16)obj->unk10 == 0)
     {
@@ -316,7 +693,7 @@ void advance_path(struct StreamObj *obj)
             obj->stream = stream + 3;
         } while (obj->unk10 == 0);
     }
-    timer = obj->unk10;
+    frames = obj->unk10;
     if ((s16)obj->unk10 < 0)
     {
         add_obj_target_offset(gWorld->item24C, -(s16)obj->unk12, -(s16)obj->unk14);
@@ -325,7 +702,7 @@ void advance_path(struct StreamObj *obj)
     }
     else
     {
-        obj->unk10 = timer - 1;
+        obj->unk10 = frames - 1;
     }
 }
 
@@ -421,14 +798,152 @@ void frame_copy_fade_clear(void)
     dma_fill_or_queue(0, (void *)0x0600F000, 0x800, 0x20, 0);
 }
 
-ASM_FUNC("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16b8(void))
+NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16b8(void))
+{
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 scaleX;
+    s32 scaleY;
+    s32 rw;
+    s32 ox, ux, vx;
+    s32 oy, uy, vy;
+    s32 oz, uz, vz;
+    s32 a, b, c, d, det;
+    s32 pa, pb, pc, pd;
+    u32 slot;
+    struct OamAffineParams *affine;
 
+    ox = -0x800;
+    oz = 0;
+    ux = 0x800;
+    uy = 0;
+    uz = 0;
+    vx = 0;
+    vy = 0x800;
+    vz = 0;
+
+    {
+        s32 t = ox;
+
+        ox = ox * (gCosineTable[rx & 0xFF] / 64) - t * (gSineTable[rx & 0xFF] / 64);
+        oy = t * (gCosineTable[rx & 0xFF] / 64);
+        oy += t * (gSineTable[rx & 0xFF] / 64);
+    }
+    {
+        s32 t = ux;
+
+        ux = t * (gCosineTable[rx & 0xFF] / 64) - uy * (gSineTable[rx & 0xFF] / 64);
+        uy = uy * (gCosineTable[rx & 0xFF] / 64) + t * (gSineTable[rx & 0xFF] / 64);
+    }
+    {
+        s32 t = vx;
+
+        vx = t * (gCosineTable[rx & 0xFF] / 64) - vy * (gSineTable[rx & 0xFF] / 64);
+        vy = vy * (gCosineTable[rx & 0xFF] / 64) + t * (gSineTable[rx & 0xFF] / 64);
+    }
+
+    {
+        s32 t = oy;
+
+        oy = t * (gCosineTable[rw & 0xFF] / 64) - oz * (gSineTable[rw & 0xFF] / 64);
+        oz = oz * (gCosineTable[rw & 0xFF] / 64) + t * (gSineTable[rw & 0xFF] / 64);
+    }
+    {
+        s32 t = uy;
+
+        uy = t * (gCosineTable[rw & 0xFF] / 64) - uz * (gSineTable[rw & 0xFF] / 64);
+        uz = uz * (gCosineTable[rw & 0xFF] / 64) + t * (gSineTable[rw & 0xFF] / 64);
+    }
+    {
+        s32 t = vy;
+
+        vy = t * (gCosineTable[rw & 0xFF] / 64) - vz * (gSineTable[rw & 0xFF] / 64);
+        vz = vz * (gCosineTable[rw & 0xFF] / 64) + t * (gSineTable[rw & 0xFF] / 64);
+    }
+
+    ry -= rx;
+    {
+        s32 t = ox;
+
+        ox = t * (gCosineTable[ry & 0xFF] / 64) - oy * (gSineTable[ry & 0xFF] / 64);
+        oy = oy * (gCosineTable[ry & 0xFF] / 64) + t * (gSineTable[ry & 0xFF] / 64);
+    }
+    {
+        s32 t = ux;
+
+        ux = t * (gCosineTable[ry & 0xFF] / 64) - uy * (gSineTable[ry & 0xFF] / 64);
+        uy = uy * (gCosineTable[ry & 0xFF] / 64) + t * (gSineTable[ry & 0xFF] / 64);
+    }
+    {
+        s32 t = vx;
+
+        vx = t * (gCosineTable[ry & 0xFF] / 64) - vy * (gSineTable[ry & 0xFF] / 64);
+        vy = vy * (gCosineTable[ry & 0xFF] / 64) + t * (gSineTable[ry & 0xFF] / 64);
+    }
+
+    {
+        s32 t = ox;
+
+        ox = t * (gCosineTable[rz & 0xFF] / 64) + oz * (gSineTable[rz & 0xFF] / 64);
+        oz = oz * (gCosineTable[rz & 0xFF] / 64) - t * (gSineTable[rz & 0xFF] / 64);
+    }
+    {
+        s32 t = ux;
+
+        ux = t * (gCosineTable[rz & 0xFF] / 64) + uz * (gSineTable[rz & 0xFF] / 64);
+        uz = uz * (gCosineTable[rz & 0xFF] / 64) - t * (gSineTable[rz & 0xFF] / 64);
+    }
+    {
+        s32 t = vx;
+
+        vx = t * (gCosineTable[rz & 0xFF] / 64) + vz * (gSineTable[rz & 0xFF] / 64);
+        vz = vz * (gCosineTable[rz & 0xFF] / 64) - t * (gSineTable[rz & 0xFF] / 64);
+    }
+
+    a = (ux - ox) * scaleX / 256;
+    b = (uy - ox) * scaleY / 256;
+    c = (vx - ox) * scaleX / 256;
+    d = (vy - ox) * scaleY / 256;
+    det = (a * d - b * c) / 256;
+    pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(d << 12, det);
+    if (pa > 0x7FFF)
+        return;
+    if (pa < -0x7FFF)
+        return;
+    pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-c << 12, det);
+    if (pb > 0x7FFF)
+        return;
+    if (pb < -0x7FFF)
+        return;
+    pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-b << 12, det);
+    if (pc > 0x7FFF)
+        return;
+    if (pc < -0x7FFF)
+        return;
+    pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a << 12, det);
+    if (pd > 0x7FFF)
+        return;
+    if (pd < -0x7FFF)
+        return;
+    slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
+    affine = (struct OamAffineParams *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + ((slot << 5) + (u32)(gSys + 0x80)));
+    affine->pa = pa;
+    affine->pb = pb;
+    affine->pc = pc;
+    affine->pd = pd;
+}
+END_NONMATCH
+
+/* Moves a strip of tiles into obj's buffer (obj->dst) as described by rec: rec->count, rec->first and
+   rec->second are in 32-byte units. Copies count units from dst + first to dst + second, or clears
+   them there (iwram_fill) when first is negative. Does nothing if obj or its buffer is null. */
 void upload_strip_from_rec(struct StripObj *obj, struct StripRec *rec)
 {
     u8 *dst;
-    s32 count;
-    s32 first;
-    s32 second;
+    s32 size;
+    s32 srcOfs;
+    s32 dstOfs;
 
     if (obj == 0)
     {
@@ -439,19 +954,21 @@ void upload_strip_from_rec(struct StripObj *obj, struct StripRec *rec)
     {
         return;
     }
-    count = rec->count << 5;
-    first = rec->first << 5;
-    second = rec->second << 5;
-    if (first < 0)
+    size = rec->count << 5;
+    srcOfs = rec->first << 5;
+    dstOfs = rec->second << 5;
+    if (srcOfs < 0)
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, dst + second, count);
+        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, dst + dstOfs, size);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(dst + first, dst + second, count);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(dst + srcOfs, dst + dstOfs, size);
     }
 }
 
+/* Uploads a strip record's block to VRAM at 0x06004000: the block at `second` (counts in 32-byte units) is
+ * copied to `first`, or cleared when `first` is negative. Then marks the record done (unk4 = 0). */
 void upload_obj_strip(struct ObjStripRec *obj)
 {
     struct StripRec *rec = obj->rec;
@@ -473,6 +990,8 @@ void upload_obj_strip(struct ObjStripRec *obj)
     obj->unk4 = 0;
 }
 
+/* Stores the scroll position x, y in the world's scroll block, creating the block and its update task on
+ * first use. The block also takes the current BG2 scroll offsets (gUnk_02000018 / gUnk_0200001A), in 8.8. */
 void set_scroll_slot(s32 x, s32 y)
 {
     struct ScrollBlock *block = gWorld->scrollBlock;
@@ -487,6 +1006,9 @@ void set_scroll_slot(s32 x, s32 y)
     gWorld->scrollBlock = block;
 }
 
+/* Copies 0x200 words (one 2 KiB block) from the picture archive entry that follows gWorld->tile26C
+   into VRAM at 0x0600F000, adding 0x8000 to each 16-bit half (the top bit of every pixel is flipped).
+   Then clears obj->state. */
 void copy_bg_block_flipped(struct StreamObj *obj)
 {
  u32 tile = gWorld->tile26C;

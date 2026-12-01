@@ -9,21 +9,6 @@ struct ActorPose
     u8 flags;
 };
 
-struct Flags77Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
 struct PoseBits
 {
     u8 low : 1;
@@ -196,9 +181,6 @@ struct ObjFlags77
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
-void obj_wait_then_slide_and_finish(struct ActorObj *obj);
-void obj_move_step_c(struct ActorObj *obj);
-void obj_wait_then_state_5619(struct ActorObj *obj);
 
 /*
  * Once the object's current animation has finished: play its throw action (6, or 0xA when
@@ -263,4 +245,28 @@ void parts_obj_spawn_child_b(struct ActorObj *obj)
     }
 }
 
-ASM_FUNC("asm/code_08064E50/unknown_code_08065044.s", void unknown_code_08065044(struct ActorObj *obj))
+extern s16 gUnk_03000E68[][2];
+extern const s16 gUnk_083BA0B0[][2];
+extern const u8 gTagBtsl[];
+void *heap_alloc2(u32 size, u32 a, const void *tag, u32 c);
+void *clear_anim_record(void *block);
+void init_anim_record(u32 rec, void *points, u16 count, s16 c);
+
+/* Starts the object's animation like obj_alloc_anim: a new anim record (gUnk_03000E18) with five points,
+ * the base position and four points offset from the owner's part target along gUnk_083BA0B0, at speed
+ * 0x300. The object then polls it in obj_poll_buffer_or_free. */
+void unknown_code_08065044(struct ActorObj *obj)
+{
+    s32 i;
+
+    gUnk_03000E18 = (u32)clear_anim_record(heap_alloc2(0x10, 0, gTagBtsl, 0));
+    gUnk_03000E68[0][0] = obj->baseX / 0x100;
+    gUnk_03000E68[0][1] = obj->baseH / 0x100;
+    for (i = 1; i <= 4; i++)
+    {
+        gUnk_03000E68[i][0] = obj->owner->part->targetX / 0x100 + gUnk_083BA0B0[i - 1][0];
+        gUnk_03000E68[i][1] = obj->owner->part->targetH / 0x100 + gUnk_083BA0B0[i - 1][1];
+    }
+    init_anim_record(gUnk_03000E18, gUnk_03000E68, 5, 0x300);
+    obj->state = obj_poll_buffer_or_free;
+}

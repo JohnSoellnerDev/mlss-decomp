@@ -36,7 +36,7 @@ void sub_081DE848(void);
 void mt19937_seed(u32 state, u32 seed);
 void mem_routines_init(u8 *buf);
 void math_routines_init(u8 *buf);
-u32 save_data_verify(void);
+u8 save_data_verify(void);
 u32 check_warm_reset_counter(void);
 void reset_state_0c28(void);
 void load_rom_table(void);
@@ -85,10 +85,14 @@ static inline u8 ramp_step(u16 *value, u8 *count, s16 speed, u16 target, u8 peri
 
 struct DmaQueueEntry
 {
-    u32 unk0;
+    u32 unk0;          /* source, or the fill value */
     u32 dst;
-    u32 unk8;
-    u32 unkC;
+    u32 len : 19;      /* bytes */
+    u8 queued : 1;     /* a fill (unk0 is the value), not a copy */
+    u8 is32 : 1;       /* unit 0x20: 32-bit transfer */
+    u8 flag21 : 1;     /* kept in the queue after it ran */
+    u32 unk8_22 : 10;
+    u32 unkC;          /* DMA3 control word */
 };
 
 struct SysArea
@@ -97,14 +101,14 @@ struct SysArea
     u16 objPalDirty;
     u16 bgPalDirty;
     struct DmaQueueEntry *volatile dmaQueue;
-    vu8 dmaCount;
+    u8 dmaCount;
     u8 filler9[0x20 - 9];
     u32 frameCount;
-    u32 playFrames;
+    u32 playFrames;            /* play time in frames; counts while bit 0 of tickFlags is set */
     u8 filler28[0x884 - 0x28];
     u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
     u8 sysFlags;
-    u8 tickFlags;
+    u8 tickFlags;              /* bit 0: tickOn, the play-time counter is running */
     u8 filler88A[0x88C - 0x88A];
     u8 busy;
     /* Fades in progress, stepped once a frame by update_meter_ramps. */
@@ -265,6 +269,43 @@ struct SysCtl
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
 #define SLEEP_KEYS (L_BUTTON | R_BUTTON | SELECT_BUTTON)
 
+/* gUnk_0203FFF8: the last 8 bytes of EWRAM, which agb_main doesn't clear (they survive a reset) */
+struct ResetInfo
+{
+    u32 unk0;
+    u8 unk4;
+    u8 unk5;
+    u8 unk6_0 : 7;
+    u8 warmReset : 1;  /* from check_warm_reset_counter */
+    u8 bootMode : 2;   /* 2: restarted by the game */
+    u8 unk7_2 : 2;
+    u8 unk7_4 : 3;     /* copied to gSys + 0x8C0 */
+    u8 unk7_7 : 1;     /* copied to bits 1-2 of gSys + 0x888 */
+};
+
+#define RESET_INFO ((struct ResetInfo *)gUnk_0203FFF8)
+
+/* agb_main's view of the system area's flag words */
+struct SysInitFlags
+{
+    u8 filler0[0x888];
+    u32 unk888_0 : 1;
+    u32 unk888_1 : 2;
+    u32 oamBuf : 1;
+    u32 unk888_4 : 4;
+    u32 unk889_0 : 1;
+    u32 keyTimer : 4;
+    u32 unk889_5 : 3;
+    u32 unk88A_0 : 2;
+    u8 saveValid : 1;   /* save_data_verify passed */
+    u32 resetCombo : 1;
+    u32 unk88A_4 : 1;
+    u32 unk88A_5 : 1;
+    u32 unk88A_6 : 2;
+};
+
+#define SYS_INIT ((struct SysInitFlags *)gSys)
+
 static inline void flags_and(u8 *p, u32 m)
 {
     u32 t = *p;
@@ -274,171 +315,128 @@ static inline void flags_and(u8 *p, u32 m)
 
 NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
 {
-    u32 slot;
-    u32 zero;
-    void *handler;
-    u8 *rf;
-    u8 *sys;
-    u32 *q;
-    u32 i;
-    u32 k;
-    void *p;
-    u32 keys;
-    u32 b6;
-    u32 f2;
-    u32 flags;
-    u32 n;
-    u32 v200;
-    u8 *base;
+  u32 tmp;
+  s32 i;
+  u64 *oam;
+  void *p;
+  u32 valid;
+  REG_WAITCNT = 0x4014;
+  if (RESET_INFO->bootMode == 1)
+  {
+    sub_081DE840();
+  }
+  REG_SOUNDCNT_L = 0;
+  REG_SOUNDCNT_H &= 0xCCFF;
+  register_ram_reset(0xFC);
+  REG_WAITCNT = 0x4014;
+  tmp = 0;
+  cpu_set(&tmp, (void *) 0x03000000, 0x05000000 | ((((*((const u32 *) (((u32) gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
+  tmp = 0;
+  cpu_set(&tmp, (void *) 0x02000000, 0x0500FFFE);
+  SYS_INIT->unk888_1 = RESET_INFO->unk7_7;
+  SYS_INIT->unk88A_5 = 0;
+  REG_IME = 0;
+  REG_IE = 0x2000;
+  REG_IME = 1;
+  REG_DISPCNT = 0x80;
+  *((vu16 *) 0x02000000) = 0x80;
+  tmp = (u32) irq_nop;
+  cpu_set(&tmp, gUnk_03000014, 0x0500000E);
+  cpu_set(irq_handler, gUnk_0300004C, 0x180);
+  gUnk_03000014[2] = (u32) vblank_irq_callback;
+  SYS_AREA->irqCallback = (u32) irq_nop;
+  *((u32 *) 0x03007FFC) = (u32) gUnk_0300004C;
+  init_heaps();
+  p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
+  *((void **) (gSys + 4)) = p;
+  tmp = 0;
+  cpu_set(&tmp, p, 0x05000200);
+  oam = (u64 *) SYSCTL->oam;
+  for (i = 0x100; i != 0; i--)
+  {
+    *(oam++) = 0x200;
+  }
 
-    REG_WAITCNT = 0x4014;
-    rf = gUnk_0203FFF8;
-    if ((rf[7] & 3) == 1)
-        sub_081DE840();
-    REG_SOUNDCNT_L = 0;
-    REG_SOUNDCNT_H &= 0xCCFF;
-    register_ram_reset(0xFC);
-    REG_WAITCNT = 0x4014;
+  SYSCTL->oamBuf = 0;
+  SYSCTL->oamCur = SYSCTL->oam[0];
+  *((u16 *) (gSys + 0x78)) |= 0x3FF;
+  for (i = 0; i < 4; i++)
+  {
+    gSys[0x30 + (i * 0x14)] = 0xA;
+    gSys[0x31 + (i * 0x14)] = 2;
+  }
 
-    zero = 0;
-    slot = zero;
-    cpu_set(&slot, (void *)0x03000000, ((*(const u32 *)((u32)gRomBootWords + 4) + 0xFCFFFE00) << 9 >> 11) | 0x05000000);
-    slot = zero;
-    cpu_set(&slot, (void *)0x02000000, 0x0500FFFE);
-
-    sys = gSys;
-    b6 = ((rf[7] >> 7) & 3) << 1;
-    flags_and(sys + 0x888, -7);
-    sys[0x888] |= b6;
-    flags_and(sys + 0x88A, -0x21);
-    REG_IME = 0;
-    REG_IE = 0x2000;
-    REG_IME = 1;
-    REG_DISPCNT = 0x80;
-    *(vu16 *)0x02000000 = 0x80;
-
-    handler = irq_nop;
-    slot = (u32)handler;
-    cpu_set(&slot, gUnk_03000014, 0x0500000E);
-    cpu_set(irq_handler, gUnk_0300004C, 0x180);
-    ((u32 *)gUnk_03000014)[2] = (u32)vblank_irq_callback;
-    *(u32 *)(sys + 0x8C4) = (u32)handler;
-    *(u32 *)0x03007FFC = (u32)gUnk_0300004C;
-    init_heaps();
-
-    p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
-    *(u32 *)(sys + 4) = (u32)p;
-    slot = zero;
-    cpu_set(&slot, p, 0x05000200);
-
-    v200 = 0x200;
-    base = sys + 0x80;
-    for (n = 0x100; n != 0; n -= 0x10)
+  SYSCTL->keyPeriod = 1;
+  SYSCTL->keyTimer = 0;
+  if ((*((u8 **) (gSys + 0x8C8))) == NULL)
+  {
+    *((u8 **) (gSys + 0x8C8)) = heap_alloc(((u32) gSineTable) - ((u32) iwram_sqrt), 0, gHeapTags + 0x10, 0);
+  }
+  math_routines_init(*((u8 **) (gSys + 0x8C8)));
+  if ((*((u8 **) (gSys + 0x8CC))) == NULL)
+  {
+    *((u8 **) (gSys + 0x8CC)) = heap_alloc(((u32) iwram_sqrt) - ((u32) iwram_fill), 0, gHeapTags + 0x18, 0);
+  }
+  mem_routines_init(*((u8 **) (gSys + 0x8CC)));
+  if ((*((u32 *) (gSys + 0x8D0))) == 0)
+  {
+    *((void **) (gSys + 0x8D0)) = heap_alloc(0x9C8, 1, gHeapTags + 0x20, 0);
+  }
+  mt19937_seed(*((u32 *) (gSys + 0x8D0)), 0x49895963);
+  valid = save_data_verify();
+  SYS_INIT->saveValid = valid;
+  RESET_INFO->warmReset = 0;
+  if (SYS_INIT->saveValid && (RESET_INFO->bootMode == 2))
+  {
+    RESET_INFO->warmReset = check_warm_reset_counter();
+  }
+  init_sys_defaults();
+  reset_state_0c28();
+  load_rom_table();
+  REG_IME = 0;
+  gUnk_02000004 |= 8;
+  REG_IF |= 1;
+  REG_IE |= 1;
+  REG_IME = 1;
+  *((vu16 *) gUnk_02000080) = 0x7FFF;
+  SYS_AREA->palMask = 0xFFFFFFFF;
+  SYS_AREA->objPalDirty = 0xFFFF;
+  SYS_AREA->bgPalDirty = 0xFFFF;
+  flush_palette_blocks();
+  copy_shadow_to_io();
+  frame_update();
+  SYSCTL->resetCombo = 1;
+  if (RESET_INFO->bootMode == 2)
+  {
+    update_key_state((u16) (~REG_KEYINPUT), 0);
+    if (gSys[0x8C0] == 7)
     {
-        for (k = 0; k < 0x80; k += 8)
-        {
-            *(u32 *)(base + k) = v200;
-            *(u32 *)(base + k + 4) = zero;
-        }
-        base += 0x80;
+      gSys[0x8C0] = RESET_INFO->unk7_4;
     }
-
-    flags_and(sys + 0x888, -9);
-    *(u32 *)(sys + 0x880) = (u32)(sys + 0x80);
-    *(u16 *)(sys + 0x78) |= 0x3FF;
-    for (i = 0; i < 4; i++)
+    RESET_INFO->bootMode = 0;
+    if (!RESET_INFO->warmReset)
     {
-        u8 *e = sys + 0x30 + 0x14 * i;
-        e[0] = 0xA;
-        e[1] = 2;
-    }
-    flags = (*(u32 *)(sys + 0x888) & 0xFFFE1FFF) | 0x2000;
-    *(u32 *)(sys + 0x888) = flags;
-    flags_and(sys + 0x889, -0x1F);
-
-    if (*(u32 *)(sys + 0x8C8) == 0)
-    {
-        p = heap_alloc((u32)gSineTable - (u32)iwram_sqrt, 0, gHeapTags + 0x10, 0);
-        *(u32 *)(sys + 0x8C8) = (u32)p;
-    }
-    math_routines_init(*(u8 **)(sys + 0x8C8));
-
-    if (*(u32 *)(sys + 0x8CC) == 0)
-    {
-        p = heap_alloc((u32)iwram_sqrt - (u32)iwram_fill, 0, gHeapTags + 0x18, 0);
-        *(u32 *)(sys + 0x8CC) = (u32)p;
-    }
-    mem_routines_init(*(u8 **)(sys + 0x8CC));
-
-    if (*(u32 *)(sys + 0x8D0) == 0)
-    {
-        p = heap_alloc(0x9C8, 1, gHeapTags + 0x20, 0);
-        *(u32 *)(sys + 0x8D0) = (u32)p;
-    }
-    mt19937_seed(*(u32 *)(sys + 0x8D0), 0x49895963);
-
-    f2 = (sys[0x88A] & -5) | ((save_data_verify() & 1) << 2);
-    sys[0x88A] = f2;
-    rf[6] &= 0x7F;
-    if (f2 & 4)
-    {
-        if ((rf[7] & 3) == 2)
-        {
-            b6 = check_warm_reset_counter() << 7;
-            rf[6] = (rf[6] & 0x7F) | b6;
-        }
-    }
-
-    init_sys_defaults();
-    reset_state_0c28();
-    load_rom_table();
-
-    REG_IME = 0;
-    gUnk_02000004 |= 8;
-    REG_IE |= 1;
-    REG_IF |= 1;
-    REG_IME = 1;
-    *(vu16 *)gUnk_02000080 = 0x7FFF;
-    *(u32 *)(sys + 0x884) = 0xFFFFFFFF;
-    ((struct SysArea *)sys)->objPalDirty = 0xFFFF;
-    ((struct SysArea *)sys)->bgPalDirty = 0xFFFF;
-    flush_palette_blocks();
-    copy_shadow_to_io();
-    frame_update();
-    sys[0x88A] |= 8;
-
-    if ((rf[7] & 3) == 2)
-    {
-        keys = (~REG_KEYINPUT) & 0xFFFF;
-        update_key_state(keys, 0);
-        if (sys[0x8C0] == 7)
-            sys[0x8C0] = (rf[7] >> 4) & 7;
-        rf[7] &= -4;
-        b6 = rf[6];
-        if ((b6 & 0x80) == 0)
-        {
-            rf[6] = b6 & 0x7F;
-            p = heap_alloc2(0x40, 0, gHeapTags + 0x28, 0);
-            textbox_create(p, 8, gHeapTags + 0x30);
-        }
-        else
-        {
-            p = heap_alloc2(0xE4, 0, gHeapTags + 0x30, 0);
-            scene_start_task(p, 8, gHeapTags + 0x30, 2);
-        }
+      register const u8 *tag asm("r2");
+      RESET_INFO->warmReset = 0;
+      tag = gHeapTags + 0x28;
+      textbox_create(heap_alloc2(0x40, 0, tag, 0), 8, gHeapTags + 0x30);
     }
     else
     {
-        p = heap_alloc2(0x30, 0, gHeapTags + 0x38, 0);
-        obj_init_gfx(p, 1, gHeapTags + 0x38, start_scene_or_textbox);
+      scene_start_task(heap_alloc2(0xE4, 0, gHeapTags + 0x30, 0), 8, gHeapTags + 0x30, 2);
     }
+  }
+  else
+  {
+    obj_init_gfx(heap_alloc2(0x30, 0, gHeapTags + 0x38, 0), 1, gHeapTags + 0x38, start_scene_or_textbox);
+  }
+  for (;;)
+  {
+    run_tasks();
+    sub_081DE848();
+    frame_update();
+  }
 
-    for (;;)
-    {
-        run_tasks();
-        sub_081DE848();
-        frame_update();
-    }
 }
 END_NONMATCH
 
@@ -626,13 +624,296 @@ void flush_palette_blocks(void)
     SYS_AREA->objPalDirty = 0;
 }
 
-ASM_FUNC("asm/code_08017A00/dma_copy_or_queue.s", void dma_copy_or_queue(void))
+NONMATCH("asm/code_08017A00/dma_copy_or_queue.s", u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags))
+{
+    if (flags == 2)
+    {
+        if (unit == 0x20)
+        {
+            if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
+            {
+                MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, len);
+            }
+            else
+            {
+                struct DmaRegs *dma3;
 
-ASM_FUNC("asm/code_08017A00/dma_fill_or_queue.s", void dma_fill_or_queue(void))
+                dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+                dma3->src = (u32)src;
+                dma3->dst = (u32)dst;
+                dma3->ctl = (len >> 2) | 0x84000000;
+                (void)dma3->ctl;
+            }
+        }
+        else if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
+        {
+            cpu_set(src, dst, (len / 2) & 0x1FFFFF);
+        }
+        else
+        {
+            struct DmaRegs *dma3;
 
-ASM_FUNC("asm/code_08017A00/dma_cancel_request.s", void dma_cancel_request(void))
-ASM_FUNC("asm/code_08017A00/dma_queue_drain.s", void dma_queue_drain(void))
+            dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+            dma3->src = (u32)src;
+            dma3->dst = (u32)dst;
+            dma3->ctl = (len >> 1) | 0x80000000;
+            (void)dma3->ctl;
+        }
+    }
+    else
+    {
+        struct DmaQueueEntry *e;
+        u32 i;
 
+        REG_IME = 0;
+        e = SYS_AREA->dmaQueue;
+        for (i = 0x80; i != 0; i--, e++)
+        {
+            if (e->dst != 0)
+            {
+                if (e->dst != (u32)dst)
+                    continue;
+            }
+            else
+            {
+                SYS_AREA->dmaCount++;
+            }
+            e->unk0 = (u32)src;
+            e->dst = (u32)dst;
+            e->len = len;
+            e->queued = 0;
+            e->is32 = unit == 0x20;
+            e->flag21 = flags;
+            if (unit == 0x20)
+                e->unkC = 0x84000000 | (len >> 2);
+            else
+                e->unkC = 0x80000000 | (len >> 1);
+            REG_IME = 1;
+            return 1;
+        }
+        REG_IME = 1;
+        return 0;
+    }
+    return 1;
+}
+END_NONMATCH
+
+NONMATCH("asm/code_08017A00/dma_fill_or_queue.s", u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags))
+{
+    u16 fill;
+
+    if (flags == 2)
+    {
+        if (unit == 0x20)
+        {
+            ((void (*)(u32, void *, u32))gMemRoutines)(value, dst, len);
+        }
+        else if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
+        {
+            fill = value;
+            cpu_set(&fill, dst, 0x01000000 | ((len / 2) & 0x1FFFFF));
+        }
+        else
+        {
+            struct DmaRegs *dma3;
+
+            fill = value;
+            dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+            dma3->src = (u32)&fill;
+            dma3->dst = (u32)dst;
+            dma3->ctl = (len >> 1) | 0x81000000;
+            (void)dma3->ctl;
+        }
+    }
+    else
+    {
+        struct DmaQueueEntry *e;
+        u32 i;
+        u32 ctl;
+        u32 words;
+        u32 halves;
+
+        REG_IME = 0;
+        e = SYS_AREA->dmaQueue;
+        for (i = 0x80; i != 0; i--, e++)
+        {
+            if (e->dst != 0)
+            {
+                if (e->dst != (u32)dst)
+                    continue;
+            }
+            else
+            {
+                SYS_AREA->dmaCount++;
+            }
+            e->unk0 = value;
+            e->dst = (u32)dst;
+            e->len = len;
+            e->queued = 1;
+            e->is32 = unit == 0x20;
+            e->flag21 = flags;
+            words = len >> 2;
+            halves = len >> 1;
+            if (unit == 0x20)
+            {
+                ctl = 0x85000000;
+                ctl |= words;
+            }
+            else
+            {
+                ctl = 0x81000000;
+                ctl |= halves;
+            }
+            e->unkC = ctl;
+            REG_IME = 1;
+            return 1;
+        }
+        REG_IME = 1;
+        return 0;
+    }
+    return 1;
+}
+END_NONMATCH
+
+void sound_bias_off(void);
+void sound_bias_on(void);
+NONMATCH("asm/code_08017A00/dma_cancel_request.s", u32 dma_cancel_request(u32 dst))
+{
+    s32 i;
+
+    for (i = 0; i < SYS_AREA->dmaCount; i++)
+    {
+        if (SYS_AREA->dmaQueue[i].dst == dst)
+        {
+            REG_IME = 0;
+            for (; i < SYS_AREA->dmaCount - 1; i++)
+                SYS_AREA->dmaQueue[i] = SYS_AREA->dmaQueue[i + 1];
+            SYS_AREA->dmaQueue[i].unk0 = 0;
+            SYS_AREA->dmaQueue[i].dst = 0;
+            SYS_AREA->dmaCount--;
+            REG_IME = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+END_NONMATCH
+NONMATCH("asm/code_08017A00/dma_queue_drain.s", void dma_queue_drain(void))
+{
+    struct DmaQueueEntry *e;
+    struct DmaQueueEntry *f;
+    s32 i;
+    s32 j;
+    s32 count;
+    u16 fill;
+
+    if (!(SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY))
+    {
+        struct DmaRegs *dma3;
+        u32 n;
+        u16 *fp;
+
+        e = SYS_AREA->dmaQueue;
+        for (n = SYS_AREA->dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
+        {
+            dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+            if (e->queued == 0)
+            {
+                dma3->src = e->unk0;
+                dma3->dst = e->dst;
+                dma3->ctl = e->unkC;
+                (void)dma3->ctl;
+            }
+            else if (e->is32 != 0)
+            {
+                ((void (*)(u32, u32, u32))gMemRoutines)(e->unk0, e->dst, e->len);
+            }
+            else
+            {
+                fp = &fill;
+                *fp = e->unk0;
+                dma3->src = (u32)fp;
+                dma3->dst = e->dst;
+                dma3->ctl = e->unkC;
+                (void)dma3->ctl;
+            }
+            if (e->flag21 == 0)
+                e->dst = 0;
+        }
+    }
+    else
+    {
+        u32 n;
+
+        e = SYS_AREA->dmaQueue;
+        for (n = SYS_AREA->dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
+        {
+            if (e->queued == 0)
+            {
+                if (e->is32 != 0)
+                    MEM_ROUTINE(void (*)(u32, u32, u32), iwram_copy)(e->unk0, e->dst, e->len);
+                else
+                    cpu_set((void *)e->unk0, (void *)e->dst, e->len / 2);
+            }
+            else
+            {
+                if (e->is32 != 0)
+                {
+                    ((void (*)(u32, u32, u32))gMemRoutines)(e->unk0, e->dst, e->len);
+                }
+                else
+                {
+                    fill = e->unk0;
+                    cpu_set(&fill, (void *)e->dst, (e->len / 2) | 0x01000000);
+                }
+            }
+            if (e->flag21 == 0)
+                e->dst = 0;
+        }
+    }
+
+    i = 0;
+    e = SYS_AREA->dmaQueue;
+    for (; i < SYS_AREA->dmaCount - 1; i++, e++)
+    {
+        if (e->dst == 0)
+        {
+            j = i;
+            f = e;
+            if (j < SYS_AREA->dmaCount)
+            {
+                for (;;)
+                {
+                    j++;
+                    f++;
+                    if (j >= SYS_AREA->dmaCount)
+                        goto next;
+                    if (f->dst != 0)
+                    {
+                        *e = *f;
+                        f->dst = 0;
+                        goto next;
+                    }
+                }
+            }
+        next:
+            if (j == SYS_AREA->dmaCount)
+                break;
+        }
+    }
+    count = 0;
+    e = SYS_AREA->dmaQueue;
+    while (e->dst != 0)
+    {
+        count++;
+        e++;
+    }
+    SYS_AREA->dmaCount = count;
+}
+END_NONMATCH
+
+/* Copies the shadow of the LCD I/O registers at EWRAM_START back to REG_BASE, register by register in
+   address order (halfwords where a register is 16-bit, words otherwise). */
 void copy_shadow_to_io(void)
 {
     u32 *src = (u32 *)EWRAM_START;
@@ -668,8 +949,67 @@ void copy_shadow_to_io(void)
     *(u16 *)dst = *(u16 *)src;
 }
 
+/* The system area as poll_keys sees it: input slots 0 and 1 (gUnk_03000374) and the key remapping
+ * settings at 0x78. */
+struct SysKeyMap
+{
+    u8 filler0[0x28];
+    struct KeyRecord slot[2];
+    u8 filler50[0x78 - 0x50];
+    u16 keyMask : 10;  /* the pad keys passed on */
+    u16 dpadTurns : 2; /* quarter turns applied to the d-pad */
+    u16 swapUpDown : 1;
+    u16 swapRightLeft : 1;
+    u16 noPoll : 1;    /* frame_update doesn't call poll_keys */
+    u16 unk78_15 : 1;
+    u16 keysForced;    /* keys reported held at every poll */
+    u16 keysOnce;      /* keys reported pressed at the next poll only */
+};
 
-ASM_FUNC("asm/code_08017A00/poll_keys.s", void poll_keys(void))
+#define SYSKEYS ((struct SysKeyMap *)gSys)
+
+
+/* Reads the held keys into the system key state: the d-pad is rotated by dpadTurns quarter turns and
+ * swapped per the up/down and left/right settings, then the keys, plus forced and once-only presses,
+ * go to update_key_state. The once-only presses are cleared afterwards. */
+void poll_keys(void)
+{
+    u32 keys;
+    u8 dpad[4];
+    s32 turn;
+    u8 prev;
+
+    keys = (u16)(SYSKEYS->slot[0].held & SYSKEYS->keyMask);
+    dpad[0] = (keys >> 6) & 1;
+    dpad[1] = (keys >> 4) & 1;
+    dpad[2] = (keys >> 7) & 1;
+    dpad[3] = (keys >> 5) & 1;
+    for (turn = 0; turn < SYSKEYS->dpadTurns; turn++)
+    {
+        prev = dpad[0];
+        dpad[0] = dpad[3];
+        dpad[3] = dpad[2];
+        dpad[2] = dpad[1];
+        dpad[1] = prev;
+    }
+    if (SYSKEYS->swapUpDown)
+    {
+        u8 tmp = dpad[0];
+        dpad[0] = dpad[2];
+        dpad[2] = tmp;
+    }
+    if (SYSKEYS->swapRightLeft)
+    {
+        u8 tmp = dpad[1];
+        dpad[1] = dpad[3];
+        dpad[3] = tmp;
+    }
+    keys &= 0xFF0F;
+    keys |= (dpad[0] << 6) | (dpad[1] << 4) | (dpad[2] << 7) | (dpad[3] << 5);
+    SYSKEYS->slot[1].held &= ~SYSKEYS->keysOnce;
+    update_key_state((u16)(keys | SYSKEYS->keysForced | SYSKEYS->keysOnce), 1);
+    SYSKEYS->keysOnce = 0;
+}
 
 /* Updates input slot `slot`'s KeyRecord from this frame's keys: the pressed and released edges,
  * and the auto-repeat keys (fired), counted per key group of gKeyRepeatMaskPairs: a group fires
@@ -723,15 +1063,17 @@ void update_key_state(u32 keys, u32 slot)
     rec->held = now;
 }
 
+/* Stops all four DMA channels: clears the enable and repeat bits of each control register (dma[5] is
+ * DMAxCNT_H), sets bit 0 of sysFlags while doing it, then calls sub_081DB79C(0xFC). */
 void dma_stop_and_reset(void)
 {
     register vu16 *dma asm("r1");
     vu16 *dma3;
-    u8 f;
+    u8 sysFlags;
 
-    f = ((struct SysArea *)gSys)->sysFlags;
-    f |= 1;
-    ((struct SysArea *)gSys)->sysFlags = f;
+    sysFlags = SYS_AREA->sysFlags;
+    sysFlags |= 1;
+    SYS_AREA->sysFlags = sysFlags;
     dma = (vu16 *)REG_ADDR_DMA0SAD;
     dma[5] = dma[5] & 0xC5FF;
     dma[5] = dma[5] & 0x7FFF;
@@ -751,70 +1093,134 @@ void dma_stop_and_reset(void)
     sub_081DB79C(0xFC);
 }
 
+/* Does nothing: an empty placeholder, purpose not yet known. */
 void stub_nop_08018A5C(void)
 {
 }
 
-void set_sys24_request(u32 value)
+/* Sets the play-time counter to `frames` and turns counting on (frame_update adds tickOn each frame). */
+void set_sys24_request(u32 frames)
 {
-    u8 f;
-    ((struct SysArea *)gSys)->playFrames = value;
-    f = ((struct SysArea *)gSys)->tickFlags;
-    f |= 1;
-    ((struct SysArea *)gSys)->tickFlags = f;
+    u8 flags;
+    SYS_AREA->playFrames = frames;
+    flags = SYS_AREA->tickFlags;
+    flags |= 1;
+    SYS_AREA->tickFlags = flags;
 }
 
-ASM_FUNC("asm/code_08017A00/sleep_until_key.s", void sleep_until_key(void))
+NONMATCH("asm/code_08017A00/sleep_until_key.s", void sleep_until_key(void))
+{
+    u16 dispcnt;
+    u16 ie;
 
+    dispcnt = *(u16 *)EWRAM_START;
+    REG_DISPCNT = 0x80;
+    *(u16 *)EWRAM_START = REG_DISPCNT;
+    REG_KEYCNT = 0x8304;
+    REG_IME = 0;
+    ie = REG_IE;
+    REG_IE = 0x3000;
+    REG_IF = 0;
+    REG_IME = 1;
+    sound_bias_off();
+    sound_bias_on();
+    REG_IME = 0;
+    REG_IE = ie;
+    REG_IME = 1;
+    *(u16 *)EWRAM_START = dispcnt;
+    vblank_intr_wait();
+}
+END_NONMATCH
+
+/* Resets all 32 affine parameter sets in the OAM buffer being filled to the identity matrix
+ * (pa = pd = 1.0 in 8.8 fixed point, pb = pc = 0). Each set is the attr3 halfword of four OBJs. */
 void oam_affine_identity_init(void)
 {
-    u16 *q;
+    u16 *oamBuf;
     s32 i;
 
-    q = (u16 *)((u8 *)gSys + 0x80 + ((((u32)((struct SysArea *)gSys)->sysFlags << 28) >> 31) << 10));
-    for (i = 32; i != 0; i--, q += 16)
+    oamBuf = (u16 *)((u8 *)gSys + 0x80 + ((((u32)((struct SysArea *)gSys)->sysFlags << 28) >> 31) << 10));
+    for (i = 32; i != 0; i--, oamBuf += 16)
     {
-        q[3] = 0x100;
-        q[7] = 0;
-        q[11] = 0;
-        q[15] = 0x100;
+        oamBuf[3] = 0x100;
+        oamBuf[7] = 0;
+        oamBuf[11] = 0;
+        oamBuf[15] = 0x100;
     }
 }
 
+/* Empty IRQ handler: installed for slots with no callback, so an interrupt does nothing. */
 void irq_nop(void)
 {
 }
 
+/* Sets the callback for IRQ slot kind with interrupts off. Slot 2 is the per-frame callback kept in gSys
+   (+0x8C4); the other slots are the words of the IRQ handler table gUnk_03000014. A NULL handler becomes irq_nop. */
 void set_irq_callback(u32 kind, void *handler)
 {
     u32 h = (u32)handler;
-    u32 a;
-    u32 b;
+    u32 base;
+    u32 table;
     if (h == 0)
         h = (u32)irq_nop;
     REG_IME = 0;
     if (kind == 2)
     {
-        a = (u32)gSys;
-        b = 0x8C4;
+        base = (u32)gSys;
+        table = 0x8C4;
     }
     else
     {
-        b = (u32)gUnk_03000014;
-        a = kind << 2;
+        table = (u32)gUnk_03000014;
+        base = kind << 2;
     }
-    *(u32 *)(a + b) = h;
+    *(u32 *)(base + table) = h;
     REG_IME = 1;
 }
 
-ASM_FUNC("asm/code_08017A00/init_heaps.s", void init_heaps(void))
+NONMATCH("asm/code_08017A00/init_heaps.s", void init_heaps(void))
+{
+    u32 fill;
+    struct HeapBlock *heap;
+    u32 *top;
+    u32 start;
+    u8 tag0;
+    u8 tag1;
+    u8 tag2;
+    u8 tag3;
 
+    fill = 0;
+    heap = (struct HeapBlock *)end;
+    top = (u32 *)&gRomBootWords[1];
+    start = (u32)heap + 0x200;
+    cpu_set(&fill, heap, (((*top - start) << 9) >> 11) | 0x05000000);
+    heap->prev = NULL;
+    heap->next = NULL;
+    heap->size = (*top - start) | HEAP_BLOCK_FREE;
+    heap->tag[0] = tag0 = HEAP_FREE_TAG[0];
+    heap->tag[1] = tag1 = HEAP_FREE_TAG[1];
+    heap->tag[2] = tag2 = HEAP_FREE_TAG[2];
+    heap->tag[3] = tag3 = HEAP_FREE_TAG[3];
+    fill = 0;
+    heap = (struct HeapBlock *)gUnk_02000C80;
+    cpu_set(&fill, heap, 0x0500FCDE);
+    heap->prev = NULL;
+    heap->next = NULL;
+    heap->size = 0x3F378 | HEAP_BLOCK_FREE;
+    gUnk_02000C8C[0] = tag0;
+    gUnk_02000C8C[1] = tag1;
+    gUnk_02000C8C[2] = tag2;
+    gUnk_02000C8C[3] = tag3;
+}
+END_NONMATCH
+
+/* Frees a heap block: marks it free and tags it, then merges it with a free block after it and with one before it, so the pool keeps no two free blocks side by side. */
 void heap_free(void *p)
 {
     struct HeapBlock *blk;
     struct HeapBlock *prev;
     struct HeapBlock *next;
-    struct HeapBlock *link;
+    struct HeapBlock *after;
     s32 k;
 
     if (p == 0)
@@ -822,24 +1228,24 @@ void heap_free(void *p)
     blk = (struct HeapBlock *)p - 1;
     prev = blk->prev;
     next = blk->next;
-    blk->size = blk->size | 1;
+    blk->size = blk->size | HEAP_BLOCK_FREE;
     for (k = 0; k < 4; k++)
-        blk->tag[k] = (gHeapTags + 0x40)[k];
-    if (next != 0 && (next->size & 1) != 0)
+        blk->tag[k] = HEAP_FREE_TAG[k];
+    if (next != 0 && (next->size & HEAP_BLOCK_FREE) != 0)
     {
         blk->size = blk->size + (next->size & ~1);
-        link = next->next;
-        blk->next = link;
-        if (link != 0)
-            link->prev = blk;
+        after = next->next;
+        blk->next = after;
+        if (after != 0)
+            after->prev = blk;
     }
-    if (prev != 0 && (prev->size & 1) != 0)
+    if (prev != 0 && (prev->size & HEAP_BLOCK_FREE) != 0)
     {
         prev->size = prev->size + (blk->size & ~1);
-        link = blk->next;
-        prev->next = link;
-        if (link != 0)
-            link->prev = prev;
+        after = blk->next;
+        prev->next = after;
+        if (after != 0)
+            after->prev = prev;
     }
 }
 
@@ -910,57 +1316,74 @@ void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag)
 }
 
 
-void heap_free_a(void *p)
+/* Frees a block from heap_alloc / heap_alloc_raw. Thin wrapper around heap_free; kept as its own entry point. */
+void heap_free_a(void *block)
 {
-    heap_free(p);
+    heap_free(block);
 }
 
-void heap_free_b(void *p)
+/* Frees the heap block at block (the pointer heap_alloc returned), same as heap_free. */
+void heap_free_b(void *block)
 {
-    heap_free(p);
+    heap_free(block);
 }
 
+/* Allocates a block of size bytes from pool with heap_alloc_raw. If clear is set, the block is zeroed by a 32-bit CpuSet fill (bit 24 fill, bit 26 word size) of size/4 words. */
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear)
 {
-    void *p;
+    void *block;
     u32 zero;
-    p = heap_alloc_raw(pool, size, tag);
+
+    block = heap_alloc_raw(pool, size, tag);
     if (clear != 0)
     {
         zero = 0;
-        cpu_set(&zero, p, 0x05000000 | ((size / 4) & 0x1FFFFF));
+        cpu_set(&zero, block, 0x05000000 | ((size / 4) & 0x1FFFFF));
     }
-    return p;
+    return block;
 }
 
+// Allocates size bytes from pool under tag; when clear is set, the block is zero-filled with a CPU fill.
 void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear)
 {
-    void *p;
+    void *block;
     u32 zero;
-    p = heap_alloc_raw(pool, size, tag);
+
+    block = heap_alloc_raw(pool, size, tag);
     if (clear != 0)
     {
         zero = 0;
-        cpu_set(&zero, p, 0x05000000 | ((size / 4) & 0x1FFFFF));
+        cpu_set(&zero, block, 0x05000000 | ((size / 4) & 0x1FFFFF));
     }
-    return p;
+    return block;
 }
 
+/* Boot-time sound and system defaults: full song and slot volumes, the default slot word (0x4B00),
+   the sound driver and m4a set up, the busy bits 1-2 set, and the vcount mode set to line 100. */
 void init_sys_defaults(void)
 {
-    u8 f;
-    ((struct SysArea *)gSys)->songVol = 0xFF00;
-    ((struct SysArea *)gSys)->slotVol[0] = 0xFF00;
-    ((struct SysArea *)gSys)->slotVol[1] = 0xFF00;
-    ((struct SysArea *)gSys)->slotWord[0] = 0x4B00;
-    ((struct SysArea *)gSys)->slotWord[1] = 0x4B00;
+    u8 busy;
+
+    SYS_AREA->songVol = 0xFF00;
+    SYS_AREA->slotVol[0] = 0xFF00;
+    SYS_AREA->slotVol[1] = 0xFF00;
+    SYS_AREA->slotWord[0] = 0x4B00;
+    SYS_AREA->slotWord[1] = 0x4B00;
     sound_driver_init();
     m4a_sound_init(gUnk_02000480);
-    f = ((struct SysArea *)gSys)->busy;
-    f |= 6;
-    ((struct SysArea *)gSys)->busy = f;
+    busy = SYS_AREA->busy;
+    busy |= 6;
+    SYS_AREA->busy = busy;
     set_vcount_mode(0, 0x64);
 }
+
+/* The halfword at gSys + 0x88C as set_vcount_mode writes it (SysBusyLine without packing). */
+struct SysBusyHalf
+{
+    u16 unk0 : 3;
+    u16 line : 7; /* VCOUNT line of the vcount interrupt */
+    u16 unk10 : 6;
+};
 
 static inline void dma_clear_enable(struct DmaRegs *dma)
 {
@@ -969,21 +1392,25 @@ static inline void dma_clear_enable(struct DmaRegs *dma)
     (void)((vu16 *)&dma->ctl)[1];
 }
 
-NONMATCH("asm/code_08017A00/set_vcount_mode.s", void set_vcount_mode(u32 mode, u32 line))
+/* Sets the VCOUNT interrupt mode: mode 1 turns the VCOUNT interrupt on at scanline `line`
+   (DISPSTAT: line in bits 8-15, enable in bit 5), anything else turns it off. Runs only when
+   the mode or the line changes, and marks the system busy. */
+void set_vcount_mode(u32 mode, u32 line)
 {
     u8 *sys;
-    u8 *flags;
-    u32 old;
-    u32 v;
+    u8 *busyFlags;
+    struct SysBusyBits busy;
+    u32 dispstat;
+    u8 f;
 
     sys = gSys;
-    flags = &sys[0x88C];
-    old = *flags;
-    if (mode != ((struct SysBusyBits *)flags)->mode || (mode == 1 && (old & 6) == 2 && line != ((((u32)*(u16 *)flags) << 22) >> 25)))
+    busyFlags = &sys[0x88C];
+    busy = *(struct SysBusyBits *)busyFlags;
+    if (mode != busy.mode || (mode == 1 && busy.mode == 1 && line != ((((u32)*(u16 *)busyFlags) << 22) >> 25)))
     {
         dma_clear_enable((struct DmaRegs *)0x040000BC);
         dma_clear_enable((struct DmaRegs *)0x040000C8);
-        if ((old & 6) == 2)
+        if (busy.mode == 1)
         {
             REG_IME = 0;
             gUnk_02000004 &= 0xFFDF;
@@ -991,24 +1418,25 @@ NONMATCH("asm/code_08017A00/set_vcount_mode.s", void set_vcount_mode(u32 mode, u
             REG_IF |= 4;
             REG_IME = 1;
         }
-        v = ((mode & 3) << 1);
-        v |= old & -7;
-        *flags = v;
+        busy.mode = mode;
+        *(struct SysBusyBits *)busyFlags = busy;
         if (mode == 1)
         {
             set_irq_callback(3, flag_88c_handler_b);
             REG_IME = 0;
             gUnk_02000004 &= 0xFF;
-            gUnk_02000004 = (line << 8) | 0x20 | gUnk_02000004;
+            dispstat = (line << 8) | 0x20;
+            gUnk_02000004 = dispstat | gUnk_02000004;
             REG_IE |= 4;
             REG_IF |= 4;
             REG_IME = mode;
-            *(u16 *)flags = ((*(u16 *)flags) & -1017) | ((line & 0x7F) << 3);
+            ((struct SysBusyHalf *)busyFlags)->line = line;
         }
     }
-    ((struct SysArea *)gSys)->busy |= 1;
+    f = ((struct SysArea *)gSys)->busy;
+    f |= 1;
+    ((struct SysArea *)gSys)->busy = f;
 }
-END_NONMATCH
 
 /* Once a frame: steps every running fade one frame (the song player's volume, the
  * two slot players' volume and word) and sends the new level to the sound driver.

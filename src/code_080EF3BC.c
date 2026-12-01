@@ -10,6 +10,25 @@ extern u8 gTaskTemplate[];
 extern u8 gClaimKindTable[];
 extern const u8 gDefaultTaskDesc[];
 
+/* The part of gEffectState that register_effect_entry fills in, per effect thread (1, 2): the
+   scene member it was started for and that member's byte +2. */
+struct EffectState
+{
+    u8 filler0[0x148];
+    u16 busy148;         /* bit 0: thread 0 is taken */
+    u8 filler14A[0x1F0 - 0x14A];
+    u16 busy1F0;         /* bit 0: thread 1 is blocked */
+    u8 filler1F2[0x544 - 0x1F2];
+    u8 member[2];
+    u8 memberByte2[2];
+    u8 filler548[0x54C - 0x548];
+    u16 scriptId;
+    u8 filler54E[0x550 - 0x54E];
+    u32 threadMask;      /* bit n: thread n has an entry running */
+    u8 filler554[0x55A - 0x554];
+    u8 broMask;          /* two-bit mask of the bro objects, see code_080EC304.c */
+};
+
 struct TaskCopy
 {
     u32 words[4];
@@ -33,6 +52,29 @@ struct EffectStateMask
     u8 filler0[0x54A];
     u16 slotMask;
 };
+
+/* One of the 16 watch entries at gEffectState + 0x320 (bit i of slotMask: entry i is active):
+   after `delay` frames, when gKindHandlerTable[kind] returns `expect` for it, its object (if any)
+   is put in mode `mode` (set_obj_mode) and the entry is turned off. */
+struct EffectWatch
+{
+    u8 *obj;
+    u32 arg;
+    u8 delay;
+    u8 kind;
+    u8 mode;
+    u8 expect : 1;
+    u8 rest : 7;
+    u8 fillerC[0x2C - 0xC];
+};
+
+u32 obj_has_pending_bits(u8 *list);
+void tick_obj_timer(u8 *ctx, u8 *thread);
+u32 obj_flags_2b5_07_set(u8 *obj);
+u32 flag_2b5_bit3(u8 *obj);
+void update_obj_sub_state(u8 *owner, u8 *obj, u8 *thread);
+void set_obj_mode(u8 *owner, u8 *obj, u32 mode, u32 arg);
+extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
 void clear_slot_rect(u8 *rect, u32 n);
 void copy_map_rects(u8 *rects, u32 n);
@@ -337,19 +379,23 @@ static inline void set_flag_bit7(u8 *p, u32 v)
     ((struct FlagBits7 *)p)->b7 = v;
 }
 
-u32 entity_setup_set_flag_bit(u8 *obj, u32 unused, u32 *cmds)
+/* Script command: sets one flag bit on an entity of the owner's scene, or a bit in the scene's own flag bytes.
+ * cmds[0] is the entity index, cmds[1] the kind (0: bit 7 of the entity's +0x351 byte, 1: bit 6 of +0x209 set
+ * to the low bit of the value, 2: bit 5 of +0x20B, 3: bit 6 of +0x26A set from the value's low bit), and the
+ * value follows. Always returns 1 (done). */
+u32 entity_setup_set_flag_bit(u8 *owner, u32 unused, u32 *cmds)
 {
-    u8 *list = *(u8 **)(obj + 0x14);
-    u32 idx;
-    u32 off;
-    u8 *slots;
-    u8 *entry;
+    u8 *scene = *(u8 **)(owner + 0x14);
+    u32 entityIndex;
+    u32 entityOffset;
+    u8 *entityTable;
+    u8 *entity;
     s32 kind;
 
-    idx = *cmds++;
-    off = idx << 2;
-    slots = list + 0x28;
-    entry = *(u8 **)(slots + off);
+    entityIndex = *cmds++;
+    entityOffset = entityIndex << 2;
+    entityTable = scene + 0x28;
+    entity = *(u8 **)(entityTable + entityOffset);
     kind = *cmds++;
 
     switch (kind)
@@ -357,40 +403,40 @@ u32 entity_setup_set_flag_bit(u8 *obj, u32 unused, u32 *cmds)
     case 0:
     {
         u32 value = *cmds;
-        set_flag_bit7(entry + 0x351, value);
+        set_flag_bit7(entity + 0x351, value);
         break;
     }
     case 1:
     {
         u32 value = *cmds;
-        register u8 *p asm("r3") = list + 0x209;
+        register u8 *flagByte asm("r3") = scene + 0x209;
         register u8 mask asm("r0") = 1;
-        u32 v = (mask & value) << 6;
-        u32 f = *p;
-        register s32 clr asm("r0") = ~0x40;
+        u32 bit = (mask & value) << 6;
+        u32 flags = *flagByte;
+        register s32 cleared asm("r0") = ~0x40;
 
-        clr &= f;
-        clr |= v;
-        *p = clr;
+        cleared &= flags;
+        cleared |= bit;
+        *flagByte = cleared;
         break;
     }
     case 2:
     {
         u32 value = *cmds;
-        set_flag_bit5(list + 0x20B, value);
+        set_flag_bit5(scene + 0x20B, value);
         break;
     }
     case 3:
     {
-        register u8 *p asm("r3") = list + 0x26A;
+        register u8 *flagByte asm("r3") = scene + 0x26A;
         register u8 mask asm("r0") = 1;
-        u32 v = (mask & *(u8 *)cmds) << 6;
-        u32 f = *p;
-        register s32 clr asm("r0") = ~0x40;
+        u32 bit = (mask & *(u8 *)cmds) << 6;
+        u32 flags = *flagByte;
+        register s32 cleared asm("r0") = ~0x40;
 
-        clr &= f;
-        clr |= v;
-        *p = clr;
+        cleared &= flags;
+        cleared |= bit;
+        *flagByte = cleared;
         break;
     }
     }
@@ -528,69 +574,79 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
     return 1;
 }
 
-u32 set_state_rect(u32 unused0, u32 unused1, u32 *cmds)
+/* Script command: sets one of an effect slot's two rectangles (chosen by flags bit 0) from
+ * the command args: slot index, flags (bit 1 scales the four values by 16), then four
+ * halfwords. */
+u32 set_state_rect(u32 unused0, u32 unused1, u32 *args)
+{
+    u8 **effect = &gEffectState;
+    u32 slot = *args++;
+    u8 *slotEntry = *effect + (slot * 0x2C + 0x320);
+    u32 flags = *args++;
+    u8 *rect = slotEntry + (((flags & 1) << 4) + 0xC);
+
+    if (flags & 2)
+    {
+        args[0] <<= 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
+    }
+    *(u16 *)rect = *args++;
+    *(u16 *)(rect + 6) = *args++;
+    *(u16 *)(rect + 2) = *args++;
+    *(u16 *)(rect + 4) = *args;
+    return 1;
+}
+
+// Script command: sets the six 16-bit values of a rectangle in effect entry `index` (44 bytes each,
+// after the 0x320-byte header of gEffectState). Bit 0 of `flags` picks the second rectangle slot
+// (+0x1C instead of +0xC); bit 1 means the stream gives the values in units of 16, so each one is
+// shifted left by 4 first. Returns 1.
+u32 set_state_rect_ext(u32 unused0, u32 unused1, u32 *args)
 {
     u8 **state = &gEffectState;
-    u32 index = *cmds++;
+    u32 index = *args++;
     u8 *entry = *state + (index * 0x2C + 0x320);
-    u32 flags = *cmds++;
+    u32 flags = *args++;
     u8 *rect = entry + (((flags & 1) << 4) + 0xC);
 
     if (flags & 2)
     {
-        cmds[0] <<= 4;
-        cmds[1] <<= 4;
-        cmds[2] <<= 4;
-        cmds[3] <<= 4;
+        args[0] <<= 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
+        args[4] <<= 4;
+        args[5] <<= 4;
     }
-    *(u16 *)rect = *cmds++;
-    *(u16 *)(rect + 6) = *cmds++;
-    *(u16 *)(rect + 2) = *cmds++;
-    *(u16 *)(rect + 4) = *cmds;
+    *(u16 *)rect = *args++;
+    *(u16 *)(rect + 6) = *args++;
+    *(u16 *)(rect + 8) = *args++;
+    *(u16 *)(rect + 2) = *args++;
+    *(u16 *)(rect + 4) = *args++;
+    *(u16 *)(rect + 0xA) = *args;
     return 1;
 }
 
-u32 set_state_rect_ext(u32 unused0, u32 unused1, u32 *cmds)
-{
-    u8 **state = &gEffectState;
-    u32 index = *cmds++;
-    u8 *entry = *state + (index * 0x2C + 0x320);
-    u32 flags = *cmds++;
-    u8 *target = entry + (((flags & 1) << 4) + 0xC);
-
-    if (flags & 2)
-    {
-        cmds[0] <<= 4;
-        cmds[1] <<= 4;
-        cmds[2] <<= 4;
-        cmds[3] <<= 4;
-        cmds[4] <<= 4;
-        cmds[5] <<= 4;
-    }
-    *(u16 *)target = *cmds++;
-    *(u16 *)(target + 6) = *cmds++;
-    *(u16 *)(target + 8) = *cmds++;
-    *(u16 *)(target + 2) = *cmds++;
-    *(u16 *)(target + 4) = *cmds++;
-    *(u16 *)(target + 0xA) = *cmds;
-    return 1;
-}
-
-u32 set_state_slot(u32 unused0, u32 value, u32 unused1, u32 *cmds)
+/* Script command: sets up one of the 16 watch entries (struct EffectWatch) at gEffectState + 0x320
+ * and turns it on in the slot mask. cmds holds the entry index, then its kind, mode, expect flag,
+ * delay and arg. obj, when not 0, is the object the entry watches. Always returns 1 (done). */
+u32 set_state_slot(u8 *owner, u8 *obj, u8 *thread, u32 *cmds)
 {
     u8 *state = gEffectState;
-    u8 *entry;
+    struct EffectWatch *watch;
 
     ((struct EffectStateMask *)state)->slotMask |= 1 << *cmds;
-    entry = state + (*cmds++ * 0x2C + 0x320);
-    entry[9] = *cmds++;
-    entry[0xA] = *cmds++;
-    ((struct EffectSlotBits *)(entry + 0xB))->flag = *cmds++;
-    entry[8] = *cmds++;
-    *(u32 *)(entry + 4) = *cmds;
-    if (value != 0)
+    watch = (struct EffectWatch *)(state + (*cmds++ * 0x2C + 0x320));
+    watch->kind = *cmds++;
+    watch->mode = *cmds++;
+    watch->expect = *cmds++;
+    watch->delay = *cmds++;
+    watch->arg = *cmds;
+    if (obj != 0)
     {
-        *(u32 *)entry = value;
+        watch->obj = obj;
     }
     return 1;
 }
@@ -724,44 +780,57 @@ void step_bobbing_offset(u8 **task);
 void advance_motion_slots(u8 **task);
 NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects(u8 **obj))
 {
-    u8 *counter;
-    u8 *slot;
+    u8 *curThread;
+    u8 *thread;
     u8 *owner;
-    u32 buf[13];
-    u32 kind;
+    u32 flags;
+    u32 cmd[13];
+    u32 done;
 
-    counter = gEffectState + 0x548;
+    curThread = gEffectState + EFFECT_CUR_THREAD;
     update_object_states(obj);
-    *counter = 0;
-    slot = gEffectState;
+    *curThread = 0;
+    thread = gEffectState;
     do
     {
-        u16 flags = *(u16 *)(slot + 0xA0);
-
-        if ((flags & 0x100) != 0)
+        flags = *(u16 *)(thread + 0xA0);
         {
-            sprites_obj_step_move(*(u8 **)(*obj + 0x14));
+            register u32 waitOwner asm("r7") = SCRIPT_THREAD_WAIT_OWNER;
+            register u32 waiting asm("r0") = waitOwner;
+
+            waiting &= flags;
+            if (waiting != 0)
+            {
+                sprites_obj_step_move(*(u8 **)(*obj + 0x14));
+                goto next;
+            }
         }
-        else if ((flags & 0x14) == 0)
+        if ((flags & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) == 0)
         {
             owner = *obj;
-            if ((((u16)flags ^ 1) & 1) == 0)
             {
-                kind = (u8)step_effect_slot(owner, 0, slot);
-                while (kind == 0)
+                /* not running? */
+                register u16 one asm("r1") = SCRIPT_THREAD_RUNNING;
+                register u16 stopped asm("r0") = one ^ (u16)flags;
+                if ((stopped & one) == 0)
                 {
-                    decode_stream_run(slot, buf, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, kind);
-                    if ((u8)obj_command_dispatch(owner, 0, slot, buf) == 0)
+                    done = (u8)step_effect_slot(owner, 0, thread);
+                    while (done == 0)
                     {
-                        break;
+                        decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+                        if ((u8)obj_command_dispatch(owner, 0, thread, cmd) == 0)
+                        {
+                            break;
+                        }
+                        done = (u8)step_effect_slot(owner, 0, thread);
                     }
-                    kind = (u8)step_effect_slot(owner, 0, slot);
                 }
             }
         }
-        (*counter)++;
-        slot += 0xA8;
-    } while (*counter <= 2);
+    next:
+        (*curThread)++;
+        thread += 0xA8;
+    } while (*curThread <= 2);
     update_owner_objects(*obj);
     step_bobbing_offset(obj);
     advance_motion_slots(obj);
@@ -774,7 +843,55 @@ NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects
 END_NONMATCH
 
 
-ASM_FUNC("asm/code_080EF3BC/show_text_window.s", void show_text_window(void))
+extern u8 gTextWidthTable[];
+extern const u8 gRomPaletteStatus[];
+extern u8 gUnk_02000260[];
+extern u8 gSys[];
+u32 text_run_layout(u8 *obj, void *dataPtr, u32 mode);
+void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
+void cpu_fast_set(const void *src, void *dst, u32 control);
+NONMATCH("asm/code_080EF3BC/show_text_window.s", void show_text_window(u32 unused, u16 y, u8 *text, u16 width))
+{
+    s32 top = y;
+    u16 lines = *(u16 *)gTextWidthTable;
+    s32 x;
+    const u8 *pal;
+    u32 zero;
+    u16 flags;
+
+    if (width == 0)
+    {
+        width = (((text_run_layout(gUnk_03000FCC, text, 0) >> 16) & 0xFF) + 7) >> 3;
+    }
+    x = 0x70 - (width + 2) * 4;
+    if (x < 0)
+    {
+        x = 10;
+    }
+    else if (x > 0xE8 - width * 8)
+    {
+        x = 0xE8 - width * 8;
+    }
+    if (top < 0)
+    {
+        top = 10;
+    }
+    else if (top > 0x94 - lines * 8)
+    {
+        top = 0x94 - lines * 8;
+    }
+    pal = gRomPaletteStatus;
+    if ((gSys[0x888] & 6) != 0)
+    {
+        pal += 0x20;
+    }
+    cpu_fast_set(pal, gUnk_02000260, 8);
+    flags = *(u16 *)(gSys + 2);
+    zero = 0;
+    *(u16 *)(gSys + 2) = flags | 0x8000;
+    draw_text_box(gUnk_03000FCC, 4, x, top, width, lines, zero, 0x803, zero, text - 2);
+}
+END_NONMATCH
 
 u32 slot_countdown(u8 *pool, u32 idx);
 
@@ -785,6 +902,11 @@ struct EffectSlotPos
     s16 y;
 };
 
+/*
+ * Updates the four effect slots in gUnk_03000FC8. For each active slot whose follow flag is set, it
+ * places the slot at the screen position of its entity, raised by the entity's height, then updates
+ * the slot's bounds.
+ */
 void update_effect_slots(u8 **task)
 {
     u8 *slot;
@@ -792,7 +914,7 @@ void update_effect_slots(u8 **task)
     s32 x;
     s32 y;
     u8 idx;
-    struct EffectSlotPos *pp;
+    struct EffectSlotPos *pos;
 
     i = 0;
     slot = *(u8 **)gUnk_03000FC8;
@@ -802,15 +924,15 @@ void update_effect_slots(u8 **task)
         {
             if (slot[0xE] != 0)
             {
-                u8 *list = *(u8 **)(*task + 0x14);
-                u32 off = slot[0xC] << 2;
-                u8 *base = list + 0x28;
-                u8 *z = *(u8 **)(base + off);
-                entity_camera_offset(list, slot[0xC], &x, &y);
-                y = y - z[0x283];
-                pp = (struct EffectSlotPos *)slot;
-                pp->x = x;
-                pp->y = y;
+                u8 *scene = *(u8 **)(*task + 0x14);
+                u32 entityOff = slot[0xC] << 2;
+                u8 *entityTable = scene + 0x28;
+                u8 *entity = *(u8 **)(entityTable + entityOff);
+                entity_camera_offset(scene, slot[0xC], &x, &y);
+                y = y - entity[0x283];
+                pos = (struct EffectSlotPos *)slot;
+                pos->x = x;
+                pos->y = y;
             }
             update_slot_bounds(gUnk_03000FC8, idx);
         }
@@ -857,7 +979,61 @@ void start_effect(u8 **task, u32 script)
     reset_obj_params_b(*task + 0x1C, gEffectState, script, 0, 1, 0xFF);
 }
 
-ASM_FUNC("asm/code_080EF3BC/register_effect_entry.s", void register_effect_entry(void))
+void obj_set_stage(void *obj, u32 stage);
+/* Starts a script thread for scene member `memberIdx` of the owner's list. The thread is taken from
+   the two effect threads (thread 1 only when thread 0 is busy and the bro mask allows it), the
+   member's entry is flagged active, its stage or varArg is stored in the thread's variables, and
+   the thread is started on `script`. */
+void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 varArg, u8 stageMask, u16 scriptId)
+{
+    u8 *entry;
+    u32 startArgs[2];
+    u8 *state;
+    s32 thread;
+    u16 zero;
+    u16 flags;
+
+    entry = *(u8 **)(*(u8 **)(*owner + 0x14) + memberIdx * 4 + 0x28);
+    startArgs[0] = 2;
+    startArgs[1] = script;
+    state = gEffectState;
+    thread = 0;
+    if (((struct EffectState *)state)->busy148 & 1)
+    {
+        if (((struct EffectState *)state)->busy1F0 & 1)
+        {
+            return;
+        }
+        if ((((struct EffectState *)state)->broMask & 1) == 0)
+        {
+            return;
+        }
+        thread = 1;
+    }
+    ((struct EffectState *)state)->threadMask |= 1 << thread;
+    ((struct EffectState *)state)->member[thread] = memberIdx;
+    zero = 0;
+    ((struct EffectState *)gEffectState)->memberByte2[thread] = entry[2];
+    flags = 0x80 | *(u16 *)(entry + 0xF8);
+    *(u16 *)(entry + 0xF8) = flags;
+    *(u16 *)(entry + 0x244) = zero;
+    *(u16 *)(entry + 0x242) = zero;
+    if (varArg != 0)
+    {
+        set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x31, varArg + 7);
+    }
+    else
+    {
+        if ((((u32)entry[0x20C] << 27) >> 31) & stageMask)
+        {
+            obj_set_stage(entry, stage);
+        }
+        set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x31, stage);
+    }
+    set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x2F, memberIdx);
+    register_effect_slot(*owner, gEffectState + 0xA8, startArgs);
+    ((struct EffectState *)gEffectState)->scriptId = scriptId;
+}
 
 /* Sets BG0 up as the text layer: zeroes its scroll, points BG0CNT at the given screen and
    character blocks (VRAM offsets), creates the text object (gUnk_03000FCC) on those tiles, fills
@@ -958,7 +1134,87 @@ struct BobOffsets
     s16 y;
 };
 
-ASM_FUNC("asm/code_080EF3BC/update_object_states.s", void update_object_states(u8 **task))
+/* Updates the effect threads and the task's objects: clears the flags whose conditions no longer
+   hold, ticks their timers and sub-states, and once the watch delay runs out, fires each armed
+   watch whose handler reports its condition as met. */
+void update_object_states(u8 **task)
+{
+    s16 i = 3;
+    u8 *thread = gEffectState;
+    u16 *thread_flags = (u16 *)(thread + 0xA0);
+    u8 *list;
+    u8 **obj_slot;
+    u8 *obj_thread;
+    u8 *state;
+    u8 *watch_slot;
+    struct EffectWatch *watch;
+    u32 mask;
+    u8 *obj;
+    u32 delay;
+
+    for (; i > 0; i--, thread_flags += 0xA8 / 2, thread += 0xA8)
+    {
+        if ((*thread_flags & 0x100) && (u8)obj_has_pending_bits(*(u8 **)(*task + 0x14)) == 0)
+            *thread_flags ^= 0x100;
+        if (*thread_flags & 0x10)
+            tick_obj_timer(*task + 0x1C, thread);
+    }
+
+    list = *(u8 **)(*task + 0x14);
+    i = list[0x10B];
+    obj_slot = (u8 **)(list + 0x28);
+    for (; i > 0; i--, obj_slot++)
+    {
+        obj_thread = *obj_slot + 0x58;
+        if ((*(u16 *)(obj_thread + 0xA0) & 0x84) == 0)
+        {
+            if ((*(u16 *)(obj_thread + 0xA0) & 2) && (u8)obj_flags_2b5_07_set(*obj_slot) == 0)
+                *(u16 *)(obj_thread + 0xA0) ^= 2;
+            if ((*(u16 *)(obj_thread + 0xA0) & 0x40) && (u8)flag_2b5_bit3(*obj_slot) == 0)
+                *(u16 *)(obj_thread + 0xA0) ^= 0x40;
+            if (*(u16 *)(obj_thread + 0xA0) & 0x20)
+                update_obj_sub_state(*task, *obj_slot, obj_thread);
+            if ((*(u16 *)(obj_thread + 0xA0) & 0x100) && (u8)obj_has_pending_bits(*(u8 **)(*task + 0x14)) == 0)
+                *(u16 *)(obj_thread + 0xA0) ^= 0x100;
+            if (*(u16 *)(obj_thread + 0xA0) & 0x10)
+                tick_obj_timer(*task + 0x1C, obj_thread);
+        }
+    }
+
+    state = gEffectState;
+    delay = state[0x549];
+    if ((s8)delay != 0)
+    {
+        state[0x549] = delay - 1;
+        return;
+    }
+    watch_slot = state + 0x320;
+    mask = *(u16 *)(state + 0x54A);
+    for (i = 0; mask != 0; i++)
+    {
+        if (mask & 1)
+        {
+            watch = (struct EffectWatch *)watch_slot;
+            obj = watch->obj;
+            if (obj == NULL || (obj[0x20E] & 0x38) != 0x18 || (obj[0x33C] & 7) == 1)
+            {
+                if (watch->delay != 0)
+                {
+                    watch->delay--;
+                }
+                else if ((u8)gKindHandlerTable[watch->kind](*(u8 **)(*task + 0x14), (struct EffectWatch *)watch_slot) == watch->expect
+                         && (obj == NULL || ((obj[0x1D6] & 2) == 0 && (obj[0x20C] & 1))))
+                {
+                    set_obj_mode(*task, obj, watch->mode, watch->arg);
+                    *(u16 *)(gEffectState + 0x54A) &= ~(1 << i);
+                    *(u16 *)(obj + 0xF8) &= 0xF3FF;
+                }
+            }
+        }
+        mask >>= 1;
+        watch_slot += sizeof(struct EffectWatch);
+    }
+}
 
 /* Advance the screen shake by one frame: move the scene's x (or y) offset by step, bounce it
  * back at +-amp (counting the swings down), and in BOB_MODE_SETTLE end the shake once the
@@ -1156,6 +1412,8 @@ void advance_motion_slots(u8 **task)
     }
 }
 
+/* Frees what init_effect_state allocated: the buffer at gEffectState + 0x4AC, then the text layer
+   (gUnk_03000FCC) and the effect slot table (gUnk_03000FC8), clearing each pointer after freeing it. */
 void free_effect_state(void)
 {
     heap_free(*(u8 **)(gEffectState + 0x4AC));
@@ -1172,6 +1430,8 @@ void free_effect_state(void)
     }
 }
 
+/* Sets up the effect pool of the current object: stores value at +0x20, the
+   mode bits at +0x28, and allocates the pool's slot table into gUnk_03000FC8. */
 void init_effect_pool(u32 unused, u16 value, u8 flags)
 {
     u8 *pool = gCurObj;
@@ -1181,24 +1441,27 @@ void init_effect_pool(u32 unused, u16 value, u8 flags)
     gUnk_03000FC8 = init_slot_table(heap_alloc2(4, 0, gEffectPoolTag, 0));
 }
 
+/* Applies the pending flags of entry idx of owner's object table (flags at +0xF8): 0x02 finishes the
+ * object's move step, 0x40 stops its motion, 0x20 applies its state. Then its state block (+0x58) is
+ * reset with arg. */
 void unknown_thumb_080f0a54(u8 **owner, u8 idx, u32 arg)
 {
     u8 *table = *(u8 **)(*owner + 0x14);
-    u8 *ent = *(u8 **)(table + idx * 4 + 0x28);
-    u8 *state = ent + 0x58;
-    u16 *flags = (u16 *)(ent + 0xF8);
+    u8 *obj = *(u8 **)(table + idx * 4 + 0x28);
+    u8 *state = obj + 0x58;
+    u16 *flags = (u16 *)(obj + 0xF8);
 
     if (*flags & 2)
     {
-        obj_finish_move_step(ent);
+        obj_finish_move_step(obj);
     }
     if (*flags & 0x40)
     {
-        obj_stop_motion(ent);
+        obj_stop_motion(obj);
     }
     if (*flags & 0x20)
     {
-        obj_apply_state_a(ent);
+        obj_apply_state_a(obj);
     }
     reset_obj_params_b(*owner + 0x1C, state, arg, 0, 1, 0xFF);
 }
@@ -1238,16 +1501,21 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
     *(u16 *)(*pstate + EFFECT_SCRIPT_ID) = scriptId;
 }
 
+/* Clears the background layer's slot rectangle 4 of the text holder (gUnk_03000FCC), then copies
+   the map rectangles selected by mask 0x10 into it. */
 void refresh_bg_layer(void)
 {
     clear_slot_rect(gUnk_03000FCC, 4);
     copy_map_rects(gUnk_03000FCC, 0x10);
 }
 
-void teardown_effect_task(u8 *obj, u32 flags)
+void teardown_effect_task(u8 *handle, u32 flags)
 {
-    u8 *record = *(u8 **)obj;
-    u32 task[4];
+    /* Stops an effect task. Its record's task pointer (+0x18) goes to the template, or with flags == 0
+       to a private copy whose offset points back at handle. Closes the text window and frees the
+       effect state. Bit 1 of flags removes the owner's task; bit 0 frees handle. */
+    u8 *record = *(u8 **)handle;
+    u32 localTask[4];
     u8 *owner;
     u8 *base;
     u8 *dst;
@@ -1255,23 +1523,23 @@ void teardown_effect_task(u8 *obj, u32 flags)
     *(u8 **)(record + 0x18) = gTaskTemplate;
     if (flags == 0)
     {
-        *(struct TaskCopy *)task = *(struct TaskCopy *)gTaskTemplate;
-        *(u8 **)(record + 0x18) = (u8 *)task;
-        dst = (u8 *)task;
+        *(struct TaskCopy *)localTask = *(struct TaskCopy *)gTaskTemplate;
+        *(u8 **)(record + 0x18) = (u8 *)localTask;
+        dst = (u8 *)localTask;
         base = record - 4;
-        *(u16 *)(dst + 8) = (u16)((u32)obj - (u32)base + *(u16 *)(gTaskTemplate + 8));
+        *(u16 *)(dst + 8) = (u16)((u32)handle - (u32)base + *(u16 *)(gTaskTemplate + 8));
     }
 
     text_window_close();
     heap_free(gEffectState);
     if (flags & 2)
     {
-        owner = *(u8 **)obj;
+        owner = *(u8 **)handle;
         *(const u8 **)(owner + 0x18) = gDefaultTaskDesc;
         task_remove(owner, 0);
     }
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(handle);
     }
 }

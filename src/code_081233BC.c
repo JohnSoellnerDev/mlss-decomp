@@ -7,7 +7,13 @@ struct SysRam
     u32 playTime;
     u16 keys28;
     u16 keys2A;
-    u8 filler2C[0x898 - 0x2C];
+    u8 filler2C[0x88A - 0x2C];
+    u8 opts88Alo : 4;
+    u8 optA : 1;            /* save option bit 3 */
+    u8 opts88Ahi : 3;
+    u8 optB : 1;            /* save option bit 4 */
+    u8 opts88Bhi : 7;
+    u8 filler88C[0x898 - 0x88C];
     u16 songSlot[2];
     u8 filler89C[0x8C0 - 0x89C];
     u8 lang8C0;
@@ -22,7 +28,23 @@ struct AreaEntry
 
 struct PartyMember
 {
-    u8 filler0[0x32];
+    u8 filler0[0xE];
+    u16 hp;         /* never above hpMax */
+    u16 hpMaxBase;  /* hpMax without gear */
+    u16 hpMax;
+    u16 bp;         /* never above bpMax */
+    u16 bpMaxBase;  /* bpMax without gear */
+    u16 bpMax;
+    u16 unk1A;      /* unk1C without gear */
+    u16 unk1C;
+    u16 unk1E;      /* unk20 without gear */
+    u16 unk20;
+    u16 unk22;      /* unk24 without gear */
+    u16 unk24;
+    u16 unk26;      /* unk28 without gear */
+    u16 unk28;
+    u8 filler2A[0x31 - 0x2A];
+    u8 unk31;       /* a gRowTableC row, or 0xFF */
     u8 unk32;
     u8 filler33[0x36 - 0x33];
     u8 unk36;
@@ -49,10 +71,13 @@ struct PartyState
 struct RowEntry
 {
     u8 filler0[6];
-    u8 unk6;
-    u8 filler7[0xA - 0x7];
-    u8 unkA;
-    u8 fillerB[0x14 - 0xB];
+    u8 unk6;        /* stat kind of the first bonus (0x64-0x67) */
+    u8 filler7;
+    u16 unk8;       /* amount of the first bonus */
+    u8 unkA;        /* stat kind of the second bonus */
+    u8 fillerB;
+    u16 unkC;       /* amount of the second bonus */
+    u8 fillerE[0x14 - 0xE];
 };
 
 #define PARTY ((struct PartyState *)gParty)
@@ -81,7 +106,7 @@ struct SaveCtl
 /* The selected save slot, from gUnk_03000D40. */
 #define CUR_SAVE_SLOT (((struct SaveCtl *)&gUnk_03000D40)->slot)
 
-static inline u8 save_checksum(u8 *data, s32 size)
+static inline u32 save_checksum(u8 *data, s32 size)
 {
     u32 sum = 0;
     s32 i;
@@ -91,13 +116,24 @@ static inline u8 save_checksum(u8 *data, s32 size)
     return sum;
 }
 
+/* Save image bytes 8-15: the option settings and their checksum. */
+struct SaveOpts
+{
+    u8 lang : 3;            /* gSys.lang8C0 */
+    u8 optA : 1;            /* gSys.optA */
+    u8 optB : 1;            /* gSys.optB */
+    u8 rest : 3;
+    u8 data[6];
+    u8 sum;                 /* low byte of the sum of bytes 8-14 */
+};
+
 /* The EEPROM save image gUnk_03000FFC points at. */
 struct SaveFile
 {
     u8 magic[6];            /* "MALRPG" */
     u8 valid;               /* bit n: slot n holds a save */
-    u8 unk7;
-    u8 filler8[8];
+    u8 unk7;                /* save_data_verify: bit 0 header bad, bit n + 1 slot n bad */
+    struct SaveOpts opts;   /* bytes 8-14: options, byte 15: their checksum */
     struct SaveSlot slots[3];
 };
 
@@ -113,6 +149,7 @@ extern const u32 gAreaPtrTable[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct PartyMember gPartyDefaultRecords[];
 extern const struct RowEntry gRowTable[];
+extern const struct RowEntry gRowTableC[];
 
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void heap_free_a(void *p);
@@ -130,18 +167,153 @@ u16 eeprom_write_block_wait(u16 idx, void *data);
 u32 eeprom_verify(u16 idx, void *data);
 void recalc_char_stats(u8 idx);
 void set_sys24_request(u32 value);
+extern const u8 gTimeTemplate[];
+void mem_copy_fast(void *dst, const void *src, u32 n);
 
-ASM_FUNC("asm/code_081233BC/draw_party_stats_2.s", void draw_party_stats_2(void))
-
-ASM_FUNC("asm/code_081233BC/draw_markers.s", void draw_markers(void))
-
-void refresh_hud_tiles(u32 ctx)
+/* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
+ * next one, unless the sprite is entirely above the screen (y negative and below its height
+ * from gTimeTemplate[shape][size]). */
+static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
 {
-    void *block = rom_table_entry(gSys.lang8C0 + 7, 0);
-    unpack_to_block(block, (u8 *)ctx + 0x840, 0);
+    u8 heights[3][4];
+
+    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    if (y < 0 && y < heights[shape][size])
+        return oam;
+    oam[0] = (y & 0xFF) | (shape << 14 | mode << 10);
+    oam[1] = (x & 0x1FF) | (size << 14 | (u8)(flipV << 4 | flipH << 3) << 9);
+    oam[2] = (palette << 12 | prio << 10) | tile;
+    oam += 4;
+    return oam;
 }
 
-ASM_FUNC("asm/code_081233BC/draw_sprite.s", void draw_sprite(void))
+struct TileInfo
+{
+    u8 filler0[4];
+    u8 unk4;
+    u8 filler5[3];
+};
+
+u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing);
+u16 *draw_markers(u16 *oam, u8 cur, u8 other);
+/* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
+#define KEY_B 2
+#define GEAR_KIND_BP_MAX 101
+#define GEAR_KIND_STAT1A 102
+
+/* Icons beside a number: the value is above, below or equal to the member's base. */
+#define ICON_ABOVE_BASE 0x6C
+#define ICON_BELOW_BASE 0x6E
+#define ICON_EQUAL_BASE 0x4D
+
+/*
+ * Draws the BP and the second stat of a party member on the stats panel, adding the gear bonuses
+ * of the member's gear row (gRowTableC) and marking the stat rows of the previous and current
+ * gear. Each value is capped at 999; a value above or below the base gets an arrow icon. Nothing
+ * is drawn when the other member wears the same gear and force is 0.
+ */
+u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
+{
+    s32 value;
+
+    if (PARTY->unkBA[row] == 1 && PARTY->members[member ^ 1].unk31 == row && !force)
+        return oam;
+
+    if (gRowTableC[row].unk6 == GEAR_KIND_BP_MAX)
+        value = PARTY->members[member].bpMaxBase + gRowTableC[row].unk8;
+    else if (gRowTableC[row].unkA == GEAR_KIND_BP_MAX)
+        value = PARTY->members[member].bpMaxBase + gRowTableC[row].unkC;
+    else
+        value = PARTY->members[member].bpMaxBase;
+    if (value > 999)
+        value = 999;
+    if (value != 0)
+    {
+        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
+        if (PARTY->members[member].bpMax < value)
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
+        else if (PARTY->members[member].bpMax > value)
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_BELOW_BASE, 2, 2, 0, 0);
+        else
+            oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
+    }
+
+    if (gRowTableC[row].unk6 == GEAR_KIND_STAT1A)
+        value = PARTY->members[member].unk1A + gRowTableC[row].unk8;
+    else if (gRowTableC[row].unkA == GEAR_KIND_STAT1A)
+        value = PARTY->members[member].unk1A + gRowTableC[row].unkC;
+    else
+        value = PARTY->members[member].unk1A;
+    if (value > 999)
+        value = 999;
+    if (value != 0)
+    {
+        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
+        if (PARTY->members[member].unk1C < value)
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
+        else if (PARTY->members[member].unk1C > value)
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_BELOW_BASE, 2, 2, 0, 0);
+        else
+            oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
+    }
+
+    if (prevRow == 0xFF)
+        oam = draw_markers(oam, 0xFF, gRowTableC[row].unkA);
+    else
+        oam = draw_markers(oam, gRowTableC[prevRow].unkA, gRowTableC[row].unkA);
+    return oam;
+}
+
+extern const struct TileInfo gTileInfoTbl[];
+/* Draws the gear markers of a stat row: the row being left (prev, 0xFF for none) gets its icon
+ * and a cursor unless it is the current row (cur); the current row gets its icon too. An
+ * index of 100 or more has no icon. */
+u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
+{
+    if (prev < 100)
+    {
+        if (prev != cur && prev != 0xFF)
+            oam = draw_sprite_inline(oam, 0x20, 0x78, 0, 0, 1, 0x148, 0, 0, 0, 0);
+        if (gTileInfoTbl[prev].unk4 != 0)
+            oam = draw_sprite_inline(oam, 8, 0x74, 0, 1, 2, gTileInfoTbl[prev].unk4 * 8 - 0x260, 2, 2, 0, 0);
+    }
+    if (cur < 100 && prev != cur && gTileInfoTbl[cur].unk4 != 0)
+        oam = draw_sprite_inline(oam, 0x70, 0x74, 0, 1, 2, gTileInfoTbl[cur].unk4 * 8 - 0x260, 2, 2, 0, 0);
+    return oam;
+}
+
+/* Unpacks the HUD tile graphics for the current language (ROM table entry lang + 7) into the
+   HUD context's tile buffer at +0x840. */
+void refresh_hud_tiles(u32 ctx)
+{
+    void *tiles = rom_table_entry(gSys.lang8C0 + 7, 0);
+    unpack_to_block(tiles, (u8 *)ctx + 0x840, 0);
+}
+
+extern const u8 gTimeTemplate[];
+void mem_copy_fast(void *dst, const void *src, u32 n);
+/* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
+   sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
+   (sprite heights, indexed by shape and size). */
+u16 *draw_sprite(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+{
+    u8 heights[3][4];
+    u16 attrY;
+    u16 attrX;
+    u8 flip;
+
+    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    if ((s16)y < 0 && (s16)y < heights[shape][size])
+        return oam;
+    attrY = y & 0xFF;
+    attrX = x & 0x1FF;
+    flip = flipV << 4 | flipH << 3;
+    oam[0] = attrY | (shape << 14 | mode << 10);
+    oam[1] = attrX | (size << 14 | flip << 9);
+    oam[2] = (palette << 12 | prio << 10) | tile;
+    oam += 4;
+    return oam;
+}
 
 /* Packs one GBA OAM entry's three attributes into oam[0..2] and returns the next entry (oam + 4,
  * skipping the affine parameter halfword). Each field is ORed in as given, unmasked. */
@@ -156,17 +328,19 @@ u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 i
     return oam + 4;
 }
 
-void create_menu_object(u32 ctx, u32 flag)
+/* Opens a menu on a new heap object: the party menu window (flag 0), or the flagged menu (flag 1).
+ * slot is the cursor's entry index, or -1 when none is selected. */
+void create_menu_object(u32 slot, u32 flag)
 {
     if (flag == 0)
     {
-        void *obj = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
-        window_obj_init(obj, 8, gPartyMenuObjTag, ctx, -2, flag);
+        void *window = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
+        window_obj_init(window, 8, gPartyMenuObjTag, slot, -2, flag);
     }
     else
     {
-        void *obj = heap_alloc2(0x128, 0, gMenuObjTagFlagged, 0);
-        menu_obj_open(obj, 8, gMenuObjTagFlagged, -2);
+        void *menu = heap_alloc2(0x128, 0, gMenuObjTagFlagged, 0);
+        menu_obj_open(menu, 8, gMenuObjTagFlagged, -2);
     }
 }
 
@@ -237,37 +411,240 @@ void init_party_state(void)
     set_sys24_request(0);
 }
 
-ASM_FUNC("asm/code_081233BC/give_reward.s", void give_reward(void))
+/* Grants a reward of the given kind to the party: kinds 8, 9 and 12 add to the party's money (x1, x5, x10
+   of amount, capped at 9999); kinds 2, 1 and 6 put item id into the first free slot of their list and add
+   amount to its count (max 9); kinds 4 and 3 add to a counter capped at 99; kind 5 sets a flag bit.
+   Returns 1 if the reward was granted, 0 if it did not fit. */
+u32 give_reward(u8 kind, u8 id, u8 amount)
+{
+    u32 result = 0;
+    u8 idx;
+    u8 slot;
 
-ASM_FUNC("asm/code_081233BC/recalc_char_stats.s", void recalc_char_stats(u8 idx))
+    switch (kind)
+    {
+    case 8:
+        PARTY->unk88 += amount;
+        if (PARTY->unk88 > 9999)
+        {
+            PARTY->unk88 -= amount;
+            break;
+        }
+        result = 1;
+        break;
+    case 9:
+        PARTY->unk88 += amount * 5;
+        if (PARTY->unk88 > 9999)
+        {
+            PARTY->unk88 = 9999;
+            break;
+        }
+        result = 1;
+        break;
+    case 12:
+        PARTY->unk88 += amount * 10;
+        if (PARTY->unk88 > 9999)
+        {
+            PARTY->unk88 = 9999;
+            break;
+        }
+        result = 1;
+        break;
+    case 2:
+        for (idx = 0; idx < 0x2E; idx++)
+        {
+            slot = PARTY->unk172[idx];
+            if (slot == 0xFF || slot == id)
+            {
+                if (slot == 0xFF)
+                {
+                    PARTY->unk172[idx] = id;
+                    PARTY->unkF2[id] = 0;
+                }
+                PARTY->unkF2[id] += amount;
+                if (PARTY->unkF2[id] > 9)
+                    PARTY->unkF2[id] = 9;
+                result = 1;
+                break;
+            }
+        }
+        break;
+    case 1:
+        for (idx = 0; idx < 0x2C; idx++)
+        {
+            slot = PARTY->unk13A[idx];
+            if (slot == 0xFF || slot == id)
+            {
+                if (slot == 0xFF)
+                {
+                    PARTY->unk13A[idx] = id;
+                    PARTY->unkBA[id] = 0;
+                }
+                PARTY->unkBA[id] += amount;
+                if (PARTY->unkBA[id] > 9)
+                    PARTY->unkBA[id] = 9;
+                result = 1;
+                break;
+            }
+        }
+        break;
+    case 6:
+        for (idx = 0; idx < 7; idx++)
+        {
+            slot = PARTY->unk1AA[idx];
+            if (slot == 0xFF || slot == id)
+            {
+                if (slot == 0xFF)
+                {
+                    PARTY->unk1AA[idx] = id;
+                    PARTY->unk12A[id] = 0;
+                }
+                PARTY->unk12A[id] += amount;
+                if (PARTY->unk12A[id] > 9)
+                    PARTY->unk12A[id] = 9;
+                result = 1;
+                break;
+            }
+        }
+        break;
+    case 4:
+        if (PARTY->unk8A[id] == 0xFF)
+            PARTY->unk8A[id] = 0;
+        PARTY->unk8A[id] += amount;
+        if (PARTY->unk8A[id] > 99)
+        {
+            PARTY->unk8A[id] = 99;
+            break;
+        }
+        result = 1;
+        break;
+    case 5:
+        if (PARTY->unkB2[id >> 8] >> MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(id, 8))
+            break;
+        PARTY->unkB2[id >> 8] |= 1 << MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(id, 8);
+        result = 1;
+        break;
+    case 3:
+        if (PARTY->unkAA[id] == 0xFF)
+            PARTY->unkAA[id] = 0;
+        PARTY->unkAA[id] += amount;
+        if (PARTY->unkAA[id] > 99)
+        {
+            PARTY->unkAA[id] = 99;
+            break;
+        }
+        result = 1;
+        break;
+    }
+    return result;
+}
 
+/* Recomputes one hero's stats from their base values plus the stat bonuses of the two worn gear rows
+   (gRowTable and gRowTableC; 0xFF means none). Bonus kinds 0x64-0x67 raise max HP, max BP and the
+   unk1C and unk24 stats, each capped at 999; current HP and BP are then clamped to the new maxima. */
+void recalc_char_stats(u8 heroIdx)
+{
+    u8 bonusKind[4];
+    u16 bonusAmount[4];
+    s32 i;
+
+    bonusKind[0] = gRowTable[PARTY->members[heroIdx].unk32].unk6;
+    bonusKind[1] = gRowTable[PARTY->members[heroIdx].unk32].unkA;
+    if (PARTY->members[heroIdx].unk31 != 0xFF)
+    {
+        bonusKind[2] = gRowTableC[PARTY->members[heroIdx].unk31].unk6;
+        bonusKind[3] = gRowTableC[PARTY->members[heroIdx].unk31].unkA;
+    }
+    else
+    {
+        bonusKind[2] = 0xFF;
+        bonusKind[3] = 0xFF;
+    }
+    bonusAmount[0] = gRowTable[PARTY->members[heroIdx].unk32].unk8;
+    bonusAmount[1] = gRowTable[PARTY->members[heroIdx].unk32].unkC;
+    if (PARTY->members[heroIdx].unk31 != 0xFF)
+    {
+        bonusAmount[2] = gRowTableC[PARTY->members[heroIdx].unk31].unk8;
+        bonusAmount[3] = gRowTableC[PARTY->members[heroIdx].unk31].unkC;
+    }
+    else
+    {
+        bonusAmount[2] = 0xFF;
+        bonusAmount[3] = 0xFF;
+    }
+    PARTY->members[heroIdx].hpMax = PARTY->members[heroIdx].hpMaxBase;
+    PARTY->members[heroIdx].unk1C = PARTY->members[heroIdx].unk1A;
+    PARTY->members[heroIdx].unk20 = PARTY->members[heroIdx].unk1E;
+    PARTY->members[heroIdx].unk24 = PARTY->members[heroIdx].unk22;
+    PARTY->members[heroIdx].unk28 = PARTY->members[heroIdx].unk26;
+    PARTY->members[heroIdx].bpMax = PARTY->members[heroIdx].bpMaxBase;
+    for (i = 0; i < 4; i++)
+    {
+        if (bonusKind[i] > 0x63 && bonusKind[i] != 0xFF)
+        {
+            switch (bonusKind[i])
+            {
+            case 0x64:
+                PARTY->members[heroIdx].hpMax = PARTY->members[heroIdx].hpMaxBase + bonusAmount[i];
+                if (PARTY->members[heroIdx].hpMax > 999)
+                    PARTY->members[heroIdx].hpMax = 999;
+                break;
+            case 0x65:
+                PARTY->members[heroIdx].bpMax = PARTY->members[heroIdx].bpMaxBase + bonusAmount[i];
+                if (PARTY->members[heroIdx].bpMax > 999)
+                    PARTY->members[heroIdx].bpMax = 999;
+                break;
+            case 0x66:
+                PARTY->members[heroIdx].unk1C = PARTY->members[heroIdx].unk1A + bonusAmount[i];
+                if (PARTY->members[heroIdx].unk1C > 999)
+                    PARTY->members[heroIdx].unk1C = 999;
+                break;
+            case 0x67:
+                PARTY->members[heroIdx].unk24 = PARTY->members[heroIdx].unk22 + bonusAmount[i];
+                if (PARTY->members[heroIdx].unk24 > 999)
+                    PARTY->members[heroIdx].unk24 = 999;
+                break;
+            }
+        }
+    }
+    if (PARTY->members[heroIdx].hpMax < PARTY->members[heroIdx].hp)
+        PARTY->members[heroIdx].hp = PARTY->members[heroIdx].hpMax;
+    if (PARTY->members[heroIdx].bpMax < PARTY->members[heroIdx].bp)
+        PARTY->members[heroIdx].bp = PARTY->members[heroIdx].bpMax;
+}
+
+/* Clears the byte at flag when the B key bit is set in gSys.keys2A; otherwise leaves it alone. */
 void clear_byte_if_sys_flag(u8 *flag)
 {
-    if ((gSys.keys2A & 2) != 0)
+    if ((gSys.keys2A & KEY_B) != 0)
     {
         *flag = 0;
     }
 }
 
+/* Returns the 32-bit value of area idx for the language set in gSys (lang8C0): gAreaPtrTable[idx]
+ * points at a list of per-language pointers, and the one for the current language is followed. */
 u32 area_ptr_lookup(u16 idx)
 {
-    const u32 *table = gAreaPtrTable;
-    const u32 *row = &table[idx];
+    const u32 *areaPtrs = gAreaPtrTable;
+    const u32 *row = &areaPtrs[idx];
     u32 lang = gSys.lang8C0;
-    u32 *entry = (u32 *)*row;
-    return *(u32 *)*(lang + entry);
+    u32 *langPtrs = (u32 *)*row;
+    return *(u32 *)*(lang + langPtrs);
 }
 
+/* Returns the 32-bit value of area `entry` (an index into gAreaEntryTable) for the language set in gSys. */
 u32 area_table_lookup_081240AC(u16 entry)
 {
-    const u32 *table = gAreaPtrTable;
-    const struct AreaEntry *ent = gAreaEntryTable;
-    const u32 *row = &table[ent[entry].area];
+    const u32 *areaPtrs = gAreaPtrTable;
+    const struct AreaEntry *areaEntries = gAreaEntryTable;
+    const u32 *row = &areaPtrs[areaEntries[entry].area];
     u32 lang = gSys.lang8C0;
-    u32 *ptr = (u32 *)*row;
-    return *(u32 *)*(lang + ptr);
+    u32 *langPtrs = (u32 *)*row;
+    return *(u32 *)*(lang + langPtrs);
 }
 
+/* Frees the party block (gParty) if it is allocated, and clears the pointer. */
 void state_free(void)
 {
     if (gParty != 0)
@@ -277,41 +654,196 @@ void state_free(void)
     gParty = 0;
 }
 
+/* Loads the party for the selected save slot: allocates gParty (0x1BC bytes) and copies the
+   slot's party block into it, then points gUnk_03000FF8 at gParty's unk78 table. */
 void state_load(void)
 {
-    u32 base = gUnk_03000FFC;
-    u32 offset;
+    struct SaveFile *saveFile = (struct SaveFile *)gUnk_03000FFC;
+
     gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
-    offset = ((gUnk_03000D40 << 28) >> 30) * 0x6F8;
-    cpu_set((void *)(offset + base + 0x30), gParty, 0xDE);
+    cpu_set(saveFile->slots[CUR_SAVE_SLOT].party, gParty, 0xDE);
     gUnk_03000FF8 = (u32)(gParty + 0x78);
 }
 
-ASM_FUNC("asm/code_081233BC/save_data_verify.s", void save_data_verify(void))
+extern const u8 gSaveHeapTag[];
+extern const u8 *gDefaultHeaderPtr;
+extern u16 *gUnk_03001BD0;
+u16 sub_081DB7B8(u32 a);
+void *heap_alloc(u32 size, u32 pool, const u8 *tag, u32 clear);
+u16 eeprom_read_block(u16 idx, void *dst);
+void cpu_fast_set(const void *src, void *dst, u32 ctl);
+u32 save_to_eeprom(void);
+u8 *ptr_03000ffc_plus_1ff8(void);
+void eeprom_save_slots(u8 *hdr, u32 n);
+u16 eeprom_store_blocks(u16 first, u16 size);
+NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
+{
+  u8 spare[4];
+  u32 zero;
+  struct SaveFile *save;
+  vu16 savedIe;
+  u8 *p;
+  u8 *hdr;
+  s32 i;
+  s32 tries;
+  if (sub_081DB7B8(0x40) != 0)
+  {
+    return 0;
+  }
+  if (gUnk_03000FFC != 0)
+  {
+    return 0;
+  }
+  gUnk_03000FFC = (u32) heap_alloc(0x2000, 1, gSaveHeapTag, 1);
+  savedIe = REG_IE;
+  REG_IME = 0;
+  REG_IE = 0;
+  p = (u8 *) gUnk_03000FFC;
+  for (i = 0; i < gUnk_03001BD0[2]; i++)
+  {
+    for (tries = 0; tries < 5; tries++)
+    {
+      if (eeprom_read_block(i, p) == 0)
+      {
+        break;
+      }
+    }
+
+    if (tries == 5)
+    {
+      break;
+    }
+    p += 8;
+  }
+
+  save = (struct SaveFile *) gUnk_03000FFC;
+  for (i = 0; i < 6; i++)
+  {
+    if (save->magic[i] != gDefaultHeaderPtr[i])
+    {
+      save->unk7 |= 1;
+      save->magic[i] = gDefaultHeaderPtr[i];
+    }
+  }
+
+  for (i = 0; i < 3; i++)
+  {
+    if ((save->valid >> i) & 1)
+    {
+      u8 *slot = ((u8 *) save) + (i * 0x6F8);
+      if (((slot[0x10] == i) && (slot[0x12] == 'A')) && (slot[0x13] == 'D'))
+      {
+        u8 *s = ((u8 *) save) + (i * 0x6F8);
+        if (s[0x11] == ((u8) save_checksum(s + 0x14, 0x6F0)))
+        {
+          continue;
+        }
+      }
+      save->unk7 |= 1 << (i + 1);
+    }
+    else
+    {
+      zero = 0;
+      cpu_set(&zero, &save->slots[i], 0x050001BE);
+    }
+  }
+
+  REG_IE = savedIe;
+  if (save->unk7 & 1)
+  {
+    zero = 0;
+    cpu_fast_set(&zero, save, 0x01000800);
+    save->magic[0] = 'M';
+    save->magic[1] = 'A';
+    save->magic[2] = 'L';
+    save->magic[3] = 'R';
+    save->magic[4] = 'P';
+    save->magic[5] = 'G';
+    save->valid = 0;
+    save->unk7 = 0;
+    if (tries != 5)
+    {
+      eeprom_store_blocks(0, 8);
+      save_to_eeprom();
+    }
+    hdr = ptr_03000ffc_plus_1ff8();
+    ((u32 *) hdr)[0] = 20000;
+    ((u32 *) hdr)[1] = 3;
+    if (tries == 5)
+    {
+      eeprom_save_slots(hdr, 1);
+    }
+    gSys.lang8C0 = 7;
+    gSys.optA = 0;
+    gSys.optB = 0;
+  }
+  else
+  {
+    u8 *opts = (u8 *) (&save->opts);
+    if (save->unk7 != 0)
+    {
+      for (i = 0; i < 3; i++)
+      {
+        zero = 0;
+        if ((save->unk7 >> (i + 1)) & 1)
+        {
+          save->valid &= ~(1 << i);
+          cpu_set(&zero, &save->slots[i], 0x050001BE);
+        }
+      }
+
+    }
+    hdr = ptr_03000ffc_plus_1ff8();
+    if (hdr[7] != ((u8) save_checksum(hdr, 7)))
+    {
+      ((u32 *) hdr)[0] = 20000;
+      ((u32 *) hdr)[1] = 3;
+    }
+    if (save->opts.sum == ((u8) save_checksum(opts, 7)))
+    {
+      gSys.lang8C0 = save->opts.lang;
+      gSys.optA = save->opts.optA;
+      gSys.optB = save->opts.optB;
+    }
+    else
+    {
+      gSys.lang8C0 = 0;
+      gSys.optA = 0;
+      gSys.optB = 0;
+    }
+  }
+  save->unk7 = 0;
+  if (tries == 5)
+  {
+    return 0;
+  }
+  return 1;
+}
+END_NONMATCH
 
 NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_off(u32 mode, u32 unused, u8 *out))
 {
-    u8 *buf;
+    struct SaveFile *save;
+    vu16 savedIe;
+    struct
+    {
+        u8 flags;
+        u8 pad[3];
+    } songs;
     u8 flags;
-    u32 flagWord;
-    u16 ie[2];
-    u32 idx;
-    u32 blk;
-    u8 *slot;
-    u8 *p;
-    u8 *ptr;
-    u32 sum;
-    u32 pos;
     s32 i;
     s32 attempt;
     s32 wc;
     s32 vc;
+    s32 n;
+    u32 blk;
+    u8 *ptr;
     u16 res;
 
-    buf = (u8 *)gUnk_03000FFC;
-    ie[0] = *(vu16 *)0x04000200;
-    *(vu16 *)0x04000208 = 0;
-    *(vu16 *)0x04000200 = 0;
+    save = (struct SaveFile *)gUnk_03000FFC;
+    savedIe = REG_IE;
+    REG_IME = 0;
+    REG_IE = 0;
     flags = 0;
     if ((u8)slot_bit_test(0) == 1)
         flags = 1;
@@ -322,123 +854,86 @@ NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_
     out[1] = gSys.songSlot[1];
     slot_reset(1);
     sound_dma_reset();
-    ((u8 *)&flagWord)[0] = flags;
-    buf[0] = 0x4D;
-    buf[1] = 0x41;
-    buf[2] = 0x4C;
-    buf[3] = 0x52;
-    buf[4] = 0x50;
-    buf[5] = 0x47;
-    buf[7] = 0;
+    songs.flags = flags;
+    save->magic[0] = 'M';
+    save->magic[1] = 'A';
+    save->magic[2] = 'L';
+    save->magic[3] = 'R';
+    save->magic[4] = 'P';
+    save->magic[5] = 'G';
+    save->unk7 = 0;
     if (mode != 1)
     {
         if (mode == 0)
         {
             save_slot_store();
-            idx = (gUnk_03000D40 << 0x1C) >> 0x1E;
-            *(u32 *)(buf + idx * 0x6F8 + 0x700) = gSys.playTime;
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gParty, buf + idx * 0x6F8 + 0x30, 0x1BC);
+            save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(gParty, save->slots[CUR_SAVE_SLOT].party, 0x1BC);
         }
-        idx = (gUnk_03000D40 << 0x1C) >> 0x1E;
-        buf[6] |= 1 << idx;
-        slot = buf + idx * 0x6F8;
-        slot[0x10] = idx;
-        p = slot + 0x14;
-        sum = 0;
-        for (i = 0; i < 0x6F0; i += 0xC)
+        save->valid |= 1 << CUR_SAVE_SLOT;
         {
-            sum = sum + p[i] + p[i + 1] + p[i + 2] + p[i + 3] + p[i + 4] + p[i + 5]
-                + p[i + 6] + p[i + 7] + p[i + 8] + p[i + 9] + p[i + 10] + p[i + 11];
+            register u32 bits asm("r2") = gUnk_03000D40 << 0x1C;
+            register u32 slot asm("r1") = bits >> 0x1E;
+            save->slots[slot].index = bits = slot;
         }
-        slot[0x11] = sum;
-        slot[0x12] = 0x41;
-        slot[0x13] = 0x44;
-        ptr = slot + 0x704;
-        ptr[0] = 0;
-        ptr[1] = 0;
-        ptr[2] = 0;
-        ptr[3] = 0;
+        save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data, 0x6F0);
+        save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
+        save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
+        for (i = 0; i < 4; i++)
+            save->slots[CUR_SAVE_SLOT].tail[i] = 0;
     }
     blk = 0;
-    wc = 1;
+    attempt = 0;
     vc = 1;
-    for (attempt = 0; attempt < 5; attempt++)
+    wc = 1;
+    res = 0;
+retry_header:
+    for (ptr = (u8 *)gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
+        ptr += 8;
+    if (res == 0)
     {
-        res = 0;
-        ptr = buf;
-        pos = 0;
-        for (i = 0; i < wc; i++)
-        {
-            res = eeprom_write_block_wait(pos >> 16, ptr);
-            if (res != 0)
-                break;
+        for (ptr = (u8 *)gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
             ptr += 8;
-            pos += 0x10000;
-        }
         if (res == 0)
+            goto header_done;
+    }
+    if (++attempt < 5)
+        goto retry_header;
+header_done:
+    if (attempt == 5)
+    {
+        if (*(u32 *)&songs != 0)
         {
-            ptr = buf;
-            pos = 0;
-            for (i = 0; i < vc; i++)
-            {
-                res = eeprom_verify(pos >> 16, ptr);
-                if (res != 0)
-                    break;
-                ptr += 8;
-                pos += 0x10000;
-            }
+            if (*(u32 *)&songs & 1)
+                slot_set_mode(0, 0xFF, 0x1E);
+            if (*(u32 *)&songs & 2)
+                slot_set_mode(1, 0xFF, 0x1E);
         }
+        REG_IE = savedIe;
+        return 0;
+    }
+    blk = CUR_SAVE_SLOT * 223 + 2;
+    attempt = 0;
+    wc = 0xDF;
+    vc = 0xDF;
+    res = 0;
+retry_slot:
+    for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
+        ptr += 8;
+    if (res == 0)
+    {
+        for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+            ptr += 8;
         if (res == 0)
-            break;
+            goto slot_done;
     }
-    if (attempt != 5)
-    {
-        idx = (gUnk_03000D40 << 0x1C) >> 0x1E;
-        blk = idx * 223 + 2;
-        vc = 0xDF;
-        for (attempt = 0; attempt < 5; attempt++)
-        {
-            res = 0;
-            ptr = buf + idx * 0x6F8 + 0x10;
-            pos = blk << 16;
-            for (i = 0; i < 0xDF; i++)
-            {
-                res = eeprom_write_block_wait(pos >> 16, ptr);
-                if (res != 0)
-                    break;
-                ptr += 8;
-                pos += 0x10000;
-            }
-            if (res == 0)
-            {
-                ptr = buf + idx * 0x6F8 + 0x10;
-                pos = blk << 16;
-                for (i = 0; i < vc; i++)
-                {
-                    res = eeprom_verify(pos >> 16, ptr);
-                    if (res != 0)
-                        break;
-                    ptr += 8;
-                    pos += 0x10000;
-                }
-            }
-            if (res == 0)
-                break;
-        }
-        *(vu16 *)0x04000200 = ie[0];
-        if (attempt == 5)
-            return 0;
-        return 1;
-    }
-    if (flagWord != 0)
-    {
-        if (flagWord & 1)
-            slot_set_mode(0, 0xFF, 0x1E);
-        if (flagWord & 2)
-            slot_set_mode(1, 0xFF, 0x1E);
-    }
-    *(vu16 *)0x04000200 = ie[0];
-    return 0;
+    if (++attempt < 5)
+        goto retry_slot;
+slot_done:
+    REG_IE = savedIe;
+    if (attempt == 5)
+        return 0;
+    return 1;
 }
 END_NONMATCH
 
@@ -491,4 +986,98 @@ void save_slot(u32 mode)
     }
 }
 
-ASM_FUNC("asm/code_081233BC/eeprom_store_blocks.s", void eeprom_store_blocks(void))
+/* Writes sizeBytes of the save buffer (gUnk_03000FFC, 8-byte blocks) to EEPROM from block firstBlock,
+ * then reads each written block back and checks it. Block 0 is the 8-byte header. Interrupts, DMA and
+ * timers are paused meanwhile, and each block gets up to 5 tries. A write stops at the end of the
+ * current save slot. Returns the next block to write, or 0xFFFF if a block never verified. */
+u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
+{
+    u8 stop = 0xFF;
+    vu16 savedIe;
+    vu16 savedDispstat;
+    u8 *src;
+    s32 blk;
+    s32 tries;
+    u16 err;
+
+    if (firstBlock == 0)
+        sizeBytes = 8;
+    savedIe = REG_IE;
+    savedDispstat = REG_DISPSTAT;
+    REG_IME = 0;
+    REG_IE = 0;
+    REG_DISPSTAT = 0;
+    REG_DMA0CNT_H &= 0x3FFF;
+    REG_DMA1CNT_H &= 0x3FFF;
+    REG_DMA2CNT_H &= 0x3FFF;
+    REG_DMA3CNT_H &= 0x3FFF;
+    REG_TM0CNT_H &= 0xFFBF;
+    REG_TM1CNT_H &= 0xFFBF;
+    REG_TM2CNT_H &= 0xFFBF;
+    REG_TM3CNT_H &= 0xFFBF;
+    REG_KEYCNT &= 0xBFFF;
+    REG_JOYCNT &= 0xFFBF;
+    REG_IF = savedIe;
+    src = (u8 *)gUnk_03000FFC + firstBlock * 8;
+    for (blk = 0; blk < sizeBytes >> 3; blk++)
+    {
+        for (tries = 0; tries < 5; tries++)
+        {
+            err = eeprom_write_block_wait(blk + firstBlock, src);
+            if (err == 0)
+                break;
+        }
+        if (tries == 5)
+            break;
+        src += 8;
+        if (blk + firstBlock + 1 == (((gUnk_03000D40 << 28) >> 30) + 1) * 223 + 2)
+        {
+            stop = blk + 1;
+            break;
+        }
+    }
+    if (tries != 5)
+    {
+        s32 vblk;
+
+        src = (u8 *)gUnk_03000FFC + firstBlock * 8;
+        for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
+        {
+            for (tries = 0; tries < 5; tries++)
+            {
+                err = eeprom_verify(vblk + firstBlock, src);
+                if (err == 0)
+                    break;
+            }
+            if (tries == 5)
+                break;
+            src += 8;
+            if (vblk + firstBlock + 1 == (((gUnk_03000D40 << 28) >> 30) + 1) * 223 + 2)
+                break;
+        }
+    }
+    REG_DISPSTAT = savedDispstat;
+    REG_IME = 0;
+    REG_IE = savedIe;
+    REG_IF = savedIe;
+    REG_IME = 1;
+    if (tries == 5)
+    {
+        firstBlock = 0xFFFF;
+    }
+    else if (firstBlock == 0)
+    {
+        firstBlock = ((gUnk_03000D40 << 28) >> 30) * 223 + 2;
+    }
+    else if (stop != 0xFF)
+    {
+        firstBlock = stop + firstBlock;
+    }
+    else
+    {
+        firstBlock += sizeBytes >> 3;
+        if (firstBlock > 0x400)
+            firstBlock = 0x400;
+    }
+    return firstBlock;
+}

@@ -7,6 +7,9 @@ struct WavePose
     u8 flags;
 };
 
+/* WavePose.flags bit: the current animation has finished. */
+#define POSE_FLAG_ANIM_DONE 0x08
+
 struct WavePart
 {
     u8 filler0[0xD8];
@@ -175,12 +178,15 @@ void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
 void anim_bit1_chance(void *part, u32 chance);
 u32 query_or_arm_wait(struct WaveObj *obj);
 
+/* Queues the wave object's next step, obj_motion_start_23 (its motion start), and returns 1 (step done). */
 u32 unknown_part_steps_08070fbc(struct WaveObj *obj)
 {
     obj->state = obj_motion_start_23;
     return 1;
 }
 
+/* Step that starts a launch: if the counter is clear, sets it to 5, then moves the state on
+ * to obj_launch_to_target. Returns 1. */
 u32 obj_counter_init_5(struct WaveObj *obj)
 {
     if (obj->counter == 0)
@@ -191,12 +197,16 @@ u32 obj_counter_init_5(struct WaveObj *obj)
     return 1;
 }
 
+/* Part step: hands the object over to obj_motion_start_15 and reports 1 (done). */
 u32 unknown_part_steps_08070fe8(struct WaveObj *obj)
 {
     obj->state = obj_motion_start_15;
     return 1;
 }
 
+/* For the wave object that is the first of its group (index 0): aims it at the owner's part (x
+   offset 0x3000), sets its phase to its base height and its motion speed, marks it moving (flags
+   bit 5) and starts the motion; its next state is obj_motion_start_prep. */
 void obj_setup_part_motion(struct WaveObj *obj)
 {
     u8 *flags;
@@ -216,11 +226,14 @@ void obj_setup_part_motion(struct WaveObj *obj)
     }
 }
 
+/* Lookup state: if no slot is taken, leaves the object list and starts the rightward wave
+ * (obj_wave_right): stores the start cell (dx, dy) and the offsets from it to the target part,
+ * advances the phase and switches state. Otherwise returns the lookup status unchanged. */
 u32 obj_lookup_slot_start(struct WaveObj *obj)
 {
-    u32 result = lookup_slot(obj);
+    u32 slotStatus = lookup_slot(obj);
 
-    if (result == 0)
+    if (slotStatus == 0)
     {
         obj_list_remove(obj);
         obj->dx = obj->x / 0x100;
@@ -231,9 +244,10 @@ u32 obj_lookup_slot_start(struct WaveObj *obj)
         obj->state = obj_wave_right;
         return 0;
     }
-    return result;
+    return slotStatus;
 }
 
+/* Unlinks the wave from its owner (partner_link_update mode 0xFF), then moves it to obj_wave_left. */
 u32 obj_link_owner_go(struct WaveObj *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -241,12 +255,16 @@ u32 obj_link_owner_go(struct WaveObj *obj)
     return 0;
 }
 
+/* Part step: hands the wave to obj_action5_notify46 (action 5 and sound 0x46) and reports the step done (1). */
 u32 unknown_part_steps_080710e8(struct WaveObj *obj)
 {
     obj->state = obj_action5_notify46;
     return 1;
 }
 
+/* Start step of a wave object: the counter is 0 when its owner's part has no slot (slot -1), 1 when
+   it has one. Then the phase is set to 0x300 and the object moves on to obj_gravity_bounce.
+   Returns 1. */
 u32 obj_slot_check_start(struct WaveObj *obj)
 {
     s16 slot = obj->owner->part->slot;
@@ -264,6 +282,8 @@ u32 obj_slot_check_start(struct WaveObj *obj)
     return 1;
 }
 
+/* Counts the wave object's timer down one frame. When it runs out, the object moves on to
+ * obj_table_step to take the next step of the attack sequence. */
 void obj_timer_then_table_step(struct WaveObj *obj)
 {
     obj->timer--;
@@ -273,6 +293,7 @@ void obj_timer_then_table_step(struct WaveObj *obj)
     }
 }
 
+// Counts the wave object's timer down; when it runs out, the object moves on to obj_spawn_child_seq.
 void obj_timer_to_f870(struct WaveObj *obj)
 {
     obj->timer--;
@@ -282,6 +303,9 @@ void obj_timer_to_f870(struct WaveObj *obj)
     }
 }
 
+/* Moves the attack sequence on by one step (gUnk_03000E7D). Past step 3, or at the 0xFF end of the current
+ * gStepSequenceTable row (gUnk_03000E7C, 6 bytes a row), the wave is sent off with action 8 and goes idle;
+ * otherwise the next entry is loaded. */
 void obj_table_step(struct WaveObj *obj)
 {
     void (*next)(struct WaveObj *);
@@ -299,6 +323,9 @@ void obj_table_step(struct WaveObj *obj)
     obj->state = next;
 }
 
+/* Loads the current step of the wave sequence into obj: gStepSequenceTable[row gUnk_03000E7C,
+   step gUnk_03000E7D] plus 1 becomes its counter, the object goes to obj_spawn_child_seq, and
+   set_slot_value clears slot 0xD5 to -1. */
 void obj_load_table_entry(struct WaveObj *obj)
 {
     obj->param4 = 0;
@@ -308,9 +335,12 @@ void obj_load_table_entry(struct WaveObj *obj)
     set_slot_value(0xD5, -1);
 }
 
+/* Counts the object's timer down. When it runs out, releases the linked object and steps through
+ * gStepSequenceTable (row gUnk_03000E7C, 6 bytes a row, step gUnk_03000E7D): the next step's entry spawns
+ * a child, while the end of the row (step past 3, or an 0xFF entry) restarts the step and loads the next table entry. */
 void obj_timer_table_next(struct WaveObj *obj)
 {
-    void (*next)(struct WaveObj *);
+    void (*nextState)(struct WaveObj *);
 
     obj->timer--;
     if (obj->timer <= 0)
@@ -320,16 +350,18 @@ void obj_timer_table_next(struct WaveObj *obj)
         if (gUnk_03000E7D > 3 || gStepSequenceTable[gUnk_03000E7C * 6 + gUnk_03000E7D] == 0xFF)
         {
             gUnk_03000E7D = 0;
-            next = obj_load_table_entry;
+            nextState = obj_load_table_entry;
         }
         else
         {
-            next = obj_spawn_child_from_table;
+            nextState = obj_spawn_child_from_table;
         }
-        obj->state = next;
+        obj->state = nextState;
     }
 }
 
+/* Once the pose's animation has played out (pose flag 8), plays action 5 and goes on to
+ * obj_pose_action_6_finish. */
 void obj_pose_action_5(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -339,6 +371,7 @@ void obj_pose_action_5(struct WaveObj *obj)
     }
 }
 
+/* Counts the object's timer down one frame; when it runs out, the object is released (obj_release). */
 void obj_timer_finish(struct WaveObj *obj)
 {
     obj->timer--;
@@ -348,15 +381,19 @@ void obj_timer_finish(struct WaveObj *obj)
     }
 }
 
+/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), goes back to action 0 and clears the state. */
 void obj_pose_idle(struct WaveObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = 0;
     }
 }
 
+/* Starts a wave's attack sequence: the object's counter picks the row of gStepSequenceTable
+   (gUnk_03000E7C, 6 bytes a row), the step (gUnk_03000E7D) goes back to the first entry, and the object
+   moves to obj_spawn_child_from_table. Returns 1 (done). */
 u32 actor_wave_sequence_step(struct WaveObj *obj)
 {
     gUnk_03000E7C = obj->counter;
@@ -365,6 +402,8 @@ u32 actor_wave_sequence_step(struct WaveObj *obj)
     return 1;
 }
 
+/* param0 is 1 when the owner's part has a sound slot, 0 when its slot is -1 (none). Then the object
+ * moves on to obj_motion_start_2. Returns 1 (done). */
 u32 obj_slot_check_b(struct WaveObj *obj)
 {
     s16 slot = obj->owner->part->slot;
@@ -381,6 +420,9 @@ u32 obj_slot_check_b(struct WaveObj *obj)
     return 1;
 }
 
+/* Give a wave object its random starting offsets: while counter and param0 are both still zero,
+   each is set to 0x60 + 16 * (random 0-3). Both are then shifted into 8.8 fixed point, the object
+   moves on to obj_action5_next, and the call returns 1 (done). */
 u32 obj_random_offsets(struct WaveObj *obj)
 {
     if (obj->counter == 0 && obj->param0 == 0)
@@ -394,6 +436,8 @@ u32 obj_random_offsets(struct WaveObj *obj)
     return 1;
 }
 
+/* Pose action 0x2B: once the pose's flag 8 is set, play sprite action 0x2B, spawn effect 0x201C at
+ * the object's base position, and switch the object to its idle state. */
 void obj_pose_action_2b(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -404,6 +448,8 @@ void obj_pose_action_2b(struct WaveObj *obj)
     }
 }
 
+/* First step of a move: plays action 0x23, aims the object at x = 0x8C << 9 on its base row, sets the
+ * motion speed to 0x199 and the motion flag (0x20), starts the motion and hands over to obj_motion_start_24. */
 void obj_motion_start_23(struct WaveObj *obj)
 {
     u8 *flags;
@@ -420,6 +466,8 @@ void obj_motion_start_23(struct WaveObj *obj)
     set_slot_value(0x11C, -1);
 }
 
+/* Waiting state of a wave object at index 0 of its group: stops song 0x11C, plays action 0x1C, and
+ * then waits in begin_anim_1d_when_active. Other objects in the group do nothing. */
 void obj_index_action_1c(struct WaveObj *obj)
 {
     if (obj->index == 0)
@@ -430,20 +478,26 @@ void obj_index_action_1c(struct WaveObj *obj)
     }
 }
 
+/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), plays sprite action 0 and clears the
+   object's state to 0 (no state). */
 void obj_pose_idle_b(struct WaveObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = 0;
     }
 }
 
+/* Clears the object's state, so it has no step to run (it sits idle). */
 void actor_wave_steps(struct WaveObj *obj)
 {
     obj->state = 0;
 }
 
+/* Starts motion 15: sprite action 0x15, moves towards (0xF0 << 7, 0xD0 << 7) at speed 0x100 from
+   the object's base height, flags the motion (0x20), starts it, waits for idle to start anim 16,
+   and clears slot 0x11C. */
 void obj_motion_start_15(struct WaveObj *obj)
 {
     u8 *flags;
@@ -460,6 +514,9 @@ void obj_motion_start_15(struct WaveObj *obj)
     set_slot_value(0x11C, -1);
 }
 
+/* Motion setup for a wave object with index 0: it joins the default object list, takes the
+   arm callbacks, aims at the owner part's Y with a fixed X of -0x2000, starts a motion at speed
+   0x280 and then waits in release_part_when_idle until the part is free. */
 void obj_motion_start_prep(struct WaveObj *obj)
 {
     s32 index = obj->index;
@@ -482,6 +539,7 @@ void obj_motion_start_prep(struct WaveObj *obj)
     }
 }
 
+/* Plays action 5 and triggers sound 0x46 (set_slot_value with -1), then waits in place_sprite_at_base. */
 void obj_action5_notify46(struct WaveObj *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
@@ -489,6 +547,10 @@ void obj_action5_notify46(struct WaveObj *obj)
     obj->state = place_sprite_at_base;
 }
 
+/* One frame of a bouncing drop: the height h moves up by the vertical speed phase, and gravity
+ * (0x80 a frame) lowers that speed. On landing (h <= 0) the bounce counter goes down: when no
+ * bounces are left the speed is set to 0x300 for the last rise, otherwise the state moves on to
+ * obj_start_wave_left. */
 void obj_gravity_bounce(struct WaveObj *obj)
 {
     obj->h += obj->phase;
@@ -508,6 +570,9 @@ void obj_gravity_bounce(struct WaveObj *obj)
     }
 }
 
+// State: once the pose's done flag (0x8) is set, plays action 6 and effect 0x2061 at the object's
+// base point, runs partner_link_update (mode 0xFF) and refreshes the owner's pose sprite, then
+// hands the owner to wait_for_index and the object to anim7_then_idle.
 void obj_pose_action_6_finish(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -522,6 +587,8 @@ void obj_pose_action_6_finish(struct WaveObj *obj)
     }
 }
 
+/* Plays action 2, moves the object 0x5000 right of its owner's part target (the same height) at
+ * speed 0x180 from 0, sets flags bit 0x20, plays slot 0x11B and moves on to arm_slot_then_anim3. */
 void obj_motion_start_2(struct WaveObj *obj)
 {
     u8 *flags;
@@ -539,12 +606,14 @@ void obj_motion_start_2(struct WaveObj *obj)
     obj->state = arm_slot_then_anim3;
 }
 
+/* Plays sprite action 5 on the object and moves it to obj_spawn_child_arc, which throws its child. */
 void obj_action5_next(struct WaveObj *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
     obj->state = obj_spawn_child_arc;
 }
 
+/* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the object stops acting. */
 void obj_pose_idle_c(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -554,6 +623,8 @@ void obj_pose_idle_c(struct WaveObj *obj)
     }
 }
 
+/* For wave object 0 only: plays action 0x24 and starts its motion toward the fixed target
+   (0xA800, 0x6800) at speed 0x199, then waits in anim25_when_idle. */
 void obj_motion_start_24(struct WaveObj *obj)
 {
     s32 index = obj->index;
@@ -574,6 +645,8 @@ void obj_motion_start_24(struct WaveObj *obj)
     }
 }
 
+/* Once the object's pose has flag 0x8 set, starts sprite action 0x1D, sets a 5-frame timer and moves the
+ * object to wave_obj_timer_spawn_effect. Does nothing while the flag is clear. */
 void begin_anim_1d_when_active(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -584,6 +657,8 @@ void begin_anim_1d_when_active(struct WaveObj *obj)
     }
 }
 
+/* State step for the wave object at index 0 of its group: stops song 0x11C, plays action 0x16, waits
+ * 4 frames (timer) and then moves on to obj_timer_release. Other objects leave their state alone. */
 void start_anim_16_when_idle(struct WaveObj *obj)
 {
     if (obj->index == 0)
@@ -595,17 +670,19 @@ void start_anim_16_when_idle(struct WaveObj *obj)
     }
 }
 
+/* Checks the object's contact. If there is one, returns it. Otherwise stops song 0xA7, starts action 4
+ * and moves the object into wait_slot_then_place, arms slot 0x55 and returns 0. */
 u32 query_or_arm_wait(struct WaveObj *obj)
 {
-    u32 result = query_contact(obj);
+    u32 contact = query_contact(obj);
 
-    if (result != 0)
+    if (contact != 0)
     {
-        return result;
+        return contact;
     }
     sound_stop_song(0xA7);
     sprite_set_action(obj, 4, 0x40E7, 0);
-    obj->index = result;
+    obj->index = contact;
     obj->state = wait_slot_then_place;
     set_slot_value(0x55, -1);
     return 0;
@@ -613,6 +690,8 @@ u32 query_or_arm_wait(struct WaveObj *obj)
 
 u32 arm_wait(struct WaveObj *obj)
 {
+    /* Stops song 0xA7, starts sprite action 4, clears the index and moves the
+       object into wait_slot_then_place, arming sound 0x55 on the way. Returns 0. */
     sound_stop_song(0xA7);
     sprite_set_action(obj, 4, 0x40E7, 0);
     obj->index = 0;
@@ -621,6 +700,7 @@ u32 arm_wait(struct WaveObj *obj)
     return 0;
 }
 
+/* Once the wave object's index is 0, stops song 0xA7, takes the object off the active list and releases its part. */
 void release_part_when_idle(struct WaveObj *obj)
 {
     if (obj->index == 0)
@@ -632,6 +712,7 @@ void release_part_when_idle(struct WaveObj *obj)
     }
 }
 
+/* Puts the object's sprite down at its base: spawns effect 0x209E there, sets sprite action 2, starts the counter at 0x300 and param0 at 0x33, then hands over to obj_land_random_target. */
 void place_sprite_at_base(struct WaveObj *obj)
 {
     effect_spawn_at(0x209E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -641,6 +722,8 @@ void place_sprite_at_base(struct WaveObj *obj)
     obj->state = obj_land_random_target;
 }
 
+/* Once obj's current animation is over (pose flag 8), plays action 7, goes back to wait_for_index and
+ * clears the owner's state. */
 void anim7_then_idle(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -651,6 +734,9 @@ void anim7_then_idle(struct WaveObj *obj)
     }
 }
 
+/* For the first wave object (index 0): stops song 0x11B, sets slot 0xD2, plays animation 3, sets
+   timer and counter to 10, adds the object to the default list, installs finish_owner_pose and
+   obj_cb_link_or_wait as its callbacks and goes on to obj_countdown_place_and_setup. */
 void arm_slot_then_anim3(struct WaveObj *obj)
 {
     if (obj->index == 0)
@@ -667,6 +753,8 @@ void arm_slot_then_anim3(struct WaveObj *obj)
     }
 }
 
+/* Idle state of a wave object: once its slot is free (index 0), stops its song 0x11C, sets phase 0x14,
+   plays action 0x25 and goes on to random_launch_step. */
 void anim25_when_idle(struct WaveObj *obj)
 {
     if (obj->index == 0)
@@ -678,6 +766,8 @@ void anim25_when_idle(struct WaveObj *obj)
     }
 }
 
+/* Waits until the pose's flag 8 is set (the slot is ready), then spawns the placing effect at the object's base
+   position, links it to its owner and sets a 5-frame timer before the part is released. */
 void wait_slot_then_place(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -689,11 +779,14 @@ void wait_slot_then_place(struct WaveObj *obj)
     }
 }
 
+/* Callback for a wave object that waits for its link slot: while lookup_link_slot finds none, it stops
+   song 0xD2, plays animation 1 and sets its target X to 0x3C, then moves itself to timer_then_anim7 and
+   its owner to wait_for_index. Returns the slot otherwise. */
 u32 obj_cb_link_or_wait(struct WaveObj *obj)
 {
-    u32 result = lookup_link_slot(obj);
+    u32 slot = lookup_link_slot(obj);
 
-    if (result == 0)
+    if (slot == 0)
     {
         sound_stop_song(0xD2);
         sprite_set_action(obj, 1, 0, 0);
@@ -702,9 +795,11 @@ u32 obj_cb_link_or_wait(struct WaveObj *obj)
         obj->owner->state = wait_for_index;
         return 0;
     }
-    return result;
+    return slot;
 }
 
+/* Ends the owner's pose: stops song 0xD2, runs the owner's cb68 hook if it has one, makes the owner
+ * idle, detaches the owner's pose from the active list, and sends this object on to its countdown state. */
 u32 finish_owner_pose(struct WaveObj *obj)
 {
     sound_stop_song(0xD2);
@@ -718,6 +813,7 @@ u32 finish_owner_pose(struct WaveObj *obj)
     return 0;
 }
 
+/* Counts the wave object's timer down one frame. When it runs out, plays animation 7 and waits for its index. */
 void timer_then_anim7(struct WaveObj *obj)
 {
     obj->timer--;
@@ -728,10 +824,13 @@ void timer_then_anim7(struct WaveObj *obj)
     }
 }
 
+/* Idle state for the owner's actor: does nothing, the owner waits for its pose to be released. */
 void actor_speed_move_idle(struct WaveObj *obj)
 {
 }
 
+/* Counts the timer down one frame. When it runs out, releases the wave's part object and removes it
+ * from the task list. */
 void timer_then_release_part(struct WaveObj *obj)
 {
     obj->timer--;
@@ -767,6 +866,7 @@ void spawn_child_and_arm(struct WaveObj *obj)
     }
 }
 
+/* If the pose's flag 8 is set, aim the wave at the owner part's target (X offset 0xA000), start the motion and wait 8 frames before moving. */
 void start_move_to_part_target(struct WaveObj *obj)
 {
     u8 *flags;
@@ -789,6 +889,9 @@ void start_move_to_part_target(struct WaveObj *obj)
     }
 }
 
+/* Counts the wave object's timer down, spawning an effect at its base position each time it runs
+   out and re-arming for 8 frames. When the wave's index reaches 0, it reloads the timer from its
+   counter and moves to timer_then_anim5. */
 void wait_timer_then_move(struct WaveObj *obj)
 {
     obj->timer--;

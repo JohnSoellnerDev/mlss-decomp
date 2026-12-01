@@ -89,63 +89,21 @@ struct ActorFlagBits
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
-void obj_list_push_default(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
-u32 obj_lookup_part_to_drift(struct ActorObj *obj, u32 arg);
-void obj_wave_drift(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
-void obj_timer_sprite_move_1(struct ActorObj *obj);
-void side_walk_obj_index_zero_action4(struct ActorObj *obj);
-void obj_timer_sprite_move_2(struct ActorObj *obj);
-void obj_timer_sprite_move_3(struct ActorObj *obj);
-void obj_timer_sprite_countdown(struct ActorObj *obj);
-void obj_timer_clear_slot_action6(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
-void obj_timer_action5_setup(struct ActorObj *obj);
-void obj_timer_exit_left(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-u32 mt19937_next(void);
-void obj_action2_then_fall_d70c(struct ActorObj *obj);
-void obj_action2_then_fall_d408(struct ActorObj *obj);
-void obj_fall_and_launch(struct ActorObj *obj);
-u32 obj_lookup_part_pick_state(struct ActorObj *obj, u32 arg);
-void obj_wait_30_when_index_zero(struct ActorObj *obj);
-void obj_anim5_when_index_zero(struct ActorObj *obj);
-extern u32 gUnk_03000E3C;
+void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-void actor_side_walk_steps(struct ActorObj *obj);
-void obj_setup_partner_pose(struct ActorObj *obj);
-void obj_timer_clear_slot_action6_alt(struct ActorObj *obj);
-void obj_effect_sync_bytes(struct ActorObj *obj);
-void obj_reset_when_index_zero(struct ActorObj *obj);
-void actor_side_walk_idle(struct ActorObj *obj);
-void obj_detach_active(struct ActorPose *pose);
 void sprite_entry_update(struct ActorPose *pose);
-void obj_owner_release_motion(struct ActorObj *obj);
-void obj_move_to_base_right(struct ActorObj *obj);
-void obj_owner_callback_step(struct ActorObj *obj);
-void obj_lookup_slot_step(struct ActorObj *obj);
-void obj_timer_drift_left_exit(struct ActorObj *obj);
-void obj_drift_up_until_height(struct ActorObj *obj);
-void obj_aim_at_owner(struct ActorObj *obj);
-void obj_prepare_when_index_clear(struct ActorObj *obj);
-void obj_arc_land(struct ActorObj *obj);
+void actor_side_walk_idle(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
+void obj_prepare_when_index_clear(struct ActorObj *obj);
 void obj_finish_if_active(struct ActorObj *obj);
 void obj_idle_when_active(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_sync_child_reset(struct ActorObj *obj);
 
-struct ActorCands
-{
-    u8 filler0[0x70];
-    u8 *cand70;
-    u8 *cand74;
-};
-
-extern struct ActorCands *gWorld;
+/* the last effect object spawned by effect_from_table_obj (game symbol gUnk_03000E3C) */
+extern u32 gUnk_03000E3C;
 
 /* One frame of the jump set up by obj_arc_start: x and y move linearly from the start over
  * paramA0 frames, the height follows a parabola peaking 0x28 px above the start at half time.
@@ -185,7 +143,7 @@ void obj_arc_step(struct ActorObj *obj)
  */
 void obj_arc_start(struct ActorObj *obj)
 {
-    u8 *kindFlags;
+    u8 *companionFlags;
     struct ActorPart *part;
     s32 *curvature;
     s32 *targetH;
@@ -199,8 +157,8 @@ void obj_arc_start(struct ActorObj *obj)
 
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100 - 0x30, obj);
     sprite_entry_update(obj->kind->pose);
-    kindFlags = &obj->kind->flags;
-    *kindFlags |= 8;
+    companionFlags = &obj->kind->flags;
+    *companionFlags |= 8;
     if (obj->param9C == 0)
     {
         sprite_set_action(obj, 0, 0x4112, 0);
@@ -256,6 +214,11 @@ void obj_arc_start(struct ActorObj *obj)
     obj->state = obj_arc_step;
 }
 
+/*
+ * Starts the move to the right of the owner's part: copies the owner's bytes 74/75, plays action 3,
+ * aims 0x1800 (24 px) right of the part's target at the same height, starts the motion, clears slot
+ * 0x99 and waits in obj_prepare_when_index_clear.
+ */
 void obj_start_move_right(struct ActorObj *obj)
 {
     u8 *flags;

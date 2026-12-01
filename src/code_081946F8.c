@@ -54,70 +54,70 @@ void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
 void obj_point1_sum_46f8(struct Point1Obj *obj)
 {
     struct Point1Local pt;
-    u32 *data;
-    u32 scaleSpeed;
+    u32 *state;
+    u32 scaleStep;
     u32 scale;
     struct ObjRecord *rec;
-    u32 blockFlags;
+    u32 rowCount;
     u32 modelSaved;
     s32 i;
     s32 *py;
     s32 *pz;
     u32 *pmodel;
-    s32 offsetX;
-    s32 pos;
-    s32 offset;
+    s32 offX;
+    s32 base;
+    s32 ofs;
 
-    data = obj->data;
-    scaleSpeed = *data++;
-    scale = *data++;
+    state = obj->data;
+    scaleStep = *state++;
+    scale = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    blockFlags = block_flag_byte(rec);
+    rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b(pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
     for (i = 0; i < 1; i++) {
-        offsetX = *data++;
-        pt.x = offsetX;
-        pt.y = *data++;
-        pt.z = *data++;
+        offX = *state++;
+        pt.x = offX;
+        pt.y = *state++;
+        pt.z = *state++;
         /* bit 7: mirrored */
         if (obj->flags & 0x80) {
-            pos = obj->posX;
-            offset = offsetX;
-            if (offset < 0) {
-                offset += 0xFF;
+            base = obj->posX;
+            ofs = offX;
+            if (ofs < 0) {
+                ofs += 0xFF;
             }
-            offset >>= 8;
-            pt.x = pos - offset;
+            ofs >>= 8;
+            pt.x = base - ofs;
         } else {
-            pos = obj->posX;
-            offset = offsetX;
-            if (offset < 0) {
-                offset += 0xFF;
+            base = obj->posX;
+            ofs = offX;
+            if (ofs < 0) {
+                ofs += 0xFF;
             }
-            offset >>= 8;
-            pt.x = pos + offset;
+            ofs >>= 8;
+            pt.x = base + ofs;
         }
-        pos = obj->posY;
-        offset = pt.y;
-        if (offset < 0) {
-            offset += 0xFF;
+        base = obj->posY;
+        ofs = pt.y;
+        if (ofs < 0) {
+            ofs += 0xFF;
         }
-        offset >>= 8;
-        pt.y = pos + offset;
-        pos = obj->posZ;
-        offset = pt.z;
-        if (offset < 0) {
-            offset += 0xFF;
+        ofs >>= 8;
+        pt.y = base + ofs;
+        base = obj->posZ;
+        ofs = pt.z;
+        if (ofs < 0) {
+            ofs += 0xFF;
         }
-        offset >>= 8;
-        pt.z = pos + offset;
+        ofs >>= 8;
+        pt.z = base + ofs;
         offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, blockFlags, pt.x, pt.y, pt.z << 14, 0, 0);
+        oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
             modelSaved = 1;
@@ -126,12 +126,12 @@ void obj_point1_sum_46f8(struct Point1Obj *obj)
     if (modelSaved) {
         gModelCtx->model = pt.model;
     }
-    scale += scaleSpeed;
+    scale += scaleStep;
     rec->unk4 = scale;
     rec->unk6 = scale;
-    data = obj->data;
-    *data++ = scaleSpeed;
-    *data = scale;
+    state = obj->data;
+    *state++ = scaleStep;
+    *state = scale;
 }
 
 /*

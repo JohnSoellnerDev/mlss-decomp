@@ -58,6 +58,13 @@ struct TextFlags16
     u16 hi6 : 6;
 };
 
+/* TextPrinter.width */
+struct TextWidth
+{
+    u8 lo2 : 2;
+    u8 tiles : 6; // line width in tiles
+};
+
 #define TEXT_ALIGN_LEFT   0
 #define TEXT_ALIGN_CENTER 1
 #define TEXT_ALIGN_RIGHT  2
@@ -66,49 +73,59 @@ struct TextFlags16
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
 void mem_copy_fast(void *dst, const void *src, u32 n);
-void track_scan();
+u32 track_scan(struct TextPrinter printer);
 u32 load_table_03001070(u32 *p, u32 i);
 
-/* ARM code (umull r2, r0, r1, r0; bx lr): returns the high 32 bits of a * b, i.e.
- * ((u64)a * b) >> 32. agbcc only emits Thumb code, so it stays assembly. */
-ASM_FUNC("asm/sound_0819A4F0/thunk_set_r0_91_jump.s", u32 thunk_set_r0_91_jump(u32 a, u32 b))
+NONMATCH("asm/sound_0819A4F0/thunk_set_r0_91_jump.s", u32 thunk_set_r0_91_jump(u32 a, u32 b))
+{
+    return ((u64)a * b) >> 32;
+}
+END_NONMATCH
 
+/* Copies the RAM routine block (iwram_fill up to iwram_sqrt) into the heap block at buf, 4-byte aligned, and
+ * points gMemRoutines at the copy. Returns the first byte after the copy. Without a block, gMemRoutines is
+ * set to the original iwram_fill and it returns 0. */
 u8 *mem_routines_init(u8 *buf)
 {
-    u8 *dst;
-    u32 size;
-    u32 base;
+    u8 *copy;
+    u32 routineSize;
+    u32 routineStart;
 
     if (buf == 0)
     {
         gMemRoutines = iwram_fill;
         return 0;
     }
-    dst = (u8 *)(((u32)buf + 3) & -4);
-    base = (u32)iwram_fill;
-    size = (u32)iwram_sqrt - base;
-    cpu_set(iwram_fill, dst, (size << 10) >> 11);
-    gMemRoutines = dst;
-    dst += size;
-    return dst;
+    copy = (u8 *)(((u32)buf + 3) & -4);
+    routineStart = (u32)iwram_fill;
+    routineSize = (u32)iwram_sqrt - routineStart;
+    cpu_set(iwram_fill, copy, (routineSize << 10) >> 11);
+    gMemRoutines = copy;
+    copy += routineSize;
+    return copy;
 }
 
-u8 vcount_store(u8 *out)
+/* Reads the current scanline (REG_VCOUNT, 0-159 are drawn lines) into *scanline and returns it. */
+u8 vcount_store(u8 *scanline)
 {
-    *out = REG_VCOUNT;
-    return *out;
+    *scanline = REG_VCOUNT;
+    return *scanline;
 }
 
-u32 atan2_angle(s16 x, s16 y)
+/* Angle from (dx, dy) as one byte: 0-255 is a full turn, from arc_tan2 shifted down to its top 8 bits. */
+u32 atan2_angle(s16 dx, s16 dy)
 {
-    return (arc_tan2(x, y) << 16) >> 24;
+    return (arc_tan2(dx, dy) << 16) >> 24;
 }
 
+/* Copies the math routines (sqrt through the sine tables) from ROM into IWRAM at buf, 4-byte aligned,
+ * and points gMathRoutines at the copy. Returns the first byte after the copy, or 0 when buf is NULL
+ * (then the routines stay in ROM). */
 u8 *math_routines_init(u8 *buf)
 {
     u8 *dst;
-    u32 size;
-    u32 base;
+    u32 blockSize;
+    u32 sqrtStart;
 
     if (buf == 0)
     {
@@ -116,11 +133,11 @@ u8 *math_routines_init(u8 *buf)
         return 0;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
-    base = (u32)iwram_sqrt;
-    size = (u32)gSineTable - base;
-    cpu_set(iwram_sqrt, dst, ((size << 9) >> 11) | 0x04000000);
+    sqrtStart = (u32)iwram_sqrt;
+    blockSize = (u32)gSineTable - sqrtStart;
+    cpu_set(iwram_sqrt, dst, ((blockSize << 9) >> 11) | 0x04000000);
     gMathRoutines = dst;
-    dst += size;
+    dst += blockSize;
     return dst;
 }
 
@@ -186,7 +203,109 @@ u8 *driver_tables_init(u8 *ramBuf, u32 *fonts)
     return ramBuf + size;
 }
 
-ASM_FUNC("asm/sound_0819A4F0/track_run.s", void track_run(void))
+/* Draws glyph `ch` of `font` at (x, y - height) into the tile buffer `dst` (pitch in tiles), as
+   psg_wave_setup does; track_run has it inlined. */
+static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
+{
+    u8 hdr;
+    u32 w;
+    u32 width;
+    u32 shift;
+
+    hdr = (u8)*font;
+    w = hdr & 0xF;
+    width = w << 2;
+    font += 0x21 + ch * (hdr >> 4) * w;
+    y -= width;
+    if (flags & 1)
+        y -= width;
+    dst += x & ~7;
+    dst += y & 7;
+    dst += pitch * (y & ~7);
+    pitch = (pitch - 1) << 5;
+    shift = x & 7;
+    if (color > 13)
+        color = 14;
+    color *= 0x11111111;
+    ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gUnk_03001040[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, width, color, shift << 2, pitch, font, 0x11111111);
+}
+
+void track_command(struct TextPrinter *printer, u32 noScan);
+NONMATCH("asm/sound_0819A4F0/track_run.s", u32 track_run(struct TextPrinter *printer))
+{
+    u16 c;
+    u32 *g;
+
+    if (printer->text == NULL || (c = *(u8 *)printer->text) == 0)
+        return 0;
+    if (!TEXT_FLAGS(printer)->bit5)
+    {
+        struct TextPrinter copy;
+        u32 measure;
+
+        TEXT_FLAGS(printer)->bit5 = 1;
+        mem_copy_fast(&copy, printer, 0x14);
+        measure = ((u32 (*)(struct TextPrinter))track_scan)(copy);
+        printer->y += measure + ((struct { s8 lo : 4; s8 hi : 4; } *)&printer->unk10)->hi;
+        switch ((u32)TEXT_FLAGS(printer)->align)
+        {
+        case TEXT_ALIGN_LEFT:
+            printer->x = printer->leftMargin;
+            break;
+        case TEXT_ALIGN_CENTER:
+            printer->x = (((printer->width >> 2) << 3) + printer->leftMargin - printer->rightMargin - (measure >> 16)) >> 1;
+            break;
+        case TEXT_ALIGN_RIGHT:
+            printer->x = ((printer->width >> 2) << 3) - printer->rightMargin - (measure >> 16);
+            break;
+        }
+    }
+    if (c == 0xFF)
+    {
+        c = ((u8 *)printer->text)[1] | 0xFF00;
+        printer->text = (u8 *)printer->text + 2;
+        track_command(printer, 0);
+        return c;
+    }
+    if (c == 0x20)
+    {
+        printer->x += (u32)(*(u16 *)&printer->flags << 22) >> 28;
+    }
+    else
+    {
+        u32 *glyphs;
+        u8 ch;
+        s32 wadv;
+        s32 adv;
+        u8 hdr;
+        u8 x;
+
+        if (0xFF - c <= 5 && (g = ((u32 **)printer->font)[0xFF - c]) != NULL)
+        {
+            glyphs = g;
+            c = ((u8)c << 8) | *(u8 *)++printer->text;
+        }
+        else
+            glyphs = ((u32 **)printer->font)[0];
+        ch = (u8)c;
+        hdr = (u8)glyphs[0];
+        wadv = (hdr >> 4) << 2;
+        adv = ((u8)(glyphs[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF) + 1;
+        x = printer->x;
+        if (!TEXT_FLAGS(printer)->bit4)
+            x += (wadv - adv) / 2;
+        glyph_draw((u32 *)printer->unk0, printer->width >> 2, x, printer->y, glyphs, ch, printer->levels >> 4,
+                   TEXT_FLAGS(printer)->bit0 | (TEXT_FLAGS(printer)->bit1 << 1));
+        printer->x += ((struct TextLevels *)&printer->unk10)->base;
+        if (TEXT_FLAGS(printer)->bit4)
+            printer->x += adv << TEXT_FLAGS(printer)->bit1;
+        else
+            printer->x += wadv << TEXT_FLAGS(printer)->bit1;
+    }
+    printer->text = (u8 *)printer->text + 1;
+    return c;
+}
+END_NONMATCH
 
 /* Runs the text command byte just read (text[-1]):
      0x00       end: clear flags bit 5      0x01-0x1F  control code for the installed handler
@@ -282,33 +401,251 @@ void track_command(struct TextPrinter *printer, u32 noScan)
     }
 }
 
-ASM_FUNC("asm/sound_0819A4F0/track_scan.s", void track_scan(void))
-
-ASM_FUNC("asm/sound_0819A4F0/track_voice_step.s", void track_voice_step(void))
-
-u32 load_table_03001070(u32 *p, u32 i)
+/* Measures a text run without drawing it, for alignment: returns the tallest glyph height in the low 16 bits and
+ * the widest x reached in the high 16 bits. Stops at the 0 terminator, or when a command clears bit5 (the line
+ * ends). Works on a copy of the printer, so the caller's position is left alone. */
+u32 track_scan(struct TextPrinter printer)
 {
-    p[1] = gUnk_03001070[i];
+    u32 *glyphs;
+    u8 glyphHeader;
+    u8 ch;
+    u32 glyphH;
+    u32 lineHeight;
+    u32 maxRight;
+
+    if (printer.text == NULL)
+        return 0;
+    printer.x = 0;
+    maxRight = 0;
+    lineHeight = (**(u32 **)printer.font & 0xF) << 2;
+    TEXT_FLAGS(&printer)->bit5 = 1;
+    for (;;)
+    {
+        ch = *(u8 *)printer.text;
+        if (ch == 0 || !TEXT_FLAGS(&printer)->bit5)
+            return (lineHeight & 0xFFFF) | (maxRight << 16);
+        if (ch == 0xFF)
+        {
+            printer.text = (u8 *)printer.text + 2;
+            track_command(&printer, 1);
+            continue;
+        }
+        if (ch == 0x20)
+        {
+            printer.x += (u32)(*(u16 *)&printer.flags << 22) >> 28;
+        }
+        else
+        {
+            if (0xFF - ch <= 5 && ((u32 **)printer.font)[0xFF - ch] != NULL)
+            {
+                printer.text = (u8 *)printer.text + 1;
+                glyphs = ((u32 **)printer.font)[0xFF - ch];
+            }
+            else
+            {
+                glyphs = ((u32 **)printer.font)[0];
+            }
+            glyphHeader = glyphs[0];
+            ch = *(u8 *)printer.text;
+            glyphH = (glyphHeader & 0xF) << 2;
+            if (TEXT_FLAGS(&printer)->bit0)
+                glyphH = (glyphHeader & 0xF) << 3;
+            if (lineHeight < glyphH)
+                lineHeight = glyphH;
+            printer.x += ((struct TextLevels *)&printer.unk10)->base;
+            if (TEXT_FLAGS(&printer)->bit4)
+            {
+                u32 adv = ((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1;
+                printer.x += adv << TEXT_FLAGS(&printer)->bit1;
+            }
+            else
+            {
+                u32 adv = (glyphHeader >> 4) << 2;
+                printer.x += adv << TEXT_FLAGS(&printer)->bit1;
+            }
+        }
+        printer.text = (u8 *)printer.text + 1;
+        if (maxRight < printer.x)
+            maxRight = printer.x;
+    }
+}
+
+/* Measures a text block the way track_scan does, but across line breaks: each new line starts at
+ * x 0 below the previous one (the line spacing comes from the printer's levels). Returns the
+ * block's bottom in the low 16 bits and its right edge (plus the right margin) in the high 16,
+ * with the 0x20 of the first line removed again. */
+u32 track_voice_step(struct TextPrinter printer)
+{
+    u32 *glyphs;
+    u8 hdr;
+    u8 ch;
+    u32 glyphH;
+    u32 lineHeight;
+    u32 bottom;
+    u32 right;
+
+    if (printer.text == NULL)
+        return 0;
+    printer.y += 0x20;
+    right = 0;
+    bottom = 0;
+    lineHeight = (**(u32 **)printer.font & 0xF) << 2;
+    if (TEXT_FLAGS(&printer)->bit5)
+    {
+        struct TextPrinter copy;
+
+        mem_copy_fast(&copy, &printer, 0x14);
+        printer.y -= track_scan(copy);
+    }
+    else
+    {
+        TEXT_FLAGS(&printer)->bit5 = 1;
+    }
+    for (;;)
+    {
+        ch = *(u8 *)printer.text;
+        if (right < printer.x)
+            right = printer.x;
+        if (!TEXT_FLAGS(&printer)->bit5)
+        {
+            printer.x = 0;
+            printer.y += ((struct { s8 lo : 4; s8 hi : 4; } *)&printer.unk10)->hi + lineHeight;
+            lineHeight = (**(u32 **)printer.font & 0xF) << 2;
+            TEXT_FLAGS(&printer)->bit5 = 1;
+        }
+        if (bottom < printer.y + lineHeight)
+            bottom = printer.y + lineHeight;
+        if (ch == 0)
+        {
+            right += printer.rightMargin;
+            bottom -= 0x20;
+            return (bottom & 0xFFFF) | (right << 16);
+        }
+        if (ch == 0xFF)
+        {
+            printer.text = (u8 *)printer.text + 2;
+            track_command(&printer, 1);
+            continue;
+        }
+        if (ch == 0x20)
+        {
+            printer.x += (u32)(*(u16 *)&printer.flags << 22) >> 28;
+        }
+        else
+        {
+            if (0xFF - ch <= 5 && ((u32 **)printer.font)[0xFF - ch] != NULL)
+            {
+                printer.text = (u8 *)printer.text + 1;
+                glyphs = ((u32 **)printer.font)[0xFF - ch];
+            }
+            else
+            {
+                glyphs = ((u32 **)printer.font)[0];
+            }
+            hdr = glyphs[0];
+            ch = *(u8 *)printer.text;
+            glyphH = (hdr & 0xF) << 2;
+            if (TEXT_FLAGS(&printer)->bit0)
+                glyphH = (hdr & 0xF) << 3;
+            if (lineHeight < glyphH)
+                lineHeight = glyphH;
+            printer.x += ((struct TextLevels *)&printer.unk10)->base;
+            if (TEXT_FLAGS(&printer)->bit4)
+                printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << TEXT_FLAGS(&printer)->bit1;
+            else
+                printer.x += (hdr >> 4) * ((TEXT_FLAGS(&printer)->bit1 + 1) << 2);
+        }
+        printer.text = (u8 *)printer.text + 1;
+    }
+}
+
+/* Stores font table entry `font` (from gUnk_03001070) in the text printer's font word (printer[1]). Returns 0. */
+u32 load_table_03001070(u32 *printer, u32 font)
+{
+    printer[1] = gUnk_03001070[font];
     return 0;
 }
 
-void *voice_set_data_ptr(struct TextPrinter *ch, u8 a1, u8 a2, void *ptr)
+/* Starts a new string in a text printer: sets its cursor to (x, y), points it at text, clears the
+ * flag bit 5 and returns the previous string pointer. */
+void *voice_set_data_ptr(struct TextPrinter *printer, u8 x, u8 y, void *text)
 {
-    void *old = ch->text;
-    ch->x = a1;
-    ch->y = a2;
-    ch->text = ptr;
-    ((struct SoundVoiceFlags *)&ch->flags)->bit5 = 0;
-    return old;
+    void *oldText = printer->text;
+    printer->x = x;
+    printer->y = y;
+    printer->text = text;
+    ((struct SoundVoiceFlags *)&printer->flags)->bit5 = 0;
+    return oldText;
 }
 
-ASM_FUNC("asm/sound_0819A4F0/voice_setup_params.s", void voice_setup_params(void))
-
-ASM_FUNC("asm/sound_0819A4F0/psg_wave_setup.s", void psg_wave_setup(void))
-
-void set_03001074(void *p)
+NONMATCH("asm/sound_0819A4F0/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, s8 hi, u8 table, u8 level, u8 font))
 {
-    gUnk_03001074 = p;
+    s32 ret;
+    u32 mask;
+    u32 tiles;
+
+    if ((buf & 0x1F) == 0)
+    {
+        printer->unk0 = buf;
+        tiles = width;
+        ((struct TextWidth *)&printer->width)->tiles = tiles;
+        printer->leftMargin = leftMargin;
+        printer->rightMargin = rightMargin;
+        mask = 0xF;
+        {
+            u32 upper = hi << 4;
+            printer->unk10 = (lo & mask) | upper;
+        }
+        ((struct TextFlags16 *)&printer->flags)->table = table;
+        load_table_03001070((u32 *)printer, font);
+        {
+            u32 upper = level << 4;
+            printer->levels = (level & mask) | upper;
+        }
+        TEXT_FLAGS(printer)->bit0 = 0;
+        TEXT_FLAGS(printer)->bit1 = 0;
+        TEXT_FLAGS(printer)->align = TEXT_ALIGN_LEFT;
+        TEXT_FLAGS(printer)->bit4 = 1;
+        ret = 0;
+    }
+    else
+    {
+        ret = -1;
+    }
+    return ret;
+}
+END_NONMATCH
+
+NONMATCH("asm/sound_0819A4F0/psg_wave_setup.s", void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags))
+{
+    u32 hdr;
+    u32 w;
+    u32 shift;
+    u32 wb;
+
+    hdr = (u8)*font;
+    w = hdr & 0xF;
+    font += 0x21 + ch * (hdr >> 4) * w;
+    wb = w << 2;
+    y -= wb;
+    if (flags & 1)
+        y -= wb;
+    dst += x & ~7;
+    dst += y & 7;
+    dst += pitch * (y & ~7);
+    pitch = (pitch - 1) << 5;
+    shift = x & 7;
+    if (color > 13)
+        color = 14;
+    color *= 0x11111111;
+    ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gUnk_03001040[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, wb, color, shift << 2, pitch, font, 0x11111111);
+}
+END_NONMATCH
+
+/* Installs fn as the text printer's control-code handler (gUnk_03001074, called for bytes 0x01-0x1F). */
+void set_03001074(void *fn)
+{
+    gUnk_03001074 = fn;
 }
 
 #define MT_N 624
@@ -430,6 +767,21 @@ u32 mt19937_next(void)
     return y;
 }
 
-ASM_FUNC("asm/sound_0819A4F0/mt19937_seed.s", void mt19937_seed(void))
+/* Seeds the Mersenne Twister state mt from seed (Knuth's initialisation, multiplier 0x6C078965) and makes
+   it the game's generator. */
+void mt19937_seed(struct Mt19937 *mt, u32 seed)
+{
+    s32 i;
 
-ASM_FUNC("asm/sound_0819A4F0/pitch_table_lookup.s", void pitch_table_lookup(void))
+    gUnk_03001078 = mt;
+    mt->state[0] = seed;
+    for (i = 1; i < MT_N; i++)
+        gUnk_03001078->state[i] = 0x6C078965 * (gUnk_03001078->state[i - 1] ^ (gUnk_03001078->state[i - 1] >> 30)) + i;
+    gUnk_03001078->left = 1;
+}
+
+NONMATCH("asm/sound_0819A4F0/pitch_table_lookup.s", u32 pitch_table_lookup(u32 wav, u8 key, u8 fineAdjust))
+{
+    return key + fineAdjust;
+}
+END_NONMATCH

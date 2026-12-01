@@ -48,17 +48,6 @@ struct Flags79Bits
     u8 rest : 4;
 };
 
-struct ChainNode
-{
-    struct ChainNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
-};
-
-extern u16 gUnk_03000E80[];
-extern u16 gUnk_03000E98[];
-
 struct ActorObj
 {
     u8 filler0[0x08];
@@ -181,6 +170,9 @@ void settle_to_data_target(struct ActorObj *obj);
 void step_child_chain(struct ActorObj *obj);
 void step_child_chain_b(struct ActorObj *obj);
 
+/* Drops the object onto its owner's depth layer and resets its motion: it snaps the
+   height to 0, takes the target point from its part, and starts a short motion
+   toward that point, then waits for the timer before placing it. */
 void reset_height_motion(struct ActorObj *obj)
 {
     struct ActorPart *part;
@@ -194,7 +186,7 @@ void reset_height_motion(struct ActorObj *obj)
     obj->targetH = obj->posH;
     obj->motionSpeed = 0x200;
     flags = obj->flags79;
-    flags |= 0x20;
+    flags |= MOTION_TARGET_ABSOLUTE;
     obj->flags79 = flags;
     obj->motionStart = 0;
     start_motion(obj);
@@ -213,7 +205,7 @@ void spawn_child_and_place(struct ActorObj *obj)
     struct ActorObj *partner;
     s32 zero;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         partner = (struct ActorObj *)(gWorld->partners[0] + 8);
         obj_detach_active(partner->pose);
@@ -394,7 +386,7 @@ void anim_track_slot(struct ActorObj *obj)
     s32 half;
     s32 coef;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -515,23 +507,26 @@ void move_by_speed_then_land(struct ActorObj *obj)
     }
 }
 
+/* Scrolls the object off-screen: its speed (paramA0) grows by 0x14 a frame. With param9C 0 it moves
+   left and is unlinked once it is 0x20 pixels past the left edge; otherwise it moves right and is
+   released past pixel 0xFF. Positions are in 1/256 pixel. */
 void scroll_obj_out(struct ActorObj *obj)
 {
-    s32 accel = obj->paramA0 + 0x14;
-    s32 x;
-    s32 px;
+    s32 speed = obj->paramA0 + 0x14;
+    s32 posX;
+    s32 screenX;
 
-    obj->paramA0 = accel;
+    obj->paramA0 = speed;
     if (obj->param9C == 0)
     {
-        x = obj->posX - accel;
-        obj->posX = x;
-        if (x < 0)
+        posX = obj->posX - speed;
+        obj->posX = posX;
+        if (posX < 0)
         {
-            x += 0xFF;
+            posX += 0xFF;
         }
-        px = x >> 8;
-        if (px > -0x20)
+        screenX = posX >> 8;
+        if (screenX > -0x20)
         {
             goto done;
         }
@@ -539,13 +534,13 @@ void scroll_obj_out(struct ActorObj *obj)
     }
     else
     {
-        x = obj->posX + accel;
-        obj->posX = x;
-        if (x < 0)
+        posX = obj->posX + speed;
+        obj->posX = posX;
+        if (posX < 0)
         {
-            x += 0xFF;
+            posX += 0xFF;
         }
-        if ((x >> 8) <= 0xFF)
+        if ((posX >> 8) <= 0xFF)
         {
             goto done;
         }
@@ -554,14 +549,17 @@ void scroll_obj_out(struct ActorObj *obj)
 done:;
 }
 
+/* Each frame the object rolls a 50% chance (roll 0..50 of 0..99). On a hit, the target's
+   part gets its bit-200 animation step and the target's sprite action is reset to 0. Either
+   way the object then switches to scroll_obj_out. */
 u32 roll_action_chance(struct ActorObj *obj, struct ActorObj *target)
 {
     u8 roll;
 
     roll = mt19937_next() % 100;
-    if (roll <= 0x32 && target->part->unkF6 != 0)
+    if (roll <= 50 && target->part->unkF6 != 0)
     {
-        anim_bit200_step(target->part, 0xC8);
+        anim_bit200_step(target->part, 200);
         sprite_set_action(target, 0, 0, 0);
     }
     obj->state = scroll_obj_out;

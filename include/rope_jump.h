@@ -29,9 +29,9 @@ struct GridObj
     void *unk28;
     void *unk2C;
     u8 filler30[0x3C - 0x30];
-    void *anchor3C;
-    void *points40;
-    void *grid44;
+    void *anchor3C; // s32 array: [1] is the rope's anchor height (z)
+    void *points40; // the rope's RopePath (15 points)
+    void *grid44;   // the child that draws the rope's grid lines (obj_child_ram_call)
     u8 filler48[0x52 - 0x48];
     u16 dir52;  /* facing direction (from gDirTab), picks the sprite record with mode56 */
     u16 unk54;  /* dir52 the sprite record was last loaded for */
@@ -40,7 +40,8 @@ struct GridObj
     u8 filler5A[0x6C - 0x5A];
     u16 flags;
     u16 counter;
-    u8 filler70[0x74 - 0x70];
+    u16 unk70;
+    u8 filler72[0x74 - 0x72];
     s32 offY;
     s32 offX;
     s32 scale;

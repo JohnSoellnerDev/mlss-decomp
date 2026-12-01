@@ -7,7 +7,9 @@ struct Owner
 {
     u8 filler0[0x28];
     struct Enemy *party[4];
-    u8 filler38[0x208 - 0x38];
+    u8 filler38[0x124 - 0x38];
+    u16 unk124;         // map id? (0x81, 0x83, 0x157, ... pick per-map edge rules)
+    u8 filler126[0x208 - 0x126];
     u8 flags208;
 };
 
@@ -59,6 +61,14 @@ struct Bit2
 };
 
 typedef void (*EnemyFn)(void);
+
+/* A slot of the table at Enemy.methods: the function and the offset to add to the object. */
+struct VtSlot
+{
+    s16 offset;
+    u16 filler2;
+    u32 (*fn)();
+};
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -127,8 +137,28 @@ struct Enemy
     u8 filler2D8[0x2DC - 0x2D8];
     u16 zspeed;
     u16 frames;
-    u8 filler2E0[0x33E - 0x2E0];
+    u8 filler2E0[0x2EC - 0x2E0];
+    s32 unk2EC;
+    u8 filler2F0[0x2F4 - 0x2F0];
+    u32 unk2F4;
+    u8 filler2F8[0x338 - 0x2F8];
+    u8 *methods;        // +0x68: s16 this offset, +0x6C: u32 (*)(void *) tile test
+    u8 filler33C[0x33E - 0x33C];
     u8 unk33E;
+};
+
+/* Enemy's timers seen from ent + 0x58, as some of the original's functions address them. */
+struct Enemy58
+{
+    u8 filler0[0x158];
+    u8 *moveTable;  /* Enemy+0xB0: u16 speeds, one per index, at +0x3C */
+    u8 filler15C[0x178 - 0x15C];
+    u16 index;  /* Enemy.index */
+    u16 timerB; /* Enemy.timerB */
+    u16 timer;  /* Enemy.timer */
+    u8 filler17E[0x18C - 0x17E];
+    s32 hopStartZ;  /* Enemy+0xE4 */
+    s32 hopStartDz; /* Enemy+0xE8 */
 };
 
 u32 mt19937_next(void);
@@ -143,7 +173,7 @@ void enemy_after_fall_check_box(void);
 void enemy_fall_step(void);
 void enemy_wait_after_step_c(void);
 void enemy_approach_partner(void);
-void enemy_run_until_contact(void);
+void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void collide_react(struct Owner *owner, struct Enemy *ent, struct Enemy *bro, u32 speed, u32 a, s32 b, s32 c, u32 d, u32 e);
 void start_z_move(struct Enemy *obj, s32 z, u16 speed, u8 rel, s32 zLimit);
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg zero);
@@ -153,6 +183,16 @@ void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg
 extern const u8 gFrameAttrTable[];
 
 u8 find_active_entry(struct Owner *owner, u8 *idx);
+
+/* The party member an enemy goes for: the active one, or the one flags208 bit 1 selects. */
+static inline struct Enemy *enemy_target_partner(struct Owner *owner)
+{
+    u8 found;
+
+    if (find_active_entry(owner, &found) != 0)
+        return *(struct Enemy **)((u8 *)owner + found * 4 + 0x28);
+    return *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
+}
 void obj_box_to_stack(s16 *out, struct Enemy *obj, u16 flags, u16 index);
 u8 point_in_box(s16 *bounds, struct Enemy *obj, s32 zMaxIn, s32 zMinIn);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
@@ -163,9 +203,446 @@ void load_box_oriented(s16 *out, struct Enemy *obj, u32 flags, u32 offset);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 
 
-ASM_FUNC("asm/code_0813F77C/enemy_hop_land_on_partner.s", void enemy_hop_land_on_partner(void))
+void enemy_hop_fall_to_tile(u32 r0, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+/* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
+   velocity, lands at the partner's height and turns ent to face the target. If ent is already level
+   with or past the partner (by height, or by the side it faces), it falls to the tile instead. */
+void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+{
+    struct Enemy58 *hop = (struct Enemy58 *)((u8 *)ent + 0x58);
+    u8 *rec = ent->rec;
+    struct Enemy *partner;
+    s32 (*div)(s32, s32);
+    u16 speed;
+    u8 flag;
 
-ASM_FUNC("asm/code_0813F77C/enemy_hop_land_next.s", void enemy_hop_land_next(void))
+    flag = 0;
+    partner = enemy_target_partner(owner);
+    hop->hopStartZ = ent->z;
+    hop->hopStartDz = ent->dz;
+    if (ent->z + ent->dz <= partner->z + partner->dz)
+    {
+        *out = (EnemyFn)enemy_hop_fall_to_tile;
+        return;
+    }
+    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    switch (div(((u32)ent->unk24 << 29) >> 29, 2))
+    {
+    case 0:
+        if (ent->y <= partner->y)
+        {
+            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            return;
+        }
+        break;
+    case 1:
+        if (ent->x >= partner->x)
+        {
+            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            return;
+        }
+        break;
+    case 2:
+        if (ent->y >= partner->y)
+        {
+            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            return;
+        }
+        break;
+    case 3:
+        if (ent->x <= partner->x)
+        {
+            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            return;
+        }
+        break;
+    }
+    speed = *(u16 *)(hop->index * 2 + hop->moveTable + 0x3C);
+    {
+        s32 tx = partner->x + partner->vx * 16;
+        s32 ty = partner->y + partner->vy * 16;
+        s32 dx;
+        s32 dy;
+        s32 adx;
+        s32 ady;
+
+        start_move_to(ent, tx, ty, speed, flag);
+        ent->vx /= 2;
+        ent->vy /= 2;
+        start_z_move(ent, partner->z + partner->dz, speed, 0, hop->hopStartZ + hop->hopStartDz);
+        dx = tx - ent->x;
+        adx = dx < 0 ? -dx : dx;
+        dy = ty - ent->y;
+        ady = dy < 0 ? -dy : dy;
+        if (adx > ady)
+        {
+            if (dx >= 0)
+                ((struct DirBits *)&ent->unk24)->dir = 2;
+            else
+                ((struct DirBits *)&ent->unk24)->dir = 6;
+        }
+        else
+        {
+            if (dy >= 0)
+                ((struct DirBits *)&ent->unk24)->dir = 4;
+            else
+                ((struct DirBits *)&ent->unk24)->dir = 0;
+        }
+    }
+    obj_set_cell_coord(ent, ((u32)ent->unk24 << 29) >> 30, 0);
+    ent->sprite->unk20 = rec[hop->index + 0x38];
+    *out = (EnemyFn)enemy_hop_land_next;
+}
+
+void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out);
+u32 enemy_edge_limit_check(u32 r0, struct Enemy *ent, s32 a2, s32 a3, s32 z);
+NONMATCH("asm/code_0813F77C/enemy_hop_land_next.s", void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out))
+{
+    s32 h0;
+    s32 h1;
+    s32 h2;
+    u8 *tile;
+    u32 dir;
+
+    if (z_approach(ent) == 0)
+    {
+        ent->unk2F4 = 0;
+        ent->unk2EC = ent->z + ent->dz;
+        *out = (EnemyFn)enemy_hop_fall_to_tile;
+        return;
+    }
+    ent->x += ent->vx;
+    ent->y += ent->vy;
+    dir = ((u32)ent->unk24 << 29) >> 29;
+    switch (dir)
+    {
+    case 0:
+    {
+        struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
+
+        if ((entry->fn((u8 *)ent + entry->offset) & 1) == 0)
+            return;
+        {
+            s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
+            s32 y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->y, 0x1000);
+
+            y--;
+            tile = obj_probe_tile_heights(ent, x, y, &h0, &h1, &h2);
+        }
+        if (owner->unk124 == 0x81)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+            {
+                if (ent->y > 0x274FF)
+                    return;
+                if (ent->x <= 0xA00)
+                    return;
+            }
+            if (*tile & 0x80)
+                break;
+        }
+        if (owner->unk124 == 0x83)
+        {
+            if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->x <= 0x8000)
+                break;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->z + ent->dz <= 0x2000)
+                break;
+            if (ent->y > 0x26BFF && ent->z + ent->dz <= 0x2000)
+                break;
+            if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+                break;
+        }
+        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->dz <= 0x800)
+                break;
+            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            {
+                if (ent->dz <= 0xC00)
+                    break;
+                return;
+            }
+        }
+        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            {
+                if (ent->dz <= 0x3000)
+                    break;
+            }
+            else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        else if (owner->unk124 == 0x16B)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        if (!(((h0 != 0 && h1 != 0) || (h0 == 0 && h1 == 0)) && h2 == 0x7FFFFFFF))
+            break;
+        return;
+    }
+    case 2:
+    {
+        struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
+
+        if ((entry->fn((u8 *)ent + entry->offset) & 2) == 0)
+            return;
+        {
+            s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
+            s32 y;
+
+            x++;
+            y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->y, 0x1000);
+            tile = obj_probe_tile_heights(ent, x, y, &h0, &h1, &h2);
+        }
+        if (owner->unk124 == 0x7A && ent->x > 0x2C3FF)
+            return;
+        if (owner->unk124 == 0x81)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+            {
+                if (ent->y > 0x274FF)
+                    return;
+                if (ent->x <= 0xA00)
+                    return;
+            }
+            if (*tile & 0x80)
+                break;
+        }
+        if (owner->unk124 == 0x83)
+        {
+            if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+                break;
+        }
+        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->dz <= 0x800)
+                break;
+            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            {
+                if (ent->dz <= 0xC00)
+                    break;
+                return;
+            }
+        }
+        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            {
+                if (ent->dz <= 0x3000)
+                    break;
+            }
+            else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        else if (owner->unk124 == 0x16B)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        if (!(((h0 != 0 && h1 != 0) || (h0 == 0 && h1 == 0)) && h2 == 0x7FFFFFFF))
+            break;
+        return;
+    }
+    case 4:
+    {
+        struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
+
+        if ((entry->fn((u8 *)ent + entry->offset) & 4) == 0)
+            return;
+        {
+            s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
+            s32 y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->y, 0x1000);
+
+            y++;
+            tile = obj_probe_tile_heights(ent, x, y, &h0, &h1, &h2);
+        }
+        if (owner->unk124 == 0x81)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+            {
+                if (ent->y > 0x274FF)
+                    return;
+                if (ent->x <= 0xA00)
+                    return;
+            }
+            if (*tile & 0x80)
+                break;
+        }
+        if (owner->unk124 == 0x83)
+        {
+            if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
+                return;
+            if (ent->y > 0x26BFF && ent->z + ent->dz <= 0x2000)
+                break;
+            if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+                break;
+        }
+        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->dz <= 0x800)
+                break;
+            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            {
+                if (ent->dz <= 0xC00)
+                    break;
+                return;
+            }
+        }
+        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            {
+                if (ent->dz <= 0x3000)
+                    break;
+            }
+            else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        else if (owner->unk124 == 0x16B)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        if (((h0 != 0 && h1 != 0) || (h0 == 0 && h1 == 0)) && h2 == 0x7FFFFFFF)
+            return;
+        {
+            s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
+            s32 y;
+
+            x--;
+            y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->y, 0x1000);
+            y++;
+            obj_probe_tile_heights(ent, x, y, &h0, &h1, &h2);
+        }
+        if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            return;
+        {
+            s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
+            s32 y;
+
+            x++;
+            y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->y, 0x1000);
+            y++;
+            obj_probe_tile_heights(ent, x, y, &h0, &h1, &h2);
+        }
+        if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            return;
+        break;
+    }
+    case 6:
+    {
+        struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
+
+        if ((entry->fn((u8 *)ent + entry->offset) & 8) == 0)
+            return;
+        {
+            s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
+            s32 y;
+
+            x--;
+            y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->y, 0x1000);
+            tile = obj_probe_tile_heights(ent, x, y, &h0, &h1, &h2);
+        }
+        if (owner->unk124 == 0x81)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+            {
+                if (ent->y > 0x274FF)
+                    return;
+                if (ent->x <= 0xA00)
+                    return;
+            }
+            if (*tile & 0x80)
+                break;
+        }
+        if (owner->unk124 == 0x83)
+        {
+            if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            {
+                if (ent->x <= 0x5000)
+                    break;
+                if (ent->y > 0x26BFF && ent->z + ent->dz <= 0x2000)
+                    break;
+                if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+                    break;
+            }
+        }
+        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->dz <= 0x800)
+                break;
+            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            {
+                if (ent->dz <= 0xC00)
+                    break;
+                return;
+            }
+        }
+        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+            {
+                if (ent->dz <= 0x3000)
+                    break;
+            }
+            else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        else if (owner->unk124 == 0x16B)
+        {
+            if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
+                return;
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
+                break;
+        }
+        if (!(((h0 != 0 && h1 != 0) || (h0 == 0 && h1 == 0)) && h2 == 0x7FFFFFFF))
+            break;
+        return;
+    }
+    default:
+        return;
+    }
+    out[0] = (EnemyFn)enemy_hop_prepare_fall;
+    out[1] = (EnemyFn)enemy_hop_fall_to_tile;
+}
+END_NONMATCH
 
 // Starts the enemy's fall after a hop: movement mode 1 with its falling cell (the movement cell
 // + 4), the falling flag (0x33E bit 3), the record's sprite value for its index (rec + 0x44), a
@@ -258,70 +735,78 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
     *out = enemy_wait_after_step_c;
 }
 
+/*
+ * Returns 1 when the enemy's sensor box overlaps its active partner, unless the
+ * enemy's sensor[4] flag is set and the partner lies in its inner box (0x12).
+ * Returns 0 when there is no active partner.
+ */
 u32 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
 {
-    u8 idx;
-    s16 box[8];
+    u8 partnerIndex;
+    s16 sensorBox[8];
     struct Enemy *partner;
 
-    if (find_active_entry(owner, &idx) == 0)
+    if (find_active_entry(owner, &partnerIndex) == 0)
     {
         return 0;
     }
-    partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
+    partner = *(struct Enemy **)((u8 *)owner + partnerIndex * 4 + 0x28);
     if (ent->sensor[4] != 0)
     {
-        obj_box_to_stack(box, ent, 0x12, 0);
-        if (point_in_box(box, partner, 0x7FFF, 0) != 0)
+        obj_box_to_stack(sensorBox, ent, 0x12, 0);
+        if (point_in_box(sensorBox, partner, 0x7FFF, 0) != 0)
         {
             return 0;
         }
     }
-    load_box_oriented(box, ent, 0x11, 0x1C);
-    if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
+    load_box_oriented(sensorBox, ent, 0x11, 0x1C);
+    if (boxes_overlap_oriented(sensorBox, ent, partner, sensorBox[4], sensorBox[5]) != 0)
     {
         return 1;
     }
     return 0;
 }
 
-u32 enemy_edge_limit_check(u32 r0, struct Enemy *ent, s32 a2, s32 a3, s32 z)
+/* Returns 1 if the enemy may land on the floor its probe found, 0 at a ledge or past the
+ * left map limit (x <= 0x5000). owner is unused. h0..h2 are the probe heights from
+ * obj_probe_tile_heights; 0x7FFFFFFF and -1 mark the sentinel values for "no floor". */
+u32 enemy_edge_limit_check(u32 owner, struct Enemy *ent, s32 h0, s32 h1, s32 h2)
 {
     u32 dir = ((u32)ent->unk24 << 29) >> 29;
 
     switch (dir)
     {
     case 2:
-        if (a2 != 0 || a3 != 0 || z != 0x7FFFFFFF)
+        if (h0 != 0 || h1 != 0 || h2 != 0x7FFFFFFF)
         {
             return 1;
         }
-    ret0:
+    no_floor:
         return 0;
     case 0:
     case 4:
-        goto common;
+        goto check_floor;
     case 6:
-        if (a2 == 0x7FFFFFFF && a3 == -1 && z == a3)
+        if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == h1)
         {
-            goto ret0;
+            goto no_floor;
         }
-        goto common;
+        goto check_floor;
     default:
         return 1;
     }
-common:
-    if (a2 == 0 && a3 == 0 && z == 0x7FFFFFFF)
+check_floor:
+    if (h0 == 0 && h1 == 0 && h2 == 0x7FFFFFFF)
     {
-        goto ret0;
+        goto no_floor;
     }
-    if (a2 != 0x2000 || a3 != -1 || z != a3)
+    if (h0 != 0x2000 || h1 != -1 || h2 != h1)
     {
         return 1;
     }
     if (ent->x <= 0x5000)
     {
-        goto ret0;
+        goto no_floor;
     }
     return 1;
 }
@@ -485,16 +970,20 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     }
 }
 
-NONMATCH("asm/code_0813F77C/enemy_kick_after_probe.s", void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out))
+/* Enemy state after its floor probe: on a blocked tile (bit 7) it only sets the flag in unk1D6
+ * and stops. Otherwise it switches to mode 4, picks a partner from the party and a random
+ * strength and offset from its kick table (at +0x100), collides with it, and moves on to
+ * enemy_run_until_contact. */
+void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
-    u8 found;
+    u8 partyIdx;
     s32 h0;
     s32 h1;
     s32 h2;
     u8 *tile;
     u8 *table;
     struct Enemy *partner;
-    u32 idx;
+    s32 pick;
     u16 strength;
     u16 offset;
 
@@ -506,25 +995,94 @@ NONMATCH("asm/code_0813F77C/enemy_kick_after_probe.s", void enemy_kick_after_pro
         return;
     }
     ((struct Mode3 *)&ent->unk214)->mode = 4;
-    if (find_active_entry(owner, &found) != 0)
+    if (find_active_entry(owner, &partyIdx) != 0)
+        partner = *(struct Enemy **)((u8 *)owner + partyIdx * 4 + 0x28);
+    else
+        partner = *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
+    pick = rand_below(4, mt19937_next());
+    strength = ((u16 *)table)[pick];
+    pick = rand_below(2, mt19937_next());
+    offset = ((u16 *)table)[pick + 0x18];
+    collide_react(owner, ent, partner, offset, strength, (s8)table[0x40], (s8)table[0x41], 0x22, 0);
+    *out = (EnemyFn)enemy_run_until_contact;
+}
+
+
+
+void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void tick_store(void);
+u8 step_pos_xy(struct Enemy *ent);
+u8 enemy_sensor_hit(struct Enemy *ent, struct Enemy *partner);
+/* Runs an enemy forward until it reaches its next move: it bounces off a sensor box it
+ * would enter, starts its approach when the partner is in reach, or otherwise counts down
+ * its wait timer and picks a random kick timing when its step is blocked. Sets the next
+ * state function in out[]. */
+void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+{
+    struct Enemy58 *wait = (struct Enemy58 *)((u8 *)ent + 0x58);
+    u8 *timer_table = (u8 *)ent + 0x100;
+    u8 *rec = ent->rec;
+    u16 *sensor = ent->sensor;
+    s16 box[8];
+    u8 probe;
+    s32 nextX;
+    s32 nextY;
+    s32 (*div)(s32, s32);
+    s32 halfWidth;
+    struct Enemy *partner;
+    s32 pick;
+
+    if (sensor[4] != 0)
     {
-        idx = found;
+        nextX = ent->x + ent->vx;
+        nextY = ent->y + ent->vy;
+        div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+        halfWidth = div(ent->width, 2);
+        for (probe = 0; probe < ((u8 *)sensor)[0xB]; probe++)
+        {
+            obj_box_to_stack(box, ent, 0x22, (((u32)probe << 19) + 0xC0000) >> 16);
+            if (nextX >= (box[0] << 8) && nextX <= (box[1] << 8) && nextY >= (box[3] << 8) && nextY <= (box[2] << 8))
+            {
+                ent->x -= ent->vx;
+                ent->y -= ent->vy;
+                ent->vx = -ent->vx;
+                ent->vy = -ent->vy;
+                *out = (EnemyFn)enemy_kick_after_probe;
+                return;
+            }
+        }
+    }
+    partner = enemy_target_partner(owner);
+    if (wait->timer == 0)
+    {
+        load_box_oriented(box, ent, 0x11, 0x1C);
+        if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
+        {
+            if (sensor[4] != 0 && enemy_sensor_hit(ent, partner) != 0)
+            {
+                pick = rand_below(4, mt19937_next());
+                wait->timerB = ((u16 *)timer_table)[pick + 0x14];
+                out[0] = tick_store;
+                out[3] = (EnemyFn)enemy_kick_after_probe;
+                return;
+            }
+            *out = (EnemyFn)enemy_start_approach;
+            return;
+        }
+        wait->timer = *(u16 *)(rec + 0x1A);
     }
     else
     {
-        idx = ((u32)owner->flags208 << 30) >> 31;
+        wait->timer--;
     }
-    partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
-    strength = ((u16 *)table)[rand_below(4, mt19937_next())];
-    offset = ((u16 *)table)[rand_below(2, mt19937_next()) + 0x18];
-    collide_react(owner, ent, partner, offset, strength, (s8)table[0x40], (s8)table[0x41], 0x22, 0);
-    *out = enemy_run_until_contact;
+    if (step_pos_xy(ent) == 0)
+    {
+        pick = rand_below(4, mt19937_next());
+        wait->timerB = ((u16 *)timer_table)[pick + 0x14];
+        out[0] = tick_store;
+        out[3] = (EnemyFn)enemy_kick_after_probe;
+    }
 }
-END_NONMATCH
-
-
-
-ASM_FUNC("asm/code_0813F77C/enemy_run_until_contact.s", void enemy_run_until_contact(void))
 
 // Starts an enemy's approach on its partner: picks one of the record's four rise heights and
 // speeds at random and starts the Z move, turns to face the active party member (or the leader

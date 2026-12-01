@@ -1,6 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
 
+/* sprite flags: the current animation has finished */
+#define POSE_FLAG_ANIM_DONE 0x08
+
 struct TileNode
 {
     struct TileNode *next;
@@ -40,7 +43,8 @@ struct HeroData
     s16 unk106;
     s16 unk108;
     u8 filler10A[0x110 - 0x10A];
-    u8 unk110;
+    u8 unk110 : 5;
+    u8 unk110_5 : 3;
 };
 
 struct ChildNode
@@ -289,11 +293,14 @@ u32 find_frame_entry(struct HeroBody *obj, u32 index);
 void obj_list_push_default(struct HeroBody *body);
 u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2);
 
+/* If the body's sprite is visible (flag 8), spawns its follow child (object 0x2089) from
+ * hero B's data, links it as body->child, and falls to the ground if its mode says it is
+ * airborne. Then resets the body's follow state. */
 void follow_spawn_child(struct HeroBody *body)
 {
     struct HeroBody *hero_b = &gWorld->heroB->body;
     struct HeroBody *child;
-    s32 mode;
+    s32 childMode;
 
     if (body->sprite->flags & 8)
     {
@@ -302,8 +309,8 @@ void follow_spawn_child(struct HeroBody *body)
         child->unk78 &= 0x1F;
         body->child = child;
         sprite_node_take_link(child);
-        mode = child->mode & 6;
-        if (mode == 2 || mode == 4)
+        childMode = child->mode & 6;
+        if (childMode == 2 || childMode == 4)
         {
             child->state = sprite_nodes_fall;
         }
@@ -485,6 +492,9 @@ void follow_focus_wait(struct HeroBody *body)
     }
 }
 
+/* For a body in follow mode (mode & 6 is 2 or 4), sets its handle to 0x4000 / (target - level), where target
+ * is data->unk108 + 100 (0x4000 when they are equal), clears unk7E and flags bit 5, then moves the body on
+ * to follow_focus_end. */
 void set_follow_handle(struct HeroBody *body)
 {
     struct FollowFlagBits
@@ -496,10 +506,10 @@ void set_follow_handle(struct HeroBody *body)
 
     if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
     {
-        s32 value = body->data->unk108 + 0x64;
+        s32 target = body->data->unk108 + 0x64;
 
-        body->handle = (value != body->level)
-            ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, value - body->level)
+        body->handle = (target != body->level)
+            ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, target - body->level)
             : 0x4000;
         body->unk7E = 0;
         ((struct FollowFlagBits *)&body->flags)->bit5 = 0;
@@ -507,6 +517,9 @@ void set_follow_handle(struct HeroBody *body)
     body->state = follow_focus_end;
 }
 
+/* Ends the approach to the focus: state_stack_advance_progress runs the motion, and once it finishes (flags bit 5)
+ * the other hero, if it is still sliding in (follow_focus_x), is set to prepare_follow_focus. This hero then
+ * moves on to follow_focus_settle. */
 void follow_focus_end(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
@@ -533,6 +546,8 @@ void follow_focus_end(struct HeroBody *body)
     }
 }
 
+/* Ends a follow: hero A or B goes back to its idle action (0x2027 / 0x2056), its sprite's mode is
+ * cleared to 0, and the body starts follow_focus_x from its targetX. */
 void reset_follow_state(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
@@ -553,6 +568,11 @@ void reset_follow_state(struct HeroBody *body)
     body->state = follow_focus_x;
 }
 
+/*
+ * Steps the hero's motion. When the body is flagged (0x20), the other hero is set back to following
+ * (reset_follow_state if it is carrying a child, otherwise follow_focus_settle), and this body goes on
+ * to drop_child_when_empty.
+ */
 void release_other_hero(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
@@ -593,6 +613,8 @@ void release_other_hero(struct HeroBody *body)
     }
 }
 
+/* Hero state at the end of a follow move (see follow_focus_settle): steps the motion, and once the
+ * body has arrived (flags 0x20) it resets the hero's action to 0 and goes on to follow_spawn_child. */
 void end_hero_follow(struct HeroBody *body)
 {
     struct HeroBody *hero_a = &gWorld->heroA->body;
@@ -613,17 +635,19 @@ void end_hero_follow(struct HeroBody *body)
     }
 }
 
+/* Once a hero's child has no sprite nodes left in its list, releases the child, clears the
+   hero's child pointer and stops its state handler. */
 void drop_child_when_empty(struct HeroBody *body)
 {
     struct HeroBody *child = body->child;
     struct ChildNode *head = child->list->head;
-    struct ChildNode *next = head->next;
+    struct ChildNode *afterHead = head->next;
 
-    if (next == 0)
+    if (afterHead == 0)
     {
         obj_release(child);
-        body->child = (struct HeroBody *)next;
-        body->state = (void (*)(struct HeroBody *))next;
+        body->child = (struct HeroBody *)afterHead;
+        body->state = (void (*)(struct HeroBody *))afterHead;
     }
 }
 
@@ -672,28 +696,42 @@ void focus_follow_spawn_orbit_child_a(struct HeroBody *body)
     }
 }
 
-ASM_FUNC("asm/code_08098B18/orbit_nodes_a.s", void orbit_nodes_a(struct HeroBody *body))
+NONMATCH("asm/code_08098B18/orbit_nodes_a.s", void orbit_nodes_a(struct HeroBody *body))
+{
+    if (body->level != 0)
+    {
+        obj_release(body);
+    }
+    obj_release(body);
+}
+END_NONMATCH
 
+/* Waits for the sprite's current animation to finish (POSE_FLAG_ANIM_DONE), then hands the body to on_arrive. */
 void pose_update_if_active_a(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags & POSE_FLAG_ANIM_DONE)
     {
         on_arrive(body);
     }
 }
 
+/* Entry step: moves the hero into the set_anim_12 state, which plays sprite action 0x12. */
 u32 enter_set_anim_12(struct HeroBody *body)
 {
     body->state = set_anim_12;
     return 1;
 }
 
+/* Plays sprite action 0x12 on body, then moves it on to anim_13_fx_then_spawn. */
 void set_anim_12(struct HeroBody *body)
 {
     sprite_set_action(body, 0x12, 0, 0);
     body->state = anim_13_fx_then_spawn;
 }
 
+/* Once the previous animation (action 0x12, set_anim_12) has ended: starts action 0x13, spawns effect
+ * 0x2841 at the body's target point, sets slot 0x10C, and moves on to focus_follow_spawn_orbit_child_a,
+ * which waits for action 0x13 to end. */
 void anim_13_fx_then_spawn(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -742,7 +780,11 @@ void focus_follow_spawn_orbit_child_b(struct HeroBody *body)
 struct TileNode *sprite_node_release(struct TileNode *node);
 void partner_link_update(struct HeroBody *body, struct HeroBody *other, u32 mode);
 struct Hero *active_candidate(struct HeroData *data);
-NONMATCH("asm/code_08098B18/orbit_nodes_b.s", void orbit_nodes_b(struct HeroBody *body))
+// Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/9 apart.
+// A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
+// active candidate, links to the body when it sits on the ring's band and the body releases once the
+// radius passes 0xC7.
+void orbit_nodes_b(struct HeroBody *body)
 {
     struct OrbitNode *node;
     struct OrbitNode *prev;
@@ -752,18 +794,16 @@ NONMATCH("asm/code_08098B18/orbit_nodes_b.s", void orbit_nodes_b(struct HeroBody
     s32 *cx;
     s32 *cy;
     s32 radius;
-    s32 index;
+    s32 i;
     s32 angle;
-    s32 idx;
-    s32 cos;
-    s32 sin;
+    s32 cosT;
+    s32 sinT;
     s32 prod;
     s32 dx;
     s32 dy;
     s32 dxp;
     s32 dyp;
     s32 dist;
-    s32 d;
     u16 *timer;
 
     timer = &body->timerE;
@@ -774,15 +814,15 @@ NONMATCH("asm/code_08098B18/orbit_nodes_b.s", void orbit_nodes_b(struct HeroBody
     prev = node;
     cx = &body->centerX;
     cy = &body->centerY;
-    base = cx;
-    index = 0;
+    i = 0;
     while (node != 0)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(index, 9);
-        cos = gCosineTable[(angle + 0x50) & 0xFF];
-        node->x = *base + radius * (cos / 0x40);
-        sin = gSineTable[(angle + 0x50) & 0xFF];
-        prod = radius * (sin / 0x40);
+        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 9) + 0x50;
+        cosT = gCosineTable[angle & 0xFF];
+        base = &body->centerX;
+        node->x = *base + radius * (cosT / 0x40);
+        sinT = gSineTable[angle & 0xFF];
+        prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
@@ -800,7 +840,7 @@ NONMATCH("asm/code_08098B18/orbit_nodes_b.s", void orbit_nodes_b(struct HeroBody
             }
             break;
         }
-        index += 0x60;
+        i++;
         prev = node;
         node = node->next;
     }
@@ -818,9 +858,10 @@ NONMATCH("asm/code_08098B18/orbit_nodes_b.s", void orbit_nodes_b(struct HeroBody
     cand = active_candidate(partner->data);
     if (cand != 0)
     {
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && cand->body.targetZ >= 0 && cand->body.targetZ <= 0x7FF && (cand->body.mode & 0x86) == 2)
+        partner = &cand->body;
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update(body, &cand->body, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
@@ -828,8 +869,8 @@ NONMATCH("asm/code_08098B18/orbit_nodes_b.s", void orbit_nodes_b(struct HeroBody
         obj_release(body);
     }
 }
-END_NONMATCH
 
+/* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
 void pose_update_if_active_b(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -838,18 +879,22 @@ void pose_update_if_active_b(struct HeroBody *body)
     }
 }
 
+/* Switches the hero to set_anim_0f (plays sprite action 0xF on the next step); returns 1. */
 u32 enter_set_anim_0f(struct HeroBody *body)
 {
     body->state = set_anim_0f;
     return 1;
 }
 
+/* Plays sprite action 0xF on body, then moves body on to anim_10_fx_then_child. */
 void set_anim_0f(struct HeroBody *body)
 {
     sprite_set_action(body, 0xF, 0, 0);
     body->state = anim_10_fx_then_child;
 }
 
+/* Once the sprite's animation has finished (pose flag 8): starts action 0x10, spawns effect 0x2829 at the
+ * body's target position, plays sound 0x10C and moves on to focus_follow_spawn_orbit_child_b. */
 void anim_10_fx_then_child(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -895,7 +940,11 @@ void focus_follow_spawn_orbit_child_c(struct HeroBody *body)
     }
 }
 
-NONMATCH("asm/code_08098B18/orbit_nodes_c.s", void orbit_nodes_c(struct HeroBody *body))
+// Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/9 apart.
+// A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
+// active candidate, links to the body when it sits on the ring's band and the body releases once the
+// radius passes 0xC7.
+void orbit_nodes_c(struct HeroBody *body)
 {
     struct OrbitNode *node;
     struct OrbitNode *prev;
@@ -905,18 +954,16 @@ NONMATCH("asm/code_08098B18/orbit_nodes_c.s", void orbit_nodes_c(struct HeroBody
     s32 *cx;
     s32 *cy;
     s32 radius;
-    s32 index;
+    s32 i;
     s32 angle;
-    s32 idx;
-    s32 cos;
-    s32 sin;
+    s32 cosT;
+    s32 sinT;
     s32 prod;
     s32 dx;
     s32 dy;
     s32 dxp;
     s32 dyp;
     s32 dist;
-    s32 d;
     u16 *timer;
 
     timer = &body->timerE;
@@ -927,15 +974,15 @@ NONMATCH("asm/code_08098B18/orbit_nodes_c.s", void orbit_nodes_c(struct HeroBody
     prev = node;
     cx = &body->centerX;
     cy = &body->centerY;
-    base = cx;
-    index = 0;
+    i = 0;
     while (node != 0)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(index, 9);
-        cos = gCosineTable[(angle + 0x50) & 0xFF];
-        node->x = *base + radius * (cos / 0x40);
-        sin = gSineTable[(angle + 0x50) & 0xFF];
-        prod = radius * (sin / 0x40);
+        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 9) + 0x50;
+        cosT = gCosineTable[angle & 0xFF];
+        base = &body->centerX;
+        node->x = *base + radius * (cosT / 0x40);
+        sinT = gSineTable[angle & 0xFF];
+        prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
@@ -953,7 +1000,7 @@ NONMATCH("asm/code_08098B18/orbit_nodes_c.s", void orbit_nodes_c(struct HeroBody
             }
             break;
         }
-        index += 0x60;
+        i++;
         prev = node;
         node = node->next;
     }
@@ -971,9 +1018,10 @@ NONMATCH("asm/code_08098B18/orbit_nodes_c.s", void orbit_nodes_c(struct HeroBody
     cand = active_candidate(partner->data);
     if (cand != 0)
     {
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && cand->body.targetZ >= 0 && cand->body.targetZ <= 0x7FF && (cand->body.mode & 0x86) == 2)
+        partner = &cand->body;
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update(body, &cand->body, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
@@ -981,28 +1029,33 @@ NONMATCH("asm/code_08098B18/orbit_nodes_c.s", void orbit_nodes_c(struct HeroBody
         obj_release(body);
     }
 }
-END_NONMATCH
 
+/* Once the sprite's animation has finished, the hero body arrives (on_arrive). */
 void pose_update_if_active_c(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags & POSE_FLAG_ANIM_DONE)
     {
         on_arrive(body);
     }
 }
 
+/* Step handler: switch the hero to set_anim_0c, which plays the animation
+ * for this state. Returns 1 so the step runs once. */
 u32 enter_set_anim_0c(struct HeroBody *body)
 {
     body->state = set_anim_0c;
     return 1;
 }
 
+/* Plays sprite action 0xC on the hero body, then hands it to anim_0d_fx_then_spawn_c. */
 void set_anim_0c(struct HeroBody *body)
 {
     sprite_set_action(body, 0xC, 0, 0);
     body->state = anim_0d_fx_then_spawn_c;
 }
 
+/* Once the sprite's flag 8 is set (animation reached its hit frame), plays action 0xD, spawns effect
+   0x2811 at the body's target position, silences slot 0x10C, and moves on to focus_follow_spawn_orbit_child_c. */
 void anim_0d_fx_then_spawn_c(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
@@ -1050,51 +1103,43 @@ void focus_follow_step_toward_partner(struct HeroBody *body)
     }
 }
 
-NONMATCH("asm/code_08098B18/start_parts_after_32.s", void start_parts_after_32(struct HeroBody *body))
+/* After 32 steps, starts every part of the hero chain from the lead body's animation
+ * and flags, then moves the lead body on to drop_to_focus. */
+void start_parts_after_32(struct HeroBody *body)
 {
-    struct Hero *node;
+    struct Hero *entry;
     struct HeroBody *part;
-    s32 *startA = &body->phase;
-    s32 *startB = &body->clock;
-    u16 *counter = (u16 *)&body->step;
-    s32 zero = 0;
-    u8 *style = &body->flags77;
-    s32 *startC = &body->repeats;
 
-    *counter += 1;
-    if ((s16)*counter > 0x1F)
+    if (++body->step > 0x1F)
     {
         sprite_set_action(body, 5, 0, 0);
         set_slot_value(0x11A, -1);
-        node = body->data->first;
+        entry = body->data->first;
         while (1)
         {
-            part = &node->body;
+            part = &entry->body;
             find_frame_entry(part, 0);
             part->partner = body->partner;
             ((struct HeroFlags77Bits *)&part->flags77)->bit3 = 0;
             ((struct HeroFlags77Bits *)&part->flags77)->bit4 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77)->bit6 = ((struct Flags77Packed *)style)->bit6;
-            ((struct HeroFlags77Bits *)&part->flags77)->bit5 = ((struct Flags77Packed *)style)->bit5;
+            ((struct HeroFlags77Bits *)&part->flags77)->bit6 = ((struct Flags77Packed *)&body->flags77)->bit6;
+            ((struct HeroFlags77Bits *)&part->flags77)->bit5 = ((struct Flags77Packed *)&body->flags77)->bit5;
             part->anim = body->anim;
-            ((struct DataLow5Packed *)&part->data->unk110)->lo5 = ((struct DataLow5Packed *)&body->data->unk110)->lo5;
-            part->phase = *startA;
-            part->clock = *startB;
-            part->repeats = *startC;
+            part->data->unk110 = body->data->unk110;
+            part->phase = body->phase;
+            part->clock = body->clock;
+            part->repeats = body->repeats;
             obj_list_push_default(part);
             part->unk5C = (void (*)(struct HeroBody *))lookup_part_or_wait;
-            part->unk60 = zero;
-            if ((void *)node == (void *)body->data)
-            {
+            part->unk60 = 0;
+            if ((void *)entry == (void *)body->data)
                 break;
-            }
-            node = node->next;
+            entry = entry->next;
         }
-        *counter = zero;
+        body->step = 0;
         body->state = drop_to_focus;
     }
 }
-END_NONMATCH
 
 s32 obj_last_x(void *obj);
 /* Flies the body left (0x2CC a frame) with effect 0xD1D every 6 frames. Once its sprite is past
@@ -1170,13 +1215,8 @@ void unknown_code_08099f58(s32 entry, s32 picture)
 
     paletteMask = gWorld->entries[entry]->part->flags;
     palette = 0;
-    if ((paletteMask & 1) == 0)
-    {
-        do
-        {
-            palette++;
-        } while (((paletteMask >> palette) & 1) == 0);
-    }
+    while (((paletteMask >> palette) & 1) == 0)
+        palette++;
     palette += entry;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     archiveEntry = gTileHalfTable[(gSys[0x888] & 6) != 0 ? picture + 1 : picture];
@@ -1225,51 +1265,45 @@ void approach_partner(struct HeroBody *body)
     }
 }
 
-NONMATCH("asm/code_08098B18/start_parts_after_16.s", void start_parts_after_16(struct HeroBody *body))
+/* Called each step of a hero's drop. After 16 steps the drop is over: the action is set to 5, the 0x11A slot is
+   cleared, and every hero in the chain (from data->first to data) takes over its body part from this body: the
+   part copies the body's partner, flags, animation and timing, joins the object list, and runs the lookup on
+   each step. Then the body moves on to drop_to_focus_b. */
+void start_parts_after_16(struct HeroBody *body)
 {
-    struct Hero *node;
+    struct Hero *hero;
     struct HeroBody *part;
-    s32 *startA = &body->phase;
-    s32 *startB = &body->clock;
-    u16 *counter = (u16 *)&body->step;
-    s32 zero = 0;
-    u8 *style = &body->flags77;
-    s32 *startC = &body->repeats;
 
-    *counter += 1;
-    if ((s16)*counter > 0x0F)
+    if (++body->step > 0x0F)
     {
         sprite_set_action(body, 5, 0, 0);
         set_slot_value(0x11A, -1);
-        node = body->data->first;
+        hero = body->data->first;
         while (1)
         {
-            part = &node->body;
+            part = &hero->body;
             find_frame_entry(part, 0);
             part->partner = body->partner;
             ((struct HeroFlags77Bits *)&part->flags77)->bit3 = 0;
             ((struct HeroFlags77Bits *)&part->flags77)->bit4 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77)->bit6 = ((struct Flags77Packed *)style)->bit6;
-            ((struct HeroFlags77Bits *)&part->flags77)->bit5 = ((struct Flags77Packed *)style)->bit5;
+            ((struct HeroFlags77Bits *)&part->flags77)->bit6 = ((struct Flags77Packed *)&body->flags77)->bit6;
+            ((struct HeroFlags77Bits *)&part->flags77)->bit5 = ((struct Flags77Packed *)&body->flags77)->bit5;
             part->anim = body->anim;
-            ((struct DataLow5Packed *)&part->data->unk110)->lo5 = ((struct DataLow5Packed *)&body->data->unk110)->lo5;
-            part->phase = *startA;
-            part->clock = *startB;
-            part->repeats = *startC;
+            part->data->unk110 = body->data->unk110;
+            part->phase = body->phase;
+            part->clock = body->clock;
+            part->repeats = body->repeats;
             obj_list_push_default(part);
             part->unk5C = (void (*)(struct HeroBody *))lookup_part_or_wait;
-            part->unk60 = zero;
-            if ((void *)node == (void *)body->data)
-            {
+            part->unk60 = 0;
+            if ((void *)hero == (void *)body->data)
                 break;
-            }
-            node = node->next;
+            hero = hero->next;
         }
-        *counter = zero;
+        body->step = 0;
         body->state = drop_to_focus_b;
     }
 }
-END_NONMATCH
 
 /* The same as drop_to_focus, for the second sequence: flies the body left (0x2CC a frame) with
  * effect 0xD1D every 6 frames; once its sprite is past the screen's left edge (x < -0x30) it jumps

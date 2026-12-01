@@ -23,7 +23,10 @@ struct Bits
 
 struct Cell
 {
-    u8 filler0[0x12];
+    u8 filler0[0x4];
+    s16 scaleX4; /* 8.8 sprite scale, 0x100 = normal */
+    s16 scaleY6;
+    u8 filler8[0x12 - 0x8];
     u8 flags12;
     u8 filler13[0x20 - 0x13];
     u8 unk20;
@@ -59,7 +62,7 @@ struct Obj
     struct Sensor *sensor;
     u8 filler1B8[0x18];
     u16 index1D0;
-    u8 filler1D2[0x2];
+    u16 wait1D2;
     u16 phase1D4;
     u8 flags1D6;
     u8 filler1D7[0x5];
@@ -78,19 +81,43 @@ struct Obj
     u8 flags216;
     u8 filler217[0x27];
     u16 speed23E;
-    u8 filler240[0x8];
+    u8 filler240[0x2];
+    s16 vx242;
+    s16 vy244;
+    u8 filler246[0x2];
     s32 step248;
-    u8 filler24C[0x48];
+    u8 filler24C[0x272 - 0x24C];
+    u16 unk272;                 /* box width, centred on x */
+    u16 unk274;
+    u16 unk276;                 /* box depth, towards -y */
+    u8 filler278[0x294 - 0x278];
     struct Cell *cell;
     u8 filler298[0x24];
     s32 tbl2BC;
-    u8 filler2C0[0x38];
+    u8 filler2C0[0xC];
+    s32 aimX2CC;
+    s32 aimY2D0;
+    u8 filler2D4[0x8];
+    s16 rise2DC;
+    u8 filler2DE[0x1A];
     u16 hop2F8;
     u8 filler2FA[0x43];
     u8 flags33D;
     u8 flags33E;
     u8 filler33F[0x5];
     struct Obj *linked;
+};
+
+/* The part of an Obj from offset 0x58 on (the AI state handlers keep a pointer to it) */
+struct ObjAi
+{
+    u8 filler0[0x14C];
+    void *handlerC;   /* obj->handlerC */
+    u8 filler150[0x178 - 0x150];
+    u16 index178;     /* obj->index1D0 */
+    u16 wait17A;      /* obj->wait1D2 */
+    u16 phase17C;     /* obj->phase1D4 */
+    u8 flags17E;      /* obj->flags1D6 */
 };
 
 struct Sensor
@@ -112,7 +139,9 @@ struct Owner
 {
     u8 filler0[0x28];
     struct Obj *entries[4];
-    u8 filler38[0x208 - 0x38];
+    u8 filler38[0x200 - 0x38];
+    struct Obj *focus200;
+    u8 filler204[0x4];
     u8 flags208;
 };
 
@@ -120,7 +149,7 @@ void reset_record_fields(struct Obj *obj);
 void cpu_set(void *src, void *dst, u32 control);
 void obj_init_from_link(struct Obj *link);
 void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 flag);
-void obj_after_run(void);
+void obj_after_run();
 void obj_set_sprite_link(struct Obj *obj, u32 link);
 void obj_set_or_add_pos(struct Obj *obj, s32 x, s32 y, s32 z, u32 a, u32 b);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
@@ -169,6 +198,19 @@ u16 angle_of_vector16(s32 x, s32 y);
 u8 probe_body_hit(struct Owner *owner, struct Obj *body, s32 x, s32 y, s32 z, u32 a, u32 b);
 u8 step_pos_xy_c(struct Obj *obj);
 void wander_to_edge(struct Obj *obj, u16 a, s16 b);
+void obj_box_to_stack(s16 *out, void *obj, u16 flags, u16 index);
+u32 boxes_overlap(s16 *bounds, void *a, void *b, s32 zAbove, s32 zBelow);
+u32 edge_facing_ok(struct Obj *obj, s32 x, s32 y, u8 dir, u8 s0, u8 s1);
+/* A u8 argument passed in memory as a byte (strb), not promoted to int */
+typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
+void obj_set_motion_b(void *obj, u32 mode, u32 relative, u32 target, u32 frames);
+void obj_clear_flags_2b5_c0(void *obj);
+void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
+void tick_store(void);
+u32 kind_value(s8 kind);
+u32 depth_scale_a(s16 depth);
+u32 depth_scale_b(s16 depth);
+u32 depth_scale_c(s16 depth);
 
 NONMATCH("asm/code_0814F8E4/zone_entry_handler.s", void zone_entry_handler(struct Owner *parent, struct Obj *obj))
 {
@@ -185,7 +227,7 @@ NONMATCH("asm/code_0814F8E4/zone_entry_handler.s", void zone_entry_handler(struc
     s32 ax;
     s32 ay;
     u32 rnd;
-    u32 pick2;
+    u8 pick2;
     u32 face;
     s32 four;
     struct Bits3 *fb;
@@ -200,79 +242,87 @@ NONMATCH("asm/code_0814F8E4/zone_entry_handler.s", void zone_entry_handler(struc
         else
             pick = ((u32)parent->flags208 << 30) >> 31;
         entry = *(struct Obj **)((pick << 2) + (u32)parent + 0x28);
-        if ((sensor->h18 << 8) <= entry->z + entry->dz && (sensor->h1A << 8) >= entry->z + entry->dz)
+        if ((sensor->h18 << 8) <= entry->z + entry->dz)
         {
-            rnd = mt19937_next();
-            pick2 = rand_below(4, rnd);
-            tbl2 = &obj->tbl2BC;
-            ea = &table[(u8)pick2];
-            obj->speed23E = ea[0];
-            *tbl2 = (s16)ea[0];
-            obj->hop2F8 = ea[8];
-            obj->step248 = (s16)ea[12];
-            dx = entry->x - obj->x;
-            dy = entry->y - obj->y;
-            ax = dx;
-            if (dx < 0)
-                ax = -dx;
-            ay = dy;
-            if (dy < 0)
-                ay = -dy;
-            if (ax > ay)
+            if ((sensor->h1A << 8) >= entry->z + entry->dz)
             {
-                ((struct Spr *)obj->cell)->record21 = 1;
-                ((struct Bits *)&((struct Spr *)obj->cell)->flags11)->b6 = (u32)dx >> 31;
-                ((struct Bits3 *)&obj->flags24)->lo3 = dx < 0 ? 6 : 2;
+                rnd = mt19937_next();
+                pick2 = rand_below(4, rnd);
+                tbl2 = &obj->tbl2BC;
+                ea = &table[pick2];
+                obj->speed23E = ea[0];
+                *tbl2 = (s16)ea[0];
+                obj->hop2F8 = ea[8];
+                obj->step248 = (s16)ea[12];
+                dx = entry->x - obj->x;
+                dy = entry->y - obj->y;
+                ax = dx;
+                if (dx < 0)
+                    ax = -dx;
+                ay = dy;
+                if (dy < 0)
+                    ay = -dy;
+                if (ax > ay)
+                {
+                    ((struct Spr *)obj->cell)->record21 = 1;
+                    ((struct Bits *)&((struct Spr *)obj->cell)->flags11)->b6 = (u32)dx >> 31;
+                    ((struct Bits3 *)&obj->flags24)->lo3 = dx < 0 ? 6 : 2;
+                }
+                else
+                {
+                    ((struct Spr *)obj->cell)->record21 = ((~dy) >> 31) & 2;
+                    four = 4;
+                    fb = (struct Bits3 *)&obj->flags24;
+                    fb->lo3 = ((~dy) >> 31) & four;
+                }
+                obj_load_record(obj->cell, ((struct Spr *)obj->cell)->record21, -1, 0, 0);
+                face = ((u32)obj->flags24 << 29) >> 30;
+                obj_set_cell_coord(obj, face, 0);
+                obj_halt(obj, 0);
             }
-            else
-            {
-                ((struct Spr *)obj->cell)->record21 = ((~dy) >> 31) & 2;
-                four = 4;
-                fb = (struct Bits3 *)&obj->flags24;
-                fb->lo3 = ((~dy) >> 31) & four;
-            }
-            obj_load_record(obj->cell, ((struct Spr *)obj->cell)->record21, -1, 0, 0);
-            face = ((u32)obj->flags24 << 29) >> 30;
-            obj_set_cell_coord(obj, face, 0);
-            obj_halt(obj, 0);
         }
     }
 }
 END_NONMATCH
 
 
-void enter_zone_move(s32 unused, struct Obj *obj, void **slot)
+/*
+ * State that starts the move out of the zone: the sprite stretches back to full width (0x100)
+ * over one of four random durations, then the object is set to zone_move_handler. Its
+ * flags20C bits 5-7 are set for the whole move.
+ */
+void enter_zone_move(s32 unused, struct Obj *obj, void **handler_slot)
 {
-    u16 *table;
-    u8 moving;
+    u16 *params;
+    u8 scaling;
     u32 rnd;
-    u32 pick;
-    u16 step;
+    u32 choice;
+    u16 frames;
 
     {
         register u32 ofs asm("r0") = 0x100;
 
-        table = (u16 *)((u8 *)obj + ofs);
+        params = (u16 *)((u8 *)obj + ofs);
     }
-    if ((obj->flags1D6 & 4) == 0)
+    if ((obj->flags1D6 & 4) == 0) /* stretch not started yet */
     {
         obj_set_sprite_link(obj, 1);
         rnd = mt19937_next();
-        pick = rand_below(4, rnd);
-        step = table[pick + 20];
-        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, step);
+        choice = rand_below(4, rnd);
+        frames = params[choice + 20];
+        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, frames);
         obj_advance_axes(obj);
         ((struct Bits *)&obj->flags1D6)->b2 = 1;
     }
-    moving = obj_flags_2b5_30_set(obj);
-    if (moving == 0)
+    scaling = obj_flags_2b5_30_set(obj);
+    if (scaling == 0)
     {
         obj_clear_flags_2b5_30(obj);
         ((struct Bits *)&obj->flags20C)->b7 = 1;
         ((struct Bits *)&obj->flags20C)->b6 = 1;
         ((struct Bits *)&obj->flags20C)->b5 = 1;
         ((struct Bits *)&obj->flags1D6)->b2 = 0;
-        *slot = (void *)zone_move_handler;
+        *handler_slot = (void *)zone_move_handler;
     }
 }
 
@@ -318,6 +368,10 @@ void enter_zone_entry(s32 unused, struct Obj *obj, void **handler_slot)
 }
 
 
+/* Loads the first half of the object's parameter table (tbl) from its animation record (animTbl):
+ * tbl[0..3] by a 4-halfword copy, tbl[4..7] and tbl[20..23] from single bytes, and the record's
+ * middle block copied to obj + 0x110. The second half of the record is loaded by the function
+ * described further down (the comment before the one that puts the object at its linked position). */
 void load_anim_tables_plain(struct Obj *obj)
 {
     register s16 *tbl asm("r4");
@@ -343,7 +397,140 @@ void load_anim_tables_plain(struct Obj *obj)
     tbl[23] = rec[1];
 }
 
-ASM_FUNC("asm/code_0814F8E4/obj_target_in_reach.s", void obj_target_in_reach(void))
+/* Whether obj can reach target: obj's box, grown by 0x28 as its reach, must overlap the target's
+   box. Then the offset along the dominant axis decides: within 0x3000 it depends on the facing
+   (flags24 & 7, one of 8 directions) of the two objects; farther out, the target's edge facing
+   obj is checked with edge_facing_ok. */
+u32 obj_target_in_reach(struct Obj *obj, struct Obj *target)
+{
+    s16 hitbox[8];
+    s32 targetX;
+    s32 targetY;
+    s32 objX;
+    s32 objY;
+    s32 deltaX;
+    s32 deltaY;
+    s32 absDeltaX;
+    s32 absDeltaY;
+    s32 dist;
+    s32 edgeX;
+    s32 edgeY;
+
+    targetX = target->x;
+    targetY = target->y;
+    objX = obj->x;
+    objY = obj->y;
+    obj_box_to_stack(hitbox, obj, 0x28, 8);
+    hitbox[0] = -hitbox[0];
+    hitbox[3] = -hitbox[3];
+    if ((u8)boxes_overlap(hitbox, obj, target, 0x7FFF, 0x7FFF) == 0)
+        return 0;
+
+    deltaX = targetX - objX;
+    absDeltaX = deltaX < 0 ? -deltaX : deltaX;
+    deltaY = targetY - objY;
+    absDeltaY = deltaY < 0 ? -deltaY : deltaY;
+    if (absDeltaX >= absDeltaY)
+    {
+        dist = deltaX;
+        if ((dist < 0 ? -dist : dist) <= 0x3000)
+        {
+            if (dist < 0)
+            {
+                if ((obj->flags24 & 7) != 2 && (target->flags24 & 7) == 2)
+                    return 1;
+                if (targetY >= objY)
+                {
+                    if ((target->flags24 & 7) == 1)
+                        return 1;
+                }
+                else
+                {
+                    if ((target->flags24 & 7) == 3)
+                        return 1;
+                }
+            }
+            else
+            {
+                if ((obj->flags24 & 7) != 6 && (target->flags24 & 7) == 6)
+                    return 1;
+                if (targetY >= objY)
+                {
+                    if ((target->flags24 & 7) == 7)
+                        return 1;
+                }
+                else
+                {
+                    if ((target->flags24 & 7) == 5)
+                        return 1;
+                }
+            }
+        }
+        else
+        {
+            dist = target->x - obj->x;
+            if (dist < 0)
+                dist = -dist;
+            edgeX = targetY - target->unk276 - dist;
+            edgeX = objY - edgeX;
+            edgeY = target->y + dist;
+            edgeY -= objY;
+            if (deltaX < 0)
+                return edge_facing_ok(target, edgeX, edgeY, 2, 1, 3);
+            return edge_facing_ok(target, edgeX, edgeY, 6, 7, 5);
+        }
+    }
+    else
+    {
+        dist = deltaY;
+        if ((dist < 0 ? -dist : dist) <= 0x3000)
+        {
+            if (deltaY < 0)
+            {
+                if ((obj->flags24 & 7) != 4 && (target->flags24 & 7) == 4)
+                    return 1;
+                if (targetX >= objX)
+                {
+                    if ((target->flags24 & 7) == 5)
+                        return 1;
+                }
+                else
+                {
+                    if ((target->flags24 & 7) == 3)
+                        return 1;
+                }
+            }
+            else
+            {
+                if ((obj->flags24 & 7) != 0 && (target->flags24 & 7) == 0)
+                    return 1;
+                if (targetX >= objX)
+                {
+                    if ((target->flags24 & 7) == 7)
+                        return 1;
+                }
+                else
+                {
+                    if ((target->flags24 & 7) == 1)
+                        return 1;
+                }
+            }
+        }
+        else
+        {
+            if (deltaY < 0)
+                dist = -deltaY;
+            edgeX = targetX - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(target->unk272, 2) - dist;
+            edgeX = objX - edgeX;
+            edgeY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(target->unk272, 2) + targetX + dist;
+            edgeY -= objX;
+            if (deltaY < 0)
+                return edge_facing_ok(target, edgeX, edgeY, 4, 5, 3);
+            return edge_facing_ok(target, edgeX, edgeY, 0, 7, 1);
+        }
+    }
+    return 0;
+}
 
 /*
  * Seek handler: when an active owner entry is near, pick a point beside obj
@@ -504,7 +691,225 @@ void obj_run_step(void *owner, struct Obj *obj, void **handler_slot)
     }
 }
 
-ASM_FUNC("asm/code_0814F8E4/obj_after_run.s", void obj_after_run(void))
+void obj_place_linked(struct Obj *obj, u8 alt);
+// Runs the owner's linked object through its phases (phase1D4). Phase 2 picks at random: 60% of
+// the time it hops in place and goes to phase 0x400 (wait for the sprite's anim to end); otherwise
+// it launches toward the focus target (phase 3). Phase 3 rises and then aims at the focus (phase 4),
+// phase 4 homes in on it, and phase 5 (or 6, for the landing) keeps moving until the box overlaps
+// the target, then hands the object back to the seek/wander states. Phase 0x401 starts a walk.
+void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
+{
+    struct ObjAi *ai;
+    u16 *table;
+    struct Obj *target;
+    s16 box[8];
+    s32 dx;
+    s32 dy;
+    s32 dist;
+    s32 z;
+    s16 scale;
+    u8 *aiFlags;
+    ByteArg zero = { 0 };
+
+    ai = (struct ObjAi *)((u8 *)obj + 0x58);
+    table = (u16 *)obj->linked->tbl;
+    target = owner->focus200;
+    switch (obj->phase1D4)
+    {
+    case 2:
+        if (rand_below(100, mt19937_next()) < 60)
+        {
+            struct Bits *bits;
+
+            obj_place_linked(obj, 0);
+            obj_set_motion_a_08046AA4(obj->linked, 2, 0, 0x100, 1);
+            obj_set_motion_b(obj->linked, 2, 0, 0x100, 1);
+            obj_advance_axes(obj->linked);
+            obj_clear_flags_2b5_30(obj->linked);
+            obj_clear_flags_2b5_c0(obj->linked);
+            ((struct Bits3 *)&obj->linked->flags214)->lo3 = 4;
+            obj->linked->cell->unk20 = table[rand_below(4, mt19937_next()) + 4];
+            bits = (struct Bits *)&obj->linked->flags20C;
+            bits->b5 = 0;
+            bits->b7 = 0;
+            bits->b6 = 0;
+            ((struct Bits *)&obj->linked->flags20F)->b2 = 0;
+            obj->phase1D4 = 0x400;
+        }
+        else
+        {
+            struct Bits *bits;
+
+            bits = (struct Bits *)&obj->linked->flags20C;
+            bits->b5 = 1;
+            bits->b7 = 1;
+            bits->b6 = 1;
+            obj_place_linked(obj, 1);
+            ((struct Bits *)&obj->linked->flags20F)->b2 = 1;
+            scale = kind_value(3);
+            obj_set_motion_a_08046AA4(obj->linked, 2, 0, scale, 1);
+            obj_set_motion_b(obj->linked, 2, 0, scale, 1);
+            obj_advance_axes(obj->linked);
+            obj_clear_flags_2b5_30(obj->linked);
+            obj_clear_flags_2b5_c0(obj->linked);
+            obj->linked->rise2DC = table[rand_below(4, mt19937_next()) + 8];
+            obj->linked->step248 = (s16)table[rand_below(4, mt19937_next()) + 12];
+            ((struct Bits3 *)&obj->linked->flags214)->lo3 = 0;
+            dx = target->x - obj->x;
+            dy = target->y - obj->y;
+            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
+            obj->linked->vx242 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
+            obj->linked->vy244 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+            obj->phase1D4++;
+        }
+        break;
+    case 3:
+        obj->linked->x += obj->linked->vx242;
+        obj->linked->y += obj->linked->vy244;
+        obj->linked->dz += obj->linked->rise2DC;
+        obj->linked->rise2DC -= obj->linked->step248;
+        if (obj->linked->rise2DC <= 0)
+        {
+            obj_set_motion_a_08046AA4(obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
+            obj_set_motion_b(obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
+            obj->index1D0 = 30;
+            ((struct Bits3 *)&obj->linked->flags214)->lo3 = 4;
+            obj->linked->cell->unk20 = table[rand_below(4, mt19937_next()) + 4];
+            obj->wait1D2 = table[rand_below(4, mt19937_next()) + 20];
+            slot[0] = (void *)tick_store;
+            slot[3] = (void *)obj_after_run;
+            obj->linked->aimX2CC = owner->focus200->x;
+            obj->linked->aimY2D0 = owner->focus200->y;
+            obj->phase1D4++;
+        }
+        break;
+    case 4:
+        dx = obj->linked->aimX2CC + (target->x - obj->linked->aimX2CC) / 20;
+        dy = obj->linked->aimY2D0 + (target->y - obj->linked->aimY2D0) / 20;
+        z = target->z + target->dz + 0xF00;
+        start_move_to_3d(obj->linked, dx, dy, z, table[rand_below(4, mt19937_next())], zero);
+        if (obj->linked->vx242 == 0 || obj->linked->vy244 == 0)
+        {
+            dx = target->x - obj->linked->x;
+            dy = target->y - obj->linked->y;
+            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
+            if (obj->linked->vx242 == 0)
+                obj->linked->vx242 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
+            if (obj->linked->vy244 == 0)
+                obj->linked->vy244 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+        }
+        else
+        {
+            obj->linked->vx242 -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->linked->vy244, 2);
+            obj->linked->vy244 -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->linked->vy244, 2);
+        }
+        ai->phase17C++;
+    case 5:
+        obj_box_to_stack(box, obj, 0x28, 0x10);
+        box[0] = -box[0];
+        box[3] = -box[3];
+        aiFlags = &ai->flags17E;
+        if (((struct Bits *)aiFlags)->b4 == 0)
+        {
+            if ((u8)boxes_overlap(box, obj, target, 0x7FFF, 0x7FFF) == 0)
+                ((struct Bits *)aiFlags)->b4 = 1;
+        }
+        else if ((u8)boxes_overlap(box, obj, target, 0x7FFF, 0x7FFF) != 0 && ai->index178 == 0)
+        {
+            dx = target->x - obj->linked->x;
+            dy = target->y - obj->linked->y;
+            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
+            obj->linked->vx242 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
+            obj->linked->vy244 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+            ((struct Bits *)aiFlags)->b4 = 0;
+            ai->phase17C++;
+            return;
+        }
+        obj->linked->x += obj->linked->vx242;
+        obj->linked->y += obj->linked->vy244;
+        obj->linked->dz += obj->linked->rise2DC;
+        obj_advance_axes(obj->linked);
+        if (obj->linked->cell->scaleX4 <= 0xA0)
+        {
+            obj_clear_flags_2b5_30(obj->linked);
+            ((struct Bits *)&ai->flags17E)->b2 = 1;
+        }
+        if (obj->linked->cell->scaleY6 <= 0xA0)
+        {
+            obj_clear_flags_2b5_c0(obj->linked);
+            ((struct Bits *)&ai->flags17E)->b3 = 1;
+        }
+        if (!(obj->linked->flags20C & 1) || (obj->linked->flags216 & 0x20) || (ai->flags17E & 0xC) == 0xC)
+        {
+            ((struct Bits *)&ai->flags17E)->b3 = 0;
+            ((struct Bits *)&ai->flags17E)->b2 = 0;
+            obj_set_or_add_pos(obj->linked, obj->x, obj->y, obj->z + obj->dz, 1, 0);
+            obj_set_active(obj->linked, 0);
+            obj_set_sprite_link(obj->linked, 0);
+            ai->wait17A = table[rand_below(4, mt19937_next()) + 20];
+            slot[0] = (void *)tick_store;
+            slot[3] = (void *)start_wander_b;
+            ai->handlerC = (void *)obj_seek_entry;
+            return;
+        }
+        if (ai->index178 != 0)
+            ai->index178--;
+        ai->phase17C--;
+        break;
+    case 6:
+        obj->linked->x += obj->linked->vx242;
+        obj->linked->y += obj->linked->vy244;
+        obj_advance_axes(obj->linked);
+        if (obj->linked->cell->scaleX4 <= 0xA0)
+        {
+            obj_clear_flags_2b5_30(obj->linked);
+            ((struct Bits *)&obj->flags1D6)->b2 = 1;
+        }
+        if (obj->linked->cell->scaleY6 <= 0xA0)
+        {
+            obj_clear_flags_2b5_c0(obj->linked);
+            ((struct Bits *)&obj->flags1D6)->b3 = 1;
+        }
+        if (!(obj->linked->flags20C & 1) || (obj->linked->flags216 & 0x20) || (obj->flags1D6 & 0xC) == 0xC)
+        {
+            ((struct Bits *)&obj->flags20D)->b2 = 1;
+            ((struct Bits *)&ai->flags17E)->b3 = 0;
+            ((struct Bits *)&ai->flags17E)->b2 = 0;
+            obj_set_or_add_pos(obj->linked, obj->x, obj->y, obj->z + obj->dz, 1, 0);
+            obj_set_active(obj->linked, 0);
+            obj_set_sprite_link(obj->linked, 0);
+            ai->wait17A = table[rand_below(4, mt19937_next()) + 20];
+            slot[0] = (void *)tick_store;
+            slot[3] = (void *)start_wander_b;
+            ai->handlerC = (void *)obj_seek_entry;
+            return;
+        }
+        break;
+    case 0x400:
+        if ((obj->linked->cell->flags12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        {
+            obj_set_sprite_link(obj->linked, 0);
+            obj_set_active(obj->linked, 0);
+            obj->wait1D2 = 15;
+            slot[3] = slot[0];
+            slot[0] = (void *)tick_store;
+            obj->phase1D4++;
+        }
+        break;
+    case 0x401:
+        obj_start_walk(owner, obj, 2, 0);
+        ((struct Bits3 *)&obj->flags214)->lo3 = 1;
+        ((struct Mode12 *)&obj->cell->flags12)->mode = 0;
+        obj->wait1D2 = 60;
+        slot[0] = (void *)tick_store;
+        slot[3] = (void *)start_wander_b;
+        obj->handlerC = (void *)obj_seek_entry;
+        break;
+    }
+    obj->linked->unk272 = depth_scale_c(obj->cell->scaleY6);
+    obj->linked->unk274 = depth_scale_b(obj->cell->scaleY6);
+    obj->linked->unk276 = depth_scale_a(obj->cell->scaleY6);
+}
 
 /*
  * Puts the object at its linked object's position (z + dz as its height), loads cell
@@ -697,6 +1102,8 @@ void obj_place_linked(struct Obj *obj, u8 alt)
 }
 
 
+/* Scale for the box depth (unk276) of a cell at `depth` (cell->scaleY6): the first of the three band
+ * tables (see depth_scale_b). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper gives 0. */
 u32 depth_scale_a(s16 depth)
 {
     if (depth <= 208)
@@ -716,6 +1123,9 @@ u32 depth_scale_a(s16 depth)
     return 0;
 }
 
+/* Scale for a cell at depth `depth` (cell->scaleY6), taken from the middle one of three band
+ * tables (depth_scale_a/c are the others). Bands end at depths 208, 256, 304, 352, 400, 448 and
+ * 512; deeper than 512 gives 0. */
 u32 depth_scale_b(s16 depth)
 {
     if (depth <= 208)
@@ -735,6 +1145,9 @@ u32 depth_scale_b(s16 depth)
     return 0;
 }
 
+/* Box width scale (obj->linked->unk272, 8.8) for a cell at depth `depth` (cell->scaleY6). Three
+ * band tables (depth_scale_a/b/c) share the same depth bands: 208, 256, 304, 352, 400, 448 and 512;
+ * deeper than 512 gives 0. */
 u32 depth_scale_c(s16 depth)
 {
     if (depth <= 208)
@@ -754,6 +1167,8 @@ u32 depth_scale_c(s16 depth)
     return 0;
 }
 
+/* Returns the motion scale for a kind, in 8.8 fixed point (0x100 is 1.0): 0 -> 1.0, 1 -> 1.5,
+ * 2 and up -> 1.375, negative -> 1/16. */
 u32 kind_value(s8 kind)
 {
     if (kind == 0)
@@ -768,27 +1183,31 @@ u32 kind_value(s8 kind)
 void obj_box_mirror_to_stack(s16 *out, void *obj, u32 flags, u32 index);
 u32 boxes_overlap(s16 *bounds, void *a, void *b, s32 zAbove, s32 zBelow);
 
-u32 obj_near(void *obj, void *other)
+/* Returns 1 if self's hit box (flags 0x28, index 8) overlaps other's box within a 0x30 z-range, else 0. */
+u32 obj_near(void *self, void *other)
 {
     s16 box[8];
-    u32 overlap;
+    u32 hit;
 
-    obj_box_mirror_to_stack(box, obj, 0x28, 8);
-    overlap = boxes_overlap(box, obj, other, 0x30, 0x30);
-    if ((overlap << 24) != 0)
-        overlap = 1;
-    return overlap;
+    obj_box_mirror_to_stack(box, self, 0x28, 8);
+    hit = boxes_overlap(box, self, other, 0x30, 0x30);
+    if ((hit << 24) != 0)
+        hit = 1;
+    return hit;
 }
 
+/* Sets an object up as an AI-driven walker: flags33E bit 4 on, its linked object's flags20D bit 2 off,
+ * its record fields reset and the linked object initialised, then flags33D bit 3 on and its index and
+ * flags1D6 bit 0 cleared; its handlers become run_state_handler, start_wander_b and obj_seek_entry. */
 void obj_init_ai(s32 unused, struct Obj *obj)
 {
-    struct Obj **link;
+    struct Obj **linkSlot;
 
     ((struct Bits *)&obj->flags33E)->b4 = 1;
-    link = &obj->linked;
-    ((struct Bits *)&(*link)->flags20D)->b2 = 0;
+    linkSlot = &obj->linked;
+    ((struct Bits *)&(*linkSlot)->flags20D)->b2 = 0;
     reset_record_fields(obj);
-    obj_init_from_link(*link);
+    obj_init_from_link(*linkSlot);
     ((struct Bits *)&obj->flags33D)->b3 = 1;
     obj->index1D0 = 0;
     ((struct Bits *)&obj->flags1D6)->b0 = 0;

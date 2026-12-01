@@ -1,58 +1,5 @@
-#include "global.h"
-
-// The affine sprite an effect object draws.
-struct ObjRecord
-{
-    u8 filler0[4];
-    u16 unk4;  // scale X (0x100 = 1.0)
-    u16 unk6;  // scale Y (0x100 = 1.0)
-    u8 filler8[4];
-    u16 unkC;  // rotation angle
-    u8 filler10[0x34 - 0x10];
-    u32 model; // the sprite's OAM row list
-};
-
-// An effect object that draws copies of its sprite at points of a model.
-struct Point1Obj
-{
-    u8 filler0[8];
-    struct ObjRecord *rec;
-    u32 *data;  // state words, then the model's points (x, y, z each)
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;   // 0x80: mirrored horizontally
-};
-
-/* Point1Obj.flags: the object faces left, so x offsets and angles are mirrored. */
-#define POINT1_OBJ_MIRRORED 0x80
-
-// One point being placed: its screen position and the OAM cursor it's drawn at.
-struct Point1Local
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;  // OAM row cursor
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
-    u32 model;  // next free OAM row
-};
-
-extern struct ModelCtx *gModelCtx;
-
-u32 block_flag_byte(struct ObjRecord *rec);
-void oam_list_rows_b(u32 model, u32 h);
-void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
-void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
-
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
+#include "point1_obj.h"
+#include "ram_routines.h"
 
 // Burst effect: draws the sprite at 9 model points, scaled by a growing zoom, tilted
 // back by a fixed angle and falling; the sprite shrinks and spins faster each frame.
@@ -62,13 +9,13 @@ void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
     u32 *words;
     s32 zoom;
     s32 shrink;
-    s32 shrink_speed;
+    s32 shrinkSpeed;
     s32 fall;
-    s32 fall_speed;
+    s32 fallSpeed;
     s32 spin;
     struct ObjRecord *sprite;
-    u32 row_count;
-    u32 cursor_taken;
+    u32 rowCount;
+    u32 cursorTaken;
     s32 i;
     s32 *py;
     s32 *pz;
@@ -77,22 +24,22 @@ void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
     s32 x;
     s32 y;
     s32 z;
-    s32 tilted_y;
+    s32 tiltedY;
     s32 t;
     s32 dx;
 
     words = obj->data;
     zoom = *words++;
     shrink = *words++;
-    shrink_speed = *words++;
+    shrinkSpeed = *words++;
     fall = *words++;
-    fall_speed = *words++;
+    fallSpeed = *words++;
     spin = *words++;
     sprite = obj->rec;
     pt.model = sprite->model;
-    row_count = block_flag_byte(sprite);
-    cursor_taken = 0;
-    oam_list_rows_b(pt.model, row_count);
+    rowCount = block_flag_byte(sprite);
+    cursorTaken = 0;
+    oam_list_rows_b(pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -113,10 +60,10 @@ void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
         // Tilt it around the X axis by angle 12, then let it fall.
         t = y;
         t = t * (gCosineTable[12] / 0x40);
-        tilted_y = (t - (gSineTable[12] / 0x40) * z) / 0x100;
-        pt.y = tilted_y;
+        tiltedY = (t - (gSineTable[12] / 0x40) * z) / 0x100;
+        pt.y = tiltedY;
         pt.z = ((z * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * y)) / 0x100;
-        pt.y = tilted_y + fall;
+        pt.y = tiltedY + fall;
 
         // Place it around the object, mirrored if the object faces left.
         if (obj->flags & 0x80) {
@@ -139,23 +86,23 @@ void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(cursor, row_count, pt.x, pt.y, pt.z << 14, 0, 0);
+        oam_place_points(cursor, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
 
         // The first copy uses the sprite's own OAM rows, the rest take free ones.
-        if (!cursor_taken) {
+        if (!cursorTaken) {
             pt.model = gModelCtx->model;
-            cursor_taken = 1;
+            cursorTaken = 1;
         }
     }
-    if (cursor_taken) {
+    if (cursorTaken) {
         gModelCtx->model = pt.model;
     }
 
     zoom += 0x400;
-    fall += fall_speed;
-    fall_speed += 0x60;
-    shrink += shrink_speed;
-    shrink_speed += 1;
+    fall += fallSpeed;
+    fallSpeed += 0x60;
+    shrink += shrinkSpeed;
+    shrinkSpeed += 1;
     sprite->unk4 = 0x140 - shrink;
     sprite->unk6 = 0x140 - shrink;
     spin += 6;
@@ -164,208 +111,244 @@ void obj_accel_tilt9_e4f0(struct Point1Obj *obj)
     words = obj->data;
     *words++ = zoom;
     *words++ = shrink;
-    *words++ = shrink_speed;
+    *words++ = shrinkSpeed;
     *words++ = fall;
-    *words++ = fall_speed;
+    *words++ = fallSpeed;
     *words = spin;
 }
 
-NONMATCH("asm/code_0817E4F0/obj_angle_zoom4_e71c.s", void obj_angle_zoom4_e71c(struct Point1Obj *obj))
+// Angle zoom: draws the sprite at the 4 model points, turned by the object's yaw and tilted back
+// by a fixed angle. The zoom grows each frame while its speed decays.
+void obj_angle_zoom4_e71c(struct Point1Obj *obj)
 {
-    s16 *cs;
-    s16 *sn;
-    struct Point1Local l;
+    struct Point1Local pt;
     s32 zoom;
-    s32 vel;
-    s32 angle;
-    struct ObjRecord *rec;
+    s32 zoomSpeed;
+    s32 yaw;
+    struct ObjRecord *sprite;
     u32 *words;
-    u32 h;
-    u32 saved;
+    u32 rowCount;
+    u32 cursorTaken;
     s32 i;
-    s32 *p1;
-    s32 *p2;
-    u32 *pslot;
-    s32 vx;
-    s32 x1;
-    s32 z1;
-    s32 x2;
-    s32 z2;
+    s32 *py;
+    s32 *pz;
+    u32 *cursor;
+    s16 *cosPtr;
+    s16 *sinPtr;
+    s32 srcX;
+    s32 scaledX;
+    s32 scaledY;
+    s32 scaledZ;
+    s32 rotX;
+    s32 rotY;
+    s32 rotZ;
+    s32 tiltZ;
     s32 t;
-    s32 pos;
-    s32 y1;
-    s32 y2;
-    s32 idx;
+    s32 offset;
 
     words = obj->data;
     zoom = *words++;
-    vel = *words++;
-    angle = *words++;
-    rec = obj->rec;
-    l.model = rec->model;
-    h = block_flag_byte(rec);
-    saved = 0;
-    oam_list_rows_b(l.model, h);
-    p1 = &l.y;
-    p2 = &l.z;
-    pslot = &l.model;
+    zoomSpeed = *words++;
+    yaw = *words++;
+    sprite = obj->rec;
+    pt.model = sprite->model;
+    rowCount = block_flag_byte(sprite);
+    cursorTaken = 0;
+    oam_list_rows_b(pt.model, rowCount);
+    py = &pt.y;
+    pz = &pt.z;
+    cursor = &pt.model;
     for (i = 0; i < 4; i++) {
-        vx = *words++;
-        l.x = vx;
-        l.y = *words++;
-        l.z = *words++;
-        x1 = (vx * zoom) / 0x100;
-        l.x = x1;
-        y1 = (l.y * zoom) / 0x100;
-        l.y = y1;
-        z1 = (l.z * zoom) / 0x100;
-        l.z = z1;
-        t = z1;
-        idx = angle & 0xFF;
-        cs = &gCosineTable[idx];
-        t = t * (*cs / 0x40);
-        sn = &gSineTable[idx];
-        z2 = (t - (*sn / 0x40) * x1) / 0x100;
-        l.z = z2;
-        x2 = (x1 * (*cs / 0x40) + (*sn / 0x40) * z1) / 0x100;
-        l.x = x2;
-        pos = y1;
-        pos = pos * (gCosineTable[12] / 0x40);
-        y2 = (pos - (gSineTable[12] / 0x40) * z2) / 0x100;
-        l.y = y2;
-        l.z = ((z2 * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * y1)) / 0x100;
-        l.y = y2 - 0x800;
+        srcX = *words++;
+        pt.x = srcX;
+        pt.y = *words++;
+        pt.z = *words++;
 
-        if (obj->flags & 0x80) {
+        // Scale the point by the zoom (8.8 fixed point).
+        scaledX = (srcX * zoom) / 0x100;
+        pt.x = scaledX;
+        scaledY = (pt.y * zoom) / 0x100;
+        pt.y = scaledY;
+        scaledZ = (pt.z * zoom) / 0x100;
+        pt.z = scaledZ;
+
+        // Turn it around the Y axis by the object's yaw.
+        rotY = scaledZ;
+        rotY = rotY * (*(cosPtr = &gCosineTable[yaw & 0xFF]) / 0x40);
+        rotZ = (rotY - (*(sinPtr = &gSineTable[yaw & 0xFF]) / 0x40) * scaledX) / 0x100;
+        pt.z = rotZ;
+        rotX = (scaledX * (*cosPtr / 0x40) + (*sinPtr / 0x40) * scaledZ) / 0x100;
+        pt.x = rotX;
+
+        // Tilt it back around the X axis by angle 12.
+        t = scaledY;
+        t = t * (gCosineTable[12] / 0x40);
+        rotY = (t - (gSineTable[12] / 0x40) * rotZ) / 0x100;
+        pt.y = rotY;
+        tiltZ = ((rotZ * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * scaledY)) / 0x100;
+        pt.z = tiltZ;
+        pt.y = rotY - 0x800;
+
+        // Place it around the object, mirrored if the object faces left.
+        if (obj->flags & POINT1_OBJ_MIRRORED) {
             t = obj->posX;
-            pos = x2 / 0x100;
-            l.x = t - pos;
+            offset = rotX;
+            if (offset < 0) {
+                offset += 0xFF;
+            }
+            offset >>= 8;
+            pt.x = t - offset;
         } else {
             t = obj->posX;
-            pos = x2 / 0x100;
-            l.x = t + pos;
+            offset = rotX;
+            if (offset < 0) {
+                offset += 0xFF;
+            }
+            offset >>= 8;
+            pt.x = t + offset;
         }
-        l.y = obj->posY + l.y / 0x100;
-        l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera(&l.x, p1, p2, 0);
-        oam_place_points(pslot, h, l.x, l.y, l.z << 14, 0, 0);
-        if (!saved) {
-            l.model = gModelCtx->model;
-            saved = 1;
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(cursor, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
+
+        // The first copy uses the sprite's own OAM rows, the rest take free ones.
+        if (!cursorTaken) {
+            pt.model = gModelCtx->model;
+            cursorTaken = 1;
         }
     }
-    if (saved) {
-        gModelCtx->model = l.model;
+    if (cursorTaken) {
+        gModelCtx->model = pt.model;
     }
-    zoom += vel;
-    vel = (vel * 7) / 8;
-    rec->unk4 = 0x200;
-    rec->unk6 = 0x200;
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 7) / 8;
+    sprite->unk4 = 0x200;
+    sprite->unk6 = 0x200;
     words = obj->data;
     *words++ = zoom;
-    *words++ = vel;
-    *words = angle;
+    *words++ = zoomSpeed;
+    *words = yaw;
 }
-END_NONMATCH
 
 
-NONMATCH("asm/code_0817E4F0/obj_angle_zoom4_e998.s", void obj_angle_zoom4_e998(struct Point1Obj *obj))
+// Zoom effect: draws the sprite at the 4 model points, each turned by the object's yaw and tilted back
+// by a fixed angle; the zoom eases out and the yaw is kept. State words: zoom, zoom_speed, yaw.
+void obj_angle_zoom4_e998(struct Point1Obj *obj)
 {
-    s16 *cs;
-    s16 *sn;
-    struct Point1Local l;
+    struct Point1Local pt;
     s32 zoom;
-    s32 vel;
-    s32 angle;
-    struct ObjRecord *rec;
+    s32 zoomSpeed;
+    s32 yaw;
+    struct ObjRecord *sprite;
     u32 *words;
-    u32 h;
-    u32 saved;
+    u32 rowCount;
+    u32 cursorTaken;
     s32 i;
-    s32 *p1;
-    s32 *p2;
-    u32 *pslot;
+    s32 *py;
+    s32 *pz;
+    u32 *cursor;
+    s16 *cosP;
+    s16 *sinP;
     s32 vx;
-    s32 x1;
-    s32 z1;
-    s32 x2;
-    s32 z2;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 rotZ;
+    s32 rotX;
+    s32 rotY;
+    s32 tiltedZ;
     s32 t;
-    s32 pos;
-    s32 y1;
-    s32 y2;
-    s32 idx;
+    s32 dx;
 
     words = obj->data;
     zoom = *words++;
-    vel = *words++;
-    angle = *words++;
-    rec = obj->rec;
-    l.model = rec->model;
-    h = block_flag_byte(rec);
-    saved = 0;
-    oam_list_rows_b(l.model, h);
-    p1 = &l.y;
-    p2 = &l.z;
-    pslot = &l.model;
+    zoomSpeed = *words++;
+    yaw = *words++;
+    sprite = obj->rec;
+    pt.model = sprite->model;
+    rowCount = block_flag_byte(sprite);
+    cursorTaken = 0;
+    oam_list_rows_b(pt.model, rowCount);
+    py = &pt.y;
+    pz = &pt.z;
+    cursor = &pt.model;
     for (i = 0; i < 4; i++) {
         vx = *words++;
-        l.x = vx;
-        l.y = *words++;
-        l.z = *words++;
-        x1 = (vx * zoom) / 0x100;
-        l.x = x1;
-        y1 = (l.y * zoom) / 0x100;
-        l.y = y1;
-        z1 = (l.z * zoom) / 0x100;
-        l.z = z1;
-        t = z1;
-        idx = angle & 0xFF;
-        cs = &gCosineTable[idx];
-        t = t * (*cs / 0x40);
-        sn = &gSineTable[idx];
-        z2 = (t - (*sn / 0x40) * x1) / 0x100;
-        l.z = z2;
-        x2 = (x1 * (*cs / 0x40) + (*sn / 0x40) * z1) / 0x100;
-        l.x = x2;
-        pos = y1;
-        pos = pos * (gCosineTable[12] / 0x40);
-        y2 = (pos - (gSineTable[12] / 0x40) * z2) / 0x100;
-        l.y = y2;
-        l.z = ((z2 * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * y1)) / 0x100;
-        l.y = y2 - 0x800;
+        pt.x = vx;
+        pt.y = *words++;
+        pt.z = *words++;
 
-        if (obj->flags & 0x80) {
+        // Scale the point by the zoom (8.8 fixed point).
+        x = (vx * zoom) / 0x100;
+        pt.x = x;
+        y = (pt.y * zoom) / 0x100;
+        pt.y = y;
+        z = (pt.z * zoom) / 0x100;
+        pt.z = z;
+
+        // Turn it around the Y axis by the yaw (cos/sin in 0x40 units).
+        rotY = z;
+        cosP = &gCosineTable[yaw & 0xFF];
+        rotY = rotY * (*cosP / 0x40);
+        sinP = &gSineTable[yaw & 0xFF];
+        rotZ = (rotY - (*sinP / 0x40) * x) / 0x100;
+        pt.z = rotZ;
+        rotX = (x * (*cosP / 0x40) + (*sinP / 0x40) * z) / 0x100;
+        pt.x = rotX;
+
+        // Tilt it around the X axis by angle 12, then drop it by 0x800.
+        t = y;
+        t = t * (gCosineTable[12] / 0x40);
+        rotY = (t - (gSineTable[12] / 0x40) * rotZ) / 0x100;
+        pt.y = rotY;
+        tiltedZ = ((rotZ * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * y)) / 0x100;
+        pt.z = tiltedZ;
+        pt.y = rotY - 0x800;
+
+        // Place it around the object, mirrored if the object faces left.
+        if (obj->flags & POINT1_OBJ_MIRRORED) {
             t = obj->posX;
-            pos = x2 / 0x100;
-            l.x = t - pos;
+            dx = rotX;
+            if (dx < 0) {
+                dx += 0xFF;
+            }
+            dx >>= 8;
+            pt.x = t - dx;
         } else {
             t = obj->posX;
-            pos = x2 / 0x100;
-            l.x = t + pos;
+            dx = rotX;
+            if (dx < 0) {
+                dx += 0xFF;
+            }
+            dx >>= 8;
+            pt.x = t + dx;
         }
-        l.y = obj->posY + l.y / 0x100;
-        l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera(&l.x, p1, p2, 0);
-        oam_place_points(pslot, h, l.x, l.y, l.z << 14, 0, 0);
-        if (!saved) {
-            l.model = gModelCtx->model;
-            saved = 1;
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(cursor, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
+
+        // The first copy uses the sprite's own OAM rows, the rest take free ones.
+        if (!cursorTaken) {
+            pt.model = gModelCtx->model;
+            cursorTaken = 1;
         }
     }
-    if (saved) {
-        gModelCtx->model = l.model;
+    if (cursorTaken) {
+        gModelCtx->model = pt.model;
     }
-    zoom += vel;
-    vel = (vel * 7) / 8;
-    rec->unk4 = 0x200;
-    rec->unk6 = 0x200;
+
+    // Ease the zoom out and keep the sprite at 2x (0x200).
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 7) / 8;
+    sprite->unk4 = 0x200;
+    sprite->unk6 = 0x200;
     words = obj->data;
     *words++ = zoom;
-    *words++ = vel;
-    *words = angle;
+    *words++ = zoomSpeed;
+    *words = yaw;
 }
-END_NONMATCH
 
 /*
  * Draws a growing burst of 8 sprites. obj->data holds the burst's scale, scale velocity and
@@ -1028,103 +1011,119 @@ void obj_accel_tilt5_f4e4(struct Point1Obj *obj)
     *words = fallVel;
 }
 
-NONMATCH("asm/code_0817E4F0/obj_zoom_tilt4_f6dc.s", void obj_zoom_tilt4_f6dc(struct Point1Obj *obj))
+// Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
+// back by a fixed angle. The zoom grows each frame while its speed decays.
+void obj_zoom_tilt4_f6dc(struct Point1Obj *obj)
 {
-    s16 *cs;
-    s16 *sn;
-    struct Point1Local l;
+    struct Point1Local pt;
     s32 zoom;
-    s32 vel;
-    s32 angle;
-    struct ObjRecord *rec;
+    s32 zoomSpeed;
+    s32 yaw;
+    struct ObjRecord *sprite;
     u32 *words;
-    u32 h;
-    u32 saved;
+    u32 rowCount;
+    u32 cursorTaken;
     s32 i;
-    s32 *p1;
-    s32 *p2;
-    u32 *pslot;
-    s32 vx;
-    s32 x1;
-    s32 z1;
-    s32 x2;
-    s32 z2;
+    s32 *py;
+    s32 *pz;
+    u32 *cursor;
+    s16 *cosPtr;
+    s16 *sinPtr;
+    s32 srcX;
+    s32 scaledX;
+    s32 scaledY;
+    s32 scaledZ;
+    s32 rotX;
+    s32 rotY;
+    s32 rotZ;
+    s32 tiltZ;
     s32 t;
-    s32 pos;
-    s32 y1;
-    s32 y2;
-    s32 idx;
+    s32 offset;
 
     words = obj->data;
     zoom = *words++;
-    vel = *words++;
-    angle = *words++;
-    rec = obj->rec;
-    l.model = rec->model;
-    h = block_flag_byte(rec);
-    saved = 0;
-    oam_list_rows_b(l.model, h);
-    p1 = &l.y;
-    p2 = &l.z;
-    pslot = &l.model;
+    zoomSpeed = *words++;
+    yaw = *words++;
+    sprite = obj->rec;
+    pt.model = sprite->model;
+    rowCount = block_flag_byte(sprite);
+    cursorTaken = 0;
+    oam_list_rows_b(pt.model, rowCount);
+    py = &pt.y;
+    pz = &pt.z;
+    cursor = &pt.model;
     for (i = 0; i < 4; i++) {
-        vx = *words++;
-        l.x = vx;
-        l.y = *words++;
-        l.z = *words++;
-        x1 = (vx * zoom) / 0x100;
-        l.x = x1;
-        y1 = (l.y * zoom) / 0x100;
-        l.y = y1;
-        z1 = (l.z * zoom) / 0x100;
-        l.z = z1;
-        t = z1;
-        idx = angle & 0xFF;
-        cs = &gCosineTable[idx];
-        t = t * (*cs / 0x40);
-        sn = &gSineTable[idx];
-        z2 = (t - (*sn / 0x40) * x1) / 0x100;
-        l.z = z2;
-        x2 = (x1 * (*cs / 0x40) + (*sn / 0x40) * z1) / 0x100;
-        l.x = x2;
-        pos = y1;
-        pos = pos * (gCosineTable[12] / 0x40);
-        y2 = (pos - (gSineTable[12] / 0x40) * z2) / 0x100;
-        l.y = y2;
-        l.z = ((z2 * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * y1)) / 0x100;
-        l.y = y2 - 0x800;
+        srcX = *words++;
+        pt.x = srcX;
+        pt.y = *words++;
+        pt.z = *words++;
 
-        if (obj->flags & 0x80) {
+        // Scale the point by the zoom (8.8 fixed point).
+        scaledX = (srcX * zoom) / 0x100;
+        pt.x = scaledX;
+        scaledY = (pt.y * zoom) / 0x100;
+        pt.y = scaledY;
+        scaledZ = (pt.z * zoom) / 0x100;
+        pt.z = scaledZ;
+
+        // Turn it around the Y axis by the object's yaw.
+        rotY = scaledZ;
+        rotY = rotY * (*(cosPtr = &gCosineTable[yaw & 0xFF]) / 0x40);
+        rotZ = (rotY - (*(sinPtr = &gSineTable[yaw & 0xFF]) / 0x40) * scaledX) / 0x100;
+        pt.z = rotZ;
+        rotX = (scaledX * (*cosPtr / 0x40) + (*sinPtr / 0x40) * scaledZ) / 0x100;
+        pt.x = rotX;
+
+        // Tilt it back around the X axis by angle 12.
+        t = scaledY;
+        t = t * (gCosineTable[12] / 0x40);
+        rotY = (t - (gSineTable[12] / 0x40) * rotZ) / 0x100;
+        pt.y = rotY;
+        tiltZ = ((rotZ * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * scaledY)) / 0x100;
+        pt.z = tiltZ;
+        pt.y = rotY - 0x800;
+
+        // Place it around the object, mirrored if the object faces left.
+        if (obj->flags & POINT1_OBJ_MIRRORED) {
             t = obj->posX;
-            pos = x2 / 0x100;
-            l.x = t - pos;
+            offset = rotX;
+            if (offset < 0) {
+                offset += 0xFF;
+            }
+            offset >>= 8;
+            pt.x = t - offset;
         } else {
             t = obj->posX;
-            pos = x2 / 0x100;
-            l.x = t + pos;
+            offset = rotX;
+            if (offset < 0) {
+                offset += 0xFF;
+            }
+            offset >>= 8;
+            pt.x = t + offset;
         }
-        l.y = obj->posY + l.y / 0x100;
-        l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera(&l.x, p1, p2, 0);
-        oam_place_points(pslot, h, l.x, l.y, l.z << 14, 0, 0);
-        if (!saved) {
-            l.model = gModelCtx->model;
-            saved = 1;
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(cursor, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
+
+        // The first copy uses the sprite's own OAM rows, the rest take free ones.
+        if (!cursorTaken) {
+            pt.model = gModelCtx->model;
+            cursorTaken = 1;
         }
     }
-    if (saved) {
-        gModelCtx->model = l.model;
+    if (cursorTaken) {
+        gModelCtx->model = pt.model;
     }
-    zoom += vel;
-    vel = (vel * 7) / 8;
-    rec->unk4 = 0x200;
-    rec->unk6 = 0x200;
+    zoom += zoomSpeed;
+    zoomSpeed = (zoomSpeed * 7) / 8;
+    sprite->unk4 = 0x200;
+    sprite->unk6 = 0x200;
     words = obj->data;
     *words++ = zoom;
-    *words++ = vel;
-    *words = angle;
+    *words++ = zoomSpeed;
+    *words = yaw;
 }
-END_NONMATCH
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset, shifted
 // along x by a glide offset (the whole x offset is mirrored when flag 0x80 is set). The glide

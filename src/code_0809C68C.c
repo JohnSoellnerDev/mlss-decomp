@@ -215,12 +215,14 @@ void approach_slot(struct ActorBody *body);
 void obj_list_push_default(struct ActorBody *obj);
 void set_motion_speed_aux(struct ActorBody *body, u32 speed, u32 aux);
 void draw_while_group_busy(struct ActorBody *body);
-u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
+/* Per-frame update while the actor is being released: steps its motion and, once its release
+ * flag (0x20) is set, detaches the partner, puts the release effect on the focus object (when
+ * the data asks for one) and switches to the off-screen state. */
 void release_fx_a(struct ActorBody *body)
 {
-    struct World **pw = &gWorld;
+    struct World **world = &gWorld;
     struct ActorBody *partner = body->partner;
 
     step_motion(body);
@@ -232,9 +234,9 @@ void release_fx_a(struct ActorBody *body)
         }
         if (body->data->effect != 0)
         {
-            s32 x = (s16)obj_last_x(world_focus(*pw)) + 0x36;
-            s32 y = (s16)obj_last_y(world_focus(*pw)) + 0x5c;
-            place_targets(body, x, y, 10, -1);
+            s32 fx_x = (s16)obj_last_x(world_focus(*world)) + 0x36;
+            s32 fx_y = (s16)obj_last_y(world_focus(*world)) + 0x5c;
+            place_targets(body, fx_x, fx_y, 10, -1);
             set_motion_start(body, 0x2c0);
         }
         body->state = check_offscreen_b;
@@ -272,9 +274,10 @@ void set_focus_pos_b(struct ActorBody *body)
 
 void release_fx_b(struct ActorBody *body)
 {
-    struct World **pw = &gWorld;
+    struct World **world = &gWorld;
     struct ActorBody *partner = body->partner;
 
+    /* Steps the effect. Once its release flag (0x20) is set, it notifies the partner if there is one, moves to the spot over the focus if it has an effect, then hands over to check_offscreen. */
     step_motion(body);
     if (body->flags & 0x20)
     {
@@ -284,9 +287,9 @@ void release_fx_b(struct ActorBody *body)
         }
         if (body->data->effect != 0)
         {
-            s32 x = (s16)obj_last_x(world_focus(*pw)) + 0x28;
-            s32 y = (s16)obj_last_y(world_focus(*pw)) + 0x7c;
-            place_targets(body, x, y, 10, -1);
+            s32 spotX = (s16)obj_last_x(world_focus(*world)) + 0x28;
+            s32 spotY = (s16)obj_last_y(world_focus(*world)) + 0x7c;
+            place_targets(body, spotX, spotY, 10, -1);
             set_motion_start(body, 0x2c0);
         }
         body->state = check_offscreen;
@@ -322,18 +325,19 @@ void set_focus_pos_c(struct ActorBody *body)
     body->state = fx_only_a;
 }
 
-void check_offscreen(struct ActorBody *body);
+/* Steps the body's motion. While its flag 0x20 is set, it places the effect at the focus's last position
+ * (offset to the effect's spot), starts its motion, and then follows the focus while the effect plays. */
 void fx_only_a(struct ActorBody *body)
 {
-    struct World **pw = &gWorld;
+    struct World **world = &gWorld;
 
     step_motion(body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
-            s32 x = (s16)obj_last_x(world_focus(*pw)) + 0xb1;
-            s32 y = (s16)obj_last_y(world_focus(*pw)) + 0x6c;
+            s32 x = (s16)obj_last_x(world_focus(*world)) + 0xb1;
+            s32 y = (s16)obj_last_y(world_focus(*world)) + 0x6c;
             place_targets(body, x, y, 0x18, -1);
             set_motion_start(body, 0x100);
         }
@@ -341,6 +345,8 @@ void fx_only_a(struct ActorBody *body)
     }
 }
 
+/* Steps the body's motion, then releases the body once its sprite's offset plus unk45 is no longer
+   positive (the sprite has gone off screen). */
 void check_offscreen(struct ActorBody *body)
 {
     step_motion_d(body);
@@ -350,26 +356,30 @@ void check_offscreen(struct ActorBody *body)
     }
 }
 
+/* Steps the body's motion. Once its flag 0x20 is set, and its data has an effect, places it at the focus
+ * object's last position plus (0xAA, 0x7C), then waits in place_on_focus_a. */
 void fx_only_b(struct ActorBody *body)
 {
     struct World **world = &gWorld;
-    s32 x;
-    s32 y;
+    s32 focusX;
+    s32 focusY;
 
     step_motion(body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
-            x = (s16)obj_last_x(world_focus(*world)) + 0xaa;
-            y = (s16)obj_last_y(world_focus(*world)) + 0x7c;
-            place_targets(body, x, y, 0x18, -1);
+            focusX = (s16)obj_last_x(world_focus(*world)) + 0xaa;
+            focusY = (s16)obj_last_y(world_focus(*world)) + 0x7c;
+            place_targets(body, focusX, focusY, 0x18, -1);
             set_motion_start(body, 0x180);
         }
         body->state = place_on_focus_a;
     }
 }
 
+/* Steps the body's motion, then releases the body once its sprite position plus unk45 is
+   at or past the screen edge (<= 0). Same as check_offscreen. */
 void check_offscreen_b(struct ActorBody *body)
 {
     step_motion_d(body);
@@ -379,26 +389,30 @@ void check_offscreen_b(struct ActorBody *body)
     }
 }
 
+/* Steps the effect's motion. When it has finished and its data asks for an effect, it places the effect
+   targets at the focus object's last position (offset +0xB8, +0x5C), starts a 0x180 motion, then hands
+   over to place_on_focus_b. */
 void fx_only_c(struct ActorBody *body)
 {
     struct World **world = &gWorld;
-    s32 x;
-    s32 y;
+    s32 focusX;
+    s32 focusY;
 
     step_motion(body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
-            x = (s16)obj_last_x(world_focus(*world)) + 0xb8;
-            y = (s16)obj_last_y(world_focus(*world)) + 0x5c;
-            place_targets(body, x, y, 0x18, -1);
+            focusX = (s16)obj_last_x(world_focus(*world)) + 0xb8;
+            focusY = (s16)obj_last_y(world_focus(*world)) + 0x5c;
+            place_targets(body, focusX, focusY, 0x18, -1);
             set_motion_start(body, 0x180);
         }
         body->state = place_on_focus_b;
     }
 }
 
+/* Final state of a body whose child has gone: releases its data object and removes that object from the task list. */
 void free_data_done(struct ActorBody *body)
 {
     if (body->child == 0)
@@ -408,6 +422,7 @@ void free_data_done(struct ActorBody *body)
     }
 }
 
+/* Part step: switches the body to set_anim_0b_mode1 at normal speed (0x100) and returns 1 to say it changed state. */
 u32 part_step_set_anim_0b_mode1(struct ActorBody *body)
 {
     body->unk50 = 0;
@@ -416,29 +431,34 @@ u32 part_step_set_anim_0b_mode1(struct ActorBody *body)
     return 1;
 }
 
+/* Follows the focus while the body's flag 0x20 is set: if its data has an effect, places the body's targets
+ * at the focus's last position (+137, +108) and starts a motion at speed 0x140. Then the body moves on to
+ * place_on_focus_c. */
 void follow_focus_while_effect(struct ActorBody *body)
 {
     struct World **world = &gWorld;
-    s32 x;
-    s32 y;
+    s32 spotX;
+    s32 spotY;
 
     step_motion(body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
-            x = (s16)obj_last_x(world_focus(*world)) + 0x89;
-            y = (s16)obj_last_y(world_focus(*world)) + 0x6c;
-            place_targets(body, x, y, 10, -1);
+            spotX = (s16)obj_last_x(world_focus(*world)) + 0x89;
+            spotY = (s16)obj_last_y(world_focus(*world)) + 0x6c;
+            place_targets(body, spotX, spotY, 10, -1);
             set_motion_start(body, 0x140);
         }
         body->state = place_on_focus_c;
     }
 }
 
+/* Steps the body's motion. While its flag 0x20 is set, it places the effect at the focus's last position
+ * (offset to the effect's spot), starts its motion, and then hands the body to release_fx_b. */
 void place_on_focus_a(struct ActorBody *body)
 {
-    struct World **world = &gWorld;
+    struct World **worldRef = &gWorld;
     s32 x;
     s32 y;
 
@@ -447,8 +467,8 @@ void place_on_focus_a(struct ActorBody *body)
     {
         if (body->data->effect != 0)
         {
-            x = (s16)obj_last_x(world_focus(*world)) + 0x82;
-            y = (s16)obj_last_y(world_focus(*world)) + 0x7c;
+            x = (s16)obj_last_x(world_focus(*worldRef)) + 0x82;
+            y = (s16)obj_last_y(world_focus(*worldRef)) + 0x7c;
             place_targets(body, x, y, 10, -1);
             set_motion_start(body, 0x200);
         }
@@ -456,26 +476,31 @@ void place_on_focus_a(struct ActorBody *body)
     }
 }
 
+/* Steps the body's motion. Once its flag 0x20 is set, and its data has an effect, places it at the
+ * focus object's last position plus (0x90, 0x5C) and sets its motion speed to 0x200. Then waits in
+ * release_fx_a. */
 void place_on_focus_b(struct ActorBody *body)
 {
     struct World **world = &gWorld;
-    s32 x;
-    s32 y;
+    s32 targetX;
+    s32 targetY;
 
     step_motion(body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
-            x = (s16)obj_last_x(world_focus(*world)) + 0x90;
-            y = (s16)obj_last_y(world_focus(*world)) + 0x5c;
-            place_targets(body, x, y, 10, -1);
+            targetX = (s16)obj_last_x(world_focus(*world)) + 0x90;
+            targetY = (s16)obj_last_y(world_focus(*world)) + 0x5c;
+            place_targets(body, targetX, targetY, 10, -1);
             set_motion_start(body, 0x200);
         }
         body->state = release_fx_a;
     }
 }
 
+/* Starts action 0xB on the body's sprite (key 0x40BF), sets the sprite's flag mode to 1, and hands the
+ * body to anim_0c_fx_at_pos, which waits for the animation to end. */
 void set_anim_0b_mode1(struct ActorBody *body)
 {
     sprite_set_action(body, 0xB, 0x40BF, 0);
@@ -483,20 +508,22 @@ void set_anim_0b_mode1(struct ActorBody *body)
     body->state = anim_0c_fx_at_pos;
 }
 
+/* Steps the body's motion. Once its flag 0x20 is set, and its data has an effect, places it at the focus
+ * object's last position plus (0x2F, 0x6C), then waits in remove_when_expired. */
 void place_on_focus_c(struct ActorBody *body)
 {
-    struct World **world = &gWorld;
-    s32 x;
-    s32 y;
+    struct World **worldPtr = &gWorld;
+    s32 focusX;
+    s32 focusY;
 
     step_motion(body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
-            x = (s16)obj_last_x(world_focus(*world)) + 0x2F;
-            y = (s16)obj_last_y(world_focus(*world)) + 0x6C;
-            place_targets(body, x, y, 10, -1);
+            focusX = (s16)obj_last_x(world_focus(*worldPtr)) + 0x2F;
+            focusY = (s16)obj_last_y(world_focus(*worldPtr)) + 0x6C;
+            place_targets(body, focusX, focusY, 10, -1);
             set_motion_start(body, 0x14C);
         }
         body->state = remove_when_expired;
@@ -505,6 +532,9 @@ void place_on_focus_c(struct ActorBody *body)
 
 void anim_0c_fx_at_pos(struct ActorBody *body)
 {
+    /* Once the sprite's animation is over (flag 8), takes action 0xC, switches the
+       sprite to mode 1, sets slot 0xD5 to -1, plays effect 0x1B78 at the body's
+       position, then goes on to start_wander_timers. */
     if (body->sprite->flags & 0x8)
     {
         sprite_set_action(body, 0xC, 0x40BF, 0);
@@ -515,6 +545,8 @@ void anim_0c_fx_at_pos(struct ActorBody *body)
     }
 }
 
+/* Steps the body's motion each frame. Releases the body once its sprite's unk0 plus the body's
+ * unk45 (its remaining lifetime) is 0 or less. */
 void remove_when_expired(struct ActorBody *body)
 {
     step_motion_d(body);
@@ -552,14 +584,19 @@ void spawn_five_children(struct ActorBody *body)
     part->index = body->index - 5;
 }
 
-NONMATCH("asm/code_0809C68C/start_child_chain.s", void start_child_chain(struct ActorBody *body))
+/*
+ * Starts a chain of children hanging off a body: once the body's sprite is flagged, it either starts its
+ * own start pose (no child) or walks down the child list to the first child with no child of its own (or
+ * whose child is idle), nudges that child's position by the chain offset table, spawns the effect there,
+ * gives it the body's partner and timing values, and hands it the place_beside_partner state. The body then
+ * waits for the sprite to go idle.
+ */
+void start_child_chain(struct ActorBody *body)
 {
-    s32 animId = 0x40EF;
     struct ActorBody *child;
     const s8 *table;
     const s8 *cursor;
-    const s8 *q;
-    const s8 *t1p;
+    const s8 *row1;
     s32 offset;
     s32 b1;
     s32 b2;
@@ -570,6 +607,7 @@ NONMATCH("asm/code_0809C68C/start_child_chain.s", void start_child_chain(struct 
     u32 *srcTime;
     u32 *srcA0;
     u32 *srcA4;
+    u8 *bits;
 
     if (body->sprite->flags & 0x8)
     {
@@ -589,45 +627,47 @@ NONMATCH("asm/code_0809C68C/start_child_chain.s", void start_child_chain(struct 
             table = gChildChainOffsetTable;
             cursor = table;
             offset = 0;
-            while (child->child != NULL && child->child->state == NULL)
+            for (;;)
             {
+                if (child->child == NULL || child->child->state != NULL)
+                {
+                    b1 = cursor[0];
+                    row1 = table + 1;
+                    b2 = *(const s8 *)(offset + (u32)row1);
+                    b3 = cursor[2];
+                    x = child->x + (b1 << 8);
+                    child->x = x;
+                    y = child->y + (b2 << 8);
+                    child->y = y;
+                    z = child->z + (b3 << 8);
+                    child->z = z;
+                    effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
+                    set_slot_value(0x86, -1);
+                    ((struct ActorFlagByte *)&child->flags)->bit3 = 0;
+                    sprite_set_action(child, 0, 0x40EF, 0);
+                    ((struct SpriteFlagBits *)&child->sprite->flags)->mode = 0;
+                    child->partner = body->partner;
+                    child->timeLink = *srcTime;
+                    child->unkA0 = *srcA0;
+                    child->unkA4 = *srcA4;
+                    child->unk6C = body->unk6C;
+                    ((struct ActorFlagByte *)&child->flags)->bit0 = 0;
+                    bits = &child->unk78;
+                    *bits = (*bits & 0x1F) | 0x40;
+                    child->unk50 = 0;
+                    child->state = place_beside_partner;
+                    child->unk7C = 0x100;
+                    body->state = clear_state_if_sprite_active;
+                    return;
+                }
                 cursor += 3;
                 offset += 3;
                 child = child->child;
             }
-            b1 = cursor[0];
-            t1p = table + 1;
-            q = offset + t1p;
-            b2 = q[0];
-            b3 = cursor[2];
-            x = child->x + (b1 << 8);
-            child->x = x;
-            y = child->y + (b2 << 8);
-            child->y = y;
-            z = child->z + (b3 << 8);
-            child->z = z;
-            effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
-            set_slot_value(0x86, -1);
-            child->flags &= ~8;
-            sprite_set_action(child, 0, animId, 0);
-            ((struct SpriteFlagBits *)&child->sprite->flags)->mode = 0;
-            child->partner = body->partner;
-            child->timeLink = *srcTime;
-            child->unkA0 = *srcA0;
-            child->unkA4 = *srcA4;
-            child->unk6C = body->unk6C;
-            child->flags &= ~1;
-            child->unk78 = (child->unk78 & 0x1F) | 0x40;
-            child->unk50 = 0;
-            child->state = place_beside_partner;
-            child->unk7C = 0x100;
-            body->state = clear_state_if_sprite_active;
         }
     }
 }
-END_NONMATCH
 
-void set_motion_speed_aux(struct ActorBody *body, u32 speed, u32 arg);
 /* State after place_beside_partner: runs the body's motion, dropping effect 0xE89 at its position
    every 7 frames (link counts them). Once the motion is done (flags bit 5) it joins the object
    list with approach_contact / approach_slot as handlers and vspeed 0xFE00; if its data has an
@@ -664,6 +704,9 @@ void float_above_focus(struct ActorBody *body)
     }
 }
 
+/* Runs a member of an effect group. Each step moves it and drops effect 0xE89 at its position every
+   7 frames. Once its flags bit 5 is set it stays until every other member of the group has gone idle
+   (state 0), then resets the group's sprite to action 0 and releases this body. */
 void draw_while_group_busy(struct ActorBody *body)
 {
     struct ActorBody *member;
@@ -694,11 +737,14 @@ void draw_while_group_busy(struct ActorBody *body)
     }
 }
 
+/* Enters the start_pose_4 state. Nothing else happens here: start_pose_4 does the work on its first run. */
 void enter_start_pose_4(struct ActorBody *body)
 {
     body->state = start_pose_4;
 }
 
+/* Waits for the body's child to be gone. While a child is still out, returns 0 and the body keeps
+ * waiting. Once it is gone, moves the body to enter_start_pose_4 and returns 1. */
 u32 check_child_gone(struct ActorBody *body)
 {
     if (body->child != 0)
@@ -709,6 +755,9 @@ u32 check_child_gone(struct ActorBody *body)
     return 1;
 }
 
+/* If the body's data has its effect flag set, places the body beside its partner (48 to the right of
+ * the partner's x, the same y) and starts it moving at speed 0x200. Then clears link and hands the
+ * body over to float_above_focus. */
 void place_beside_partner(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
@@ -722,6 +771,7 @@ void place_beside_partner(struct ActorBody *body)
     body->state = float_above_focus;
 }
 
+/* Drops the body's state once its sprite's animation has ended (sprite flags bit 3), so the next step can take over. */
 void clear_state_if_sprite_active(struct ActorBody *body)
 {
     if (body->sprite->flags & 0x8)
@@ -730,12 +780,15 @@ void clear_state_if_sprite_active(struct ActorBody *body)
     }
 }
 
+/* Enter step: switches the body to start_pose_2, which sets sprite action 2 on the next frame. Returns 1 (step done). */
 u32 enter_start_pose_2(struct ActorBody *body)
 {
     body->state = start_pose_2;
     return 1;
 }
 
+/* Part step: resets the body's sub-state (unk50) and its progress speed (unk7C, 0x100 = one step a frame),
+   then starts place_beside_partner. Returns 1. */
 u32 enter_place_beside_partner(struct ActorBody *body)
 {
     body->unk50 = 0;
@@ -744,11 +797,14 @@ u32 enter_place_beside_partner(struct ActorBody *body)
     return 1;
 }
 
+/* Sets the body's state handler to stop_after_index_bump, which runs on later frames. */
 void enter_stop_after_index_bump(struct ActorBody *body)
 {
     body->unk54 = stop_after_index_bump;
 }
 
+/* Starts pose 4 of the body: spawns its five child parts, plays sprite action 4 (argument -1 for no value), sets
+   sprite mode 1, applies the pose to the parts, clears slot 0x122 to -1, and waits in anim_stop_if_sprite_active. */
 void start_pose_4(struct ActorBody *body)
 {
     s32 minusOne;
@@ -762,6 +818,8 @@ void start_pose_4(struct ActorBody *body)
     body->state = anim_stop_if_sprite_active;
 }
 
+/* Starts pose 2 of the body: plays sprite action 2 (argument -1 for no value), sets sprite mode 1,
+   and hands over to start_child_chain. */
 void start_pose_2(struct ActorBody *body)
 {
     sprite_set_action(body, 2, -1, 0);
@@ -769,6 +827,7 @@ void start_pose_2(struct ActorBody *body)
     body->state = start_child_chain;
 }
 
+/* Moves body->index on by 5, spawns the five child parts that spawn_five_children numbers below it, then plays sprite action 0 and clears the state so the body stops here. */
 void stop_after_index_bump(struct ActorBody *body)
 {
     body->index += 5;
@@ -779,6 +838,7 @@ void stop_after_index_bump(struct ActorBody *body)
 
 void anim_stop_if_sprite_active(struct ActorBody *body)
 {
+    /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action and clears the state. */
     if (body->sprite->flags & 0x8)
     {
         sprite_set_action(body, 0, 0, 0);

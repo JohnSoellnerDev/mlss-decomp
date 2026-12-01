@@ -80,6 +80,7 @@ extern u8 *gWorld;
 #define SYS_HELD_KEYS 0x3C      /* gSys: u16, the keys held this frame */
 #define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
 #define ANIM_ORBIT_CHARGE 0x2025 /* sprite_set_action arg: the orbit's charge animation (frames 0-3) */
+#define ANIM_ORBIT_WINDUP 0x2054 /* sprite_set_action arg: the second orbit's wind-up animation (frames 0-3) */
 #define MARIO_ANIM_BASE 0x2000   /* sprite_set_action arg: Mario's battle animation set */
 #define LUIGI_ANIM_BASE 0x204D   /* sprite_set_action arg: Luigi's battle animation set */
 #define PARTY_HERO_SIZE 0x3C     /* one hero's record in gParty: Mario's at 0, Luigi's at 0x3C */
@@ -115,13 +116,19 @@ struct ActionBits
 
 struct ActorData
 {
-    u8 filler0[0x111];
+    u8 filler0[0xE0];
+    s32 ground;         /* the floor's height: a falling actor lands here */
+    u8 fillerE4[0xEC - 0xE4];
+    s16 heroSlot;       /* HERO_SLOT_MARIO or HERO_SLOT_LUIGI: which hero the actor is */
+    u8 fillerEE[0x111 - 0xEE];
     u8 unk111_0 : 2;
     u8 lock : 1;
     u8 unk111_3 : 5;
+    u8 filler112[0x114 - 0x112];
+    u32 slotValue; /* the gParty value (u16) copied in by the hero's setup, read by the slot's entry */
 };
 
-struct Actor *obj_spawn(u8 *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
+struct Actor *obj_spawn(void *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
 
 /* prototypes */
 u32 random_jump_setup_list_slot_a(struct Actor *obj);
@@ -175,47 +182,61 @@ void hold_orbit_arc_rise_f(struct Actor *obj);
 void hold_orbit_arc_rise_e(struct Actor *obj);
 void arc_land_f(struct Actor *obj);
 
+/* Starts the random jump for the list slot of Luigi (gParty's second hero record): uses the
+ * animation gAnim374, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
 u32 random_jump_setup_list_slot_a(struct Actor *obj)
 {
-    u8 *entry;
+    struct ActorData *data;
+    u8 *luigi;
 
     obj->anim = gAnim374;
-    entry = gParty + 0x3C;
+    luigi = gParty + PARTY_HERO_SIZE;
     obj->switch6 = 0;
     obj->switch5 = 0;
-    *(u32 *)(obj->data + 0x114) = *(u16 *)(entry + 0x2A);
+    data = (struct ActorData *)obj->data;
+    data->slotValue = *(u16 *)(luigi + 0x2A);
     obj->state = random_jump_start_jump_arc_a;
     return 1;
 }
 
+/* Starts the random jump for the list slot of Mario (gParty's first hero record): uses the
+ * animation gAnim278, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
 u32 random_jump_setup_list_slot_b(struct Actor *obj)
 {
-    u8 *entry;
+    struct ActorData *data;
+    u8 *mario;
 
     obj->anim = gAnim278;
-    entry = gParty;
+    mario = gParty;
     obj->switch6 = 0;
     obj->switch5 = 0;
-    *(u32 *)(obj->data + 0x114) = *(u16 *)(entry + 0x2A);
+    data = (struct ActorData *)obj->data;
+    data->slotValue = *(u16 *)(mario + 0x2A);
     obj->state = random_jump_start_jump_arc_b;
     return 1;
 }
 
+/* Starts the random jump's arc: silences slot 0x2B, computes the rise speed from the math routine's
+   result, sets the sprite action and pose mode, and hands the object over to the rise state. */
 void random_jump_start_jump_arc_a(struct Actor *obj)
 {
-    s32 start;
-    s32 (*fn)(u32);
+    s32 riseTime;
+    s32 (*mathFn)(u32);
 
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(u32))gMathRoutines;
-    start = fn(0x0096F390);
-    obj->dh = (start - 0xAC) / 2;
-    obj->speed = -0xAC;
-    sprite_set_action(obj, 5, 0x204D, 0);
-    obj->pose->mode = 1;
-    obj->state = random_jump_arc_rise_a;
+    mathFn = (s32 (*)(u32))gMathRoutines;
+    riseTime = mathFn(0x0096F390);
+    obj->dh = (riseTime - 0xAC) / 2;
+          obj->speed = -0xAC;
+      sprite_set_action(obj, HERO_ACTION_JUMP, LUIGI_ANIM_BASE, 0);
+      obj->pose->mode = POSE_MODE_HOLD_LAST;
+      obj->state = random_jump_arc_rise_a;
 }
 
+/* Starts the rising half of the random jump (variant B): slot 0x2B is set to -1, the starting height
+   is the integer square root of a fixed value (gMathRoutines), the object's dh is half the distance
+   above that height, its speed is -0xBC, sprite action 5 starts, the pose is set to mode 1 and the
+   state moves to random_jump_arc_rise_b. */
 void random_jump_start_jump_arc_b(struct Actor *obj)
 {
     s32 start;
@@ -225,12 +246,16 @@ void random_jump_start_jump_arc_b(struct Actor *obj)
     fn = (s32 (*)(u32))gMathRoutines;
     start = fn(0x00A50A10);
     obj->dh = (start - 0xBC) / 2;
-    obj->speed = -0xBC;
-    sprite_set_action(obj, 5, 0x2000, 0);
-    obj->pose->mode = 1;
-    obj->state = random_jump_arc_rise_b;
+          obj->speed = -0xBC;
+      sprite_set_action(obj, HERO_ACTION_JUMP, MARIO_ANIM_BASE, 0);
+      obj->pose->mode = POSE_MODE_HOLD_LAST;
+      obj->state = random_jump_arc_rise_b;
 }
 
+/* Rising part of a random jump: the vertical speed (dh) grows by speed each frame and the height
+ * follows it. When dh is no longer positive the apex is past: the arc switches to
+ * random_jump_arc_land_a, unless try_park_in_slot takes the actor. Otherwise it plays action 6
+ * and sets the pose and phase flags. */
 void random_jump_arc_rise_a(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -247,6 +272,9 @@ void random_jump_arc_rise_a(struct Actor *obj)
     }
 }
 
+/* Rising part of a random jump: dh (height above baseH) changes by speed each frame. When it
+ * reaches zero the actor switches to random_jump_arc_land_b, unless try_park_in_slot takes it.
+ * Otherwise it plays the fall action and holds the pose's last frame. */
 void random_jump_arc_rise_b(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -256,39 +284,47 @@ void random_jump_arc_rise_b(struct Actor *obj)
         obj->state = random_jump_arc_land_b;
         if ((u8)try_park_in_slot(obj) == 0)
         {
-            sprite_set_action(obj, 6, 0x2000, 0);
-            obj->pose->mode = 1;
+            sprite_set_action(obj, HERO_ACTION_FALL, 0x2000, 0);
+            obj->pose->mode = POSE_MODE_HOLD_LAST;
             obj->phase = 1;
         }
     }
 }
 
+/* One frame of the landing part of the random jump arc (the _a variant uses sprite image 0x204D):
+   adds the speed to dh and moves the height to match. When the height reaches the ground it clears
+   phase, snaps to the ground, plays sprite action 8 and waits for the pose to show its flag
+   (random_jump_finish_if_pose_visible_a). */
 void random_jump_arc_land_a(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= *(s32 *)(obj->data + 0xE0))
+    if (obj->h <= ((struct ActorData *)obj->data)->ground)
     {
         obj->phase = 0;
-        obj->h = *(s32 *)(obj->data + 0xE0);
+        obj->h = ((struct ActorData *)obj->data)->ground;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = random_jump_finish_if_pose_visible_a;
     }
 }
 
+/* One step of the falling part of a random jump: adds the speed to the fall offset dh and sets the
+   height. At the ground it lands (phase 0), snaps to the floor and plays the landing action, then waits
+   in random_jump_finish_if_pose_visible_b. */
 void random_jump_arc_land_b(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= *(s32 *)(obj->data + 0xE0))
+    if (obj->h <= ((struct ActorData *)obj->data)->ground)
     {
         obj->phase = 0;
-        obj->h = *(s32 *)(obj->data + 0xE0);
-        sprite_set_action(obj, 8, 0x2000, 0);
+        obj->h = ((struct ActorData *)obj->data)->ground;
+        sprite_set_action(obj, HERO_ACTION_LAND, 0x2000, 0);
         obj->state = random_jump_finish_if_pose_visible_b;
     }
 }
 
+/* Landing wait of the _a jump: once the pose's animation has reached its end (visible), plays sprite action 0 with image 0x204D and drops the state. */
 void random_jump_finish_if_pose_visible_a(struct Actor *obj)
 {
     if (obj->pose->visible)
@@ -298,6 +334,8 @@ void random_jump_finish_if_pose_visible_a(struct Actor *obj)
     }
 }
 
+/* Once the pose's animation has ended (pose->visible), starts idle action 0 with sprite arg 0x2000
+   and clears the state. */
 void random_jump_finish_if_pose_visible_b(struct Actor *obj)
 {
     if (obj->pose->visible)
@@ -307,16 +345,18 @@ void random_jump_finish_if_pose_visible_b(struct Actor *obj)
     }
 }
 
+/* Starts a hero actor's hold, chosen by which hero the actor is: Mario (HERO_SLOT_MARIO) uses
+ * begin_hold_b, Luigi (HERO_SLOT_LUIGI) uses begin_hold_a. Then the actor's callback becomes on_arrive. */
 u32 dispatch_slot_begin_hold(struct Actor *obj)
 {
     s16 slot;
 
-    slot = *(s16 *)(obj->data + 0xEC);
-    if (slot == -1)
+    slot = ((struct ActorData *)obj->data)->heroSlot;
+    if (slot == HERO_SLOT_MARIO)
     {
         begin_hold_b(obj);
     }
-    else if (slot == -2)
+    else if (slot == HERO_SLOT_LUIGI)
     {
         begin_hold_a(obj);
     }
@@ -324,31 +364,36 @@ u32 dispatch_slot_begin_hold(struct Actor *obj)
     return 1;
 }
 
+/* Starts the hold for a hero: takes the hero's party value into the actor's slot value, clears the two
+   switches, plays the wind-up in Luigi's animation set and hands over to random_jump_timer_arc_c. */
 u32 begin_hold_a(struct Actor *obj)
 {
     u8 *entry;
 
     obj->anim = gAnim374;
-    entry = gParty + 0x3C;
+    entry = gParty + PARTY_HERO_SIZE;
     obj->switch6 = 0;
     obj->switch5 = 0;
-    *(u32 *)(obj->data + 0x114) = *(u16 *)(entry + 0x2A);
-    sprite_set_action(obj, 4, 0x204D, 0);
+    ((struct ActorData *)obj->data)->slotValue = *(u16 *)(entry + 0x2A);
+    sprite_set_action(obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->pose->result = 0x60;
     obj->timer = 1;
     obj->state = random_jump_timer_arc_c;
     return 1;
 }
 
+/* Starts the hold b step: sets the hold animation (gAnim278), clears the switches, copies the lead
+ * party member's u16 at 0x2A into the actor's data at 0x114, plays action 4 at 0x2000, sets the pose
+ * result to 0x60 and a one-frame timer, then moves on to random_jump_timer_arc_d. */
 u32 begin_hold_b(struct Actor *obj)
 {
-    u8 *entry;
+    u8 *lead;
 
     obj->anim = gAnim278;
-    entry = gParty;
+    lead = gParty;
     obj->switch6 = 0;
     obj->switch5 = 0;
-    *(u32 *)(obj->data + 0x114) = *(u16 *)(entry + 0x2A);
+    *(u32 *)(obj->data + 0x114) = *(u16 *)(lead + 0x2A);
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->pose->result = 0x60;
     obj->timer = 1;
@@ -356,6 +401,8 @@ u32 begin_hold_b(struct Actor *obj)
     return 1;
 }
 
+/* Wind-up state: counts the actor's timer down one frame at a time. When it runs out, sets the pose
+ * animation speed to 0x10 and starts the jump arc (random_jump_start_jump_arc_c). */
 void random_jump_timer_arc_c(struct Actor *obj)
 {
     obj->timer = obj->timer - 1;
@@ -366,6 +413,7 @@ void random_jump_timer_arc_c(struct Actor *obj)
     }
 }
 
+/* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc d. */
 void random_jump_timer_arc_d(struct Actor *obj)
 {
     obj->timer = obj->timer - 1;
@@ -376,21 +424,27 @@ void random_jump_timer_arc_d(struct Actor *obj)
     }
 }
 
+/* Starts the random jump's arc (variant c): silences slot 0x2B, computes the rise speed from the math
+   routine's result, sets the sprite action and pose mode, and hands the object over to the rise state. */
 void random_jump_start_jump_arc_c(struct Actor *obj)
 {
-    s32 start;
-    s32 (*fn)(u32);
+    s32 riseTime;
+    s32 (*mathFn)(u32);
 
     set_slot_value(0x2B, -1);
-    fn = (s32 (*)(u32))gMathRoutines;
-    start = fn(0x0025A739);
-    obj->dh = (start - 0x2B) / 2;
+    mathFn = (s32 (*)(u32))gMathRoutines;
+    riseTime = mathFn(0x0025A739);
+    obj->dh = (riseTime - 0x2B) / 2;
     obj->speed = -0x2B;
     sprite_set_action(obj, 5, 0x204D, 0);
     obj->pose->mode = 1;
     obj->state = random_jump_arc_rise_c;
 }
 
+/* Starts the rising half of the random jump (variant D): slot 0x2B is set to -1, the starting height
+   is the integer square root of a fixed value (gMathRoutines), the object's dh is half the distance
+   above that height, its speed is -0x2F, sprite action 5 starts, the pose is set to mode 1 and the
+   state moves to random_jump_arc_rise_d. */
 void random_jump_start_jump_arc_d(struct Actor *obj)
 {
     s32 start;
@@ -406,6 +460,10 @@ void random_jump_start_jump_arc_d(struct Actor *obj)
     obj->state = random_jump_arc_rise_d;
 }
 
+/* One frame of the rising random-jump arc, the variant that lands with sprite image 0x204D (the _d
+   variant uses 0x2000): adds the speed to dh and moves the height to match. Once dh reaches zero the
+   object lands: it switches to random_jump_arc_land_c, parks in a free slot if it can, otherwise it
+   plays sprite action 6 and is marked in phase 1. */
 void random_jump_arc_rise_c(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -422,6 +480,9 @@ void random_jump_arc_rise_c(struct Actor *obj)
     }
 }
 
+/* One frame of the rising random-jump arc: adds the speed to dh and moves the height to match.
+   Once dh reaches zero the object lands: it parks in a free slot if it can, otherwise it plays
+   sprite action 6 and is marked in phase 1. */
 void random_jump_arc_rise_d(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -438,46 +499,57 @@ void random_jump_arc_rise_d(struct Actor *obj)
     }
 }
 
+/* One frame of a random jump's arc coming down: the vertical speed (dh) is added to the height above
+ * the base. When the height reaches the floor stored at data+0xE0, the arc stops, the object plays
+ * action 8 (with sound 0x204D) and moves on to random_jump_finish_if_pose_visible_c. */
 void random_jump_arc_land_c(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= *(s32 *)(obj->data + 0xE0))
+    if (obj->h <= ((struct ActorData *)obj->data)->ground)
     {
         obj->phase = 0;
-        obj->h = *(s32 *)(obj->data + 0xE0);
+        obj->h = ((struct ActorData *)obj->data)->ground;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = random_jump_finish_if_pose_visible_c;
     }
 }
 
+/* Landing step of a random jump (variant d, Mario's animation base): adds speed to dh and moves the
+ * height to match. Once the height reaches the floor (ActorData.ground) the actor lands: its phase is
+ * cleared, it snaps to the floor, plays the landing action and hands over to
+ * random_jump_finish_if_pose_visible_d. */
 void random_jump_arc_land_d(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= *(s32 *)(obj->data + 0xE0))
+    if (obj->h <= ((struct ActorData *)obj->data)->ground)
     {
         obj->phase = 0;
-        obj->h = *(s32 *)(obj->data + 0xE0);
-        sprite_set_action(obj, 8, 0x2000, 0);
+        obj->h = ((struct ActorData *)obj->data)->ground;
+        sprite_set_action(obj, HERO_ACTION_LAND, MARIO_ANIM_BASE, 0);
         obj->state = random_jump_finish_if_pose_visible_d;
     }
 }
 
+/* Luigi's landing finish: once the landing animation's pose has ended, plays the stand action
+ * (sprite_set_action action 0) on Luigi's animation set and returns the state to idle. */
 void random_jump_finish_if_pose_visible_c(struct Actor *obj)
 {
     if (obj->pose->visible)
     {
-        sprite_set_action(obj, 0, 0x204D, 0);
+        sprite_set_action(obj, HERO_ACTION_STAND, LUIGI_ANIM_BASE, 0);
         obj->state = 0;
     }
 }
 
+/* Mario's landing finish: once the landing animation's pose has ended, plays the stand action
+ * (HERO_ACTION_STAND) on Mario's animation set and returns the state to idle. */
 void random_jump_finish_if_pose_visible_d(struct Actor *obj)
 {
     if (obj->pose->visible)
     {
-        sprite_set_action(obj, 0, 0x2000, 0);
+        sprite_set_action(obj, HERO_ACTION_STAND, MARIO_ANIM_BASE, 0);
         obj->state = 0;
     }
 }
@@ -556,11 +628,11 @@ u32 random_jump_b(struct Actor *obj)
     return 1;
 }
 
-// Starts the random-jump orbit move: spawns the orbiting child at obj's base point (in whole
-// pixels), in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), phase 2,
-// aiming at obj's base X and its own base height, with animation gAnim284, on_arrive as its
-// callback and visible. Then resets the step, clears slot value 0x7C and runs the first wind-up
-// frame (random_jump_orbit_step_a).
+/* Starts the random-jump orbit move: spawns the orbiting child at obj's base point (in whole
+ * pixels), in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), phase 2,
+ * aiming at obj's base X and its own base height, with animation gAnim284, on_arrive as its
+ * callback and visible. Then resets the step, clears slot value 0x7C and runs the first wind-up
+ * frame (random_jump_orbit_step_a). */
 void random_jump_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -688,11 +760,11 @@ void random_jump_orbit_step_b(struct Actor *obj)
     }
 }
 
-// Charge state after random_jump_orbit_step_a: while the attack's button (obj->buttons, matched against
-// the held keys at gSys + 0x3C) stays down, step counts up and the pose's hold flag goes off after 24
-// frames. Letting go waits a random 10..31 frames (orbit_timer_a) before the orbit starts. Held past 49
-// frames the charge fails (action 5); data kind 0x1E instead waits there until gWorld[9]'s high nibble
-// is 1, then cancels with action 4.
+/* Charge state after random_jump_orbit_step_a: while the attack's button (obj->buttons, matched against
+ * the held keys at gSys + 0x3C) stays down, step counts up and the pose's hold flag goes off after 24
+ * frames. Letting go waits a random 10..31 frames (orbit_timer_a) before the orbit starts. Held past 49
+ * frames the charge fails (action 5); data kind 0x1E instead waits there until gWorld[9]'s high nibble
+ * is 1, then cancels with action 4. */
 void random_jump_orbit_hold_a(struct Actor *obj)
 {
     u32 held;
@@ -801,11 +873,11 @@ void random_jump_orbit_circle_a(struct Actor *obj)
     }
 }
 
-// Starts the second random-jump orbit move: spawns the orbiting child at obj's base point (in whole
-// pixels), in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), phase 2,
-// aiming at obj's base X and its own base height, with animation gAnim284, on_arrive as its
-// callback and visible. Then resets the step, clears slot value 0x7C and runs the first wind-up
-// frame (random_jump_orbit_step_c).
+/* Starts the second random-jump orbit move: spawns the orbiting child at obj's base point (in whole
+ * pixels), in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), phase 2,
+ * aiming at obj's base X and its own base height, with animation gAnim284, on_arrive as its
+ * callback and visible. Then resets the step, clears slot value 0x7C and runs the first wind-up
+ * frame (random_jump_orbit_step_c). */
 void random_jump_spawn_orbit_child_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -844,20 +916,20 @@ void random_jump_orbit_step_c(struct Actor *obj)
     u8 *sys;
 
     obj->state = random_jump_orbit_step_c;
-    action = obj->flags76 & 0x38;
+    action = obj->flags76 & ACTOR_ACTION_MASK;
     if (action != 0)
     {
         end_action(obj);
         return;
     }
-    if (obj->step == 0)
-        sprite_set_action(obj, 0, 0x2054, 0);
-    if (obj->step == 2)
-        sprite_set_action(obj, 0, 0x2054, 1);
-    if (obj->step == 4)
-        sprite_set_action(obj, 0, 0x2054, 2);
-    if (obj->step == 6)
-        sprite_set_action(obj, 0, 0x2054, 3);
+          if (obj->step == 0)
+          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 0);
+      if (obj->step == 2)
+          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 1);
+      if (obj->step == 4)
+          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 2);
+      if (obj->step == 6)
+          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 3);
     if (obj->step != 8)
     {
         sys = gSys;
@@ -907,17 +979,17 @@ void random_jump_orbit_step_d(struct Actor *obj)
         if (obj->step <= 5)
         {
             if (obj->pose->count != 0)
-                sprite_set_action(obj, 0, 0x2054, 0);
+                sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 0);
         }
         else if (obj->step <= 11)
         {
             if (obj->pose->count > 1)
-                sprite_set_action(obj, 0, 0x2054, 1);
+                sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 1);
         }
         else if (obj->step <= 17)
         {
             if (obj->pose->count > 2)
-                sprite_set_action(obj, 0, 0x2054, 2);
+                sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 2);
         }
         /* pose->hold = 1 */
         poseFlags = (u8 *)obj->pose + 0x12;
@@ -1010,16 +1082,16 @@ void random_jump_orbit_circle_b(struct Actor *obj)
         child->angleSpeed += 0x998;
     else
         child->angleSpeed -= 0x998;
-    if (obj->step == 3)
-        sprite_set_action(obj, 2, 0x2054, 1);
+                  if (obj->step == 3)
+          sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 1);
     if (obj->step == 5)
-        sprite_set_action(obj, 2, 0x2054, 2);
+        sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 2);
     if (obj->step == 6)
-        sprite_set_action(obj, 2, 0x2054, 3);
+        sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 3);
     if (obj->step == 7)
-        sprite_set_action(obj, 2, 0x2054, 4);
+        sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 4);
     if (obj->step == 8)
-        sprite_set_action(obj, 2, 0x2054, 5);
+        sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 5);
     if (obj->step == 9)
     {
         ((struct ActionBits *)&child->flags76)->mode = 3;
@@ -1038,10 +1110,12 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     }
 }
 
+/* Last part of random jump orbit b: unlocks the actor's data, ends the action at once when flags76
+ * bits 3-5 are set, and otherwise counts the steps and ends the action after step 23. */
 void random_jump_orbit_end_b(struct Actor *obj)
 {
     struct ActorData *data;
-    u16 old;
+    u16 prevStep;
 
     data = (struct ActorData *)obj->data;
     if (data != 0)
@@ -1053,20 +1127,21 @@ void random_jump_orbit_end_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    old = obj->step;
-    obj->step = old + 1;
-    if ((s16)old > 0x17)
+    prevStep = obj->step;
+    obj->step = prevStep + 1;
+    if ((s16)prevStep > 0x17)
     {
         end_action(obj);
     }
 }
 
+/* Orbit step, timer phase: ends the action when its flags say so, otherwise counts the timer down. When the timer runs out, the orbiting child starts a half turn (0xB400 at speed 0xA00), the actor takes sprite action 2, its pose gets the hold bit, and the orbit moves on to random_jump_orbit_circle_b. */
 void orbit_timer_b(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *p;
+    u8 *poseByte;
 
-    if (obj->flags76 & 0x38)
+    if (obj->flags76 & ACTOR_ACTION_MASK)
     {
         end_action(obj);
         return;
@@ -1080,38 +1155,42 @@ void orbit_timer_b(struct Actor *obj)
     child->angle = 0xB400;
     child->angleSpeed = 0xA00;
     sprite_set_action(obj, 2, 0, 0);
-    p = (u8 *)obj->pose + 0x12;
-    *p = *p | 0x10;
+    poseByte = (u8 *)obj->pose + 0x12;
+    *poseByte = *poseByte | 0x10;
     obj->state = random_jump_orbit_circle_b;
 }
 
+/* Each frame of the orbit's end: frees the actor's data lock, ends the action when the
+ * action-end bits are set, and otherwise counts the step and ends the action after 20. */
 void random_jump_orbit_end_a(struct Actor *obj)
 {
     struct ActorData *data;
-    u16 old;
+    u16 step;
 
     data = (struct ActorData *)obj->data;
     if (data != 0)
     {
         data->lock = 0;
     }
-    if (obj->flags76 & 0x38)
+    if (obj->flags76 & ACTOR_ACTION_MASK)
     {
         end_action(obj);
         return;
     }
-    old = obj->step;
-    obj->step = old + 1;
-    if ((s16)old > 0x13)
+    step = obj->step;
+    obj->step = step + 1;
+    if ((s16)step > 0x13)
     {
         end_action(obj);
     }
 }
 
+/* Counts down the orbit timer, then sends the child into its orbit and switches the object to the
+   circling state. Ends the action when the object's flags say so. */
 void orbit_timer_a(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *p;
+    u8 *poseFlags;
 
     if (obj->flags76 & 0x38)
     {
@@ -1127,14 +1206,16 @@ void orbit_timer_a(struct Actor *obj)
     child->angle = 0xB400;
     child->angleSpeed = -0x1CC;
     sprite_set_action(obj, 2, 0, 0);
-    p = (u8 *)obj->pose + 0x12;
-    *p = *p | 0x10;
+    poseFlags = (u8 *)obj->pose + 0x12;
+    *poseFlags = *poseFlags | 0x10;
     obj->state = random_jump_orbit_circle_a;
 }
 
+/* Ends the action when one of its sub-action bits (ACTOR_ACTION_MASK) is set, or once the pose's
+ * animation has reached its end (pose->visible, set at the end of a hold-last-frame animation). */
 void random_jump_end_action_if_pose_visible(struct Actor *obj)
 {
-    if (obj->flags76 & 0x38)
+    if (obj->flags76 & ACTOR_ACTION_MASK)
     {
         end_action(obj);
     }
@@ -1144,35 +1225,41 @@ void random_jump_end_action_if_pose_visible(struct Actor *obj)
     }
 }
 
+/* Set up a hero's random jump: clear its two switches, copy the u16 at +0x2C of its gParty record
+   (the record index is the bitwise NOT of data.slot) into the data's slot value, then hand over to
+   random_jump_dispatch_slot_spawn with end_action as the callback. Returns 1. */
 u32 random_jump_setup_slot_spawn(struct Actor *obj)
 {
-    s32 index;
-    u32 *dst;
-    u8 *entry;
+    s32 partyIndex;
+    u32 *slotValue;
+    u8 *member;
 
     obj->switch6 = 0;
     obj->switch5 = 0;
-    dst = (u32 *)(obj->data + 0x114);
-    entry = gParty;
-    index = ~*(s16 *)(obj->data + 0xEC);
-    entry = entry + 0x3C * index;
-    *dst = *(u16 *)(entry + 0x2C);
+    slotValue = (u32 *)(obj->data + 0x114);
+    member = gParty;
+    partyIndex = ~*(s16 *)(obj->data + 0xEC);
+    member = member + 0x3C * partyIndex;
+    *slotValue = *(u16 *)(member + 0x2C);
     obj->state = random_jump_dispatch_slot_spawn;
     obj->callback = end_action;
     return 1;
 }
 
+/* Starts Luigi's random jump: sets slot 0x2B to -1, plays the jump animation holding its last frame,
+ * launches the actor upward at speed 0x48, then hands over to the orbit's rise state. */
 void random_jump_start_jump_arc_f(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
     obj->speed = -0x48;
-    sprite_set_action(obj, 5, 0x204D, 0);
-    obj->pose->mode = 1;
+    sprite_set_action(obj, HERO_ACTION_JUMP, LUIGI_ANIM_BASE, 0);
+    obj->pose->mode = POSE_MODE_HOLD_LAST;
     obj->state = hold_orbit_arc_rise_f;
 }
 
 void random_jump_timer_arc_f(struct Actor *obj)
 {
+    /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
     obj->timer = obj->timer - 1;
     if (obj->timer <= 0)
     {
@@ -1181,6 +1268,8 @@ void random_jump_timer_arc_f(struct Actor *obj)
     }
 }
 
+/* Starts the jump arc: sets slot 0x2B to -1, gives the actor an upward speed of -0x58, plays action 5
+ * (param 0x2000), sets its pose mode to 1, then goes on to hold_orbit_arc_rise_e. */
 void random_jump_start_jump_arc_e(struct Actor *obj)
 {
     set_slot_value(0x2B, -1);
@@ -1190,6 +1279,7 @@ void random_jump_start_jump_arc_e(struct Actor *obj)
     obj->state = hold_orbit_arc_rise_e;
 }
 
+/* Counts the crouch timer down one frame; when it runs out, sets the pose result to 0x10 and starts the random jump. */
 void random_jump_timer_arc_e(struct Actor *obj)
 {
     obj->timer = obj->timer - 1;
@@ -1200,16 +1290,18 @@ void random_jump_timer_arc_e(struct Actor *obj)
     }
 }
 
+/* Starts the random jump of the hero this actor stands for (its slot in ActorData + 0xEC): Mario
+   (HERO_SLOT_MARIO) or Luigi (HERO_SLOT_LUIGI). Then on_arrive runs when the jump ends. */
 u32 random_jump_dispatch_slot_random_jump(struct Actor *obj)
 {
     s16 slot;
 
-    slot = *(s16 *)(obj->data + 0xEC);
-    if (slot == -1)
+    slot = ((struct ActorData *)obj->data)->heroSlot;
+    if (slot == HERO_SLOT_MARIO)
     {
         random_jump_a(obj);
     }
-    else if (slot == -2)
+    else if (slot == HERO_SLOT_LUIGI)
     {
         random_jump_b(obj);
     }
@@ -1217,9 +1309,11 @@ u32 random_jump_dispatch_slot_random_jump(struct Actor *obj)
     return 1;
 }
 
+/* Spawns the orbit child for the hero this actor stands for: Mario (HERO_SLOT_MARIO) uses the _a
+ * variant, anyone else the _b one. */
 void random_jump_dispatch_slot_spawn(struct Actor *obj)
 {
-    if (*(s16 *)(obj->data + 0xEC) == -1)
+    if (((struct ActorData *)obj->data)->heroSlot == HERO_SLOT_MARIO)
     {
         random_jump_spawn_orbit_child_a(obj);
     }
@@ -1229,6 +1323,9 @@ void random_jump_dispatch_slot_spawn(struct Actor *obj)
     }
 }
 
+/* Rise of a Luigi orbit jump arc: each frame adds speed to dh (the height offset above baseH) and
+ * sets h = baseH + dh. Once dh is 0 or below, the hero lands in arc_land_f; if it doesn't park in a
+ * slot it starts the fall animation, holds its last frame and sets phase 1. */
 void hold_orbit_arc_rise_f(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -1238,13 +1335,17 @@ void hold_orbit_arc_rise_f(struct Actor *obj)
         obj->state = arc_land_f;
         if ((u8)try_park_in_slot(obj) == 0)
         {
-            sprite_set_action(obj, 6, 0x204D, 0);
-            obj->pose->mode = 1;
+            sprite_set_action(obj, HERO_ACTION_FALL, LUIGI_ANIM_BASE, 0);
+            obj->pose->mode = POSE_MODE_HOLD_LAST;
             obj->phase = 1;
         }
     }
 }
 
+/* Rising part of a held orbit jump: the vertical speed (dh) grows by speed each frame and the
+ * height follows it. When dh is no longer positive the apex is past: the arc switches to
+ * hold_orbit_arc_land_e, unless try_park_in_slot takes the actor. Otherwise it plays action 6
+ * and sets the pose and phase flags. */
 void hold_orbit_arc_rise_e(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -1261,16 +1362,18 @@ void hold_orbit_arc_rise_e(struct Actor *obj)
     }
 }
 
+/* A jump's landing: gravity pulls the actor down each frame until its feet reach the floor,
+   then it plays the landing action and hands over to finish_if_pose_visible_g. */
 void arc_land_f(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= *(s32 *)(obj->data + 0xE0))
+    if (obj->h <= ((struct ActorData *)obj->data)->ground)
     {
         obj->phase = 0;
-        obj->h = *(s32 *)(obj->data + 0xE0);
-        sprite_set_action(obj, 8, 0x204D, 0);
-        obj->pose->mode = 1;
+        obj->h = ((struct ActorData *)obj->data)->ground;
+        sprite_set_action(obj, HERO_ACTION_LAND, LUIGI_ANIM_BASE, 0);
+        obj->pose->mode = POSE_MODE_HOLD_LAST;
         obj->state = finish_if_pose_visible_g;
     }
 }

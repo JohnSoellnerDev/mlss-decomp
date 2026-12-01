@@ -53,8 +53,11 @@ struct Behavior
 {
     u8 filler0[0x158];
     struct ZoneAnim *anim158;
-    u8 filler15C[0x178 - 0x15C];
+    u8 filler15C[0x166 - 0x15C];
+    s16 variant166; /* obj->variant */
+    u8 filler168[0x178 - 0x168];
     u16 index178;
+    u16 unk17A;
     u16 timer17C;
     u8 filler17E[0x184 - 0x17E];
     s32 homeX;
@@ -120,7 +123,9 @@ struct CompanionObj
     u8 state;
     u8 filler215;
     u8 flags216;
-    u8 filler217[0x242 - 0x217];
+    u8 filler217[0x23E - 0x217];
+    u16 speed23E;
+    u8 filler240[0x242 - 0x240];
     s16 vx;
     s16 vy;
     u8 filler246[0x248 - 0x246];
@@ -129,14 +134,16 @@ struct CompanionObj
     u16 size272;
     u16 size274;
     u16 size276;
-    u16 size278;
+          u16 size278; /* sensor width: half of it either side of x (variant 0) */
     u16 size27A;
-    u16 size27C;
+          u16 size27C; /* sensor height: how far above y it reaches (variant 1) */
     u8 filler27E[0x294 - 0x27E];
     struct Sprite *sprite;
     u8 filler298[0x2C8 - 0x298];
     u32 unk2C8;
-    u8 filler2CC[0x338 - 0x2CC];
+    u8 filler2CC[0x2F8 - 0x2CC];
+    u16 speed2F8;
+    u8 filler2FA[0x338 - 0x2FA];
     u8 *methods;
     u8 filler33C[0x33D - 0x33C];
     u8 flags33D;
@@ -218,7 +225,13 @@ void run_state_handler(void);
 void face_entry(void);
 void random_cell_walk(void);
 void pick_next_handler(struct CompanionObj *parent, struct CompanionObj *obj, u32 *slot);
-void ai_choose_move_target(void);
+void ai_choose_move_target();
+void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *slot);
+void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode);
+void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
+void obj_set_part_sizes(struct CompanionObj *obj, u32 a, u32 b, u32 c, u32 d);
+s8 zone_point_code(struct OwnerObj *owner, struct CompanionObj *obj, s32 zero);
+u8 boxes_overlap(s16 *box, struct CompanionObj *a, struct CompanionObj *b, s32 zAbove, s32 zBelow);
 void load_anim_tables(struct CompanionObj *obj);
 void init_size_and_pose(struct CompanionObj *obj);
 void companion_chase_tick(void *parent, struct CompanionObj *obj);
@@ -348,7 +361,66 @@ void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot)
     }
 }
 
-ASM_FUNC("asm/code_0814DF44/ai_choose_move_target.s", void ai_choose_move_target(void))
+NONMATCH("asm/code_0814DF44/ai_choose_move_target.s", void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot))
+{
+    struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
+    s16 *tbl = obj->tbl;
+    struct CompanionObj *target;
+    s16 box[8];
+    u8 chance;
+    u32 seed;
+    s32 dx;
+    s32 dy;
+
+    if ((owner->entries[0]->flags20C & 1) == 0 || (owner->entries[1]->flags20C & 1) == 0)
+    {
+        obj_set_part_sizes(obj, 0, 0xE, 2, 8);
+        *slot = (u32)ai_wander_random;
+        return;
+    }
+    switch (zone_point_code(owner, obj, 0))
+    {
+    case -1:
+        target = (struct CompanionObj *)owner->tgtA;
+        obj_box_to_stack(box, obj, 0x28, 8);
+        box[0] = -box[0];
+        box[3] = -box[3];
+        if (boxes_overlap(box, obj, target, 0x7FFF, 0) == 0)
+            return;
+        break;
+    case 0:
+    case 2:
+        target = owner->entries[0];
+        break;
+    case 1:
+        target = owner->entries[1];
+        break;
+    }
+    chance = obj->animTable[rand_below(2, mt19937_next()) + 0x24];
+    seed = mt19937_next();
+    if (rand_below(1001, seed) <= chance * 10)
+    {
+        start_move_to(obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], (u8)0);
+    }
+    else
+    {
+        dx = obj->x - target->x;
+        if (dx < 0)
+            dx = -dx;
+        dy = obj->y - target->y;
+        if (dy < 0)
+            dy = -dy;
+        if (dx >= dy)
+            start_move_to(obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], (u8)0);
+        else
+            start_move_to(obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], (u8)0);
+    }
+    ai->homeX = obj->x;
+    ai->homeY = obj->y;
+    ai_set_anim_by_mode(obj, 1);
+    *slot = (u32)ai_move_or_return;
+}
+END_NONMATCH
 
 void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode);
 void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot);
@@ -412,79 +484,76 @@ void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     }
 }
 
-NONMATCH("asm/code_0814DF44/ai_aim_and_strike.s", void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot))
+/* Aims obj at its target: turns it to face the target, picks a random attack
+   animation, moves it onto the cell in that direction, and hands the next
+   frame to ai_set_box_for_state. */
+void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *nextHandler)
 {
-    u16 *tbl;
-    u8 idx;
-    u8 *ip;
+    u16 *animTable;
+    u8 targetIdx;
+    u8 *targetIdxp;
     u32 pick;
     struct CompanionObj *target;
     s32 dx;
     s32 dy;
-    u32 dir;
-    u8 f;
-    s32 mask;
-    u8 *fp;
+    u32 facingDir;
     u32 cell;
-    u32 ang;
+    u32 vecAngle;
     u32 roll;
     u32 angle;
 
     ai_set_facing_from_velocity(owner, obj);
-    tbl = (u16 *)obj->tbl;
-    ip = &idx;
-    if (find_active_entry(owner, ip) == 0)
+    animTable = (u16 *)obj->tbl;
+    targetIdxp = &targetIdx;
+    if (find_active_entry(owner, targetIdxp) == 0)
         pick = ((u32)owner->flags208 << 30) >> 31;
     else
-        pick = idx;
-    *ip = pick;
-    target = (struct CompanionObj *)((u32 *)owner)[idx + 10];
+        pick = targetIdx;
+    *targetIdxp = pick;
+    target = (struct CompanionObj *)((u32 *)owner)[targetIdx + 10];
     dx = target->x - obj->x;
     dy = target->y - obj->y;
     if ((dx | dy) != 0)
     {
-        ang = angle_of_vector16(dx, dy);
-        dir = (((s32)((u16)ang + 0x1000)) >> 13) & 7;
+        vecAngle = angle_of_vector16(dx, dy);
+        facingDir = (((s32)((u16)vecAngle + 0x1000)) >> 13) & 7;
     }
     else
-        dir = -1;
-    fp = &obj->facing;
-    dir &= 7;
-    mask = -8;
-    f = (*fp & mask) | dir;
-    *fp = f;
-    cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)f << 29) >> 29, 2);
+        facingDir = -1;
+    ((struct FacingBits *)&obj->facing)->dir = facingDir;
+    cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct FacingBits *)&obj->facing)->dir, 2);
     obj_set_cell_coord(obj, cell, 0);
-    obj->state = (obj->state & mask) | 1;
+    ((struct StateBits *)&obj->state)->low3 = 1;
     ((struct SpriteFlagBits *)&obj->sprite->flags)->mode = 1;
     roll = rand_below(4, mt19937_next());
-    obj->sprite->anim = tbl[roll + 20];
+    obj->sprite->anim = animTable[roll + 20];
     dx = target->x - obj->x;
     dy = target->y - obj->y;
     if ((dx | dy) != 0)
     {
-        ang = angle_of_vector16(dx, dy);
-        angle = ((u32)(u16)ang + 0x10) >> 8;
+        vecAngle = angle_of_vector16(dx, dy);
+        angle = ((u32)(u16)vecAngle + 0x10) >> 8;
     }
     else
         angle = 0xFF;
     obj->angle = angle;
-    *slot = (u32)ai_set_box_for_state;
+    *nextHandler = (u32)ai_set_box_for_state;
 }
-END_NONMATCH
 
-void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *slot)
+/* Sizes the companion's collision box from its sprite's state (state 0 keeps the box it had). When the
+   sprite has flag 8 set, the object's state bits are cleared and it hands over to run_e93c_then_handler. */
+void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *nextHandler)
 {
-    u8 st;
+    u8 spriteState;
 
-    st = obj->sprite->state;
-    if (st > 1)
+    spriteState = obj->sprite->state;
+    if (spriteState > 1)
     {
         obj->size272 = 0xC00;
         obj->size274 = 0xC00;
         obj->size276 = 0x800;
     }
-    else if (st != 0)
+    else if (spriteState != 0)
     {
         obj->size272 = 0xC00;
         obj->size274 = 0x800;
@@ -493,7 +562,7 @@ void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *slot)
     if ((obj->sprite->flags & 8) != 0)
     {
         ((struct StateBits *)&obj->state)->low3 = 0;
-        *slot = (u32)run_e93c_then_handler;
+        *nextHandler = (u32)run_e93c_then_handler;
     }
 }
 
@@ -669,6 +738,8 @@ void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj
 
 
 
+/* Mirrored sprite reload: loads obj's sprite again from record 5 (using the sprite's own record
+   id), sets obj's state low3 to 1 and the sprite's flags mode to 1, and negates the sprite's anim. */
 void ai_reload_sprite_mirrored(void *parent, struct CompanionObj *obj)
 {
     struct Sprite **sprp;
@@ -714,16 +785,19 @@ void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode)
         break;
     }
 }
-void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *slot)
+/* Wander state: walks toward a random edge of the roaming box or a random diagonal (50/50), sets the
+ * state bits to 1 and hands the next frame to pick_next_handler. */
+void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *nextState)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
         wander_to_edge(obj, 0x10, 0x100);
     else
         wander_diag(obj, 0x10, 0x100);
     ((struct StateBits *)&obj->state)->low3 = 1;
-    *slot = (u32)pick_next_handler;
+    *nextState = (u32)pick_next_handler;
 }
 
+/* Returns 1 when the object's point lies inside its area box (flags 0x22, index 0), else 0. */
 u32 obj_inside_area(struct CompanionObj *obj)
 {
     u8 box[0x10];
@@ -736,22 +810,30 @@ u32 obj_inside_area(struct CompanionObj *obj)
     return inside;
 }
 
-void run_e93c_then_handler(void *parent, struct CompanionObj *obj, u32 *slot)
+/* Strike finished: reloads the companion's sprite mirrored (ai_reload_sprite_mirrored), then
+   makes ai_hold_at_home the object's next handler. */
+void run_e93c_then_handler(void *parent, struct CompanionObj *obj, u32 *nextHandler)
 {
     ai_reload_sprite_mirrored(parent, obj);
-    *slot = (u32)ai_hold_at_home;
+    *nextHandler = (u32)ai_hold_at_home;
 }
 
-void step_xy_or_handler(void *parent, struct CompanionObj *obj, u32 *slot)
+/* Move handler for walking home: when the companion's step ends (step_pos_xy_plain returns 0),
+ * the next handler becomes ai_choose_move_target. */
+void step_xy_or_handler(void *parent, struct CompanionObj *obj, u32 *next_handler)
 {
     if (step_pos_xy_plain(obj) == 0)
-        *slot = (u32)ai_choose_move_target;
+        *next_handler = (u32)ai_choose_move_target;
 }
 
+/* Entity mode 42 (the mode table's entry for it) does nothing. */
 void entity_mode_42_noop(void)
 {
 }
 
+/* Sets up a companion that follows its parent (the linked form of setup_linked_ced5): clears its
+   record fields, snaps it to the linked spot, and points its state and face handlers at
+   run_state_handler and face_entry. `parent` is not used here. */
 void setup_linked_d3cd(void *parent, struct CompanionObj *obj)
 {
     ((struct FlagBits *)&obj->flags33E)->bit4 = 1;
@@ -764,6 +846,10 @@ void setup_linked_d3cd(void *parent, struct CompanionObj *obj)
     obj->handler1A8 = (u32)face_entry;
 }
 
+/* Sets up a companion as a linked random walker (the walking sibling of setup_linked_d3cd): sets flags33E
+ * bit 4, clears its record fields, sets flags33D bit 3, snaps it to the linked spot, and points its
+ * state handler at run_state_handler and its two face handlers at random_cell_walk. `parent` is not used
+ * here. */
 void setup_linked_ced5(void *parent, struct CompanionObj *obj)
 {
     ((struct FlagBits *)&obj->flags33E)->bit4 = 1;
@@ -776,12 +862,15 @@ void setup_linked_ced5(void *parent, struct CompanionObj *obj)
     obj->handler1A8 = (u32)random_cell_walk;
 }
 
-void pick_next_handler(struct CompanionObj *parent, struct CompanionObj *obj, u32 *slot)
+/* Chooses the companion's next handler, written to *nextHandler: when both entries of parent are
+ * active (flags20C bit 0) it is ai_choose_move_target; otherwise, if obj has no step to take
+ * (step_pos_xy_c returns 0), it is ai_wander_random. */
+void pick_next_handler(struct CompanionObj *parent, struct CompanionObj *obj, u32 *nextHandler)
 {
     if ((parent->entries[0]->flags20C & 1) != 0 && (parent->entries[1]->flags20C & 1) != 0)
-        *slot = (u32)ai_choose_move_target;
+        *nextHandler = (u32)ai_choose_move_target;
     else if (step_pos_xy_c(obj) == 0)
-        *slot = (u32)ai_wander_random;
+        *nextHandler = (u32)ai_wander_random;
 }
 
 static inline void clear_child_handler(struct CompanionObj *c)
@@ -833,30 +922,33 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
 
 
 void enter_idle_wait(struct CompanionObj *obj, u32 *slot);
-NONMATCH("asm/code_0814DF44/companion_chase_tick.s", void companion_chase_tick(void *parent, struct CompanionObj *obj))
+/* Ticks a companion that chases its owner: runs the companion's own handler and then the handler of its
+   body (child). When the body's move method reports done and the probe allows it, the body is
+   deactivated and the companion goes back to idle wait. */
+void companion_chase_tick(void *owner, struct CompanionObj *companion)
 {
     struct CompanionObj *body;
     struct AiBlock *bodyAi;
-    struct AiBlock *entAi;
-    struct MethodSlot *m;
-    u8 result;
+    struct AiBlock *companionAi;
+    struct MethodSlot *method;
+    u8 moveResult;
     u8 locked;
 
-    body = obj->child;
-    entAi = (struct AiBlock *)((u8 *)obj + 0x58);
+    body = companion->child;
+    companionAi = (struct AiBlock *)((u8 *)companion + 0x58);
     bodyAi = (struct AiBlock *)((u8 *)body + 0x58);
-    ((ChaseHandler)obj->handler)(parent, obj, &obj->handler);
-    if (body->handler == 0)
+    ((ChaseHandler)companionAi->callback)(owner, companion, &companionAi->callback);
+    if (bodyAi->callback == 0)
         return;
-    ((ChaseHandler)body->handler)(parent, body, &body->handler);
-    m = (struct MethodSlot *)(body->methods + 0x68);
-    result = m->fn((u8 *)body + m->offset, (void *)m->fn, 0);
-    if (result == 0)
+    ((ChaseHandler)bodyAi->callback)(owner, body, &bodyAi->callback);
+    method = (struct MethodSlot *)(body->methods + 0x68);
+    moveResult = ((u8 (*)(void *))method->fn)((u8 *)body + method->offset);
+    if (moveResult == 0)
     {
         locked = body->flags216 & 0x20;
         if (locked == 0 && (body->flags20C & 1) != 0)
         {
-            if (probe_body_hit(parent, body, body->x, body->y, body->z + body->dz, 1, locked) == 0)
+            if (probe_body_hit(owner, body, body->x, body->y, body->z + body->dz, 1, locked) == 0)
                 return;
         }
     }
@@ -867,9 +959,8 @@ NONMATCH("asm/code_0814DF44/companion_chase_tick.s", void companion_chase_tick(v
         body->flags20D = f;
     }
     obj_deactivate(body);
-    enter_idle_wait(obj, &entAi->callback);
+    enter_idle_wait(companion, &companionAi->callback);
 }
-END_NONMATCH
 
 /* Companion handler while it follows: once the lead brother (find_active_entry), or else the other one
  * when it is active and has flags352 bit 3 set, is within reach, goes on to obj_load_kind_record;
@@ -935,61 +1026,146 @@ void random_pose(void *owner, struct CompanionObj *obj, u32 *slot)
     *slot = (u32)obj_roll_spawn;
 }
 
-ASM_FUNC("asm/code_0814DF44/follow_entry_axis.s", void follow_entry_axis(void))
-
-void load_anim_tables(struct CompanionObj *obj)
+/* Moves obj along one axis after its partner, the owner's other entry. If the partner is out of reach,
+ * obj takes the other entry, and hands over to entry_switch_handler when that one cannot be followed
+ * either. Variant 0 steps obj in y toward the partner; variant 1 steps it in x while the partner is
+ * lower on screen. Each step is the speed at index178 of the speeds table. */
+void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32 *handler)
 {
-    register s16 *tbl asm("r4");
-    register void *arg1 asm("r1");
-    struct CompanionObj *child;
-    s16 *ctbl;
-    register s8 *p asm("r6");
+    u8 unused[0x10];
+    u8 partnerIdx;
+    struct Behavior *behavior;
+    u16 *speeds;
+    u8 *idxp;
+    struct CompanionObj *partner;
 
-    if (obj == arg1)
-        ctbl = NULL;
-    tbl = obj->tbl;
-    child = obj->child;
-    if (child == NULL && obj == NULL)
-        ctbl = NULL;
-    ctbl = child->tbl;
-    p = (s8 *)obj->animTable;
-    cpu_set(p, tbl, 4);
-    p += 8;
-    tbl[4] = p[0];
-    tbl[5] = p[1];
-    p += 2;
-    tbl[6] = p[0];
-    p++;
-    tbl[7] = p[0];
-    p++;
-    cpu_set(p, ctbl, 4);
-    p += 8;
-    cpu_set(p, &child->tbl[12], 4);
-    p += 8;
-    cpu_set(p, &child->tbl[16], 4);
-    p += 8;
-    tbl[20] = p[0];
-    tbl[21] = p[1];
-    p += 2;
-    tbl[22] = p[0];
-    tbl[23] = p[1];
+    behavior = (struct Behavior *)((u8 *)obj + 0x58);
+    speeds = (u16 *)obj->tbl;
+    idxp = &partnerIdx;
+    if (find_active_entry(owner, idxp) == 0)
+    {
+        *handler = (u32)entry_switch_handler;
+        return;
+    }
+    partner = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+    switch (obj->variant)
+    {
+    case 0:
+        if ((u8)entry_within_reach(obj, partner) == 0)
+        {
+            *idxp = !*idxp;
+            partner = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+            if (!((((u32)partner->flags20C << 31) >> 31) & (((u32)partner->flags352 << 28) >> 31)))
+            {
+                *handler = (u32)entry_switch_handler;
+                return;
+            }
+            if ((u8)entry_within_reach(obj, partner) == 0)
+            {
+                *handler = (u32)entry_switch_handler;
+                return;
+            }
+        }
+        break;
+    case 1:
+        if ((u8)entry_within_reach(obj, partner) == 0)
+        {
+            *idxp = !*idxp;
+            partner = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+            if (!((((u32)partner->flags20C << 31) >> 31) & (((u32)partner->flags352 << 28) >> 31)))
+            {
+                *handler = (u32)entry_switch_handler;
+                return;
+            }
+            if ((u8)entry_within_reach(obj, partner) == 0)
+            {
+                *handler = (u32)entry_switch_handler;
+                return;
+            }
+        }
+        break;
+    }
+    switch (behavior->variant166)
+    {
+    case 0:
+        if (obj->y <= partner->y)
+            obj->vy = speeds[behavior->index178];
+        else
+            obj->vy = -speeds[behavior->index178];
+        obj->y += obj->vy;
+        break;
+    case 1:
+        if (partner->y > obj->y)
+        {
+            if (obj->x <= partner->x)
+                obj->vx = speeds[behavior->index178];
+            else
+                obj->vx = -speeds[behavior->index178];
+            obj->x += obj->vx;
+        }
+        break;
+    }
 }
 
-void enter_idle_wait(struct CompanionObj *obj, u32 *slot)
+/* Copies obj's animation record (obj->animTable) into the tables: 8-byte blocks fill
+ * obj->tbl[0..3], the child's tbl[0..3], tbl[12..15] and tbl[16..19]; single bytes fill
+ * obj->tbl[4..7] and tbl[20..23]. */
+void load_anim_tables(struct CompanionObj *obj)
+{
+    register s16 *objTbl asm("r4");
+    register void *arg1 asm("r1");
+    struct CompanionObj *child;
+    s16 *childTbl;
+    register s8 *rec asm("r6");
+
+    if (obj == arg1)
+        childTbl = NULL;
+    objTbl = obj->tbl;
+    child = obj->child;
+    if (child == NULL && obj == NULL)
+        childTbl = NULL;
+    childTbl = child->tbl;
+    rec = (s8 *)obj->animTable;
+    cpu_set(rec, objTbl, 4);
+    rec += 8;
+    objTbl[4] = rec[0];
+    objTbl[5] = rec[1];
+    rec += 2;
+    objTbl[6] = rec[0];
+    rec++;
+    objTbl[7] = rec[0];
+    rec++;
+    cpu_set(rec, childTbl, 4);
+    rec += 8;
+    cpu_set(rec, &child->tbl[12], 4);
+    rec += 8;
+    cpu_set(rec, &child->tbl[16], 4);
+    rec += 8;
+    objTbl[20] = rec[0];
+    objTbl[21] = rec[1];
+    rec += 2;
+    objTbl[22] = rec[0];
+    objTbl[23] = rec[1];
+}
+
+/* Puts a companion into its idle wait: sets the idle state, reloads its sprite
+ * record and picks a random wait time from tbl. handlers[0] becomes tick_store
+ * and handlers[3] (nextHandler) entry_switch_handler. */
+void enter_idle_wait(struct CompanionObj *obj, u32 *handlers)
 {
     struct Sprite **sprp;
-    s16 *tbl;
+    s16 *timers;
 
-    tbl = obj->tbl;
+    timers = obj->tbl;
     ((struct FlagBits *)&obj->flags20D)->bit2 = 1;
     sprp = &obj->sprite;
     ((struct SpriteFlagBits *)&(*sprp)->flags)->mode = 0;
     ((struct StateBits *)&obj->state)->low3 = 1;
     obj_load_record(*sprp, obj->variant, -1, 0, 0);
     sprite_step_e6a0(*sprp);
-    obj->timer = ((u16 *)tbl)[rand_below(4, mt19937_next()) + 20];
-    *slot = (u32)tick_store;
-    slot[3] = (u32)entry_switch_handler;
+    obj->timer = ((u16 *)timers)[rand_below(4, mt19937_next()) + 20];
+    *handlers = (u32)tick_store;
+    handlers[3] = (u32)entry_switch_handler;
 }
 
 /* Puts a companion's child in AI state 4 with sprite anim 0x10, reloads its sprite with record 8,
@@ -1083,12 +1259,16 @@ void spawn_random_offset(struct CompanionObj *obj, u8 kind)
     obj_set_sprite_link(obj, 1);
 }
 
-NONMATCH("asm/code_0814DF44/box_fx8_div_and_dispatch.s", u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol *box))
+/* Tests whether the companion's hit volume (its position and reach, per variant) overlaps the box.
+   The six iwram_div calls are kept for the original's timing; their results are not used. */
+u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol *box)
 {
-    s32 xb;
-    s32 yb;
-    s32 xa;
-    s32 ya;
+    s32 xMinus;
+    s32 xPlus;
+    s32 yMinus;
+    s32 yPlus;
+    s32 zUp;
+    s32 zDown;
 
     MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->x, 0x100);
     MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->y, 0x100);
@@ -1101,34 +1281,42 @@ NONMATCH("asm/code_0814DF44/box_fx8_div_and_dispatch.s", u32 box_fx8_div_and_dis
     case 0:
         if ((obj->sprite->mirror & 0x40) != 0)
         {
-            xb = 0x6400;
-            xa = 0;
-            yb = 0x400;
-            ya = yb;
+            xMinus = 0x6400;
+            xPlus = 0;
+            yMinus = 0x400;
+            yPlus = yMinus;
+            zUp = 0x400;
+            zDown = 0;
         }
         else
         {
-            xb = 0;
-            xa = 0x6400;
-            yb = 0x400;
-            ya = yb;
+            xMinus = 0;
+            xPlus = 0x6400;
+            yMinus = 0x400;
+            yPlus = yMinus;
+            zUp = 0x400;
+            zDown = 0;
         }
         break;
     case 1:
-        xb = 0x400;
-        xa = xb;
-        yb = 0;
-        ya = 0x6400;
+        xMinus = 0x400;
+        xPlus = xMinus;
+        yMinus = 0;
+        yPlus = 0x6400;
+        zUp = 0x400;
+        zDown = 0;
         break;
     }
-    if (obj->x + xa >= box->x && obj->x - xb <= box->x && obj->y + ya >= box->y
-        && obj->y - yb <= box->y && obj->z + obj->dz + 0x400 >= box->z + box->dz
-        && obj->z + obj->dz <= box->z + box->dz)
+    if (obj->x + xPlus >= box->x && obj->x - xMinus <= box->x && obj->y + yPlus >= box->y
+        && obj->y - yMinus <= box->y && obj->z + obj->dz + zUp >= box->z + box->dz
+        && obj->z + obj->dz - zDown <= box->z + box->dz)
         return 1;
     return 0;
 }
-END_NONMATCH
 
+/* Tells whether `other` is inside obj's sensor. Variant 0 looks sideways: other's x must lie
+ * within half of size278 either side of obj's x. Variant 1 looks up: other's y must lie between
+ * obj's y and size27C above it. Both need a sensor of kind 1. Returns 1 if it is, else 0. */
 u32 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other)
 {
     struct Sensor *sensor = obj->sensor;
@@ -1151,4 +1339,106 @@ u32 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other)
     return 0;
 }
 
-ASM_FUNC("asm/code_0814DF44/zone_move_handler.s", void zone_move_handler(void))
+void obj_halt(struct CompanionObj *obj, u8 flag);
+u8 obj_target_in_reach(struct CompanionObj *obj, struct CompanionObj *target);
+void obj_random_cell(struct CompanionObj *obj, s32 kind);
+void zone_target_check(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
+u32 distance_xy(struct CompanionObj *a, struct CompanionObj *b);
+void start_move_to_3d(struct CompanionObj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
+u8 step_pos_xyz(struct CompanionObj *obj);
+NONMATCH("asm/code_0814DF44/zone_move_handler.s", void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot))
+{
+    struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
+    struct Sensor *sensor = obj->sensor;
+    struct CompanionObj *target;
+    s16 box[8];
+    register s32 dx asm("r6");
+    s32 dy;
+    s32 adx;
+    s32 ady;
+    s32 z;
+    u32 dir;
+    u16 speed;
+    ByteArg zero = { 0 };
+
+    switch (zone_point_code(owner, obj, 0))
+    {
+    case -1:
+        goto halt;
+    case 2:
+        target = (struct CompanionObj *)owner->tgtA;
+        break;
+    case 0:
+        target = owner->entries[0];
+        break;
+    case 1:
+        target = owner->entries[1];
+        break;
+    }
+    if ((sensor->unk18 << 8) > target->z + target->dz || (sensor->unk1A << 8) < target->z + target->dz)
+    {
+    halt:
+        obj_halt(obj, 1);
+        return;
+    }
+    dx = (s32)target->x - (s32)obj->x;
+    dy = target->y - obj->y;
+    adx = dx;
+    if (dx < 0)
+        adx = -dx;
+    ady = dy;
+    if (dy < 0)
+        ady = -dy;
+    if (adx > ady)
+    {
+        obj->sprite->record = 1;
+        ((struct MirrorBits *)&obj->sprite->mirror)->bit6 = dx < 0;
+        dir = 2;
+        if (dx < 0)
+            dir = 6;
+        ((struct FacingBits *)&obj->facing)->dir = dir;
+    }
+    else
+    {
+        obj->sprite->record = dy >= 0 ? 2 : 0;
+        dir = dy >= 0 ? 4 : 0;
+        ((struct FacingBits *)&obj->facing)->dir = dir;
+    }
+    if (obj_target_in_reach(obj, target))
+    {
+        if (ai->timer17C >= ai->anim158->unk1A)
+        {
+            ai->index178 += ai->anim158->unk1C;
+            if (ai->index178 > ai->anim158->unk1E)
+                ai->index178 = ai->anim158->unk1E;
+        }
+        ai->timer17C = 0;
+        obj_random_cell(obj, 4);
+        *slot = (u32)zone_target_check;
+        return;
+    }
+    {
+        s32 vx = target->x - obj->x;
+        s32 vy = target->y - obj->y;
+
+        if (vx | vy)
+            obj->angle = ((u32)(u16)angle_of_vector16(vx, vy) + 0x10) >> 8;
+        else
+            obj->angle = 0xFF;
+    }
+    obj_box_to_stack(box, obj, 0x28, 0x10);
+    box[0] = -box[0];
+    box[3] = -box[3];
+    if (boxes_overlap(box, obj, target, 0x7FFF, 0x7FFF))
+        speed = obj->speed2F8;
+    else
+        speed = obj->speed23E;
+    if ((s32)distance_xy(target, obj) <= 0x2000)
+        z = target->z + target->dz + 0x800;
+    else
+        z = target->z + target->dz + 0x2900;
+    start_move_to_3d(obj, target->x, target->y, z, speed, zero);
+    step_pos_xyz(obj);
+    ai->timer17C++;
+}
+END_NONMATCH

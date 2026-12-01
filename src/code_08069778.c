@@ -118,18 +118,14 @@ void sound_stop_song(u32 song);
 void obj_release(struct ActorObj *obj);
 void release_object(void *part);
 void task_list_remove(void *part);
-void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-u32 lookup_part(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 mt19937_next(void);
-void obj_spawn_child_412b(struct ActorObj *obj);
 void obj_pick_random_target(struct ActorObj *obj);
 void obj_index_zero_idle(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
@@ -137,55 +133,17 @@ void obj_find_slot(struct ActorObj *obj);
 void jump_obj_fall_step(struct ActorObj *obj);
 void obj_jump_arc_land(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-extern u32 gUnk_03000E3C;
 extern struct ActorCands *gWorld;
 void obj_link_owner_then_wait(struct ActorObj *obj);
 void obj_query_part_then_idle(struct ActorObj *obj);
-
-void obj_wait_child_then_place(struct ActorObj *obj);
-void obj_timer_wave_state(struct ActorObj *obj);
-void actor_start_pair(struct ActorObj *obj);
-void sprite_drop_left(struct ActorObj *obj);
-void sprite_slide_left(struct ActorObj *obj);
-void actor_slide_left_to_target(struct ActorObj *obj);
-void actor_wait_child_then_move(struct ActorObj *obj);
-void actor_timed_restart(struct ActorObj *obj);
-void actor_announce_then_act(struct ActorObj *obj);
-u32 unknown_part_steps_080691a8(struct ActorObj *obj);
-u32 actor_init_mode0(struct ActorObj *obj);
-void actor_setup_part_wait(struct ActorObj *obj);
-void actor_begin_action_c_or_f(struct ActorObj *obj);
-void part_drift_right(struct ActorObj *obj);
-void actor_wait_then_action_d(struct ActorObj *obj);
-void actor_drop_to_ground(struct ActorObj *obj);
-void actor_scroll_out_left(struct ActorObj *obj);
-void actor_move_to_part_x(struct ActorObj *obj);
-void actor_idle_reset(struct ActorObj *obj);
-void actor_start_countdown(struct ActorObj *obj);
-u32 actor_init_random_wait_mode1(struct ActorObj *obj);
-u32 actor_init_random_wait_mode0(struct ActorObj *obj);
-void actor_countdown_then_act(struct ActorObj *obj);
-void actor_wait_ready_then_jump(struct ActorObj *obj);
-void actor_start_entry(struct ActorObj *obj);
-u32 actor_link_owner_scroll(struct ActorObj *obj);
-u32 actor_lookup_part_then_idle(struct ActorObj *obj);
-void actor_slide_left_to_part_x(struct ActorObj *obj);
-void actor_fire_event_idle(struct ActorObj *obj);
-void actor_action_b_idle(struct ActorObj *obj);
-void actor_land_and_move(struct ActorObj *obj);
-void actor_start_motion_wait(struct ActorObj *obj);
+void actor_wait_index_action4(struct ActorObj *obj);
 void actor_wait_index_action6(struct ActorObj *obj);
 void actor_link_partners_jump(struct ActorObj *obj);
 void actor_fall_place_sprite(struct ActorObj *obj);
 u32 actor_lookup_slot_wait(struct ActorObj *obj);
 void actor_timeout_release(struct ActorObj *obj);
-void actor_wait_index_action4(struct ActorObj *obj);
-u32 unknown_part_steps_08069c48(struct ActorObj *obj);
-u32 actor_init_pose_wait(struct ActorObj *obj);
 void actor_action9_idle(struct ActorObj *obj);
 void actor_wait_ready_then_fly(struct ActorObj *obj);
-void actor_fly_then_land_ext(struct ActorObj *obj);
-void actor_move_countdown_next(struct ActorObj *obj);
 void actor_wait_ready_show_sprite(struct ActorObj *obj);
 void actor_spawn_child_4072(struct ActorObj *obj);
 void actor_aim_and_count(struct ActorObj *obj);
@@ -356,6 +314,9 @@ void actor_link_partners_jump(struct ActorObj *obj)
 
 void actor_fall_place_sprite(struct ActorObj *obj)
 {
+    /* One step of a fall: moves the object left by 0x80 and its height by the fall speed paramA4, which
+       drops by paramA8 each step. On reaching the ground it spawns effect 0x1CA8 at its base cell, plays
+       sprite action 8 and goes to actor_action9_idle. */
     obj->posX -= 0x80;
     obj->posH += obj->paramA4;
     obj->paramA4 -= obj->paramA8;
@@ -368,6 +329,8 @@ void actor_fall_place_sprite(struct ActorObj *obj)
     }
 }
 
+/* Looks the actor's slot up. If there is none, the actor has arrived: stops its flight sound (0x81) and
+ * switches to actor_wait_index_action6 at index 0. Returns the slot found, or 0. */
 u32 actor_lookup_slot_wait(struct ActorObj *obj)
 {
     u32 found = lookup_slot(obj);
@@ -385,16 +348,20 @@ u32 actor_lookup_slot_wait(struct ActorObj *obj)
     return found;
 }
 
+/* Counts the actor's timer down one frame; when it runs out, releases its part and removes it from the task list. */
 void actor_timeout_release(struct ActorObj *obj)
 {
-    s32 left = --obj->timer << 16;
+    s32 framesLeft = --obj->timer << 16;
 
-    if (left > 0)
+    if (framesLeft > 0)
         return;
     release_object(obj->part);
     task_list_remove(obj->part);
 }
 
+/* For the object at index 0: stops song 0x81, plays sprite action 4, sets a 4-frame timer, and
+ * waits for the motion to start (actor_start_motion_wait). The dx tests have identical branches;
+ * the original's code needs them. */
 void actor_wait_index_action4(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -412,6 +379,7 @@ void actor_wait_index_action4(struct ActorObj *obj)
     }
 }
 
+/* Sets dx to 1 (the flag actor_init_pose_wait clears) and moves the actor on to actor_wait_ready_then_fly. Returns 1. */
 u32 unknown_part_steps_08069c48(struct ActorObj *obj)
 {
     obj->dx = 1;
@@ -419,6 +387,8 @@ u32 unknown_part_steps_08069c48(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets up the pose's default param9C (0x48) and paramA0 (0x200) if they are still zero, clears dx,
+ * and makes the actor wait until it is ready, then fly (actor_wait_ready_then_fly). */
 u32 actor_init_pose_wait(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -431,6 +401,7 @@ u32 actor_init_pose_wait(struct ActorObj *obj)
     return 1;
 }
 
+/* When the pose's flag bit 3 is set, switches the sprite to action 9 and waits for the index (wait_for_index). */
 void actor_action9_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -440,6 +411,8 @@ void actor_action9_idle(struct ActorObj *obj)
     }
 }
 
+/* Waits until the actor is not busy, then starts its hop: action 2, height speed paramA4 = 0x300,
+ * gravity paramA8 = 0x66. The state moves to actor_land_and_move, which runs once the hop lands. */
 void actor_wait_ready_then_fly(struct ActorObj *obj)
 {
     if (is_state_busy(obj) == 0)
@@ -451,7 +424,7 @@ void actor_wait_ready_then_fly(struct ActorObj *obj)
     }
 }
 
-/* The hop obj_wait_busy_then_state starts (height speed in targetH, gravity paramA8). On landing it
+/* The hop this actor flies in (height speed in targetH, gravity paramA8). On landing it
  * plays action 3 and walks at speed 0x180 to 48 px beside the owner's part, back on the ground
  * (baseH), with handlers obj_link_owner_then_wait / obj_query_part_then_idle; sound 0x81 plays while
  * obj_pick_random_target waits for it to arrive. */
@@ -478,11 +451,13 @@ void actor_fly_then_land_ext(struct ActorObj *obj)
     }
 }
 
+/* When the pose has its flag 8 set, starts the next move of a counted run: heads for the owner's
+ * part, then goes back to the random-target state while moves are left, else to the idle state. */
 void actor_move_countdown_next(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        s32 n;
+        s32 movesLeft;
 
         sprite_set_action(obj, 4, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0x3000;
@@ -492,18 +467,11 @@ void actor_move_countdown_next(struct ActorObj *obj)
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
-        n = obj->param9C - 1;
-        obj->param9C = n;
-        obj->state = n > 0 ? obj_pick_random_target : obj_index_zero_idle;
+        movesLeft = obj->param9C - 1;
+        obj->param9C = movesLeft;
+        obj->state = movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle;
     }
 }
-
-void actor_wait_ready_show_sprite(struct ActorObj *obj);
-void actor_spawn_child_4072(struct ActorObj *obj);
-void actor_aim_and_count(struct ActorObj *obj);
-void actor_jump_to_target_a(struct ActorObj *obj);
-void actor_jump_to_target_b(struct ActorObj *obj);
-void obj_jump_arc(struct ActorObj *obj);
 
 /* Waits until the state system is free, then queues sound 0x55 and shows the actor picking up its
    child: variant 1 (param9C == 1) plays action 7 with effect 0x1D5A, the other plays action 9 with
@@ -734,7 +702,10 @@ void actor_jump_to_target_b(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_08069778/obj_jump_arc.s", void obj_jump_arc(struct ActorObj *obj))
+/* Moves a jumping actor along its arc toward the target, with the child it carries following it.
+ * Once the child has been let go, the actor starts its fall instead. The pose changes at the apex
+ * and again when the arc ends, and then the actor goes back to aiming. */
+void obj_jump_arc(struct ActorObj *obj)
 {
     struct ActorObj *child = obj->child;
 
@@ -747,25 +718,25 @@ NONMATCH("asm/code_08069778/obj_jump_arc.s", void obj_jump_arc(struct ActorObj *
     }
     else
     {
-        s32 x;
-        s32 y;
+        s32 arcX;
+        s32 arcY;
 
-        x = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
-        obj->posX = x;
-        y = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
-        obj->posY = y;
+        arcX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
+        obj->posX = arcX;
+        arcY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
+        obj->posY = arcY;
         {
-            s32 offset = (s16)obj->timer - obj->paramA0 / 2;
+            s32 fromPeak = (s16)obj->timer - obj->paramA0 / 2;
 
-            obj->posH = (offset * offset) * obj->param9C + (obj->targetH << 8) + ((s16)obj->dh << 8);
+            obj->posH = (fromPeak * fromPeak) * obj->param9C + (obj->targetH << 8) + ((s16)obj->dh << 8);
         }
-        child->posX = x;
+        child->posX = arcX;
         child->posY = obj->posY;
         child->posH = obj->posH;
         obj->timer++;
         if ((s16)obj->timer == obj->paramA0 / 2)
         {
-            u32 variant;
+            register u32 variant asm("r2");
 
             if (obj->targetY == 1)
                 variant = 0x2000;
@@ -786,4 +757,3 @@ NONMATCH("asm/code_08069778/obj_jump_arc.s", void obj_jump_arc(struct ActorObj *
         }
     }
 }
-END_NONMATCH

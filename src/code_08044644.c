@@ -56,13 +56,13 @@ struct LedgeObj
 /* one map cell as tile_query and tile_ptr_at return it */
 struct Tile
 {
-    u32 kindA : 3;
-    u32 shape : 4;
-    u32 unk7 : 9;
-    u32 kindC : 4;
-    u32 unk20 : 9;
-    u32 mode : 2;
-    u32 unk31 : 1;
+    u16 kindA : 3;
+    u16 shape : 4;
+    u16 unk7 : 9;
+    u16 kindC : 4;
+    u16 unk20 : 9;
+    u16 mode : 2;
+    u16 unk31 : 1;
 };
 
 struct GroundBits
@@ -241,12 +241,12 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
         tile = tile_query(obj->world, obj->posX, obj->posY, &outA, &outB, &outC,
                           (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
         candA = outA;
-        if (tile->kindA > 3)
+        if (tile->kindA > 3u)
             candA += 0x1000;
         if (obj->flags210 & 0x40)
         {
             candB = outC;
-            if (outC >= 0 && tile->kindC > 3 && tile->kindC <= 6)
+            if (outC >= 0 && tile->kindC > 3u && tile->kindC <= 6u)
                 candB += 0x1000;
         }
         else
@@ -280,7 +280,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
             bestAY = probeY;
             bestATile = tile;
             kindA = 1;
-            if (tile->kindA > 3)
+            if (tile->kindA > 3u)
                 candA = bestA + 0x1000;
         }
         if (obj->flags210 & 0x40)
@@ -313,7 +313,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
             bestAY = probeY;
             bestATile = tile;
             kindA = 2;
-            if (tile->kindA > 3)
+            if (tile->kindA > 3u)
                 candA = bestA + 0x1000;
         }
         if (obj->flags210 & 0x40)
@@ -341,7 +341,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
         probeY = obj->posY + 0x100 - obj->sizeY;
         tile = tile_query(obj->world, probeX, probeY, &outA, &outB, &outC,
                           (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
-        if (tile->mode != 0 && (*(u32 *)tile & 0xF007F) != 0x30043)
+        if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
             modeA = tile->mode;
         if (tile->kindA == 5)
             outA -= obj->sizeX >> 1;
@@ -389,7 +389,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
         probeY = obj->posY + 0x100 - obj->sizeY;
         tile = tile_query(obj->world, probeX, probeY, &outA, &outB, &outC,
                           (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
-        if (tile->mode != 0 && (*(u32 *)tile & 0xF007F) != 0x30043)
+        if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
             modeB = tile->mode;
         adj = 0;
         if (tile->kindA == 4)
@@ -502,7 +502,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
                     if (bestTile->kindC == 4 || bestTile->kindC == 5)
                     {
                         tile = tile_query(obj->world, obj->posX, obj->posY + 0x100 - obj->sizeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
-                        if (((struct Tile *)(*(u32 *)tile & *(u32 *)bestTile))->mode)
+                        if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -519,7 +519,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
                     else if (bestTile->kindC == 6)
                     {
                         tile = tile_query(obj->world, obj->posX - (obj->sizeX >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
-                        if (((struct Tile *)(*(u32 *)tile & *(u32 *)bestTile))->mode)
+                        if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -534,7 +534,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
                     if (bestTile->kindC == 4 || bestTile->kindC == 5)
                     {
                         tile = tile_query(obj->world, obj->posX, obj->posY + 0x100 - obj->sizeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
-                        if (((struct Tile *)(*(u32 *)tile & *(u32 *)bestTile))->mode)
+                        if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -551,7 +551,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
                     else if (bestTile->kindC == 6)
                     {
                         tile = tile_query(obj->world, obj->posX - 0x100 + (obj->sizeX >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
-                        if (((struct Tile *)(*(u32 *)tile & *(u32 *)bestTile))->mode)
+                        if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -619,7 +619,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
                     if (bestATile->kindA == 4 || bestATile->kindA == 5)
                     {
                         tile = tile_query(obj->world, obj->posX, obj->posY + 0x100 - obj->sizeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
-                        if (((struct Tile *)(*(u32 *)tile & *(u32 *)bestATile))->mode)
+                        if (bestATile->mode & tile->mode)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
                                 bestA = outA;
@@ -643,7 +643,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
                     if (bestATile->kindA == 4 || bestATile->kindA == 5)
                     {
                         tile = tile_query(obj->world, obj->posX, obj->posY + 0x100 - obj->sizeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
-                        if (((struct Tile *)(*(u32 *)tile & *(u32 *)bestATile))->mode)
+                        if (bestATile->mode & tile->mode)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
                                 bestA = outA;
@@ -708,79 +708,82 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
 }
 END_NONMATCH
 
-NONMATCH("asm/code_08044644/obj_probe_tile_heights.s", u8 *obj_probe_tile_heights(struct LedgeObj *obj, s32 x, s32 y, s32 *out0, s32 *out1, s32 *out2))
+/* Reads the map cell under (x, y) for obj and returns it. The cell's first word packs the
+ * heights of up to three stacked steps: baseZ is the ground, midZ the step above it (when the
+ * object has flag 0x40 and the cell has a second step), topZ the top of that. Unused heights
+ * are -1 (or 0x7FFFFFFF for a solid cell that blocks the probe). */
+u8 *obj_probe_tile_heights(struct LedgeObj *obj, s32 x, s32 y, s32 *baseZ, s32 *midZ, s32 *topZ)
 {
     u8 *tile;
-    u32 t1;
-    u32 t2;
-    u32 t3;
-    u32 f;
-    s32 h0;
-    s32 h1;
-    u8 flags;
+    u32 w0;
+    u32 w1;
+    u32 w2;
+    u32 flags;
+    u32 upper;
+    u32 kind;
+    s32 z;
+    s32 top;
 
     tile = (u8 *)tile_ptr_at(obj->world, x, y);
     if ((tile[0] & 0x78) != 0x78)
     {
-            t1 = *(u32 *)tile;
-            h0 = (((t1 << 20) >> 28) << 11) << (t1 >> 31);
-            *out0 = h0;
-            flags = obj->flags210;
-            t2 = *(u32 *)tile;
-            if ((flags & 0x40) != 0)
+        w0 = *(u32 *)tile;
+        z = (((w0 << 20) >> 28) << 11) << (w0 >> 31);
+        *baseZ = z;
+        flags = obj->flags210;
+        upper = flags & 0x40;
+        w1 = *(u32 *)tile;
+        if (upper != 0)
+        {
+            kind = tile[2] & 0xF0;
+            flags <<= 28;
+            if (kind != 0 || (((w1 << 24) >> 31) & (flags >> 31)) != 0)
             {
-                f = (u32)flags << 28;
-                if ((tile[2] & 0xF0) != 0 || (((t2 << 24) >> 31) & (f >> 31)) != 0)
-                {
-                    h1 = h0 + ((((t2 << 16) >> 28) << 11) << (t2 >> 31));
-                    *out1 = h1;
-                    t3 = *(u32 *)tile;
-                    if ((((t3 << 24) >> 31) & (f >> 31)) != 0)
-                        *out2 = 0x7FFFFFFF;
-                    else
-                        *out2 = h1 + ((((t3 << 8) >> 28) << 11) << (t3 >> 31));
-                    return tile;
-                }
+                z += (((w1 << 16) >> 28) << 11) << (w1 >> 31);
+                *midZ = z;
+                w2 = *(u32 *)tile;
+                if ((((w2 << 24) >> 31) & (flags >> 31)) == 0)
+                    top = z + ((((w2 << 8) >> 28) << 11) << (w2 >> 31));
+                else
+                    top = 0x7FFFFFFF;
+                *topZ = top;
+                return tile;
             }
-        *out2 = -1;
+        }
+        *topZ = -1;
+        *midZ = -1;
     }
     else
     {
-        *out0 = 0x7FFFFFFF;
-        *out2 = -1;
+        *baseZ = 0x7FFFFFFF;
+        *topZ = -1;
+        *midZ = -1;
     }
-    *out1 = -1;
     return tile;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_08044644/obj_probe_ledge.s", s32 obj_probe_ledge(struct LedgeObj *obj))
+/* Returns 1 when one of the ten probe points of gTableLedge (offsets from the object's
+ * position) finds a ledge tile (shape 5 or 7) with its top above the object's Z and its
+ * bottom no higher than the object's top; 0 otherwise. */
+s32 obj_probe_ledge(struct LedgeObj *obj)
 {
-    s32 outA;
-    s32 outB;
-    s32 outC;
-    u32 step = 0;
+    s32 surf;
+    s32 lo;
+    s32 hi;
+    u32 step;
     u8 *tile;
 
-    do
+    for (step = 0; step <= 9; step++)
     {
-        tile = tile_query(obj->world, obj->posX + gTableLedge[step * 2], obj->posY + gTableLedge[step * 2 + 1], &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D >> 3) & 1));
+        tile = tile_query(obj->world, obj->posX + gTableLedge[step * 2], obj->posY + gTableLedge[step * 2 + 1], &surf, &lo, &hi, (u8)0, (u8)((obj->flags20D >> 3) & 1));
         if ((tile[0] & 0x78) == 0x28 || (tile[0] & 0x78) == 0x38)
         {
-            if (outC > obj->posZ && outB <= obj->posZ + obj->sizeB1)
+            if (hi > obj->posZ && lo <= obj->posZ + obj->sizeB1)
                 return 1;
         }
-        tile = tile_query(obj->world, obj->posX + gTableLedge[step * 2 + 2], obj->posY + gTableLedge[step * 2 + 3], &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D >> 3) & 1));
-        if ((tile[0] & 0x78) == 0x28 || (tile[0] & 0x78) == 0x38)
-        {
-            if (outC > obj->posZ && outB <= obj->posZ + obj->sizeB1)
-                return 1;
-        }
-        step += 2;
-    } while (step <= 9);
+    }
     return 0;
 }
-END_NONMATCH
 
 /* Steps the obj's timed link sequence while SeqBits.dir is set: seqPtr points at
  * {unlinked frames, linked frames} pairs. When the timer runs out it toggles obj_set_sprite_link,

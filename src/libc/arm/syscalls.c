@@ -32,14 +32,15 @@ poslog;
 #define MAX_OPEN_FILES 20
 static poslog openfiles [MAX_OPEN_FILES];
 
+/* Returns the index in openfiles whose handle is fh, or MAX_OPEN_FILES if no slot holds it. */
 int
 findslot (int fh)
 {
-  int i;
-  for (i = 0; i < MAX_OPEN_FILES; i ++)
-    if (openfiles[i].handle == fh)
+  int slot;
+  for (slot = 0; slot < MAX_OPEN_FILES; slot ++)
+    if (openfiles[slot].handle == fh)
       break;
-  return i;
+  return slot;
 }
 
 #ifdef ARM_RDI_MONITOR
@@ -127,6 +128,7 @@ get_errno ()
 #endif
 }
 
+/* Copies the debug monitor's last error code into errno and passes the call's result through. */
 int
 error (int result)
 {
@@ -166,22 +168,24 @@ _swiread (int file,
 #endif
 }
 
+/* Reads up to count bytes from fd and returns the number read. For a
+   seekable file, also advances the tracked position (for fseek SEEK_CUR). */
 int
-_read (int file,
-       char * ptr,
-       int len)
+_read (int fd,
+       char * buf,
+       int count)
 {
-  int slot = findslot (remap_handle (file));
-  int x = _swiread (file, ptr, len);
+  int slot = findslot (remap_handle (fd));
+  int unread = _swiread (fd, buf, count);
 
-  if (x < 0)
+  if (unread < 0)
     return error (-1);
 
   if (slot != MAX_OPEN_FILES)
-    openfiles [slot].pos += len - x;
+    openfiles [slot].pos += count - unread;
 
-  /* x == len is not an error, at least if we want feof() to work */
-  return len - x;
+  /* unread == count is not an error, at least if we want feof() to work */
+  return count - unread;
 }
 
 int
@@ -239,53 +243,57 @@ _swilseek (int file,
   return res == 0 ? ptr : -1;
 }
 
+/* Moves the file offset of an open file (libc lseek); returns the new offset or -1 with errno set. */
 int
 _lseek (int file,
-	int ptr,
-	int dir)
+	int offset,
+	int whence)
 {
-  return wrap (_swilseek (file, ptr, dir));
+  return wrap (_swilseek (file, offset, whence));
 }
 
-/* Returns #chars not! written */
+/* Writes count bytes from buf to fd through the debug monitor's SWI_Write.
+   Returns the number of bytes NOT written. */
 int
 _swiwrite (
-	   int    file,
-	   char * ptr,
-	   int    len)
+	   int    fd,
+	   char * buf,
+	   int    count)
 {
-  int fh = remap_handle (file);
+  int fh = remap_handle (fd);
 #ifdef ARM_RDI_MONITOR
   int block[3];
   
   block[0] = fh;
-  block[1] = (int) ptr;
-  block[2] = len;
+  block[1] = (int) buf;
+  block[2] = count;
   
   return do_AngelSWI (AngelSWI_Reason_Write, block);
 #else
   asm ("mov r0, %1; mov r1, %2;mov r2, %3; swi %a0"
        : /* No outputs */
-       : "i"(SWI_Write), "r"(fh), "r"(ptr), "r"(len)
+       : "i"(SWI_Write), "r"(fh), "r"(buf), "r"(count)
        : "r0","r1","r2");
 #endif
 }
 
+/* Writes len bytes from ptr to file through the debug monitor and returns how many were written.
+   Returns -1 (with errno set) if the write failed or wrote nothing. */
 int
 _write (int    file,
 	char * ptr,
 	int    len)
 {
   int slot = findslot (remap_handle (file));
-  int x = _swiwrite (file, ptr,len);
+  int unwritten = _swiwrite (file, ptr,len);
 
-  if (x == -1 || x == len)
+  if (unwritten == -1 || unwritten == len)
     return error (-1);
-  
+
   if (slot != MAX_OPEN_FILES)
-    openfiles[slot].pos += len - x;
-  
-  return len - x;
+    openfiles[slot].pos += len - unwritten;
+
+  return len - unwritten;
 }
 
 int
@@ -400,6 +408,7 @@ _kill (int n, int m)
 #endif
 }
 
+/* Process id: the game runs as one process, so always report 1. */
 int
 _getpid (int n)
 {

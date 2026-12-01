@@ -1,32 +1,37 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "world_shake.h"
 
 struct World
 {
     u8 filler0[4];
     u8 unk4;
-    u8 filler5[0x18 - 5];
+    u8 filler5[0xC - 5];
+    u8 unkC; /* bit 7: two heroes */
+    u8 fillerD[0x18 - 0xD];
     u16 unk18;
     u8 filler1A[0x1C - 0x1A];
     u8 *unk1C;
     u8 filler20[0x24 - 0x20];
     void (*callback24)(void);
-    u8 filler28[0x58 - 0x28];
+    u8 filler28[0x30 - 0x28];
+    u16 unk30; /* frames for callback24 */
+    u8 filler32[0x58 - 0x32];
     u8 *slots[8];
     u8 *unk78;
     u8 *curObj;
     u8 *fig1; /* the two battle figures (SlotObj; hp at +0xF6, sprite object at +8) */
     u8 *fig2;
     u8 filler88[0x248 - 0x88];
-    u8 *unk248; /* the screen's palette fader (sub_08115F54's obj) */
+    u8 *unk248; /* the screen's palette fader (the object sub_08115F54 starts a fade on) */
     void *focus; /* the map object the camera follows */
     u8 filler250[0x2B4 - 0x250];
     u16 unk2B4;
     u8 filler2B6[0x2BF - 0x2B6];
     u8 unk2BF;
-    u8 filler2C0[0x2E0 - 0x2C0];
+    u8 unk2C0; /* bits 0-1: knock-out state, bit 4: a slot spawn ran */
+    u8 filler2C1[0x2E0 - 0x2C1];
     u32 partGfx[3]; /* graphics blocks cmd_world_slot loaded (lookup_or_alloc_13b4) */
-    u8 filler2EC[0x2EC - 0x2EC];
     u16 unk2EC;
     u16 unk2EE;
     u8 filler2F0[0x310 - 0x2F0];
@@ -54,7 +59,11 @@ struct SlotObj
 {
     u8 filler0[0x10];
     u8 *sprite;
-    u8 filler14[0x7E - 0x14];
+    u8 filler14[0x18 - 0x14];
+    s32 unk18;
+    s32 unk1C;
+    s32 unk20;
+    u8 filler24[0x7E - 0x24];
     u8 flags7E; /* bits 1-2 (SLOT_LOCK_MASK): both set = scripts can't change its fields */
     u8 filler7F[0xA4 - 0x7F];
     u32 unkA4;
@@ -67,13 +76,20 @@ struct SlotObj
     u16 pointX; /* a point in whole pixels; slot_follow_source offsets it */
     u16 pointY;
     u16 pointZ;
-    u8 fillerCA[0xD8 - 0xCA];
+    u8 fillerCA[0xCB - 0xCA];
+    s8 unkCB; /* copied from bytes 4-6 of partData */
+    s8 unkCC;
+    s8 unkCD;
+    u8 fillerCE[0xD8 - 0xCE];
     s32 homeX; /* where place_part_in_slot put it, in 1/256 pixels */
     s32 homeY;
     s32 homeZ;
-    u8 fillerE4[0xEC - 0xE4];
+    u8 *partData; /* a gPartTemplates entry's data (cmd_slot_table) */
+    u8 fillerE8[0xEC - 0xE8];
     s16 partId; /* gPartTemplates index, or < 0 for a party member */
-    u8 fillerEE[0xF6 - 0xEE];
+    u8 fillerEE[0xF0 - 0xEE];
+    u32 unkF0;
+    u8 fillerF4[0xF6 - 0xF4];
     u16 hp;
     u16 maxHp;
     u8 fillerFA[0xFC - 0xFA];
@@ -166,6 +182,24 @@ struct SlotBits7F
     u8 hi4 : 4;
 };
 
+struct WorldBits2C0
+{
+    u8 filler0[0x2C0];
+    u8 ko : 2;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 spawned : 1;
+    u8 hi3 : 3;
+};
+
+struct SlotBits7E
+{
+    u8 filler0[0x7E];
+    u8 bit0 : 1;
+    u8 side : 2; /* SLOT_LOCK_MASK bits; cmd_slot_spawn_b picks a slot by them */
+    u8 hi5 : 5;
+};
+
 struct WorldBits2BF
 {
     u8 filler0[0x2BF];
@@ -180,6 +214,8 @@ struct OwnerState
 {
     u8 filler0[0x179C];
     u8 slotCode;
+    struct ShakeCtrl shakeCtrl; /* SHAKE_CTRL */
+    struct ShakeTimer shake;    /* SHAKE_TIMING, SHAKE_PERIOD */
 };
 
 struct Owner
@@ -187,6 +223,12 @@ struct Owner
     u8 filler0[0x2C];
     struct OwnerState *state;
 };
+
+/* Inline copy of owner_set_flags_1788 (code_080F8900.c): sets `mask` in the owner state's word at 0x1788. */
+static inline void owner_state_set_flags(struct Owner *owner, u32 mask)
+{
+    *(u32 *)((u8 *)owner->state + 0x1788) |= mask;
+}
 
 /* One of the 4 overlay sprites a script can show (cmd_spawn_obj claims a free one). */
 struct SlotEntry
@@ -280,6 +322,13 @@ void alloc_code_entry(u32 a);
 void load_table_entries(u16 a);
 void load_table_entries_typed(u16 a);
 void obj_detach_active(u8 *obj);
+void *task_create_list_4c(void *next, void *obj);
+void state_setup_menu(void);
+void state_countdown_then_clear(void);
+void obj_attach(u8 *obj, u8 *target, u32 arg);
+void obj_attach_entry(u8 *obj, u8 *target, u32 arg);
+u32 mt19937_next(void);
+s32 rand_below(s32 n, u32 seed);
 
 /* one entry of the motion table: three signed 10-bit values and a flag */
 struct MotionEntry
@@ -294,10 +343,12 @@ struct MotionEntry
 extern const struct MotionEntry gRomMotionTable[][6];
 void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
 
-/* Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:
-   0-2: its entity's x, y or height in whole pixels (slots 0-7 are gWorld's, 8 and up gWorkBuf's),
-   3: the halfword at +0xEC of the slot, 4-6: its x, y or z in gRomMotionTable for the current
-   layout (gWorld->unk1C[1]), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4). */
+/*
+ * Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:
+ * 0-2: its entity's x, y or height in whole pixels (slots 0-7 are gWorld's, 8 and up gWorkBuf's),
+ * 3: the halfword at +0xEC of the slot, 4-6: its x, y or z in gRomMotionTable for the current
+ * layout (gWorld->unk1C[1]), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4).
+ */
 u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extra)
 {
     u16 value;
@@ -354,7 +405,6 @@ u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extr
     set_var(extra, dst + 0x18, (u8 *)owner->state + 0x1794, dst + 0xA8, *(s16 *)cmd, (s16)value);
     return 1;
 }
-
 
 /*
  * Script command: sets field cmd[2] (enum SlotField) of slot cmd[0] to cmd[1]. Field 0x1F sets
@@ -450,13 +500,17 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
     return 1;
 }
 
+/* Runs one slot command from a script: the first argument picks the world slot, the second is the
+   operation. 0 spawns effect `arg` at the slot's object position (and moves bit 2 of the slot flags into
+   bit 3, then sets bit 2); 1 links the slot's list with the list of slot `arg`; 2 stores `arg` in the
+   slot's u16 at 0x124. Returns 1. */
 u32 cmd_slot_link_list(u32 unused0, u32 unused1, u32 *cmd)
 {
     u32 *cursor;
     u8 *obj;
     u8 *entry;
     s32 mode;
-    s32 s;
+    s32 value;
 
     cursor = cmd;
     entry = gWorld->slots[*cursor++];
@@ -474,8 +528,8 @@ u32 cmd_slot_link_list(u32 unused0, u32 unused1, u32 *cmd)
         list_splice_pair(entry, gWorld->slots[*cursor]);
         break;
     case 2:
-        s = *cursor;
-        *(u16 *)(entry + 0x124) = s;
+        value = *cursor;
+        *(u16 *)(entry + 0x124) = value;
         break;
     }
     return 1;
@@ -513,9 +567,178 @@ u32 slot_cmds_cmd_slot_set_motion(u32 unused0, u32 unused1, u32 *args)
     return 1;
 }
 
-ASM_FUNC("asm/code_080F5884/cmd_slot_spawn_a.s", void cmd_slot_spawn_a(void))
+/* Script command 0x71: attaches the thread's slot object to slot cmd[0] at attach index cmd[1]
+ * (cmd[2]: 1 sets flag 0x200 on the thread, 2 attaches as an entry). When cmd[0] > 8 it picks a
+ * random slot on a side instead: side 1 for 15, side 2 otherwise. cmd[3..5] set the slot's unkA4,
+ * unkA8 and unkAC unless they are -0x10000. The thread waits (its pc goes back to cmdStart) while
+ * the slot is busy or a ko is pending; otherwise the owner gets flag 0x200 and the world's
+ * countdown starts (unless the hero markers are running). */
+u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
+{
+    u8 *slot;
+    u8 *attachObj;
+    s32 koState;
+    s32 target;
+    s32 wantSide;
+    s16 i;
+    s16 matches;
+    struct World *world;
 
-ASM_FUNC("asm/code_080F5884/cmd_slot_spawn_b.s", void cmd_slot_spawn_b(void))
+    gWorld->curObj = gWorld->slots[((struct SlotByteFD *)thread)->lo];
+    slot = gWorld->curObj;
+    if ((cmd[2] & 4) == 0 && *(u32 *)(slot + 0x54) != 0)
+    {
+        thread->pc = thread->cmdStart;
+        return 0;
+    }
+    if (cmd[6] != 0 && (gWorld->unk2C0 & 0x10) == 0 && (koState = gWorld->unk2C0 & 3) != 0
+        && (gWorld->unkC & 0x80) == 0
+        && ((((struct SlotObj *)gWorld->fig1)->motionFlags | ((struct SlotObj *)gWorld->fig2)->motionFlags) & 0x300) == 0)
+    {
+        if (koState != 3)
+        {
+            task_create_list_4c(state_setup_menu, 0);
+            ((struct WorldBits2C0 *)gWorld)->ko = 3;
+        }
+        thread->pc = thread->cmdStart;
+        return 0;
+    }
+    target = cmd[0];
+    attachObj = slot + 8;
+    if (target > 8)
+    {
+        wantSide = 2;
+        if (target == 15)
+            wantSide = 1;
+        i = 0;
+        matches = 0;
+        do
+        {
+            u8 *other = gWorld->slots[i];
+
+            if (other != NULL && ((struct SlotBits7E *)other)->side == wantSide)
+            {
+                matches++;
+                if (rand_below(matches, mt19937_next()) == 0)
+                    cmd[0] = i;
+            }
+            i++;
+        } while (i < 8);
+    }
+    ((struct WorldBits2C0 *)gWorld)->spawned = 1;
+    if (cmd[2] & 2)
+        obj_attach_entry(attachObj, gWorld->slots[cmd[0]] + 8, cmd[1]);
+    else
+        obj_attach(attachObj, gWorld->slots[cmd[0]] + 8, cmd[1]);
+    if (cmd[2] & 1)
+    {
+        register u16 *flags asm("r2") = (u16 *)((u8 *)thread + 0xA0);
+        target = *flags | 0x200;
+        *flags = target;
+    }
+    if ((s32)cmd[3] > -0x10000)
+        ((struct SlotObj *)slot)->unkA4 = cmd[3];
+    if ((s32)cmd[4] > -0x10000)
+        ((struct SlotObj *)slot)->unkA8 = cmd[4];
+    if ((s32)cmd[5] > -0x10000)
+        ((struct SlotObj *)slot)->unkAC = cmd[5];
+    world = gWorld;
+    if (world->callback24 != state_update_hero_markers)
+    {
+        owner_state_set_flags(owner, 0x200);
+        world->unk30 = 10;
+        world->callback24 = state_countdown_then_clear;
+    }
+    return 0;
+}
+
+/*
+   * Script command: spawns a fighter into a world slot. Waits (rewinds the thread to its start) while the
+ * slot's object is still busy, or while a KO is pending with the fighters not moving. A target of 9 or
+ * more picks a random living slot on one side (1 or 2). Then it attaches the object to the target slot,
+ * sets the thread's flag if asked, copies the three optional values and starts the 10-frame countdown.
+ */
+u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
+{
+    struct World *world;
+    u32 *args;
+    u8 *slot;
+    u8 *obj;
+    s32 koState;
+    s32 target;
+    s32 sideFilter;
+    s16 i;
+    s16 count;
+    u32 flag;
+
+    args = cmd;
+    slot = gWorld->curObj = gWorld->slots[*args++];
+    if ((args[2] & 4) == 0 && *(u32 *)(slot + 0x54) != 0)
+    {
+        thread->pc = thread->cmdStart;
+        return 0;
+    }
+    if (args[6] != 0 && (gWorld->unk2C0 & 0x10) == 0 && (koState = gWorld->unk2C0 & 3) != 0
+        && (gWorld->unkC & 0x80) == 0
+        && ((((struct SlotObj *)gWorld->fig1)->motionFlags | ((struct SlotObj *)gWorld->fig2)->motionFlags) & 0x300) == 0)
+    {
+        if (koState != 3)
+        {
+            task_create_list_4c(state_setup_menu, 0);
+            ((struct WorldBits2C0 *)gWorld)->ko = 3;
+        }
+        thread->pc = thread->cmdStart;
+        return 0;
+    }
+    target = args[0];
+    obj = slot + 8;
+    if (target > 8)
+    {
+        sideFilter = 2;
+        if (target == 15)
+            sideFilter = 1;
+        i = 0;
+        count = 0;
+        do
+        {
+            u8 *other = gWorld->slots[i];
+
+            if (other != NULL && ((struct SlotBits7E *)other)->side == sideFilter)
+            {
+                count++;
+                if (rand_below(count, mt19937_next()) == 0)
+                    args[0] = i;
+            }
+            i++;
+        } while (i < 8);
+    }
+    ((struct WorldBits2C0 *)gWorld)->spawned = 1;
+    if (args[2] & 2)
+        obj_attach_entry(obj, gWorld->slots[args[0]] + 8, args[1]);
+    else
+        obj_attach(obj, gWorld->slots[args[0]] + 8, args[1]);
+    if (args[2] & 1)
+    {
+        register u16 *flags asm("r2") = (u16 *)((u8 *)thread + 0xA0);
+        target = *flags | 0x200;
+        *flags = target;
+    }
+    if ((s32)args[3] > -0x10000)
+        ((struct SlotObj *)slot)->unkA4 = args[3];
+    if ((s32)args[4] > -0x10000)
+        ((struct SlotObj *)slot)->unkA8 = args[4];
+    if ((s32)args[5] > -0x10000)
+        ((struct SlotObj *)slot)->unkAC = args[5];
+    world = gWorld;
+    if (world->callback24 != state_update_hero_markers)
+    {
+        flag = 0x200;
+        *(u32 *)((u8 *)owner->state + 0x1788) |= flag;
+        world->unk30 = 10;
+        world->callback24 = state_countdown_then_clear;
+    }
+    return 0;
+}
 
 /* Script command: cmd[0] picks what to do with the object in slot cmd[1]:
    0: place its part again at its home position and rerun its script, 1: stop it, 2: release it and
@@ -694,40 +917,43 @@ u32 cmd_slot_set_bits(u32 unused0, u32 unused1, u32 *cmd)
 }
 
 
+/* Script command: sets flag bits in a slot's bytes 0x7F-0x80. cmd[0] is the slot index (0x3F means
+ * "the low nibble of dst's byte 0xFD"), cmd[1] packs the value in bit 0 and the mode in bit 1.
+ * Mode 0 writes bit 7 of 0x7F and bits 0-1 of 0x80; mode 1 writes bits 2-3 of 0x80. Always returns 1. */
 u32 cmd_slot_set_bit_pair(u32 unused0, u8 *dst, u32 *cmd)
 {
-    u8 *p;
-    s32 w1;
+    u8 *slot;
+    s32 arg;
     s32 mode;
 
     if (cmd[0] == 0x3F)
     {
         cmd[0] = ((struct SlotByteFD *)dst)->lo;
     }
-    p = gWorld->slots[*cmd++];
-    w1 = *cmd;
-    mode = w1 >> 1;
+    slot = gWorld->slots[*cmd++];
+    arg = *cmd;
+    mode = arg >> 1;
     switch (mode)
     {
     case 0:
     {
-        u8 *q;
-        u8 *r;
+        u8 *flags7F;
+        u8 *flags80;
         s32 bit;
         s32 hi;
         s32 lo;
         s32 flags;
 
-        bit = w1 & 1;
-        q = p + 0x7F;
+        bit = arg & 1;
+        flags7F = slot + 0x7F;
         hi = bit << 7;
-        *q = (*q & 0x7F) | hi;
-        r = p + 0x80;
-        flags = *r;
+        *flags7F = (*flags7F & 0x7F) | hi;
+        flags80 = slot + 0x80;
+        flags = *flags80;
         flags = (flags & -2) | bit;
         lo = bit << 1;
         flags = (flags & -3) | lo;
-        *r = flags;
+        *flags80 = flags;
     }
         break;
     case 1:
@@ -737,10 +963,10 @@ u32 cmd_slot_set_bit_pair(u32 unused0, u8 *dst, u32 *cmd)
         s32 both;
         s32 hi;
 
-        both = w1 & mode;
-        p += 0x80;
+        both = arg & mode;
+        slot += 0x80;
         hi = both << 2;
-        old = *p;
+        old = *slot;
         {
             s32 mask = -5;
 
@@ -749,7 +975,7 @@ u32 cmd_slot_set_bit_pair(u32 unused0, u8 *dst, u32 *cmd)
         }
         both <<= 3;
         flags = (flags & -9) | both;
-        *p = flags;
+        *slot = flags;
     }
         break;
     }
@@ -808,7 +1034,104 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
 }
 
 
-ASM_FUNC("asm/code_080F5884/cmd_slot_table.s", void cmd_slot_table(void))
+/*
+ * Runs one command from a script's command list, cmd[0] being the opcode and the rest its arguments:
+ * 0 makes sure and allocates the code entry named by its argument; 1 loads the table entries (plain and
+ * typed); 2 swaps the parts of two world slots (part data, part id, sprite and their timers and positions),
+ * re-syncing each side's sprite action if one of them was active; 3 gives a slot the sprite of a part
+ * template. Always returns 1.
+ */
+u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
+{
+    u32 *args;
+    s32 action;
+    struct SlotObj *a;
+    struct SlotObj *b;
+    struct SlotObj *obj;
+    u8 *spriteA;
+    u8 *spriteB;
+    u32 activeA;
+    u32 activeB;
+    s32 tmp;
+    s32 pos;
+
+    args = cmd;
+    action = *args++;
+    switch (action)
+    {
+    case 0:
+        ensure_code_entry(args[0]);
+        alloc_code_entry(args[0]);
+        break;
+    case 1:
+        load_table_entries(args[0]);
+        load_table_entries_typed(args[0]);
+        break;
+    case 2:
+        a = (struct SlotObj *)gWorld->slots[args[0]];
+        b = (struct SlotObj *)gWorld->slots[args[1]];
+        tmp = (s32)a->partData;
+        a->partData = b->partData;
+        b->partData = (u8 *)tmp;
+        tmp = a->partId;
+        a->partId = b->partId;
+        b->partId = tmp;
+        tmp = a->unkCB;
+        a->unkCB = b->unkCB;
+        b->unkCB = tmp;
+        tmp = a->unkCC;
+        a->unkCC = b->unkCC;
+        b->unkCC = tmp;
+        tmp = a->unkCD;
+        a->unkCD = b->unkCD;
+        b->unkCD = tmp;
+        tmp = a->unkF0;
+        a->unkF0 = b->unkF0;
+        b->unkF0 = tmp;
+        spriteA = a->sprite;
+        spriteB = b->sprite;
+        a->sprite = spriteB;
+        b->sprite = spriteA;
+        activeA = ((u32)spriteA[0x12] << 26) >> 31;
+        activeB = ((u32)spriteB[0x12] << 26) >> 31;
+        if (activeA)
+        {
+            if (!activeB)
+                sprite_set_action((u8 *)b + 8, -1, -1, 0);
+        }
+        else if (activeB)
+        {
+            obj_detach_active(spriteA);
+        }
+        if (activeB)
+        {
+            if (!activeA)
+                sprite_set_action((u8 *)a + 8, -1, -1, 0);
+        }
+        else if (activeA)
+        {
+            obj_detach_active(spriteB);
+        }
+        pos = a->unk18;
+        a->unk18 = b->unk18;
+        b->unk18 = pos;
+        pos = a->unk1C;
+        a->unk1C = b->unk1C;
+        b->unk1C = pos;
+        pos = a->unk20;
+        a->unk20 = b->unk20;
+        b->unk20 = pos;
+        break;
+    case 3:
+        obj = (struct SlotObj *)gWorld->slots[args[0]];
+        obj->partData = gPartTemplates[args[1]].sprite;
+        obj->unkCB = obj->partData[4];
+        obj->unkCC = obj->partData[5];
+        obj->unkCD = obj->partData[6];
+        break;
+    }
+    return 1;
+}
 
 /* Script command: makes slot cmd[0] take over another slot's motion. The source is the slot in the
    low nibble of the object's byte 0xFD while the owner's slot code is 0-6, else slot code - 7. Copies
@@ -873,7 +1196,22 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
 }
 
 
-ASM_FUNC("asm/code_080F5884/cmd_set_ctx_fields.s", void cmd_set_ctx_fields(void))
+/* Script command: starts the world shake from its four args (vertical flag, length, amplitude, swings).
+ * A negative length is made positive; the frames per swing are length / amplitude. */
+u32 cmd_set_ctx_fields(struct Owner *owner, u8 *unused, s32 *args)
+{
+    owner->state->shakeCtrl.vertical = *args++;
+    if (*args < 0)
+    {
+        *args = -*args;
+    }
+    owner->state->shake.timer = owner->state->shake.period = args[0] / args[1];
+    args++;
+    owner->state->shake.amplitude = *args++;
+    owner->state->shakeCtrl.swings = *args;
+    owner->state->shakeCtrl.stop = 2;
+    return 1;
+}
 
 
 /* Script command: scroll the camera cmd[1] pixels in direction cmd[0] (0-7, the odd ones
@@ -1041,7 +1379,166 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
     return 1;
 }
 
-ASM_FUNC("asm/code_080F5884/draw_list_item.s", void draw_list_item(void))
+void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+u32 lang_table_pair(u8 *entry, u32 lo);
+extern u8 gTextWidthTable[];
+/* Draws one list entry, data[0..5]: data[0] the text, data[1] the slot it sits by, data[2] its width
+   index and column count, data[3] its attribute bits, data[4] and data[5] the language text. The box
+   goes beside its slot, or above/below it when there is no room, and is kept on screen. */
+u32 draw_list_item(u8 *owner, u32 unused1, u32 unused2, u32 *data)
+{
+    s32 span;
+    s32 left;
+    s32 top;
+    s16 slotOfs;
+    u16 boxX;
+    u8 tileW;
+    u32 flags;
+    u32 align;
+    s32 info;
+    u16 cols;
+    u8 colsByte;
+    s32 side;
+    s16 nudge;
+    s32 lim;
+    s32 alt;
+    s32 boxW;
+    s32 drawX;
+
+    slot_pos_offset(owner, *(s16 *)&data[1], &left, &top, 0);
+    slotOfs = (s8)slot_entity(data[1])[0xC5];
+    boxX = left;
+    tileW = gTextWidthTable[(u8)data[2] << 1];
+    flags = (u16)((data[3] & 0x1F) | ((data[3] << 1) & 0x3C0) | ((data[3] << 2) & 0x800));
+    align = flags & 3;
+    info = data[2];
+    if (align == 2)
+    {
+        if (tileW <= 3)
+            tileW = 4;
+        else
+            tileW = (tileW + 1) & ~1;
+    }
+    if ((flags & 0x300) == 0)
+    {
+        side = 2;
+        if (top - slotOfs - ((s16)(tileW + 3) << 3) < 0)
+            side = 1;
+        flags |= (side << 8) & 0x300;
+    }
+    else if (flags & 0x40)
+    {
+        s32 tmp;
+
+        nudge = (flags & 0x80) ? -0x18 : 0x18;
+        tmp = (s16)boxX;
+        tmp += nudge;
+        boxX = tmp;
+    }
+    if ((flags & 0x300) == 0x200)
+        top = top - ((((tileW + 2) << 3) + slotOfs) + 0xD);
+    else
+        top -= 2;
+    if (top < 0)
+    {
+        top = 0;
+        if (flags & 0x100)
+        {
+            top = 0x10;
+            flags = (u16)(flags | 0x40);
+        }
+    }
+    else if (top + (tileW << 3) + 0x14 > 0x9F)
+    {
+        top = 0x90 - (tileW << 3);
+        if (flags & 0x200)
+        {
+            top -= 0x10;
+            flags = (u16)(flags | 0x40);
+        }
+    }
+    cols = (info >> 8) & 0xFF;
+    if (cols == 0)
+        cols = (lang_table_pair(*(u8 **)(owner + 0x30), data[5]) >> 16) & 0xFF;
+    if ((flags & 3) == 2)
+    {
+        cols = ((cols + 2) / 3) * 3;
+        if (cols & 1)
+            left += 4;
+    }
+    colsByte = cols;
+    if (colsByte == 0)
+    {
+        cols = 2;
+        colsByte = 2;
+    }
+    if (left < 0)
+    {
+        boxX = 0x20;
+        flags &= 0xFF7F;
+        flags |= 0x40;
+    }
+    else if (left > 0xEF)
+    {
+        boxX = 0xD0;
+        flags |= 0xC0;
+    }
+    left = left - ((cols << 2) + 0x10);
+    if (left + 0x18 > (s16)boxX)
+        left = (s16)boxX - 0x18;
+    else if (left + (cols << 3) + 8 < (s16)boxX)
+        left = (s16)boxX - ((cols << 3) + 8);
+    lim = (s16)boxX;
+    if (lim <= 0x17)
+    {
+        if ((u16)(flags & 0xC0) == 0xC0)
+            boxX = lim + 0x30;
+        else
+            boxX = 0x18;
+        left = 0;
+        flags &= 0xFF7F;
+        flags |= 0x40;
+        if (left < (s16)boxX - (cols << 1) - 0x18)
+            left = (s16)boxX - (cols << 1) - 0x18;
+    }
+    else if (lim > 0xD7)
+    {
+        if ((u16)(flags & 0xC0) == 0x40)
+            boxX = lim - 0x30;
+        else
+            boxX = 0xD8;
+        left = 0xD0 - (cols << 3);
+        flags |= 0xC0;
+        if (left > (s16)boxX - 0x18)
+            left = (s16)boxX - 0x18;
+    }
+    if (left < 0)
+    {
+        if ((flags & 3) == 2)
+            left = (s16)((s16)boxX % 8);
+        else
+            left = 0;
+    }
+    else
+    {
+        span = cols << 3;
+        if (left + span + 0x20 > 0xF0)
+        {
+            span = 0xD0 - span;
+            if ((flags & 3) == 2)
+                alt = span + ((s16)((s16)boxX % 8) - 8);
+            else
+                alt = span;
+            left = alt;
+        }
+    }
+    drawX = left;
+    boxW = (s16)boxX - drawX;
+    flags = (u16)(flags - 0x100);
+    draw_text_prim(*(u8 **)(owner + 0x30), (u8)data[0], (s16)drawX, (s16)top, colsByte, tileW, (u16)boxW, flags,
+                   (u8)data[4], data[5]);
+    return 1;
+}
 
 /* Script command: shows an overlay sprite. args[0] is an entity index, args[1] the sprite kind,
  * args[2] nonzero to place it relative to that entity (its pixel position, raised by its 0xC5

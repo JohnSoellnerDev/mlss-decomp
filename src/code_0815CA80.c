@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 // Class table of the objects obj_cmd_drop handles: each slot is a this-offset and a function.
 struct E0E0Table
@@ -104,7 +105,16 @@ enum ScoreEffect
 
 struct InitObj
 {
-    u8 filler0[0x24];
+    struct ChildSprite *sprite;
+    s32 x;
+    s32 y;
+    u8 filler0C[0x14 - 0x0C];
+    u16 velX;
+    u8 filler16[2];
+    u16 velY;
+    u8 filler1A[0x20 - 0x1A];
+    u16 fallAccel;
+    u8 filler22[0x24 - 0x22];
     u8 unk24;
     u8 filler25[0x2C - 0x25];
     u8 unk2C;
@@ -123,9 +133,12 @@ struct ChildSprite
 {
     u16 unk0;
     u16 unk2;
-    u8 filler4[0xE - 4];
+    u16 unk4; /* scale, 0x100 = full size */
+    u16 unk6;
+    u8 filler8[0xE - 8];
     u16 unkE;
-    u8 filler10[0x12 - 0x10];
+    u8 filler10;
+    u8 unk11;
     u8 unk12;
     u8 filler13[0x1F - 0x13];
     u8 g0 : 2;
@@ -164,7 +177,15 @@ struct SprBits12
 
 extern u8 *gUnk_03001020;
 extern s16 gCosineTable[];
-extern const u8 gSceneLayerSetupTable[];
+/* An entry of gSceneLayerSetupTable (one per level). */
+struct SceneLayerSetup
+{
+    u8 filler0[0x1A];
+    u8 unk1A; /* obj_cmd_follow: what PICKUP_COUNTER must reach before it lets the heroes on */
+    u8 filler1B[0x20 - 0x1B];
+};
+
+extern const struct SceneLayerSetup gSceneLayerSetupTable[];
 void *obj_get_sprite(void *obj);
 
 struct SprBits11
@@ -225,10 +246,298 @@ struct HomingSprite
 extern s16 gSineTable[];
 s32 atan2_angle(s32 x, s32 y);
 
-ASM_FUNC("asm/code_0815CA80/obj_cmd_follow_b.s", void obj_cmd_follow_b(void))
+/* An object that drops when hero B comes near and lands on the ground (obj_cmd_follow_b).
+   Positions are 24.8 fixed point; the u16 speeds are read as s16. */
+struct FallObj
+{
+    u8 filler0[4];
+    s32 x;
+    s32 y;
+    u8 filler0C[0x14 - 0x0C];
+    u16 vx;
+    u8 filler16[0x18 - 0x16];
+    u16 vy;
+    u8 filler1A[0x1C - 0x1A];
+    u16 accelX;
+    u8 filler1E[0x20 - 0x1E];
+    u16 accelY;
+    u8 filler22[0x24 - 0x22];
+    u8 state; /* enum FallState */
+    u8 filler25[0x30 - 0x25];
+    struct MotionClass *cls30;
+    u8 filler34[0x36 - 0x34];
+    u16 timer;
+    s32 groundY;               /* ground height under x, refreshed every frame */
+    struct SprBits12 *marker;  /* shown while it hangs */
+    struct SprBits12 *landing; /* shown once it has landed */
+};
+
+enum FallState
+{
+    FALL_IDLE,
+    FALL_ARMED,   /* waits for hero B to come within 0x82 px */
+    FALL_SHAKING, /* shakes for 15 frames, then falls */
+    FALL_LANDED,  /* landed: 20 frames before it settles */
+    FALL_DONE,
+};
+
+/* the scene's second character, as a MotionObj */
+#define SECOND_CHAR (*(struct MotionObj **)(gUnk_03001020 + 0x1C9C))
+
+/* the camera that cam_target_within_range checks the lead character against */
+#define GAME_CAM1 (*(void **)(gUnk_03001020 + 0x1CBC))
+
+// Drives a FallObj by its mode: 3 arms it, 4 releases its sprite. In the default mode it tracks the
+// ground under it and runs the fall: armed until hero B comes near, then it shakes 15 frames, falls
+// under gravity, lands and settles after 20 frames.
+u32 obj_cmd_follow_b(struct FallObj *obj, u32 groundCoord, u16 gravity, u32 unused, u8 mode)
+{
+    struct MotionClass *motion;
+    s32 timer;
+    s32 distX;
+    s32 groundY;
+    s32 accel;
+
+    switch (mode)
+    {
+    case 1:
+    case 2:
+        break;
+    case 3:
+        motion = obj->cls30;
+        motion->slot30.fn((u8 *)obj + motion->slot30.offset);
+        obj->state = FALL_ARMED;
+        break;
+    case 4:
+        obj_release_sprite(obj);
+        obj->state = FALL_IDLE;
+        break;
+    default:
+        groundY = view_coord(groundCoord, obj->x);
+        obj->groundY = (s32)((u32)groundY << 16) >> 8;
+        switch (obj->state)
+        {
+        case FALL_IDLE:
+        case FALL_DONE:
+            break;
+        case FALL_ARMED:
+            distX = obj->x - SECOND_CHAR->x;
+            if (distX <= 0x81FF)
+            {
+                obj->timer = 15;
+                obj_set_sprite_kind(obj, 0x19);
+                obj->state = FALL_SHAKING;
+            }
+            else
+            {
+                obj->marker->bit5 = 0;
+            }
+            break;
+        case FALL_SHAKING:
+            timer = obj->timer;
+            timer--;
+            obj->timer = timer;
+            if ((s16)timer > 0)
+                break;
+            obj_set_sprite_kind(obj, 0x1A);
+            obj->vx += obj->accelX;
+            accel = (s16)gravity;
+            accel += obj->accelY;
+            obj->vy += accel;
+            obj->x += (s16)obj->vx;
+            obj->y += (s16)obj->vy;
+            if (obj->y > obj->groundY)
+            {
+                obj->marker->bit5 = 1;
+                set_slot_value(0x44, -1);
+                obj->landing->bit5 = 0;
+                obj->timer = 20;
+                obj->state = FALL_LANDED;
+            }
+            break;
+        case FALL_LANDED:
+            timer = obj->timer;
+            timer--;
+            obj->timer = timer;
+            if ((s16)timer > 0)
+                break;
+            obj->landing->bit5 = 1;
+            obj->state = FALL_DONE;
+            break;
+        }
+        break;
+    }
+    return 0;
+}
+
+enum ApproachState
+{
+    APPROACH_IDLE,
+    APPROACH_FALL,   /* drops with gravity until its gone flag (unk2E bit 0) clears */
+    APPROACH_BOB,    /* bobs in place until the lead character comes near */
+    APPROACH_CHASE,  /* walks at the lead character, falls to the ground, then bounces */
+    APPROACH_BOUNCE, /* lands and bounces on the ground */
+    APPROACH_GONE,
+};
+
+/* An object that bobs in place until the lead character comes near, then walks at it and
+   jumps (obj_cmd_approach_char). Positions are 24.8 fixed point, the u16 speeds are read as s16. */
+struct ApproachObj
+{
+    u8 filler0[4];
+    s32 x;
+    s32 y;
+    u8 filler0C[0x14 - 0x0C];
+    u16 vx;
+    u8 filler16[2];
+    u16 vy;
+    u8 filler1A[2];
+    u16 accelX;
+    u8 filler1E[2];
+    u16 accelY;    /* added to the frame's gravity */
+    u8 filler22[2];
+    u8 state;
+    u8 filler25;
+    u8 unk26;      /* 1: starts once the character is less than 180 px left of it, else once it is 40 px past it */
+    u8 filler27[0x2E - 0x27];
+    u8 unk2E;      /* bit 0 clear: gone */
+    u8 filler2F;
+    struct MotionClass *cls30;
+    u8 filler34[4];
+    u16 bobPhase;  /* index into gCosineTable for the up-and-down bob */
+};
+
+void obj_init_state3(void *obj, s32 arg);
+void obj_set_dir_to_char_a(void *obj);
+u32 cam_target_within_range(void *iris, s32 *a, s32 *b);
 
 
-ASM_FUNC("asm/code_0815CA80/obj_cmd_approach_char.s", void obj_cmd_approach_char(void))
+/* Approaching object: bobs in place until the lead character comes near, then walks at it and jumps, lands and
+ * bounces, and finally goes away. Mode 3 starts it and mode 4 releases its sprite. Returns 1 once it is gone. */
+u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 arg3, u8 mode)
+{
+    struct MotionClass *cls;
+
+    switch (mode)
+    {
+    case 3:
+        cls = obj->cls30;
+        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+        obj->state = APPROACH_BOB;
+        break;
+    case 4:
+        obj_release_sprite(obj);
+        obj->y = -0xA0;
+        obj->state = APPROACH_GONE;
+        break;
+    default:
+        if (obj->state == APPROACH_IDLE)
+            break;
+        if (obj->state == APPROACH_BOB)
+        {
+            obj->bobPhase += 4;
+            ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+            if (obj->unk26 == 1)
+            {
+                if (obj->x - LEAD_CHAR->x > 0xB3FF)
+                    break;
+            }
+            else
+            {
+                if (obj->x - LEAD_CHAR->x >= -0x2800)
+                    break;
+            }
+            obj_init_state3(obj, (s16)gravity);
+        }
+        else if (obj->state == APPROACH_FALL)
+        {
+            s32 y;
+            s32 fall;
+
+            obj->bobPhase += 4;
+            y = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
+            obj->vx += obj->accelX;
+            fall = (s16)gravity + obj->accelY;
+            obj->vy = obj->vy + fall;
+            obj->x += (s16)obj->vx;
+            obj->y = y + (s16)obj->vy;
+            if ((obj->unk2E & 1) == 0)
+            {
+                obj->x = 0;
+                obj->state = APPROACH_GONE;
+            }
+        }
+        else if (obj->state == APPROACH_CHASE)
+        {
+            if (cam_target_within_range(GAME_CAM1, &obj->x, &LEAD_CHAR->x) != 0)
+            {
+                obj_set_dir_to_char_a(obj);
+            }
+            else
+            {
+                s32 fall;
+
+                if (obj_get_sprite(obj) != 0)
+                {
+                    obj_set_sprite_kind(obj, 0x16);
+                    if (obj->x > LEAD_CHAR->x)
+                        ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 0;
+                    else
+                        ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 1;
+                }
+                ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                obj->vx += obj->accelX;
+                fall = (s16)gravity + obj->accelY;
+                obj->vy = obj->vy + fall;
+                obj->x += (s16)obj->vx;
+                obj->y += (s16)obj->vy;
+                if (obj->y >= ((s32)(view_coord(ground, obj->x) << 16) >> 8) - 0x1000)
+                {
+                    if (obj->x > LEAD_CHAR->x)
+                        obj->vx = 0xFE70;
+                    else
+                        obj->vx = 400;
+                    obj->vy = 0;
+                    obj->state = APPROACH_BOUNCE;
+                }
+            }
+            obj->bobPhase += 4;
+            obj->y += (gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1;
+        }
+        else if (obj->state == APPROACH_BOUNCE)
+        {
+            if (cam_target_within_range(GAME_CAM1, &obj->x, &LEAD_CHAR->x) != 0)
+            {
+                obj_set_dir_to_char_a(obj);
+            }
+            else
+            {
+                s32 y;
+                s32 fall;
+
+                obj->bobPhase += 6;
+                y = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
+                obj->vx += obj->accelX;
+                fall = (s16)gravity + obj->accelY;
+                obj->vy = obj->vy + fall;
+                obj->x += (s16)obj->vx;
+                obj->y = y + (s16)obj->vy;
+                if ((obj->unk2E & 1) == 0)
+                {
+                    obj->x = 0;
+                    obj->state = APPROACH_GONE;
+                }
+            }
+        }
+        else if (obj->state == APPROACH_GONE)
+        {
+            obj->y = -100;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
 
 /*
  * Command handler of a homing object. mode 3 releases it, mode 7 (hit) knocks it away from the
@@ -404,6 +713,28 @@ struct PickupHero
 #define PICKUP_HERO_B (*(struct PickupHero **)(gUnk_03001020 + 0x1C9C))
 // The counter a collected pickup adds one to (obj_step_pos18).
 #define PICKUP_COUNTER (*(void **)(gUnk_03001020 + 0x1CB8))
+
+/* An object that waits for both heroes to get past it (obj_cmd_follow). */
+struct FollowObj
+{
+    u8 filler0[4];
+    s32 x;
+    s32 y;
+    u8 filler0C[0x24 - 0x0C];
+    u8 state; /* FOLLOW_* */
+    u8 filler25[0x30 - 0x25];
+    struct MotionClass *cls30;
+    struct SprBits12 *marker;
+    u16 passed; /* heroes past it this frame */
+};
+
+enum
+{
+    FOLLOW_IDLE = 0,
+    FOLLOW_WATCH = 1,   /* sends message 0xD to each hero past it and on the ground */
+    FOLLOW_WAIT = 2,    /* both are past it: done once both heroes are in state 8 */
+    FOLLOW_TRIGGERED = 3,
+};
 
 // Messages a pickup's behavior gets besides the per-frame update.
 enum
@@ -693,7 +1024,131 @@ u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param)
     return (u32)obj;
 }
 
-ASM_FUNC("asm/code_0815CA80/obj_cmd_home.s", void obj_cmd_home(void))
+u32 cam_target_within_range(void *iris, s32 *a, s32 *b);
+/* The homing object's command handler. unk24 is its state: 2 flies toward the lead character (and
+   switches to 6 once the camera shows it), 6 shrinks in view and wiggles, then hands its sprite to
+   child38 (state 5, which finishes and returns 1); 4 falls under gravity. Messages 3 (set up) and 4
+   (release) are handled first; 1 and 2 are ignored. */
+u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
+{
+    switch (msg)
+    {
+    case 3:
+        obj->cls30->slot30.fn((u8 *)obj + obj->cls30->slot30.offset);
+        obj->unk24 = 2;
+        return 0;
+    case 4:
+        obj_release_sprite(obj);
+        return 0;
+    case 1:
+    case 2:
+        return 0;
+    }
+
+    switch (obj->unk24)
+    {
+    case 5:
+        if ((obj->child38->unk12 & 8) == 0)
+        {
+            obj->child38->unk0 = obj->sprite->unk0;
+            obj->child38->unk2 = obj->sprite->unk2;
+            ((struct SprBits12 *)obj->sprite)->bit5 = 1;
+            return 0;
+        }
+        ((struct SprBits12 *)obj->child38)->bit5 = 1;
+        obj->unk24 = 0;
+        return 1;
+    case 4:
+    {
+        s32 accel;
+
+        obj->y += (s16)obj->velY;
+        accel = (s16)gravity + obj->fallAccel;
+        obj->velY = obj->velY + accel;
+        obj->fallAccel = 0;
+        break;
+    }
+    case 6:
+        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), &obj->x, &LEAD_CHAR->x) == 0)
+        {
+            obj_set_sprite_kind(obj, 2);
+            obj->unk24 = 2;
+            return 0;
+        }
+        obj->unk40 += 1;
+        if (obj->unk40 > 0x1D)
+        {
+            obj->sprite->unk4 -= 4;
+            obj->sprite->unk6 -= 4;
+            if ((s16)obj->sprite->unk4 <= 0x20)
+            {
+                obj->child38->unk0 = obj->sprite->unk0;
+                obj->child38->unk2 = obj->sprite->unk2;
+                sprite_update_cd0(obj->child38);
+                obj->unk24 = 5;
+                return 0;
+            }
+        }
+        obj->unk41 = 4 - obj->unk41;
+        obj->x += ((s8)obj->unk41 - 2) << 8;
+        return 0;
+    case 2:
+    {
+        struct MotionClass *heroClass;
+        s32 dx;
+        s32 dy;
+        s32 dist;
+        s32 baseY;
+        s32 wobble;
+        s32 heightOffset;
+
+        heightOffset = 0x2000;
+        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), &obj->x, &LEAD_CHAR->x) != 0)
+        {
+            obj->unk40 = 0;
+            obj_set_sprite_kind(obj, 7);
+            obj->unk24 = 6;
+            return 0;
+        }
+        if (obj_overlap_box(obj, LEAD_CHAR) != 0)
+        {
+            heroClass = LEAD_CHAR->cls30;
+            heroClass->slot10.fn((u8 *)LEAD_CHAR + heroClass->slot10.offset, ctx, (s16)gravity, arg3, 5);
+        }
+        if ((s16)obj->sprite->unk4 > 0xFF)
+        {
+            obj->sprite->unk4 = 0x100;
+            obj->sprite->unk6 = 0x100;
+            dx = LEAD_CHAR->x - obj->x;
+            dy = LEAD_CHAR->y - (obj->y + heightOffset);
+            dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+            dy = (dy << 7) / dist;
+            dx = (dx << 7) / dist;
+            obj->velX = dx;
+            obj->velY = dy;
+            obj->x += (s16)obj->velX;
+            baseY = obj->y + (s16)obj->velY;
+            obj->y = baseY;
+            wobble = gSineTable[obj->unk3E & 0xFF];
+            if (wobble < 0)
+                wobble += 0x3F;
+            obj->y = baseY + ((wobble >> 6) << 1);
+            obj->unk3E = obj->unk3E + 2;
+        }
+        else
+        {
+            obj->sprite->unk4 += 4;
+            obj->sprite->unk6 += 4;
+        }
+        if ((s16)obj->velX > 0)
+            ((struct SprBits11 *)obj->sprite)->bit6 = 1;
+        else
+            ((struct SprBits11 *)obj->sprite)->bit6 = 0;
+        return 0;
+    }
+    }
+    return 0;
+}
 
 /*
  * Sets up spawn kind 12 (heap tag "JUMP"): class gClassE620, unk38 = param, its own sprite and a
@@ -770,7 +1225,79 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     return (u32)obj;
 }
 
-ASM_FUNC("asm/code_0815CA80/obj_cmd_follow.s", void obj_cmd_follow(void))
+/*
+ * Runs one command for the follower object. Command 3 stops its motion and sets it to watch; 4 frees
+ * its sprite; 0xC sets the trigger flag and switches to the triggered state. Otherwise, in the watch
+ * state, each hero that has run past the follower (and has reached the level's pickup count) is
+ * counted and sent its follow cue; once both are past, the follower waits. Returns 1 when both heroes
+ * are idle, so the scene can go on.
+ */
+u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
+{
+    struct MotionClass *cls;
+    struct MotionObj *hero;
+
+    switch (cmd)
+    {
+    case 3:
+        cls = obj->cls30;
+        cls->slot30.fn((u8 *)obj + cls->slot30.offset);
+        obj->marker->bit5 = 0;
+        obj->state = FOLLOW_WATCH;
+        break;
+    case 4:
+        obj_release_sprite(obj);
+        break;
+    case 0xC:
+        set_slot_value(0x59, -1);
+        obj->state = FOLLOW_TRIGGERED;
+        break;
+    default:
+        switch (obj->state)
+        {
+        case FOLLOW_IDLE:
+            break;
+        case FOLLOW_WATCH:
+            obj->passed = 0;
+            if (LEAD_CHAR->x > obj->x
+                && obj_get_pos18(PICKUP_COUNTER) >= gSceneLayerSetupTable[GAME_LEVEL].unk1A)
+            {
+                LEAD_CHAR->unk14 = 0;
+                hero = LEAD_CHAR;
+                if (hero->y >= (s32)(view_coord((u32)(gUnk_03001020 + 0x1C), hero->x) << 16) >> 8)
+                {
+                    obj->passed++;
+                    LEAD_CHAR->cls30->slot10.fn((u8 *)LEAD_CHAR + LEAD_CHAR->cls30->slot10.offset, 0, 0, 0, 0xD);
+                }
+            }
+            if (SECOND_CHAR->x > obj->x
+                && obj_get_pos18(PICKUP_COUNTER) >= gSceneLayerSetupTable[GAME_LEVEL].unk1A)
+            {
+                SECOND_CHAR->unk14 = 0;
+                hero = SECOND_CHAR;
+                if (hero->y >= (s32)(view_coord((u32)(gUnk_03001020 + 0x840), hero->x) << 16) >> 8)
+                {
+                    obj->passed++;
+                    SECOND_CHAR->cls30->slot10.fn((u8 *)SECOND_CHAR + SECOND_CHAR->cls30->slot10.offset, 0, 0, 0, 0xD);
+                }
+            }
+            if (obj->passed > 1)
+                obj->state = FOLLOW_WAIT;
+            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
+            break;
+        case FOLLOW_WAIT:
+            if (LEAD_CHAR->unk24 == 8 && SECOND_CHAR->unk24 == 8)
+                return 1;
+            break;
+        case FOLLOW_TRIGGERED:
+            obj_set_sprite_kind(obj, 0x2F);
+            ((struct SprBits12 *)obj_get_sprite(obj))->mode = 1;
+            break;
+        }
+        break;
+    }
+    return 0;
+}
 
 /*
  * Command handler of an object that paces and then hops away. mode 3 runs the class's slot-0x30
@@ -906,40 +1433,43 @@ static inline void *spawn_5008(void)
 
 NONMATCH("asm/code_0815CA80/sprite_group4_init.s", struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g))
 {
-    u16 k;
-
-    g->unk18 = 0;
-    g->child8 = 0;
-    g->child4 = 0;
-    g->child0 = 0;
-    g->unk1A = 0;
-    g->unk1B = 0;
-    g->unk1C = 0;
-    g->unk1D = 0;
-    g->unk10 = 0xE800;
-    g->unk14 = 0x1400;
-    g->child0 = spawn_5008();
-    obj_load_record(g->child0, 0xA, -1, 0, 0);
-    sprite_update_cd0(g->child0);
-    g->child0->unk0 = 0xD8;
-    g->child0->unk2 = k = 0x10;
-    g->child4 = spawn_5008();
-    obj_load_record(g->child4, 0xA, -1, 0, 0);
-    sprite_update_cd0(g->child4);
-    g->child4->unk0 = 0xE0;
-    g->child4->unk2 = k;
-    g->child8 = spawn_5008();
-    obj_load_record(g->child8, 0xA, -1, 0, 0);
-    sprite_update_cd0(g->child8);
-    g->child8->unk0 = 0xE8;
-    g->child8->unk2 = k;
-    g->childC = spawn_5008();
-    obj_load_record(g->childC, 0x26, -1, 0, 0);
-    sprite_update_cd0(g->childC);
-    g->childC->unk0 = 0xFFF0;
-    g->childC->unk2 = 0xFFF0;
-    return g;
-
+  int new_var;
+  u32 zero;
+  u16 k;
+  zero = 0;
+  g->unk18 = zero;
+  g->child8 = NULL;
+  g->child4 = NULL;
+  g->child0 = NULL;
+  g->unk1A = zero;
+  g->unk1B = zero;
+  g->unk1C = (double) zero;
+  g->unk1D = zero;
+  g->unk10 = 0xE800;
+  g->unk14 = 0x1400;
+  g->child0 = spawn_5008();
+  obj_load_record(g->child0, SCORE_DIGIT_RECORD, -1, 0, zero);
+  sprite_update_cd0(g->child0);
+  g->child0->unk0 = 0xD8;
+  g->child0->unk2 = (k = 0x10);
+  g->child4 = spawn_5008();
+  new_var = zero;
+  obj_load_record(g->child4, SCORE_DIGIT_RECORD, -1, 0, new_var);
+  sprite_update_cd0(g->child4);
+  g->child4->unk0 = 0xE0;
+  g->child4->unk2 = k;
+  g->child8 = spawn_5008();
+  obj_load_record(g->child8, SCORE_DIGIT_RECORD, -1, 0, new_var);
+  sprite_update_cd0(g->child8);
+  g->child8->unk0 = 0xE8;
+  new_var = 4;
+  g->child8->unk2 = k;
+  g->childC = create_obj_de4(new_var, 0x5008, 0, -1, -1, -1, -1);
+  obj_load_record(g->childC, 0x26, -1, 0, new_var);
+  sprite_update_cd0(g->childC);
+  g->childC->unk0 = SPRITE_OFFSCREEN;
+  g->childC->unk2 = SPRITE_OFFSCREEN;
+  return g;
 }
 END_NONMATCH
 

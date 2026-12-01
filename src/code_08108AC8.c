@@ -61,7 +61,8 @@ struct AnimObj
     s16 index;
     u8 filler0EE[0xF0 - 0xEE];
     u8 *part;
-    u8 filler0F4[0x10A - 0xF4];
+    u8 filler0F4[0x108 - 0xF4];
+    s16 unk108; /* a party member's stat28 (code_08105A30.c) */
     u16 factor10A;
     u16 factor10C;
     u8 filler10E[0x118 - 0x10E];
@@ -129,6 +130,21 @@ struct AnimFlags
     u8 bit7 : 1;
 };
 
+/* An AnimObj with its 3-bit fields at 0x120-0x122 spelled out (unk120, unk121, flags) */
+struct AnimObjFields
+{
+    u8 filler0[0x120];
+    u32 field0 : 3;
+    u32 field1 : 3;
+    u32 field2 : 3;
+    u32 field3 : 3;
+    u32 field4 : 3;
+    u32 field5 : 3;
+    u32 field6 : 3;
+    u32 field7 : 1;
+    u32 rest : 10;
+};
+
 struct AnimTask
 {
     u8 filler0[4];
@@ -188,6 +204,16 @@ s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance);
 s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance);
 s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance);
 s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance);
+
+/* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
+static inline void anim_cache_lowest_pose(struct AnimObj *obj)
+{
+    if ((obj->flags & 0x40) == 0)
+    {
+        obj->lowestPose = find_lowest_order_pose((u8 *)obj + 8);
+        ((struct AnimFlags *)&obj->flags)->bit6 = 1;
+    }
+}
 
 /* Inflicts the first status the mask asks for (in this order, C before B) and returns what its
  * anim_* function returns (1: it took hold), or 0 when the mask names none. value is the hit
@@ -249,7 +275,26 @@ s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra)
     return 0;
 }
 
-ASM_FUNC("asm/code_08108AC8/anim_copy_state.s", void anim_copy_state(void))
+/* Copies an animation object's state (its two factors, bits, the eight fields and the four bytes
+ * at 0x126-0x12A) from src to dst, so dst continues the same animation. */
+void anim_copy_state(struct AnimObj *src, struct AnimObj *dst)
+{
+    dst->factor10A = src->factor10A;
+    dst->factor10C = src->factor10C;
+    dst->bits = src->bits;
+    ((struct AnimObjFields *)dst)->field0 = ((struct AnimObjFields *)src)->field0;
+    ((struct AnimObjFields *)dst)->field1 = ((struct AnimObjFields *)src)->field1;
+    ((struct AnimObjFields *)dst)->field2 = ((struct AnimObjFields *)src)->field2;
+    ((struct AnimObjFields *)dst)->field3 = ((struct AnimObjFields *)src)->field3;
+    ((struct AnimObjFields *)dst)->field4 = ((struct AnimObjFields *)src)->field4;
+    ((struct AnimObjFields *)dst)->field5 = ((struct AnimObjFields *)src)->field5;
+    ((struct AnimObjFields *)dst)->field6 = ((struct AnimObjFields *)src)->field6;
+    ((struct AnimObjFields *)dst)->field7 = ((struct AnimObjFields *)src)->field7;
+    dst->unk126 = src->unk126;
+    dst->unk128 = src->unk128;
+    dst->unk129 = src->unk129;
+    dst->unk12A = src->unk12A;
+}
 
 /* Tries to inflict status bit 1 (it replaces bit 2) with a chance in percent; returns 1 when it
  * takes hold. A hero (index < 0, gParty record ~index) loses 30 points of chance with gear 0xF in
@@ -404,4 +449,116 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
 }
 
 
-ASM_FUNC("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct AnimObj *obj, s32 value))
+extern s8 gAnimPhaseBasePct[];
+NONMATCH("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct AnimObj *obj, s32 value))
+{
+    u8 *party;
+    u8 *entry;
+    s32 actor;
+    u8 kind;
+    struct World *world;
+    s32 penalty;
+    s32 divisor;
+    s32 rate;
+    s32 chance;
+    s32 limit;
+    u32 result;
+
+    if (obj->bits & ANIM_STATUS_BIT100)
+    {
+        return 0;
+    }
+    if (obj->index < 0)
+    {
+        party = gParty;
+        actor = ~obj->index;
+        entry = party + (((actor << 4) - actor) << 2);
+        kind = entry[0x37];
+        world = gWorld;
+        if (kind != 0x10)
+        {
+            penalty = 0;
+            if (kind == 0x12)
+            {
+                penalty = 0x3C;
+            }
+        }
+        else
+        {
+            penalty = 0x1E;
+        }
+        divisor = *(s16 *)((u8 *)world->active + 0x108);
+        rate = (obj->unk108 << 8) / divisor;
+        chance = 100 - value;
+        chance = (rate * chance) / 0x100;
+        limit = penalty / 3;
+        if (chance > rand_below(100 - limit, mt19937_next()))
+        {
+            result = 0;
+        }
+        else
+        {
+            limit = 100 - penalty;
+            if (chance > rand_below(limit, mt19937_next()))
+            {
+                result = 1;
+            }
+            else
+            {
+                result = 2;
+            }
+        }
+        ((struct AnimMode121 *)(&obj->unk121))->mid = result;
+        if (((struct AnimMode121 *)(&obj->unk121))->mid == 0)
+        {
+            return 0;
+        }
+    }
+    else
+    {
+        limit = 100 - gAnimPhaseBasePct[(obj->part[0x1C] >> 4) & 3];
+        if (limit == 100)
+        {
+            result = 0;
+        }
+        else if (limit == 0)
+        {
+            result = 2;
+        }
+        else
+        {
+            chance = value - (limit / 3);
+            if (chance < rand_below(100, mt19937_next()))
+            {
+                result = 0;
+            }
+            else
+            {
+                obj->flags += 0;
+                chance = value - limit;
+                if (chance < rand_below(100, mt19937_next()))
+                {
+                    result = 1;
+                }
+                else
+                {
+                    result = 2;
+                }
+            }
+        }
+        ((struct AnimMode121 *)(&obj->unk121))->mid = result;
+        if (((struct AnimMode121 *)(&obj->unk121))->mid == 0)
+        {
+            return 0;
+        }
+        obj->unk128 = 0xFF;
+        obj->unk126 = 1;
+        if ((obj->flags & 0x40) == 0)
+        {
+            anim_cache_lowest_pose(obj);
+        }
+    }
+    obj->bits = (obj->bits & (~(ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))) | ANIM_STATUS_BIT100;
+    return 1;
+}
+END_NONMATCH

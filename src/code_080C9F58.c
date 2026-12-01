@@ -12,31 +12,11 @@ struct HeroSprite
     u8 frame;
 };
 
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
 struct HeroSpriteBits
 {
     u8 unk0 : 1;
     u8 mode : 2;
     u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
 };
 
 struct HeroSpan
@@ -132,51 +112,39 @@ struct World
 
 extern struct World *gWorld;
 
-void state_stack_advance_progress(struct HeroBody *body);
 void set_slot_value(u32 id, s32 value);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
 
-void hero_b_sprite_active_start_step(struct HeroBody *body);
-void hero_a_active_place_partner_fx(struct HeroBody *body);
-void hero_b_active_fx_a_step_rate(struct HeroBody *body);
-void hero_a_active_place_b_anim_fx(struct HeroBody *body);
-void hero_a_step_range_pose_fx(struct HeroBody *body);
-void hero_pair_finish_place_both(struct HeroBody *body);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_offsets(struct HeroBody *body, u32 value);
-void set_motion_start(struct HeroBody *body, u32 speed);
 void step_motion(struct HeroBody *body);
 void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-void hero_b_step_link_partner_fx(struct HeroBody *body);
-void hero_a_sprite_active_target_or_next(struct HeroBody *body);
 void hero_pair_pose_a_anim(struct HeroBody *body);
-void hero_b_step_window_a568(struct HeroBody *body);
-void enter_finish_rebuild(struct HeroBody *body);
 
-// State step for hero A: moves along its motion. Once the progress passes the point
-// motionY / motionX (0x4000 = whole step) it switches to action 6, and when the motion ends
-// (flags bit 5) it clears slot 0x2E, switches to action 8, spawns effect 0x33 at its position
-// and the next state is hero_pair_pose_a_anim.
+/* State step for hero A: moves along its motion. Once the progress passes the turn point
+   motionY / motionX (0x4000 = whole step) it switches to action 6, and when the motion ends
+   (flags bit 5) it clears slot 0x2E, switches to action 8, spawns effect 0x33 at its position
+   and the next state is hero_pair_pose_a_anim. */
 void hero_a_step_range_pose_fx(struct HeroBody *body)
 {
-    struct Hero *hero;
-    struct HeroBody *heroBody;
+    struct Hero *heroA;
+    struct HeroBody *bodyA;
     s32 reached;
     register s32 turnPoint asm("r2");
     s32 progress;
     s32 motionX;
     s32 motionY;
 
-    hero = gWorld->heroA;
-    heroBody = &hero->body;
-    step_motion(heroBody);
-    motionX = hero->body.motionX;
-    motionY = hero->body.motionY;
+    heroA = gWorld->heroA;
+    bodyA = &heroA->body;
+    step_motion(bodyA);
+    motionX = heroA->body.motionX;
+    motionY = heroA->body.motionY;
     turnPoint = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(motionY << 14, motionX);
-    if (hero->body.step <= turnPoint)
+    if (heroA->body.step <= turnPoint)
     {
-        progress = hero->body.progress;
+        progress = heroA->body.progress;
         reached = 1;
         if (progress >= turnPoint)
             goto done;
@@ -185,28 +153,28 @@ void hero_a_step_range_pose_fx(struct HeroBody *body)
 done:
     if (reached)
     {
-        if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
+        if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            if (heroBody->data->poseIndex == -1)
+            if (bodyA->data->poseIndex == -1)
             {
-                sprite_set_action(heroBody, 6, 0x2000, 0);
+                sprite_set_action(bodyA, 6, 0x2000, 0);
             }
             else
             {
-                sprite_set_action(heroBody, 6, 0x204D, 0);
+                sprite_set_action(bodyA, 6, 0x204D, 0);
             }
-            ((struct HeroSpriteBits *)&heroBody->sprite->flags)->mode = 1;
+            ((struct HeroSpriteBits *)&bodyA->sprite->flags)->mode = 1;
         }
     }
-    if (heroBody->flags & 0x20)
+    if (bodyA->flags & 0x20)
     {
         set_slot_value(0x2E, -1);
-        if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
+        if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            sprite_set_action(heroBody, 8, 0x2000, 0);
-            ((struct HeroSpriteBits *)&heroBody->sprite->flags)->mode = 1;
+            sprite_set_action(bodyA, 8, 0x2000, 0);
+            ((struct HeroSpriteBits *)&bodyA->sprite->flags)->mode = 1;
         }
-        effect_spawn_at(0x33, heroBody->posX / 0x100, heroBody->posY / 0x100, heroBody->posZ / 0x100, heroBody);
+        effect_spawn_at(0x33, bodyA->posX / 0x100, bodyA->posY / 0x100, bodyA->posZ / 0x100, bodyA);
         body->state = hero_pair_pose_a_anim;
     }
 }

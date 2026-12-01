@@ -148,12 +148,6 @@ struct WorldLink
     void *obj;
 };
 
-struct ObjFlags
-{
-    u8 filler0[0x20];
-    u8 flags;
-};
-
 struct KeyState
 {
     u8 filler0[0x3C];
@@ -170,13 +164,6 @@ void set_slot_value(u32 id, s32 value);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
-
-void hero_a_active_anims(struct HeroBody *body);
-void hero_b_place_from_a(struct HeroBody *body);
-void hero_b_step_end_d354(struct HeroBody *body);
-void hero_b_enter_side(struct HeroBody *body);
 void hero_b_join_partner(struct HeroBody *body);
 void hero_b_set_fall_timers(struct HeroBody *body);
 void step_motion(struct HeroBody *body);
@@ -184,21 +171,6 @@ void enter_finish_rebuild(struct HeroBody *body);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
 u32 resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
 void obj_slot_update(struct HeroBody *obj);
-void display_flush(void);
-void obj_free_parts(struct HeroBody *body);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-struct HeroSprite *find_lowest_order_pose(struct HeroBody *body);
-void pair_action_b_follow_a(struct HeroBody *body);
-void pair_action_b_follow_partner(struct HeroBody *body);
-void pair_action_a_hold(struct HeroBody *body);
-void pair_action_a_start(struct HeroBody *body);
-struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
-void hero_b_to_partner_slow(struct HeroBody *body);
-void pair_action_pick_partner(struct HeroBody *body);
-u32 mt19937_next(void);
-s32 rand_below(s32 a, u32 b);
-void obj_release(struct HeroBody *obj);
-void hero_b_to_partner_fast(struct HeroBody *body);
 void pair_finish_and_rebuild(struct HeroBody *body);
 
 /*

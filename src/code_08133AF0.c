@@ -80,33 +80,6 @@ struct SpriteNode
     struct SpriteNode *next;
 };
 
-struct OwnerSprite
-{
-    u8 filler0[0x11];
-    u8 flags11;
-};
-
-struct StatusChild
-{
-    u8 filler0[0x18];
-    u8 *classData;
-};
-
-struct StatusObj
-{
-    u8 filler0[0x18];
-    u8 *classData;
-    u8 filler1C[0x284 - 0x1C];
-    void *ptr284;
-    void *ptr288;
-    u8 filler28C[0x290 - 0x28C];
-    void *ptr290;
-    u8 filler294[0x2B8 - 0x294];
-    void *ptr2B8;
-    void *ptr2BC;
-    void *ptr2C0;
-};
-
 struct ObjFlags77
 {
     u8 filler0[0x77];
@@ -122,12 +95,6 @@ struct Flags78Bits
     u8 kind : 3;
 };
 
-struct Flags76Bits
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
-};
-
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
 {
@@ -135,84 +102,31 @@ static inline void part_child_flags(struct Part *obj, struct Part *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-extern u8 gClassStatusChild[];
-extern u8 gClassStatusObj[];
-extern void *gUnk_03001008;
-
-void run_pending_obj_callbacks(void);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void menu_obj_free(void *obj, u32 kind);
-void destroy_map_obj_loader(void *obj, u32 kind);
-void task_remove(void *node, u32 kind);
-
-u8 step_motion(struct Part *obj);
-void set_motion_from_value(struct Part *obj, u32 value);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 s32 is_state_busy(void);
-void task_insert(void *node, u8 kind);
 void wait_for_index(struct Part *obj);
-void start_motion(struct Part *obj);
 void sound_stop_song(u32 id);
-u32 query_contact(struct Part *obj);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void set_slot_value(u32 id, s32 value);
-void set_motion_start(struct Part *obj, u32 speed);
-void place_targets(struct Part *obj, s32 x, s32 y, s32 z, s32 w);
-u8 candidates_advance_progress(struct Part *obj);
 void obj_list_push_default(struct Part *obj);
-void obj_list_remove(struct Part *obj);
 void obj_release(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Part *owner);
-struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
-void part_setup_render(struct Part *obj);
 void on_arrive(struct Part *obj);
 
-u32 set_state_motion_begin(struct Part *obj);
-void motion_begin(struct Part *obj);
-void motion_step_1(struct Part *obj);
-void motion_step_2(struct Part *obj);
-void motion_step_3(struct Part *obj);
-void motion_end(struct Part *obj);
 void part_launch_a(struct Part *obj);
 void part_launch_b(struct Part *obj);
-void part_flight_a(struct Part *obj);
-void part_flight_b(struct Part *obj);
-void part_fall(struct Part *obj);
-void part_sink(struct Part *obj);
-void part_settle(struct Part *obj);
-void part_rest_idle(struct Part *obj);
-void part_stop(struct Part *obj);
-void part_rest_idle_b(struct Part *obj);
-u32 set_state_part_wait_ready_8(struct Part *obj);
-u32 set_state_part_wait_ready_4(struct Part *obj);
 void part_wait_ready_8(struct Part *obj);
 void part_wait_ready_4(struct Part *obj);
 void part_hold_start(struct Part *obj);
 void part_hold_from_9c(struct Part *obj);
-void part_countdown_a(struct Part *obj);
 void part_countdown_b(struct Part *obj);
-void part_anim_wait(struct Part *obj);
+void part_countdown_a(struct Part *obj);
 void part_launch_c(struct Part *obj);
 void part_track(struct Part *obj);
 u32 part_check_contact(struct Part *obj);
-void part_land_check(struct Part *obj);
-void part_owner_watch(struct Part *obj);
-void part_owner_idle(struct Part *obj);
 void part_owner_idle_b(struct Part *obj);
-u32 part_check_link(struct Part *obj);
-void part_offscreen(struct Part *obj);
-void part_unlinked_idle(struct Part *obj);
-void part_wait_ready_2(struct Part *obj);
-void part_setup_sprite(struct Part *obj);
-void part_motion_wait(struct Part *obj);
-void part_fly_drop(struct Part *obj);
-void part_refresh_tiles(struct Part *obj);
-void part_spawn_timed(struct Part *obj);
-void part_update_nodes(struct Part *obj);
 
+/* Settling part: steps its sprite animation, adds the gravity step (stepH) to its vertical
+   velocity and moves it by its velocities, and releases it once posA has gone below -0x1000. */
 void part_settle(struct Part *obj)
 {
     obj->sprite->anim += 0x1200;
@@ -228,6 +142,7 @@ void part_settle(struct Part *obj)
 
 void part_rest_idle(struct Part *obj)
 {
+    /* Once the part's sprite reports its idle bit (flags12 bit 3), stop the sprite's motion and wait for the next index. */
     if (obj->sprite->flags12 & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -235,6 +150,8 @@ void part_rest_idle(struct Part *obj)
     }
 }
 
+/* Stop state: once the sprite's animation has ended (flags12 bit 3), resets the sprite to action 0 and
+ * clears the state so the part does nothing more. */
 void part_stop(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
@@ -244,6 +161,8 @@ void part_stop(struct Part *obj)
     }
 }
 
+/* Once the part's sprite is active (flags12 bit 3), plays action 0 with its default image and moves on
+ * to wait_for_index, where the part rests until its index is set. */
 void part_rest_idle_b(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
@@ -253,18 +172,24 @@ void part_rest_idle_b(struct Part *obj)
     }
 }
 
+/* Step: switches the part to part_wait_ready_8, which waits for the game state to be free and then plays sprite
+ * action 8; returns 1 (step done). */
 u32 set_state_part_wait_ready_8(struct Part *obj)
 {
     obj->state = part_wait_ready_8;
     return 1;
 }
 
+/* Step: switches the part to part_wait_ready_4, which waits for the game state to be free and then plays sprite
+   action 4; returns 1 (step done). */
 u32 set_state_part_wait_ready_4(struct Part *obj)
 {
     obj->state = part_wait_ready_4;
     return 1;
 }
 
+/* Wait state of a part set by set_state_part_wait_ready_8: holds until is_state_busy() clears, then
+ * plays sprite action 8 and moves on to part_hold_start. */
 void part_wait_ready_8(struct Part *obj)
 {
     if (is_state_busy() == 0)
@@ -274,6 +199,7 @@ void part_wait_ready_8(struct Part *obj)
     }
 }
 
+/* Once the game state is no longer busy, plays action 4 on the part and moves it on to part_hold_from_9c. */
 void part_wait_ready_4(struct Part *obj)
 {
     if (is_state_busy() == 0)
@@ -283,6 +209,9 @@ void part_wait_ready_4(struct Part *obj)
     }
 }
 
+/* If the part's sprite is active (flags12 bit 3), play action 9 and arm a
+ * 60-frame timer; part_countdown_a then plays action 10 and moves on to
+ * part_launch_b when it runs out. */
 void part_hold_start(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
@@ -293,6 +222,8 @@ void part_hold_start(struct Part *obj)
     }
 }
 
+/* Once the part's sprite animation has finished (flags12 bit 3), starts action 5, loads the hold timer
+ * from flag9C, clears slot 0xA0 and moves on to part_countdown_b. */
 void part_hold_from_9c(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
@@ -304,6 +235,8 @@ void part_hold_from_9c(struct Part *obj)
     }
 }
 
+/* Counts the part's hold timer down; when it runs out, plays action 10, clears slot 0x9F and
+ * moves on to part_launch_b. */
 void part_countdown_a(struct Part *obj)
 {
     obj->timer--;
@@ -315,6 +248,8 @@ void part_countdown_a(struct Part *obj)
     }
 }
 
+/* Counts the part's timer down; when it runs out, plays action 6 and moves on to part_launch_a,
+ * which fires the shot. */
 void part_countdown_b(struct Part *obj)
 {
     obj->timer--;
@@ -325,6 +260,12 @@ void part_countdown_b(struct Part *obj)
     }
 }
 
+/*
+ * Waiting part state while its sprite's flag 8 is set: the sprite's frame counter (frame20) ticks up
+ * to 0x20 while the timer runs. When the timer runs out it resets the frame to 0x10, stops song 0x117,
+ * plays the closing action (8 when flag9C is set, else 5), clears slot value 0x8C and moves on to
+ * part_launch_c.
+ */
 void part_anim_wait(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)

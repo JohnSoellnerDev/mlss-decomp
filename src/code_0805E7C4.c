@@ -22,18 +22,6 @@ struct MapPart
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
-struct AreaEntry
-{
-    u8 area;
-    u8 unk1;
-    u8 filler2[22];
-};
-
-struct Block24
-{
-    u8 bytes[24];
-};
-
 struct ChainNode
 {
     struct ChainNode *next;
@@ -106,30 +94,10 @@ struct MapObj
     s16 dh;
 };
 
-void map_obj_begin_move(struct MapObj *obj);
-void map_obj_wait_index(struct MapObj *obj);
-void map_obj_wait_ready(struct MapObj *obj);
-void map_obj_place_and_count(struct MapObj *obj);
-void map_obj_count_down(struct MapObj *obj);
-void map_view_map_obj_setup_sprites(struct MapObj *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct MapObj *owner);
 void sprite_set_action(struct MapObj *obj, u32 action, u32 arg, u32 extra);
-void start_motion(struct MapObj *obj);
 void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
-s32 is_state_busy(void);
-void wait_for_index(struct MapObj *obj);
-void load_layer_columns(struct MapObj *obj);
-void load_layer12_tiles(struct MapObj *obj, u32 unused);
-void draw_layer_metatiles(struct MapObj *obj);
-void map_view_load_map_state(struct MapObj *obj, u16 sel);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void task_remove(void *node, u32 kind);
-void heap_free_a(void *p);
-u32 dma_cancel_request(u32 dst);
 void obj_release(struct MapObj *obj);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void slide_out_step(struct MapObj *obj);
 void map_obj_drift_y(struct MapObj *obj);
 void map_obj_orbit_dy_reset(struct MapObj *obj);
 void map_obj_orbit_dh_reset(struct MapObj *obj);
@@ -148,10 +116,6 @@ void map_obj_aim_down(struct MapObj *obj);
 void obj_orbit_place(struct MapObj *obj, s32 x, s32 y, s32 h, s32 amp, s32 timer, s32 param);
 void obj_set_sprite_offsets(struct MapObj *obj, s32 x, s32 y, s32 h, s32 amp);
 
-extern const struct AreaEntry gAreaEntryTable[];
-extern u8 gUnk_03000DD0[];
-extern const u32 gObjectTilesets[];
-extern const u8 gMapObjLoaderClass[];
 extern const s16 gCosineTable[];
 extern const s16 gSineTable[];
 extern u8 gUnk_03000E14;
@@ -266,7 +230,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
             tail->next = sprite_node_alloc(head->posX, head->posY, head->posH);
             tail = tail->next;
         }
-        tail->next = 0;
+        tail->next = NULL;
 
         holder = obj_spawn(head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
                            ((u32)obj->pose->flip << 25) >> 31, 1);
@@ -384,15 +348,18 @@ void map_obj_aim_down(struct MapObj *obj)
     }
 }
 
+/* Chain head, pattern 0, after map_obj_aim_down: keeps the chain orbiting its target with the 0x22 wave
+ * amplitude. The phase (timer) steps on each frame, and when it wraps past 0xFF the head switches to
+ * map_obj_fall and sets slot 0x10F to -1. */
 void map_obj_orbit_wait(struct MapObj *obj)
 {
-    s32 t;
+    s32 phase;
 
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
-    t = ((obj->timer + 4) & 0xFF) - 1;
-    obj->timer = t;
-    if (t <= 0)
+    phase = ((obj->timer + 4) & 0xFF) - 1;
+    obj->timer = phase;
+    if (phase <= 0)
     {
         obj->state = map_obj_fall;
         set_slot_value(0x10F, -1);
@@ -466,6 +433,8 @@ void map_obj_slide_left(struct MapObj *obj)
     }
 }
 
+/* Orbit step that shrinks dy: keeps the object on its orbit around its target (radius 0x22),
+ * advances the angle timer by 2 a frame and takes 1 off dy. At dy 0 it switches to map_obj_orbit_dy_reset. */
 void map_obj_orbit_dy_down(struct MapObj *obj)
 {
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C);
@@ -483,41 +452,44 @@ void map_obj_orbit_dy_down(struct MapObj *obj)
  * its wave phase (timer) advancing 4 a frame while dy counts down. Then dy becomes the start Y (in
  * px) of the next slide, the current end Y (wait), sound 0x10F is queued and the head goes on to
  * map_obj_slide_by_angle. */
-void map_obj_orbit_dy_reset(struct MapObj *head)
+void map_obj_orbit_dy_reset(struct MapObj *obj)
 {
-    obj_orbit_place(head, head->targetX, head->targetY, head->targetH, 0x22, (s16)head->timer, head->param9C);
-    obj_set_sprite_offsets(head, head->targetX, head->targetY, head->targetH, 0x22);
-    head->timer = (head->timer + 4) & 0xFF;
-    head->dy--;
-    if (head->dy <= 0)
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C);
+    obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
+    obj->timer = (obj->timer + 4) & 0xFF;
+    obj->dy--;
+    if (obj->dy <= 0)
     {
-        head->dy = head->wait / 0x100;
-        head->state = map_obj_slide_by_angle;
+        obj->dy = obj->wait / 0x100;
+        obj->state = map_obj_slide_by_angle;
         set_slot_value(0x10F, -1);
     }
 }
 
-NONMATCH("asm/code_0805E7C4/map_obj_slide_by_angle.s", void map_obj_slide_by_angle(struct MapObj *obj))
+/* Slides the object along a shallow arc: targetX moves by its angle step, and targetY follows the line from the
+ * start point (dx, dy) to the target. Each frame it moves the sprite and advances its timer; once it passes
+ * owner's part by 0x3000 it switches to map_obj_orbit_dh_down. */
+void map_obj_slide_by_angle(struct MapObj *obj)
 {
-    s32 dxs;
-    s32 dys;
-    s32 a;
-    s32 b;
-    s32 t;
-    s32 q;
-    s32 *ty;
-    s32 ang;
+    s32 startX;
+    s32 startY;
+    s32 travelled;
+    s32 span;
+    s32 drop;
+    s32 dropY;
+    s32 *targetY;
+    register s32 angle asm("r1");
 
-    ang = obj->angle;
-    obj->targetX -= ang;
-    dxs = (s16)obj->dx << 8;
-    a = dxs - obj->targetX;
-    b = dxs - obj->radius;
-    dys = (s16)obj->dy << 8;
-    t = dys - obj->wait;
-    ty = &obj->targetY;
-    q = (t * a) / b;
-    *ty = dys - q;
+    angle = obj->angle;
+    obj->targetX -= angle;
+    startX = (s16)obj->dx << 8;
+    travelled = startX - obj->targetX;
+    span = startX - obj->radius;
+    startY = (s16)obj->dy << 8;
+    drop = startY - obj->wait;
+    targetY = &obj->targetY;
+    dropY = (drop * travelled) / span;
+    *targetY = startY - dropY;
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
@@ -527,8 +499,10 @@ NONMATCH("asm/code_0805E7C4/map_obj_slide_by_angle.s", void map_obj_slide_by_ang
         obj->dh = 0x30;
     }
 }
-END_NONMATCH
 
+/* Orbit step for an object whose height offset dh counts down: places it on its orbit at the
+   fixed amplitude 0x22 and phase timer, advances the phase by 2 (mod 256) and, once dh runs out,
+   hands over to map_obj_orbit_dh_reset. */
 void map_obj_orbit_dh_down(struct MapObj *obj)
 {
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C);
@@ -561,25 +535,31 @@ void map_obj_orbit_dh_reset(struct MapObj *obj)
     }
 }
 
-NONMATCH("asm/code_0805E7C4/map_obj_slide_drop.s", void map_obj_slide_drop(struct MapObj *obj))
+/* The chain head's last slide: it moves on by angle each frame and drops along the line from its
+   start height to the end point (endX, endY), with the chain drawn trailing behind it. Near the end
+   it sets sprite action 2 (gUnk_03000E15), raises the head and shortens the chain dh to nothing, then
+   releases the chain; past the end point the chain is released at once. */
+void map_obj_slide_drop(struct MapObj *obj)
 {
-    s32 dxs;
-    s32 dys;
-    s32 a;
-    s32 b;
-    s32 t;
-    s32 q;
-    s32 *ty;
+    s32 endX;
+    s32 endY;
+    s32 remX;
+    s32 span;
+    s32 lift;
+    s32 drop;
+    s32 *targetYPtr;
+    register s32 speed asm("r1");
 
-    obj->targetX += obj->angle;
-    dxs = (s16)obj->dx << 8;
-    a = dxs - obj->targetX;
-    b = dxs - obj->radius;
-    dys = (s16)obj->dy << 8;
-    t = dys - obj->wait;
-    ty = &obj->targetY;
-    q = (t * a) / b;
-    *ty = dys - q;
+    speed = obj->angle;
+    obj->targetX += speed;
+    endX = (s16)obj->dx << 8;
+    remX = endX - obj->targetX;
+    span = endX - obj->radius;
+    endY = (s16)obj->dy << 8;
+    lift = endY - obj->wait;
+    targetYPtr = &obj->targetY;
+    drop = (lift * remX) / span;
+    *targetYPtr = endY - drop;
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, obj->dh, (s16)obj->timer, obj->param9C);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetH, obj->dh);
     obj->timer = (obj->timer + 4) & 0xFF;
@@ -601,7 +581,6 @@ NONMATCH("asm/code_0805E7C4/map_obj_slide_drop.s", void map_obj_slide_drop(struc
         map_obj_release_chain(obj);
     }
 }
-END_NONMATCH
 
 /* Chain head: slides left 2.5 px (0x280, 24.8) per frame along the straight line from its start
  * (dx, dy px) to its end point (radius, wait; 24.8), with y following x on that line, and draws the
@@ -638,6 +617,9 @@ void map_obj_slide_fast_left(struct MapObj *obj)
     }
 }
 
+/* Chain head holding at the end of its slide (map_obj_slide_fast_left): keeps drawing the chain on
+ * its orbit (wave phase timer advancing by 2 a frame, amplitude 0x22) while dh counts down from
+ * 0x96; then it moves on to map_obj_orbit_dh_turn. */
 void map_obj_orbit_dh_hold(struct MapObj *obj)
 {
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C / 0x100);
@@ -679,9 +661,13 @@ void map_obj_orbit_dh_turn(struct MapObj *obj)
     }
 }
 
-NONMATCH("asm/code_0805E7C4/map_obj_slide_in_x.s", void map_obj_slide_in_x(struct MapObj *obj))
+/* One frame of a slide in along x: moves the target left by the object's x step, places the object there
+ * and advances its timer. Once the target is at x 0x7FF or less, the object switches to map_obj_drift_y. */
+void map_obj_slide_in_x(struct MapObj *obj)
 {
-    obj->targetX -= obj->dx;
+    register s16 *step asm("r1") = &obj->dx;
+
+    obj->targetX -= *step;
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetH, 0x22, (s16)obj->timer, obj->param9C / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
@@ -690,7 +676,6 @@ NONMATCH("asm/code_0805E7C4/map_obj_slide_in_x.s", void map_obj_slide_in_x(struc
         obj->state = map_obj_drift_y;
     }
 }
-END_NONMATCH
 
 /* Chain head, after sliding in from the right: moves 1 px per frame toward its Y goal (`wait` holds
  * the distance left, signed; down while it is positive, up while negative) while the wave width

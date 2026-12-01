@@ -120,7 +120,6 @@ struct World
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern u8 gSys[];
 
 void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
@@ -134,25 +133,17 @@ void schedule_pose_task(struct HeroBody *obj);
 void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
 
 void hero_a_sprite_step_2(struct HeroBody *body);
-void hero_a_begin_slow_step(struct HeroBody *body);
 void hero_a_link_to_partner(struct HeroBody *body);
 void hero_a_step_once(struct HeroBody *body);
 void hero_b_begin_step(struct HeroBody *body);
 void hero_b_step_with_input(struct HeroBody *body);
-void hero_a_step_with_input(struct HeroBody *body);
-void hero_pair_place_a_then_b(struct HeroBody *body);
 void hero_pair_place_finish(struct HeroBody *body);
 void pair_meet_hero_pair_place_finish_b(struct HeroBody *body);
-void hero_b_show_anim_5(struct HeroBody *body);
 void hero_a_show_anim_5(struct HeroBody *body);
-void hero_b_link_to_partner_b(struct HeroBody *body);
 void hero_a_link_to_partner_b(struct HeroBody *body);
 void hero_b_go_to_partner(struct HeroBody *body);
 void hero_a_show_anim_0(struct HeroBody *body);
 void hero_b_show_anim_0(struct HeroBody *body);
-void hero_b_begin_step_sprite_15(struct HeroBody *body);
-void hero_b_sprite_step_20(struct HeroBody *body);
-void hero_b_prepare_step(struct HeroBody *body);
 void hero_b_begin_slow_step(struct HeroBody *body);
 void hero_a_step_sprite_18(struct HeroBody *body);
 void hero_a_prepare_step(struct HeroBody *body);
@@ -160,6 +151,9 @@ void hero_a_begin_step_sprite_15(struct HeroBody *body);
 
 void hero_a_begin_step_sprite(struct HeroBody *body);
 
+/* Advances hero A's state-stack progress. Once hero A's body has flag 0x20 set (its link to this body is
+ * made), clears slot 0x7E, resets its cc low bits and scale (0x100 = 1.0), resolves the contact action
+ * 0x08052002 with the partner, counts it, and moves this body on to hero_a_begin_step_sprite_15. */
 void hero_a_link_to_partner(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
@@ -178,6 +172,9 @@ void hero_a_link_to_partner(struct HeroBody *body)
     }
 }
 
+/* Once hero A's sprite reports done (flag 8), a hero in a mode-2 or mode-4 step gets a 15-frame
+ * step rate with progress reset and its active flag cleared; then the body moves to
+ * hero_a_prepare_step. */
 void hero_a_begin_step_sprite_15(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
@@ -354,6 +351,10 @@ void hero_a_step_once(struct HeroBody *body)
     }
     body->state = hero_a_link_to_partner_b;
 }
+
+/* Link state for hero A: advances hero A's progress; once it has its link flag (0x20) set, drops
+ * the slot-0x7D value, clears the cc bits, resets its scale to 1.0 and plays the link action
+ * against the partner, then hands the partner's body on to hero_a_step_sprite_18. */
 void hero_a_link_to_partner_b(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
@@ -361,7 +362,7 @@ void hero_a_link_to_partner_b(struct HeroBody *body)
     struct HeroBody *partner = body->partner;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags & 0x20) != 0)
+    if ((hero->body.flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x7D, -1);
         ((struct HeroCcBits *)&hero->body.cc)->low = 0;
@@ -530,15 +531,17 @@ void pair_meet_hero_pair_place_finish_b(struct HeroBody *body)
 }
 
 
+/* Advances hero A's progress. Once it is done (flag 0x20) and hero A is in an active mode, hero A
+ * plays action 5 with animation 0x2024 and sprite mode 1. Then this body moves on to hero_a_sprite_step_2. */
 void hero_a_show_anim_5(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
     struct HeroBody *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags & 0x20) != 0)
+    if ((hero->body.flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
-        if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero->body.mode))
         {
             sprite_set_action(body_a, 5, 0x2024, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
@@ -547,15 +550,17 @@ void hero_a_show_anim_5(struct HeroBody *body)
     }
 }
 
+/* Advances hero A's progress. Once that is done (flag 0x20), an active hero A (mode 2 or 4) shows
+ * animation 0x2024 held on its last frame, and this body moves on to hero_a_begin_step_sprite. */
 void hero_a_show_anim_0(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
     struct HeroBody *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags & 0x20) != 0)
+    if ((hero->body.flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
-        if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero->body.mode))
         {
             sprite_set_action(body_a, 0, 0x2024, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
@@ -564,18 +569,21 @@ void hero_a_show_anim_0(struct HeroBody *body)
     }
 }
 
+/* Starts the hero pair's pose: takes the pose value from this body's party record, gives both heroes
+   and the partner the same anim, resets their unk50, frame (0x100) and count, then goes on to
+   hero_b_go_to_partner and schedules the partner's pose task. Returns 1. */
 u32 pair_meet_hero_pair_start_b(struct HeroBody *body)
 {
     struct HeroData *data;
-    u8 *record;
+    u8 *party_rec;
     struct HeroBody *body_a;
     struct HeroBody *body_b;
     struct HeroBody *partner;
     void *anim;
 
-    record = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
+    party_rec = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
     data = body->data;
-    data->poseValue = *(u16 *)(record + 0x2A);
+    data->poseValue = *(u16 *)(party_rec + 0x2A);
     body_a = &gWorld->heroA->body;
     body_b = &gWorld->heroB->body;
     partner = body->partner;
@@ -597,10 +605,10 @@ u32 pair_meet_hero_pair_start_b(struct HeroBody *body)
     return 1;
 }
 
-// Pair-pose state: sets the pose's speed (body->frame) and sprite frame (data flag 0x400: slow,
-// 0x800: fast), plays sound 0x3F, and when hero B is in mode 2 or 4 sends it to 0x28 px left of
-// the partner's target (plus the partner's x/y offsets, speed 0x300) and starts its run animation,
-// facing along the span. Next state: hero_b_begin_step.
+/* Pair-pose state: sets the pose's speed (body->frame) and sprite frame (data flag 0x400: slow,
+ * 0x800: fast), plays sound 0x3F, and when hero B is in mode 2 or 4 sends it to 0x28 px left of
+ * the partner's target (plus the partner's x/y offsets, speed 0x300) and starts its run animation,
+ * facing along the span. Next state: hero_b_begin_step. */
 void hero_b_go_to_partner(struct HeroBody *body)
 {
     struct Hero *hero_b = gWorld->heroB;
@@ -658,6 +666,8 @@ void hero_b_go_to_partner(struct HeroBody *body)
     body->state = hero_b_begin_step;
 }
 
+/* Steps hero B's motion. Once its flag 0x20 is set, a hero in mode 2 or 4 gets its walk rate (0x4000 / 11)
+ * and progress reset and the flag cleared; then it waits in hero_b_show_anim_0. */
 void hero_b_begin_step(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
@@ -675,13 +685,15 @@ void hero_b_begin_step(struct HeroBody *body)
     }
 }
 
+/* Once hero B's sprite animation is over (flag 8), starts the slow step. If the hero is active on
+ * the field, first sets its rate to 0x4000 / 4, resets its progress, and clears the active flag. */
 void hero_b_begin_step_sprite(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroB;
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
-        if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero->body.mode))
         {
             hero->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
             hero->body.progress = 0;

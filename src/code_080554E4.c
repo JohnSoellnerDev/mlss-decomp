@@ -3,14 +3,25 @@
 
 struct OverlayObj
 {
-    u8 filler0[0x18];
-    void *vtable;
-    u8 filler1C[4];
-    void *heap20;
+    u8 state;                       /* 0x00 */
+    u8 filler1[0x13];
+    void *owner14;                  /* 0x14 */
+    void *vtable;                   /* 0x18 */
+    u16 timer1C;                    /* 0x1C */
+    u8 filler1E[2];
+    void *heap20;                   /* 0x20: one 0x80-byte tile block per choice */
     u8 filler24[4];
     void *heap28;
     void *heap2C;
     void *task30;
+    u8 flags34;                     /* 0x34: bit 1 = a choice other than 0 is selected */
+    u8 style35;                     /* 0x35 */
+    s8 sel36;                       /* 0x36: selected choice */
+    u8 selMin37;                    /* 0x37 */
+    u8 selMax38;                    /* 0x38 */
+    u8 filler39[0x44 - 0x39];
+    struct SpriteObj *cursor44;     /* 0x44 */
+    struct SpriteObj *sprites48[4]; /* 0x48 */
 };
 
 void task_insert(void *node, u8 kind);
@@ -23,8 +34,17 @@ extern const u8 gChildVtable[];
 extern u16 gUnk_02000008;
 extern u16 gUnk_02000010[];
 extern u16 gUnk_02000018;
-extern void *gUnk_03000DA0;
-extern const u8 gScrollGroupEnd[];
+extern void *gUnk_03000DA0; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
+extern const u8 gScrollGroupEnd[]; /* last scanline of each scroll group */
+
+/* The map scroll buffer. groupPos[] are the layers' scroll positions (24.8 fixed point, the first four
+ * scroll every frame); lineHofs[0] is the BG1 horizontal offset of the first scanline, and
+ * lineHofs[1..] is the HBlank DMA source for the rest. */
+struct HblankScroll
+{
+    s32 groupPos[5];
+    u16 lineHofs[160];
+};
 
 struct SpriteObj
 {
@@ -45,28 +65,63 @@ struct SceneObj
     u8 flags0;
     u8 filler1[0x18 - 1];
     void *vtable;
-    u8 filler1C;
+    s8 unk1C;
     u8 flags1D;
     u8 filler1E[2];
-    u32 unk20;
-    u32 unk24;
-    u32 unk28;
-    u32 unk2C;
-    u32 unk30;
-    u32 unk34;
-    u32 unk38;
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2C;
+    s32 unk30;
+    s32 unk34;
+    s32 unk38;
     void *child3C;
     struct SpriteObj *sprite40;
     struct SpriteObj *sprite44;
     struct SpriteObj *sprite48;
     u8 filler4C[0x80 - 0x4C];
     u8 flags80;
-    u8 filler81[0xD4 - 0x81];
+    u8 filler81[0xBC - 0x81];
+    s8 unkBC;
+    u8 fillerBD[3];
+    void *unkC0;
+    struct SpriteObj *unkC4;
+    struct SpriteObj *unkC8;
+    struct SpriteObj *unkCC;
+    struct SpriteObj *unkD0;
     struct SpriteObj *unkD4;
     void *unkD8;
-    u8 fillerDC[4];
+    struct SpriteObj *unkDC;
     struct SpriteObj *unkE0;
 };
+
+/* gUnk_0203FFF8[7]: settings copied in by scene_create */
+struct SaveFlags7
+{
+    u8 lo2 : 2;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 b4 : 3;
+    u8 b7 : 1;
+} __attribute__((packed));
+
+/* byte 8 of the config gUnk_03000FFC points to */
+struct CfgFlags8
+{
+    u8 lo3 : 3;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 hi : 2;
+} __attribute__((packed));
+
+/* gSys[0x888] */
+struct SysFlags888
+{
+    u8 lo1 : 1;
+    u8 mode : 2;
+    u8 hi : 5;
+} __attribute__((packed));
 
 struct Lo4Bits
 {
@@ -79,6 +134,18 @@ struct Bit5Bits
 {
     u8 lo5 : 5;
     u8 bit5 : 1;
+    u8 rest : 2;
+};
+
+/* What shows in a window: one byte of WININ / WINOUT in the buffered I/O copy (gBgRequestPtr) */
+struct WinLayerBits
+{
+    u8 bg0 : 1;
+    u8 bg1 : 1;
+    u8 bg2 : 1;
+    u8 bg3 : 1;
+    u8 obj : 1;
+    u8 effects : 1;
     u8 rest : 2;
 };
 
@@ -99,6 +166,16 @@ struct ObjHead
 };
 
 extern u8 gSys[];
+/* the parts of gSys textbox_draw_oam reads */
+struct SysTextBox
+{
+    u8 filler0[0x24];
+    u32 playTime;
+    u8 filler28[0x880 - 0x28];
+    u16 *oamPtr; /* next free OAM entry of the buffer being filled */
+    u8 filler884[0x8C0 - 0x884];
+    u8 mode8C0;
+};
 extern u8 *gParty;
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
@@ -140,10 +217,325 @@ extern u16 gUnk_02000080;
 extern u16 gUnk_02000050[];
 extern u8 gUnk_0203FFF8[];
 
-ASM_FUNC("asm/code_080554E4/overlay_update.s", void overlay_update(void))
+/* gUnk_03000D40: save/session state bits. */
+struct SaveCtl
+{
+    u8 serial : 1;
+    u8 loaded : 1;                  /* the game was loaded from a save */
+    u8 slot : 2;                    /* selected save slot */
+    u8 rest : 4;
+} __attribute__((packed));
 
-ASM_FUNC("asm/code_080554E4/textbox_draw_oam.s", void textbox_draw_oam(struct TextBoxObj *obj))
+/* BLDCNT / BLDY bytes in the buffered I/O copy (gBgRequestPtr + 0x50 / + 0x54) */
+struct BldBits
+{
+    u8 lo6 : 6;
+    u8 effect : 2;
+} __attribute__((packed));
+struct BldyBits
+{
+    u8 level : 5;
+    u8 rest : 3;
+} __attribute__((packed));
 
+/* The blend registers in the buffered I/O copy (gBgRequestPtr). */
+struct BgReqBlend
+{
+    u8 filler0[0x50];
+    struct BldBits bldcnt;          /* 0x50 */
+    u8 filler51[3];
+    struct BldyBits bldy;           /* 0x54 */
+};
+
+/* OverlayObj flags34 */
+struct OverlayFlags34
+{
+    u8 b0 : 1;
+    u8 notFirst : 1;                /* a choice other than the first is selected */
+    u8 rest : 6;
+} __attribute__((packed));
+
+/* A byte of single-bit flags. */
+struct ByteBits
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 b6 : 1;
+    u8 b7 : 1;
+} __attribute__((packed));
+
+/* the key state in the system area (gSys) */
+struct SysKeys
+{
+    u8 filler0[0x2A];
+    u16 keysNew;                    /* 0x2A */
+    u8 filler2C[2];
+    u16 unk2E;                      /* 0x2E: menu keys (up 0x40, down 0x80) */
+};
+
+/* A bro's stats in gParty (0x3C bytes each; 0: Mario, 1: Luigi), see code_081171F8.c. */
+struct BroStats
+{
+    u8 filler0[0xE];
+    u16 hp;
+    u16 maxHpBase;
+    u16 maxHp;
+    u16 bp;
+    u16 maxBpBase;
+    u16 maxBp;
+    u8 filler1A[0x3C - 0x1A];
+};
+
+/* One save slot in the EEPROM image (gUnk_03000FFC + 0x10 + n * 0x6F8), see code_081233BC.c. */
+struct SaveSlot
+{
+    u8 data[0x6F0];
+    u32 playTime;                   /* gSys.playTime when saved */
+    u8 tail[4];
+};
+
+struct SaveFile
+{
+    u8 header[0x10];
+    struct SaveSlot slots[3];
+};
+
+extern u8 *gBgRequestPtr;
+extern u32 gUnk_03000D40;
+extern u8 *gUnk_03000FC0;
+extern u8 *gStyleRecordPtrs[];
+void set_slot_fields(u32 idx, u8 level, u8 period);
+void set_slot_value(u32 id, s32 value);
+void slot_reset(u32 idx);
+void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
+void obj_teardown_subs(void *obj, u32 mode);
+void state_free(void);
+void state_load(void);
+void load_save_slot(void);
+void set_sys24_request(u32 value);
+void link_window_open(u32 mode);
+void set_flags_2_3(void *p);
+void obj_pack_attrs(void *obj);
+void follow_anchor(void *obj, u32 mode);
+void pair_set_mode(void *list, u32 mode, u32 flag);
+void draw_entity_sprite(void *obj);
+void update_obj_list(void);
+
+/* overlay_free, inlined where the overlay deletes itself. */
+static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
+{
+    obj->vtable = (void *)gOverlayVtable;
+    if (obj->task30 != 0)
+        task_remove(obj->task30, 3);
+    if (obj->heap20 != 0)
+        heap_free_a(obj->heap20);
+    if (obj->heap28 != 0)
+        heap_free_a(obj->heap28);
+    heap_free_b(obj->heap2C);
+    run_pending_obj_callbacks();
+    task_remove(obj, flags);
+}
+
+NONMATCH("asm/code_080554E4/overlay_update.s", void overlay_update(struct OverlayObj *obj))
+{
+  u16 new_var2;
+  int new_var;
+  switch (obj->state)
+  {
+    case 0:
+      obj->state = 1;
+      do
+    {
+      break;
+    }
+    while (0);
+
+    new_var2 = obj->timer1C;
+    case 1:
+      obj->timer1C--;
+      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = new_var2;
+      if (((struct BgReqBlend *) gBgRequestPtr)->bldy.level == 0)
+    {
+      obj->timer1C = 60;
+      obj->state++;
+    }
+      break;
+
+    case 2:
+      if (((struct SysKeys *) gSys)->keysNew & 1)
+    {
+      obj->timer1C = 0x10;
+      set_slot_fields(1, 0, 0x20);
+      set_slot_value(10, -1);
+      obj->state = (obj->sel36 == 0) ? (3) : (4);
+    }
+    else
+    {
+      s32 prev = obj->sel36;
+      u16 keys = ((struct SysKeys *) gSys)->unk2E;
+      u32 old;
+      if (keys & 0x40)
+      {
+        if ((--obj->sel36) < obj->selMin37)
+        {
+          obj->sel36 = obj->selMax38;
+        }
+        set_slot_value(0x5F, -1);
+      }
+      else
+        if (keys & 0x80)
+      {
+        if ((++obj->sel36) > obj->selMax38)
+        {
+          obj->sel36 = obj->selMin37;
+        }
+        set_slot_value(0x5F, -1);
+      }
+      old = obj->flags34 >> 1;
+      old = old & 1;
+      (*((struct OverlayFlags34 *) (&obj->flags34))).notFirst = obj->sel36 != 0;
+      if (((struct OverlayFlags34 *) (&obj->flags34))->notFirst != old)
+      {
+        new_var = ((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2;
+        sprite_update_cd0(obj->sprites48[new_var]);
+        sprite_update_cd0(obj->sprites48[(((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2) + 1]);
+        obj_release_slots(obj->sprites48[old * 2]);
+        obj_release_slots(obj->sprites48[(old * 2) + 1]);
+      }
+      if (prev != obj->sel36)
+      {
+        dma_copy_or_queue(((u8 *) obj->heap20) + (obj->sel36 * 0x80), (void *) 0x0600C400, 0x80, 0x20, 0);
+      }
+      obj->cursor44->unk2 = (obj->sel36 * 0x1A) + 0x31;
+    }
+      break;
+
+    case 3:
+      obj->timer1C--;
+      if (new_var2 == 0)
+    {
+      slot_reset(1);
+      if (obj != 0)
+      {
+        overlay_delete(obj, 3);
+      }
+      if (obj->owner14 != 0)
+      {
+        obj_teardown_subs(obj->owner14, 3);
+      }
+      state_free();
+      ((struct BgReqBlend *) gBgRequestPtr)->bldcnt.effect = 0;
+      ((struct SaveCtl *) (&gUnk_03000D40))->loaded = 1;
+      ((void (*)(u32, void *, u32)) gMemRoutines)(0, gUnk_03000FC0, 0x570);
+      load_save_slot();
+      state_load();
+      set_sys24_request(((struct SaveFile *) gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].playTime);
+      link_window_open(1);
+      return;
+    }
+      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - new_var2;
+      break;
+
+    case 4:
+      obj->timer1C--;
+      if (new_var2 == 0)
+    {
+      u8 *rec = gStyleRecordPtrs[obj->style35] + ((obj->sel36 * 16) - 16);
+      u8 *owner = obj->owner14;
+      struct BroStats *bros;
+      slot_reset(1);
+      if (obj != 0)
+      {
+        overlay_delete(obj, 3);
+      }
+      set_flags_2_3(owner);
+      *((u8 **) (owner + 0xE4)) = rec;
+      *((u16 *) (owner + 0x128)) = 0;
+      ((struct ByteBits *) (owner + 0x2A8))->b6 = 0;
+      ((struct ByteBits *) (owner + 0xF9))->b7 = 0;
+      if ((*(*((u8 **) (owner + 0x20)))) & 1)
+      {
+        obj_pack_attrs(owner);
+      }
+      if ((owner[0x208] & 0x90) == 0x80)
+      {
+        follow_anchor(owner, 1);
+      }
+      pair_set_mode(owner, 0, 0);
+      draw_entity_sprite(owner);
+      ((struct ByteBits *) (owner + 0xF8))->b2 = 1;
+      gSys[0x889] |= 1;
+      bros = (struct BroStats *) gParty;
+      bros[0].hp = bros[0].maxHp;
+      bros[0].bp = bros[0].maxBp;
+      bros[1].hp = bros[1].maxHp;
+      bros[1].bp = bros[1].maxBp;
+      return;
+    }
+      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - new_var2;
+      break;
+
+  }
+
+  update_obj_list();
+}
+END_NONMATCH
+
+/* Draws the text box's HUD sprites into the OAM buffer: the two corner tiles (mode 4 uses the
+ * alternate tiles), the member's value pair, the play time as hours and minutes, and the status
+ * line. Owner flag 2 (byte 0x34) selects the party view: the first party member, the global play
+ * time and the stats at 0x3B; otherwise the owner's own member, play time and stats at 0x39. */
+void textbox_draw_oam(struct TextBoxObj *obj)
+{
+    u8 *owner = obj->owner14;
+    u16 *oam = ((struct SysTextBox *)gSys)->oamPtr;
+    u8 *statBytes;
+    u32 playSeconds;
+    u8 *member;
+    u32 hours;
+
+    oam[0] = 0x4000;
+    oam[1] = 0x8080;
+    if (((struct SysTextBox *)gSys)->mode8C0 == 4)
+        oam[2] = 0xC010;
+    else
+        oam[2] = 0xC000;
+    oam += 4;
+    oam[0] = 0x4000;
+    oam[1] = 0x80A0;
+    if (((struct SysTextBox *)gSys)->mode8C0 == 4)
+        oam[2] = 0xC018;
+    else
+        oam[2] = 0xC008;
+    oam += 4;
+    if (!(owner[0x34] & 2))
+        member = *(u8 **)(owner + 0x40) + 0x1C;
+    else
+        member = gParty;
+    if (!(owner[0x34] & 2))
+        playSeconds = *(u32 *)(*(u8 **)(owner + 0x40) + 0x6EC);
+    else
+        playSeconds = ((struct SysTextBox *)gSys)->playTime;
+    statBytes = owner + 0x39;
+    if (owner[0x34] & 2)
+        statBytes = owner + 0x3B;
+    oam = draw_two_values(oam, member[0x30], member[0x6C], 0);
+    hours = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(playSeconds, 0xE10);
+    oam = text_sprites_b(oam, (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
+                         (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C), *(u16 *)(member + 0x88));
+    obj_list_pass_0a8c();
+    ((void (*)(u8 *, u8 *))gUnk_03000D48)(((struct ObjHead *)gUnk_0203FFB8)->unk3C, ((struct ObjHead *)gUnk_0203FFB8)->unk3C + 0xA14);
+    oam = ((u16 *(*)(u8 *, u16 *))gUnk_03000D4C)(((struct ObjHead *)gUnk_0203FFB8)->unk3C, oam);
+    oam = draw_member_status(oam, statBytes[0], statBytes[1]);
+    ((struct SysTextBox *)gSys)->oamPtr = oam;
+}
+
+/* Frees an overlay: clears its vtable, removes its child task and frees its tile and heap buffers,
+ * runs the pending object callbacks, then removes the overlay's own task. */
 void overlay_free(struct OverlayObj *obj, u32 flags)
 {
     obj->vtable = (void *)gOverlayVtable;
@@ -164,6 +556,7 @@ void overlay_free(struct OverlayObj *obj, u32 flags)
     task_remove(obj, flags);
 }
 
+/* Inserts obj as a task of the given kind, then sets its vtable to the child overlay vtable. */
 struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind)
 {
     task_insert(obj, kind);
@@ -171,135 +564,375 @@ struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind)
     return obj;
 }
 
-ASM_FUNC("asm/code_080554E4/scene_create.s", void scene_create(void))
-
-ASM_FUNC("asm/code_080554E4/scene_step.s", void scene_step(void))
-
-NONMATCH("asm/code_080554E4/scene_start_task.s", void scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mode))
+extern const u8 gSceneStepClass[];
+extern const u8 gSceneChildClass[];
+extern const u8 gNintendoLogo[];
+extern const u8 gSceneBgMapA[];
+extern const u8 gSceneBgMapB[];
+extern const u8 gDeveloperLogoCorporationMap[];
+extern const u8 gScenePalette[];
+void sub_0800063C(void);
+u32 lookup_or_alloc_13b4(u32 a, u32 id, s32 b, u32 c);
+NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struct SceneObj *obj, u8 prio))
 {
-    u8 *sys;
-    u8 *cfg;
+    u8 *child;
+    u8 *block;
     u8 *save;
-    u8 b;
-    u32 sub;
-    u8 *palette;
-    void **digitsSlot;
-    void **slot0;
-    void **slot;
-    void *block;
-    void *vram;
-    void *digits;
-    void *digitsObj;
-    void *firstObj;
-    void *objA;
-    void *objB;
-    u16 *rec;
-    u16 *bg;
-    u32 len;
-    u32 code;
-    u32 flagsHw;
-    u32 ctl;
-    u32 bits;
-    u32 bv;
-    u32 fl;
-    s32 m1;
-    u32 pair;
+    struct SaveFlags7 *flags;
+    struct CfgFlags8 *cfg;
+    u16 *reg;
+    u32 fill;
 
-    ((void (*)(void *, u32, u32))task_insert)(obj, prio, tag);
-    obj->vtable = gMapSceneClass;
+    task_insert(obj, prio);
+    obj->vtable = (void *)gSceneStepClass;
     gUnk_02000080 = 0x7FFF;
-    sys = gSys;
-    *(u16 *)(sys + 2) = 1;
-    *(u16 *)0x02000000 = 0;
+    ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 1;
+    (&gUnk_02000080)[-0x40] = 0;
     frame_update();
-    sys[0x31] = 8;
+    child = heap_alloc2(0x1C, 0, gDigitsObjTag, 0);
+    ((void (*)(void *, u32, const void *))task_insert)(child, 8, gDigitsObjTag);
+    *(const u8 **)(child + 0x18) = gSceneChildClass;
+    obj->child3C = child;
+    *(struct SceneObj **)(child + 0x14) = obj;
+    gUnk_03000C78 = 0;
+    init_obj_09a8(0, 0, 0, 0x80);
+    gUnk_0203FFB8[0] |= 4;
+    obj->sprite40 = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
+    obj_load_record(obj->sprite40, 0xC, -1, 0, 0);
+    obj->sprite40->unk0 = 0x50;
+    obj->sprite40->unk2 = 0xFFDD;
+    ((u8 *)obj->sprite40)[0x11] |= 0x40;
+    obj->sprite44 = create_obj_de4(2, 0x1002, 1, -1, -1, -1, -1);
+    obj_load_record(obj->sprite44, 0xC, -1, 0, 0);
+    obj->sprite44->unk0 = 0xA0;
+    obj->sprite44->unk2 = 0xFFDD;
+    obj->sprite48 = create_obj_de4(7, 0x814F, 1, -1, -1, -1, -1);
+    obj_load_record(obj->sprite48, 0, -1, 0, 0);
+    obj->sprite48->unk0 = 0x78;
+    obj->sprite48->unk2 = 0x4A;
+    lookup_or_alloc_13b4(0, 0x100D, -1, 1);
+    lookup_or_alloc_13b4(0, 0x100E, -1, 1);
+    obj->unk24 = 0x5000;
+    obj->unk2C = 0xFFFFDD00;
+    obj->unk28 = 0xA000;
+    obj->unk30 = 0xFFFFDD00;
+    block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
+    (*gUnk_03000C84)((void *)gNintendoLogo, block);
+    cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1(gNintendoLogo) >> 2) & 0x1FFFFF);
+    cpu_fast_set(gSceneBgMapA, (void *)0x0600E000, 0x140);
+    fill = 0;
+    cpu_fast_set(&fill, (void *)0x0600E500, 0x010000C0);
+    (*gUnk_03000C84)((void *)gDeveloperLogoCorporationMap, block);
+    cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1(gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
+    cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
+    heap_free_b(block);
+    gUnk_03000C78 = (u32)sub_0800063C;
     save = ptr_03000ffc_plus_1ff8();
     *(u32 *)gUnk_0203FFF8 = *(u32 *)save;
     gUnk_0203FFF8[4] = save[4];
-    cfg = (u8 *)gUnk_03000FFC;
-    bv = gUnk_0203FFF8[7] & -4;
-    gUnk_0203FFF8[7] = bv;
-    bv = (bv & -5) | ((((u32)cfg[8] << 28) >> 31) << 2);
-    gUnk_0203FFF8[7] = bv;
-    bv = (bv & -9) | ((((u32)cfg[8] << 26) >> 31) << 3);
-    bv = (bv & -0x71) | (((u32)cfg[8] << 29) >> 25);
-    bv = (bv & 0x7F) | ((((u32)sys[0x888] << 29) >> 30) << 7);
-    gUnk_0203FFF8[7] = bv;
-    gUnk_03000DA0 = heap_alloc2(0x154, 0, gMapScrollTag, 1);
-    digitsSlot = (void **)((u8 *)obj + 0xB8);
-    digits = heap_alloc2(0x24, 0, gDigitsObjTag, 0);
-    digitsObj = set_obj_digits(digits, 8, gDigitsObjTag, *(u32 *)gUnk_0203FFF8, gUnk_0203FFF8[4]);
-    *digitsSlot = digitsObj;
-    ((struct TextBoxObj *)digitsObj)->owner14 = (u8 *)obj;
-    if (mode != 0)
-        sub = mode - 1;
-    else
-        sub = 0;
-    *((u8 *)obj + 0xBC) = sub;
-    obj->filler1C = 0x10;
-    fl = obj->flags1D & -4 & -0x11;
-    obj->flags1D = fl | 0x20;
-    obj->flags80 = 0;
-    slot0 = (void **)((u8 *)obj + 0xC0);
-    obj->filler81[0] = 0xFF;
-    obj->filler81[1] = 0xFF;
-    obj->filler81[2] = 0xFF;
-    obj->filler81[3] = 0xFF;
-    obj->filler81[4] = 0xFF;
-    gUnk_03000C78 = 0;
-    block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
-    (*gUnk_03000C84)(gTitleSkyCopyright, block);
-    vram = (void *)0x06000000;
-    len = read_varlen_plus1(gTitleSkyCopyright);
-    cpu_fast_set(block, vram, (len >> 2) & 0x1FFFFF);
-    (*gUnk_03000C84)(gSharedBg083a61ec, block);
-    len = read_varlen_plus1(gSharedBg083a61ec);
-    cpu_fast_set(block, (void *)0x06004000, (len >> 2) & 0x1FFFFF);
-    cpu_fast_set(gMapStartBg0Map, (void *)0x0600C000, 0x140);
-    cpu_fast_set(gMapStartBg1Map, (void *)0x0600D000, 0x400);
-    cpu_fast_set(gMapStartBg2Map, (void *)0x0600C800, 0x138);
-    heap_free_b(block);
-    init_obj_09a8(0, 0, 0, 0);
-    code = ((u16 *)gMapStartFirstObjectByLang)[sys[0x8C0]];
-    flagsHw = ((u16 *)gMapStartObjectTable)[1];
-    m1 = -1;
-    firstObj = create_obj_de4(0, code, flagsHw, m1, m1, m1, m1);
-    *slot0 = firstObj;
-    obj_load_record(firstObj, 0, m1, 0, 0);
-    pair = 1;
-    rec = (u16 *)gMapStartObjectTable + 2;
-    slot = (void **)((u8 *)obj + 0xC4);
-    do
+    flags = (struct SaveFlags7 *)&gUnk_0203FFF8[7];
+    flags->lo2 = 0;
+    cfg = (struct CfgFlags8 *)((u8 *)gUnk_03000FFC + 8);
+    flags->b2 = cfg->b3;
+    flags->b3 = cfg->b5;
+    flags->b4 = cfg->lo3;
+    flags->b7 = ((struct SysFlags888 *)&gSys[0x888])->mode;
+    reg = &gUnk_02000008;
+    *reg = 0x1C08;
+    gUnk_02000010[0] = 0;
+    reg += 5;
+    *reg = 99;
+    obj->unk20 = 0x6300;
+    cpu_fast_set(gScenePalette, reg + 0x37, 8);
+    gUnk_02000080 = 0x7FFF;
+    ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 0xFFFF;
+    sprite_update_cd0(obj->sprite40);
+    sprite_update_cd0(obj->sprite44);
+    obj->unk38 = 0;
+    obj->unk34 = 0x75;
+    ((struct { u8 b0 : 1; u8 rest : 7; } *)&obj->flags1D)->b0 = 1;
+    obj->flags0 = 0;
+    *(u16 *)0x02000000 = 0x1140;
+    return obj;
+}
+END_NONMATCH
+
+void set_slot_value(u32 id, s32 value);
+void setup_obj_10bc(void *obj, u32 bank, u32 index, u32 one, s32 a, s32 b, s32 c, s32 d);
+void update_obj_list(void);
+void textbox_open(void *tb, u8 prio, const void *tag, u32 mode);
+struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mode);
+extern u16 gUnk_02000012;
+extern vu16 gUnk_02000054; /* shadow of REG_BLDY */
+extern const u8 gTextboxScenePalette[];
+extern const u8 gSceneNextTaskTag[];
+extern const u8 gTextboxOpenTag[];
+/* One frame of a scene object. flags0 is its stage: 0-2 slide the two sprites in with a flicker and
+ * the 0x86/0xDD sound cues, 3-4 fade the palette and show the textbox scene's graphics, 5-6 wait
+ * (a key press skips it) and then remove the object and open the next textbox or scene task. While
+ * stages 0-2 run and flags1D bit 0 is set, the sprites also scroll; the BG y offset follows unk20. */
+void scene_step(struct SceneObj *obj)
+{
+    switch (obj->flags0)
     {
-        objA = create_obj_de4(0, rec[0], rec[1], m1, m1, m1, m1);
-        slot[0] = objA;
-        obj_load_record(objA, 0, m1, 0, 0);
-        objB = create_obj_de4(0, rec[2], rec[3], m1, m1, m1, m1);
-        slot[1] = objB;
-        obj_load_record(objB, 0, m1, 0, 0);
-        slot += 2;
-        rec += 4;
-        pair += 2;
-    } while (pair <= 8);
-    if (mode == 0)
+    case 0:
+        obj->unk2C += obj->unk38;
+        obj->unk30 += obj->unk38;
+        obj->unk20 -= obj->unk38;
+        obj->unk38 += obj->unk34;
+        if (obj->unk20 <= 0)
+        {
+            obj->unk1C = 0x10;
+            obj->unk20 = 0;
+            obj->unk38 = -0x52C;
+            set_slot_value(0x86, -1);
+            obj->flags0 = 1;
+        }
+        break;
+    case 1:
+        if (obj->unk1C > 10)
+            obj->unk20 ^= 0x200;
+        else
+            obj->unk20 ^= 0x100;
+        if (--obj->unk1C == 0)
+        {
+            obj->unk1C = 100;
+            gUnk_02000012 = 0;
+            obj->flags0 = 2;
+        }
+        break;
+    case 2:
+        if (obj->unk1C == 0x50)
+            set_slot_value(0xDD, -1);
+        if (--obj->unk1C == 0)
+        {
+            obj->unk1C = 0x10;
+            gUnk_02000050[0] = 0xBF;
+            gUnk_02000054 = 0;
+            obj->flags0 = 3;
+        }
+        break;
+    case 3:
     {
-        obj->unk20 = 0x7800;
-        obj->unk24 = mode;
-        *(u16 *)((u8 *)obj + 0x2A) = 0x200;
-        obj_load_record(obj->unkD4, 0, 0, 0, 0);
-        obj->unkD4->unk0 = 0x78;
-        obj->unkD4->unk2 = (u16)mode;
-        ((struct Lo4Bits *)&obj->unkD4->flags1F)->lo2 = 0;
-        ((struct Lo4Bits *)&obj->unkD4->flags1F)->b23 = 1;
-        obj->unkD4->unkE = 2;
-        sprite_update_cd0(obj->unkD4);
+        s32 timer;
+
+        obj->unk1C--;
+        gUnk_02000054 = 0x10 - obj->unk1C;
+        timer = obj->unk1C;
+        if (timer == 0)
+        {
+            obj_release_slots(obj->sprite40);
+            obj_release_slots(obj->sprite44);
+            cpu_fast_set(gTextboxScenePalette, &gUnk_02000080, 8);
+            ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 0xFFFF;
+            gUnk_02000008 = 0x1D0C;
+            sprite_update_cd0(obj->sprite48);
+            obj->sprite48->unk12 |= 0x10;
+            obj->unk1C = 0x10;
+            obj->flags0 = 4;
+        }
+        break;
     }
-    else
+    case 4:
     {
-        map_obj_draw_obj_setup_sprites(obj, mode);
+        s32 timer;
+
+        obj->unk1C--;
+        gUnk_02000054 = obj->unk1C;
+        if (((struct { u8 filler0[0x2A]; u16 keys; } *)gSys)->keys & 0xB)
+        {
+            u32 level = (u8)obj->unk1C;
+
+            obj->unk1C = 0x10 - level;
+            obj->flags0 = 6;
+            break;
+        }
+        timer = obj->unk1C;
+        if (timer == 0)
+        {
+            obj->unk1C = 0x78;
+            ((struct { u8 b0 : 1; u8 b12 : 2; u8 b3 : 1; u8 b4 : 1; u8 rest : 3; } __attribute__((packed)) *)&obj->sprite48->unk12)->b4 = 0;
+            ((struct { u8 b0 : 1; u8 b12 : 2; u8 b3 : 1; u8 b4 : 1; u8 rest : 3; } __attribute__((packed)) *)&obj->sprite48->unk12)->b12 = 1;
+            obj->flags0 = 5;
+        }
+        break;
     }
-    gUnk_03000C78 = 0x0800063C;
-    bg = gUnk_02000050;
+    case 5:
+        if (!(((struct { u8 filler0[0x2A]; u16 keys; } *)gSys)->keys & 0xB) && --obj->unk1C != 0)
+            break;
+        obj->unk1C = 0x10;
+        obj->flags0 = 6;
+        break;
+    case 6:
+    {
+        s32 timer;
+
+        obj->unk1C--;
+        gUnk_02000054 = 0x10 - obj->unk1C;
+        timer = obj->unk1C;
+        if (timer == 0)
+        {
+            if (obj != NULL)
+            {
+                obj->vtable = (void *)gSceneStepClass;
+                run_pending_obj_callbacks();
+                if (obj->child3C != NULL)
+                    task_remove(obj->child3C, 3);
+                task_remove(obj, 3);
+            }
+            if (((struct SysTextBox *)gSys)->mode8C0 == 7)
+            {
+                ((struct SysTextBox *)gSys)->mode8C0 = 0;
+                textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 1);
+            }
+            else
+            {
+                scene_start_task(heap_alloc2(0xE4, 0, gSceneNextTaskTag, 0), 8, (u32)gSceneNextTaskTag, 0);
+            }
+            return;
+        }
+        break;
+    }
+    }
+    if (obj->flags0 <= 2)
+    {
+        s32 bgY;
+
+        if (obj->flags0 != 0 && (obj->flags1D & 1))
+        {
+            obj->unk24 -= 0x180;
+            obj->unk28 += 0x180;
+            obj->unk2C += obj->unk38;
+            obj->unk30 += obj->unk38;
+            obj->unk38 += obj->unk34;
+            if (obj->unk2C > 0x5DFF)
+            {
+                obj->unk2C = 0x5E00;
+                obj->unk30 = 0x5E00;
+                setup_obj_10bc(obj->sprite40, 2, 0x100D, 1, -1, -1, -1, -1);
+                obj_load_record(obj->sprite40, 0, -1, 0, 0);
+                sprite_update_cd0(obj->sprite40);
+                ((struct { u32 lo6 : 6; u32 b6 : 1; u32 b7 : 1; } __attribute__((packed)) *)((u8 *)obj->sprite40 + 0x11))->b6 ^= 1;
+                ((struct { u8 b0 : 1; u8 b12 : 2; u8 b3 : 1; u8 b4 : 1; u8 rest : 3; } __attribute__((packed)) *)&obj->sprite40->unk12)->b12 = 1;
+                setup_obj_10bc(obj->sprite44, 2, 0x100E, 1, -1, -1, -1, -1);
+                obj_load_record(obj->sprite44, 0, -1, 0, 0);
+                sprite_update_cd0(obj->sprite44);
+                ((struct { u8 b0 : 1; u8 b12 : 2; u8 b3 : 1; u8 b4 : 1; u8 rest : 3; } __attribute__((packed)) *)&obj->sprite44->unk12)->b12 = 1;
+                ((struct { u8 b0 : 1; u8 rest : 7; } *)&obj->flags1D)->b0 = 0;
+            }
+        }
+        bgY = obj->unk20 / 256;
+        gUnk_02000012 = bgY;
+        obj->sprite40->unk0 = obj->unk24 / 256;
+        obj->sprite40->unk2 = obj->unk2C / 256;
+        obj->sprite44->unk0 = obj->unk28 / 256;
+        obj->sprite44->unk2 = obj->unk30 / 256;
+    }
+    update_obj_list();
+}
+
+NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mode))
+{
+  struct Bits1D
+  {
+    u8 lo2 : 2;
+    u8 b23 : 2;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 hi : 2;
+  };
+  u8 *sys;
+  u8 *save;
+  struct SaveFlags7 *flags;
+  struct CfgFlags8 *cfg;
+  void **digitsSlot;
+  void **objs;
+  void *block;
+  u16 *first;
+  u16 *tbl;
+  u32 code;
+  u32 i;
+  u8 *palette;
+  task_insert(obj, prio);
+  obj->vtable = gMapSceneClass;
+  gUnk_02000080 = 0x7FFF;
+  sys = gSys;
+  ((struct 
+  {
+    u16 unk0;
+    u16 unk2;
+  } *) sys)->unk2 = 1;
+  *((u16 *) 0x02000000) = 0;
+  frame_update();
+  sys[0x31] = 8;
+  save = ptr_03000ffc_plus_1ff8();
+  *((u32 *) gUnk_0203FFF8) = *((u32 *) save);
+  gUnk_0203FFF8[4] = save[4];
+  flags = (struct SaveFlags7 *) (&gUnk_0203FFF8[7]);
+  flags->lo2 = 0;
+  cfg = (struct CfgFlags8 *) (((u8 *) gUnk_03000FFC) + 8);
+  flags->b2 = cfg->b3;
+  flags->b3 = cfg->b5;
+  flags->b4 = cfg->lo3;
+  flags->b7 = ((struct SysFlags888 *) (sys + 0x888))->mode;
+  gUnk_03000DA0 = (u8 *) heap_alloc2(0x154, 0, gMapScrollTag, 1);
+  digitsSlot = (void **) (((u8 *) obj) + 0xB8);
+  *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag, *((u32 *) gUnk_0203FFF8), gUnk_0203FFF8[4]);
+  ((struct TextBoxObj *) (*digitsSlot))->owner14 = (u8 *) obj;
+  obj->unkBC = (mode != 0) ? (mode - 1) : (0);
+  ((struct Bits1D *) (&obj->flags1D))->lo2 = 0;
+  obj->unk1C = 0x10;
+  ((struct Bits1D *) (&obj->flags1D))->b4 = 0;
+  ((struct Bits1D *) (&obj->flags1D))->b5 = 1;
+  obj->flags80 = 0;
+  for (i = 0; i < 5; i++)
+  {
+    obj->filler81[i] = 0xFF;
+  }
+
+  gUnk_03000C78 = 0;
+  objs = (void **) (((u8 *) obj) + 0xC0);
+  block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
+  gUnk_03000C84(gTitleSkyCopyright, block);
+  cpu_fast_set(block, (void *) 0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
+  gUnk_03000C84(gSharedBg083a61ec, block);
+  cpu_fast_set(block, (void *) 0x06004000, (read_varlen_plus1(gSharedBg083a61ec) >> 2) & 0x1FFFFF);
+  cpu_fast_set(gMapStartBg0Map, (void *) 0x0600C000, 0x140);
+  cpu_fast_set(gMapStartBg1Map, (void *) 0x0600D000, 0x400);
+  cpu_fast_set(gMapStartBg2Map, (void *) 0x0600C800, 0x138);
+  heap_free_b(block);
+  init_obj_09a8(0, 0, 0, 0);
+  first = (u16 *) gMapStartFirstObjectByLang;
+  code = first[gSys[0x8C0]];
+  tbl = (u16 *) gMapStartObjectTable;
+  *objs = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
+  obj_load_record(*objs, 0, -1, 0, 0);
+  for (i = 1; i < 9; i++)
+  {
+    ((void **) (&obj->unkC0))[i] = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
+    obj_load_record(((void **) (&obj->unkC0))[i], 0, -1, 0, 0);
+  }
+
+  if (mode == 0)
+  {
+    obj->unk20 = 0x7800;
+    obj->unk24 = mode;
+    *((u16 *) (((u8 *) obj) + 0x2A)) = 0x200;
+    obj_load_record(obj->unkD4, 0, 0, 0, 0);
+    obj->unkD4->unk0 = 0x78;
+    obj->unkD4->unk2 = mode;
+    ((struct Lo4Bits *) (&obj->unkD4->flags1F))->lo2 = 0;
+    ((struct Lo4Bits *) (&obj->unkD4->flags1F))->b23 = 1;
+    obj->unkD4->unkE = 2;
+    sprite_update_cd0(obj->unkD4);
+  }
+  else
+  {
+    map_obj_draw_obj_setup_sprites(obj, mode);
+  }
+  gUnk_03000C78 = (u32) sub_0800063C;
+  {
+    vu16 *bg = gUnk_02000050;
     *bg = 0xBF;
     bg += 2;
     *bg = 0x10;
@@ -312,33 +945,45 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", void scene_start_task(struct Sc
     bg = gUnk_02000010;
     *bg = 0;
     bg++;
-    *bg = 0;
     bg++;
     *bg = 0;
     bg++;
     *bg = 0;
+    *bg = 0;
+  }
+  if ((gSys[0x888] & 6) == 0)
+  {
+    palette = gMapPaletteB;
+  }
+  else
+  {
     palette = gMapPaletteA;
-    if ((sys[0x888] & 6) == 0)
-        palette = gMapPaletteB;
-    cpu_fast_set(palette, &gUnk_02000080, 0x70);
-    gUnk_02000080 = 0x7FFF;
-    *(u16 *)(sys + 2) = 0xFFFF;
-    *(u16 *)sys = 0xFFFF;
-    set_irq_callback(2, hblank_scroll_table_dma);
-    set_slot_target(0, 0x29, -1);
-    if (mode == 0)
-    {
-        obj->flags1D = obj->flags1D & -13;
-        ctl = *(u16 *)0x02000000;
-        bits = 0x1241;
-    }
-    else
-    {
-        obj->flags1D = (obj->flags1D & -13) | 8;
-        ctl = *(u16 *)0x02000000;
-        bits = 0x1741;
-    }
-    *(u16 *)0x02000000 = ctl | bits;
+  }
+  cpu_fast_set(palette, &gUnk_02000080, 0x70);
+  gUnk_02000080 = 0x7FFF;
+  ((struct 
+  {
+    u16 unk0;
+    u16 unk2;
+  } *) gSys)->unk2 = 0xFFFF;
+  ((struct 
+  {
+    s16 unk0;
+    u16 unk2;
+  } *) gSys)->unk0 = -1;
+  set_irq_callback(2, hblank_scroll_table_dma);
+  set_slot_target(0, 0x29, -1);
+  if (mode == 0)
+  {
+    ((struct Lo4Bits *) (&obj->flags1D))->b23 = 0;
+    *((u16 *) 0x02000000) |= 0x1241;
+  }
+  else
+  {
+    ((struct Lo4Bits *) (&obj->flags1D))->b23 = 2;
+    *((u16 *) 0x02000000) |= 0x1741;
+  }
+  return obj;
 }
 END_NONMATCH
 
@@ -382,10 +1027,8 @@ NONMATCH("asm/code_080554E4/scene_reset_sprites.s", void scene_reset_sprites(str
     *bg = 0;
     bg++;
     *bg = 0x100;
-    bg++;
-    *(u32 *)bg = 0;
-    bg = (u16 *)((u8 *)bg + 4);
-    *(u32 *)bg = 0;
+    *(u32 *)((u8 *)bg + 2) = 0;
+    *(u32 *)((u8 *)bg + 6) = 0;
     gUnk_02000008 = 0x1802;
     bg = gUnk_02000010;
     *bg = 0;
@@ -399,27 +1042,207 @@ NONMATCH("asm/code_080554E4/scene_reset_sprites.s", void scene_reset_sprites(str
 }
 END_NONMATCH
 
-ASM_FUNC("asm/code_080554E4/map_obj_draw_obj_setup_sprites.s", void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count))
+extern u8 *gBgRequestPtr;
+extern u8 gSysLang;
+extern const u8 gAnimTable083a8e38[];
+void sio_multi_setup(void);
+NONMATCH("asm/code_080554E4/map_obj_draw_obj_setup_sprites.s", void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count))
+{
+    struct SpriteObj **slot;
+    s32 i;
+    s32 y;
+    u16 *bg;
 
+    obj_release_slots(obj->unkD8);
+    obj_release_slots(obj->unkC0);
+    for (i = 0, y = 0x64, slot = &obj->unkC8; i < 3; i++, y += 20, slot++)
+    {
+        obj_load_record(*slot, gAnimTable083a8e38[gSysLang * 3 + i], 0, 0, 0);
+        (*slot)->unk0 = 0xB4;
+        (*slot)->unk2 = y;
+        sprite_update_cd0(*slot);
+    }
+    obj_load_record(obj->unkC4, 0xD, 0, 0, 0);
+    obj->unkC4->unk0 = 0x70;
+    obj->unkC4->unk2 = obj->unkBC * 20 + 0x5C;
+    sprite_update_cd0(obj->unkC4);
+    obj_load_record(obj->unkE0, 0, 0, 0, 0);
+    obj->unkE0->unk0 = 0x79;
+    obj->unkE0->unk2 = 0x50;
+    obj->unkE0->unk4 = 0x100;
+    obj->unkE0->unk6 = 0x100;
+    ((struct Lo4Bits *)&obj->unkE0->flags1F)->lo2 = 0;
+    ((struct Lo4Bits *)&obj->unkE0->flags1F)->b23 = 0;
+    obj->unkE0->unkE = 2;
+    sprite_update_cd0(obj->unkE0);
+    obj_load_record(obj->unkD4, 4, 0, 0, 0);
+    obj->unkD4->unk0 = 0x40;
+    obj->unkD4->unk2 = 0x8C;
+    ((struct Lo4Bits *)&obj->unkD4->flags1F)->lo2 = 0;
+    ((struct Lo4Bits *)&obj->unkD4->flags1F)->b23 = 1;
+    obj->unkD4->unkE = 2;
+    sprite_update_cd0(obj->unkD4);
+    obj_load_record(obj->unkDC, (count - 1) * 3 + 1, 0, 0, 0);
+    obj->unkDC->unk0 = 0x40;
+    obj->unkDC->unk2 = 0x8C;
+    ((struct Lo4Bits *)&obj->unkDC->flags1F)->lo2 = 1;
+    obj->unkDC->unkE = 1;
+    sprite_update_cd0(obj->unkDC);
+    ((struct Lo4Bits *)&obj->flags1D)->lo2 = 1;
+    gBgRequestPtr[1] |= 0x20;
+    gBgRequestPtr[0x40] = 0xF0;
+    gBgRequestPtr[0x41] = 0;
+    gBgRequestPtr[0x44] = 0xA0;
+    gBgRequestPtr[0x45] = 0x90;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg0 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg1 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg2 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg3 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->obj = 0;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->effects = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg3 = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
+    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 1;
+    bg = (u16 *)&gUnk_02000018;
+    *bg = 0;
+    bg++;
+    *bg = 0;
+    bg += 3;
+    *bg = 0x100;
+    bg++;
+    *bg = 0;
+    bg++;
+    *bg = 0;
+    bg++;
+    *bg = 0x100;
+    *(u32 *)(bg + 1) = 0;
+    *(u32 *)(bg + 3) = 0;
+    obj->unk30 = 0;
+    obj->unk34 = 0x100;
+    obj->unk38 = 0x100;
+    sio_multi_setup();
+}
+END_NONMATCH
+
+/* A zooming logo part of the map scene: velocity, y position and scale (0x100 = 1:1). */
+struct MapTween
+{
+    s16 t;                          /* velocity, then the frame in its tween table */
+    u8 filler2[2];
+    s32 y;
+    s32 scaleX;
+    s32 scaleY;
+};
+
+/* bg_affine_set's source and result (BgAffineSet). */
+struct BgAffineSrc
+{
+    s32 texX;
+    s32 texY;
+    s16 scrX;
+    s16 scrY;
+    s16 sx;
+    s16 sy;
+    u16 alpha;
+    u8 filler12[2];
+};
+
+struct BgAffineDst
+{
+    s16 pa;
+    s16 pb;
+    s16 pc;
+    s16 pd;
+    s32 dx;
+    s32 dy;
+};
+
+/* SpriteObj.unk12 */
+struct SpriteFlags12
+{
+    u8 b0 : 1;
+    u8 anim : 2;
+    u8 animDone : 1;
+    u8 b4 : 1;
+    u8 rest : 3;
+};
+
+/* gUnk_0203FFF8 (scene_create copies the save header there) */
+struct SaveHeader
+{
+    u8 filler0[7];
+    struct SaveFlags7 flags7;
+};
+
+static inline void dma_cnt_stop(u8 *base)
+{
+    *(vu16 *)(base + 0xA) &= 0xC5FF;
+    *(vu16 *)(base + 0xA) &= 0x7FFF;
+    *(vu16 *)(base + 0xA);
+}
+
+/* The map scene (scene_start_task, gMapSceneClass): the same object as struct SceneObj. */
+struct MapScene
+{
+    u8 state;                       /* 0x00 */
+    u8 filler1[0x18 - 1];
+    const void *vtable;             /* 0x18 */
+    s8 timer;                       /* 0x1C */
+    u8 menuAnim : 2;                /* 0x1D */
+    u8 fadeNext : 2;
+    u8 closing : 1;
+    u8 canSkip : 1;
+    u8 row : 2;
+    u8 filler1E[2];
+    s32 x;                          /* 0x20 */
+    s32 y;                          /* 0x24 */
+    s16 velX;                       /* 0x28 */
+    s16 velY;                       /* 0x2A */
+    struct MapTween tweens[3];      /* 0x2C */
+    s16 vel5C;                      /* 0x5C */
+    u8 filler5E[2];
+    s32 y60;                        /* 0x60 */
+    s32 x64;                        /* 0x64 */
+    s32 y68;                        /* 0x68 */
+    s16 velX6C;                     /* 0x6C */
+    s16 velY6E;                     /* 0x6E */
+    u8 filler70[0x80 - 0x70];
+    s8 parts[6];                    /* 0x80: state of each part, < 0 when done */
+    u16 frame86;                    /* 0x86 */
+    u8 filler88[0x94 - 0x88];
+    struct BgAffineSrc affSrc;      /* 0x94 */
+    struct BgAffineDst affDst;      /* 0xA8 */
+    void *digits;                   /* 0xB8 */
+    s8 cursor;                      /* 0xBC */
+    u8 fillerBD[3];
+    struct SpriteObj *sprites[9];   /* 0xC0 */
+};
+
+/* HBlank interrupt: moves the map's four scroll layers one step, sets each scanline's BG1 horizontal
+ * offset from the scroll group it falls in, then starts the HBlank DMA that feeds the remaining
+ * scanlines' offsets to BG1HOFS. */
 void hblank_scroll_table_dma(void)
 {
-    s32 *st;
-    u16 *dst;
+    struct HblankScroll *scroll;
+    u16 *line;
     s32 group;
-    u8 filled;
-    u16 value;
-    register u32 end asm("r3");
+    u8 lineNo;
+    u16 hofs;
+    register u32 lastLine asm("r3");
     u8 *base;
-    vu16 *bg1;
+    vu16 *bg1Hofs;
     vu32 *dma;
 
-    st = gUnk_03000DA0;
-    st[0] -= 0x40;
-    st[1] -= 0x80;
-    st[2] -= 0x40;
-    st[3] -= 0x20;
-    filled = 0;
-    dst = (u16 *)(st + 5);
+    scroll = gUnk_03000DA0;
+    scroll->groupPos[0] -= 0x40;
+    scroll->groupPos[1] -= 0x80;
+    scroll->groupPos[2] -= 0x40;
+    scroll->groupPos[3] -= 0x20;
+    lineNo = 0;
+    line = scroll->lineHofs;
     group = 0;
     do
     {
@@ -427,25 +1250,594 @@ void hblank_scroll_table_dma(void)
         {
             u8 *tbl = gUnk_03000DA0;
 
-            value = *(s32 *)(tbl + (group << 2)) / 0x100;
-            end = gScrollGroupEnd[group];
+            hofs = *(s32 *)(tbl + (group << 2)) / 0x100;
+            lastLine = gScrollGroupEnd[group];
         } while (0);
         group++;
-        while (filled <= end)
+        while (lineNo <= lastLine)
         {
-            *dst = value;
-            filled++;
-            dst++;
+            *line = hofs;
+            lineNo++;
+            line++;
         }
     } while (group <= 4);
-    bg1 = (vu16 *)0x04000014;
+    bg1Hofs = (vu16 *)0x04000014;
     base = gUnk_03000DA0;
-    *bg1 = *(u16 *)(base + 0x14);
+    *bg1Hofs = *(u16 *)(base + 0x14);
     dma = (vu32 *)0x040000B0;
     *(vu16 *)0x040000BA = 0;
     dma[0] = (u32)(base + 0x16);
-    dma[1] = (u32)bg1;
+    dma[1] = (u32)bg1Hofs;
     dma[2] = 0xA2400001;
 }
 
-ASM_FUNC("asm/code_080554E4/map_scene_update.s", void map_scene_update(void))
+void bg_affine_set(struct BgAffineSrc *src, struct BgAffineDst *dst, u32 count);
+void sio_reset_and_ack(void);
+void serial_alloc_buffers(u32 unused);
+void open_screen(void *obj, u8 kind, const void *tag, u16 flags);
+void sub_081DB79C(u32 arg);
+extern const u8 gFadeNextStateTable[];
+extern const s16 gMapZoomTweenTable[];
+extern const s16 gObjTweenSlot2[];
+extern const s16 gObjTweenSlot3[];
+extern u16 gUnk_0200000C;
+extern u16 gUnk_02000020[];
+extern const u8 gMapFadeOpenScreenTag[];
+NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct MapScene *obj))
+{
+    update_obj_list();
+    switch (obj->state)
+    {
+    case 0:
+    {
+        s32 t;
+
+        obj->timer--;
+        gUnk_02000054 = obj->timer;
+        t = obj->timer;
+        if (t == 0)
+        {
+            switch (obj->state = gFadeNextStateTable[obj->fadeNext])
+            {
+            case 2:
+                obj->timer = 60;
+                break;
+            }
+        }
+        break;
+    }
+    case 1:
+    {
+        s32 i;
+
+        for (i = 0; i < 6; i++)
+        {
+            if (obj->parts[i] < 0)
+                continue;
+            switch (i)
+            {
+            case 0:
+                switch (obj->parts[0])
+                {
+                case 0:
+                    obj->y += obj->velY;
+                    obj->velY += 0x20;
+                    if (obj->y > 0x8BFF)
+                    {
+                        obj->y = 0x8C00;
+                        obj_load_record(obj->sprites[5], 1, 0, 0, 0);
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->anim = 1;
+                        obj->parts[0] = 1;
+                    }
+                    break;
+                case 1:
+                    if (obj->sprites[5]->unk12 & 8)
+                    {
+                        obj_load_record(obj->sprites[5], 2, 0, 0, 0);
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->anim = 1;
+                        obj->parts[0] = 2;
+                    }
+                    break;
+                case 2:
+                    if (obj->sprites[5]->unk12 & 8)
+                    {
+                        obj_load_record(obj->sprites[5], 3, 0, 0, 0);
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->anim = 1;
+                        obj->parts[0] = 3;
+                    }
+                    break;
+                case 3:
+                    if (obj->sprites[5]->unk12 & 8)
+                    {
+                        obj_load_record(obj->sprites[5], 4, 0, 0, 0);
+                        *(u16 *)0x02000000 |= 0x400;
+                        obj->tweens[0].t = 0xA00;
+                        obj->tweens[0].y = 0x9100;
+                        obj->tweens[0].scaleX = 0x33;
+                        obj->tweens[0].scaleY = 0x33;
+                        obj->affSrc.texX = 0x7800;
+                        obj->affSrc.texY = 0x4000;
+                        obj->affSrc.scrX = 0x78;
+                        obj->affSrc.scrY = 0x40;
+                        obj->affSrc.sx = 0x100;
+                        obj->affSrc.sy = 0x100;
+                        obj->affSrc.alpha = 0;
+                        obj->parts[0] = 4;
+                        obj->parts[1] = 0;
+                        obj->frame86 = 0;
+                    }
+                    break;
+                case 4:
+                    if (obj->frame86 < 0xFFFF)
+                    {
+                        switch (obj->frame86)
+                        {
+                        case 0x20:
+                            obj->tweens[1].t = 0x9A6;
+                            obj->tweens[1].y = 0x9200;
+                            obj->tweens[1].scaleX = 0x33;
+                            obj->tweens[1].scaleY = 0x33;
+                            obj_load_record(obj->sprites[8], 0, 0, 0, 0);
+                            obj->sprites[8]->unk0 = 0x79;
+                            obj->sprites[8]->unk2 = 0x92;
+                            obj->sprites[8]->unk4 = 0x33;
+                            obj->sprites[8]->unk6 = 0x33;
+                            ((struct Lo4Bits *)&obj->sprites[8]->flags1F)->lo2 = 1;
+                            ((struct Lo4Bits *)&obj->sprites[8]->flags1F)->b23 = 1;
+                            obj->sprites[8]->unkE = 0;
+                            sprite_update_cd0(obj->sprites[8]);
+                            obj->parts[2] = 0;
+                            break;
+                        case 0x40:
+                            obj->tweens[2].t = 0x799;
+                            obj->tweens[2].y = 0x8F00;
+                            obj->tweens[2].scaleX = 0x33;
+                            obj->tweens[2].scaleY = 0x33;
+                            obj_load_record(obj->sprites[6], 0, 0, 0, 0);
+                            obj->sprites[6]->unk0 = 0x76;
+                            obj->sprites[6]->unk2 = 0x8F;
+                            obj->sprites[6]->unk4 = 0x33;
+                            obj->sprites[6]->unk6 = 0x33;
+                            ((struct Lo4Bits *)&obj->sprites[6]->flags1F)->lo2 = 1;
+                            ((struct Lo4Bits *)&obj->sprites[6]->flags1F)->b23 = 1;
+                            obj->sprites[6]->unkE = 0;
+                            sprite_update_cd0(obj->sprites[6]);
+                            obj->parts[3] = 0;
+                            break;
+                        }
+                        obj->frame86++;
+                    }
+                    break;
+                case 5:
+                    if (obj->sprites[5]->unk12 & 8)
+                    {
+                        u16 *bg;
+
+                        obj_load_record(obj->sprites[5], 2, 0, 0, 0);
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->b4 = 1;
+                        obj_release_slots(obj->sprites[6]);
+                        obj->parts[0] = -1;
+                        gUnk_02000008 = 0x1802;
+                        bg = gUnk_02000010;
+                        *bg = 0;
+                        bg++;
+                        *bg = 0;
+                        *(u16 *)0x02000000 |= 0x100;
+                        if (!obj->closing)
+                        {
+                            obj->timer = 60;
+                            obj->state = 2;
+                        }
+                    }
+                    break;
+                }
+                obj->sprites[5]->unk0 = obj->x / 256;
+                obj->sprites[5]->unk2 = obj->y / 256;
+                break;
+            case 1:
+            {
+                vu16 *reg;
+
+                switch (obj->parts[1])
+                {
+                case 0:
+                    obj->tweens[0].t -= 0x62;
+                    obj->tweens[0].y -= obj->tweens[0].t;
+                    obj->tweens[0].scaleX += 5;
+                    obj->tweens[0].scaleY = obj->tweens[0].scaleX;
+                    if (obj->tweens[0].scaleX > 0xFF)
+                    {
+                        gUnk_0200000C = 0x5985;
+                        obj->tweens[0].scaleX = 0x100;
+                        obj->parts[1] = 1;
+                        obj->tweens[0].t = 0;
+                    }
+                    break;
+                case 1:
+                    obj->tweens[0].scaleX = gMapZoomTweenTable[obj->tweens[0].t * 2];
+                    obj->tweens[0].scaleY = gMapZoomTweenTable[obj->tweens[0].t * 2 + 1];
+                    if ((u16)++obj->tweens[0].t == 0x11)
+                        obj->parts[1] = -1;
+                    break;
+                }
+                obj->affSrc.sx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, obj->tweens[0].scaleX);
+                obj->affSrc.sy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, obj->tweens[0].scaleY);
+                obj->affSrc.scrY = obj->tweens[0].y / 256;
+                bg_affine_set(&obj->affSrc, &obj->affDst, 1);
+                reg = gUnk_02000020;
+                *reg = obj->affDst.pa;
+                reg++;
+                *reg = obj->affDst.pb;
+                reg++;
+                *reg = obj->affDst.pc;
+                reg++;
+                *reg = obj->affDst.pd;
+                reg++;
+                *(vu32 *)reg = obj->affDst.dx;
+                *(vu32 *)(reg + 2) = obj->affDst.dy;
+                break;
+            }
+            case 2:
+                switch (obj->parts[2])
+                {
+                case 0:
+                    obj->tweens[1].t -= 0x62;
+                    obj->tweens[1].y -= obj->tweens[1].t;
+                    obj->tweens[1].scaleX += 5;
+                    obj->tweens[1].scaleY = obj->tweens[1].scaleX;
+                    if (obj->tweens[1].scaleX > 0xFF)
+                    {
+                        obj->tweens[1].scaleX = 0x100;
+                        obj->parts[2] = 1;
+                        obj->tweens[1].t = 0;
+                    }
+                    break;
+                case 1:
+                    obj->tweens[1].scaleX = gObjTweenSlot2[obj->tweens[1].t * 2];
+                    obj->tweens[1].scaleY = gObjTweenSlot2[obj->tweens[1].t * 2 + 1];
+                    if ((u16)++obj->tweens[1].t == 0x11)
+                        obj->parts[2] = -1;
+                    break;
+                }
+                obj->sprites[8]->unk2 = obj->tweens[1].y / 256;
+                obj->sprites[8]->unk4 = obj->tweens[1].scaleX;
+                obj->sprites[8]->unk6 = obj->tweens[1].scaleY;
+                break;
+            case 3:
+                switch (obj->parts[3])
+                {
+                case 0:
+                    obj->tweens[2].t -= 0x62;
+                    if (obj->tweens[2].t < 0)
+                    {
+                        struct Lo4Bits *f = (struct Lo4Bits *)&obj->sprites[6]->flags1F;
+
+                        f->b23 = 0;
+                        f->lo2 = 0;
+                    }
+                    obj->tweens[2].y -= obj->tweens[2].t;
+                    obj->tweens[2].scaleX += 5;
+                    obj->tweens[2].scaleY = obj->tweens[2].scaleX;
+                    if (obj->tweens[2].scaleX > 0xFF)
+                    {
+                        obj->tweens[2].scaleX = 0x100;
+                        obj->parts[3] = 1;
+                        obj->tweens[2].t = 0;
+                    }
+                    break;
+                case 1:
+                    obj->tweens[2].scaleX = gObjTweenSlot3[obj->tweens[2].t * 2];
+                    obj->tweens[2].scaleY = gObjTweenSlot3[obj->tweens[2].t * 2 + 1];
+                    if ((u16)++obj->tweens[2].t == 0x11)
+                    {
+                        obj_load_record(obj->sprites[5], 5, 0, 0, 0);
+                        obj->parts[0] = 5;
+                        obj->canSkip = 0;
+                        obj->parts[3] = -1;
+                    }
+                    break;
+                }
+                obj->sprites[6]->unk2 = obj->tweens[2].y / 256;
+                obj->sprites[6]->unk4 = obj->tweens[2].scaleX;
+                obj->sprites[6]->unk6 = obj->tweens[2].scaleY;
+                break;
+            }
+        }
+        if (!obj->closing)
+        {
+            if (obj->canSkip && (((struct SysKeys *)gSys)->keysNew & 0xF))
+            {
+                obj->closing = 1;
+                obj->timer = 0x10;
+            }
+        }
+        else
+        {
+            s32 t;
+
+            obj->timer--;
+            gUnk_02000054 = 0x10 - obj->timer;
+            t = obj->timer;
+            if (t == 0)
+            {
+                obj->state = 0;
+                obj->fadeNext = 1;
+                obj->timer = 0x10;
+                scene_reset_sprites((struct SceneObj *)obj);
+                *(u16 *)0x02000000 |= 0x1741;
+            }
+        }
+        break;
+    }
+    case 2:
+        if (--obj->timer == 0)
+        {
+            obj->y60 = 0x7800;
+            obj_load_record(obj->sprites[0], 0, 0, 0, 0);
+            obj->sprites[0]->unk0 = 0x78;
+            obj->sprites[0]->unk2 = 0x78;
+            ((struct Lo4Bits *)&obj->sprites[0]->flags1F)->lo2 = 0;
+            ((struct Lo4Bits *)&obj->sprites[0]->flags1F)->b23 = 0;
+            obj->sprites[0]->unkE = 0;
+            sprite_update_cd0(obj->sprites[0]);
+            obj->state = 3;
+        }
+        break;
+    case 3:
+        if (((struct SysKeys *)gSys)->keysNew & 9)
+        {
+            obj->vel5C = 0;
+            obj->parts[4] = 2;
+            obj->velX = 0;
+            obj->parts[0] = 6;
+            set_slot_value(0x60, -1);
+            obj->state = 4;
+        }
+        break;
+    case 4:
+    {
+        s32 i;
+
+        for (i = 0; i < 6; i++)
+        {
+            if (obj->parts[i] < 0)
+                continue;
+            switch (i)
+            {
+            case 0:
+                switch (obj->parts[0])
+                {
+                case 6:
+                    obj->velX -= 0x66;
+                    obj->x += obj->velX;
+                    if (obj->x <= 0x2000)
+                    {
+                        obj->x = 0x4000;
+                        obj_load_record(obj->sprites[5], 6, 0, 0, 0);
+                        obj->frame86 = 0;
+                        obj->parts[0] = 7;
+                    }
+                    break;
+                case 7:
+                    if (obj->sprites[5]->unk12 & 8)
+                    {
+                        obj_load_record(obj->sprites[5], 4, 0, 0, 0);
+                        obj->parts[0] = -1;
+                    }
+                    if (obj->frame86 < 0xFFFF)
+                    {
+                        if (obj->frame86 == 0xF)
+                        {
+                            obj->x64 = 0x4000;
+                            obj->y68 = 0x8200;
+                            obj->velX6C = 0x180;
+                            obj->velY6E = 0x600;
+                            obj_load_record(obj->sprites[1], 0xB, 0, 0, 0);
+                            obj->sprites[1]->unk0 = 0x40;
+                            obj->sprites[1]->unk2 = 0x82;
+                            ((struct Lo4Bits *)&obj->sprites[1]->flags1F)->lo2 = 0;
+                            ((struct Lo4Bits *)&obj->sprites[1]->flags1F)->b23 = 0;
+                            obj->sprites[1]->unkE = 0;
+                            sprite_update_cd0(obj->sprites[1]);
+                            obj->parts[5] = 0;
+                        }
+                        obj->frame86++;
+                    }
+                    break;
+                }
+                obj->sprites[5]->unk0 = obj->x / 256;
+                obj->sprites[5]->unk2 = obj->y / 256;
+                break;
+            case 4:
+                if (obj->parts[4] == 2)
+                {
+                    obj->vel5C -= 0x62;
+                    obj->y60 -= obj->vel5C;
+                    if (obj->y60 > 0xAFFF)
+                    {
+                        obj_release_slots(obj->sprites[0]);
+                        obj->parts[4] = -1;
+                    }
+                }
+                obj->sprites[0]->unk2 = obj->y60 / 256;
+                break;
+            case 5:
+                switch (obj->parts[5])
+                {
+                case 0:
+                    obj->velY6E -= 0x62;
+                    obj->y68 -= obj->velY6E;
+                    obj->x64 += obj->velX6C;
+                    if (obj->velY6E < 0 && obj->y68 > 0x8BFF)
+                    {
+                        obj->y68 = 0x8C00;
+                        obj->row = 2;
+                        obj->parts[5] = 1;
+                    }
+                    break;
+                case 1:
+                    if (obj->y68 / 256 <= obj->row * 20 + 0x5C)
+                    {
+                        obj_load_record(obj->sprites[obj->row + 2], gAnimTable083a8e38[gSys[0x8C0] * 3 + obj->row], 0, 0, 0);
+                        obj->sprites[obj->row + 2]->unk0 = 0xB4;
+                        obj->sprites[obj->row + 2]->unk2 = obj->row * 20 + 0x64;
+                        sprite_update_cd0(obj->sprites[obj->row + 2]);
+                        if (obj->row == 0)
+                        {
+                            obj_load_record(obj->sprites[1], 0xC, 0, 0, 0);
+                            obj->parts[5] = 2;
+                        }
+                        else
+                        {
+                            obj->row--;
+                        }
+                    }
+                    if (obj->parts[5] == 1)
+                        obj->y68 -= 0x600;
+                    break;
+                case 2:
+                    if (obj->sprites[1]->unk12 & 8)
+                    {
+                        obj_load_record(obj->sprites[1], 0xD, 0, 0, 0);
+                        obj_load_record(obj->sprites[7], 0, 0, 0, 0);
+                        obj->sprites[7]->unk0 = 0x40;
+                        obj->sprites[7]->unk2 = 0x8C;
+                        ((struct Lo4Bits *)&obj->sprites[7]->flags1F)->lo2 = 1;
+                        obj->sprites[7]->unkE = 1;
+                        sprite_update_cd0(obj->sprites[7]);
+                        obj->menuAnim = 0;
+                        gBgRequestPtr[1] |= 0x20;
+                        gBgRequestPtr[0x40] = 0xF0;
+                        gBgRequestPtr[0x41] = 0;
+                        gBgRequestPtr[0x44] = 0xA0;
+                        gBgRequestPtr[0x45] = 0x90;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg0 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg1 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg2 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg3 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->obj = 0;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->effects = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg3 = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
+                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 1;
+                        sio_multi_setup();
+                        obj->state = 5;
+                    }
+                    break;
+                }
+                obj->sprites[1]->unk0 = obj->x64 / 256;
+                obj->sprites[1]->unk2 = obj->y68 / 256;
+                break;
+            }
+        }
+        break;
+    }
+    case 5:
+        if (((struct SysKeys *)gSys)->keysNew & 9)
+        {
+            {
+                register vu16 *bld asm("r1") = gUnk_02000050;
+
+                *bld = 0xBF;
+                bld += 2;
+                *bld = 0;
+            }
+            obj->timer = 0x10;
+            set_slot_value(0x60, -1);
+            set_slot_fields(0, 0, 0x10);
+            obj->state = 6;
+        }
+        else
+        {
+            s8 prev = obj->cursor;
+            register u16 keys asm("r2") = ((struct SysKeys *)gSys)->unk2E;
+
+            if (keys & 0x40)
+            {
+                if (--obj->cursor < 0)
+                    obj->cursor = 2;
+                set_slot_value(0x5F, -1);
+            }
+            else if (keys & 0x80)
+            {
+                if (++obj->cursor > 2)
+                    obj->cursor = 0;
+                set_slot_value(0x5F, -1);
+            }
+            if (obj->cursor != prev)
+            {
+                if (obj->menuAnim != 2)
+                    obj_load_record(obj->sprites[7], prev * 3 + 2, 0, 0, 0);
+                obj->menuAnim = 2;
+                obj->sprites[1]->unk2 = obj->cursor * 20 + 0x5C;
+            }
+        }
+        break;
+    case 6:
+    {
+        s32 t;
+
+        obj->timer--;
+        gUnk_02000054 = 0x10 - obj->timer;
+        t = obj->timer;
+        if (t != 0)
+            break;
+        if (obj != NULL)
+        {
+            obj->vtable = gMapSceneClass;
+            dma_cnt_stop((u8 *)0x040000B0);
+            set_irq_callback(2, NULL);
+            if (obj->digits != NULL)
+                task_remove(obj->digits, 3);
+            heap_free_b(gUnk_03000DA0);
+            run_pending_obj_callbacks();
+            gUnk_02000080 = 0x7FFF;
+            ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 |= 1;
+            *(u16 *)0x02000000 = 0;
+            gSys[0x31] = 2;
+            frame_update();
+            task_remove(obj, 3);
+        }
+        switch (obj->cursor)
+        {
+        case 0:
+            sio_reset_and_ack();
+            serial_alloc_buffers(0);
+            gUnk_02000050[0] = 0;
+            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, gMapFadeOpenScreenTag, 0xFFFF);
+            break;
+        case 1:
+            ((struct SaveHeader *)gUnk_0203FFF8)->flags7.lo2 = 1;
+            gUnk_02000050[0] = 0;
+            sub_081DB79C(0x40);
+            break;
+        case 2:
+            sio_reset_and_ack();
+            textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 0);
+            break;
+        }
+        return;
+    }
+    }
+    switch (obj->menuAnim)
+    {
+    case 0:
+        if (obj->sprites[7]->unk12 & 8)
+        {
+            obj_load_record(obj->sprites[7], obj->cursor * 3 + 1, 0, 0, 0);
+            obj->menuAnim = 1;
+        }
+        break;
+    case 2:
+        if (obj->sprites[7]->unk12 & 8)
+        {
+            obj_load_record(obj->sprites[7], obj->cursor * 3, 0, 0, 0);
+            obj->menuAnim = 0;
+        }
+        break;
+    }
+}
+END_NONMATCH

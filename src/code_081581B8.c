@@ -189,7 +189,6 @@ u32 rand_below(u32 n, u32 r);
 void obj_release_child_free(void *p, u32 mode);
 void obj_release_child_free_c(void *p, u32 mode);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void obj_init_from_record(struct TransObj *obj, u32 arg);
 
 extern u8 *gGamePtr;
 extern s16 *gUnk_03001014;
@@ -841,6 +840,8 @@ move:
     return 1;
 }
 
+/* Releases the object's two child objects (unk08 and unk0C, when set), with its class at gTransitionClassDea0 until
+ * the release is done and gClassE400 after; with flags bit 0 set, also frees the object itself. */
 void transition_states_obj_destroy(struct TransObj *obj, u32 flags)
 {
     obj->unk04 = (s32)gTransitionClassDea0;
@@ -859,9 +860,13 @@ void transition_states_obj_destroy(struct TransObj *obj, u32 flags)
     }
 }
 
+/* Initialises a transition object: clears its fields and sets its class to gTransitionClassDea0.
+   It then allocates a 0x34-byte sprite init buffer and stores the result of effect_init_sprites_b
+   in unk0C when the game mode (low 5 bits of gGameMode) is 5 or lower, or of effect_init_sprites
+   in unk08 otherwise. Returns obj. */
 struct TransObj *obj_init_alloc(struct TransObj *obj)
 {
-    s32 level;
+    s32 mode;
     void *buf;
 
     obj->unk00.word = 0;
@@ -870,8 +875,8 @@ struct TransObj *obj_init_alloc(struct TransObj *obj)
     obj->unk14.word = 0;
     obj->unk08.word = 0;
     obj->unk0C = 0;
-    level = ((s32)((u32)gGameMode << 27)) >> 27;
-    if (level <= 5)
+    mode = ((s32)((u32)gGameMode << 27)) >> 27;
+    if (mode <= 5)
     {
         buf = heap_alloc2(0x34, 1, gHeapTagObjInitBuf, 0);
         obj->unk0C = effect_init_sprites_b(buf);
@@ -884,6 +889,8 @@ struct TransObj *obj_init_alloc(struct TransObj *obj)
     return obj;
 }
 
+/* Draws the text `arg` for a scroll object at the sub-object's screen X (its X minus the camera X, scaled
+   down by 256), on the row y = 0x50. */
 void obj_update_scroll(struct TransObj *obj, u32 arg)
 {
     struct ScrollSub *sub = obj->unk4C;
@@ -896,6 +903,8 @@ void obj_update_scroll(struct TransObj *obj, u32 arg)
     win_draw_text(target, arg, dx, 0x50, 1);
 }
 
+/* Returns 1 once the transition object's animation has finished (obj_flush_anim gives a nonzero
+ * result for its class), 0 while it is still running. */
 s32 obj_is_ready(struct TransObj *obj)
 {
     if (obj_flush_anim(obj->klass30) != 0)
@@ -905,10 +914,13 @@ s32 obj_is_ready(struct TransObj *obj)
     return 0;
 }
 
+/* Initialises a transition object (its fields cleared, unk04 set to the Df00 class) and points its
+ * unk4C at the first object in the game's object pool (GameVars.unk1898, 0x100 slots) whose kind
+ * byte (unk25) is 0x13, or NULL when there is none. */
 struct TransObj *obj_init_find_type13(struct TransObj *obj)
 {
     u8 *game;
-    u32 *block;
+    u32 *poolSlot;
     s32 i;
     void *found;
 
@@ -920,15 +932,15 @@ struct TransObj *obj_init_find_type13(struct TransObj *obj)
     obj->unk38.word = 0;
     game = gGamePtr;
     i = 0;
-    block = (u32 *)(game + 0x1898);
+    poolSlot = (u32 *)(game + 0x1898);
     for (; i <= 0xFF; i++)
     {
-        if (block[0] != 0 && ((u8 *)block[0])[0x25] == 0x13)
+        if (poolSlot[0] != 0 && ((u8 *)poolSlot[0])[0x25] == 0x13)
         {
-            found = (void *)block[0];
+            found = (void *)poolSlot[0];
             goto done;
         }
-        block++;
+        poolSlot++;
     }
     found = 0;
 done:
@@ -936,6 +948,8 @@ done:
     return obj;
 }
 
+/* Clears a transition object's fields to their starting values: the class pointer is set to
+ * gTransitionClassDf40 and unk10 to 0x7E00, the rest to zero. */
 void obj_init_basic(struct TransObj *obj)
 {
     obj->unk00.word = 0;
@@ -946,12 +960,15 @@ void obj_init_basic(struct TransObj *obj)
     obj->unk14.word = 0;
 }
 
+/* Resets the object's class to gClassE400 and clears its first word. */
 void obj_reset_e400(struct TransObj *obj)
 {
     obj->unk04 = (s32)gClassE400;
     obj->unk00.word = 0;
 }
 
+/* Releases the object held in unk04 (the child), if there is one. Then frees obj itself when bit 0 of flags is set
+   (the caller in code_081529C4 passes 3, so both go). */
 void obj_release_child(struct TransObj *obj, u32 flags)
 {
     if (obj->unk04 != 0)
@@ -964,15 +981,17 @@ void obj_release_child(struct TransObj *obj, u32 flags)
     }
 }
 
+/* Sets up a transition object's timer for 30 frames: the frame count goes in unk1C, unk14 gets the
+ * integer square root (gMathRoutines) of 15 * frames shifted left 12, and the other fields are cleared. */
 struct TransObj *obj_init_timer(struct TransObj *obj)
 {
-    s32 v = 0x1E;
+    s32 frames = 0x1E;
     s32 timer;
 
-    obj->unk1C.word = v;
+    obj->unk1C.word = frames;
     obj->unk0C = 0;
     obj->unk10 = 0x3C00;
-    timer = ((s32 (*)(s32))gMathRoutines)(((v << 4) - v) << 12);
+    timer = ((s32 (*)(s32))gMathRoutines)(((frames << 4) - frames) << 12);
     obj->unk14.word = timer;
     obj->unk18.word = 0;
     obj->unk04 = 0;
@@ -981,29 +1000,34 @@ struct TransObj *obj_init_timer(struct TransObj *obj)
     return obj;
 }
 
+/* Shows the object's value (unk1C) as three digits: the hundreds, tens and ones records (unk00,
+   unk04, unk08) each load the glyph for their digit from klass30. */
 void obj_update_digits(struct TransObj *obj)
 {
-    void *rec;
+    void *digitRec;
     s32 hundreds;
     s32 tens;
     s32 ones;
 
-    rec = (void *)obj->unk00.word;
+    digitRec = (void *)obj->unk00.word;
     hundreds = obj->unk1C.word / 0x64;
-    obj_load_record(rec, hundreds + (s32)obj->klass30, 0, 0, 0);
-    rec = (void *)obj->unk04;
+    obj_load_record(digitRec, hundreds + (s32)obj->klass30, 0, 0, 0);
+    digitRec = (void *)obj->unk04;
     tens = (obj->unk1C.word / 0xA) % 0xA;
-    obj_load_record(rec, tens + (s32)obj->klass30, 0, 0, 0);
-    rec = (void *)obj->unk08.word;
+    obj_load_record(digitRec, tens + (s32)obj->klass30, 0, 0, 0);
+    digitRec = (void *)obj->unk08.word;
     ones = obj->unk1C.word % 0xA;
-    obj_load_record(rec, ones + (s32)obj->klass30, 0, 0, 0);
+    obj_load_record(digitRec, ones + (s32)obj->klass30, 0, 0, 0);
 }
 
+/* Clears the 32-bit word of the object's unk20 field (the half-word pair at 0x20). */
 void obj_clear_field20(struct TransObj *obj)
 {
     obj->unk20.word = 0;
 }
 
+/* Adds value to the counter (unk1C), never below 0, and redraws the digits. A change sets unk24 to 0x64
+ * and unk20 to 1 for a drop or 2 for a rise. */
 void obj_add_value(struct TransObj *obj, s16 value)
 {
     if (obj->unk1C.word + value < 0)
@@ -1027,11 +1051,13 @@ void obj_add_value(struct TransObj *obj, s16 value)
     obj_update_digits(obj);
 }
 
+/* Returns the object's counter (unk1C), the value obj_add_value and obj_set_value change. */
 s32 obj_get_value(struct TransObj *obj)
 {
     return obj->unk1C.half;
 }
 
+/* Sets the object's shown value (unk1C), with negative values shown as 0, then redraws its digits. */
 void obj_set_value(struct TransObj *obj, s16 value)
 {
     if (value < 0)
@@ -1045,6 +1071,7 @@ void obj_set_value(struct TransObj *obj, s16 value)
     obj_update_digits(obj);
 }
 
+/* Releases the three child objects the TransObj holds, and frees the TransObj itself when flags bit 0 is set. */
 void obj_release_all(struct TransObj *obj, u32 flags)
 {
     if (obj->unk00.word != 0)
@@ -1065,7 +1092,9 @@ void obj_release_all(struct TransObj *obj, u32 flags)
     }
 }
 
-s32 transition_states_obj_move_step(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mode)
+/* Advances a transition object one frame: accelerates its speed, moves it, and keeps it on the
+ * ground height from view_coord. Modes 3 and 4 hand the frame to the object's class callbacks. */
+s32 transition_states_obj_move_step(struct TransObj *obj, u32 view, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
     s32 step;
@@ -1085,10 +1114,10 @@ s32 transition_states_obj_move_step(struct TransObj *obj, u32 ctx, u16 speed, u3
     obj->unk18.half = step + obj->unk18.half;
     obj->unk04 += obj->unk14.shalf;
     obj->unk08.word += obj->unk18.shalf;
-    if (obj->unk08.word > (s32)(view_coord(ctx, obj->unk04) << 16) >> 8)
+    if (obj->unk08.word > (s32)(view_coord(view, obj->unk04) << 16) >> 8)
     {
         obj->unk18.half = 0;
-        obj->unk08.word = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
+        obj->unk08.word = (s32)(view_coord(view, obj->unk04) << 16) >> 8;
     }
     goto done;
 
@@ -1105,11 +1134,14 @@ done:
     return 0;
 }
 
+/* Returns 1 when the object's byte at +0x24 is zero, otherwise 0. */
 s32 obj_byte24_is_zero(struct TransObj *obj)
 {
     return obj->unk24.byte == 0;
 }
 
+/* Sets up a timed transition: its start offset is the negated halfword at gGamePtr + 0x1F1C, it loads
+ * record 2 into the object's sprite, and it runs for 10 frames in state 2. */
 void obj_init_timed_state(struct TransObj *obj)
 {
     obj->unk18.half = -*(u16 *)(gGamePtr + 0x1F1C);
@@ -1118,15 +1150,18 @@ void obj_init_timed_state(struct TransObj *obj)
     obj->unk24.byte = 2;
 }
 
-void set_class_df80(struct TransObj *obj, u32 arg)
+/* Gives a transition object the Df80 class and resets it with the given flags (see obj_reset). */
+void set_class_df80(struct TransObj *obj, u32 flags)
 {
     obj->klass30 = gTransitionClassDf80;
-    obj_reset(obj, arg);
+    obj_reset(obj, flags);
 }
 
-struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 arg, u16 kind)
+/* Sets up a transition object from an init record at recAddr: the record gives its position and
+ * flags, then it takes the Df80 class, the sprite kind and gets its sprite. */
+struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, recAddr);
     obj->klass30 = gTransitionClassDf80;
     obj->unk34.pair.kind = kind;
     obj->unk34.pair.unk36 = 0;
@@ -1135,11 +1170,14 @@ struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 arg, u16 kind)
     return obj;
 }
 
-s32 transition_states_obj_move_step_b(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mode)
+/* One frame of a transition object's motion: the x and y velocities (unk14, unk18) gain their
+ * acceleration (unk1C, unk20), y also gains baseSpeed, then the positions move by the velocities.
+ * y is kept at or below the view limit of ctx. Modes 3 and 4 pass the frame to the object's class. */
+s32 transition_states_obj_move_step_b(struct TransObj *obj, u32 ctx, u16 baseSpeed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
-    s32 step = speed;
-    s32 limit;
+    s32 step = baseSpeed;
+    s32 viewLimit;
 
     if (mode == 3)
     {
@@ -1155,8 +1193,8 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, u32 ctx, u16 speed, 
     obj->unk18.half = obj->unk18.half + step;
     obj->unk04 += obj->unk14.shalf;
     obj->unk08.word += obj->unk18.shalf;
-    limit = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
-    if (obj->unk08.word > limit)
+    viewLimit = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
+    if (obj->unk08.word > viewLimit)
     {
         obj->unk08.word = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
     }
@@ -1175,26 +1213,32 @@ done:
     return 0;
 }
 
+/* Gives the transition object the Dfc0 class (gTransitionClassDfc0), then resets it with arg. */
 void set_class_dfc0(struct TransObj *obj, u32 arg)
 {
     obj->klass30 = gTransitionClassDfc0;
     obj_reset(obj, arg);
 }
 
-struct TransObj *set_class_dfc0_ex(struct TransObj *obj, u32 arg, u16 kind)
+/* Sets up a transition object from the init record at recAddr, gives it the Dfc0 class and the sprite
+ * kind, then creates its sprite. Returns obj. */
+struct TransObj *set_class_dfc0_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, recAddr);
     obj->klass30 = gTransitionClassDfc0;
     obj->unk34.pair.kind = kind;
     obj_create_sprite(obj, 0);
     return obj;
 }
 
+/* Empty no-op: a callback slot that does nothing. */
 void stub_nop_0815939C(void)
 {
 }
 
-s32 obj_dispatch_mode(struct TransObj *obj, u32 a, u32 b, u32 c, u8 mode)
+/* Runs the object's class hook for a mode: mode 3 calls the class's fn34 on its sub-object, mode 4 calls fn3C and
+ * then sets the byte at +0x24 to 1. Other modes do nothing. Returns 0. */
+s32 obj_dispatch_mode(struct TransObj *obj, u32 unused1, u32 unused2, u32 unused3, u8 mode)
 {
     const struct ObjClass *klass;
     void *self;
@@ -1216,12 +1260,15 @@ s32 obj_dispatch_mode(struct TransObj *obj, u32 a, u32 b, u32 c, u8 mode)
     return 0;
 }
 
-void set_class_e040(struct TransObj *obj, u32 arg)
+/* Gives the transition object the E040 class, then resets it with flags. */
+void set_class_e040(struct TransObj *obj, u32 flags)
 {
     obj->klass30 = gTransitionClassE040;
-    obj_reset(obj, arg);
+    obj_reset(obj, flags);
 }
 
+/* Sets up a transition object as class E040 with the given kind (the record is arg): inits it
+ * from the record, sets the class and kind, and creates its sprite. Returns obj. */
 struct TransObj *set_class_e040_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
     obj_init_from_record(obj, arg);
@@ -1231,27 +1278,32 @@ struct TransObj *set_class_e040_ex(struct TransObj *obj, u32 arg, u16 kind)
     return obj;
 }
 
-void set_class_e000(struct TransObj *obj, u32 arg)
+/* Puts a transition object in class gTransitionClassE000, then resets it from animation record `record`. */
+void set_class_e000(struct TransObj *obj, u32 record)
 {
     obj->klass30 = gTransitionClassE000;
-    obj_reset(obj, arg);
+    obj_reset(obj, record);
 }
 
+/* Initialises a transition object from animation record `arg` in class gTransitionClassE000 with sprite
+   `kind`, copies its position (unk04, unk08) into unk38/unk3C, then creates its sprite. */
 struct TransObj *set_class_e000_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
     obj_init_from_record(obj, arg);
     obj->klass30 = gTransitionClassE000;
     obj->unk34.pair.kind = kind;
     {
-        u32 pos = obj->unk04;
-        s32 pos2 = obj->unk08.word;
-        obj->unk38.word = pos;
-        obj->unk3C.word = pos2;
+        u32 x = obj->unk04;
+        s32 y = obj->unk08.word;
+        obj->unk38.word = x;
+        obj->unk3C.word = y;
     }
     obj_create_sprite(obj, 0);
     return obj;
 }
 
+/* Places the object's sprite on screen: positions the object relative to the camera, then sets the sprite's
+ * x from the object's 8.8 x position and its y from the scroll value in gUnk_03001014, both minus the camera. */
 void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
 {
     struct SpriteObj *sprite;
@@ -1272,12 +1324,16 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
     }
 }
 
-void set_class_e080(struct TransObj *obj, u32 arg)
+void set_class_e080(struct TransObj *obj, u32 flags)
 {
+    // Sets the object's class to gTransitionClassE080, then resets it (flags bit 0 also frees it).
     obj->klass30 = gTransitionClassE080;
-    obj_reset(obj, arg);
+    obj_reset(obj, flags);
 }
 
+/* Runs a transition object's mode. Mode 3 calls its class's fn34 on itself and sets unk24 to 1; mode 4 releases
+   its sprite; mode 0xC sets unk24 to 2. Any other mode acts on the unk24 state: 1 sets unk08 from the view
+   coordinate of unk04, 2 switches the sprite to kind 0x3C with sprite mode 1. Always returns 0. */
 s32 obj_mode_update(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;

@@ -1,13 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
 
-struct LockBits
-{
-    u8 low : 2;
-    u8 bit2 : 1;
-    u8 high : 5;
-};
-
 struct KeyState
 {
     u8 filler0[0x3C];
@@ -35,14 +28,6 @@ struct ChildFlagBits
     u8 first : 1;
     u8 rest : 7;
 };
-
-struct WorldMode
-{
-    u8 filler0[0x9];
-    u8 mode;
-};
-
-extern struct WorldMode *gWorld;
 
 struct PoseHoldBit
 {
@@ -97,6 +82,8 @@ struct HoldData
     u8 kind;
 };
 
+#define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
+
 struct HoldActor
 {
     u8 filler0[0x8];
@@ -146,62 +133,24 @@ struct HoldActor
 };
 
 void sprite_set_action(struct HoldActor *obj, u32 action, u32 arg, u32 extra);
-void hold_orbit_start_jump_arc_a(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_b(struct HoldActor *obj);
-void jump_orbit_spawn_orbit_child_c(struct HoldActor *obj);
-void hold_orbit_spawn_orbit_child_a(struct HoldActor *obj);
 void end_action(struct HoldActor *obj);
 void on_arrive(struct HoldActor *obj);
-void random_jump_setup_list_slot_a(struct HoldActor *obj);
-void random_jump_setup_list_slot_b(struct HoldActor *obj);
-s32 slot_begin_a(struct HoldActor *obj);
-s32 slot_begin_b(struct HoldActor *obj);
-s32 slot_begin_c(struct HoldActor *obj);
-s32 slot_begin_d(struct HoldActor *obj);
-void timer_wait_a(struct HoldActor *obj);
-void timer_wait_b(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_c(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_d(struct HoldActor *obj);
-void dispatch_slot_orbit(struct HoldActor *obj);
-void set_slot_value(u32 id, s32 value);
-void hold_orbit_arc_rise_a(struct HoldActor *obj);
-void hold_orbit_arc_rise_b(struct HoldActor *obj);
-void hold_orbit_arc_rise_c(struct HoldActor *obj);
-void hold_orbit_arc_rise_d(struct HoldActor *obj);
-void jump_orbit_arc_land_c(struct HoldActor *obj);
-void jump_orbit_arc_land_d(struct HoldActor *obj);
-void hold_orbit_arc_land_a(struct HoldActor *obj);
-void hold_orbit_arc_land_b(struct HoldActor *obj);
-void hold_orbit_arc_land_c(struct HoldActor *obj);
-void hold_orbit_arc_land_d(struct HoldActor *obj);
 u8 try_park_in_slot(struct HoldActor *obj);
-void fall_a(struct HoldActor *obj);
-void fall_b(struct HoldActor *obj);
+void set_slot_value(u32 id, s32 value);
 struct HoldActor *obj_spawn(struct HoldData *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
 void orbit_step_e(struct HoldActor *obj);
-void orbit_start_a(struct HoldActor *obj);
-extern const u8 gAnim284[];
 void orbit_wait_c(struct HoldActor *obj);
 void hold_wait_a(struct HoldActor *obj);
-void hold_countdown_a(struct HoldActor *obj);
-void hold_wait_b(struct HoldActor *obj);
-void hold_release(struct HoldActor *obj);
-void hold_orbit_circle_a(struct HoldActor *obj);
-void hold_orbit_circle_b(struct HoldActor *obj);
-void orbit_end_wait_a(struct HoldActor *obj);
-void orbit_end_wait_b(struct HoldActor *obj);
-extern u8 *gParty;
-extern const u8 gAnim278[];
-extern const u8 gAnim374[];
+void jump_orbit_arc_land_c(struct HoldActor *obj);
+void jump_orbit_arc_land_d(struct HoldActor *obj);
 void jump_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
 void jump_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_a(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_b(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_e(struct HoldActor *obj);
-void finish_if_pose_visible_f(struct HoldActor *obj);
+extern const u8 gAnim284[];
 
+/* One frame of the rising jump arc, the variant that lands with sprite image 0x204D (the _d variant
+   uses 0x2000): adds the speed to dh and moves the height to match. Once dh reaches zero the object
+   lands: it switches to jump_orbit_arc_land_c, parks in a free slot if it can, otherwise it plays
+   sprite action 6 in hold mode 1 and is marked in phase 1. */
 void jump_orbit_arc_rise_c(struct HoldActor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -218,6 +167,9 @@ void jump_orbit_arc_rise_c(struct HoldActor *obj)
     }
 }
 
+/* One frame of the rising jump arc: adds the speed to dh and moves the height to match. Once dh
+   reaches zero the object lands: it parks in a free slot if it can, otherwise it plays sprite
+   action 6 in hold mode 1 and is marked in phase 1. */
 void jump_orbit_arc_rise_d(struct HoldActor *obj)
 {
     obj->dh = obj->dh + obj->speed;
@@ -234,6 +186,10 @@ void jump_orbit_arc_rise_d(struct HoldActor *obj)
     }
 }
 
+/* One frame of the landing part of the jump arc (the _c variant uses sprite image 0x204D, _d uses
+   0x2000): adds the speed to dh and moves the height to match. Once the height reaches the ground
+   it clears phase, snaps to the ground and plays sprite action 8, then waits for the pose to show
+   its flag (jump_orbit_finish_if_pose_visible_c). */
 void jump_orbit_arc_land_c(struct HoldActor *obj)
 {
     s32 height;
@@ -250,6 +206,9 @@ void jump_orbit_arc_land_c(struct HoldActor *obj)
     }
 }
 
+/* Falls one step of the jump arc: adds the speed to the vertical offset and sets the height. When the
+   actor reaches the ground it lands (phase 0), snaps to the ground height, plays action 8 and waits
+   in jump_orbit_finish_if_pose_visible_d. */
 void jump_orbit_arc_land_d(struct HoldActor *obj)
 {
     s32 height;
@@ -266,15 +225,18 @@ void jump_orbit_arc_land_d(struct HoldActor *obj)
     }
 }
 
+/* Once the pose's animation is done, plays sprite action 0 with image 0x204D and clears the state. */
 void jump_orbit_finish_if_pose_visible_c(struct HoldActor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Once the object's pose has the visible bit (8) set, switches to action 0 with flag 0x2000 and
+ * clears the state, which ends this step. */
 void jump_orbit_finish_if_pose_visible_d(struct HoldActor *obj)
 {
     if (obj->pose->flags & 8)

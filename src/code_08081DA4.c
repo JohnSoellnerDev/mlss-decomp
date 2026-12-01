@@ -60,7 +60,9 @@ struct SpriteObj
     u8 unk75;
     u8 filler76[0x79 - 0x76];
     u8 flags79;
-    u8 filler7A[0xC5 - 0x7A];
+    u8 filler7A[0x9C - 0x7A];
+    u32 unk9C;
+    u8 filler0A0[0xC5 - 0xA0];
     s8 unkC5;
 };
 
@@ -69,14 +71,21 @@ struct SpriteHead
     u8 filler0[0xD8];
     s32 unkD8;
     s32 unkDC;
-    u8 filler0E0[0xEC - 0xE0];
+    u8 filler0E0[0xE4 - 0xE0];
+    s8 *unkE4;           /* byte 8: the action to play when hit (-1: none) */
+    u8 filler0E8[0xEC - 0xE8];
     u8 unkEC;
     u8 filler0ED[0xF6 - 0xED];
     s16 timerF6;         /* HP: 0 knocks the object out */
-    u8 filler0F8[0x108 - 0xF8];
+    u8 filler0F8[0x102 - 0xF8];
+    s16 unk102;          /* attack */
+    s16 unk104;          /* defense */
+    u8 filler106[0x108 - 0x106];
     s16 size108;
     u8 filler10A[0x111 - 0x10A];
     u8 flags111;         /* bit 0: being knocked out (task_release_obj), cleared when it's done */
+    u8 filler112[0x12B - 0x112];
+    u8 unk12B;
 };
 
 struct MapObj
@@ -103,12 +112,6 @@ struct SpritePart
     u8 flags7E;
     u8 filler7F[0xE4 - 0x7F];
     u16 *script;
-};
-
-struct SpritePartBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
 };
 
 struct SpriteStateBits
@@ -184,7 +187,7 @@ struct SpriteState
     u8 filler1FC[0x200 - 0x1FC];
     void *unk200[8];
     u8 filler220[0x244 - 0x220];
-    void *unk244;
+    void *unk244; /* the world's task state; set_flags_2_3 / set_flag_2_2 resume and pause it */
     void *palFade;       /* screen fader; its working palette is at +0x1C */
     u8 filler24C[0x2BE - 0x24C];
     u8 unk2BE;
@@ -252,6 +255,8 @@ u16 *load_table_value(s32 *count, u16 code);
 #define RES_BANK_PRELOADS(bank) ((bank) != 0x2000 && (bank) != 0xB000 && (bank) != 0x4000 && (bank) != 0x7000)
 /* In a preload list: ends the resource groups; single resource ids follow. */
 #define PRELOAD_GROUPS_END 0xFFFF
+/* Ends the single ids of a preload list. */
+#define PRELOAD_LIST_END 0
 extern u16 gEffectCodeTable[];
 extern u16 gSpriteLoadList[];
 extern u8 *gWorkBuf;
@@ -267,8 +272,82 @@ extern u32 gUnk_03000C88[];
 s32 rand_below(s32 n, u32 seed);
 void number_popup(s32 value, s32 x, s32 y, s32 z, u32 a, u32 b, u32 c);
 extern const u16 gActionCodes[];
+extern u8 *gParty;
 
-ASM_FUNC("asm/code_08081DA4/move_slots_toward.s", void move_slots_toward(struct SpriteObj *obj))
+/* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
+static inline s32 party_gear_bonus(void)
+{
+    s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 0x33 : 0;
+    s32 sum = first;
+    s32 total;
+
+    if (gParty[0x8B] != 0xFF)
+        sum += gParty[0x8B] * 0x33;
+    if (gParty[0x8C] != 0xFF)
+        sum += gParty[0x8C] * 0x40;
+    if (gParty[0x8D] != 0xFF)
+        total = sum + gParty[0x8D] * 0x4C;
+    else
+        total = sum;
+    return total / 0x100;
+}
+
+/* Damage of an attack: (attack * 0x66 - defense * 0x33) / 0x200, at least 2. */
+static inline s32 hit_damage(s32 attack, s32 defense)
+{
+    s32 damage = attack * 0x66;
+
+    damage -= defense * 0x33;
+    damage /= 0x200;
+    if (damage < 2)
+        damage = 2;
+    return damage;
+}
+
+void obj_stop(struct SpriteObj *obj);
+/* Hits the active battle slots (gWorld->part58, flags7E bits 1-2 == 2) with obj's attack: damage
+ * is attack vs defense, doubled when obj->unk9C is set or the world flag is on, and modified by the
+ * party gear bonus for record kind 9. The slot loses HP (knocked out at 0), shows the damage number
+ * and the hit effect, and plays its hit action. */
+void move_slots_toward(struct SpriteObj *obj)
+{
+    s32 slot;
+    struct SpritePart *slotPart;
+    struct SpriteObj *target;
+    s32 damage;
+    s8 hitAction;
+
+    for (slot = 0; slot < 6; slot++)
+    {
+        slotPart = gWorld->part58[slot];
+        target = (struct SpriteObj *)((u8 *)slotPart + 8);
+        if ((slotPart->flags7E & 6) == 4)
+        {
+            damage = hit_damage(obj->head->unk102, target->head->unk104);
+            if (obj->unk9C != 0)
+                damage *= 2;
+            if (obj->head->unk12B == 9)
+                damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
+            if (gWorld->unkD & 1)
+                damage *= 2;
+            if (target->head->timerF6 <= damage)
+            {
+                target->head->timerF6 = 0;
+                obj_stop(target);
+            }
+            else
+            {
+                target->head->timerF6 -= damage;
+            }
+            number_popup(damage, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100 + target->unkC5, 0, 0xB, 0);
+            effect_spawn_at(0x17B, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100, target);
+            hitAction = target->head->unkE4[8];
+            if (hitAction != -1)
+                hitAction = 1;
+            sprite_set_action(target, hitAction, 0, 0);
+        }
+    }
+}
 
 void state_start_wait(struct SpriteTask *task);
 static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
@@ -458,24 +537,27 @@ void state_wait_arrival(struct SpriteTask *task)
     }
 }
 
+/* Steps the task's head animation, plays the pose's effect (0x166, or 0x15A when world flag bit 0 is
+   clear), then waits 0x3C frames before the idle state. */
 void state_draw_pose(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
-    s32 code;
+    s32 effectType;
     s32 flag;
 
     anim_bit200_step(obj->head, 0xC8);
     flag = gWorld->unk2BE & 1;
-    code = 0x166;
+    effectType = 0x166;
     if (flag == 0)
     {
-        code -= 0xC;
+        effectType -= 0xC;
     }
-    effect_spawn_at(code, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+    effect_spawn_at(effectType, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
     task->timer = 0x3C;
     task->next = state_start_idle;
 }
 
+/* Waits while the head's flag 1 is set; once it clears, the task moves on to state_set_flags_and_run. */
 void state_wait_flag(struct SpriteTask *task)
 {
     struct SpriteHead *head = task->obj->head;
@@ -486,6 +568,8 @@ void state_wait_flag(struct SpriteTask *task)
     }
 }
 
+/* Starts a sprite task's motion: runs its object entry, queues owner_wait_entry, sets world
+ * state 4 and flag 0x10 in gSys+0x888, then hands the task over to state_timed_motion. */
 void state_start_motion(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
@@ -500,6 +584,8 @@ void state_start_motion(struct SpriteTask *task)
     task->next = state_timed_motion;
 }
 
+/* Starts the wait: runs the task's object entry, queues owner_wait_entry, sets the world state to 4 and
+   flag 0x10 in the system byte, then hands the task to state_countdown_reset. */
 void state_start_wait(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
@@ -514,6 +600,8 @@ void state_start_wait(struct SpriteTask *task)
     task->next = state_countdown_reset;
 }
 
+/* Moves the sprite onto its head position and starts its action-5 animation, flags the record's mode as 1,
+ * then hands the task to state_countdown_start with a 20-tick timer. */
 void state_set_anim_and_draw(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
@@ -533,60 +621,67 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     task->next = state_countdown_start;
 }
 
+/* Runs part template `index`'s sequence list (its u16 list at +0x14): the first 0xFFFF-ended group is
+ * skipped, each id of the second 0xFFFF-ended group is loaded with load_table_entries, and each id of
+ * the last 0-ended group is made resident with ensure_code_entry. A 0 ends the list early. */
 void run_sequence(s32 index)
 {
     u8 *tpl = (u8 *)gPartTemplates + index * 0x2C;
-    u16 *cursor = *(u16 **)(tpl + 0x14);
-    u16 item;
+    u16 *list = *(u16 **)(tpl + 0x14);
+    u16 entry;
 
-    if (cursor == 0)
+    if (list == 0)
     {
         return;
     }
     do
     {
-        item = *cursor;
-        cursor++;
-        if (item == 0)
+        entry = *list;
+        list++;
+        if (entry == 0)
         {
             return;
         }
-    } while (item != 0xFFFF);
-    item = *cursor;
-    cursor++;
-    if (item == 0)
+    } while (entry != 0xFFFF);
+    entry = *list;
+    list++;
+    if (entry == 0)
     {
         return;
     }
-    if (item != 0xFFFF)
+    if (entry != 0xFFFF)
     {
         do
         {
-            load_table_entries(item);
-            item = *cursor;
-            cursor++;
-            if (item == 0)
+            load_table_entries(entry);
+            entry = *list;
+            list++;
+            if (entry == 0)
             {
                 return;
             }
-        } while (item != 0xFFFF);
+        } while (entry != 0xFFFF);
     }
     for (;;)
     {
-        item = *cursor;
-        cursor++;
-        if (item == 0)
+        entry = *list;
+        list++;
+        if (entry == 0)
         {
             return;
         }
-        ensure_code_entry(item);
+        ensure_code_entry(entry);
     }
 }
 
+/* Does nothing: the script command that calls it (case 1 in the slot script runner) has no effect here. */
 void noop_callback_0808261C(void)
 {
 }
 
+/* run_sequence for an object: the sequence list is at obj->seq6C, and its first entry is not read.
+ * The second 0xFFFF-ended group's ids are loaded with load_table_entries, and the last 0-ended
+ * group's ids are made resident with ensure_code_entry. A 0 ends the list early. */
 void run_sequence_of_obj(struct SpriteObj *obj)
 {
     u16 *base = *obj->seq6C;
@@ -628,50 +723,56 @@ void run_sequence_of_obj(struct SpriteObj *obj)
     }
 }
 
+/* Walks the object's sequence list (obj->seq6C points at a list of 16-bit ids, 0 ends the list).
+   The ids before a 0xFFFF marker are passed to load_table_entries; the ids after it to
+   ensure_code_entry. Returns at the 0 that ends the list. */
 void run_sequence_of_obj_b(struct SpriteObj *obj)
 {
     u16 *cursor = *obj->seq6C;
-    u16 item;
+    u16 id;
 
     if (cursor == 0)
     {
         return;
     }
-    item = *cursor;
+    id = *cursor;
     cursor++;
-    if (item == 0)
+    if (id == 0)
     {
         return;
     }
-    if (item != 0xFFFF)
+    if (id != 0xFFFF)
     {
         do
         {
-            load_table_entries(item);
-            item = *cursor;
+            load_table_entries(id);
+            id = *cursor;
             cursor++;
-            if (item == 0)
+            if (id == 0)
             {
                 return;
             }
-        } while (item != 0xFFFF);
+        } while (id != 0xFFFF);
     }
     for (;;)
     {
-        item = *cursor;
+        id = *cursor;
         cursor++;
-        if (item == 0)
+        if (id == 0)
         {
             return;
         }
-        ensure_code_entry(item);
+        ensure_code_entry(id);
     }
 }
 
+/* Empty hook: the game calls it at points where a step could go but none is needed. */
 void noop_stub_080826AC(void)
 {
 }
 
+/* Makes the five fixed sprite codes used by the labels resident (ensure_code_entry loads each one
+ * unless it is already in memory). */
 void draw_fixed_labels(void)
 {
     ensure_code_entry(0x2027);
@@ -681,54 +782,61 @@ void draw_fixed_labels(void)
     ensure_code_entry(0x2089);
 }
 
+/*
+ * Loads the sprite resources the current world needs: its effect table group
+ * and its map-wide preload list. The list holds groups of resource tables
+ * (ended by PRELOAD_GROUPS_END), then single resource ids (ended by PRELOAD_LIST_END).
+ */
 void sprite_load_tables(void)
 {
-    u32 idx;
-    u16 *list;
-    u16 entry;
+    u32 effectIndex;
+    u16 *preload;
+    u16 resId;
 
-    idx = gWorld->unk2DC[2];
-    ensure_code_entry(idx + 0x4188);
-    idx = gWorld->unk349;
-    load_table_entries(gEffectCodeTable[idx]);
-    load_table_entries(gEffectCodeTable[idx]);
-    list = gSpriteLoadList;
-    if (list == 0)
+    effectIndex = gWorld->unk2DC[2];
+    ensure_code_entry(effectIndex + 0x4188);
+    effectIndex = gWorld->unk349;
+    load_table_entries(gEffectCodeTable[effectIndex]);
+    load_table_entries(gEffectCodeTable[effectIndex]);
+    preload = gSpriteLoadList;
+    if (preload == 0)
     {
         return;
     }
-    entry = *list;
-    list++;
-    if (entry == 0)
+    resId = *preload;
+    preload++;
+    if (resId == PRELOAD_LIST_END)
     {
         return;
     }
-    if (entry != 0xFFFF)
+    if (resId != PRELOAD_GROUPS_END)
     {
         do
         {
-            load_table_entries(entry);
-            entry = *list;
-            list++;
-            if (entry == 0)
+            load_table_entries(resId);
+            resId = *preload;
+            preload++;
+            if (resId == PRELOAD_LIST_END)
             {
                 return;
             }
-        } while (entry != 0xFFFF);
+        } while (resId != PRELOAD_GROUPS_END);
     }
     for (;;)
     {
-        entry = *list;
-        list++;
-        if (entry == 0)
+        resId = *preload;
+        preload++;
+        if (resId == PRELOAD_LIST_END)
         {
             return;
         }
-        ensure_code_entry(entry);
+        ensure_code_entry(resId);
     }
 }
 
-void run_slot_script(s32 index)
+/* Runs the script of battle slot `slot` (0-5): when the slot's part is in play (mode 1 or 2) and has a
+ * script, loads the table entries that the script's second word names. Does nothing until the entry list exists. */
+void run_slot_script(s32 slot)
 {
     struct SpritePart *part;
 
@@ -736,17 +844,17 @@ void run_slot_script(s32 index)
     {
         return;
     }
-    if (index < 0)
+    if (slot < 0)
     {
         return;
     }
-    if (index > 5)
+    if (slot > 5)
     {
         return;
     }
-    part = gWorld->part58[index];
-    if (((struct SpritePartBits *)&part->flags7E)->mode == 2
-        || ((struct SpritePartBits *)&part->flags7E)->mode == 1)
+    part = gWorld->part58[slot];
+    if (((struct SpriteRecordBits *)&part->flags7E)->mode == 2
+        || ((struct SpriteRecordBits *)&part->flags7E)->mode == 1)
     {
         if (part->script != 0)
         {
@@ -755,6 +863,8 @@ void run_slot_script(s32 index)
     }
 }
 
+/* Resumes the world's paused task (set_flags_2_3 sets its active and ran-this-frame bits), then
+ * switches this task to world_begin_scene and runs it in the same frame. */
 void state_set_flags_and_run(struct SpriteTask *task)
 {
     set_flags_2_3(gWorld->unk244);
@@ -762,6 +872,8 @@ void state_set_flags_and_run(struct SpriteTask *task)
     task->next(task);
 }
 
+/* Task state: waits while the world is busy (is_state_busy). Once it is free, rebuilds the free list
+   (set_free_list_head), reloads the active sprite tables, and moves the task on to task_state_machine. */
 void state_wait_idle(struct SpriteTask *task)
 {
     if (!(u8)is_state_busy())
@@ -772,6 +884,8 @@ void state_wait_idle(struct SpriteTask *task)
     }
 }
 
+/* When bit 5 of the world's mode byte (unk2BF) is set, clears it, sets flag 2 on the world's object (unk244),
+   and moves the task on to state_wait_idle, which runs at once. */
 void state_clear_mode_bit(struct SpriteTask *task)
 {
     if (gWorld->unk2BF & 0x20)
@@ -783,23 +897,25 @@ void state_clear_mode_bit(struct SpriteTask *task)
     }
 }
 
+/* Once the world is free (is_state_busy() is 0), frees the block of the
+ * world's current object, replaces that object with a new sprite 0x2091,
+ * stores it in the world and puts the task back on the free list. */
 void state_spawn_object(struct SpriteTask *task)
 {
     u32 busy = (u8)is_state_busy();
 
     if (busy == 0)
     {
-        u8 *obj = gWorld->unk0;
+        u8 *node = gWorld->unk0;
 
-        release_block(*(void **)(*(u8 **)(obj + 0x48) + 8));
-        obj = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
-        obj_load_record(obj, 0, -1, 0, busy);
-        gWorld->unk0 = obj;
+        release_block(*(void **)(*(u8 **)(node + 0x48) + 8));
+        node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
+        obj_load_record(node, 0, -1, 0, busy);
+        gWorld->unk0 = node;
         task->next = task_free_blocks;
     }
 }
 
-void state_spawn_object(struct SpriteTask *task);
 /* Task state: once nothing is busy, spawns eight 0x2084 objects into gWorld->unk200, creates the
    scene object from resource 0x7000 (loading its record) as gWorld->unk0, and goes on to
    state_spawn_object, which swaps it for 0x2091. */
@@ -821,6 +937,8 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
     }
 }
 
+/* Runs the task's runner handler. While the handler stays set the task stays on this step; once it
+ * clears, the task moves on to task_run_parts. */
 void state_run_handler(struct SpriteTask *task)
 {
     struct SpriteRunner *runner = task->runner;
@@ -836,6 +954,9 @@ void state_run_handler(struct SpriteTask *task)
     task->next = task_run_parts;
 }
 
+/* Starts the idle phase of a sprite task: runs the common object setup, queues
+   owner_wait_entry, sets the world counter to 4, sets bit 0x10 of the sys flags
+   (gSys[0x888]), then moves the task on to the countdown state. */
 void state_start_idle(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
@@ -850,6 +971,8 @@ void state_start_idle(struct SpriteTask *task)
     task->next = state_countdown_next;
 }
 
+/* Counts the task's timer down one frame at a time. When it runs out, resets the object's
+   sprite action and its record mode, then moves on to state_set_flags_and_run. */
 void state_countdown_reset(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
@@ -867,6 +990,9 @@ void state_countdown_reset(struct SpriteTask *task)
     }
 }
 
+/* Counts the task's timer down by one (it stops at 1), runs the object entry, queues
+   owner_wait_entry, sets the world state to 4 and flag 0x10 in the system byte, then
+   moves the task on to state_move_then_check. */
 void state_countdown_start(struct SpriteTask *task)
 {
     if ((s16)task->timer > 1)
@@ -885,13 +1011,14 @@ void state_countdown_start(struct SpriteTask *task)
     task->next = state_move_then_check;
 }
 
+/* Counts the task's timer down one frame; once it has run out, the task moves on to state_set_flags_and_run. */
 void state_countdown_next(struct SpriteTask *task)
 {
-    u16 t = task->timer;
+    u16 timer = task->timer;
 
     if ((s16)task->timer > 0)
     {
-        task->timer = t - 1;
+        task->timer = timer - 1;
     }
     else
     {
@@ -899,20 +1026,23 @@ void state_countdown_next(struct SpriteTask *task)
     }
 }
 
+/* Moving state: steps the sprite's motion, counts the task timer down and, when it runs out, moves
+ * the sprite's slots toward their targets. Once the object has reached its end height (unk40 >= unk18)
+ * it plays action 6, marks its record, and hands over to state_move_then_image. */
 void state_move_then_check(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
 
     step_motion(obj);
     {
-        u16 t = task->timer;
+        u16 timer = task->timer;
 
         if ((s16)task->timer > 0)
         {
-            s32 left = t - 1;
+            s32 remaining = timer - 1;
 
-            task->timer = left;
-            if ((u16)left == 0)
+            task->timer = remaining;
+            if ((u16)remaining == 0)
             {
                 move_slots_toward(obj);
             }
@@ -926,17 +1056,20 @@ void state_move_then_check(struct SpriteTask *task)
     }
 }
 
+/* Task state: counts the task's timer down, and when it runs out moves the slots toward the object. Each
+ * frame it steps the object's motion; once the motion is done it plays action 8 and moves on to
+ * state_move_then_check_bit3. */
 void state_move_then_image(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
-    u16 t = task->timer;
+    u16 timer = task->timer;
 
     if ((s16)task->timer > 0)
     {
-        s32 left = t - 1;
+        s32 remaining = timer - 1;
 
-        task->timer = left;
-        if ((u16)left == 0)
+        task->timer = remaining;
+        if ((u16)remaining == 0)
         {
             move_slots_toward(obj);
         }
@@ -948,14 +1081,16 @@ void state_move_then_image(struct SpriteTask *task)
     }
 }
 
+/* Counts the task's timer down while it is above 0; when it reaches 0 the slots move toward their target. Once bit 3
+ * of the record's flags is set, it stops the action, clears the record's mode and hands over to state_wait_mode_bit1. */
 void state_move_then_check_bit3(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
-    u16 t = task->timer;
+    u16 timer = task->timer;
 
     if ((s16)task->timer > 0)
     {
-        s32 left = t - 1;
+        s32 left = timer - 1;
 
         task->timer = left;
         if ((u16)left == 0)
@@ -971,6 +1106,9 @@ void state_move_then_check_bit3(struct SpriteTask *task)
     }
 }
 
+/* Counts the task's timer down; when it reaches 0 the slots move toward their target. After the timer
+ * has run out, it clears the world's bit 1 (unkB & 2) if that is set, and otherwise hands over to
+ * state_set_flags_and_run. */
 void state_wait_mode_bit1(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
@@ -996,7 +1134,39 @@ void state_wait_mode_bit1(struct SpriteTask *task)
     }
 }
 
-ASM_FUNC("asm/code_08081DA4/init_sprite_pools.s", void init_sprite_pools(void))
+/* Creates the sprite objects the object pools hand out and takes each one off the active list, so it
+ * waits there until it is used: 8 parts of 0x130 bytes at gWorkBuf + 4 (their sprite at +0 and +0xC),
+ * 8 fixed PoolObj slots at gWorkBuf + 0x980 and 16 spawn slots at gWorkBuf + 0x1000 (their sprite at +8). */
+void init_sprite_pools(void)
+{
+    u8 *partPool;
+    u8 *slotPool;
+    s32 i;
+
+    partPool = gWorkBuf + 4;
+    for (i = 0; i < 8; i++)
+    {
+        u8 *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        sprite[0x29] |= 0x10;
+        *(u8 **)(partPool + i * 0x130) = sprite;
+        *(u8 **)(partPool + i * 0x130 + 0xC) = sprite;
+        list_remove_active(sprite);
+    }
+    slotPool = gWorkBuf + 0x980;
+    for (i = 0; i < 8; i++)
+    {
+        u8 *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
+        list_remove_active(sprite);
+    }
+    slotPool = gWorkBuf + 0x1000;
+    for (i = 0; i < 16; i++)
+    {
+        u8 *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
+        list_remove_active(sprite);
+    }
+}
 
 /*
  * Once a frame: while the screen fader runs, copies the OBJ palettes it changed
@@ -1221,47 +1391,52 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     ent->unpackState = 1; /* to submit */
 }
 
+/* Loads the id table for a code and makes sure each non-zero id has a block in the entry list at
+   gWorkBuf + 0x3660 (the list grows downwards). Ids already in the list are skipped; a new one is
+   looked up or loaded with lookup_or_alloc_13b4 and stored with its block, when the block is valid. */
 void load_table_entries(u32 code)
 {
-    s32 count;
+    s32 index;
     u16 *table;
 
-    table = load_table_value(&count, (u16)code);
-    count--;
-    while (count != -1)
+    table = load_table_value(&index, (u16)code);
+    index--;
+    while (index != -1)
     {
-        u32 item = table[count];
+        u32 key = table[index];
 
-        if (item != 0)
+        if (key != 0)
         {
             struct ListEntry *entry = (struct ListEntry *)(gWorkBuf + 0x3660);
 
             while (entry->unk0 != 0)
             {
-                if (entry->unk0 == item)
+                if (entry->unk0 == key)
                 {
                     goto next;
                 }
                 entry--;
             }
             {
-                u32 value = lookup_or_alloc_13b4(0, item, -1, 0);
+                u32 block = lookup_or_alloc_13b4(0, key, -1, 0);
 
-                if (value != 0)
+                if (block != 0)
                 {
-                    if (value <= 0x07FFFFFF)
+                    if (block <= 0x07FFFFFF)
                     {
-                        entry->unk0 = item;
-                        entry->block = (void *)value;
+                        entry->unk0 = key;
+                        entry->block = (void *)block;
                     }
                 }
             }
         }
     next:
-        count--;
+        index--;
     }
 }
 
+/* Loads the table for code (load_table_value) backwards: every non-zero id whose top four bits
+   (kind) are not 2, 0xB, 4 or 7 is loaded with lookup_or_alloc_14b8. */
 void load_table_entries_typed(u32 code)
 {
     s32 count;
@@ -1275,9 +1450,9 @@ void load_table_entries_typed(u32 code)
 
         if (item != 0)
         {
-            u32 kind = item & 0xF000;
+            u32 kind = item & RES_BANK_MASK;
 
-            if (kind != 0x2000 && kind != 0xB000 && kind != 0x4000 && kind != 0x7000)
+            if (RES_BANK_PRELOADS(kind))
             {
                 lookup_or_alloc_14b8(0, item, -1, 1);
             }
@@ -1286,6 +1461,8 @@ void load_table_entries_typed(u32 code)
     }
 }
 
+/* Releases every loaded block in the list at gWorld->list1F4 and clears its entries. The list grows
+   downwards in memory and ends at the first entry with a 0 code, which is left alone. */
 void clear_list_entries(void)
 {
     struct ListEntry *entry = gWorld->list1F4;
@@ -1305,12 +1482,16 @@ void clear_list_entries(void)
     }
 }
 
+/* Always returns 1 (true): a callback that always says yes. */
 s32 unknown_code_0808320c(void)
 {
     return 1;
 }
 
-s32 list_remove_key(u32 key)
+/* Releases the loaded block of code id `code` and removes its entry from the list at gWorld->list1F4
+   (see set_free_list_head), moving the entries after it down to close the gap. Returns 1 if the code
+   was in the list, else 0. */
+s32 list_remove_key(u32 code)
 {
     struct ListEntry *entry;
     struct ListEntry *head = gWorld->list1F4;
@@ -1320,7 +1501,7 @@ s32 list_remove_key(u32 key)
         entry = head;
         while (entry->unk0 != 0)
         {
-            if (entry->unk0 == key)
+            if (entry->unk0 == code)
             {
                 struct ListEntry *prev;
 
@@ -1340,36 +1521,43 @@ s32 list_remove_key(u32 key)
     return 0;
 }
 
+/* Points gWorld->list1F4 at the first free entry (unk0 == 0) of the loaded-block list, which grows
+   down from gWorkBuf + 0x3660. Returns 1 and leaves the head alone when gWorld->unkB has bit 0x10. */
 s32 set_free_list_head(void)
 {
-    struct ListEntry *entry;
+    struct ListEntry *freeEntry;
 
     if (gWorld->unkB & 0x10)
     {
         return 1;
     }
-    entry = (struct ListEntry *)(gWorkBuf + 0x3660);
-    while (entry->unk0 != 0)
+    freeEntry = (struct ListEntry *)(gWorkBuf + 0x3660);
+    while (freeEntry->unk0 != 0)
     {
-        entry--;
+        freeEntry--;
     }
-    gWorld->list1F4 = entry;
+    gWorld->list1F4 = freeEntry;
     return 0;
 }
 
+/* Loads the resource behind a code id unless it is 0 or belongs to one of the banks
+   0x2000, 0xB000, 0x4000 and 0x7000, which are not preloaded that way. */
 void alloc_code_entry(u32 code)
 {
     if (code != 0)
     {
-        u32 kind = code & 0xF000;
+        u32 kind = code & RES_BANK_MASK;
 
-        if (kind != 0x2000 && kind != 0xB000 && kind != 0x4000 && kind != 0x7000)
+        if (RES_BANK_PRELOADS(kind))
         {
             lookup_or_alloc_14b8(0, code, -1, 1);
         }
     }
 }
 
+/* Makes sure a code's id is in the list of loaded blocks at gWorkBuf + 0x3660 (the list grows downwards,
+   and a 0 id ends it). If it isn't there yet, its block is looked up or loaded with lookup_or_alloc_13b4
+   and added to the list, when the block is valid. */
 void ensure_code_entry(u32 key)
 {
     struct ListEntry *entry;
@@ -1386,20 +1574,21 @@ void ensure_code_entry(u32 key)
             entry--;
         }
         {
-            u32 value = lookup_or_alloc_13b4(0, key, -1, 0);
+            u32 block = lookup_or_alloc_13b4(0, key, -1, 0);
 
-            if (value != 0)
+            if (block != 0)
             {
-                if (value <= 0x07FFFFFF)
+                if (block <= 0x07FFFFFF)
                 {
                     entry->unk0 = key;
-                    entry->block = (void *)value;
+                    entry->block = (void *)block;
                 }
             }
         }
     }
 }
 
+/* Returns 1 while the world still has decompression jobs queued (unpackBusy, bit 4 of unkB), else 0. */
 s32 is_state_busy(void)
 {
     struct SpriteState *state = gWorld;
@@ -1411,6 +1600,8 @@ s32 is_state_busy(void)
     return 0;
 }
 
+/* If the object's target position has moved since the last sync, sets its impulse to the step from the
+   last position to the target (in 16-bit units), then makes the target the new last position. */
 void sync_obj_impulse(struct MapObj *obj)
 {
     u32 target = *(u32 *)&obj->targetX;
@@ -1441,108 +1632,125 @@ struct ScreenCamera
     u16 unk776;
 };
 
+/* Writes obj's position into its screen entry: the position in pixels, less the camera's scroll.
+   Unless obj's flags79 bit 2 is set, it also sets the entry's draw order from its height, 0x1F0 minus
+   its Y plus the two offset bytes (unk74, unk75), never below 0. */
 void write_screen_entry(struct ScreenCamera *camera, struct SpriteObj *obj)
 {
     struct ScreenEntry *entry;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 v;
+    s32 px;
+    s32 py;
+    s32 pz;
+    s32 screenY;
+    s32 order;
     s32 base;
-    s32 yz;
 
     entry = (struct ScreenEntry *)obj->record;
     if (entry == 0)
     {
         return;
     }
-    x = obj->unk38 / 0x100;
-    y = obj->unk3C / 0x100;
-    z = obj->unk40 / 0x100;
-    yz = y - z;
-    entry->x = x - camera->unk774;
-    entry->y = yz - camera->unk776;
+    px = obj->unk38 / 0x100;
+    py = obj->unk3C / 0x100;
+    pz = obj->unk40 / 0x100;
+    screenY = py - pz;
+    entry->x = px - camera->unk774;
+    entry->y = screenY - camera->unk776;
     if ((obj->flags79 & 4) == 0)
     {
         base = 0x1F0;
-        v = (s8)obj->unk74 + base - y + (s8)obj->unk75;
-        if (v < 0)
+        order = (s8)obj->unk74 + base - py + (s8)obj->unk75;
+        if (order < 0)
         {
             entry->unkE = 0;
         }
         else
         {
-            entry->unkE = v;
+            entry->unkE = order;
         }
     }
 }
 
-void offset_pair_by_camera(u8 *camera, s32 *a, s32 *b)
+/* Adds the camera's scroll (its s16 fields at +0x774 and +0x776) to the screen position *x, *y. */
+void offset_pair_by_camera(u8 *camera, s32 *x, s32 *y)
 {
-    *a += *(s16 *)(camera + 0x774);
-    *b += *(s16 *)(camera + 0x776);
+    *x += *(s16 *)(camera + 0x774);
+    *y += *(s16 *)(camera + 0x776);
 }
 
-void offset_words_by_camera(u8 *camera, s32 *a, s32 *b, s32 *d)
+/* Moves the words' x and y back by the camera's last position and adds 0x1F0 to the height (z). */
+void offset_words_by_camera(struct MapObj *camera, s32 *x, s32 *y, s32 *z)
 {
-    *a -= *(s16 *)(camera + 0x774);
-    *b -= *(s16 *)(camera + 0x776);
-    *d += 0x1F0;
+    *x -= camera->lastX;
+    *y -= camera->lastY;
+    *z += 0x1F0;
 }
 
+/* Moves the screen position (*a, *b) by the camera offset at +0x774/+0x776. *b first has *d subtracted,
+   and *d is then set to 0x1F0 minus the old *b. */
 void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d)
 {
-    s32 av = *a;
-    s32 bOld = *b;
-    s32 bv = bOld - *d;
+    s32 x = *a;
+    s32 oldY = *b;
+    s32 y = oldY - *d;
 
-    av -= *(s16 *)(camera + 0x774);
-    *a = av;
-    bv -= *(s16 *)(camera + 0x776);
-    *b = bv;
-    *d = 0x1F0 - bOld;
+    x -= *(s16 *)(camera + 0x774);
+    *a = x;
+    y -= *(s16 *)(camera + 0x776);
+    *b = y;
+    *d = 0x1F0 - oldY;
 }
 
-void write_entry_offsets_fixed(u8 *camera, u16 *out, s32 x, s32 y, s32 z)
+/* Writes an entry's screen position from the world x, y and z, like write_entry_offsets, but with z itself
+ * (not y minus z) as the base of entry[7]: x and y are moved back by the camera offset (+0x774, +0x776),
+ * and entry[7] gets z + 0x1F0. */
+void write_entry_offsets_fixed(u8 *camera, u16 *entry, s32 x, s32 y, s32 z)
 {
-    out[0] = x - *(u16 *)(camera + 0x774);
-    out[1] = y - *(u16 *)(camera + 0x776);
-    out[7] = z + 0x1F0;
+    entry[0] = x - *(u16 *)(camera + 0x774);
+    entry[1] = y - *(u16 *)(camera + 0x776);
+    entry[7] = z + 0x1F0;
 }
 
+/* Writes an entry's screen position from the world x, y and z: x and y are moved back by the camera
+   offset (+0x774, +0x776), y is taken relative to z, and entry[7] gets 0x1F0 minus y. */
 void write_entry_offsets(u8 *camera, u16 *entry, s32 x, s32 y, s32 z)
 {
-    s32 yv = y - z;
+    s32 relY = y - z;
 
     entry[0] = x - *(u16 *)(camera + 0x774);
-    entry[1] = yv - *(u16 *)(camera + 0x776);
+    entry[1] = relY - *(u16 *)(camera + 0x776);
     entry[7] = 0x1F0 - y;
 }
 
+/* Moves the object's target point by (dx, dy). */
 void add_obj_target_offset(struct MapObj *obj, s32 dx, s32 dy)
 {
     obj->targetX += dx;
     obj->targetY += dy;
 }
 
+/* Sets the position obj is moving toward (targetX/targetY). */
 void set_obj_target(struct MapObj *obj, s32 x, s32 y)
 {
     obj->targetX = x;
     obj->targetY = y;
 }
 
+/* Returns the Y position the object had at the previous frame. */
 s32 obj_last_y(struct MapObj *obj)
 {
     return obj->lastY;
 }
 
+/* Returns the X position the object had at the previous frame. */
 s32 obj_last_x(struct MapObj *obj)
 {
     return obj->lastX;
 }
 
-void destroy_map_obj(struct MapObj *obj, u32 param)
+/* Destroys a map object: resets its descriptor to gMapObjDescriptor, then tears it down (map_loader_map_obj_destroy) under the given task kind. */
+void destroy_map_obj(struct MapObj *obj, u32 kind)
 {
     obj->descriptor = (u32)gMapObjDescriptor;
-    map_loader_map_obj_destroy(obj, param);
+    map_loader_map_obj_destroy(obj, kind);
 }

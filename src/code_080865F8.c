@@ -349,7 +349,112 @@ void sub_080865F8(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     sub_08087FCC(obj, 0x20);
 }
 
-ASM_FUNC("asm/code_080865F8/contact_face.s", void contact_face(void))
+/* Returns the face code of the first axis on which the hit boxes of self and other touch (0 if they don't
+ * meet): 1 and 2 are x faces, 3 and 4 height, 5 and 6 y. Each axis gives the gap between the boxes and how fast
+ * they close; the axis with the shortest time to contact wins. */
+s32 contact_face(struct Actor *self, struct Actor *other)
+{
+    s8 *selfBox = (s8 *)&self->unk44;
+    s8 *otherBox = (s8 *)&other->unk44;
+    s32 face;
+    s32 selfLo;
+    s32 selfHi;
+    s32 otherLo;
+    s32 otherHi;
+    s32 gap;
+    s32 approach;
+    s32 gap2;
+    s32 approach2;
+    s32 face2;
+
+    if (self->pose->flags11 & POSE_FLIPPED)
+    {
+        selfLo = -selfBox[0];
+        selfHi = -selfBox[1];
+    }
+    else
+    {
+        selfLo = selfBox[1];
+        selfHi = selfBox[0];
+    }
+    if (other->pose->flags11 & POSE_FLIPPED)
+    {
+        otherLo = -otherBox[0];
+        otherHi = -otherBox[1];
+    }
+    else
+    {
+        otherLo = otherBox[1];
+        otherHi = otherBox[0];
+    }
+
+    /* x */
+    gap = (other->baseX + (otherHi << 8)) - (self->baseX + (selfLo << 8));
+    approach = (other->baseX - self->baseX) - (other->posX - self->posX);
+    if (gap >= 0)
+    {
+        face = 1;
+    }
+    else
+    {
+        gap = (self->baseX + (selfHi << 8)) - (other->baseX + (otherLo << 8));
+        approach = -approach;
+        face = 0;
+        if (gap >= 0)
+            face = 2;
+    }
+    if (face != 0 && gap > approach)
+        return 0;
+
+    /* y */
+    gap2 = (other->baseY + (otherBox[4] << 8)) - (self->baseY + (selfBox[5] << 8));
+    approach2 = (other->baseY - self->baseY) - (other->posY - self->posY);
+    if (gap2 >= 0)
+    {
+        face2 = 5;
+    }
+    else
+    {
+        gap2 = (self->baseY + (selfBox[4] << 8)) - (other->baseY + (otherBox[5] << 8));
+        approach2 = -approach2;
+        face2 = 0;
+        if (gap2 >= 0)
+            face2 = 6;
+    }
+    if (face2 != 0 && gap2 > approach2)
+        return 0;
+    if (face == 0 && face2 == 0)
+    {
+        approach = 0;
+    }
+    else if (gap * approach2 <= gap2 * approach)
+    {
+        gap = gap2;
+        approach = approach2;
+        face = face2;
+    }
+
+    /* height */
+    gap2 = (other->baseH + (otherBox[2] << 8)) - (self->baseH + (selfBox[3] << 8));
+    approach2 = (other->baseH - self->baseH) - (other->posZ - self->posZ);
+    if (gap2 >= 0)
+    {
+        face2 = 3;
+    }
+    else
+    {
+        gap2 = (self->baseH + (selfBox[2] << 8)) - (other->baseH + (otherBox[3] << 8));
+        approach2 = -approach2;
+        face2 = 0;
+        if (gap2 >= 0)
+            face2 = 4;
+    }
+    if (face2 != 0 && gap2 > approach2)
+        return 0;
+    if (gap * approach2 <= gap2 * approach)
+        face = face2;
+    return face;
+}
 
 /* Springs the object toward its record's target on x and h: the distance from the base point / 32
  * is added to the velocity (offX/offZ), which is then damped to 0xF2/0x100 and added to the
@@ -384,7 +489,81 @@ void obj_step_velocity(struct Actor *obj)
     }
 }
 
-ASM_FUNC("asm/code_080865F8/obj_attach.s", void obj_attach(void))
+void copy_obj_mode_to_world(struct Actor *obj);
+// Attaches an actor to entry `entryIndex` of its record's slot table. It takes the owner and the
+// entry's offsets and link flags, and, when it is the record's head (or a flagged part), links the
+// flagged parts and every piece of the record's ring to that entry. It then starts the link routine.
+void obj_attach(struct Actor *obj, struct Actor *owner, s32 entryIndex)
+{
+    struct SlotEntry *slot;
+    struct Rec *rec;
+    s32 unset;
+    u8 held;
+
+    if ((obj->mode & 6) != 4)
+        return;
+    *((u8 *)gWorld + 0x2BF) |= 1; /* gWorld->unk2BF */
+    obj->owner = owner;
+    ((struct ObjFlags77 *)obj)->bit3 = 0;
+    ((struct ObjFlags77 *)obj)->bit4 = 0;
+    slot = &obj->data->table->entries[entryIndex];
+    /* entry flag bits 5 and 6 that are clear */
+    unset = (slot->flags8 & 0x60) ^ 0x60;
+    ((struct ObjFlags77 *)obj)->bit6 = (unset >> 5) & 1;
+    ((struct ObjFlags77 *)obj)->bit5 = (unset >> 6) & 1;
+    obj->link = (struct Actor *)slot;
+    rec = obj->data;
+    if (rec != NULL && ((struct Actor *)((u8 *)rec + 8) == obj || (obj->flags & 8)))
+    {
+        struct Actor *part = rec->field38;
+        struct Rec *first = rec->ringNext;
+        struct Rec *cur;
+        struct Rec *next;
+
+        for (; part != NULL; part = part->child)
+        {
+            if (part->flags & 8)
+                part->link = (struct Actor *)slot;
+        }
+        cur = first;
+        if (cur != NULL && cur != rec)
+        {
+            do
+            {
+                *(struct SlotEntry **)((u8 *)cur + 0x74) = slot;
+                part = cur->field38;
+                next = cur->ringNext;
+                for (; part != NULL; part = part->child)
+                {
+                    if (part->flags & 8)
+                        part->link = (struct Actor *)slot;
+                }
+                cur = next;
+            } while (cur != rec);
+        }
+    }
+    ((struct StatusBits110 *)&obj->data->status110)->low5 = entryIndex;
+    obj->activeNext = (struct Actor *)on_arrive;
+    obj->field54 = (s32)set_targets_from_record;
+    obj->unk9C = slot->offE;
+    obj->unkA0 = slot->off10;
+    /* low 15 bits, sign-extended */
+    obj->unkA4 = ((s32)(slot->unk12 << 17)) >> 17;
+    held = obj->unkCC & 0x80;
+    if (held != 0)
+    {
+        ((struct LinkBitsCC *)&obj->unkCC)->bit7 = 0;
+    }
+    else
+    {
+        obj->unkC8 = held;
+        ((struct LinkBitsCC *)&obj->unkCC)->low7 = 0;
+        obj->unkCA = held;
+    }
+    copy_obj_mode_to_world(obj);
+    run_sequence_of_obj(obj);
+    obj->state = poll_link_routine;
+}
 
 /*
  * Attaches an actor in mode 4 (bits 1-2 of mode) to entry `index` of its
@@ -434,7 +613,63 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 }
 
 void obj_arrive_check(struct Actor *obj);
-ASM_FUNC("asm/code_080865F8/obj_track_target.s", void obj_track_target(struct Actor *obj))
+NONMATCH("asm/code_080865F8/obj_track_target.s", void obj_track_target(struct Actor *obj))
+{
+    struct Rec *rec = obj->data;
+    s32 targetX = rec->targetX;
+    s32 baseX = obj->baseX;
+    s32 targetY = rec->targetY;
+    s32 baseY = obj->baseY;
+    s32 targetH = rec->targetH;
+    s32 baseH = obj->baseH;
+    s16 *offX = &obj->offX;
+    s16 *offY = &obj->offY;
+    s16 *offZ = &obj->offZ;
+    s32 dx = targetX - baseX;
+    s32 dy = targetY - baseY;
+    s32 dh = targetH - baseH;
+    s32 speed = 0x200;
+    s32 len;
+
+    dx /= 4;
+    dy /= 4;
+    dh /= 4;
+    if (dx == 0 && dy == 0 && dh == 0)
+    {
+        *offY = 0;
+        *offX = 0;
+        *offZ = 0;
+    }
+    else
+    {
+        /* gMathRoutines starts with the integer square root */
+        len = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + dh * dh);
+        *offX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dx, len);
+        *offY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dy, len);
+        *offZ = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dh, len);
+    }
+    if (obj->offX == 0 && *(s32 *)&obj->offY == 0)
+    {
+        sprite_set_action(obj, -1, -1, 0);
+        ((struct PoseBits11 *)&obj->pose->flags11)->bit6 = 0;
+        obj->field58 = 0;
+        obj->state = obj->savedState;
+        obj->savedState = NULL;
+    }
+    else
+    {
+        if (obj->data->slot == -1
+            && (obj->pose->unk16 | ((((u32)obj->pose->unk1E << 28) >> 16) + 0x1000)) != 0x2002)
+            sprite_set_action(obj, 0, 0x2002, 0);
+        if (obj->data->slot == -2
+            && (obj->pose->unk16 | ((((u32)obj->pose->unk1E << 28) >> 16) + 0x1000)) != 0x204F)
+            sprite_set_action(obj, 0, 0x204F, 0);
+        if (obj->offX < 0)
+            obj->pose->flags11 |= POSE_FLIPPED;
+        obj->state = obj_arrive_check;
+    }
+}
+END_NONMATCH
 
 /* State run while an actor walks to its record's target (obj_track_target sets the step
    offX/offY/offZ): places it one step from its base, and once that step gets it no closer to the
@@ -490,6 +725,10 @@ void obj_arrive_check(struct Actor *obj)
     }
 }
 
+/* Stops an actor that is attached to an owner record. Does nothing while the actor is in mode 2
+   or 6, when it has no owner, or when the owner is busy (status bit 1). Otherwise switches the actor
+   to its no-op state, queues obj_stop_step on the owner, sets the owner's status bit 0, releases the
+   object and returns 1. */
 s32 obj_stop(struct Actor *obj)
 {
     s32 mode = obj->mode & 6;
@@ -868,9 +1107,11 @@ s32 lookup_slot(struct Actor *obj, struct Actor *partner)
     return 0;
 }
 
+/* Returns the pose with the lowest order (unkE) among the actor's visible children and
+   those of every record in its ring; the actor's own pose is the starting candidate. */
 void *find_lowest_order_pose(struct Actor *obj)
 {
-    struct Pose *best = obj->pose;
+    struct Pose *lowest = obj->pose;
     struct Actor *child;
     struct Rec *head;
     struct Rec *rec;
@@ -878,8 +1119,8 @@ void *find_lowest_order_pose(struct Actor *obj)
 
     for (child = obj->child; child != NULL; child = child->child)
     {
-        if ((child->flags & 8) && child->pose->unkE < best->unkE)
-            best = child->pose;
+        if ((child->flags & 8) && child->pose->unkE < lowest->unkE)
+            lowest = child->pose;
     }
     head = obj->data;
     rec = head->ringNext;
@@ -887,129 +1128,136 @@ void *find_lowest_order_pose(struct Actor *obj)
     {
         while (rec != head)
         {
-            if (rec->pose10->unkE < best->unkE)
-                best = rec->pose10;
+            if (rec->pose10->unkE < lowest->unkE)
+                lowest = rec->pose10;
             child = rec->field38;
             next = rec->ringNext;
             for (; child != NULL; child = child->child)
             {
-                if ((child->flags & 8) && child->pose->unkE < best->unkE)
-                    best = child->pose;
+                if ((child->flags & 8) && child->pose->unkE < lowest->unkE)
+                    lowest = child->pose;
             }
             rec = next;
         }
     }
-    return best;
+    return lowest;
 }
 
-NONMATCH("asm/code_080865F8/arbitrate_candidates.s", void arbitrate_candidates(struct Actor *obj))
+/* Settles the two link candidates in the candidate manager (candA, candB). A candidate still waiting for a
+   pose (mode bits 1-2 == 2) takes its pose order from the owner's; when both wait, the one with the lower
+   score is moved one step ahead in the order. Unless a waiting candidate is still busy, both are cleared
+   and the owner drops its routine. */
+void arbitrate_candidates(struct Actor *owner)
 {
     struct CandMgr *mgr;
-    struct Pose *op;
-    struct Actor *a;
-    struct Actor *b;
-    struct Rec *ca;
-    struct Rec *cb;
-    struct Pose *w;
-    s32 at;
-    s32 bt;
-    s32 mask;
+    struct Pose *ownerPose;
+    struct Actor *actorA;
+    struct Actor *actorB;
+    struct Rec *candA;
+    struct Rec *candB;
+    s32 scoreA;
+    s32 scoreB;
+    u32 zero;
 
-    op = obj->pose;
+    ownerPose = owner->pose;
     mgr = gWorld;
-    ca = mgr->candA;
-    a = (struct Actor *)((u8 *)ca + 8);
-    cb = mgr->candB;
-    b = (struct Actor *)((u8 *)cb + 8);
-    if ((a->mode & 6) == 2)
-        a->pose->unkE = op->unkE - 2;
-    if ((b->mode & 6) == 2)
-        b->pose->unkE = op->unkE - 2;
-    if ((a->mode & 6) == 2)
+    candA = mgr->candA;
+    actorA = (struct Actor *)((u8 *)candA + 8);
+    candB = mgr->candB;
+    actorB = (struct Actor *)((u8 *)candB + 8);
+    if ((actorA->mode & 6) == 2)
+        actorA->pose->unkE = ownerPose->unkE - 2;
+    if ((actorB->mode & 6) == 2)
+        actorB->pose->unkE = ownerPose->unkE - 2;
+    if ((actorA->mode & 6) == 2)
     {
-        if ((b->mode & 6) == 2)
+        if ((actorB->mode & 6) == 2)
         {
-            at = (s8)ca->unk7C + (s8)ca->unk7D;
-            bt = (s8)cb->unk7C + (s8)cb->unk7D;
-            if (at < bt)
-                w = b->pose;
-            else if (bt < at)
-                w = a->pose;
-            else if (a->posY < b->posY)
-                w = a->pose;
+            scoreA = (s8)candA->unk7C + (s8)candA->unk7D;
+            scoreB = (s8)candB->unk7C + (s8)candB->unk7D;
+            if (scoreA < scoreB)
+                actorB->pose->unkE++;
+            else if (scoreB < scoreA)
+                actorA->pose->unkE++;
+            else if (actorA->posY < actorB->posY)
+                actorA->pose->unkE++;
             else
-                w = b->pose;
-            w->unkE += 1;
+                actorB->pose->unkE++;
         }
-        if ((a->mode & 6) == 2 && a->state != NULL)
+        if ((actorA->mode & 6) == 2 && actorA->state != NULL)
             return;
     }
-    if ((b->mode & 6) == 2 && b->state != NULL)
+    if ((actorB->mode & 6) == 2 && actorB->state != NULL)
         return;
-    *((u8 *)a + 0x74) = 0;
-    *((u8 *)a + 0x75) = 0;
-    *((u8 *)b + 0x74) = 0;
-    *((u8 *)b + 0x75) = 0;
-    mask = -5;
-    a->flags &= mask;
-    b->flags &= mask;
-    obj->routine4 = NULL;
+    *((u8 *)actorA + 0x74) = zero = 0;
+    *((u8 *)actorA + 0x75) = zero;
+    *((u8 *)actorB + 0x74) = zero;
+    *((u8 *)actorB + 0x75) = zero;
+    ((struct FlagBits81 *)&actorA->flags)->bit2 = 0;
+    ((struct FlagBits81 *)&actorB->flags)->bit2 = 0;
+    owner->routine4 = NULL;
 }
-END_NONMATCH
 
+/* Ends the candidate pair (gWorld->candA and candB) that obj was waiting on: nothing changes while either
+   record is still locked (mode 2) with an active actor; otherwise both records' counters and their mark bit
+   (flags81 bit 2) are cleared and obj's routine is dropped. */
 void clear_candidate_pair(struct Actor *obj)
 {
     struct CandMgr *mgr = gWorld;
-    struct Rec *a = mgr->candA;
-    struct Actor *objA = (struct Actor *)((u8 *)a + 8);
-    struct Rec *b = mgr->candB;
-    struct Actor *objB = (struct Actor *)((u8 *)b + 8);
+    struct Rec *recA = mgr->candA;
+    struct Actor *actorA = (struct Actor *)((u8 *)recA + 8);
+    struct Rec *recB = mgr->candB;
+    struct Actor *actorB = (struct Actor *)((u8 *)recB + 8);
 
-    if ((a->flags7E & 6) == 2 && objA->state != NULL)
+    if ((recA->flags7E & 6) == 2 && actorA->state != NULL)
         return;
-    if ((b->flags7E & 6) == 2 && objB->state != NULL)
+    if ((recB->flags7E & 6) == 2 && actorB->state != NULL)
         return;
-    a->unk7C = 0;
-    a->unk7D = 0;
-    b->unk7C = 0;
-    b->unk7D = 0;
-    ((struct FlagBits81 *)&a->flags81)->bit2 = 0;
-    ((struct FlagBits81 *)&b->flags81)->bit2 = 0;
+    recA->unk7C = 0;
+    recA->unk7D = 0;
+    recB->unk7C = 0;
+    recB->unk7D = 0;
+    ((struct FlagBits81 *)&recA->flags81)->bit2 = 0;
+    ((struct FlagBits81 *)&recB->flags81)->bit2 = 0;
     obj->routine4 = NULL;
 }
 
+/* Queues the pose task for obj. idle bit 1 is set when the actor's record ring is empty, bit 2 when none of its
+   children is active (flags 8). When both are idle there is nothing to wait for and the candidate pair is
+   cleared; otherwise the lowest-order pose among the children and the ring is queued for marking. */
 void schedule_pose_task(struct Actor *obj)
 {
-    struct Rec *rec;
+    struct Rec *ringHead;
     struct Actor *child;
-    s32 flags;
+    s32 idle;
 
     if (obj == NULL)
         return;
-    flags = 0;
-    rec = obj->data;
-    if (rec->ringNext == NULL)
-        flags = 1;
-    else if (rec->ringNext == rec)
-        flags = 1;
+    idle = 0;
+    ringHead = obj->data;
+    if (ringHead->ringNext == NULL)
+        idle = 1;
+    else if (ringHead->ringNext == ringHead)
+        idle = 1;
     child = obj->child;
     for (;;)
     {
         if (child == NULL)
         {
-            flags |= 2;
+            idle |= 2;
             break;
         }
         if (child->flags & 8)
             break;
         child = child->child;
     }
-    if (flags == 3)
+    if (idle == 3)
         task_create_list_4c(clear_candidate_pair, obj);
     else
         task_create_list_4c(mark_candidate_pair, find_lowest_order_pose(obj));
 }
 
+/* A state step that clears the actor's state (state, 0x4C), so nothing runs next frame; returns 1. */
 s32 state_clear_08087958(struct Actor *obj)
 {
     obj->state = NULL;
@@ -1017,6 +1265,9 @@ s32 state_clear_08087958(struct Actor *obj)
 }
 
 s32 lookup_slot();
+/* Looks up the slot linking actor a to b. Returns a found slot, or else the contact action's result
+   when positive. Otherwise, if a is the record's head or one of its children, puts a back to
+   wait_pose_flag. Returns 0 in every other case. */
 s32 lookup_link_slot(struct Actor *a, struct Actor *b)
 {
     struct Rec *rec;
@@ -1060,9 +1311,12 @@ s32 lookup_link_slot(struct Actor *a, struct Actor *b)
     return 0;
 }
 
+// Contact check for other hitting obj. Only kind 3 counts: returns 1 (no contact) when obj is
+// already linked to a live partner. Otherwise it plays the contact sound and marks the world's
+// candidate status with the touched slot (-1 sets 1, -2 sets 4) and returns 0 (contact).
 s32 query_contact(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    struct CandMgr *mgr;
+    struct CandMgr *cands;
 
     if (kind != 3)
         return 1;
@@ -1071,17 +1325,21 @@ s32 query_contact(struct Actor *obj, struct Actor *other, s32 kind)
     set_slot_value(0x2A, -1);
     if (other->data->slot == -1)
     {
-        mgr = gWorld;
-        ((struct CandBits *)&mgr->status08)->low = 1;
+        cands = gWorld;
+        ((struct CandBits *)&cands->status08)->low = 1;
     }
     if (other->data->slot == -2)
     {
-        mgr = gWorld;
-        ((struct CandBits *)&mgr->status08)->low = 4;
+        cands = gWorld;
+        ((struct CandBits *)&cands->status08)->low = 4;
     }
     return 0;
 }
 
+/* Starts the placement jump of an actor that has come on to the field: it is placed 0x40 columns
+   left of its base position and jumps with step 0x700, landing at its base height plus 0x18.
+   It plays the action gActionCodes[0] + ~slot, sets bit 0x10 of the pose's flags12 and hands
+   over to finish_step_and_place. */
 void start_placement(struct Actor *obj)
 {
     s32 flags;
@@ -1094,10 +1352,16 @@ void start_placement(struct Actor *obj)
     obj->state = finish_step_and_place;
 }
 
+/*
+ * Per-frame state that waits out a placement. With the record's timer at 0 it marks the record
+ * done (status111 bit 0), queues its release and goes idle. Otherwise it counts waitCount down
+ * one frame at a time; when that runs out it resets the sprite to action 0 (arg -1), clears the
+ * pose's mode and drops the state.
+ */
 void timed_wait_step(struct Actor *obj)
 {
     s32 timer = obj->data->timer;
-    void (*next)(struct Actor *);
+    void (*nextState)(struct Actor *);
 
     if (timer == 0)
     {
@@ -1106,7 +1370,7 @@ void timed_wait_step(struct Actor *obj)
         obj->data->status111 = status | 1;
         task_create_list_4c(task_release_obj, obj);
         obj->waitCount = timer;
-        next = noop_state_080883dc;
+        nextState = noop_state_080883dc;
     }
     else
     {
@@ -1117,29 +1381,33 @@ void timed_wait_step(struct Actor *obj)
         }
         sprite_set_action(obj, 0, -1, 0);
         ((struct PoseBits *)&obj->pose->flags12)->mode = 0;
-        next = NULL;
+        nextState = NULL;
     }
-    obj->state = next;
+    obj->state = nextState;
 }
 
-void place_and_start_action5(struct Actor *obj, s32 a, s32 b)
+/* Puts the actor on its own base position (no movement), sets its height step and motion
+ * offsets, clears its state and starts action 5. */
+void place_and_start_action5(struct Actor *obj, s32 heightStep, s32 offsets)
 {
     place_targets(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0, 0x100);
-    set_step_and_offsets(obj, b, a);
+    set_step_and_offsets(obj, offsets, heightStep);
     obj->state = NULL;
     start_action_5(obj);
 }
 
+/* Starts the pair setup for the chosen candidate: the second variant when flags0C bit 7 (pending joint move) is set. */
 void candidate_dispatch(void)
 {
-    struct CandMgr *mgr = gWorld;
+    struct CandMgr *cands = gWorld;
 
-    if (mgr->flags0C & 0x80)
-        pair_begin_setup_b((u8 *)mgr->cand7C + 8);
+    if (cands->flags0C & 0x80)
+        pair_begin_setup_b((u8 *)cands->cand7C + 8);
     else
-        pair_begin_setup((u8 *)mgr->cand7C + 8);
+        pair_begin_setup((u8 *)cands->cand7C + 8);
 }
 
+/* Releases the actor's object and task-list entry, then clears its data pointer if its counter is 5 or less. */
 void release_object_data(struct Actor *obj)
 {
     if (obj != NULL)
@@ -1151,20 +1419,24 @@ void release_object_data(struct Actor *obj)
     }
 }
 
-void motion_timed(struct Actor *obj, s32 a, s32 w)
+/* Plays sprite action `action`, then sets the pose's blend amount from the
+ * duration (duration << 4 over the actor's timer, clamped to 1..0x7F) in timed
+ * mode; with duration 0 the pose is set to untimed mode. Then waits in
+ * timed_motion_done. */
+void motion_timed(struct Actor *obj, s32 action, s32 duration)
 {
     struct Pose *pose;
 
-    sprite_set_action(obj, a, 0, 0);
+    sprite_set_action(obj, action, 0, 0);
     pose = obj->pose;
-    if (w != 0)
+    if (duration != 0)
     {
-        w = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(w << 4, (s16)obj->timer);
-        if (w <= 0)
-            w = 1;
-        if (w > 0x7E)
-            w = 0x7F;
-        pose->amount20 = w;
+        duration = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(duration << 4, (s16)obj->timer);
+        if (duration <= 0)
+            duration = 1;
+        if (duration > 0x7E)
+            duration = 0x7F;
+        pose->amount20 = duration;
         ((struct PoseBits *)&pose->flags12)->mode = 1;
     }
     else
@@ -1174,24 +1446,29 @@ void motion_timed(struct Actor *obj, s32 a, s32 w)
     obj->state = timed_motion_done;
 }
 
+/* Queued by obj_stop on the owner: clears the pose's unkBA and hands the actor's routine over to place_part_sprite. */
 void obj_stop_step(struct Actor *obj)
 {
     obj->pose->unkBA = 0;
     obj->routine4 = place_part_sprite;
 }
 
+/* Empty state: the object does nothing each frame until another state replaces it. */
 void noop_state_08087c7c(struct Actor *obj)
 {
 }
 
 void obj_release(struct Actor *obj);
 extern const s16 gOffsetRows[];
+/* Stops every actor in the record ring that obj belongs to: each other record, then obj's own record.
+   A record whose status111 bit 1 is set is stopped later through stop_unless_flagged (queued as a task);
+   the rest are stopped right away. Returns 1. */
 s32 process_record_ring(struct Actor *obj)
 {
     register struct Rec *next asm("r1");
-    struct Rec *rec = obj->data;
+    struct Rec *head = obj->data;
     register struct Rec *cur asm("r4");
-    if ((next = rec->ringNext) != NULL)
+    if ((next = head->ringNext) != NULL)
     {
         do {
             cur = next;
@@ -1199,15 +1476,18 @@ s32 process_record_ring(struct Actor *obj)
                 task_create_list_4c(stop_unless_flagged, cur);
             else
                 obj_stop((struct Actor *)((u8 *)cur + 8));
-        } while ((next = cur->ringNext) != rec);
+        } while ((next = cur->ringNext) != head);
     }
-    if (rec->status111 & 2)
-        task_create_list_4c(stop_unless_flagged, rec);
+    if (head->status111 & 2)
+        task_create_list_4c(stop_unless_flagged, head);
     else
         obj_stop(obj);
     return 1;
 }
 
+/* Sets the actor's target to the position in its record, marks the target as absolute
+ * (flags bit 0x20: start_motion reads it as a position, not an offset), and starts a
+ * full-speed move there. The state then links the actor's index once it arrives. */
 void set_targets_from_record(struct Actor *obj)
 {
     obj->targetX = obj->data->targetX;
@@ -1224,18 +1504,23 @@ void set_targets_from_record(struct Actor *obj)
     obj->state = link_index_state;
 }
 
+/* Waits while the object's index is nonzero; once it reaches 0, the object moves on to set_targets_from_record. */
 void wait_for_index(struct Actor *obj)
 {
     if (obj->index == 0)
         obj->state = set_targets_from_record;
 }
 
+/* Waits while the pose's waitFlag21 is set; once it clears, obj moves on to set_targets_from_record. */
 void wait_pose_flag(struct Actor *obj)
 {
     if (obj->pose->waitFlag21 == 0)
         obj->state = set_targets_from_record;
 }
 
+/* Arrival at the end of an action: if this actor is the record's own actor (at +8) and has a pose,
+ * clears the record's arrived flag and resets the pose. Then the actor leaves the active list,
+ * drops its state, link and owner, and sets the flags for a mode-2 actor. */
 void on_arrive(struct Actor *obj)
 {
     struct Rec *rec = obj->data;
@@ -1255,18 +1540,20 @@ void on_arrive(struct Actor *obj)
         set_cur_flags_both(0x40000);
 }
 
+/* Once the link is no longer busy, runs the link's routine4 on obj. */
 void poll_link_routine(struct Actor *obj)
 {
     if (is_state_busy() == 0)
         obj->link->routine4(obj);
 }
 
+/* Counts the timer down to zero, then moves on to obj_step_velocity. */
 void candidates_countdown_then_state(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timer = obj->timer;
 
     if ((s16)obj->timer > 0)
-        obj->timer = t - 1;
+        obj->timer = timer - 1;
     else
         obj->state = obj_step_velocity;
 }

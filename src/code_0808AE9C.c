@@ -85,9 +85,12 @@ struct Counter
     u8 unk7_5 : 3;
 };
 
+// The sprite node an actor draws with (sprite_node_take).
 struct Oam
 {
-    u8 filler0[0xC];
+    struct Oam *next;
+    struct Pose *pose;
+    void **link;
     u8 index : 5;
     u8 unkC_5 : 3;
 };
@@ -158,6 +161,15 @@ struct Actor
     u16 dh;
 };
 
+// A point of the actor's path; the actor's own position (nodes, x, y, h) is the first one.
+struct PathNode
+{
+    struct PathNode *next;
+    s32 x;
+    s32 y;
+    s32 h;
+};
+
 struct ObjFlags77
 {
     u8 filler0[0x77];
@@ -192,6 +204,29 @@ static inline void copy_template_flags(struct Actor *part, struct Data *data)
     ((struct ObjFlags77 *)part)->bit5 = data->bit5;
 }
 
+// How far (in pixels) a jumping part lands past its owner, by its mode.
+static inline s32 part_jump_overshoot(struct Actor *obj)
+{
+    s32 off;
+
+    switch (obj->mode)
+    {
+    case 0:
+        off = 0;
+        break;
+    case 1:
+        off = 0;
+        break;
+    case 2:
+        off = 0x1A;
+        break;
+    case 3:
+        off = 0x1E;
+        break;
+    }
+    return off;
+}
+
 void start_motion(struct Actor *obj);
 void sub_0808C7C8(struct Actor *obj);
 void set_slot_value(u32 id, s32 value);
@@ -216,7 +251,6 @@ void part_landing_step(struct Actor *obj);
 void pose_update_if_visible_c(struct Actor *obj);
 void pose_update_if_visible_d(struct Actor *obj);
 extern u8 *gWorld;
-void *sprite_node_alloc(s32 x, s32 y, s32 h);
 void sprite_node_take_link(struct Actor *obj);
 void arrive_when_timer_done(struct Actor *obj);
 void jump_arc_step(struct Actor *obj);
@@ -422,29 +456,135 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
     }
 }
 
-ASM_FUNC("asm/code_0808AE9C/travel_aim_at_target.s", s32 travel_aim_at_target(struct Actor *obj))
+void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
+/* Aims a traveller at its target: sets its affine rotation to the direction from the target to the
+   traveller (the template's dx/dy hold the same cos and sin), then lays its path nodes on the straight
+   line between them: at (2i - 1) / 26 of the way when it has a child to aim at, otherwise spaced at
+   the template's pace (speed, from obj->dx). Returns the length of the path. */
+s32 travel_aim_at_target(struct Actor *obj)
+{
+    struct Actor *tmpl;
+    struct PathNode *node;
+    s32 fromX;
+    s32 fromY;
+    s32 fromH;
+    s32 toX;
+    s32 toY;
+    s32 toH;
+    s32 dx;
+    s32 dy;
+    s32 len;
+    s32 cosScaled;
+    s32 sinScaled;
+    struct AffineSet *affine;
+    s32 pathLength;
+    s32 startX;
+    s32 startY;
+    s32 startH;
+    s32 odd;
+
+    tmpl = (struct Actor *)((u8 *)obj->data + 8);
+    fromX = obj->targetX / 0x100;
+    fromY = obj->targetY / 0x100;
+    fromH = obj->targetH / 0x100;
+    if (obj->child != NULL)
+    {
+        toX = obj->child->baseX / 0x100;
+        toY = obj->child->baseY / 0x100;
+        toH = obj->child->baseH / 0x100;
+    }
+    else
+    {
+        toX = obj->data->spawnX / 0x100;
+        toY = obj->data->spawnY / 0x100;
+        toH = obj->data->spawnH / 0x100;
+    }
+    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
+    offset_three_words_camera(&toX, &toY, &toH, 0);
+    dx = fromX - toX;
+    dy = fromY - toY;
+    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, len);
+    sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, len);
+    tmpl->dx = cosScaled;
+    tmpl->dy = sinScaled;
+    affine = oam_affine_group_of(obj);
+    affine->pa = cosScaled;
+    affine->pb = sinScaled;
+    affine->pc = -sinScaled;
+    affine->pd = cosScaled;
+
+    startX = obj->targetX;
+    startY = obj->targetY;
+    startH = obj->targetH;
+    if (obj->child != NULL)
+    {
+        s32 endX = obj->child->baseX;
+        s32 endY = obj->child->baseY;
+        s32 endH = obj->child->baseH;
+        s32 ofsX = endX - startX;
+        s32 ofsY = endY - startY;
+        s32 ofsH = endH - startH;
+
+        for (node = (struct PathNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        {
+            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * odd, 0x1A);
+            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * odd, 0x1A);
+            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * odd, 0x1A);
+        }
+    }
+    else
+    {
+        s32 endX = tmpl->targetX;
+        s32 endY = tmpl->targetY;
+        s32 endH = tmpl->targetH;
+        s32 stepX = (endX - startX) / 8;
+        s32 stepY = (endY - startY) / 8;
+        s32 stepH = (endH - startH) / 8;
+        s32 dist;
+        s32 speed;
+
+        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
+        pathLength = dist << 3;
+        speed = (s16)obj->dx;
+        stepX *= speed;
+        stepY *= speed;
+        stepH *= speed;
+        dist *= 13;
+        for (node = (struct PathNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        {
+            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * odd, dist);
+            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepY * odd, dist);
+            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepH * odd, dist);
+        }
+    }
+    return pathLength;
+}
 
 void travel_then_spawn_home(struct Actor *obj);
-NONMATCH("asm/code_0808AE9C/wait_then_spawn_traveler.s", void wait_then_spawn_traveler(struct Actor *obj))
+/*
+ * Counts the object's step down each frame. When it runs out, spawns a traveler actor at this object's
+ * spot, hands it the owner's links and parameters, links it to 11 new nodes and sends it to the owner's
+ * position. The object then waits 6 frames and turns off the two slots 0x5C and 0x5E.
+ */
+void wait_then_spawn_traveler(struct Actor *obj)
 {
-    u16 *counter;
-    u16 before;
+    u16 *stepLeft;
+    u16 stepBefore;
     struct Actor *traveler;
-    struct Actor *owner;
     struct Data *ownerData;
     void **node;
     void **link;
+    u16 *timer;
     s32 *targetX;
     s32 *targetY;
     s32 *targetH;
-    s32 left;
-    s32 step = 4;
-    u32 count;
+    s32 i;
 
-    counter = &obj->step;
-    before = *counter;
-    *counter = before - 1;
-    if ((s16)before <= 0)
+    stepLeft = &obj->step;
+    stepBefore = *stepLeft;
+    *stepLeft = stepBefore - 1;
+    if ((s16)stepBefore <= 0)
     {
         traveler = obj_spawn(obj->data, 0x4066, (obj->x / 0x100) - 0xA, obj->y / 0x100, (obj->h / 0x100) + 0x18, ((u32)obj->pose->turn << 25) >> 31, 1);
         obj->child = traveler;
@@ -461,57 +601,34 @@ NONMATCH("asm/code_0808AE9C/wait_then_spawn_traveler.s", void wait_then_spawn_tr
         traveler->paramA4 = obj->paramA4;
         traveler->buttons = obj->buttons;
         sprite_node_take_link(traveler);
+        traveler->oam->index = ((struct Counter *)gWorld)->cnt--;
 
-        count = ((struct Counter *)gWorld)->cnt;
-        ((struct Counter *)gWorld)->cnt = count - 1;
-        ((struct Oam *)traveler->oam)->index = count;
-
+        timer = &obj->step;
         targetX = &obj->targetX;
         targetY = &obj->targetY;
         targetH = &obj->targetH;
 
-        node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
-        traveler->nodes = node;
-        link = node;
-        node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
-        *link = node;
-        link = node;
-        node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
-        *link = node;
-        link = node;
-        left = 7;
-        do
+        link = (void **)&traveler->nodes;
+        for (i = 0; i < 11; i++)
         {
             node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
             *link = node;
             link = node;
-            node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
-            *link = node;
-            link = node;
-            node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
-            *link = node;
-            link = node;
-            node = sprite_node_alloc(traveler->x, traveler->y, traveler->h);
-            *link = node;
-            link = node;
-            left -= step;
-        } while (left >= 0);
+        }
         *link = 0;
         traveler->state = travel_then_spawn_home;
 
-        owner = obj->owner;
-        ownerData = owner->data;
+        ownerData = obj->owner->data;
         *targetX = ownerData->x;
         *targetY = ownerData->y;
         *targetH = ownerData->h;
         sprite_set_action(obj, 6, 0, 0);
         obj->state = arrive_when_timer_done;
-        *counter = 6;
+        *timer = 6;
         set_slot_value(0x5C, -1);
         set_slot_value(0x5E, -1);
     }
 }
-END_NONMATCH
 
 // Moves the traveler along its path to the target (travel_aim_at_target), timer / 2 px a frame
 // (dx counts the distance). Once it has covered the path, spawns a copy of its data's template
@@ -581,7 +698,93 @@ void settle_aim_then_finish(struct Actor *obj)
     }
 }
 
-ASM_FUNC("asm/code_0808AE9C/wait_then_spawn_walker.s", void wait_then_spawn_walker(struct Actor *obj))
+struct Oam *sprite_node_take(void);
+s32 move_step(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
+void start_action5_if_idle(struct Actor *obj);
+/* Counts the wait in obj->step down. When it runs out, spawns the walker next to the owner (on
+   the side of its pose's turn), gives it its pose, nodes and parameters, and aims obj at the
+   owner's position offset by a fixed step, mirrored for the second of the owner's two data
+   records. Then obj starts action 4 and sets the two slots it waited for. */
+void wait_then_spawn_walker(struct Actor *obj)
+{
+    u16 *counter;
+    u16 before;
+    struct Actor *walker;
+    struct Oam *head;
+    void **node;
+    void **link;
+    struct Data *firstData;
+    struct Data *secondData;
+    struct Data *ownerData;
+    s16 offsetX;
+    s16 offsetY;
+    s16 offsetH;
+    s32 dx;
+    s32 dy;
+    s32 dh;
+    s32 i;
+
+    counter = &obj->step;
+    before = *counter;
+    *counter = before - 1;
+    if ((s16)before <= 0)
+    {
+        walker = obj_spawn(obj->data, 0x4066, (obj->x / 0x100) - 0xA, obj->y / 0x100, (obj->h / 0x100) + 0x18, ((u32)obj->pose->turn << 25) >> 31, 1);
+        obj->child = walker;
+        walker->dx = 0;
+        ((struct Flags79Bit0 *)&walker->flags79)->bit0 = 1;
+        walker->targetX = walker->baseX;
+        walker->targetY = walker->baseY;
+        walker->targetH = walker->baseH;
+        walker->listSlot = 0;
+        ((struct ActionBits *)&walker->action)->mode = 3;
+        walker->owner = obj->owner;
+        walker->timer = obj->timer;
+        walker->paramA0 = obj->paramA0;
+        walker->paramA4 = obj->paramA4;
+        walker->buttons = obj->buttons;
+        link = (void **)&walker->nodes;
+        head = sprite_node_take();
+        walker->oam = head;
+        head->pose = walker->pose;
+        head->link = link;
+        head->index = ((struct Counter *)gWorld)->cnt--;
+
+        link = (void **)&walker->nodes;
+        for (i = 0; i < 11; i++)
+        {
+            node = sprite_node_alloc(walker->x, walker->y, walker->h);
+            *link = node;
+            link = node;
+        }
+        *link = 0;
+        walker->state = walk_then_spawn_home;
+
+        firstData = obj->owner->data;
+        if (firstData->partNo == -2)
+            firstData = (struct Data *)((u8 *)firstData - 0x130);
+        secondData = (struct Data *)((u8 *)firstData + 0x130);
+        dx = 0xE;
+        dy = -0x20;
+        dh = 0;
+        move_step(&offsetX, &offsetY, &offsetH, dx, dy, dh, 0x2000);
+        if (obj->owner->data == secondData)
+        {
+            offsetX = -offsetX;
+            offsetY = -offsetY;
+            offsetH = -offsetH;
+        }
+        ownerData = obj->owner->data;
+        obj->targetX = ownerData->x + offsetX;
+        obj->targetY = ownerData->y + offsetY;
+        obj->targetH = ownerData->h + offsetH;
+        sprite_set_action(obj, 4, 0, 0);
+        obj->step = 1;
+        obj->state = start_action5_if_idle;
+        set_slot_value(0x5C, -1);
+        set_slot_value(0x5E, -1);
+    }
+}
 
 // Walks the object 3 px a frame (dx counts the distance) along its path to the target
 // (travel_aim_at_target). Once it has covered the path, spawns a copy of its data's template
@@ -651,11 +854,15 @@ void settle_aim_then_remove(struct Actor *obj)
     }
 }
 
+/* Counts the object's wait (step) down. Once it has run out, aims the object at its owner's part entry (the
+   entry 0x130 bytes after the owner's data, or 0x130 before it when partNo is -2), starts the motion at speed
+   0x100 and hands over to sub_0808C7C8. */
 void wait_then_start_motion(struct Actor *obj)
 {
-    u16 before = obj->step;
-    obj->step = before - 1;
-    if ((s16)before <= 0)
+    u16 frames = obj->step;
+
+    obj->step = frames - 1;
+    if ((s16)frames <= 0)
     {
         struct Part *entry;
         if (obj->owner->data->partNo == -2)
@@ -673,6 +880,8 @@ void wait_then_start_motion(struct Actor *obj)
     }
 }
 
+/* Sets slot 0xAF to -1 and plays the action for the object's mode (action 7 for modes 1 and 3, action 3 for modes 0 and 2),
+   clears the pose's mode, and waits 24 frames in wait_then_set_action before the next action. */
 void set_action_by_mode(struct Actor *obj)
 {
     u16 wait;
@@ -783,26 +992,191 @@ void spawn_part_by_mode(struct Actor *obj)
     }
 }
 
-ASM_FUNC("asm/code_0808AE9C/part_jump_setup.s", void part_jump_setup(struct Actor *obj))
-
-ASM_FUNC("asm/code_0808AE9C/jump_arc_step.s", void jump_arc_step(struct Actor *obj))
-
-void part_landing_step(struct Actor *obj)
+u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
+/*
+ * Starts a part's jump toward its owner's position. The landing point is pulled out along the way
+ * by the overshoot, the peak height depends on the mode (0x14 for modes 0-1, 0x37 for 2-3, in 8.8),
+ * and the gravity is 0x400 or 0x600 with a scale of 1. The jump speed comes from jump_velocity,
+ * and the object then runs jump_arc_step.
+ */
+void part_jump_setup(struct Actor *obj)
 {
-    s32 x;
-    s32 y;
-    s32 h;
+    struct Actor *owner = obj->owner;
+    struct Data *data = owner->data;
+    s32 dx = (data->x - obj->baseX) / 4;
+    s32 dy = (data->y - obj->baseY) / 4;
+    s32 dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    s32 apexH;
+    s32 riseH;
+    s32 baseGravity;
+    s32 gravityScale;
+    s32 gravity;
+
+    obj->targetX = obj->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
+    obj->targetY = obj->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
+    obj->targetH = owner->data->h;
+    switch (obj->mode)
+    {
+    case 0:
+        apexH = 0x14;
+        break;
+    case 1:
+        apexH = 0x14;
+        break;
+    case 2:
+        apexH = 0x37;
+        break;
+    case 3:
+        apexH = 0x37;
+        break;
+    }
+    riseH = (apexH << 8) - obj->baseH;
+    if (riseH <= 0)
+        riseH = 1;
+    switch (obj->mode)
+    {
+    case 0:
+        baseGravity = 0x400;
+        break;
+    case 1:
+        baseGravity = 0x400;
+        break;
+    case 2:
+        baseGravity = 0x600;
+        break;
+    case 3:
+        baseGravity = 0x600;
+        break;
+    }
+    switch (obj->mode)
+    {
+    case 0:
+        gravityScale = 0x100;
+        break;
+    case 1:
+        gravityScale = 0x100;
+        break;
+    case 2:
+        gravityScale = 0x100;
+        break;
+    case 3:
+        gravityScale = 0x100;
+        break;
+    }
+    gravity = baseGravity * gravityScale / 0x100;
+    obj->speed = jump_velocity((s16 *)&obj->dx, &obj->dy, (s16 *)&obj->dh, obj->targetX - obj->baseX,
+                               obj->targetY - obj->baseY, obj->targetH - obj->baseH, riseH, gravity, 0x100, 0);
+    obj_list_push_arg(obj, 0);
+    obj->state = jump_arc_step;
+}
+
+// One frame of a jump: the object moves along its velocity and rises or falls under its speed.
+// When it reaches the target height it lands on the target point and aims a new jump at its
+// owner's position (overshooting it by the mode's amount), with an apex and gravity that depend
+// on the mode. Then it switches to the landing state.
+void jump_arc_step(struct Actor *obj)
+{
+    struct Actor *owner;
+    s32 dx;
+    s32 dy;
+    s32 dist;
 
     obj->dh += obj->speed;
-    x = obj->x + (s16)obj->dx;
-    obj->x = x;
-    y = obj->y + obj->dy;
-    obj->y = y;
-    h = obj->h + (s16)obj->dh;
-    obj->h = h;
-    if (obj->targetH >= h)
+    obj->x += (s16)obj->dx;
+    obj->y += obj->dy;
+    obj->h += (s16)obj->dh;
+    if (obj->targetH >= obj->h)
     {
-        effect_spawn_at(0xC67, x / 256, y / 256, h / 256, obj);
+        obj->x = obj->targetX;
+        obj->y = obj->targetY;
+        obj->h = obj->targetH;
+        owner = obj->owner;
+        dx = (owner->data->x - obj->baseX) / 4;
+        dy = (owner->data->y - obj->baseY) / 4;
+        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        obj->targetX = obj->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
+        obj->targetY = obj->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
+        obj->targetH = owner->data->h;
+        {
+            s32 apexPx;
+            s32 apexH;
+            s32 gravityAccel;
+            s32 gravityScale;
+            s32 gravity;
+
+            switch (obj->mode)
+            {
+            case 0:
+                apexPx = 0x14;
+                break;
+            case 1:
+                apexPx = 0x14;
+                break;
+            case 2:
+                apexPx = 0x37;
+                break;
+            case 3:
+                apexPx = 0x37;
+                break;
+            }
+            apexH = apexPx << 8;
+            switch (obj->mode)
+            {
+            case 0:
+                gravityAccel = 0x400;
+                break;
+            case 1:
+                gravityAccel = 0x400;
+                break;
+            case 2:
+                gravityAccel = 0x600;
+                break;
+            case 3:
+                gravityAccel = 0x600;
+                break;
+            }
+            switch (obj->mode)
+            {
+            case 0:
+                gravityScale = 0x100;
+                break;
+            case 1:
+                gravityScale = 0x100;
+                break;
+            case 2:
+                gravityScale = 0x100;
+                break;
+            case 3:
+                gravityScale = 0x100;
+                break;
+            }
+            gravity = gravityAccel * gravityScale / 0x100;
+            obj->speed = jump_velocity((s16 *)&obj->dx, &obj->dy, (s16 *)&obj->dh, obj->targetX - obj->baseX,
+                                       obj->targetY - obj->baseY, obj->targetH - obj->baseH, apexH, gravity, 0x100, 0);
+        }
+        obj->state = part_landing_step;
+    }
+}
+
+/* One frame of a falling part: speeds it up, moves it, and once its height reaches the target
+ * it spawns the landing effect at its 8.8 fixed-point position, stops the landing song and
+ * releases the part. */
+void part_landing_step(struct Actor *obj)
+{
+    s32 pos_x;
+    s32 pos_y;
+    s32 height;
+
+    obj->dh += obj->speed;
+    pos_x = obj->x + (s16)obj->dx;
+    obj->x = pos_x;
+    pos_y = obj->y + obj->dy;
+    obj->y = pos_y;
+    height = obj->h + (s16)obj->dh;
+    obj->h = height;
+    if (obj->targetH >= height)
+    {
+        effect_spawn_at(0xC67, pos_x / 256, pos_y / 256, height / 256, obj);
         sound_stop_song(0x11A);
         set_slot_value(0xAD, -1);
         obj_release(obj);

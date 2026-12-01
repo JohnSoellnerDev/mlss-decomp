@@ -1,8 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
 
-struct Enemy;
-
 struct Sprite
 {
     u8 filler0[0x11];
@@ -141,8 +139,6 @@ struct Bit01Byte
     u8 rest : 6;
 };
 
-struct T3dF;
-
 struct T3dNode
 {
     struct T3dNode *prev0;
@@ -259,6 +255,23 @@ void obj_move_interp(struct Enemy *ent);
 void move_handler_timed_callback(void);
 extern const u8 gFrameAttrTable[];
 
+/* obj + 0x100: the enemy's four moves and the path it walks (load_path_points fills the path). */
+struct EnemyRoute
+{
+    u16 speed[4];   /* 0x100 */
+    u16 palette[4]; /* 0x108 */
+    u8 filler10[0x30 - 0x10];
+    u8 lo2 : 2;     /* 0x130: what happens at the path's end */
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    s8 count;       /* 0x131: number of points */
+    s16 x[16];      /* 0x132 */
+    s16 y[16];      /* 0x152 */
+    u8 filler72[0x92 - 0x72];
+    s8 cur;         /* 0x192 */
+    s8 next;        /* 0x193 */
+};
+
 struct SysKeys2A
 {
     u8 filler0[0x2A];
@@ -324,16 +337,21 @@ void fade_tick(struct Fade *obj)
     }
 }
 
+/* Empty task callback: does nothing. Used where a task class needs a method that must not act. */
 void task_remove_noop(void)
 {
 }
 
-void obj_callback_18_task_remove(struct TaskObj *obj, u32 task)
+void obj_callback_18_task_remove(struct TaskObj *obj, u32 flags)
 {
+    // Sets the object's callback at 0x18 to gTaskRemoveClass, then removes it from the task list
+    // (flags bit 0 also frees it).
     obj->cb18 = gTaskRemoveClass;
-    task_remove(obj, task);
+    task_remove(obj, flags);
 }
 
+/* Inserts the task object at priority kind and points its cb18 callback at gTaskRemoveClass, so the
+ * object's removal runs the cleanup. The tag argument is not used. Returns obj. */
 struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const void *tag)
 {
     task_insert(obj, kind);
@@ -341,62 +359,151 @@ struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const 
     return obj;
 }
 
-void fade_end(struct Fade *obj)
+/* Ends a fade: restores the BLDCNT and BLDY shadows to their values from before fade_start, drops the
+ * fade's task callback and removes the fade task. */
+void fade_end(struct Fade *fade)
 {
-    register vu16 *p asm("r1");
+    register vu16 *shadow asm("r1");
 
-    p = gUnk_02000050;
-    *p = obj->unk2C;
-    p += 2;
-    *p = obj->unk2A;
-    if (obj->unk24 != 0)
+    shadow = gUnk_02000050;
+    *shadow = fade->unk2C;
+    shadow += 2;
+    *shadow = fade->unk2A;
+    if (fade->unk24 != 0)
     {
-        obj_callback_18_task_remove(obj->unk24, 3);
+        obj_callback_18_task_remove(fade->unk24, 3);
     }
-    obj->unk24 = 0;
-    if (obj != 0)
+    fade->unk24 = 0;
+    if (fade != 0)
     {
-        obj->cb18 = gFadeClass;
-        task_remove(obj, 3);
+        fade->cb18 = gFadeClass;
+        task_remove(fade, 3);
     }
 }
 
-void obj_callback_18_remove_de60(struct TaskObj *obj, u32 task)
+/* Points the object's callback at gFadeClass and removes it from the task list (kind: the list kind
+ * task_remove takes). Same as the end of fade_end, for an object that is not the fade itself. */
+void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
 {
     obj->cb18 = gFadeClass;
-    task_remove(obj, task);
+    task_remove(obj, kind);
 }
 
+/* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for fade_end to restore,
+ * takes the blend registers over for the fade (BLDY starts at 16 and drops each frame), and inserts the
+ * fade's task object. */
 struct Fade *fade_start(struct Fade *obj, u8 kind)
 {
-    struct TaskObj *t;
-    register vu16 *p asm("r1");
+    struct TaskObj *task;
+    register vu16 *shadow asm("r1");
 
     task_insert(obj, kind);
     obj->cb18 = gFadeClass;
     obj->unk1C = 0;
-    t = obj_callback_18_task_insert(heap_alloc2(0x1C, 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
-    obj->unk24 = t;
-    t->owner14 = obj;
+    task = obj_callback_18_task_insert(heap_alloc2(0x1C, 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
+    obj->unk24 = task;
+    task->owner14 = obj;
     obj->unk28 = 0;
     obj->unk2E = 0x1000;
-    p = gUnk_02000050;
-    obj->unk2C = *p;
-    *p = 0xFF;
-    p += 2;
-    obj->unk2A = *p;
-    *p = 0x10;
-    p -= 0x2A;
-    *p = 0x1140;
+    shadow = gUnk_02000050;
+    obj->unk2C = *shadow;
+    *shadow = 0xFF;
+    shadow += 2;
+    obj->unk2A = *shadow;
+    *shadow = 0x10;
+    shadow -= 0x2A;
+    *shadow = 0x1140;
     return obj;
 }
 
+/* Returns the signed byte at offset 0x28 of an object. */
 s8 get_s8_28(u8 *obj)
 {
     return *(s8 *)(obj + 0x28);
 }
 
-ASM_FUNC("asm/code_08137510/obj_random_pose.s", void obj_random_pose(void))
+/* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
+ * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
+ * or stops, as route->lo2 says) and starts a quarter-tile move to that point. The move's handler
+ * goes to out[0]. */
+void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
+{
+    u8 *back;
+    struct EnemyRoute *route;
+    u32 roll;
+    u16 pick;
+    struct Sprite *sprite;
+    u16 palette;
+    s16 *backX;
+    s16 *backY;
+    s16 value;
+    s32 height;
+    u32 seed;
+
+    back = (u8 *)obj + 0x58;
+    route = (struct EnemyRoute *)obj->unk100;
+    roll = rand_below(4, mt19937_next());
+    sprite = obj->sprite;
+    pick = roll;
+    palette = route->palette[pick];
+    obj->unk239 = palette;
+    sprite->unk20 = palette;
+    obj->unk23E = route->speed[pick];
+    obj->unk1D0 = pick;
+    route->bit3 ^= 1;
+    if ((route->bit3 == 0 && route->bit2 == 0)
+        || (route->bit2 && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
+    {
+        if (++route->next == route->count)
+        {
+            switch (route->lo2)
+            {
+            case 0:
+                route->next = 0;
+                break;
+            case 1:
+                route->bit3 = 1;
+                route->next -= 2;
+                break;
+            case 2:
+                route->next = route->count - 1;
+                break;
+            }
+        }
+    }
+    else
+    {
+        if (--route->next < 0)
+        {
+            switch (route->lo2)
+            {
+            case 0:
+                route->next = route->count - 1;
+                break;
+            case 1:
+                route->bit3 = 0;
+                route->next += 2;
+                break;
+            case 2:
+                route->next = 0;
+                route->bit2 = 0;
+                break;
+            }
+        }
+    }
+    route->cur = route->next;
+    value = route->x[route->cur];
+    backX = (s16 *)(back + 0x160);
+    *backX = value;
+    value = route->y[route->cur];
+    backY = (s16 *)(back + 0x162);
+    *backY = value;
+    height = (obj->posZ + obj->unk18) / 256;
+    *(s16 *)(back + 0x164) = height;
+    obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
+    obj_move_interp(obj);
+    out[0] = (u32)move_handler_timed_callback;
+}
 
 /*
  * Enemy state step: moves the enemy on (advance_move_step, and the hop landing while unk2B5 bit 3
@@ -523,38 +630,35 @@ static inline void set_bit6_flag(struct Sprite *spr, u32 v)
     ((struct Bit6Byte *)&spr->flags11)->bit6 = v;
 }
 
-NONMATCH("asm/code_08137510/obj_begin_glide.s", void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *out))
+/* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
+   is kept. Then one of the 4 waits (unk128) is picked at random. With a wait, handlers[0] is tick_fire
+   and the handler to go on to after the wait (unk1AC) is advance_handler_slot; unk1D6 bit 1 is set.
+   With no wait, unk1D6 bit 0 is set and unkF8 bit 10 is cleared. */
+void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
 {
-    struct Sprite *rec;
-    u32 keep;
-    u32 seed;
-    u32 pick;
-    u16 value;
-    s32 maskClear0;
-    s32 maskClear1;
+    struct Sprite *sprite;
+    u32 bit6;
+    s32 clearBit0Mask;
+    s32 clearBit1Mask;
 
-    maskClear0 = -2;
-    maskClear1 = -3;
-    rec = obj->sprite;
-    keep = ((u32)rec->flags11 << 25) >> 31;
+    clearBit0Mask = -2;
+    clearBit1Mask = -3;
+    sprite = obj->sprite;
+    bit6 = ((u32)sprite->flags11 << 25) >> 31;
     obj_set_state(obj, 1);
     obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, rec->unk21 + 4, 0);
-    set_bit6_flag(rec, keep);
-    seed = mt19937_next();
-    pick = rand_below(4, seed);
-    value = obj->unk128[pick];
-    obj->unk1D2 = value;
-    if (value != 0)
+    obj_set_cell_coord(obj, sprite->unk21 + 4, 0);
+    set_bit6_flag(sprite, bit6);
+    obj->unk1D2 = obj->unk128[rand_below(4, mt19937_next())];
+    if (obj->unk1D2 != 0)
     {
-        out[0] = (u32)tick_fire;
+        handlers[0] = (u32)tick_fire;
         obj->unk1AC = (u32)advance_handler_slot;
-        obj->unk1D6 = (obj->unk1D6 | 2) & maskClear0;
+        obj->unk1D6 = (obj->unk1D6 | 2) & clearBit0Mask;
     }
     else
     {
-        obj->unk1D6 = (obj->unk1D6 & maskClear1) | 1;
+        obj->unk1D6 = (obj->unk1D6 & clearBit1Mask) | 1;
         obj->unkF8 &= 0xFBFF;
     }
 }
-END_NONMATCH

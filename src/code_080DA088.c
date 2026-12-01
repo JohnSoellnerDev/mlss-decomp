@@ -3,24 +3,20 @@
 struct ActorPose
 {
     u8 filler0[0x11];
-    u8 byte11;
+    u8 unk11;
     u8 flags;
     u8 filler13[0x21 - 0x13];
     u8 busy;
 };
+
+/* ActorPose.flags: the current animation has ended */
+#define POSE_FLAG_ANIM_END 8
 
 struct ActorPoseFlagBits
 {
     u8 bit0 : 1;
     u8 mode : 2;
     u8 high : 5;
-};
-
-struct ActorFlagBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
 };
 
 struct ActorPart
@@ -80,7 +76,7 @@ struct ActorObj
     s32 param9C;
     s32 paramA0;
     s32 paramA4;
-    s32 unkA8;
+    s32 paramA8;
     u16 timer;
     s16 dx;
     s16 dy;
@@ -214,16 +210,19 @@ void obj_retarget_c(struct ActorObj *obj)
     }
 }
 
+/* Last step of an object's placement: advances its fall offset, sets its position from the base
+   position, and when it reaches the ground spawns the landing effect at its base spot, clears
+   slot 0xAD and releases the object. */
 void obj_place_finish(struct ActorObj *obj)
 {
-    s32 h;
+    s32 height;
 
     *(u16 *)&obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->dx;
     obj->posY = obj->baseY + obj->dy;
-    h = obj->baseH + obj->dh;
-    obj->posH = h;
-    if (h <= obj->ground)
+    height = obj->baseH + obj->dh;
+    obj->posH = height;
+    if (height <= obj->ground)
     {
         obj->posH = obj->ground;
         effect_spawn_at(0xC6E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj->owner);
@@ -232,14 +231,17 @@ void obj_place_finish(struct ActorObj *obj)
     }
 }
 
+/* Once the current animation has ended, the object has arrived: calls on_arrive. */
 void obj_pose_update_b(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 0x08)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         on_arrive(obj);
     }
 }
 
+// Landing step of an owner-moved object: puts it on the default object list, plays action 6, sets
+// pose link mode 2 and then waits for the spawn to finish in obj_create_part_then_action3.
 void owner_moves_obj_prepare_b(struct ActorObj *obj)
 {
     obj_list_push_default(obj);
@@ -248,14 +250,18 @@ void owner_moves_obj_prepare_b(struct ActorObj *obj)
     obj->state = obj_create_part_then_action3;
 }
 
+/* Once the object's pose animation has finished (POSE_ANIM_DONE), runs the object's arrival handler. */
 void obj_pose_update_if_active(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 0x08)
+            if (obj->pose->flags & POSE_FLAG_ANIM_END)
     {
         on_arrive(obj);
     }
 }
 
+/* Looks up the slot for obj (lookup_slot). When that returns 0, halves the object's x speed,
+ * stops its y and height speed, starts the move steps (anim_steps_obj_move_step) and releases
+ * the sprite action. Returns the lookup result. */
 u32 obj_start_move_if_zero(struct ActorObj *obj, u32 slot)
 {
     u32 result = lookup_slot(obj, slot);
@@ -263,32 +269,38 @@ u32 obj_start_move_if_zero(struct ActorObj *obj, u32 slot)
     if (result == 0)
     {
         obj->dx = -obj->dx / 2;
-        obj->dy = result;
-        obj->dh = result;
+        obj->dy = 0;
+        obj->dh = 0;
         obj->state = anim_steps_obj_move_step;
         sprite_set_action(obj, -1, 0, 0);
     }
     return result;
 }
 
+/* Step: switches the object to obj_wait_ready_then_anim, which waits until no state is busy
+ * before it starts the animation. Returns 1. */
 u32 obj_to_wait_ready_then_anim(struct ActorObj *obj)
 {
     obj->state = obj_wait_ready_then_anim;
     return 1;
 }
 
+/* Step handler: switch the object to obj_wait_ready_then_anim_b, which waits
+ * until it is ready and then plays animation B. Returns 1 so the step runs once. */
 u32 obj_to_wait_ready_then_anim_b(struct ActorObj *obj)
 {
     obj->state = obj_wait_ready_then_anim_b;
     return 1;
 }
 
+/* Looks for a visible slot of kind 0x16 and keeps its index in paramA4 (-1 if there is none). The
+   object then waits for the slot's anim when one was found, and for the plain ready anim otherwise. */
 u32 obj_choose_state_by_query(struct ActorObj *obj)
 {
-    s32 value = find_slot_by_kind(0x16);
+    s32 slot = find_slot_by_kind(0x16);
 
-    obj->paramA4 = value;
-    if (value >= 0)
+    obj->paramA4 = slot;
+    if (slot >= 0)
     {
         obj->state = obj_wait_ready_then_anim_b;
     }
@@ -299,6 +311,7 @@ u32 obj_choose_state_by_query(struct ActorObj *obj)
     return 1;
 }
 
+/* Once the object is no longer busy, moves it on to obj_anim_2_6_step_a. */
 void obj_wait_ready_then_anim(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -307,19 +320,23 @@ void obj_wait_ready_then_anim(struct ActorObj *obj)
     }
 }
 
+// Starts a jump toward the target height from the data table when the pose's flag bit 3 is set:
+// the new ground becomes that height, jump_velocity computes the arc from the base height to it,
+// and the object plays action 3 and moves by obj_move_clamp_b until it lands.
 void obj_create_part_then_action3(struct ActorObj *obj)
 {
-    s32 h;
+    s32 targetH;
 
     if (obj->pose->flags & 8)
     {
-        obj->ground = (h = obj->data->targetH);
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, h - obj->baseH, 0x1400, 0x4CC, 0x104, 0);
+        obj->ground = (targetH = obj->data->targetH);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseH, 0x1400, 0x4CC, 0x104, 0);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_move_clamp_b;
     }
 }
 
+/* Waits until no state is busy (is_state_busy), then moves the object on to obj_anim_2_6_step_b. */
 void obj_wait_ready_then_anim_b(struct ActorObj *obj)
 {
     if (!is_state_busy())
@@ -328,34 +345,37 @@ void obj_wait_ready_then_anim_b(struct ActorObj *obj)
     }
 }
 
+/* One frame of an animated object's move: advances its position by its speed and gravity (dh -= 0x5E),
+ * converts x, y and height to whole pixels (rounding negatives toward zero), applies the camera
+ * offset and releases the object once it has gone past the left or bottom edge of the screen. */
 void anim_steps_obj_move_step(struct ActorObj *obj)
 {
-    s32 pos[3];
-    s32 v;
+    s32 screenPos[3];
+    s32 coord;
 
     obj->posX = obj->baseX + obj->dx;
     obj->posH = obj->baseH + obj->dh;
     obj->dh -= 0x5E;
-    v = obj->posX;
-    if (v < 0)
+    coord = obj->posX;
+    if (coord < 0)
     {
-        v += 0xFF;
+        coord += 0xFF;
     }
-    pos[0] = v >> 8;
-    v = obj->posY;
-    if (v < 0)
+    screenPos[0] = coord >> 8;
+    coord = obj->posY;
+    if (coord < 0)
     {
-        v += 0xFF;
+        coord += 0xFF;
     }
-    pos[1] = v >> 8;
-    v = obj->posH;
-    if (v < 0)
+    screenPos[1] = coord >> 8;
+    coord = obj->posH;
+    if (coord < 0)
     {
-        v += 0xFF;
+        coord += 0xFF;
     }
-    pos[2] = v >> 8;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
-    if (pos[0] < -16 || pos[1] > 272)
+    screenPos[2] = coord >> 8;
+    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
+    if (screenPos[0] < -16 || screenPos[1] > 272)
     {
         obj_release(obj);
     }

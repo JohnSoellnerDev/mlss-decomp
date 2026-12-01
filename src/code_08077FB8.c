@@ -98,27 +98,6 @@ struct ActorObj
     s16 linkH;
 };
 
-struct FlagBits
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
-
-struct FlagBits5
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct Bits77
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct Hero
 {
     u8 filler0[0x08];
@@ -168,22 +147,9 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 void set_slot_fields(u32 a, u32 b, u32 c);
 void actor_link_anim_steps(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg2, u32 arg3);
-s32 resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
 void set_slot_value(u32 id, s32 value);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_release(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
-u32 mt19937_next(void);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-u32 lookup_slot(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-u32 anim_sets_spawn_random_child(struct ActorObj *obj, u32 excludeArg);
-void spawn_actor_children(struct ActorObj *obj);
-void spawn_child_8031(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-u32 arc_tan2(s32 x, s32 y);
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct ActorObj *obj, u32 id)
@@ -196,44 +162,6 @@ static inline struct SpriteNode *alloc_node_at(struct ActorObj *obj)
     return sprite_node_alloc(obj->posX, obj->posY, obj->posH);
 }
 
-void spawn_child_4046(struct ActorObj *obj);
-void link_actors_when_ready(struct ActorObj *obj);
-void spawn_child_4048_aim(struct ActorObj *obj);
-void update_pose_index(struct ActorObj *obj);
-u32 move_to_target_if_found(struct ActorObj *obj);
-void step_move_and_finish(struct ActorObj *obj);
-void step_link_or_countdown_a(struct ActorObj *obj);
-void step_link_or_wait_b(struct ActorObj *obj);
-void spawn_child_4049_move(struct ActorObj *obj);
-void step_arc_move(struct ActorObj *obj);
-void reset_anim_if_active_a(struct ActorObj *obj);
-void step_countdown_then_select(struct ActorObj *obj);
-void reset_anim_if_active_b(struct ActorObj *obj);
-u32 link_place_and_remove(struct ActorObj *obj, u32 other);
-u32 step_countdown_notify_or_place(struct ActorObj *obj, struct ActorObj *other);
-void place_and_remove_when_index_zero(struct ActorObj *obj);
-void reset_anim_if_active_c(struct ActorObj *obj);
-void step_timer_anim_then_remove(struct ActorObj *obj);
-void step_remove_child_then_place(struct ActorObj *obj);
-void step_start_child_anim(struct ActorObj *obj);
-void step_countdown_place_then_wait(struct ActorObj *obj);
-void set_anim_04_place_part(struct ActorObj *obj);
-s32 unknown_part_steps_08077c80(struct ActorObj *obj);
-s32 sub_08077C8C(struct ActorObj *obj);
-s32 sub_08077C98(struct ActorObj *obj);
-s32 sub_08077CA4(struct ActorObj *obj);
-s32 step_init_timers(struct ActorObj *obj);
-void step_random_anim_3_or_5(struct ActorObj *obj);
-void set_anim_0d_place_part(struct ActorObj *obj);
-void set_anim_0a_next(struct ActorObj *obj);
-void step_remove_children_then_idle(struct ActorObj *obj);
-void step_rise_until_height(struct ActorObj *obj);
-void step_place_children_then_idle(struct ActorObj *obj);
-void set_anim_06_place_part(struct ActorObj *obj);
-void set_anim_02_place_part_24ba(struct ActorObj *obj);
-void set_anim_0e_save_timer(struct ActorObj *obj);
-void countdown_set_anim_0b_place_part(struct ActorObj *obj);
-void link_actor_pair_start(struct ActorObj *obj);
 void countdown_phase_then_wait(struct ActorObj *obj);
 void countdown_spawn_pair_link(struct ActorObj *obj);
 
@@ -305,6 +233,9 @@ void link_actor_pair_start(struct ActorObj *obj)
     }
 }
 
+/* One frame of the countdown: phase ticks down and at 0 clears slot 0x54 and restarts at 10. Then wait
+ * ticks down, and at 0 the object plays action 0x11, restarts wait at 100 and hands over to
+ * countdown_spawn_pair_link, which fires the linked shots. */
 void countdown_phase_then_wait(struct ActorObj *obj)
 {
     obj->phase--;

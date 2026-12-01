@@ -8,8 +8,8 @@ typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((trans
 struct Record
 {
     u8 filler0[0x1A];
-    u16 unk1A;
-    u8 filler1C[0x22 - 0x1C];
+                  u16 unk1A; /* frames of a wait: the reload value of a countdown, and the look interval */
+      u8 filler1C[0x22 - 0x1C];
     u8 unk22;  /* hover enemies: bob amplitude */
     u8 unk23;  /* hover enemies: bob speed */
     u16 unk24; /* hover enemies: hover height above the ground, 16 px units */
@@ -114,8 +114,6 @@ struct Flags210
     u8 high2 : 2;
 };
 
-struct Record;
-
 // An Enemy seen from its behaviour block at +0x58 (the same memory as Enemy from 0x58 on).
 struct Behavior
 {
@@ -177,7 +175,7 @@ struct Enemy
     u8 filler1C4[0x1D0 - 0x1C4];
     u16 index;
     u16 unk1D2;
-    u16 unk1D4;
+                    u16 unk1D4; /* countdown in frames: a wait, a hold or a seek (Behavior.holdTimer) */
     u8 unk1D6;
     u8 filler1D7[0x1D8 - 0x1D7];
     u16 unk1D8;
@@ -293,7 +291,15 @@ void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u32 speed, ByteArg flag);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
+// tile_query's byte `flag` is built straight in its stack slot (slot address first, then
+// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
+u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
 u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z);
 void obj_random_orbit_offset(struct Enemy *obj, struct Partner *partner);
 void obj_settle_on_tiles(struct Enemy *obj, u32 flag);
@@ -393,37 +399,22 @@ static inline s32 half_dist(s32 d)
     return prod >> 2;
 }
 
-NONMATCH("asm/code_0813DE50/move_toward_partner.s", void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot))
+/* Starts a hop from the enemy towards its partner, a random step (wanderSteps) long, then
+ * hands the enemy's state over to bounce_and_check. */
+void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot)
 {
-    struct Enemy *sprite;
-    struct Partner *partner;
-    u32 rnd;
-    s32 dx;
-    s32 dy;
-    s32 px;
-    s32 py;
+    struct Enemy *sprite = obj->body;
+    struct Partner *partner = owner_entry(ctx, 0xFF);
     s32 dist;
-    s32 idx;
-    s32 sign;
-    s32 ux;
-    s32 tx;
-    s32 ty;
-    sprite = obj->body;
-    partner = owner_entry(ctx, 0xFF);
-    dx = partner->posX - sprite->posX;
-    px = half_dist(dx);
-    dy = partner->posY - sprite->posY;
-    py = half_dist(dy);
-    dist = ((s32 (*)(s32))gMathRoutines)(px + py);
-    rnd = mt19937_next();
-    idx = rand_below(2, rnd);
-    sign = *(s16 *)((u8 *)sprite + 0x130 + (idx << 1));
+    s32 x;
+    s32 y;
 
-    ux = ((partner->posX - sprite->posX) << 6) / dist;
-    tx = ux * sign + sprite->posX;
-    ty = (((partner->posY - sprite->posY) << 6) / dist) * sign + sprite->posY;
-
-    obj_start_hop(sprite, 0, tx, ty);
+    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((partner->posX - sprite->posX) / 4 * (partner->posX - sprite->posX) / 4
+                                                  + (partner->posY - sprite->posY) / 4 * (partner->posY - sprite->posY) / 4);
+    y = (s16)sprite->wanderSteps[rand_below(2, mt19937_next())];
+    x = ((partner->posX - sprite->posX) << 6) / dist * y + sprite->posX;
+    y = ((partner->posY - sprite->posY) << 6) / dist * y + sprite->posY;
+    obj_start_hop(sprite, 0, x, y);
     obj_approach_step(sprite);
 
     ((struct Flags20D *)&sprite->unk20D)->bit3 = 1;
@@ -433,9 +424,13 @@ NONMATCH("asm/code_0813DE50/move_toward_partner.s", void move_toward_partner(voi
     ((struct Flags1D6 *)&obj->unk1D6)->bit1 = 1;
     *slot = bounce_and_check;
 }
-END_NONMATCH
 
 
+/*
+ * Enemy step: while any bit of 0x78 in unk25 is set, adds accel to the body's speed (unk2D8) and
+ * reverses it, a bounce. Then advances the body along its move: while the move has steps left it
+ * runs obj_approach_step; when it ends, the body's next function becomes refresh_cell_if_changed.
+ */
 void bounce_and_check(void *ctx, struct Enemy *obj, EnemyFn *out)
 {
     struct Enemy *body = obj->body;
@@ -444,8 +439,8 @@ void bounce_and_check(void *ctx, struct Enemy *obj, EnemyFn *out)
     {
         body->unk2D8 += body->accel;
         {
-            s16 v = body->unk2D8;
-            body->unk2D8 = -v;
+            s16 speed = body->unk2D8;
+            body->unk2D8 = -speed;
         }
         ((struct Flags20D *)&body->unk20D)->bit3 = 0;
     }
@@ -581,6 +576,9 @@ void probe_contact_move(struct Owner *owner, struct Enemy *ent)
 }
 
 
+/* Enters the seek state: loads the enemy's record fields and hit box, sets its timer from
+ * table entry 0xB, reloads the body's record fields, then makes seek_partner the state (both
+ * stored state slots fall back to setup_random_offset_state) and runs it once. */
 void enter_seek_state(void *ctx, struct Enemy *obj)
 {
     EnemyFn run;
@@ -597,43 +595,53 @@ void enter_seek_state(void *ctx, struct Enemy *obj)
 }
 
 
+/* Prepares an enemy for the seek state: sets flag 0x10 in unk33E, clears bit 2 of the body's flags at 0x20D, sets flag 0x40 in unk2B6, then enters the seek state. */
 void set_flags_enter_seek(void *ctx, struct Enemy *obj)
 {
-    u8 *p = &obj->unk33E;
-    struct Flags20D *body;
+    u8 *flags = &obj->unk33E;
+    struct Flags20D *bodyFlags;
 
-    *p = *p | 0x10;
-    body = (struct Flags20D *)&obj->body->unk20D;
-    body->bit2 = 0;
-    p = &obj->unk2B6;
-    *p = *p | 0x40;
+    *flags = *flags | 0x10;
+    bodyFlags = (struct Flags20D *)&obj->body->unk20D;
+    bodyFlags->bit2 = 0;
+    flags = &obj->unk2B6;
+    *flags = *flags | 0x40;
     enter_seek_state(ctx, obj);
 }
 
 
+/*
+ * When the body's sprite cell (sprite unk23) equals the cell in bits 1-2 of obj->unk24, the
+ * object is done with that cell: it sets flag 0x04 in unk20D, unlinks the body's sprite and
+ * deactivates it, clears bits 15-17 of the body's unk20C, sets the low 3 bits of unk214 to 3,
+ * stores the cell again with obj_set_cell_coord, and sets bit 0 and clears bit 1 of unk1D6.
+ */
 void refresh_cell_if_changed(void *ctx, struct Enemy *obj)
 {
     struct Enemy *body = obj->body;
-    u8 *p24;
-    u8 sp23 = body->sprite->unk23;
+    u8 *cellByte;
+    u8 spriteCell = body->sprite->unk23;
 
-    p24 = &obj->unk24;
-    if (sp23 == (((u32)*p24 << 29) >> 30))
+    cellByte = &obj->unk24;
+    if (spriteCell == (((u32)*cellByte << 29) >> 30))
     {
-        u8 *p = &obj->unk20D;
+        u8 *flagsByte = &obj->unk20D;
 
-        *p = *p | 4;
+        *flagsByte = *flagsByte | 4;
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
         *(u32 *)&body->unk20C &= 0xFFFC7FFF;
         ((struct Flags214 *)&obj->unk214)->low3 = 3;
-        obj_set_cell_coord(obj, (((u32)*p24 << 29) >> 30), 0);
+        obj_set_cell_coord(obj, (((u32)*cellByte << 29) >> 30), 0);
         ((struct Flags1D6 *)&obj->unk1D6)->bit0 = 1;
         ((struct Flags1D6 *)&obj->unk1D6)->bit1 = 0;
     }
 }
 
 
+/* Enters the timer-overlap state (timer_overlap_state_c): loads the enemy's record fields and hit box,
+ * sets its timer from table entry 0xB, reloads the body's record fields, makes timer_overlap_state_c
+ * the state (both stored state slots fall back to setup_random_offset_state) and runs it once. */
 void enter_state_dbc0(void *ctx, struct Enemy *obj)
 {
     EnemyFn run;
@@ -643,29 +651,34 @@ void enter_state_dbc0(void *ctx, struct Enemy *obj)
     set_timer_from_table(obj, 0xB);
     load_record_fields_scaled(obj->body, 0xF);
     obj->unk198 = timer_overlap_state_c;
-    obj->unk1A0[0] = setup_random_offset_state;
-    obj->unk1A0[1] = setup_random_offset_state;
-    run = timer_overlap_state_c;
+            obj->unk1A0[0] = setup_random_offset_state;
+      obj->unk1A0[1] = setup_random_offset_state;
+      run = timer_overlap_state_c;
     run(ctx, obj);
 }
 
 
+/* Sets the enemy's 0x33E flag 0x10, its body's 0x20D bits 2 and 3, and the 0x2B6 flag 0x40, then
+   enters the dbc0 state. */
 void set_flags_enter_dbc0(void *ctx, struct Enemy *obj)
 {
-    u8 *p = &obj->unk33E;
+    u8 *flagByte = &obj->unk33E;
 
-    *p = *p | 0x10;
+    *flagByte = *flagByte | 0x10;
     ((struct Flags20D *)&obj->body->unk20D)->bit2 = 0;
     ((struct Flags20D *)&obj->body->unk20D)->bit3 = 1;
-    p = &obj->unk2B6;
-    *p = *p | 0x40;
+    flagByte = &obj->unk2B6;
+    *flagByte = *flagByte | 0x40;
     enter_state_dbc0(ctx, obj);
 }
 
 
+/* Enters the timed-wait state: loads the record's fields and hit box, arms the
+   countdown from record table entry 0xB, points the state and wait handlers at
+   their routines, then runs the wait once. */
 void enter_state_d8f4(void *ctx, struct Enemy *obj)
 {
-    EnemyFn run;
+    EnemyFn state;
 
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
@@ -673,30 +686,34 @@ void enter_state_d8f4(void *ctx, struct Enemy *obj)
     obj->unk198 = timer_overlap_state_b;
     obj->unk1A0[0] = setup_random_offset_state;
     obj->unk1A0[1] = setup_random_offset_state;
-    run = timer_overlap_state_b;
-    run(ctx, obj);
+    state = timer_overlap_state_b;
+    state(ctx, obj);
 }
 
 
 
 
+/* Sets flag 0x10 in unk33E and flag 0x40 in unk2B6, then enters the timed-wait state (enter_state_d8f4). */
 void set_flags_enter_d8f4(void *ctx, struct Enemy *obj)
 {
-    u8 *p = &obj->unk33E;
+    u8 *flags = &obj->unk33E;
 
-    *p = *p | 0x10;
-    p = &obj->unk2B6;
-    *p = *p | 0x40;
+    *flags = *flags | 0x10;
+    flags = &obj->unk2B6;
+    *flags = *flags | 0x40;
     enter_state_d8f4(ctx, obj);
 }
 
 
+/* Runs the enemy's current sub-state. Once that has finished (flag bit 0 of unk1D6 set),
+   it rolls 0-99 against the record's threshold (unk36): under it, the enemy starts a glide
+   and both state slots switch to obj_begin_glide; otherwise its next state is unk19C. */
 void random_branch_state(void *ctx, struct Enemy *obj)
 {
-    EnemyFn *slot = obj->unk1A0;
-    EnemyFn sub = slot[0];
+    EnemyFn *stateSlot = obj->unk1A0;
+    EnemyFn subState = stateSlot[0];
 
-    sub(ctx, obj, slot);
+    subState(ctx, obj, stateSlot);
     if ((obj->unk1D6 & 1) != 0)
     {
         s32 roll = rand_below(0x64, mt19937_next());
@@ -704,7 +721,7 @@ void random_branch_state(void *ctx, struct Enemy *obj)
         if ((u32)roll < (u32)obj->rec->unk36)
         {
             load_record_words_128(obj, 0x1C);
-            slot[0] = obj_begin_glide;
+            stateSlot[0] = obj_begin_glide;
             obj->unk1A0[1] = obj_begin_glide;
             obj->unk198 = obj_sub_state_then_flag;
         }
@@ -717,6 +734,9 @@ void random_branch_state(void *ctx, struct Enemy *obj)
 
 
 
+/* Moves an enemy into its queued next state: loads record fields 0xF, makes the queued state
+   current, points both sub-state slots at obj_random_target_b, sets the state flag to 1 and runs
+   the new state once. */
 void advance_to_next_state(void *ctx, struct Enemy *obj)
 {
     load_record_fields_scaled(obj, 0xF);
@@ -728,6 +748,9 @@ void advance_to_next_state(void *ctx, struct Enemy *obj)
 }
 
 
+/* Enters the timer-overlap state (timer_overlap_state): loads the enemy's record fields and hit box,
+ * sets its timer from table entry 0xB, makes timer_overlap_state the state (both stored state slots
+ * fall back to setup_random_offset_state) and runs it once. */
 void enter_state_d6dc(void *ctx, struct Enemy *obj)
 {
     EnemyFn run;
@@ -745,18 +768,23 @@ void enter_state_d6dc(void *ctx, struct Enemy *obj)
 
 
 
+/* Sets the enemy's 0x33E flag 0x10 and its 0x2B6 flag 0x40, then enters the timer-overlap state
+ * (timer_overlap_state). */
 void set_flags_enter_d6dc(void *ctx, struct Enemy *obj)
 {
-    u8 *p = &obj->unk33E;
+    u8 *flags = &obj->unk33E;
 
-    *p = *p | 0x10;
-    p = &obj->unk2B6;
-    *p = *p | 0x40;
+    *flags = *flags | 0x10;
+    flags = &obj->unk2B6;
+    *flags = *flags | 0x40;
     enter_state_d6dc(ctx, obj);
 }
 
 
 
+/* Runs the enemy's current sub-state handler. When that handler sets done flag bit 0 (unk1D6),
+   reloads record 0x20 into the enemy and makes both handler slots obj_random_pose_short, with
+   obj_state_run_advance as the next state. */
 void obj_sub_state_then_flag(void *ctx, struct Enemy *obj)
 {
     EnemyFn *slot = obj->unk1A0;
@@ -809,24 +837,26 @@ found:
 }
 
 
+/* If the active partner stands inside the enemy's zone (its box, in 16 px tiles, tested at each tile's
+ * centre), the enemy switches to tile_step_probe and flags1D6 is set to bit 1 (bit 0 cleared). */
 void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out)
 {
-    s16 *zone = obj->box;
+    s16 *cells = obj->box;
     struct ZoneLocals loc;
     struct Partner *partner;
-    s16 *bx;
+    s16 *bounds;
 
     if (find_active_entry(ctx, &loc.idx) != 0)
     {
         partner = *(struct Partner **)((u8 *)ctx + 0x28 + (loc.idx << 2));
-        bx = loc.box;
-        bx[0] = *zone * 0x10 + 8;
-        zone++;
-        bx[3] = *zone * 0x10 + 8;
-        zone++;
-        bx[1] = *zone * 0x10 + 8;
-        bx[2] = zone[1] * 0x10 + 8;
-        if (point_in_box(bx, partner, 0x7FFF, 0) != 0)
+        bounds = loc.box;
+        bounds[0] = *cells * 0x10 + 8;
+        cells++;
+        bounds[3] = *cells * 0x10 + 8;
+        cells++;
+        bounds[1] = *cells * 0x10 + 8;
+        bounds[2] = cells[1] * 0x10 + 8;
+        if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
         {
             *out = tile_step_probe;
             ((struct Flags1D6 *)&obj->unk1D6)->bit0 = 0;
@@ -835,13 +865,13 @@ void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out)
     }
 }
 
-NONMATCH("asm/code_0813DE50/tile_step_probe.s", void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *out))
+/* Moves the enemy to its vector position (in tiles, <<8 for pixels) and checks the spot: if no tile or body blocks it, it settles there and turns to face the partner; otherwise it falls back to the next action in its AI block. */
+void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
 {
     struct Partner *partner;
-    u8 *ai;
-    u16 hit16;
-    u8 flag;
-    u8 *map;
+    u8 *aiBlock;
+    u16 blocked16;
+    u8 *tileMap;
     s32 zero;
     s32 height;
     s32 outB;
@@ -857,11 +887,11 @@ NONMATCH("asm/code_0813DE50/tile_step_probe.s", void tile_step_probe(struct Owne
     u8 subHit;
     struct Sprite *sprite;
 
-    ai = (u8 *)body + 0x58;
+    aiBlock = (u8 *)body + 0x58;
     partner = owner_entry(ctx, 0xFF);
     obj_random_orbit_offset(body, partner);
     zero = 0;
-    hit16 = zero;
+    blocked16 = zero;
 
     t = (body->vecX << 8) - body->posX;
     if (t < 0)
@@ -886,47 +916,45 @@ NONMATCH("asm/code_0813DE50/tile_step_probe.s", void tile_step_probe(struct Owne
     body->posZ = -1;
     body->unk18 = zero;
 
-    map = *(u8 **)((u8 *)ctx + 0x304);
-    flag = 1;
-    tile_query(map, x, y, &height, &outB, &outC, (u8)0, flag);
+    tileMap = *(u8 **)((u8 *)ctx + 0x304);
+    tile_query(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
-    hit = probe_body_hit(ctx, body, body->posX, body->posY, height + body->unk18, 1, &hit16);
+    hit = probe_body_hit(ctx, body, body->posX, body->posY, height + body->unk18, 1, &blocked16);
     if ((u8)hit == 0)
     {
         table = *(u8 **)((u8 *)body + 0x338) + 0x68;
         subHit = (*(u8 (**)(struct Enemy *))(table + 4))((struct Enemy *)((u8 *)body + *(s16 *)table));
         if ((u8)subHit == 0)
         {
-            if (((*(u8 *)&hit16 ^ 1) & 1) != 0)
+            if (((*(u8 *)&blocked16 ^ 1) & 1) != 0)
             {
                 if ((u8)position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->unk18) == 0)
                 {
                     obj_set_cell_coord(body, 0xC, 0);
-                    ((struct Flags214 *)&body->unk214)->low3 = flag;
+                    ((struct Flags214 *)&body->unk214)->low3 = 1;
                     sprite = body->sprite;
                     ((struct Flags12 *)&sprite->unk12)->mid2 = 1;
                     obj_set_sprite_link(body, 1);
                     obj_settle_on_tiles(body, 1);
-                    *(u8 *)((u8 *)body + 0x217) |= flag;
+                    *(u8 *)((u8 *)body + 0x217) |= 1;
                     body->unk20E |= 4;
-                    *out = face_partner;
+                    *nextFn = face_partner;
                     return;
                 }
             }
         }
     }
-    if (*(u16 *)(ai + 0x17A) != 0)
+    if (*(u16 *)(aiBlock + 0x17A) != 0)
     {
-        *out = tick_store;
+        *nextFn = tick_store;
     }
     else
     {
-        out[0] = out[1];
-        ((struct Flags1D6 *)(ai + 0x17E))->bit0 = 1;
-        ((struct Flags1D6 *)(ai + 0x17E))->bit1 = 0;
+        nextFn[0] = nextFn[1];
+        ((struct Flags1D6 *)(aiBlock + 0x17E))->bit0 = 1;
+        ((struct Flags1D6 *)(aiBlock + 0x17E))->bit1 = 0;
     }
 }
-END_NONMATCH
 
 
 
@@ -1108,6 +1136,8 @@ void finish_state(void *ctx, struct Enemy *enemy, EnemyFn *state)
 }
 
 
+/* Resets an enemy's move flags before a new move: clears the flags in unk33E, unk20D and unk20C, sets
+ * the flag in unk210, sets the move state unk274 to 4, drops the sprite link, then enters state c188. */
 void reset_move_state(void *ctx, struct Enemy *obj)
 {
     ((struct Flags33E *)&obj->unk33E)->bit4 = 0;
@@ -1123,29 +1153,34 @@ void reset_move_state(void *ctx, struct Enemy *obj)
 
 
 
+/* Counts the seek countdown (holdTimer, unk1D4) down one frame. When it runs out, sets unk239 to
+   0x7F and moves the enemy on to partner_seek_after_countdown. */
 void partner_seek_countdown_then_state(void *ctx, struct Enemy *obj, EnemyFn *out)
 {
-    s32 left = obj->unk1D4 - 1;
+    s32 timer = obj->unk1D4 - 1;
 
-    obj->unk1D4 = left;
-    if ((left << 16) == 0)
+    obj->unk1D4 = timer;
+    if ((timer << 16) == 0)
     {
         obj->unk239 = 0x7F;
         *out = partner_seek_after_countdown;
     }
 }
 
-void set_flag_0x40_then_call(void *ctx, struct Enemy *obj)
+/* Sets flag 0x40 in the enemy's unk2B6 byte, then switches the enemy into its hop phase. */
+void set_flag_0x40_then_call(void *ctx, struct Enemy *ent)
 {
-    s32 flags = obj->unk2B6;
-    obj->unk2B6 = 0x40 | flags;
-    enter_hop_phase(ctx, obj);
+    s32 flags = ent->unk2B6;
+    ent->unk2B6 = 0x40 | flags;
+    enter_hop_phase(ctx, ent);
 }
 
 
+/* Enters the run state: loads record 0's fields (scaled) and part offsets 9, points the enemy's state at
+ * run_state_handler with probe_zone_point as its zone probes, then runs the state once right away. */
 void enter_state_c188(void *ctx, struct Enemy *obj)
 {
-    EnemyFn run;
+    EnemyFn handler;
 
     load_record_fields_scaled(obj, 0);
     load_part_offsets(obj, 9);
@@ -1153,28 +1188,31 @@ void enter_state_c188(void *ctx, struct Enemy *obj)
     obj->unk1A0[0] = probe_zone_point;
     obj->unk1A0[1] = probe_zone_point;
     obj->unk1AC = probe_zone_point;
-    run = run_state_handler;
-    run(ctx, obj);
+    handler = run_state_handler;
+    handler(ctx, obj);
 }
 
+/* Seek state entered when the countdown ends: drops the enemy 0x40 units (posY) once. */
 void partner_seek_after_countdown(void *ctx, struct Enemy *obj)
 {
     obj->posY -= 0x40;
 }
 
-void enter_hop_phase(void *ctx, struct Enemy *obj)
+/* Switches an enemy into its hop phase: loads the hop record (0xB) and its hit box, makes obj_state_run_hop_phase its
+ * per-frame state, starts both of its random-offset slots at setup_random_offset_state, and runs the phase once. */
+void enter_hop_phase(void *ctx, struct Enemy *ent)
 {
     EnemyFn run;
 
-    load_record_fields_scaled(obj, 0);
-    load_hop_entry(obj, 0xB);
-    load_hit_box_words(obj, 0);
-    obj->unk198 = obj_state_run_hop_phase;
-    obj->unk1A0[0] = setup_random_offset_state;
-    obj->unk1A0[1] = setup_random_offset_state;
-    ((struct Flags214 *)&obj->unk214)->low3 = 4;
+    load_record_fields_scaled(ent, 0);
+    load_hop_entry(ent, 0xB);
+    load_hit_box_words(ent, 0);
+    ent->unk198 = obj_state_run_hop_phase;
+    ent->unk1A0[0] = setup_random_offset_state;
+    ent->unk1A0[1] = setup_random_offset_state;
+    ((struct Flags214 *)&ent->unk214)->low3 = 4;
     run = obj_state_run_hop_phase;
-    run(ctx, obj);
+    run(ctx, ent);
 }
 
 
@@ -1257,6 +1295,10 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out)
 }
 
 
+/* Enters the record-driven wait state of an enemy: picks one of the record's four entries at
+ * random as the enemy's index, sets the sprite's animation from that entry (record byte 0x22 +
+ * index), loads animation 3 on the sprite and steps it once. The next state waits for the
+ * sprite's flag before loading the record. */
 void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Record *rec = ent->rec;
@@ -1272,6 +1314,9 @@ void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out)
 }
 
 
+/* Starts a hover enemy's wait: plays sprite record 4 at this variant's step, sets the wait timer
+ * from the record, and makes tick_store the handler that counts the wait down, with
+ * enemy_dash_to_owner_target after it. */
 void load_record_state_b(u8 *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Record *rec = ent->rec;
@@ -1471,16 +1516,19 @@ void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 }
 
 
+/* Hop enemy waiting between moves. Counts unk1D4 down, reloading it from Record.unk1A
+ * when it reaches zero. Once a partner is in sensor range it turns to the jump; when the
+ * wait is over it picks one of four pauses for the next move and starts the kick. */
 void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
-    u16 *table = ent->wanderDist;
+    u16 *pauses = ent->wanderDist;
     struct Record *rec = ent->rec;
-    u16 *timer = &ent->unk1D4;
-    s32 t = *timer;
+    u16 *waitLeft = &ent->unk1D4;
+    s32 left = *waitLeft;
     s32 next;
 
-    if (t == 0)
+    if (left == 0)
     {
         if (enemy_partner_in_sensor(owner, ent))
         {
@@ -1491,9 +1539,9 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
     }
     else
     {
-        next = t - 1;
+        next = left - 1;
     }
-    *timer = next;
+    *waitLeft = next;
     if (step_pos_xy_c(ent))
     {
         return;
@@ -1501,13 +1549,11 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
     {
         u32 rnd = mt19937_next();
         s32 pick = rand_below(4, rnd);
-        ai->timerB = table[pick + 0x14];
+        ai->timerB = pauses[pick + 0x14];
     }
     out[0] = tick_store;
     out[3] = enemy_hop_start_kick;
 }
-
-s32 rand_below(s32 range, u32 seed);
 
 // Hop state: jump at the active partner (or the default one). Picks a random variant 0-3
 // for the jump height and speed, starts the jump, faces the partner along the longer

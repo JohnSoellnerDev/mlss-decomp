@@ -57,9 +57,9 @@ struct CmpMatchRecord
 
 struct BranchState
 {
-    u32 word0;
+    u32 word0;     /* the script's next position; a command that jumps copies word14 here */
     u8 filler4[0x10];
-    u32 word14;
+    u32 word14;    /* the jump target a waiting command branches to */
 };
 
 struct ListEntry
@@ -195,7 +195,7 @@ void set_ramp0_target(u32 a, u32 b);
 extern struct KeyRam gSys;
 extern u8 *gCurObj;
 extern u8 *gParty;
-void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+void draw_text_prim(void *holder, u32 slotIndex, s32 left, s32 top, u32 width, u32 height, u32 a6, u32 flags, u32 sound, u32 langTable);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 u32 compare_op(void *ctx, u32 op, u32 a, u32 b);
@@ -287,182 +287,148 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
   return 1;
 }
 
-NONMATCH("asm/code_080EA8A0/cmd_update_and_store.s", u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, u32 *cmd, u32 mid))
+/* Script command: changes a party value and stores whether it succeeded in script variable
+ * var_id (when var_id >= 0). op 0 is an item or stat (group from the high bits of sel,
+ * index from the low 7 bits) and op 1 is money (u16 at gParty+0x88, capped at 9999).
+ * op 2 is a flag bit in gParty+0xB2. Each op has an add/set and a subtract/clear variant. */
+u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
 {
-    u32 *cur;
-    u32 index;
-    s32 kind;
-    u32 sel;
-    u32 amount;
-    u32 result;
-    u8 *addr;
+    s32 var_id;
+    s32 op;
+    s32 sel;
+    s16 value;
+    u8 ok;
+    u8 *field;
 
-    cur = cmd;
-    index = *cur++;
-    kind = *cur++;
-    switch (kind)
+    var_id = *cmd++;
+    op = *cmd++;
+    switch (op)
     {
     case 0:
-        sel = *cur++;
-        switch (((s32)sel >> 7) - 1)
+        sel = *cmd++;
+        switch ((sel >> 7) - 1)
         {
         case 0:
-            addr = gParty + 0xBA + (sel & 0x7F);
+            field = gParty + 0xBA + (sel & 0x7F);
             break;
         case 1:
-            addr = gParty + 0xF2 + (sel & 0x7F);
+            field = gParty + 0xF2 + (sel & 0x7F);
             break;
         case 3:
-            addr = gParty + 0x8A + (sel & 0x7F);
+            field = gParty + 0x8A + (sel & 0x7F);
             break;
         case 2:
-            addr = gParty + 0xAA + (sel & 0x7F);
+            field = gParty + 0xAA + (sel & 0x7F);
             break;
         case 5:
-            addr = gParty + 0x12A + (sel & 0x7F);
+            field = gParty + 0x12A + (sel & 0x7F);
             break;
         case 4:
-            cur--;
+            cmd--;
             goto bit_path;
         }
+        value = (*field == 0xFF) ? 0 : *field;
+        switch (*cmd++)
         {
-            u32 mode;
-            u8 cell = *addr;
-
-            amount = (cell == 0xFF) ? 0 : cell;
-            mode = *cur++;
-            switch (mode)
+        case 0:
             {
-            case 0:
-                {
-                    u32 delta = *cur;
+                s32 delta = *cmd;
+                s32 old = value;
 
-                    amount = (u16)((s16)amount + delta);
-                    give_reward((u8)((s32)sel >> 7), sel & 0x7F, (u8)delta);
-                    result = *addr == (s16)amount;
-                }
-                break;
-            case 1:
-                {
-                    u32 diff = ((s16)amount - *cur) << 16;
-
-                    amount = diff >> 16;
-                    if ((s32)diff < 0)
-                    {
-                        *addr = 0;
-                        result = 0;
-                    }
-                    else
-                    {
-                        *addr = amount;
-                        result = 1;
-                    }
-                }
-                break;
+                value = old + delta;
+                give_reward((u8)(sel >> 7), sel & 0x7F, (u8)delta);
+                ok = *field == value;
             }
+            break;
+        case 1:
+            {
+                s32 delta = *cmd;
+                s32 old = value;
+
+                value = old - delta;
+            }
+            if (value < 0)
+            {
+                *field = 0;
+                ok = 0;
+            }
+            else
+            {
+                *field = value;
+                ok = 1;
+            }
+            break;
         }
         break;
     case 1:
+        cmd++;
+        switch (*cmd++)
         {
-            u32 sub;
-
-            cur++;
-            sub = *cur++;
-            switch (sub)
+        case 0:
+            value = *(u16 *)(gParty + 0x88) + *cmd;
+            if (value > 9999)
             {
-            case 0:
-                {
-                    s32 sum = *(u16 *)(gParty + 0x88) + *cur;
-
-                    amount = (u16)sum;
-                    if ((s16)sum > 9999)
-                    {
-                        amount = 9999;
-                        result = 0;
-                    }
-                    else
-                    {
-                        result = 1;
-                    }
-                }
-                break;
-            case 1:
-                {
-                    u32 diff = (*(u16 *)(gParty + 0x88) - *cur) << 16;
-
-                    amount = diff >> 16;
-                    if ((s32)diff < 0)
-                    {
-                        amount = 0;
-                        result = 0;
-                    }
-                    else
-                    {
-                        result = 1;
-                    }
-                }
-                break;
+                value = 9999;
+                ok = 0;
             }
-            *(u16 *)(gParty + 0x88) = amount;
+            else
+            {
+                ok = 1;
+            }
+            break;
+        case 1:
+            value = *(u16 *)(gParty + 0x88) - *cmd;
+            if (value < 0)
+            {
+                value = 0;
+                ok = 0;
+            }
+            else
+            {
+                ok = 1;
+            }
+            break;
         }
+        *(u16 *)(gParty + 0x88) = value;
         break;
     case 2:
     bit_path:
+        field = &gParty[(cmd[0] & 0x7F) / 8 + 0xB2];
+        value = 1 << (cmd[0] % 8);
+        switch (cmd[1])
         {
-            u32 src = cur[0];
-            u32 mode = cur[1];
-            s32 bitsrc = src;
-
-            addr = gParty + 0xB2 + (((s32)(src & 0x7F)) >> 3);
-            if ((s32)src < 0)
+        case 0:
+            if ((*field & value) == 0)
             {
-                bitsrc = src + 7;
+                *field |= value;
+                ok = 1;
             }
-            amount = (0x10000u << (src - ((bitsrc >> 3) << 3))) >> 16;
-            switch (mode)
+            else
             {
-            case 0:
-                {
-                    u32 cell = *addr;
-
-                    if (((s16)amount & cell) != 0)
-                    {
-                        result = 0;
-                    }
-                    else
-                    {
-                        *addr = cell | amount;
-                        result = 1;
-                    }
-                }
-                break;
-            case 1:
-                {
-                    u32 cell = *addr;
-
-                    if (((s16)amount & cell) == 0)
-                    {
-                        result = 0;
-                    }
-                    else
-                    {
-                        *addr = cell & ~amount;
-                        result = 1;
-                    }
-                }
-                break;
+                ok = 0;
             }
+            break;
+        case 1:
+            if (*field & value)
+            {
+                *field &= ~value;
+                ok = 1;
+            }
+            else
+            {
+                ok = 0;
+            }
+            break;
         }
         break;
     }
 
-    if ((s32)index >= 0)
+    if (var_id >= 0)
     {
-        set_var(mid, (u8 *)obj + 0x18, 0, 0, (s16)index, result);
+        set_var(mid, (u8 *)obj + 0x18, 0, 0, (s16)var_id, ok);
     }
     return 1;
 }
-END_NONMATCH
 
 /* Script command: reads a party inventory value into script variable args[0]. args[1] is 0xFF
    for the coins (the u16 at gParty + 0x88), else kind << 7 | slot: kinds 1-4 and 6 are count
@@ -531,77 +497,86 @@ struct CounterRec
     u32 value;
 };
 
-NONMATCH("asm/code_080EA8A0/counter_step_and_branch.s", u32 counter_step_and_branch(void *ctx, struct ScriptObj *obj, struct CounterRec *rec))
+/* Runs one counter record of a script object. The counter (4 bytes at +0x54 of the slot picked by countA6)
+ * is stepped by the record's mode (3/4 before the test, 1/2 after it) and compared with the record's
+ * operand. A true test sets the object's word0 to the record's value; the 0x10 and 0x18 flags then pop the
+ * counter index, and a false test with the 0x18 flag does too. */
+u32 counter_step_and_branch(void *ctx, struct ScriptObj *obj, struct CounterRec *rec)
 {
-    u8 *count = &obj->countA6;
-    u32 *entry;
+    u8 *counterIdx = &obj->countA6;
+    register u8 *slot asm("r0");
+    u32 *counter;
     u32 mode;
-    u32 result;
+    u32 cmpResult;
 
-    entry = (u32 *)((u8 *)obj + (*count << 2));
-    entry = (u32 *)((u8 *)entry + 0x54);
+    slot = (u8 *)obj + (*counterIdx << 2);
+    counter = (u32 *)(slot + 0x54);
     mode = rec->word0 & ~0x18;
     mode = (u8)mode;
 
     if (mode == 3)
     {
-        *entry = *entry + 1;
+        *counter = *counter + 1;
     }
     else if (mode == 4)
     {
-        *entry = *entry - 1;
+        *counter = *counter - 1;
     }
-    result = (u8)compare_op(ctx, rec->op4, rec->cmp8, *entry);
-    if (result != 0)
+    cmpResult = (u8)compare_op(ctx, rec->op4, rec->cmp8, *counter);
+    if (cmpResult != 0)
     {
         obj->word0 = rec->value;
         if ((rec->word0 & 0x18) == 0x10)
         {
-            (*count)--;
-            *entry = 0;
+            (*counterIdx)--;
+            *counter = 0;
             return 1;
         }
     }
     else if ((rec->word0 & 0x18) == 0x18)
     {
-        (*count)--;
-        *entry = result;
+        (*counterIdx)--;
+        *counter = cmpResult;
         return 1;
     }
     if (mode == 1)
     {
-        *entry = *entry + 1;
+        *counter = *counter + 1;
     }
     else if (mode == 2)
     {
-        *entry = *entry - 1;
+        *counter = *counter - 1;
     }
     return 1;
 }
-END_NONMATCH
 
-void set_obj_params_a(void *ctx, struct ScriptObj *obj, u32 a, u32 b, u16 s5, u8 s6)
+/* Stores the first parameter set in script object obj: word8, wordC, halfA2 and byteA5. */
+void set_obj_params_a(void *ctx, struct ScriptObj *obj, u32 word8, u32 wordC, u16 halfA2, u8 byteA5)
 {
-    obj->word8 = a;
-    obj->wordC = b;
-    obj->halfA2 = s5;
-    obj->byteA5 = s6;
+    obj->word8 = word8;
+    obj->wordC = wordC;
+    obj->halfA2 = halfA2;
+    obj->byteA5 = byteA5;
 }
 
-void set_obj_params_b(void *ctx, struct ScriptObj *obj, u32 a, u32 b, u16 s5, u8 s6)
+/* Stores a new parameter set in script object obj: word0 and word4 (the object word0 names and its
+ * second word), clears word10, and sets halfA0 and byteA4. */
+void set_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4)
 {
-    obj->word0 = a;
-    obj->word4 = b;
+    obj->word0 = word0;
+    obj->word4 = word4;
     obj->word10 = 0;
-    obj->halfA0 = s5;
-    obj->byteA4 = s6;
+    obj->halfA0 = halfA0;
+    obj->byteA4 = byteA4;
 }
 
-void clear_obj_fields(void *ctx, struct ScriptObj *obj, struct ScriptObj *flags)
+/* Clears obj's wordC, word8, byteA5 and halfA2. When obj's halfA0 bit 3 is set, it also clears bit 2
+ * of linked, the object that obj's word0 points to. */
+void clear_obj_fields(void *ctx, struct ScriptObj *obj, struct ScriptObj *linked)
 {
     if ((obj->halfA0 & 8) != 0)
     {
-        flags->halfA0 &= 0xFFFB;
+        linked->halfA0 &= 0xFFFB;
     }
     obj->wordC = 0;
     obj->word8 = 0;
@@ -609,16 +584,21 @@ void clear_obj_fields(void *ctx, struct ScriptObj *obj, struct ScriptObj *flags)
     obj->halfA2 = 0;
 }
 
-void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 a, u32 b, u16 s5, u8 s6)
+/* Resets script object obj's first parameter set: clear_obj_fields (which also clears bit 2 of the
+ * object `first` points at when obj's bit 3 is set), then set_obj_params_a stores first, second,
+ * the u16 at 0xA2 and the byte at 0xA5. */
+void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value)
 {
-    clear_obj_fields(ctx, obj, (struct ScriptObj *)a);
-    set_obj_params_a(ctx, obj, a, b, s5, s6);
+    clear_obj_fields(ctx, obj, (struct ScriptObj *)first);
+    set_obj_params_a(ctx, obj, first, second, halfA2Value, byteA5Value);
 }
 
-void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 a, u32 b, u16 s5, u8 s6)
+/* Resets obj's parameters for a new use: clear_obj_fields first (it may clear bit 2 of halfA0 in
+ * the object word0 points to), then set_obj_params_b stores word0, word4, halfA0 and byteA4. */
+void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4)
 {
-    clear_obj_fields(ctx, obj, (struct ScriptObj *)a);
-    set_obj_params_b(ctx, obj, a, b, s5, s6);
+    clear_obj_fields(ctx, obj, (struct ScriptObj *)word0);
+    set_obj_params_b(ctx, obj, word0, word4, halfA0, byteA4);
 }
 
 struct SpriteModeBits
@@ -639,15 +619,18 @@ struct FlagRecBits
     u8 hi5 : 5;
 };
 
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 value, u8 bit)
+/* Sets the script record's wait state for one object. Toggles the record's flip bit (b6) with flip, then:
+   a nonzero wait makes the script wait on the object (its word9C holds wait, halfA0 gets the animation-wait
+   bit 0x20, mode 1); zero clears the wait (mode 0). Returns 1 when nothing is left to wait for. */
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip)
 {
     struct FlagRecBits *rec = (struct FlagRecBits *)sub;
-    u8 flip = rec->b6;
+    u8 prevFlip = rec->b6;
 
-    rec->b6 = flip ^ bit;
-    if (value != 0)
+    rec->b6 = prevFlip ^ flip;
+    if (wait != 0)
     {
-        obj->word9C = value;
+        obj->word9C = wait;
         obj->halfA0 |= 0x20;
         rec->mode = 1;
     }
@@ -655,39 +638,42 @@ u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *su
     {
         rec->mode = 0;
     }
-    return value == 0;
+    return wait == 0;
 }
 
-u32 direction_octant(void *ctx, s32 x0, s32 y0, s32 x1, s32 y1)
+/* Which of the 8 headings (0..7, 45 degrees each) points from (from_x, from_y) to (to_x, to_y).
+ * The offset is scaled down until it fits in 15 bits, then atan2_angle gives the angle.
+ * `root` is not used here. */
+u32 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 {
-    s32 negX;
-    s32 negY;
+    s32 neg_x;
+    s32 neg_y;
     s32 t;
 
-    x0 = x1 - x0;
-    y0 = y1 - y0;
-    negX = 0;
-    negY = 0;
-    if (x0 < 0)
+    from_x = to_x - from_x;
+    from_y = to_y - from_y;
+    neg_x = 0;
+    neg_y = 0;
+    if (from_x < 0)
     {
-        negX = 1;
-        x0 = -x0;
+        neg_x = 1;
+        from_x = -from_x;
     }
-    if (y0 < 0)
+    if (from_y < 0)
     {
-        negY = 1;
-        y0 = -y0;
+        neg_y = 1;
+        from_y = -from_y;
     }
-    while (((x0 | y0) & 0xFFFF8000) != 0)
+    while (((from_x | from_y) & 0xFFFF8000) != 0)
     {
-        x0 >>= 1;
-        y0 >>= 1;
+        from_x >>= 1;
+        from_y >>= 1;
     }
-    if (negX)
-        x0 = -x0;
-    if (negY)
-        y0 = -y0;
-    t = atan2_angle(x0, y0) + 0x50;
+    if (neg_x)
+        from_x = -from_x;
+    if (neg_y)
+        from_y = -from_y;
+    t = atan2_angle(from_x, from_y) + 0x50;
     if (t < 0)
         t += 0x1F;
     return (t >> 5) & 7;
@@ -749,6 +735,8 @@ void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ)
     }
 }
 
+/* Counts the script object's word at 0x9C down one step. When it reaches zero, clears flag 0x10 in the
+   halfword at 0xA0. */
 void tick_obj_timer(void *ctx, struct ScriptObj *obj)
 {
     s32 t = obj->word9C - 1;
@@ -791,7 +779,10 @@ u32 compare_op(void *ctx, u32 op, u32 a, u32 b)
     return 0;
 }
 
-u32 cmd_set_var_lang(void *ctx, struct ScriptObj *obj, struct VarCmd *cmd, u32 mid)
+/* Script command: stores the system language (gSys.lang8C0) in the variable cmd->index, in the
+ * variable bank midSlots. Only when cmd->word4 is 0: otherwise the value is left unset, as in the
+ * original. Always returns 1 (the command is done). */
+u32 cmd_set_var_lang(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u32 midSlots)
 {
     u32 lang;
 
@@ -799,10 +790,12 @@ u32 cmd_set_var_lang(void *ctx, struct ScriptObj *obj, struct VarCmd *cmd, u32 m
     {
         lang = gSys.lang8C0;
     }
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, cmd->index, lang);
+    set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, lang);
     return 1;
 }
 
+/* Script idle request (struct IdleRequest, read past its flag word): when the flag is 0, schedules the
+   serial timer with its delay (a), frame count (b) and final state (c). Returns 1 either way. */
 u32 request_if_idle(void *ctx, void *unused, u32 *rec)
 {
     u32 flag = *rec++;
@@ -814,6 +807,8 @@ u32 request_if_idle(void *ctx, void *unused, u32 *rec)
     return 1;
 }
 
+/* Runs the link-mode step selected by *mode_ptr: 0 stops and resets DMA, 1-3 run the serial link phases
+ * (start phase 2, clear the phase, enter phase 1). Other values do nothing. Always returns 1. */
 u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
 {
     s32 mode = *mode_ptr;
@@ -836,6 +831,8 @@ u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
     return 1;
 }
 
+/* Script command "set if": when the record's condition holds (its op on rec->a and obj->word98, see
+ * compare_op), copies rec->value into obj->word0. Always returns 1 (done). */
 u32 set_obj_if_cmp(void *ctx, struct ScriptObj *obj, struct CmpRecord *rec)
 {
     if ((u8)compare_op(ctx, rec->op, rec->a, obj->word98))
@@ -845,6 +842,7 @@ u32 set_obj_if_cmp(void *ctx, struct ScriptObj *obj, struct CmpRecord *rec)
     return 1;
 }
 
+/* Pops the top entry off the object's entry stack: the count goes down by one and the freed entry is cleared. */
 u32 pop_obj_entry(void *ctx, struct ScriptObj *obj)
 {
     u8 *count = &obj->countA6;
@@ -852,16 +850,18 @@ u32 pop_obj_entry(void *ctx, struct ScriptObj *obj)
 
     *count = *count - 1;
     idx = obj->countA6;
-    *(u32 *)((idx << 2) + (u32)obj + 0x58) = 0;
+    *(u32 *)((u8 *)obj + 0x58 + (idx << 2)) = 0;
     return 1;
 }
 
-u32 set_obj_word_98(void *ctx, struct ScriptObj *obj, u32 *src)
+/* Script command: stores the word at src in obj->word98, the value later set-if tests compare against (see set_obj_if_cmp). Returns 1 (done). */
+u32 set_obj_word_98(void *ctx, struct ScriptObj *obj, u32 *value)
 {
-    obj->word98 = *src;
+    obj->word98 = *value;
     return 1;
 }
 
+/* Appends the word at src to the object's entries table (the slot at countA6, 4 bytes each at +0x58) and bumps countA6. Returns 1. */
 u32 push_obj_entry(void *ctx, struct ScriptObj *obj, u32 *src)
 {
     *(u32 *)((u8 *)obj + 0x58 + (obj->countA6 << 2)) = *src;
@@ -869,11 +869,12 @@ u32 push_obj_entry(void *ctx, struct ScriptObj *obj, u32 *src)
     return 1;
 }
 
+/* table[0] is the number of entries, table[1..] the entries (0 = none). Picks one at random and, if it isn't 0, writes it to *out. Always returns 1. */
 u32 pick_random_entry(void *ctx, u32 *out, u32 *table)
 {
-    s32 key = table[0];
+    s32 count = table[0];
     u32 rnd = mt19937_next();
-    s32 index = rand_below(key, rnd);
+    s32 index = rand_below(count, rnd);
     u32 entry = table[index + 1];
 
     if (entry != 0)
@@ -883,27 +884,34 @@ u32 pick_random_entry(void *ctx, u32 *out, u32 *table)
     return 1;
 }
 
-u32 random_obj_placement(void *ctx, struct ScriptObj *obj, struct VarCmd *src, u32 mid)
+/* Script command: stores a random number below cmd->word4 in the variable cmd->index (set_var on the
+   object's variable block; mid selects the variable table). Always returns 1. */
+u32 random_obj_placement(void *ctx, struct ScriptObj *obj, struct VarCmd *cmd, u32 mid)
 {
-    s32 key = src->word4;
+    s32 range = cmd->word4;
     u32 rnd = mt19937_next();
-    s32 pick = rand_below(key, rnd);
+    s32 pick = rand_below(range, rnd);
 
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, src->index, pick);
+    set_var(mid, (u8 *)obj + 0x18, 0, 0, cmd->index, pick);
     return 1;
 }
 
+/* Script command 61: sets the link key mask (gUnk_03000D3C, see set_link_slot_mask) from the halfword rec points
+ * to. Returns 1. */
 u32 call_b0c0(void *ctx, void *unused, u16 *rec)
 {
     set_link_slot_mask(*rec);
     return 1;
 }
 
+/* Script key match: tests the keys held in gSys.keys2E against rec's mask (its kind picks the
+ * form of the test; rec->flag bit 0 inverts it). When the test holds, stores rec->value in *out.
+ * Always returns 1. */
 u32 copy_on_key_match_a(void *ctx, u32 *out, struct KeyMatchRecord *rec)
 {
-    u32 keys = gSys.keys2E;
+    u32 held = gSys.keys2E;
     u32 mask = rec->mask;
-    u32 want = mask;
+    u32 test = mask;
     u32 kind = rec->kind + 0xB;
 
     switch (kind)
@@ -913,23 +921,26 @@ u32 copy_on_key_match_a(void *ctx, u32 *out, struct KeyMatchRecord *rec)
         break;
     case 0xC:
         mask = ~mask;
-        want = mask;
+        test = mask;
         break;
     }
     if ((rec->flag & 1) != 0)
     {
-        if ((want & keys) != mask)
+        if ((test & held) != mask)
         {
             *out = rec->value;
         }
     }
-    else if ((want & keys) == mask)
+    else if ((test & held) == mask)
     {
         *out = rec->value;
     }
     return 1;
 }
 
+/* Script command: copies rec->value to *out when the key state matches rec. rec->flag bit 1 picks the
+   key word (keys28, or keys2A when flag is 0 or 1); rec->kind 0 tests that none of the masked keys is
+   held, kind 1 that every key outside the mask is held; rec->flag bit 0 inverts the test. Returns 1. */
 u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
 {
     u32 keys = gSys.keys28;
@@ -966,32 +977,39 @@ u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
     return 1;
 }
 
-u32 set_var_from_keys(void *ctx, struct ScriptObj *obj, s16 *src, u32 mid)
+/* Script command: sets the variable named by cmd->index to the keys held in gSys.keys2E. ctx is unused.
+   Returns 1. */
+u32 set_var_from_keys(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u32 midSlots)
 {
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, *src, gSys.keys2E);
+    set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, gSys.keys2E);
     return 1;
 }
 
+/* Script command: sets variable src->index to a key word picked by src->group: 0 takes keys2A, 1 takes keys28,
+   any other group gives 0. Returns 1. */
 u32 set_var_from_key_group(void *ctx, struct ScriptObj *obj, struct KeyGroupRecord *src, u32 mid)
 {
-    u16 value = src->group;
+    u16 keys = src->group;
 
-    if (value == 0)
+    if (keys == 0)
     {
-        value = gSys.keys2A;
+        keys = gSys.keys2A;
     }
-    else if (value == 1)
+    else if (keys == 1)
     {
-        value = gSys.keys28;
+        keys = gSys.keys28;
     }
     else
     {
-        value = 0;
+        keys = 0;
     }
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, src->index, value);
+    set_var(mid, (u8 *)obj + 0x18, 0, 0, src->index, keys);
     return 1;
 }
 
+/* Script command: blocks the pad keys not in *src. The low 10 bits of the key word at gSys+0x78
+ * (enable78, the blocked keys) get the complement of the keep mask in *src, then the keys are
+ * polled. Returns 1 (done). */
 u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
 {
     struct KeyWord
@@ -1005,14 +1023,15 @@ u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
         struct KeyWord keys;
     };
     struct SysKeysRam *sys = (struct SysKeysRam *)&gSys;
-    u16 low = ~*src & 0x3FF;
+    u16 blocked = ~*src & 0x3FF;
 
-    sys->keys.low = low;
+    sys->keys.low = blocked;
     poll_keys();
     return 1;
 }
 
-u32 set_key_mode_bits(void *ctx, void *unused, u8 *src)
+/* Stores the 2-bit key mode (bits 10-11 of the halfword at gSys + 0x78) from *mode. */
+u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
 {
     struct KeyModeBits16
     {
@@ -1022,10 +1041,13 @@ u32 set_key_mode_bits(void *ctx, void *unused, u8 *src)
     };
     u8 *sys = (u8 *)&gSys;
 
-    ((struct KeyModeBits16 *)(sys + 0x78))->f2 = *src;
+    ((struct KeyModeBits16 *)(sys + 0x78))->f2 = *mode;
     return 1;
 }
 
+/* Script command: edits the game's key shadow words. args[0] is the operation: 0 ORs args[1] into
+ * the one-frame keys (oneFrame7C), 1 ORs it into the keys the game sets (setByGame7A), 2 clears
+ * those bits. Returns 1 (done). */
 u32 set_shadow_bits(void *ctx, void *unused, u32 *src)
 {
     s32 op = *src++;
@@ -1045,13 +1067,15 @@ u32 set_shadow_bits(void *ctx, void *unused, u32 *src)
     return 1;
 }
 
-u32 copy_if_cmp_match(void *ctx, u32 *out, struct CmpMatchRecord *rec)
+/* Script command: evaluates the record's comparison (compare_op on a and b). When the result equals
+ * rec->expect, stores rec->value at dest. Always returns 1 (the command is done). */
+u32 copy_if_cmp_match(void *ctx, u32 *dest, struct CmpMatchRecord *rec)
 {
-    u8 res = compare_op(ctx, rec->op, rec->a, rec->b);
+    u8 matched = compare_op(ctx, rec->op, rec->a, rec->b);
 
-    if (res == rec->expect)
+    if (matched == rec->expect)
     {
-        *out = rec->value;
+        *dest = rec->value;
     }
     return 1;
 }
@@ -1105,28 +1129,31 @@ u32 binary_op_and_set_var(void *ctx, u8 *obj, struct BinaryOpArgs *args, u32 var
     return 1;
 }
 
-u32 cmd_store_obj_field(void *ctx, struct ScriptObj *obj, u32 *args, u32 mid)
+/* Script command: copies one field of a party member into a script variable. args holds the variable index,
+ * the party slot and the field selector: 0 = unkE, 1 = unk12, 2 = unk14, 3 = unk18. The result is stored with
+ * set_var in the variable table vars, and the command returns 1 (done). */
+u32 cmd_store_obj_field(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
 {
-    u32 index = *args++;
-    struct FieldObj *item = (struct FieldObj *)gParty + *args++;
+    u32 varIndex = *args++;
+    struct FieldObj *partyMember = (struct FieldObj *)gParty + *args++;
     u32 value;
 
     switch ((s32)*args)
     {
     case 0:
-        value = item->unkE;
+        value = partyMember->unkE;
         break;
     case 1:
-        value = item->unk12;
+        value = partyMember->unk12;
         break;
     case 2:
-        value = item->unk14;
+        value = partyMember->unk14;
         break;
     case 3:
-        value = item->unk18;
+        value = partyMember->unk18;
         break;
     }
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, (s16)index, value);
+    set_var(vars, (u8 *)obj + 0x18, 0, 0, (s16)varIndex, value);
     return 1;
 }
 
@@ -1154,19 +1181,22 @@ u32 store_obj_byte_to_var(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
     return 1;
 }
 
+/* Script command for the on-screen timer gCurObj: stores args[0] in its byte 0x26 and args[1] in its
+ * byte 0x27. Returns 1 (go on). */
 u32 set_cur_obj_26_27(void *ctx, void *unused, u32 *args)
 {
-    u8 *cur = gCurObj;
+    u8 *timer = gCurObj;
     u32 first = *args++;
     u32 second;
 
-    cur[0x26] = first;
-    cur = gCurObj;
+    timer[0x26] = first;
+    timer = gCurObj;
     second = *args;
-    cur[0x27] = second;
+    timer[0x27] = second;
     return 1;
 }
 
+/* Script command for the on-screen timer gCurObj: stores +1 in its byte 0x29 when args[0] is 0, otherwise -1 (0xFF). */
 u32 set_cur_obj_29(void *ctx, void *unused, u32 *args)
 {
     u8 *cur;
@@ -1190,25 +1220,30 @@ void timer_set_time(void *obj, s8 h, s8 m, s8 s);
 
 u32 cur_obj_bbf8(void *ctx, void *unused, u32 *args)
 {
+    /* Script command: sets the on-screen timer (gCurObj) to the hour, minute and second bytes of the
+     * command's arguments (args 0, 4 and 8). Returns 1 to go on. */
     s8 *bytes = (s8 *)args;
 
     timer_set_time(gCurObj, bytes[0], bytes[4], bytes[8]);
     return 1;
 }
 
+/* Script command with nothing to do: returns 1 so the script moves on to the next command. */
 u32 stub_return_1_080EB624(void)
 {
     return 1;
 }
 
+/* Script command: if an active entry in the four-entry list has id *id (0x3F matches any entry),
+ * the script jumps to state->word14. Otherwise it falls through. Returns 0 on a jump, 1 otherwise. */
 u32 branch_if_list_entry(void *ctx, struct ListEntry **list, struct BranchState *state, u32 *id)
 {
     struct ListEntry *entry;
-    s16 i;
+    s16 slot;
 
-    i = 0;
+    slot = 0;
     entry = *list;
-    for (; i <= 3; i++, entry++)
+    for (; slot <= 3; slot++, entry++)
     {
         if (entry->active != 0)
         {
@@ -1222,35 +1257,42 @@ u32 branch_if_list_entry(void *ctx, struct ListEntry **list, struct BranchState 
     return 1;
 }
 
+// Hook that does nothing and reports 1 (done). Used where a callback slot only needs a "yes" answer.
 u32 stub_return_1_b(void)
 {
     return 1;
 }
 
+/* Script command: finds the active entry in the four-entry list whose id is *id and clears it
+ * (slot_obj_clear), then stops. Always returns 1 so the script moves on. */
 u32 clear_list_entry(void *ctx, struct ListEntry **list, u32 *unused, u32 *id)
 {
     struct ListEntry *entry;
-    s16 i;
+    s16 slot;
 
-    i = 0;
+    slot = 0;
     entry = *list;
-    for (; i <= 3; i++, entry++)
+    for (; slot <= 3; slot++, entry++)
     {
         if (entry->active != 0 && entry->id == *id)
         {
-            slot_obj_clear(list, i);
+            slot_obj_clear(list, slot);
             break;
         }
     }
     return 1;
 }
 
-u32 set_var_from_text_byte(void *ctx, struct ScriptObj *obj, s16 *src, u32 mid)
+/* Sets script variable *varIndex (in the object's variable block) to the text box's selected choice
+ * (the cursor byte at +0x30 of gUnk_03000FB8). */
+u32 set_var_from_text_byte(void *ctx, struct ScriptObj *obj, s16 *varIndex, u32 midSlot)
 {
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, *src, gUnk_03000FB8[0x30]);
+    set_var(midSlot, (u8 *)obj + 0x18, 0, 0, *varIndex, gUnk_03000FB8[0x30]);
     return 1;
 }
 
+/* Text script command: if the text box's selected choice (the byte at +0x30 of gUnk_03000FB8) equals
+   args[0], stores args[1] to *dst. Always returns 1. */
 u32 store_if_text_byte(void *ctx, u32 *dst, u32 *args)
 {
     if (gUnk_03000FB8[0x30] == args[0])
@@ -1260,18 +1302,21 @@ u32 store_if_text_byte(void *ctx, u32 *dst, u32 *args)
     return 1;
 }
 
+/* Script op: if bit args[0] of the state's slot-flag byte (0x1B2) is set, copies args[1] to *dst. Always returns 1. */
 u32 copy_if_slot_bit(void *ctx, struct ScriptObj *obj, u32 *dst, u32 *args)
 {
     u8 *state = (u8 *)obj->word4;
-    s32 bits = state[0x1B2];
+    s32 slotBits = state[0x1B2];
 
-    if (((bits >> *args++) & 1) != 0)
+    if (((slotBits >> *args++) & 1) != 0)
     {
         *dst = *args;
     }
     return 1;
 }
 
+/* Script command 0x26: when the record's leading flag word is 0, sets ramp 0's level (byte 4) and period
+   (byte 0) from the record. Always returns 1. */
 u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
 {
     u32 flag = *rec++;
@@ -1283,6 +1328,10 @@ u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
     return 1;
 }
 
+/* Script command for the sound slots. Op 0 sets the slot's value to -1 (set_slot_value(id, -1)),
+   op 1 stops song args[0] (or every song when it is 0), and op 2 waits while the sound args[0]
+   is playing: then it jumps to state->word14 and ends this command with 0. Returns 1 to carry on
+   with the script. */
 u32 slot_value_cmd(void *ctx, struct BranchState *state, u32 *args)
 {
     s32 op = *args++;
@@ -1313,6 +1362,11 @@ u32 slot_value_cmd(void *ctx, struct BranchState *state, u32 *args)
     return 1;
 }
 
+/* Script command that sets a sound slot's song, mode, level and fade. args[0] is the operation:
+ * 0 starts song args[1] on slot args[0] at volume args[2] (2: the slot's last volume), 1 sets the
+ * slot's mode with volume args[2] (2: last volume) and fade frames args[1], and 2 and 3 set the
+ * volume and the word of slot args[0] to level args[2], fading over frames args[1] (0: at once).
+ * Returns 1 to carry on with the script. */
 u32 set_slot_param(void *ctx, void *unused, u32 *args)
 {
     s32 op = *args++;
@@ -1343,6 +1397,10 @@ u32 set_slot_param(void *ctx, void *unused, u32 *args)
     return 1;
 }
 
+/* Script command for the sound slots. Op 0 and 1 set the slot's song (volume -1 or 0xFF),
+ * ops 2 and 3 set its level and period. Op 4 is a sub-command: 0 and 1 reset the slot, 2
+ * jumps to state->word14 when the slot's bit is set and ends this command with 0.
+ * Returns 1 to carry on with the script. */
 u32 slot_target_cmd(void *ctx, struct BranchState *state, u32 *args)
 {
     u32 op = *args++;
@@ -1363,9 +1421,9 @@ u32 slot_target_cmd(void *ctx, struct BranchState *state, u32 *args)
         break;
     case 4:
     {
-        s32 k = *args++;
+        s32 subOp = *args++;
 
-        switch (k)
+        switch (subOp)
         {
         case 0:
         case 1:
@@ -1385,31 +1443,35 @@ u32 slot_target_cmd(void *ctx, struct BranchState *state, u32 *args)
     return 1;
 }
 
-u32 set_text_window_32(void *ctx, void *unused, u32 *src)
+/* Script command: stores the argument in the text box state's unk32 byte (offset 0x32 of gUnk_03000FB8). */
+u32 set_text_window_32(void *ctx, void *unused, u32 *arg)
 {
-    u8 *p = gUnk_03000FB8;
-    u32 v = *src;
+    u8 *box = gUnk_03000FB8;
+    u32 value = *arg;
 
-    p[0x32] = v;
+    box[0x32] = value;
     return 1;
 }
 
-u32 bump_or_branch_record(void *ctx, u32 *st, u32 *dst, u32 *p)
+/* Runs one step of a command's record list. Sel 0 bumps record *args (see bump_record). Sel 1 looks at
+   record *args of the table at st[1]: if it is not pending, the thread jumps to its saved target
+   (thread[5] goes to thread[0]) and the command returns 0; otherwise it returns 1. */
+u32 bump_or_branch_record(void *unused, u32 *st, u32 *thread, u32 *args)
 {
-    u32 sel = *p++;
+    u32 sel = *args++;
     u8 *rec;
 
     switch (sel)
     {
     case 0:
-        bump_record(st, (u16)*p);
+        bump_record(st, (u16)*args);
         break;
     case 1:
         rec = (u8 *)st[1];
-        rec += *p * 0x4C;
+        rec += *args * 0x4C;
         if ((rec[0x42] << 29) >= 0)
         {
-            dst[0] = dst[5];
+            thread[0] = thread[5];
             return 0;
         }
         break;
@@ -1417,12 +1479,15 @@ u32 bump_or_branch_record(void *ctx, u32 *st, u32 *dst, u32 *p)
     return 1;
 }
 
-u32 map_rects_cmd(void *ctx, struct ScriptObj *obj, void *unused, u32 *cmd)
+/* Script command: copies the map rectangles to VRAM. The argument is a slot number 0-4 (that slot's
+ * rectangle is cleared, then copied); anything larger clears all active slots and copies the
+ * rectangles named by the block's mask at 0x1B3. Ends by clearing the cursor flag at 0x31. */
+u32 map_rects_cmd(void *ctx, struct ScriptObj *obj, void *unused, u32 *slotArg)
 {
-    if ((s32)*cmd <= 4)
+    if ((s32)*slotArg <= 4)
     {
-        clear_slot_rect(obj, (u16)*cmd);
-        copy_map_rects(obj, (u8)((0x1000000 << *cmd) >> 24));
+        clear_slot_rect(obj, (u16)*slotArg);
+        copy_map_rects(obj, (u8)((0x1000000 << *slotArg) >> 24));
     }
     else
     {
@@ -1433,6 +1498,8 @@ u32 map_rects_cmd(void *ctx, struct ScriptObj *obj, void *unused, u32 *cmd)
     return 1;
 }
 
+/* Tests bit args[0] of the byte at 0x1B4 in the object's block. If it is set, moves the branch state to its
+   word14 target (word0 = word14) and returns 0; otherwise returns 1. */
 u32 branch_if_state_bit(void *ctx, struct ScriptObj *obj, struct BranchState *state, u32 *args)
 {
     u8 *block = (u8 *)obj->word4;
@@ -1448,34 +1515,34 @@ u32 branch_if_state_bit(void *ctx, struct ScriptObj *obj, struct BranchState *st
 
 extern u8 gTextWidthTable[];
 
-NONMATCH("asm/code_080EA8A0/draw_text_item_raw.s", u32 draw_text_item_raw(void *ctx, void *obj, void *unused, struct TextItemRec *rec))
+/* Draws one text item from its record: the size word gives the box width (high byte) and the glyph height (low byte, looked up in gTextWidthTable), and the style word is repacked into the draw flags. */
+u32 draw_text_item_raw(void *ctx, void *obj, void *unused, struct TextItemRec *rec)
 {
-    u32 attr = rec->wordC;
-    u32 extra = *(u32 *)((u8 *)rec + 0x14);
-    u32 hi = (u8)((s32)attr >> 8);
-    u32 width = gTextWidthTable[(attr & 0xFF) << 1];
-    u32 bits;
+    u32 size = rec->wordC;
+    u32 style = *(u32 *)((u8 *)rec + 0x14);
+    u32 width = (u8)((s32)size >> 8);
+    u32 height = gTextWidthTable[(size & 0xFF) << 1];
+    u16 flags;
 
-    bits = (extra << 2) & 0x800;
-    bits |= ((extra - 0x80) << 1) & 0x300;
-    bits |= (extra << 1) & 0xC0;
-    bits |= extra & 0x1F;
-    draw_text_prim(obj, rec->byte0, rec->half4, rec->half8, hi, width, rec->half10, bits, rec->byte18, rec->word1C);
-    return 1;
-}
-END_NONMATCH
-
-u32 unknown_thumb_080eb9e0(void *ctx, void *obj, void *unused, struct TextItemRec *rec)
-{
-    draw_text_prim(obj, rec->byte0, rec->half4, rec->half8, (u8)(rec->wordC >> 8), (u8)rec->wordC, rec->half10, rec->half14, rec->byte18, rec->word1C);
+    flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
+    draw_text_prim(obj, rec->byte0, rec->half4, rec->half8, width, height, rec->half10, flags, rec->byte18, rec->word1C);
     return 1;
 }
 
-u32 set_obj_word9c_flag(void *ctx, struct ScriptObj *obj, u32 *src)
+/* Draws one text item from its record with the draw flags already stored in it (draw_text_item_raw repacks the style word instead). */
+u32 unknown_thumb_080eb9e0(void *ctx, void *holder, void *unused, struct TextItemRec *rec)
+{
+    draw_text_prim(holder, rec->byte0, rec->half4, rec->half8, (u8)(rec->wordC >> 8), (u8)rec->wordC, rec->half10, rec->half14, rec->byte18, rec->word1C);
+    return 1;
+}
+
+/* Starts a countdown on the script object from *count (its word9C). A nonzero count sets halfA0 bit 0x10 and
+   returns 0 (the script waits); a zero count returns 1 (nothing to wait for). */
+u32 set_obj_word9c_flag(void *ctx, struct ScriptObj *obj, u32 *count)
 {
     u32 result;
 
-    obj->word9C = *src;
+    obj->word9C = *count;
     if (obj->word9C != 0)
     {
         obj->halfA0 |= 0x10;
@@ -1488,16 +1555,20 @@ u32 set_obj_word9c_flag(void *ctx, struct ScriptObj *obj, u32 *src)
     return result;
 }
 
-u32 set_obj_word0_saved(void *ctx, struct ScriptObj *obj, u32 *rec)
+/* Command handler: if record[0] is 1, stashes the current word0 in word10 first, then sets word0 to
+ * record[1]. restore_obj_word0 undoes it. Always returns 1. */
+u32 set_obj_word0_saved(void *ctx, struct ScriptObj *obj, u32 *record)
 {
-    if (rec[0] == 1)
+    if (record[0] == 1)
     {
         obj->word10 = obj->word0;
     }
-    obj->word0 = rec[1];
+    obj->word0 = record[1];
     return 1;
 }
 
+/* Undoes set_obj_word0_saved: if a word0 was stashed in word10, puts it back and clears the stash;
+   otherwise copies the current word0 into word4. Always returns 1. */
 u32 restore_obj_word0(void *ctx, struct ScriptObj *obj)
 {
     register u32 saved asm("r2") = obj->word10;
@@ -1514,6 +1585,8 @@ u32 restore_obj_word0(void *ctx, struct ScriptObj *obj)
     return 1;
 }
 
+/* Sets the object's cursor (word4) to its current script position (word0) and clears the stash (word10).
+   Always returns 1. */
 u32 reset_cursor(void *ctx, struct ScriptObj *obj)
 {
     obj->word4 = obj->word0;
@@ -1522,7 +1595,85 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj)
 }
 
 u8 step_effect_slot(u8 *owner, u32 index, u8 *state);
-ASM_FUNC("asm/code_080EA8A0/update_owner_objects.s", void update_owner_objects(void))
+extern u8 *gEffectState;
+extern u8 *gUnk_03000FC0;
+void decode_stream_run(u8 *record, u32 *buf, u8 *gfx, u8 *vars, u8 *extra, u32 kind);
+u32 obj_command_dispatch(u8 *owner, u8 *obj, u8 *record, u32 *buf);
+void obj_advance_axes(u8 *obj);
+void advance_obj_motion(u8 *obj, u8 **objs);
+void sprites_obj_step_move(u8 *list);
+/* Runs one frame for the objects in the owner's list (list at owner + 0x14, object count at + 0x10B,
+   object pointers from + 0x28): first each object's effect stream, dispatching its commands until it
+   finishes, then each object's axes and its motion, actor callback or sprite step, by its state flags. */
+void update_owner_objects(u8 *owner)
+{
+    u8 *objList;
+    s16 count;
+    s16 i;
+    u8 *obj;
+    u8 *objPtr;
+    u8 *state;
+    u32 done;
+    u32 cmdArgs[13];
+    u8 **objs;
+    u8 *moved;
+    u8 *actor;
+
+    objList = *(u8 **)(owner + 0x14);
+    count = objList[0x10B];
+    for (i = 0, objs = (u8 **)(objList + 0x28); i < count; i++, objs++)
+    {
+        obj = *objs;
+        if (obj[0x216] & 0x20)
+            continue;
+        state = obj + 0x58;
+        if (*(u16 *)(state + 0xA0) & 0x1B6)
+            continue;
+        set_var((u32)(gEffectState + 0x4B0), obj + 0x70, gUnk_03000FC0 + 0x38C, 0, 0x33, i);
+        objPtr = *objs;
+        if ((state[0xA0] ^ 1) & 1)
+            continue;
+        done = (u8)step_effect_slot(owner, (u32)objPtr, state);
+        while (done == 0)
+        {
+            decode_stream_run(state, cmdArgs, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+            if ((u8)obj_command_dispatch(owner, objPtr, state, cmdArgs) == 0)
+                break;
+            done = (u8)step_effect_slot(owner, (u32)objPtr, state);
+        }
+    }
+
+    i = (*(u8 **)(owner + 0x14))[0x10B];
+    objs = (u8 **)(*(u8 **)(owner + 0x14) + 0x28);
+    for (; i > 0; i--, objs++)
+    {
+        moved = *objs;
+        state = moved + 0x58;
+        obj_advance_axes(moved);
+        if ((*(u16 *)(state + 0xA0) & 0x42) && !(*(u16 *)(state + 0xA0) & 0x84))
+        {
+            if (!((*objs)[0x216] & 0x20))
+                advance_obj_motion(*objs, (u8 **)(*(u8 **)(owner + 0x14) + 0x28));
+        }
+        else if ((*(u16 *)(state + 0xA0) & 0x484) == 0x400)
+        {
+            actor = *objs;
+            if ((actor[0x20C] & 1)
+                && (!(actor[0x216] & 0x20)
+                    || ((actor[0x20E] & 0x38) == 0x18 && *(u8 **)(actor + 0x344) != NULL
+                        && ((*(u8 **)(actor + 0x344))[0x20C] & 1)))
+                && ((actor[0x20E] & 0x38) != 0x18 || (actor[0x33C] & 7) == 1))
+            {
+                (*(void (**)(u8 *, u8 *))(actor + 0x198))(*(u8 **)(owner + 0x14), actor);
+            }
+        }
+        else if (*(u16 *)(state + 0xA0) & 0x100)
+        {
+            if (!((*objs)[0x216] & 0x20))
+                sprites_obj_step_move(*(u8 **)(owner + 0x14));
+        }
+    }
+}
 
 struct ObjSubState
 {
@@ -1540,6 +1691,11 @@ struct Lo3Bits
 
 void obj_apply_state_b(void *obj);
 
+/* Per-frame update of an object's animation sub-state. Unless its sprite is in pose mode 2 it is put
+ * in play mode 1. While the sprite's bit 3 is set, the script object's countdown (word9C) runs: when
+ * it reaches 0, an animation-then-idle entity (halfA0 bit 0x200, REC_ANIM_THEN_IDLE) goes back to
+ * state 0 and clears its flags, anything else applies state B and toggles the 0x20 bit. Until then
+ * the sprite is held in mode 0. */
 void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *other)
 {
     if ((obj->sub->unk12 & 6) != 2)
@@ -1561,6 +1717,279 @@ void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *
     }
 }
 
-ASM_FUNC("asm/code_080EA8A0/set_obj_mode.s", void set_obj_mode(void))
+/* gEffectState + 0x544..0x55A as step_effect_slot uses them (struct EffectKeyState in code_080EDB40.c) */
+struct EffectSlotState
+{
+    u8 filler0[0x544];
+    u8 slotObj[2];   /* owner list index of the object each motion slot moves */
+    u8 slotValue[2]; /* the byte the object gets (bits 5-7 also go to its +0x24 low bits) */
+    u8 unk548;
+    u8 filler549[0x550 - 0x549];
+    u32 motionMask;  /* motion slots in use */
+    u16 keys[3];
+    u8 bit0 : 1;
+    u8 keySet : 1;   /* a key filter is set */
+    u8 slot0 : 1;    /* the key was set for slot 0 */
+    u8 mode : 3;
+    u8 bros : 2;     /* bros 0 and 1 marked themselves */
+};
 
-ASM_FUNC("asm/code_080EA8A0/step_effect_slot.s", u8 step_effect_slot(u8 *owner, u32 index, u8 *state))
+/* the object's flag byte +0x20D, bit 0 */
+struct ObjFlag20D
+{
+    u8 filler0[0x20D];
+    u8 bit0 : 1;
+    u8 rest : 7;
+};
+
+/* the object fields step_effect_slot gives a finished motion slot's value */
+struct EffectSlotObj
+{
+    u8 filler0[2];
+    u8 unk2;
+    u8 filler3[0x24 - 0x3];
+    u8 unk24;
+    u8 filler25[0x2A - 0x25];
+    u8 unk2A;
+    u8 filler2B[0xF8 - 0x2B];
+    u16 unkF8;
+    u8 fillerFA[0x20C - 0xFA];
+    u8 unk20C;
+    u8 filler20D[0x214 - 0x20D];
+    u8 unk214;
+};
+
+void apply_key_filter(u8 *list, u32 keep);
+
+/* Reset the object for `mode` (0-4, anything else takes the fallback path below): each mode names one of the effect state's object slots, and the slot's bit in the effect flags decides whether it is reset. Mode 2 also clears the link flags of the two objects it pairs with. */
+void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
+{
+    u8 *slot;
+
+    switch (mode)
+    {
+    case 4:
+        if (obj != NULL && ((obj[0xF8] ^ 1) & 1))
+            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)(obj + 0x58), arg, 0, 1, 0xFF);
+        break;
+    case 2:
+    {
+        u8 *effect = gEffectState;
+
+        slot = effect + 0xA8;
+        if ((effect[0x148] ^ 1) & 1)
+        {
+            u8 *pair;
+
+            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+            pair = *(u8 **)(owner + 0x14);
+            if ((*(u8 **)(pair + 0x28))[0x20D] & 1)
+            {
+                u8 *flags_byte = gEffectState + 0x55A;
+                u32 hi_bits = *flags_byte >> 6;
+
+                hi_bits &= 0xFFFE;
+                hi_bits <<= 6;
+                *flags_byte = (*flags_byte & 0x3F) | hi_bits;
+                ((struct ObjFlag20D *)*(u8 **)(pair + 0x28))->bit0 = 0;
+            }
+            if ((*(u8 **)(pair + 0x2C))[0x20D] & 1)
+            {
+                u8 *flags_byte = gEffectState + 0x55A;
+                u32 hi_bits = *flags_byte >> 6;
+
+                hi_bits &= 0xFFFD;
+                hi_bits <<= 6;
+                *flags_byte = (*flags_byte & 0x3F) | hi_bits;
+                ((struct ObjFlag20D *)*(u8 **)(pair + 0x2C))->bit0 = 0;
+            }
+            if (!(gEffectState[0x55A] & 2))
+                apply_key_filter(*(u8 **)(owner + 0x14), 0x3FF);
+            break;
+        }
+    }
+        /* fall through */
+    case 3:
+    {
+        u8 *effect = gEffectState;
+
+        slot = effect + 0x150;
+        if (((effect[0x1F0] ^ 1) & 1) && (effect[0x55A] & 1))
+            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+        break;
+    }
+    case 0:
+        slot = gEffectState;
+        if ((slot[0xA0] ^ 1) & 1)
+            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+        break;
+    case 1:
+    {
+        u8 *effect = gEffectState;
+
+        slot = effect + 0x1F8;
+        if ((effect[0x298] ^ 1) & 1)
+            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+        break;
+    }
+    default:
+        if (obj != NULL && ((obj[0xF8] ^ 1) & 1))
+        {
+            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)(obj + 0x58), arg, 0, 1, 0xFF);
+            break;
+        }
+        {
+            u8 *effect = gEffectState;
+
+            slot = effect + 0xA8;
+            if ((effect[0x148] ^ 1) & 1)
+            {
+                u8 *pair;
+
+                reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+                pair = *(u8 **)(owner + 0x14);
+                if ((*(u8 **)(pair + 0x28))[0x20D] & 1)
+                {
+                    u8 *flags_byte = gEffectState + 0x55A;
+                    u32 hi_bits = *flags_byte >> 6;
+
+                    hi_bits &= 0xFFFE;
+                    hi_bits <<= 6;
+                    *flags_byte = (*flags_byte & 0x3F) | hi_bits;
+                    ((struct ObjFlag20D *)*(u8 **)(pair + 0x28))->bit0 = 0;
+                }
+                if ((*(u8 **)(pair + 0x2C))[0x20D] & 1)
+                {
+                    u8 *flags_byte = gEffectState + 0x55A;
+                    u32 hi_bits = *flags_byte >> 6;
+
+                    hi_bits &= 0xFFFD;
+                    hi_bits <<= 6;
+                    *flags_byte = (*flags_byte & 0x3F) | hi_bits;
+                    ((struct ObjFlag20D *)*(u8 **)(pair + 0x2C))->bit0 = 0;
+                }
+                if (!(gEffectState[0x55A] & 2))
+                    apply_key_filter(*(u8 **)(owner + 0x14), 0x3FF);
+                break;
+            }
+            slot = effect + 0x150;
+            if (((effect[0x1F0] ^ 1) & 1) && (effect[0x55A] & 1))
+            {
+                reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+                break;
+            }
+        }
+        {
+            u8 *effect = gEffectState;
+
+            slot = effect + 0x1F8;
+            if ((effect[0x298] ^ 1) & 1)
+            {
+                reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, arg, 0, 1, 0xFF);
+                break;
+            }
+            if ((effect[0xA0] ^ 1) & 1)
+                reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)effect, arg, 0, 1, 0xFF);
+        }
+        break;
+    }
+}
+
+NONMATCH("asm/code_080EA8A0/step_effect_slot.s", u8 step_effect_slot(u8 *owner, u32 index, u8 *state))
+{
+    struct ScriptObj *slot = (struct ScriptObj *)state;
+    struct EffectSlotState *st;
+    struct EffectSlotState *ks;
+    u8 cur;
+
+    if (slot->word0 != slot->word4)
+        return 0;
+    if (slot->halfA0 & 8)
+    {
+        u8 *other;
+        u8 k = slot->byteA4;
+
+        if (k <= 3)
+            other = gEffectState + k * 0xA8;
+        else
+            other = *(u8 **)(*(u8 **)(owner + 0x14) + k * 4 + 0x18) + 0x58;
+        ((struct ScriptObj *)other)->halfA0 &= ~4;
+        slot->halfA0 &= ~8;
+    }
+    if (index == 0)
+    {
+        struct EffectSlotState *es = (struct EffectSlotState *)gEffectState;
+        u16 n = es->unk548 - 1;
+        u32 *mask = &es->motionMask;
+        u32 bit = 1 << n;
+
+        if (*mask & bit)
+        {
+            struct EffectSlotObj *obj;
+
+            *mask &= ~bit;
+            obj = *(struct EffectSlotObj **)(*(u8 **)(owner + 0x14) + es->slotObj[n] * 4 + 0x28);
+            obj->unkF8 &= ~0x80;
+            obj->unk2A = es->slotValue[n];
+            obj->unk2 = es->slotValue[n];
+            if ((obj->unk20C & 0x10) || (obj->unk214 & 7) == 3 || (obj->unk214 & 7) == 4)
+                ((struct Lo3Bits *)&obj->unk24)->lo3 = ((struct EffectSlotState *)gEffectState)->slotValue[n] >> 5;
+        }
+    }
+    if (slot->halfA0 & ~0x403)
+        return 1;
+    if (slot->word8 != 0)
+    {
+        slot->word0 = slot->word8;
+        slot->word4 = slot->wordC;
+        slot->halfA0 = slot->halfA2;
+        slot->byteA4 = slot->byteA5;
+        slot->wordC = 0;
+        slot->word8 = 0;
+        slot->halfA2 = 0;
+        slot->byteA5 = 0;
+        return 0;
+    }
+    slot->halfA0 &= ~1;
+    if (index != 0)
+        return 1;
+    st = (struct EffectSlotState *)gEffectState;
+    cur = st->unk548;
+    if (cur == 1)
+    {
+        u8 *list = *(u8 **)(owner + 0x14);
+
+        {
+            struct ObjFlag20D *bro = (struct ObjFlag20D *)*(u8 **)(list + 0x28);
+            u8 old = bro->bit0;
+
+            bro->bit0 = old | (cur & ~st->bros);
+        }
+        {
+            struct ObjFlag20D *bro = (struct ObjFlag20D *)*(u8 **)(list + 0x2C);
+            u8 old = bro->bit0;
+
+            bro->bit0 = old | (~((struct EffectSlotState *)gEffectState)->bros >> 1 & cur);
+        }
+    }
+    ks = (struct EffectSlotState *)gEffectState;
+    if (!ks->keySet)
+    {
+        if (ks->unk548 == 1)
+            apply_key_filter(*(u8 **)(owner + 0x14), 0);
+    }
+    else if (!ks->slot0 && ks->mode == ks->unk548)
+    {
+        struct EffectSlotState *after;
+        u32 x;
+
+        apply_key_filter(*(u8 **)(owner + 0x14), ks->keys[0]);
+        after = (struct EffectSlotState *)gEffectState;
+        x = after->keys[0] != 0;
+        after->slot0 = x;
+        after->keySet = x;
+        ((struct EffectSlotState *)gEffectState)->mode = 0;
+    }
+    return 1;
+}
+END_NONMATCH

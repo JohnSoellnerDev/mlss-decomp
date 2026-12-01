@@ -20,18 +20,6 @@ struct MapPart
     s32 targetH;
 };
 
-struct AreaEntry
-{
-    u8 area;
-    u8 unk1;
-    u8 filler2[22];
-};
-
-struct Block24
-{
-    u8 bytes[24];
-};
-
 struct MapObj
 {
     u8 filler0[0x08];
@@ -86,7 +74,6 @@ void map_obj_wait_index(struct MapObj *obj);
 void map_obj_wait_ready(struct MapObj *obj);
 void map_obj_place_and_count(struct MapObj *obj);
 void map_obj_count_down(struct MapObj *obj);
-void map_view_map_obj_setup_sprites(struct MapObj *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct MapObj *owner);
 void sprite_set_action(struct MapObj *obj, u32 action, u32 arg, u32 extra);
 void start_motion(struct MapObj *obj);
@@ -105,30 +92,10 @@ u32 dma_cancel_request(u32 dst);
 void obj_release(struct MapObj *obj);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void slide_out_step(struct MapObj *obj);
-void map_obj_drift_y(struct MapObj *obj);
-void map_obj_orbit_dy_reset(struct MapObj *obj);
-void map_obj_orbit_dh_reset(struct MapObj *obj);
-void map_obj_fall(struct MapObj *obj);
-void map_obj_orbit_dy_down(struct MapObj *obj);
-void map_obj_orbit_dh_down(struct MapObj *obj);
-void map_obj_slide_in_x(struct MapObj *obj);
-void map_obj_orbit_wait(struct MapObj *obj);
-u32 arc_tan2(s32 x, s32 y);
-void map_obj_drift_x(struct MapObj *obj);
-void map_obj_orbit_dh_hold(struct MapObj *obj);
-void map_obj_slide_by_angle(struct MapObj *obj);
-void map_obj_slide_drop(struct MapObj *obj);
-void map_obj_orbit_dh_turn(struct MapObj *obj);
-void obj_orbit_place(struct MapObj *obj, s32 x, s32 y, s32 h, s32 amp, s32 timer, s32 param);
-void obj_set_sprite_offsets(struct MapObj *obj, s32 x, s32 y, s32 h, s32 amp);
 
-extern const struct AreaEntry gAreaEntryTable[];
-extern u8 gUnk_03000DD0[];
-extern const u32 gObjectTilesets[];
 extern const u8 gMapObjLoaderClass[];
-extern const s16 gCosineTable[];
-extern const s16 gSineTable[];
 
+/* Loads the map's layer data and tiles, draws its metatiles, then DMAs the background map to VRAM 0x06000000. */
 void load_map_view(struct MapObj *obj)
 {
     load_layer_columns(obj);
@@ -137,6 +104,7 @@ void load_map_view(struct MapObj *obj)
     dma_copy_or_queue(obj->bgMap, (void *)0x06000000, 0x3000, 0x20, 0);
 }
 
+/* Starts loading map area sel: the load phase is set to -5 (0xFFFB), then the area's map state is loaded. */
 void begin_map_load(struct MapObj *obj, u16 sel)
 {
     obj->loadPhase = 0xFFFB;
@@ -144,6 +112,8 @@ void begin_map_load(struct MapObj *obj, u16 sel)
     map_view_load_map_state(obj, obj->loadSel);
 }
 
+/* Tears down a map object loader: marks its class in the H slot, cancels its pending DMA to VRAM 0x06000000,
+ * frees the wait, angle, bgMap and unk98 buffers that are set, and removes the object from its task list. */
 void destroy_map_obj_loader(struct MapObj *obj, u32 arg)
 {
     /* the loader keeps its class pointer in the H slot */
@@ -250,23 +220,26 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
     }
 }
 
+/* Slides the object in from the right edge, 12 pixels per frame, until its slide position passes the
+   320-pixel screen width; then it parks at the edge. When the part's active flag is cleared, it parks
+   there and switches to slide_out_step. */
 void slide_in_step(struct MapObj *obj)
 {
-    s32 x;
-    s32 y;
-    s32 h;
-    u16 xNow;
+    s32 camX;
+    s32 camY;
+    s32 camH;
+    u16 slideX;
 
-    xNow = obj->pose->unk4;
+    slideX = obj->pose->unk4;
     if ((s16)obj->pose->unk4 <= 0x13F)
     {
-        obj->pose->unk4 = xNow + 0xC;
+        obj->pose->unk4 = slideX + 0xC;
         obj->pose->unk6 += 0xC;
         obj->posX = obj->baseX - 0x80;
-        x = obj->posX / 0x100;
-        y = obj->posY / 0x100;
-        h = obj->posH / 0x100;
-        offset_three_words_camera(&x, &y, &h, 0);
+        camX = obj->posX / 0x100;
+        camY = obj->posY / 0x100;
+        camH = obj->posH / 0x100;
+        offset_three_words_camera(&camX, &camY, &camH, 0);
     }
     else
     {
@@ -281,24 +254,26 @@ void slide_in_step(struct MapObj *obj)
     }
 }
 
+/* One frame of a slide-out: moves the object 0x14 further from its base position and converts its position to screen units (the camera offset applies). Releases the object once it is 16 units past the left edge. */
 void slide_out_step(struct MapObj *obj)
 {
-    s32 x;
-    s32 y;
-    s32 h;
+    s32 screenX;
+    s32 screenY;
+    s32 screenH;
 
     obj->dx += 0x14;
     obj->posX = obj->baseX - obj->dx;
-    x = obj->posX / 0x100;
-    y = obj->posY / 0x100;
-    h = obj->posH / 0x100;
-    offset_three_words_camera(&x, &y, &h, 0);
-    if (x < -0x10)
+    screenX = obj->posX / 0x100;
+    screenY = obj->posY / 0x100;
+    screenH = obj->posH / 0x100;
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    if (screenX < -0x10)
     {
         obj_release(obj);
     }
 }
 
+/* Hides a map object whose pose has flag 8 set: plays sprite action 2 and moves it to wait_for_index. */
 void map_obj_hide_step(struct MapObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -308,22 +283,26 @@ void map_obj_hide_step(struct MapObj *obj)
     }
 }
 
+/* Switches the map object to its move state (map_obj_begin_move) and returns 1 (done). */
 u32 set_obj_callback_0805e648(struct MapObj *obj)
 {
     obj->state = map_obj_begin_move;
     return 1;
 }
 
+/* Starts a map object's move: its target is the owner part's target, shifted by its param9C column
+   offset (8.8); sets flags79 bit 5, starts the motion at speed 0x200 and switches to action 2 and
+   map_obj_wait_index. */
 void map_obj_begin_move(struct MapObj *obj)
 {
     struct MapObj *owner = obj->owner;
-    u8 *flags;
+    u8 *flags79;
 
     obj->targetX = owner->part->targetX + (obj->param9C << 8);
     obj->targetY = owner->part->targetY;
     obj->targetH = owner->part->targetH;
-    flags = &obj->flags79;
-    *flags |= 0x20;
+    flags79 = &obj->flags79;
+    *flags79 |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -332,6 +311,8 @@ void map_obj_begin_move(struct MapObj *obj)
     set_slot_value(0x11B, -1);
 }
 
+/* Waits for the object's index to reach 0. Then it moves on to map_obj_wait_ready and stops the
+ * 0x11B sound that map_obj_begin_move started. */
 void map_obj_wait_index(struct MapObj *obj)
 {
     if (obj->index == 0)
@@ -341,6 +322,8 @@ void map_obj_wait_index(struct MapObj *obj)
     }
 }
 
+/* Waits until no state is busy (is_state_busy), then plays action 3 on the object and moves on to
+ * map_obj_place_and_count. */
 void map_obj_wait_ready(struct MapObj *obj)
 {
     if (is_state_busy() == 0)
@@ -350,6 +333,9 @@ void map_obj_wait_ready(struct MapObj *obj)
     }
 }
 
+/* Once the object's pose reports its animation done (flags bit 3), plays action 4, starts the
+ * wait count-down (map_obj_count_down) with the object's wait time, spawns effect 0x10E6 at its
+ * base position and clears slot 0x120 to -1. */
 void map_obj_place_and_count(struct MapObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -364,6 +350,9 @@ void map_obj_place_and_count(struct MapObj *obj)
 
 void map_obj_count_down(struct MapObj *obj)
 {
+    /* While the pose's timed flag (0x8) is set, tick the object's timer down.
+       When it reaches zero, switch the sprite to action 5 and hand the object
+       to map_view_map_obj_setup_sprites. */
     if (obj->pose->flags & 8)
     {
         obj->timer--;

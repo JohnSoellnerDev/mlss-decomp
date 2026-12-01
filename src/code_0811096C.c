@@ -198,6 +198,8 @@ u32 lookup_part(struct ActionObj *obj);
 u32 lookup_link_slot(struct ActionObj *obj, struct ActionObj *other);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
 
+/* Steps the object's motion; once it has finished, starts sprite action 8, sets the record's mode
+ * bits to 1, and moves on to end_action_clear. Until then it does nothing. */
 void wait_move_then_action_8(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -208,6 +210,8 @@ void wait_move_then_action_8(struct ActionObj *obj)
     }
 }
 
+/* Waits while the object walks (step_motion) to its place; once it arrives, sets the record's mode to 1,
+ * sets the motion to 0x28, stops song 0x112 and moves on to wait_progress_then_action_11. */
 void wait_move_then_start_progress(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -219,6 +223,9 @@ void wait_move_then_start_progress(struct ActionObj *obj)
     }
 }
 
+/* Waits while the object walks (step_motion) back to its base point; once it arrives, plays
+ * action 6, sets the record's mode to 1, stops song 0x112, spawns effect 0x215C at the base
+ * position (in whole pixels) and moves on to start_progress_30_then_wait. */
 void wait_move_then_place_base(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -231,6 +238,8 @@ void wait_move_then_place_base(struct ActionObj *obj)
     }
 }
 
+/* Waits while the object walks (step_motion); once it has arrived, ends the sprite action (-1),
+ * stops song 0x11B and clears the state so the object does nothing more. */
 void wait_move_then_clear(struct ActionObj *obj)
 {
     u8 busy = step_motion(obj);
@@ -239,10 +248,12 @@ void wait_move_then_clear(struct ActionObj *obj)
     {
         sprite_set_action(obj, -1, -1, 0);
         sound_stop_song(0x11B);
-        obj->state = (void (*)(struct ActionObj *))(u32)busy;
+        obj->state = 0;
     }
 }
 
+/* Waits until the child's record has flags bit 3 set; then resets the child's action, starts motion
+ * 0xC on obj, sets slot 0x10F to -1 and moves on to wait_child_then_place. */
 void wait_child_then_progress(struct ActionObj *obj)
 {
     if (obj->child->record->flags & 8)
@@ -254,6 +265,8 @@ void wait_child_then_progress(struct ActionObj *obj)
     }
 }
 
+/* Waits for the object's step motion to finish, then starts action 0xF (its record's mode becomes 1),
+ * stops song 0x112 and moves on to set_step_counter_12. */
 void wait_move_then_action_15(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -265,6 +278,8 @@ void wait_move_then_action_15(struct ActionObj *obj)
     }
 }
 
+/* Waits until the actor's motion is done, then sets action 6 and the record's mode to 1, stops song 0x112,
+ * spawns effect 0x215C at the actor's base position, and moves on to start_progress_30_then_wait_b. */
 void wait_move_then_place_base_b(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -277,18 +292,25 @@ void wait_move_then_place_base_b(struct ActionObj *obj)
     }
 }
 
+/* Step handler: switch the object to start_action_2_then_wait, which starts
+ * sprite action 2 and then waits in place. Returns 1 so the step runs once. */
 u32 sprite_state_pair_a(struct ActionObj *obj)
 {
     obj->state = start_action_2_then_wait;
     return 1;
 }
 
+/* Step handler: switch the object to start_action_2_then_wait_b, which starts sprite action 2,
+ * sets the record's flag mode and waits for the object to be placed on its part. Returns 1 so the
+ * step runs once. */
 u32 sprite_state_pair_d(struct ActionObj *obj)
 {
     obj->state = start_action_2_then_wait_b;
     return 1;
 }
 
+/* Ends an action once its animation is over (record flag 8): resets the sprite to the default action
+ * (-1 mode, -1 image) and returns the object to idle (state 0). */
 void end_action_clear(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -298,6 +320,9 @@ void end_action_clear(struct ActionObj *obj)
     }
 }
 
+/* Waits for candidates_advance_progress to finish. While the record's unk23 is 1, flag 0x10 is set on
+ * the record first. When the progress is done: plays action 0xB, sets the record's mode to 1 and moves on
+ * to start_part_offset_effect. */
 void wait_progress_then_action_11(struct ActionObj *obj)
 {
     s32 flags;
@@ -315,6 +340,8 @@ void wait_progress_then_action_11(struct ActionObj *obj)
     }
 }
 
+/* If the object's record has flag 8 set, plays action 0xE, sets the motion value to 0x1E and makes the
+ * object wait in wait_progress_then_action_7 until that progress is reached. Does nothing otherwise. */
 void start_progress_30_then_wait(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -325,6 +352,7 @@ void start_progress_30_then_wait(struct ActionObj *obj)
     }
 }
 
+/* Starts sprite action 2 and sets the record's mode to 1, then moves on to start_place_on_part_44. */
 void start_action_2_then_wait(struct ActionObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -332,15 +360,19 @@ void start_action_2_then_wait(struct ActionObj *obj)
     obj->state = start_place_on_part_44;
 }
 
+/* Once the record's animation is done (ACTION_RECORD_ANIM_DONE), sets the step counter to 12 and
+ * moves on to count_down_then_action_16. Does nothing before that. */
 void set_step_counter_12(struct ActionObj *obj)
 {
-    if (obj->record->flags & 8)
+    if (obj->record->flags & ACTION_RECORD_ANIM_DONE)
     {
         obj->counter = 0xC;
         obj->state = count_down_then_action_16;
     }
 }
 
+/* Once the record's flag 0x08 is set: plays action 14, sets motion value 30, then waits for the
+ * progress to run out and moves on to action 7 (the _b variant of start_progress_30_then_wait). */
 void start_progress_30_then_wait_b(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -351,6 +383,7 @@ void start_progress_30_then_wait_b(struct ActionObj *obj)
     }
 }
 
+/* Starts action 2, sets the record's flag mode to 1, then waits in start_place_on_part_44_b. */
 void start_action_2_then_wait_b(struct ActionObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -358,6 +391,8 @@ void start_action_2_then_wait_b(struct ActionObj *obj)
     obj->state = start_place_on_part_44_b;
 }
 
+/* Waits until candidates_advance_progress is done (it returns 0), then plays action 7, sets the
+ * record's mode to 1 and moves on to start_part_place_c. */
 void wait_progress_then_action_7(struct ActionObj *obj)
 {
     if (candidates_advance_progress(obj) == 0)
@@ -368,9 +403,14 @@ void wait_progress_then_action_7(struct ActionObj *obj)
     }
 }
 
+/*
+ * Once the record's animation has finished, places the object on its owner
+ * part's target point (offset 0x44 in x), starts the motion, switches to
+ * action 3, plays sound 0x11B and waits for the move to end.
+ */
 void start_place_on_part_44(struct ActionObj *obj)
 {
-    if (obj->record->flags & 8)
+    if (obj->record->flags & ACTION_RECORD_ANIM_DONE)
     {
         struct ActionPart *part = obj->owner->part;
 
@@ -382,13 +422,15 @@ void start_place_on_part_44(struct ActionObj *obj)
     }
 }
 
+/* Counts obj->counter down one frame at a time. When it reaches zero, starts
+ * animation 0x10 and hands the object over to action_part_states_spawn_part_child. */
 void count_down_then_action_16(struct ActionObj *obj)
 {
-    u16 counter = obj->counter;
+    u16 remaining = obj->counter;
 
     if (obj->counter != 0)
     {
-        obj->counter = counter - 1;
+        obj->counter = remaining - 1;
     }
     else
     {
@@ -398,6 +440,8 @@ void count_down_then_action_16(struct ActionObj *obj)
     }
 }
 
+/* Waits for candidates_advance_progress to finish; then plays sprite action 7, sets the record's
+ * mode to 1 and moves on to start_part_place_b. */
 void wait_progress_then_action_7_b(struct ActionObj *obj)
 {
     if (candidates_advance_progress(obj) == 0)
@@ -408,6 +452,8 @@ void wait_progress_then_action_7_b(struct ActionObj *obj)
     }
 }
 
+/* If the record has flag 8, places the object 0x44 pixels right of its owner's part target (in whole pixels),
+ * starts a motion at speed 0x280, plays action 3, clears slot 0x11B and waits for the move to end. */
 void start_place_on_part_44_b(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -422,6 +468,8 @@ void start_place_on_part_44_b(struct ActionObj *obj)
     }
 }
 
+/* Waits for the actor's move to finish, then plays action 4, marks the record's mode as 1,
+ * stops song 0x11B and moves on to start_part_place_list. */
 void wait_move_then_action_4(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
@@ -433,6 +481,8 @@ void wait_move_then_action_4(struct ActionObj *obj)
     }
 }
 
+/* Waits for the actor's move to finish, then plays action 4, marks the record's mode as 1,
+ * stops song 0x11B and moves on to start_part_place. */
 void wait_move_then_action_4_b(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)

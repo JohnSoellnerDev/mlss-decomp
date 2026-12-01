@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct SubBits12
 {
@@ -65,8 +66,11 @@ struct ObjA
 
 struct ObjB
 {
-    u8 filler0[0x18];
+    u8 filler0[0x14];
+    void *owner; // the screen task that made it (obj_init_screen)
     struct VtB *vt;
+    s32 unk1C;
+    s32 unk20;
 };
 
 struct HolderObj
@@ -81,6 +85,19 @@ struct PosXY
     s32 x;
     u8 filler4[4];
     s32 y;
+};
+
+/* Shot states (ProjObj.unk6C). */
+enum ProjState
+{
+    PROJ_ENEMY = 0,        // fired by an enemy: checked against the pair's two parts
+    PROJ_PLAYER = 1,       // fired by the player: bounces off the pair's line
+    PROJ_REFLECT = 2,      // bounced: hits orbiters within 10 (18) px
+    PROJ_REFLECT_WIDE = 3, // bounced: hits orbiters within 12 (24) px
+    PROJ_VANISH = 4,       // hit or missed: sets up the fade
+    PROJ_FADE = 5,         // shrinks away
+    PROJ_HIT = 6,          // stops moving, then fades
+    PROJ_HIT_FADE = 7,
 };
 
 /* A shot (obj_init_projectile, stepped by obj_line_bounce_step). */
@@ -128,7 +145,7 @@ struct Flags6C
     u16 b2 : 1;
     u16 b3 : 1;
     u16 rest : 12;
-} __attribute__((packed));
+};
 
 /* A player-steered pair of parts (grid_lines_obj_step_motion): the d-pad moves it, A/B turn it,
    R/L fire from the first/second part. */
@@ -136,13 +153,15 @@ struct GridLinesObj
 {
     struct GridPart *unk0;  // first part, fires with R
     struct GridPart *unk4;  // second part, fires with L
-    u8 filler8[0xC];
+    struct BigObj *unk8;    // its sprite is reset when a shot bounces off the line
+    u8 fillerC[0x14 - 0xC];
     struct PosXY pos14;
     struct PosXY vel20;     // this frame's d-pad step
     s32 unk2C;              // angle (0-255)
     s32 unk30;              // sine of the angle, also copied to both parts
     s32 unk34;              // cosine of the angle, also copied to both parts
-    u8 filler38[0x50 - 0x38];
+    struct PosXY lineA;     // the segment shots bounce off (obj_line_bounce_step)
+    struct PosXY lineB;
     s32 unk50;              // nonzero: input is ignored
 };
 
@@ -166,8 +185,22 @@ void list_insert(void *list, void *node);
 void obj_set_speed_from(void *obj, void *other);
 void obj_script_step(void *obj);
 void obj_place_pair(void *obj, u32 mode);
-void obj_clamp_pos(void *region, void *a, void *b);
+void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel);
 void obj_copy_mode_fields(void *obj);
+
+/* The start of gSys. */
+struct SysHead
+{
+    u16 unk0;
+    u16 unk2; // set to 0xFFFF when a screen starts
+};
+
+/* The screen's text window (window_obj_setup). */
+struct ScreenWindow
+{
+    u8 filler0[0xA2];
+    u16 unkA2;
+};
 
 /* The screen task run by child_states_obj_run_state (built by obj_init_screen, class gClassEb68,
    destroyed by obj_destroy_all). */
@@ -188,10 +221,15 @@ struct ChildStatesObj
     u8 filler40[0x6C - 0x40];
     void *group500B;                // create_obj_group_500b
     s32 timer;                      // timer_tick: fade-in (state 1) and fade-out (state 6)
-    u8 filler74[0x474 - 0x74];
+    s16 scroll[0x100][2];           // BG3 HBlank scroll rows (x, y) for start_hblank_scroll_dma (gUnk_03001030)
     u32 state;                      // 0-7, see child_states_obj_run_state
-    u8 filler478[0x484 - 0x478];
-    u16 result;                     // written to var 0x1CE1 when the screen ends
+    s32 unk478;
+    s32 unk47C;
+    s32 unk480;
+    s32 result;                     // written to var 0x1CE1 when the screen ends (at least 20)
+    s32 unk488;
+    u32 wavePhase;                  // advanced by obj_update_children
+    u32 flags;                      // 0x11: flag 0x1EE was unset; 2: flag 0x1EF; 8: reload scaled anims
 };
 
 extern u16 gUnk_02000050[];
@@ -281,7 +319,8 @@ enum OrbiterHubMode
 struct Orbiter
 {
     u32 phase;
-    u8 filler4[8];
+    u8 filler4[4];
+    struct Orbiter *next; // next node in the screen's object list
     struct VtA *vtable;
     struct OrbiterSprite *sprite;
     u8 filler14[4];
@@ -328,9 +367,27 @@ void obj_list_unlink(void *list, void *obj);
 void *obj_init_sprite_offset(void *obj, void *src, s32 dx, s32 dz);
 
 /* Tests a flag bit of a part's flag halfword. */
-static inline u32 part_has_flag(struct GridPart *p, u32 mask)
+static inline u32 part_has_flag(struct GridPart *p, u16 mask)
 {
     return p->flags6C & mask;
+}
+
+/* Sets flag bits of a part's flag halfword. */
+static inline void part_set_flag(struct GridPart *p, u16 mask)
+{
+    p->flags6C |= mask;
+}
+
+/* Plays sound `id` at the current volume. */
+static inline void play_sound(u32 id)
+{
+    set_slot_value(id, -1);
+}
+
+/* Clears flag bits of a part's flag halfword. */
+static inline void part_clear_flag(struct GridPart *p, u32 mask)
+{
+    p->flags6C &= ~mask;
 }
 
 /* One frame of the player-steered part pair: unless input is locked (unk50), the d-pad gives this
@@ -466,9 +523,228 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     return obj;
 }
 
-ASM_FUNC("asm/code_08169710/obj_line_bounce_step.s", void obj_line_bounce_step(void))
+void triple_add(void *dst, void *src);
+u8 obj_near_mark(void *obj, void *other);
+u8 obj_check_contact(struct ProjObj *obj, struct GridPart *target);
+/* One frame of a shot: moves it, then by state. Enemy shots (PROJ_ENEMY) check the pair's two parts;
+   player shots (PROJ_PLAYER) bounce off the pair's line and turn into PROJ_REFLECT, which hits orbiters
+   (PROJ_REFLECT_WIDE uses a wider hit radius). The shot then fades (PROJ_VANISH, PROJ_FADE) or stops on a
+   hit (PROJ_HIT, PROJ_HIT_FADE), and is unlinked from the orbiter list when it is done. */
+void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void *orbiterList)
+{
+    struct Orbiter *orbiter;
+    s32 dx;
+    s32 dy;
+    s32 distSq;
+    s32 relX;
+    s32 relY;
+    s32 proj;
+    s32 cross;
+    s32 dist;
+    s32 insideSegment;
 
-ASM_FUNC("asm/code_08169710/obj_check_contact.s", u32 obj_check_contact(struct ProjObj *obj, struct GridPart *target))
+    triple_add(&shot->pos18, &shot->unk70);
+    switch (shot->unk6C)
+    {
+    case PROJ_ENEMY:
+        if (!obj_near_mark(shot, pair->unk0))
+            obj_near_mark(shot, pair->unk4);
+        if (--shot->unk80 <= 0)
+            shot->unk6C = PROJ_VANISH;
+        break;
+    case PROJ_PLAYER:
+        dx = (pair->lineB.x - pair->lineA.x) >> 8;
+        dy = (pair->lineB.y - pair->lineA.y) >> 8;
+        distSq = dx * dx + dy * dy;
+        relX = (shot->pos18.x - pair->lineA.x) >> 8;
+        relY = (shot->pos18.y - pair->lineA.y) >> 8;
+        proj = relX * dx + relY * dy;
+        if (distSq < proj)
+        {
+            relX = (pair->lineB.x - shot->pos18.x) >> 8;
+            relY = (pair->lineB.y - shot->pos18.y) >> 8;
+            proj = relX * dx + relY * dy;
+        }
+        if (proj < 0)
+        {
+            dist = ((s32 (*)(s32))gMathRoutines)(relX * relX + relY * relY);
+            insideSegment = 0;
+        }
+        else
+        {
+            dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                (cross = relX * dy - relY * dx) < 0 ? -cross : cross, ((s32 (*)(s32))gMathRoutines)(distSq));
+            insideSegment = 1;
+        }
+        if (dist <= 3)
+        {
+            set_slot_value(0x36, -1);
+            shot->unk80 = 120;
+            obj_load_record(shot->unk10, 8, 0, 0, 0);
+            obj_load_record(pair->unk8->sprite, 0, 0, 0, 0);
+            ((struct NodeAttr *)&pair->unk8->sprite->unk12)->mode = 1;
+            dx = pair->lineB.x - pair->lineA.x;
+            dy = pair->lineB.y - pair->lineA.y;
+            proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,
+                                                              (dx * dx + dy * dy) >> 8);
+            dx = (((dx * proj) >> 12) - shot->unk70) << 1;
+            dy = (((dy * proj) >> 12) - shot->unk78) << 1;
+            if (insideSegment)
+            {
+                shot->unk70 += dx;
+                shot->unk78 += dy;
+            }
+            else
+            {
+                shot->unk70 = -shot->unk70;
+                shot->unk78 = -shot->unk78;
+            }
+            shot->unk70 += pair->vel20.x >> 1;
+            shot->unk78 += pair->vel20.y >> 1;
+            shot->unk6C = PROJ_REFLECT;
+        }
+        else if (dist <= 6)
+        {
+            if (!obj_check_contact(shot, pair->unk0))
+                obj_check_contact(shot, pair->unk4);
+        }
+        if (--shot->unk80 <= 0)
+            shot->unk6C = PROJ_VANISH;
+        break;
+    case PROJ_REFLECT:
+        for (orbiter = *(struct Orbiter **)orbiterList; orbiter != NULL; orbiter = orbiter->next)
+        {
+            if (orbiter->phase == 3)
+            {
+                dx = (shot->pos18.x - orbiter->pos.x) >> 8;
+                dy = (shot->pos18.y - orbiter->pos.y) >> 8;
+                distSq = dx * dx + dy * dy;
+                if (orbiter->hits > 1)
+                {
+                    if (distSq < 10 * 10)
+                    {
+                        orbiter->phase = 4;
+                        orbiter->state = ORBITER_HIT;
+                        shot->unk80 = 120;
+                        shot->unk6C = PROJ_HIT;
+                        break;
+                    }
+                }
+                else
+                {
+                    if (distSq < 18 * 18)
+                    {
+                        orbiter->phase = 4;
+                        orbiter->state = ORBITER_HIT;
+                        shot->unk80 = 120;
+                        shot->unk6C = PROJ_HIT;
+                        break;
+                    }
+                }
+            }
+        }
+        if (--shot->unk80 <= 0)
+            shot->unk6C = PROJ_VANISH;
+        break;
+    case PROJ_REFLECT_WIDE:
+        for (orbiter = *(struct Orbiter **)orbiterList; orbiter != NULL; orbiter = orbiter->next)
+        {
+            if (orbiter->phase == 3)
+            {
+                dx = (shot->pos18.x - orbiter->pos.x) >> 8;
+                dy = (shot->pos18.y - orbiter->pos.y) >> 8;
+                distSq = dx * dx + dy * dy;
+                if (orbiter->hits > 1)
+                {
+                    if (distSq < 12 * 12)
+                    {
+                        orbiter->phase = 4;
+                        orbiter->state = ORBITER_HIT;
+                        shot->unk80 = 120;
+                        shot->unk6C = PROJ_HIT;
+                        break;
+                    }
+                }
+                else
+                {
+                    if (distSq < 24 * 24)
+                    {
+                        orbiter->phase = 4;
+                        orbiter->state = ORBITER_HIT;
+                        shot->unk80 = 120;
+                        shot->unk6C = PROJ_HIT;
+                        break;
+                    }
+                }
+            }
+        }
+        if (--shot->unk80 <= 0)
+            shot->unk6C = PROJ_VANISH;
+        break;
+    case PROJ_VANISH:
+        shot->unk80 = 0;
+        shot->unk6C = PROJ_FADE;
+    case PROJ_FADE:
+        if (++shot->unk80 > 9)
+            goto destroy;
+        shot->unk10->unk4 = shot->unk10->unk6 = smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
+        break;
+    case PROJ_HIT:
+        shot->unk78 = 0;
+        shot->unk70 = 0;
+        shot->unk80 = 0;
+        shot->unk6C = PROJ_HIT_FADE;
+    case PROJ_HIT_FADE:
+        if (++shot->unk80 > 19)
+        {
+        destroy:
+            obj_list_unlink(orbiterList, shot);
+            if (shot != NULL)
+                ((struct VtA *)shot->unkC)->fn((u8 *)shot + ((struct VtA *)shot->unkC)->thisOff, 3);
+            return;
+        }
+        shot->unk10->unk4 = shot->unk10->unk6 = smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
+        break;
+    }
+}
+
+/*
+ * A shot against a grid part. If the part is not cooling down (ctr6E == 0) and the shot is within range, the
+ * contact counts: flag 1 on the part reflects the shot (sound 0x4C, it flies off at the part's angle, state 3);
+ * with neither flag 1 nor 2 the part is hit (slot 0x50, cooldown 0x3C, flag 8, state 6). Returns 1 on contact.
+ */
+u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
+{
+    s32 dx;
+    s32 dy;
+    s32 angle;
+
+    if (target->ctr6E == 0) {
+        dx = shot->pos18.x - target->pos18.x;
+        dy = shot->pos18.y - target->pos18.y;
+        if ((dx * dx + dy * dy) >> 8 <= 0x30FF) {
+            if (!part_has_flag(target, 1)) {
+                if (!part_has_flag(target, 2)) {
+                    set_slot_value(0x50, -1);
+                    target->ctr6E = 0x3C;
+                    part_set_flag(target, 8);
+                    shot->unk6C = 6;
+                }
+            } else {
+                part_clear_flag(target, 1);
+                play_sound(0x4C);
+                shot->unk80 = 0x78;
+                obj_load_record(shot->unk10, 0xB, 0, 0, 0);
+                angle = target->unk7C;
+                shot->unk70 = -angle * (target->unk78 >> 3);
+                shot->unk78 = angle * (target->unk74 >> 3);
+                shot->unk6C = 3;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
 // Sets up an orbiter (class Eba8) circling (centerX, centerY) on an ellipse with radii radiusX,
 // radiusY at the given angle: it starts at twice the radius and moves onto its orbit over
 // moveTime + 60 frames, at double size, in the ORBITER_APPEAR state.
@@ -770,9 +1046,395 @@ void obj_counter_step(struct TimeBar *bar)
     bar->label->sprite->unkE = 4;
 }
 
-ASM_FUNC("asm/code_08169710/obj_clamp_pos.s", void obj_clamp_pos(void *region, void *a, void *b))
+NONMATCH("asm/code_08169710/obj_clamp_pos.s", void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel))
+{
+    s32 retried;
+    s32 x, y;
+    s32 dx, dy;
+    s32 d;
 
-ASM_FUNC("asm/code_08169710/obj_init_screen.s", void obj_init_screen(void))
+    retried = 0;
+    for (;;)
+    {
+        x = pos->x + vel->x;
+        y = pos->y + vel->y;
+        if (vel->x < 0 && vel->y == 0)
+        {
+            if (y <= 0x6FFF)
+            {
+                if (x <= 0x6FFF)
+                {
+                    dx = x - 0x5800;
+                    dy = pos->y - 0x5800;
+                    if (dx + dy <= 0x17FE)
+                    {
+                        if (retried != 0)
+                        {
+                            x = 0x6FFF - dy;
+                        }
+                        else
+                        {
+                            vel->x = gKeyStepTable[20];
+                            vel->y = gKeyStepTable[21];
+                            retried = 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+            else if (y > 0x8FFF && x <= 0x6FFF)
+            {
+                dx = x - 0x5800;
+                dy = pos->y + vel->y - 0x9000;
+                if (dx < dy)
+                {
+                    if (retried != 0)
+                    {
+                        x = pos->y - 0x3800;
+                    }
+                    else
+                    {
+                        vel->x = gKeyStepTable[12];
+                        vel->y = gKeyStepTable[13];
+                        retried = 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        else if (vel->x > 0 && vel->y == 0)
+        {
+            if (y <= 0x6FFF)
+            {
+                if (x > 0x8FFF)
+                {
+                    dx = x - 0x9000;
+                    dy = y - 0x5800;
+                    if (dx > dy)
+                    {
+                        if (retried != 0)
+                        {
+                            x = y + 0x3800;
+                        }
+                        else
+                        {
+                            vel->x = gKeyStepTable[18];
+                            vel->y = gKeyStepTable[19];
+                            retried = 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+            else if (y > 0x8FFF && x > 0x8FFF)
+            {
+                dx = x - 0x9000;
+                dy = y - 0x9000;
+                if (dx + dy > 0x17FF)
+                {
+                    if (retried != 0)
+                    {
+                        x = 0xA7FF - dy;
+                    }
+                    else
+                    {
+                        vel->x = gKeyStepTable[10];
+                        vel->y = gKeyStepTable[11];
+                        retried = 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        else if (vel->y < 0 && vel->x == 0)
+        {
+            if (x <= 0x6FFF)
+            {
+                if (y <= 0x6FFF)
+                {
+                    dx = x - 0x5800;
+                    dy = y - 0x5800;
+                    if (dx + dy <= 0x17FE)
+                    {
+                        if (retried != 0)
+                        {
+                            y = 0x6FFF - dx;
+                        }
+                        else
+                        {
+                            vel->x = gKeyStepTable[10];
+                            vel->y = gKeyStepTable[11];
+                            retried = 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+            else if (x > 0x8FFF && y <= 0x6FFF)
+            {
+                dx = x - 0x9000;
+                dy = y - 0x5800;
+                if (dx > dy)
+                {
+                    if (retried != 0)
+                    {
+                        y = x - 0x3800;
+                    }
+                    else
+                    {
+                        vel->x = gKeyStepTable[12];
+                        vel->y = gKeyStepTable[13];
+                        retried = 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        else if (vel->y > 0 && vel->x == 0)
+        {
+            if (x <= 0x6FFF)
+            {
+                if (y > 0x8FFF)
+                {
+                    dx = x - 0x5800;
+                    dy = y - 0x9000;
+                    if (dx < dy)
+                    {
+                        if (retried != 0)
+                        {
+                            y = x + 0x3800;
+                        }
+                        else
+                        {
+                            vel->x = gKeyStepTable[18];
+                            vel->y = gKeyStepTable[19];
+                            retried = 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+            else if (x > 0x8FFF && y > 0x8FFF)
+            {
+                dx = x - 0x9000;
+                dy = y - 0x9000;
+                if (dx + dy > 0x17FF)
+                {
+                    if (retried != 0)
+                    {
+                        y = 0xA7FF - dx;
+                    }
+                    else
+                    {
+                        vel->x = gKeyStepTable[20];
+                        vel->y = gKeyStepTable[21];
+                        retried = 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        else if (vel->x < 0 && vel->y < 0)
+        {
+            if (x <= 0x6FFF && y <= 0x6FFF)
+            {
+                dx = x - 0x5800;
+                dy = y - 0x5800;
+                if (dx + dy <= 0x17FE)
+                {
+                    d = ((0x17FF - dy - dx) >> 1) + 0x5800;
+                    x = dx + d;
+                    y = dy + d;
+                }
+            }
+        }
+        else if (vel->x > 0 && vel->y > 0)
+        {
+            if (x > 0x8FFF && y > 0x8FFF)
+            {
+                dx = x - 0x9000;
+                dy = y - 0x9000;
+                if (dx + dy > 0x17FF)
+                {
+                    d = ((0x17FF - dy - dx) >> 1) + 0x9000;
+                    x = dx + d;
+                    y = dy + d;
+                }
+            }
+        }
+        else if (vel->x < 0 && vel->y > 0)
+        {
+            if (x <= 0x6FFF && y > 0x8FFF)
+            {
+                dx = x - 0x5800;
+                dy = y - 0x9000;
+                if (dx < dy)
+                {
+                    d = ((dy - dx) >> 1) + dx;
+                    x = d + 0x5800;
+                    y = d + 0x9000;
+                }
+            }
+        }
+        else if (vel->x > 0 && vel->y < 0)
+        {
+            if (x > 0x8FFF && y <= 0x6FFF)
+            {
+                dx = x - 0x9000;
+                dy = y - 0x5800;
+                if (dx > dy)
+                {
+                    d = ((dx - dy) >> 1) + dy;
+                    x = d + 0x9000;
+                    y = d + 0x5800;
+                }
+            }
+        }
+        break;
+    }
+    if (x < 0x5800)
+        x = 0x5800;
+    if (x > 0xA7FF)
+        x = 0xA7FF;
+    if (y < 0x5800)
+        y = 0x5800;
+    if (y > 0xA7FF)
+        y = 0xA7FF;
+    pos->x = x;
+    pos->y = y;
+}
+END_NONMATCH
+
+void task_insert(void *node, u8 kind, const void *tag);
+void timer_init_default(void *timer);
+void timer_set(void *timer, u32 limit);
+void anim_task_start(void *task, u32 prio, const void *data, u32 mode, u32 duration);
+void tween_groups_set_flag_bit(u16 index, u8 value);
+u16 read_var(u16 id);
+u8 get_flag_bit(u32 id);
+u32 lookup_or_alloc_13b4(u32 bank, u32 id, s32 size, u32 reuse);
+void lookup_or_alloc_14b8(u32 bank, u32 id, s32 size, u32 reuse);
+u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
+void *obj_init_empty(void *obj);
+void *window_obj_setup(void *obj, u32 layer, u32 charBlock, u32 screenBlock, u32 palette);
+void *create_obj_group_5005(void *obj);
+void *create_obj_group_500b(void *obj);
+void vram_load_packed(const void *src, void *dst);
+void *create_obj_group_main(void *group, void *list, s32 x, s32 y, s32 z);
+void *obj_clear(void *obj, u16 flags);
+void start_hblank_scroll_dma(void);
+extern const u8 gAnimTaskTag[];
+extern const u8 gHeapTagScreenEmpty[];
+extern const u8 gHeapTagScreenObj[];
+extern const u8 gHeapTagScreenTask[];
+extern const u8 gClassEb80[];
+extern const u8 gHeapTagScreenGroup5005[];
+extern const u8 gHeapTagScreenSlot[];
+extern const u8 gHeapTagScreenCounter[];
+extern const u8 gHeapTagScreenGroup500b[];
+extern const u8 gHeapTagScreenGroupMain[];
+extern const u8 gTerrainTilesRocksRipples08216e6f[];
+extern const u8 gGridScreenMap7000[];
+extern const u8 gGridScreenMap7800[];
+extern const u8 gUnidentifiedGlyphStrip08217acd[];
+extern const u8 gUnidentifiedGlyphStrip08217a77[];
+extern u16 gUnk_02000080[];
+extern u16 gUnk_0200000C[];
+extern void *gUnk_03001030;
+NONMATCH("asm/code_08169710/obj_init_screen.s", struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, const void *tag))
+{
+    u32 slots;
+    struct ObjB *task;
+    u16 *reg;
+    u8 *sys;
+    u16 winPrio;
+    s32 i;
+
+    task_insert(screen, prio, tag);
+    screen->vtbl = (void *)gClassEb68;
+    timer_init_default(&screen->timer);
+    timer_set(&screen->timer, 0x20);
+    anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
+    screen->state = 0;
+    screen->unk478 = 0;
+    screen->unk47C = 0;
+    screen->result = 0;
+    screen->flags = 0;
+    screen->wavePhase = 0;
+    screen->unk480 = 0;
+    screen->unk488 = 20;
+    tween_groups_set_flag_bit(0x1EB, 0);
+    write_var(0x1CDB, 0);
+    screen->result = read_var(0x1CE1);
+    if (screen->result < 20)
+        screen->result = 20;
+    if (!get_flag_bit(0x1EE))
+    {
+        tween_groups_set_flag_bit(0x1EE, 1);
+        screen->flags |= 0x11;
+    }
+    if (get_flag_bit(0x1EF))
+        screen->flags |= 2;
+    lookup_or_alloc_13b4(4, 0x5006, -1, 1);
+    lookup_or_alloc_14b8(4, 0x5006, -1, 1);
+    find_or_alloc_obj_slots(4, 0x5006, 0, 0, 0, &slots, -1);
+    lookup_or_alloc_13b4(3, 0x415A, -1, 1);
+    lookup_or_alloc_14b8(3, 0x415A, -1, 1);
+    find_or_alloc_obj_slots(3, 0x40CF, 0, 0, 0, &slots, -1);
+    screen->list = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagScreenEmpty, 0));
+    {
+        void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagScreenObj, 0), 1, 2, 0x17, 0xD);
+        screen->window = window;
+        winPrio = 0x6F;
+        *(u16 *)((u8 *)window + 0xA2) = winPrio;
+    }
+    task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
+    task_insert(task, 8, gHeapTagScreenTask);
+    task->vt = (void *)gClassEb80;
+    task->unk20 = 0;
+    task->unk1C = 0;
+    screen->childTask = task;
+    task->owner = screen;
+    screen->group5005 = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagScreenGroup5005, 0));
+    screen->region = heap_alloc2(4, 0, gHeapTagScreenSlot, 0);
+    screen->counter = (struct HolderObj *)obj_init_counter(heap_alloc2(0x14, 0, gHeapTagScreenCounter, 0));
+    screen->group500B = create_obj_group_500b(heap_alloc2(0x10, 0, gHeapTagScreenGroup500b, 0));
+    vram_load_packed(gTerrainTilesRocksRipples08216e6f, (void *)0x06000000);
+    vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
+    vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
+    if ((gSys[0x888] & 6) == 2)
+        vram_load_packed(gUnidentifiedGlyphStrip08217acd, gUnk_02000080);
+    else
+        vram_load_packed(gUnidentifiedGlyphStrip08217a77, gUnk_02000080);
+    reg = gUnk_0200000C;
+    *reg = 0x2E02;
+    reg++;
+    *reg = 0x2F03;
+    reg -= 7;
+    *reg = 0x1E40;
+    screen->controls = create_obj_group_main(heap_alloc2(0x60, 0, gHeapTagScreenGroupMain, 0), screen->list,
+                                             0x8000, 0, 0x8000);
+    screen->tween = obj_clear(heap_alloc2(0x30, 0, gHeapTagScreenGroup500b, 0), 4);
+    obj_update_children(screen);
+    for (i = 0; i < 0x100; i++)
+    {
+        s32 sinValue = gSineTable[(i * 8) & 0xFF];
+        s32 cosValue;
+
+        sinValue /= 0x40;
+        cosValue = gCosineTable[(i * 8) & 0xFF] / 0x40;
+        screen->scroll[i][0] = (cosValue >> 6) + 8;
+        screen->scroll[i][1] = (sinValue >> 7) + 0x30;
+    }
+    gUnk_03001030 = screen->scroll;
+    set_irq_callback(2, start_hblank_scroll_dma);
+    reg = gUnk_02000080;
+    *reg = 0;
+    sys = gSys;
+    ((struct SysHead *)sys)->unk2 = 0xFFFF;
+    return screen;
+}
+END_NONMATCH
 
 /* Destructor of the screen task (obj_init_screen): stops the HBlank scroll DMA, destroys or frees
  * everything the screen made (tween, controls, groups, counter, region, child task, window, list),

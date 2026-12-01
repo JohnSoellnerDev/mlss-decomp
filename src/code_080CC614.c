@@ -82,7 +82,8 @@ struct HeroData
 
 struct HeroBody
 {
-    u8 filler0[0x08];
+    struct HeroBody *link; /* next entry when listed in World.nodes */
+    u8 filler4[0x08 - 0x04];
     struct HeroSprite *sprite;
     u8 filler0C[0x10 - 0x0C];
     s32 posX;
@@ -114,10 +115,13 @@ struct HeroBody
     s16 spanA;
     s16 spanB;
     u32 spanY;
-    u8 filler8C[0x9C - 0x8C];
+    u8 filler8C[0x92 - 0x8C];
+    u16 height;
+    u8 filler94[0x9C - 0x94];
     u32 unk9C;
-    u32 unkA0;
-    u8 filler0A4[0xAC - 0xA4];
+    s32 unkA0;
+    u32 unkA4;
+    u8 filler0A8[0xAC - 0xA8];
     s16 step;
     u16 timer;
     u8 filler0B0[0xC3 - 0xB0];
@@ -147,13 +151,18 @@ struct World
 {
     u8 filler0[0x0A];
     u8 modeByte;
-    u8 filler0B[0x0E - 0x0B];
+    u8 filler0B;
+    u8 flagsC;
+    u8 filler0D;
     u8 unk0E;
     u8 filler0F[0x70 - 0x0F];
     struct Hero *heroA;
     struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
+    struct HeroBody *nodes;
+    u8 filler7C[0x24C - 0x7C];
     void *trackedObj;
+    u8 filler250[0x2BF - 0x250];
+    u8 unk2BF; /* bits 6-7: press-count tier */
 };
 
 struct HeroPoseFlagsB
@@ -161,6 +170,19 @@ struct HeroPoseFlagsB
     u8 low6 : 6;
     u8 high2 : 2;
 };
+
+/* Party flag bytes read as bits 0-5 and as bits 2-7 (see code_080D3644 PoseByte47/49) */
+struct PartyFlagsLow6
+{
+    u8 low6 : 6;
+    u8 hi2 : 2;
+} __attribute__((packed));
+
+struct PartyFlagsHigh6
+{
+    u32 low2 : 2;
+    u32 high6 : 6;
+} __attribute__((packed));
 
 extern struct World *gWorld;
 extern u8 *gParty;
@@ -191,6 +213,190 @@ void set_motion_start(struct HeroBody *body, u32 speed);
 void enter_finish_rebuild(struct HeroBody *body);
 struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
 void state_stack_advance_progress(struct HeroBody *body);
+void set_body_part(struct HeroBody *body, u32 kind, s32 x, s32 y, s32 arg5);
+void body_set_pose(u32 kind, struct HeroBody *body, s32 x, s32 y);
+void obj_free_parts(struct HeroBody *body);
+void display_flush(void);
+void sprite_objects_draw_obj_tiles(u32 a, u32 b);
+
+extern u8 gSys[];
+
+struct SysKeys3E
+{
+    u8 filler0[0x3E];
+    u16 keys;
+};
+
+struct WorldModeBits
+{
+    u8 lo4 : 4;
+    u8 f45 : 2;
+    u8 hi2 : 2;
+} __attribute__((packed));
+
+struct WorldMode2Bits
+{
+    u8 lo2 : 2;
+    u8 g23 : 2;
+    u8 hi4 : 4;
+} __attribute__((packed));
+
+static inline void world_mode_set_bit4(void)
+{
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
+    bits->f45 = bits->f45 | 1;
+}
+
+static inline u32 world_mode_bit3(void)
+{
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+}
+
+/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
+static inline u32 step_reached(struct HeroBody *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (x < 0)
+        x = 0;
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (a->step <= x)
+    {
+        t = a->progress;
+        r = 1;
+        if (t >= x)
+            goto done;
+    }
+    r = 0;
+done:
+    return r;
+}
+
+/* Progress at least lo and step length within hi (both clamped, lo at most hi). */
+static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
+{
+    u32 r;
+    s32 t;
+
+    if (lo < 0)
+        lo = 0;
+    if (hi < 0)
+        hi = 0;
+    if (lo > 0x4000)
+        lo = 0x4000;
+    if (hi > 0x7FFF)
+        hi = 0x7FFF;
+    if (hi < lo)
+        lo = hi;
+    if (a->progress >= lo)
+    {
+        t = a->step;
+        r = 1;
+        if (t <= hi)
+            goto done;
+    }
+    r = 0;
+done:
+    return r;
+}
+
+/* Window frame values for the three body chains, layer 3 for every listed sprite. */
+static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
+{
+    struct HeroBody *p;
+
+    p = a;
+    while (p != 0)
+    {
+        p->frame = 0x33;
+        p = p->child;
+    }
+    p = b;
+    while (p != 0)
+    {
+        p->frame = 0x33;
+        p = p->child;
+    }
+    p = partner;
+    while (p != 0)
+    {
+        p->frame = 0x33;
+        p = p->child;
+    }
+    p = gWorld->nodes;
+    while (p != 0)
+    {
+        if (p->sprite != 0)
+            p->sprite->frame = 3;
+        p = p->link;
+    }
+}
+
+/* Full frame values for the three body chains, layer 0x10 for every listed sprite. */
+static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
+{
+    struct HeroBody *p;
+
+    p = a;
+    while (p != 0)
+    {
+        p->frame = 0x100;
+        p = p->child;
+    }
+    p = b;
+    while (p != 0)
+    {
+        p->frame = 0x100;
+        p = p->child;
+    }
+    p = partner;
+    while (p != 0)
+    {
+        p->frame = 0x100;
+        p = p->child;
+    }
+    p = gWorld->nodes;
+    while (p != 0)
+    {
+        if (p->sprite != 0)
+            p->sprite->frame = 0x10;
+        p = p->link;
+    }
+}
+
+/* Dimmed frame values for the three body chains, layer 8 for every listed sprite. */
+static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
+{
+    struct HeroBody *p;
+
+    p = a;
+    while (p != 0)
+    {
+        p->frame = 0x80;
+        p = p->child;
+    }
+    p = b;
+    while (p != 0)
+    {
+        p->frame = 0x80;
+        p = p->child;
+    }
+    p = partner;
+    while (p != 0)
+    {
+        p->frame = 0x80;
+        p = p->child;
+    }
+    p = gWorld->nodes;
+    while (p != 0)
+    {
+        if (p->sprite != 0)
+            p->sprite->frame = 8;
+        p = p->link;
+    }
+}
 
 // Pair move, first step: sets the top two bits of the world's mode byte, puts hero A's byte 0x75
 // (the draw depth) 8 below hero B's, and switches both drawn heroes to action 5 (anims 0x2035 for
@@ -254,7 +460,138 @@ void hero_pair_anim_b_rate10(struct HeroBody *body)
     }
 }
 
-ASM_FUNC("asm/code_080CC614/hero_pair_b_step_cc7a0.s", void hero_pair_b_step_cc7a0(struct HeroBody *body))
+void hero_pair_anim7_b_rate8(struct HeroBody *body);
+void hero_pair_link_b_fx_rate20(struct HeroBody *body);
+/* Hero pair B step: the B hero's window runs from the step start to the full step; the A
+   key inside it moves the A hero into its pose and sets the timer, a reached step or a
+   key ends it, and a timer mode above 1 hands over to the rate-8 animation. */
+void hero_pair_b_step_cc7a0(struct HeroBody *body)
+{
+    struct HeroBody *a_body;
+    struct Hero *hero_b;
+    struct HeroBody *b_body;
+    struct HeroBody *partner;
+    s32 step_start;
+    s32 step_full;
+    void (*fn)(struct HeroBody *);
+
+    a_body = &gWorld->heroA->body;
+    hero_b = gWorld->heroB;
+    b_body = &hero_b->body;
+    partner = body->partner;
+    step_start = 0;
+    step_full = 0x4000;
+    state_stack_advance_progress(b_body);
+
+    if (b_body->progress < step_full)
+        ((struct HeroFlagBits *)&b_body->flags)->active = 0;
+
+    if ((b_body->timer >> 12) != 0)
+        goto after_zero;
+
+    if (step_reached(b_body, step_start))
+    {
+        if ((gWorld->flagsC & 8) != 0)
+            frames_win(a_body, b_body, partner);
+        else
+            frames_full(a_body, b_body, partner);
+        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+    }
+
+    if (step_in_window(b_body, step_start, step_full))
+    {
+        set_body_part(a_body, 1, -0x1C, -0xC, 0);
+        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        {
+            body_set_pose(2, a_body, -0x28, -0x18);
+            obj_free_parts(a_body);
+            world_mode_set_bit4();
+            if (!world_mode_bit3())
+            {
+                if ((gWorld->flagsC & 8) != 0)
+                    frames_full(a_body, b_body, partner);
+                else
+                    frames_full(a_body, b_body, partner);
+                display_flush();
+            }
+            b_body->timer = (b_body->timer & 0xFFF) | 0x2000;
+        }
+    }
+
+    if ((b_body->timer >> 12) != 0)
+        goto after_zero;
+
+    if (step_reached(b_body, step_full))
+    {
+        world_mode_set_bit4();
+        b_body->timer = (b_body->timer & 0xFFF) | 0x1000;
+        if ((gWorld->flagsC & 8) != 0)
+            frames_full(a_body, b_body, partner);
+        else
+            frames_full(a_body, b_body, partner);
+        display_flush();
+        obj_free_parts(a_body);
+        goto after_zero;
+    }
+
+    if (b_body->progress > step_full)
+        goto after_zero;
+
+    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    {
+        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+            goto after_zero;
+    }
+
+    world_mode_set_bit4();
+    if (world_mode_bit3())
+        goto after_zero;
+
+    b_body->timer = (b_body->timer & 0xFFF) | 0x1000;
+    if ((gWorld->flagsC & 8) != 0)
+        frames_full(a_body, b_body, partner);
+    else
+        frames_full(a_body, b_body, partner);
+    display_flush();
+    obj_free_parts(a_body);
+    body_set_pose(6, a_body, -0x28, -0x18);
+
+after_zero:
+    {
+        /* a timer mode above 1 inside the window starts the rate-8 animation */
+        s32 timer_mode = b_body->timer >> 12;
+        if (timer_mode != 0 && step_in_window(b_body, step_start, step_full) && timer_mode > 1)
+        {
+            b_body->timer &= 0xFFF;
+            fn = hero_pair_anim7_b_rate8;
+            body->state = fn;
+            fn(body);
+            return;
+        }
+    }
+
+    if ((b_body->flags & 0x20) != 0)
+    {
+        set_slot_value(0x32, -1);
+        if (HERO_MODE_ACTIVE(a_body->mode))
+        {
+            sprite_set_action(a_body, 8, 0x2035, 0);
+            ((struct HeroSpriteBits *)&a_body->sprite->flags)->mode = 1;
+        }
+        if (HERO_MODE_ACTIVE(b_body->mode))
+        {
+            sprite_set_action(b_body, 8, 0x2064, 0);
+            ((struct HeroSpriteBits *)&b_body->sprite->flags)->mode = 1;
+        }
+        if (HERO_MODE_ACTIVE(b_body->mode))
+        {
+            b_body->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            b_body->progress = 0;
+            ((struct HeroFlagBits *)&b_body->flags)->active = 0;
+        }
+        body->state = hero_pair_link_b_fx_rate20;
+    }
+}
 
 /* Hero B's hit on its target (body->partner): once B's motion is done, sound 0x63, the target's link
    bit is cleared and attack 0x040322AB applied. A target that survives gets effect 0x71F at height
@@ -567,6 +904,9 @@ void pair_scan_hero_pair_place_both_finish_alt(struct HeroBody *body)
     }
 }
 
+/* Waits for hero A's body to finish its motion. Once hero A's flag 0x20 is set, it releases the slot-0x2E
+   value, sets hero A to the wait-for-place animation (0xA, 0x2035) unless it is in a locked mode, and hands
+   the body over to hero_a_sprite_active_place_finish. */
 void hero_pair_anim_a_wait(struct HeroBody *body)
 {
     struct Hero *hero_a = gWorld->heroA;
@@ -585,14 +925,16 @@ void hero_pair_anim_a_wait(struct HeroBody *body)
     }
 }
 
+/* Pair pose A: when hero A's sprite has finished its animation, starts the drawn pose (action 8,
+ * anim 0x2034) if hero A is in an active mode, then moves the pair on to hero_pair_finish_place_both. */
 void hero_pair_pose_a_anim(struct HeroBody *body)
 {
     struct Hero *hero_a = gWorld->heroA;
     struct HeroBody *body_a = &hero_a->body;
 
-    if ((body_a->sprite->flags & 8) != 0)
+    if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
             sprite_set_action(body_a, 8, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
@@ -601,6 +943,8 @@ void hero_pair_pose_a_anim(struct HeroBody *body)
     }
 }
 
+/* Steps hero B's motion. Once hero B's flag 0x20 is set (its motion has finished), hands body on to
+ * hero_b_step_rate_16_when_a_idle. */
 void hero_b_wait_idle(struct HeroBody *body)
 {
     struct Hero *hero_b = gWorld->heroB;
@@ -612,35 +956,38 @@ void hero_b_wait_idle(struct HeroBody *body)
     }
 }
 
+/* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
+   partner and both heroes the same animation, partner and frame, and resets their counters. Then it
+   hands over to hero_pair_pose_b_mode and schedules the partner's pose task. Returns 1. */
 u32 hero_pair_init_pose_partner(struct HeroBody *body)
 {
     struct HeroData *data;
-    u8 *record;
-    struct HeroBody *body_a;
-    struct HeroBody *body_b;
+    u8 *poseRecord;
+    struct HeroBody *heroA;
+    struct HeroBody *heroB;
     struct HeroBody *partner;
     void *anim;
 
-    record = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
+    poseRecord = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
     data = body->data;
-    data->poseValue = *(u16 *)(record + 0x2A);
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    data->poseValue = *(u16 *)(poseRecord + 0x2A);
+    heroA = &gWorld->heroA->body;
+    heroB = &gWorld->heroB->body;
     partner = body->partner;
-    body_b->partner = partner;
-    body_a->partner = partner;
+    heroB->partner = partner;
+    heroA->partner = partner;
     anim = body->anim;
-    body_b->anim = anim;
-    body_a->anim = anim;
+    heroB->anim = anim;
+    heroA->anim = anim;
     partner->unk50 = 0;
-    body_b->unk50 = 0;
-    body_a->unk50 = 0;
+    heroB->unk50 = 0;
+    heroA->unk50 = 0;
     partner->frame = 0x100;
-    body_b->frame = 0x100;
-    body_a->frame = 0x100;
+    heroB->frame = 0x100;
+    heroA->frame = 0x100;
     body->state = hero_pair_pose_b_mode;
-    body_b->count = 0;
-    body_a->count = 0;
+    heroB->count = 0;
+    heroA->count = 0;
     schedule_pose_task(partner);
     return 1;
 }
@@ -650,43 +997,35 @@ static inline void *tracked_obj(void)
     return gWorld->trackedObj;
 }
 
-NONMATCH("asm/code_080CC614/hero_pair_pose_b_mode.s", void hero_pair_pose_b_mode(struct HeroBody *body))
+/* Sets up the hero pair for the pose mode: sets the party flags in the world mode, places both heroes
+   at their targets beside the tracked object, starts their motion and their pose, sets each sprite's
+   flip from its span, and hands over to hero_a_anim_reset_mirror. */
+void hero_pair_pose_b_mode(struct HeroBody *body)
 {
     struct Hero *hero_b;
     struct HeroBody *body_a;
     struct HeroBody *body_b;
     struct HeroBody *partner;
-    s32 minus1;
-    s32 t;
-    s32 px;
+    s32 noPose;
     s16 *span;
-    u32 *spanp;
 
     gWorld->unk0E = 3;
-    ((struct HeroPoseFlagsB *)&gWorld->modeByte)->high2 = ((((u32)gParty[0xB] << 26) >> 26) & 1) + (((gParty[0xD] >> 2) & 1) << 1);
+    ((struct HeroPoseFlagsB *)&gWorld->modeByte)->high2 =
+        (((struct PartyFlagsLow6 *)&gParty[0xB])->low6 & 1)
+        + (((struct PartyFlagsHigh6 *)&gParty[0xD])->high6 & 1) * 2;
     body_a = &gWorld->heroA->body;
     hero_b = gWorld->heroB;
     body_b = &hero_b->body;
     partner = body->partner;
-    minus1 = -1;
-    set_slot_value(0x53, minus1);
+    noPose = -1;
+    set_slot_value(0x53, noPose);
 
     if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
     {
-        s32 x = (s16)obj_last_x(tracked_obj()) + 0xC;
-        s32 y = (s16)obj_last_y(tracked_obj()) + 0x64;
-        place_targets(body_b, x, y, 0, minus1);
+        place_targets(body_b, (s16)obj_last_x(tracked_obj()) + 0xC, (s16)obj_last_y(tracked_obj()) + 0x64, 0, noPose);
         set_motion_start(body_b, 0x200);
     }
-    spanp = &body_b->spanY;
-    t = partner->targetY;
-    if (t < 0)
-        t += 0xff;
-    px = t >> 8;
-    t = body_b->targetY;
-    if (t < 0)
-        t += 0xff;
-    *spanp = (px << 16) | (((u32)t << 8) >> 16);
+    body_b->spanY = ((partner->targetY / 0x100) << 16) | (u16)(body_b->targetY / 0x100);
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         if (body_b->data->poseIndex == -1)
@@ -703,19 +1042,10 @@ NONMATCH("asm/code_080CC614/hero_pair_pose_b_mode.s", void hero_pair_pose_b_mode
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        s32 x = (s16)obj_last_x(tracked_obj()) + 0x50;
-        s32 y = (s16)obj_last_y(tracked_obj()) + 0x64;
-        place_targets(body_a, x, y, 0, minus1);
+        place_targets(body_a, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x64, 0, -1);
         set_motion_start(body_a, 0x200);
     }
-    t = partner->targetY;
-    if (t < 0)
-        t += 0xff;
-    px = t >> 8;
-    t = body_a->targetY;
-    if (t < 0)
-        t += 0xff;
-    body_a->spanY = (px << 16) | (((u32)t << 8) >> 16);
+    body_a->spanY = ((partner->targetY / 0x100) << 16) | (u16)(body_a->targetY / 0x100);
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         if (body_a->data->poseIndex == -1)
@@ -725,27 +1055,21 @@ NONMATCH("asm/code_080CC614/hero_pair_pose_b_mode.s", void hero_pair_pose_b_mode
         ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = (span = &body_a->spanA)[0] >= span[1];
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
     }
-    if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
-    {
-        body_a->state = 0;
-        enter_finish_rebuild(body_a);
-    }
     body->state = hero_a_anim_reset_mirror;
 }
-END_NONMATCH
 
+/* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its active flag, then hands the body to hero_a_spawn_child. */
 void hero_a_step16_when_b_idle(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->heroA->body;
 
-    if (hero_b->body.state == 0)
+    if (gWorld->heroB->body.state == 0)
     {
-        if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            hero_a->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
-            hero_a->body.progress = 0;
-            ((struct HeroFlagBits *)&hero_a->body.flags)->active = 0;
+            body_a->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            body_a->progress = 0;
+            ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
         body->state = hero_a_spawn_child;
     }
@@ -810,4 +1134,166 @@ void hero_a_child_anim_then_done(struct HeroBody *body)
     }
 }
 
-ASM_FUNC("asm/code_080CC614/hero_a_press_pose_cdbd4.s", void hero_a_press_pose_cdbd4(struct HeroBody *body))
+void set_motion_offsets(struct HeroBody *body, u32 offsets);
+void obj_release(struct HeroBody *body);
+void hero_a_child_place_on_b(struct HeroBody *body);
+void hero_a_spawn_linked_child(struct HeroBody *body);
+void hero_a_press_pose_cdbd4(struct HeroBody *body)
+{
+    struct Hero *hero_a;
+    struct HeroBody *a;
+    struct HeroBody *b;
+    struct HeroBody *partner;
+    s32 start;
+    s32 full;
+
+    hero_a = gWorld->heroA;
+    a = &hero_a->body;
+    b = &gWorld->heroB->body;
+    partner = body->partner;
+    start = 0;
+    full = 0x4000;
+    state_stack_advance_progress(a);
+
+    if (a->progress < full)
+        ((struct HeroFlagBits *)&a->flags)->active = 0;
+
+    if ((a->timer >> 12) != 0)
+        goto after_zero;
+
+    {
+        register u32 r asm("r1");
+        s32 x = start;
+
+        if (x < 0)
+            x = 0;
+        if (x > 0x7FFF)
+            x = 0x7FFF;
+        if (a->step <= x)
+        {
+            s32 t = a->progress;
+
+            r = 1;
+            if (t >= x)
+                goto reached;
+        }
+        r = 0;
+    reached:
+        if (r)
+        {
+            if ((gWorld->flagsC & 8) != 0)
+                frames_dim(a, b, partner);
+            else
+                frames_full(a, b, partner);
+            sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        }
+    }
+
+    if (step_in_window(a, start, full))
+    {
+        set_body_part(a, 1, 0x1E, 0, 1);
+        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+            a->timer = (a->timer & 0xFFF) | 0x2000;
+    }
+
+    if ((a->timer >> 12) != 0)
+        goto after_zero;
+
+    if (step_reached(a, full))
+    {
+        world_mode_set_bit4();
+        a->timer = (a->timer & 0xFFF) | 0x1000;
+        if ((gWorld->flagsC & 8) != 0)
+            frames_full(a, b, partner);
+        else
+            frames_full(a, b, partner);
+        display_flush();
+        obj_free_parts(a);
+        goto after_zero;
+    }
+
+    if (a->progress > full)
+        goto after_zero;
+
+    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    {
+        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+            goto after_zero;
+    }
+
+    world_mode_set_bit4();
+    if (world_mode_bit3())
+        goto after_zero;
+
+    a->timer = (a->timer & 0xFFF) | 0x1000;
+    if ((gWorld->flagsC & 8) != 0)
+        frames_full(a, b, partner);
+    else
+        frames_full(a, b, partner);
+    display_flush();
+    obj_free_parts(a);
+
+after_zero:
+    {
+        s32 tmode = a->timer >> 12;
+        if (tmode != 0 && step_in_window(a, start, full) && tmode == 2)
+        {
+            s32 n = a->unk9C++;
+            s32 limit;
+            if ((gWorld->unk2BF & 0xC0) == 0)
+                limit = 8 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x70, n + 0xF);
+            else if ((gWorld->unk2BF & 0xC0) == 0x40)
+                limit = 0x14 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, n + 0x15);
+            else
+                limit = 0x1E - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(900, n + 0x1F);
+            if (a->unkA0 < limit)
+            {
+                a->unkA0++;
+                body_set_pose(3, a, 0, -0x20);
+            }
+            a->timer &= 0xFFF;
+        }
+    }
+
+    if ((a->flags & 0x20) != 0)
+    {
+        if ((gWorld->flagsC & 8) != 0)
+            frames_full(a, b, partner);
+        else
+            frames_full(a, b, partner);
+        display_flush();
+        obj_free_parts(a);
+        if (a->unkA0 > 0)
+        {
+            b->unkA4 = 0;
+            obj_release(a->child);
+            if (HERO_MODE_ACTIVE(a->mode))
+                a->state = hero_a_spawn_linked_child;
+        }
+        else
+        {
+            set_slot_value(0xAE, -1);
+            if (HERO_MODE_ACTIVE(a->mode))
+            {
+                sprite_set_action(a, 2, 0x2036, 0);
+                ((struct HeroSpriteBits *)&a->sprite->flags)->mode = 1;
+            }
+            sprite_set_action(a->child, 1, 0x2092, 0);
+            ((struct HeroChildFlagBits *)&a->child->flags)->bit0 = 0;
+            ((struct HeroSpriteBits *)&a->child->sprite->flags)->mode = 0;
+            if (HERO_MODE_ACTIVE(a->child->mode))
+            {
+                struct HeroBody *child;
+                u16 height;
+                s32 dx = (b->posX - a->posX) / 0x200;
+                place_targets(a->child, a->targetX / 0x100 + a->ofsX + dx,
+                              a->targetY / 0x100 + a->ofsY, 0, -1);
+                child = a->child;
+                height = 0x28;
+                child->height = height;
+                set_motion_offsets(a->child, 0x500);
+            }
+            body->state = hero_a_child_place_on_b;
+        }
+    }
+}

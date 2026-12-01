@@ -9,6 +9,9 @@ struct ActorPose
     u8 flags;
 };
 
+/* ActorPose.flags bit 3: the current animation has finished. */
+#define ACTOR_POSE_ANIM_DONE 0x08
+
 struct ActorPart
 {
     u8 filler0[0xAC];
@@ -176,8 +179,6 @@ void set_anim_02_place_part_24ba(struct ActorObj *obj);
 void set_anim_0e_save_timer(struct ActorObj *obj);
 void countdown_set_anim_0b_place_part(struct ActorObj *obj);
 void link_actor_pair_start(struct ActorObj *obj);
-void countdown_phase_then_wait(struct ActorObj *obj);
-void countdown_spawn_pair_link(struct ActorObj *obj);
 
 /* Actor state after set_anim_06_place_part: once the pose has finished (flag 8) it takes action 7,
    spawns effect 0x2503 5 px below its base and an object 0x4046 72 px left of (and 2 px below) its
@@ -512,6 +513,9 @@ void step_link_or_countdown_a(struct ActorObj *obj)
     }
 }
 
+/* While the step's paramA8 is set, resolves the contact action with the owner (a link when the owner's
+ * part has a slot, otherwise the plain one) and starts the countdown. With no pending action and no child,
+ * plays the idle animation and waits in reset_anim_if_active_b. */
 void step_link_or_wait_b(struct ActorObj *obj)
 {
     if (obj->paramA8 != 0)
@@ -654,6 +658,7 @@ void step_arc_move(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the actor stops acting. */
 void reset_anim_if_active_a(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -663,6 +668,9 @@ void reset_anim_if_active_a(struct ActorObj *obj)
     }
 }
 
+/* Counts down obj->phase. When it runs out: if the actor's part has no hp left, the actor stops;
+   otherwise it takes action 0xE and moves on to step_link_or_countdown_a (when paramA8 is 0x10)
+   or step_link_or_wait_b, and clears paramA8. */
 void step_countdown_then_select(struct ActorObj *obj)
 {
     obj->phase--;
@@ -688,23 +696,28 @@ void step_countdown_then_select(struct ActorObj *obj)
     }
 }
 
+/* Waits in the idle pose: once the pose's animation has ended (ACTOR_POSE_ANIM_DONE), goes back to action 0 and clears the state. */
 void reset_anim_if_active_b(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & ACTOR_POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
     }
 }
 
-u32 link_place_and_remove(struct ActorObj *obj, u32 other)
+/* Links the object with its partner (mode 0xFF), places effect 0x25B9 at its base position,
+   then releases the object. Returns 0. */
+u32 link_place_and_remove(struct ActorObj *obj, u32 partner)
 {
-    partner_link_update(obj, other, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
     obj_release(obj);
     return 0;
 }
 
+/* When the object's index reaches 0, places effect 0x25AB at its base, clears slot 0x76 (set to -1),
+ * and releases the object. */
 void place_and_remove_when_index_zero(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -715,6 +728,7 @@ void place_and_remove_when_index_zero(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the actor stops acting. */
 void reset_anim_if_active_c(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -724,6 +738,10 @@ void reset_anim_if_active_c(struct ActorObj *obj)
     }
 }
 
+/* One tick of a countdown on obj->wait. While it is still above 0, sound 0x47 plays, the object
+ * shows the countdown action, is set to rise 3 px (targetH 0x300, 8.8 units) and clears the other
+ * object's linkH. When it reaches 0, sound 0x55 plays, effect 0x24CB appears at the object's base and
+ * the object is released. Returns 0. */
 u32 step_countdown_notify_or_place(struct ActorObj *obj, struct ActorObj *other)
 {
     s16 *wait = &obj->wait;
@@ -746,6 +764,9 @@ u32 step_countdown_notify_or_place(struct ActorObj *obj, struct ActorObj *other)
     return 0;
 }
 
+/* Counts down param9C; every 60 frames it steps the remaining count (wait) down and plays that
+   action. When wait reaches 0 it clears the part's unkAC, releases the object and sets slot 0x10A
+   to -1; otherwise it sets slot 0xA8 to -1. */
 void step_timer_anim_then_remove(struct ActorObj *obj)
 {
     s16 wait;
@@ -770,6 +791,8 @@ void step_timer_anim_then_remove(struct ActorObj *obj)
     }
 }
 
+/* Once the child's pose has finished (flag 8), releases the child, sets action 8, spawns effect 0x2515 at the base
+   and hands over to step_place_children_then_idle. */
 void step_remove_child_then_place(struct ActorObj *obj)
 {
     if (obj->child->pose->flags & 8)
@@ -781,6 +804,8 @@ void step_remove_child_then_place(struct ActorObj *obj)
     }
 }
 
+/* Once the child's pose has finished (pose flag 8), starts the child's action 1 and
+   waits 0x14 frames before linking the actors (link_actors_when_ready). */
 void step_start_child_anim(struct ActorObj *obj)
 {
     if (obj->child->pose->flags & 8)
@@ -793,6 +818,9 @@ void step_start_child_anim(struct ActorObj *obj)
     }
 }
 
+/* Ticks the countdown in paramA8. Each time it reaches zero, spawns effect 0x24E9 at the base
+ * and restarts it at 10 frames. Once paramA4 (the placement count) runs out, moves on to
+ * set_anim_06_place_part. */
 void step_countdown_place_then_wait(struct ActorObj *obj)
 {
     obj->paramA8--;
@@ -807,6 +835,10 @@ void step_countdown_place_then_wait(struct ActorObj *obj)
     }
 }
 
+/*
+ * When the pose flag 8 is set, plays action 4 and spawns effect 0x25F5 at the base position,
+ * then moves on to spawn_child_8031 to create the part's child.
+ */
 void set_anim_04_place_part(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -817,30 +849,36 @@ void set_anim_04_place_part(struct ActorObj *obj)
     }
 }
 
+/* Switches the object to the random-animation step (step_random_anim_3_or_5, which picks action 3 or 5); returns 1. */
 s32 unknown_part_steps_08077c80(struct ActorObj *obj)
 {
     obj->state = step_random_anim_3_or_5;
     return 1;
 }
 
+/* Arms the state that plays animation 0xD and places its effect (set_anim_0d_place_part); returns 1 (done). */
 s32 sub_08077C8C(struct ActorObj *obj)
 {
     obj->state = set_anim_0d_place_part;
     return 1;
 }
 
+/* Part step: hands the object to step_remove_children_then_idle (releases its children) and reports the step done (1). */
 s32 sub_08077C98(struct ActorObj *obj)
 {
     obj->state = step_remove_children_then_idle;
     return 1;
 }
 
+/* Moves the object on to set_anim_0a_next (which plays sprite action 0xA); returns 1. */
 s32 sub_08077CA4(struct ActorObj *obj)
 {
     obj->state = set_anim_0a_next;
     return 1;
 }
 
+/* Sets the step's default timers, param9C = 5 and paramA0 = 4, where they are still zero, then moves
+ * the actor on to set_anim_02_place_part_24ba. */
 s32 step_init_timers(struct ActorObj *obj)
 {
     if (obj->param9C == 0)
@@ -855,6 +893,8 @@ s32 step_init_timers(struct ActorObj *obj)
     return 1;
 }
 
+/* Picks one of two sprite actions at random: action 3 or action 5, the choice (0 or 1) kept in
+   param9C. Then the object moves on to spawn_child_4049_move. */
 void step_random_anim_3_or_5(struct ActorObj *obj)
 {
     obj->param9C = mt19937_next() & 1;
@@ -869,6 +909,8 @@ void step_random_anim_3_or_5(struct ActorObj *obj)
     obj->state = spawn_child_4049_move;
 }
 
+/* Plays sprite action 0xD and the effect 0x2563 at the object's base position, sets slot 0x4B to -1, then moves
+ * the object on to set_anim_0e_save_timer. */
 void set_anim_0d_place_part(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0xD, 0, 0);
@@ -877,12 +919,14 @@ void set_anim_0d_place_part(struct ActorObj *obj)
     obj->state = set_anim_0e_save_timer;
 }
 
+/* Plays sprite action 0xA on obj, then moves obj on to spawn_child_4048_aim. */
 void set_anim_0a_next(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
     obj->state = spawn_child_4048_aim;
 }
 
+/* Releases the object's child until none is left, then clears the object's state (no more steps). */
 void step_remove_children_then_idle(struct ActorObj *obj)
 {
     while (obj->child != NULL)
@@ -892,6 +936,9 @@ void step_remove_children_then_idle(struct ActorObj *obj)
     obj->state = NULL;
 }
 
+/* One frame of a rise: adds the actor's upward speed (targetH) to its height (posH, 8.8 fixed point),
+   then slows the speed by 0x80. Once the height in whole pixels is 0x28 or less, it snaps to 0x2800
+   and the actor's state is cleared. */
 void step_rise_until_height(struct ActorObj *obj)
 {
     s32 h;
@@ -911,6 +958,8 @@ void step_rise_until_height(struct ActorObj *obj)
     }
 }
 
+// Once the actor's pose has finished (flag 8) it goes idle: it takes action 0, drops effect 0x24E0 on
+// each child's base and releases the child, then clears its state.
 void step_place_children_then_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -926,6 +975,8 @@ void step_place_children_then_idle(struct ActorObj *obj)
     }
 }
 
+/* Plays pose action 6 and effect 0x24FB at the actor's base. The actor then waits in
+   spawn_child_4046 until the pose ends (flag 8). */
 void set_anim_06_place_part(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -936,6 +987,8 @@ void set_anim_06_place_part(struct ActorObj *obj)
     }
 }
 
+/* Plays animation 2, spawns effect 0x24BA at the actor's base point, then hands over to
+ * spawn_actor_children. */
 void set_anim_02_place_part_24ba(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -943,6 +996,9 @@ void set_anim_02_place_part_24ba(struct ActorObj *obj)
     obj->state = spawn_actor_children;
 }
 
+/* Once the pose has finished (flag 8), plays action 0xE, saves the old param9C in obj->wait and sets
+   up the throwing countdown (param9C = 0x32 frames, paramA0 = 0x14), then moves on to
+   step_link_or_countdown_a. */
 void set_anim_0e_save_timer(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -957,6 +1013,9 @@ void set_anim_0e_save_timer(struct ActorObj *obj)
     }
 }
 
+/* Once the pose's animation is over (flag 8), counts obj->wait down. When it runs out: takes
+   action 0xB, sets slot 0x89 to -1, places effect 0x2983 at the base, waits 0x3C more and moves
+   on to link_actor_pair_start. */
 void countdown_set_anim_0b_place_part(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)

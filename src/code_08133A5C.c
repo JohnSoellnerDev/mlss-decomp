@@ -65,13 +65,13 @@ struct Part
     s16 velA;
     s16 velB;
     u16 velH;
-    u8 filler0B4[0xD8 - 0xB4];
+    u8 fillerB4[0xD8 - 0xB4];
     s32 unkD8;
     s32 unkDC;
     s32 unkE0;
-    u8 filler0E4[0xEC - 0xE4];
+    u8 fillerE4[0xEC - 0xE4];
     s16 unkEC;
-    u8 filler0EE[0x113 - 0xEE];
+    u8 fillerEE[0x113 - 0xEE];
     u8 flag113;
 };
 
@@ -80,138 +80,10 @@ struct SpriteNode
     struct SpriteNode *next;
 };
 
-struct OwnerSprite
-{
-    u8 filler0[0x11];
-    u8 flags11;
-};
-
-struct StatusChild
-{
-    u8 filler0[0x18];
-    u8 *classData;
-};
-
-struct StatusObj
-{
-    u8 filler0[0x18];
-    u8 *classData;
-    u8 filler1C[0x284 - 0x1C];
-    void *ptr284;
-    void *ptr288;
-    u8 filler28C[0x290 - 0x28C];
-    void *ptr290;
-    u8 filler294[0x2B8 - 0x294];
-    void *ptr2B8;
-    void *ptr2BC;
-    void *ptr2C0;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct Flags76Bits
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
-};
-
-// The spawned child takes over two flag bits of its parent.
-static inline void part_child_flags(struct Part *obj, struct Part *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
-extern u8 gClassStatusChild[];
-extern u8 gClassStatusObj[];
-extern void *gUnk_03001008;
-
-void run_pending_obj_callbacks(void);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void menu_obj_free(void *obj, u32 kind);
-void destroy_map_obj_loader(void *obj, u32 kind);
-void task_remove(void *node, u32 kind);
-
-u8 step_motion(struct Part *obj);
-void set_motion_from_value(struct Part *obj, u32 value);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-s32 is_state_busy(void);
-void task_insert(void *node, u8 kind);
-void wait_for_index(struct Part *obj);
-void start_motion(struct Part *obj);
-void sound_stop_song(u32 id);
-u32 query_contact(struct Part *obj);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void set_slot_value(u32 id, s32 value);
-void set_motion_start(struct Part *obj, u32 speed);
-void place_targets(struct Part *obj, s32 x, s32 y, s32 z, s32 w);
-u8 candidates_advance_progress(struct Part *obj);
-void obj_list_push_default(struct Part *obj);
-void obj_list_remove(struct Part *obj);
+void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void obj_release(struct Part *obj);
-struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Part *owner);
-struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
-void part_setup_render(struct Part *obj);
-void on_arrive(struct Part *obj);
-
-u32 set_state_motion_begin(struct Part *obj);
-void motion_begin(struct Part *obj);
-void motion_step_1(struct Part *obj);
-void motion_step_2(struct Part *obj);
-void motion_step_3(struct Part *obj);
-void motion_end(struct Part *obj);
-void part_launch_a(struct Part *obj);
-void part_launch_b(struct Part *obj);
-void part_flight_a(struct Part *obj);
-void part_flight_b(struct Part *obj);
-void part_fall(struct Part *obj);
-void part_sink(struct Part *obj);
-void part_settle(struct Part *obj);
 void part_rest_idle(struct Part *obj);
-void part_stop(struct Part *obj);
-void part_rest_idle_b(struct Part *obj);
-u32 set_state_part_wait_ready_8(struct Part *obj);
-u32 set_state_part_wait_ready_4(struct Part *obj);
-void part_wait_ready_8(struct Part *obj);
-void part_wait_ready_4(struct Part *obj);
-void part_hold_start(struct Part *obj);
-void part_hold_from_9c(struct Part *obj);
-void part_countdown_a(struct Part *obj);
-void part_countdown_b(struct Part *obj);
-void part_anim_wait(struct Part *obj);
-void part_launch_c(struct Part *obj);
-void part_track(struct Part *obj);
-u32 part_check_contact(struct Part *obj);
-void part_land_check(struct Part *obj);
-void part_owner_watch(struct Part *obj);
-void part_owner_idle(struct Part *obj);
-void part_owner_idle_b(struct Part *obj);
-u32 part_check_link(struct Part *obj);
-void part_offscreen(struct Part *obj);
-void part_unlinked_idle(struct Part *obj);
-void part_wait_ready_2(struct Part *obj);
-void part_setup_sprite(struct Part *obj);
-void part_motion_wait(struct Part *obj);
-void part_fly_drop(struct Part *obj);
-void part_refresh_tiles(struct Part *obj);
-void part_spawn_timed(struct Part *obj);
-void part_update_nodes(struct Part *obj);
 
 struct Flags11Bits
 {
@@ -220,19 +92,22 @@ struct Flags11Bits
     u8 bit7 : 1;
 };
 
-void part_sink(struct Part *obj)
+/* Sinks a part one frame: animates its sprite, steps its velocities and height, and once posA reaches the owner's
+   base height + 0x1700 it plays sound 0xAE, sets the owner's sprite to action 0xD, clears bit 6 of the flags at 0x11
+   of the record at owner->posA, makes the owner rest (part_rest_idle) and releases the part. */
+void part_sink(struct Part *part)
 {
-    obj->sprite->anim += 0x1000;
-    obj->velH += obj->stepH;
-    obj->posA += obj->velA;
-    obj->posB += obj->velB;
-    obj->height += (s16)obj->velH;
-    if (obj->posA <= obj->owner->baseH + 0x1700)
+    part->sprite->anim += 0x1000;
+    part->velH += part->stepH;
+    part->posA += part->velA;
+    part->posB += part->velB;
+    part->height += (s16)part->velH;
+    if (part->posA <= part->owner->baseH + 0x1700)
     {
         set_slot_value(0xAE, -1);
-        sprite_set_action((u8 *)obj->owner + 8, 0xD, 0, 0);
-        ((struct Flags11Bits *)((u8 *)obj->owner->posA + 0x11))->bit6 = 0;
-        obj->owner->ownerState = part_rest_idle;
-        obj_release(obj);
+        sprite_set_action((u8 *)part->owner + 8, 0xD, 0, 0);
+        ((struct Flags11Bits *)((u8 *)part->owner->posA + 0x11))->bit6 = 0;
+        part->owner->ownerState = part_rest_idle;
+        obj_release(part);
     }
 }

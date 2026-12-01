@@ -22,17 +22,6 @@ struct HeroNode
     u16 z;
 };
 
-struct KeyState
-{
-    u8 filler0[0x3C];
-    u16 held;
-};
-
-extern struct KeyState gSys;
-
-// Soft-float constants as the helpers receive them: the high word in the first register.
-#define F64(hi, lo) ((((u64)(lo)) << 32) | (hi))
-
 struct HeroMirrorBits
 {
     u8 unk0 : 6;
@@ -105,10 +94,10 @@ struct HeroBody
     u8 filler88[0xAC - 0x88];
     s16 step;
     u16 timer;
-    u8 filler_B0[0xC3 - 0xB0];
+    u8 filler0B0[0xC3 - 0xB0];
     s8 ofsX;
     s8 ofsY;
-    u8 filler_C5[0xCA - 0xC5];
+    u8 filler0C5[0xCA - 0xC5];
     u16 scale;
     u8 cc;
 };
@@ -148,37 +137,26 @@ void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void resolve_contact_action(struct HeroBody *body, struct HeroBody *partner, u32 a, u32 b, const u8 *cb);
 void schedule_pose_task(struct HeroBody *partner);
-void hero_b_begin_step_sprite(struct HeroBody *body);
-void hero_b_sprite_step_2(struct HeroBody *body);
 void hero_b_pose_to_partner_rand_6464(struct HeroBody *body);
 void hero_a_sprite_step_18_5fcc(struct HeroBody *body);
 void hero_a_begin_step_sprite_15_b(struct HeroBody *body);
 void hero_a_prepare_step_b(struct HeroBody *body);
 void hero_a_ready_step_6044(struct HeroBody *body);
-void hero_a_go_to_partner_random(struct HeroBody *body);
-void hero_a_spawn_node(struct HeroBody *body);
 void hero_a_link_partner_6364(struct HeroBody *body);
 void hero_a_link_partner_62f8(struct HeroBody *body);
 void hero_a_advance_place_pair_5d20(struct HeroBody *body);
 void hero_a_advance_place_pair_6100(struct HeroBody *body);
-void hero_a_node_step_with_input(struct HeroBody *body);
 void hero_a_drop_node_5f18(struct HeroBody *body);
 void hero_a_release_node(struct HeroBody *body);
-void sprite_entry_update(struct HeroNode *node);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-u64 __floatsidf(s32 n);
-u64 __adddf3(u64 a, u64 b);
-u64 __muldf3(u64 a, u64 b);
-s32 __fixdfsi(u64 a);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void enter_finish_rebuild(struct HeroBody *body);
 void hero_b_node_input_step_67a8(struct HeroBody *body);
 void hero_b_spawn_node_66c8(struct HeroBody *body);
 void step_motion(struct HeroBody *body);
 void *spawn_obj_by_id(u32 id, u32 a, u32 b, u32 c);
-void hero_pair_place_b_then_a(struct HeroBody *body);
 void set_slot_value(u32 id, s32 value);
 void obj_release_node(void *node);
 
@@ -206,6 +184,9 @@ void hero_a_release_node(struct HeroBody *body)
     body->state = hero_a_link_partner_6364;
 }
 
+/* Begin-step state for hero A, once its sprite is flagged (0x8): in step modes 2 and 4 it sets the
+ * step rate to 0x4000 / 0xF, resets progress and clears the active flag, then moves on to
+ * hero_a_prepare_step_b. */
 void hero_a_begin_step_sprite_15_b(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
@@ -383,15 +364,17 @@ void hero_a_drop_node_5f18(struct HeroBody *body)
     body->state = hero_a_link_partner_62f8;
 }
 
+/* Once hero A's sprite animation has finished (sprite flag 8), restarts hero A's 18-frame progress timer and
+ * clears its active flag, if hero A is on the field, then hands over to hero_a_ready_step_6044. */
 void hero_a_sprite_step_18_5fcc(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
-        if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero->body.mode))
         {
-            hero->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x12);
+            hero->body.rate = HERO_RATE_FRAMES(0x12);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -528,74 +511,82 @@ void hero_a_advance_place_pair_6100(struct HeroBody *body)
     }
 }
 
+/* Hero A's step while it is linked to a partner: once hero A's flag 0x20 is set, clears its cc low bits,
+ * resets its scale to 1.0 (0x100), runs the contact action against the partner, counts the hit and moves
+ * this body on to hero_a_sprite_step_18_5fcc. */
 void hero_a_link_partner_62f8(struct HeroBody *body)
 {
-    struct HeroBody *a = &gWorld->heroA->body;
+    struct HeroBody *hero = &gWorld->heroA->body;
     struct HeroBody *partner;
 
     partner = body->partner;
-    state_stack_advance_progress(a);
-    if ((a->flags & 0x20) != 0)
+    state_stack_advance_progress(hero);
+    if ((hero->flags & 0x20) != 0)
     {
-        ((struct HeroCcBits *)&a->cc)->low = 0;
-        a->scale = 0x100;
-        resolve_contact_action(a, partner, 0, 0, gPartShapeRow02 + 0x7C8);
-        a->count++;
+        ((struct HeroCcBits *)&hero->cc)->low = 0;
+        hero->scale = 0x100;
+        resolve_contact_action(hero, partner, 0, 0, gPartShapeRow02 + 0x7C8);
+        hero->count++;
         body->state = hero_a_sprite_step_18_5fcc;
     }
 }
 
+/* Once hero A's progress is done, links it to its partner with a contact action, resets its scale and
+   counter, and moves this body on to hero_a_begin_step_sprite_15_b. */
 void hero_a_link_partner_6364(struct HeroBody *body)
 {
-    struct HeroBody *a = &gWorld->heroA->body;
+    struct HeroBody *heroA = &gWorld->heroA->body;
     struct HeroBody *partner;
 
     partner = body->partner;
-    state_stack_advance_progress(a);
-    if ((a->flags & 0x20) != 0)
+    state_stack_advance_progress(heroA);
+    if ((heroA->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
-        ((struct HeroCcBits *)&a->cc)->low = 0;
-        a->scale = 0x100;
-        resolve_contact_action(a, partner, 0, 0, gPartShapeRow02 + 0x6C8);
-        a->count++;
+        ((struct HeroCcBits *)&heroA->cc)->low = 0;
+        heroA->scale = 0x100;
+        resolve_contact_action(heroA, partner, 0, 0, gPartShapeRow02 + 0x6C8);
+        heroA->count++;
         body->state = hero_a_begin_step_sprite_15_b;
     }
 }
 
+/* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
+   partner and both heroes the same animation, partner and frame, and resets their counters. Then it
+   hands over to hero_b_pose_to_partner_rand_6464 and schedules the partner's pose task. Returns 1. */
 s32 hero_pair_pose_start_63d0(struct HeroBody *body)
 {
     struct HeroData *data;
-    struct HeroBody *body_a;
-    struct HeroBody *body_b;
+    struct HeroBody *heroA;
+    struct HeroBody *heroB;
     struct HeroBody *partner;
     const u8 *anim;
     s32 pose;
-    u8 *record;
+    u8 *poseRecord;
     struct World *world;
     u8 **party = &gParty;
 
     data = body->data;
     pose = data->pose;
-    record = *party - (pose * 60 + 0x3C);
-    data->poseValue = *(u16 *)(record + 0x2A);
+    poseRecord = *party - (pose * 60 + 0x3C);
+    data->poseValue = *(u16 *)(poseRecord + 0x2A);
     world = gWorld;
-    body_a = &world->heroA->body;
-    body_b = &world->heroB->body;
+    heroA = &world->heroA->body;
+    heroB = &world->heroB->body;
     partner = body->partner;
-    body_b->partner = partner;
-    body_a->partner = partner;
+    heroB->partner = partner;
+    heroA->partner = partner;
     anim = body->anim;
-    body_b->anim = anim;
-    body_a->anim = anim;
+    heroB->anim = anim;
+    heroA->anim = anim;
     partner->unk50 = 0;
-    body_b->unk50 = 0;
-    body_a->unk50 = 0;
+    heroB->unk50 = 0;
+    heroA->unk50 = 0;
     partner->frame = 0x100;
-    body_b->frame = 0x100;
-    body_a->frame = 0x100;
+    heroB->frame = 0x100;
+    heroA->frame = 0x100;
     body->state = hero_b_pose_to_partner_rand_6464;
-    body_b->count = 0;
-    body_a->count = 0;
+    heroB->count = 0;
+    heroA->count = 0;
     schedule_pose_task(partner);
     return 1;
 }

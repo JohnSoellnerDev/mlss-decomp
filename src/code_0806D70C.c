@@ -79,19 +79,11 @@ struct ActorModeBits
     u8 high : 1;
 };
 
-struct ActorFlagBits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 high : 4;
-};
-
-// ActorPose.flags: the current animation has finished.
+/* ActorPose.flags: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-// ActorObj.flags: targetX/targetY/phase are absolute, not relative to the position
-// (read and cleared by start_motion).
+/* ActorObj.flags: targetX/targetY/phase are absolute, not relative to the position
+   (read and cleared by start_motion). */
 #define ACTOR_FLAG_ABS_TARGET 0x20
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
@@ -145,25 +137,25 @@ void obj_idle_when_active(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_sync_child_reset(struct ActorObj *obj);
 
-// A hero (Mario or Luigi): his actor starts 8 bytes in.
+/* A hero (Mario or Luigi): his actor starts 8 bytes in. */
 struct Hero
 {
     u8 filler0[0x08];
     struct ActorObj body;
 };
 
-struct ActorCands
+struct ActorWorld
 {
     u8 filler0[0x70];
     struct Hero *heroA;
     struct Hero *heroB;
 };
 
-extern struct ActorCands *gWorld;
+extern struct ActorWorld *gWorld;
 
-// Falls one frame (targetX is the height speed, phase the gravity). On landing: plays action 3,
-// walks to x 0x8000 if either hero's part has a slot (dx 1) or else to 0x6800 (dx 0), at y 0x6C00,
-// starts sound 0x81 and waits in side_walk_obj_index_zero_action4 for the walk to end.
+/* Falls one frame (targetX is the height speed, phase the gravity). On landing: plays action 3,
+   walks to x 0x8000 if either hero's part has a slot (dx 1) or else to 0x6800 (dx 0), at y 0x6C00,
+   starts sound 0x81 and waits in side_walk_obj_index_zero_action4 for the walk to end. */
 void obj_fall_and_launch_b(struct ActorObj *obj)
 {
     u8 *flags;
@@ -207,6 +199,10 @@ void obj_fall_and_launch_b(struct ActorObj *obj)
     }
 }
 
+/*
+ * Starts the object's first motion: it heads for a target chosen by param9C (Y) and dx (X), in absolute
+ * coordinates, at speed paramA4. The timer is set to 10 and the state moves on to obj_timer_sprite_move_1.
+ */
 void obj_start_motion_timer(struct ActorObj *obj)
 {
     obj->side = 0;
@@ -230,7 +226,7 @@ void obj_start_motion_timer(struct ActorObj *obj)
     obj->motionSpeed = obj->paramA4;
     {
         u8 *flags = &obj->flags;
-        *flags |= 0x20;
+        *flags |= ACTOR_FLAG_ABS_TARGET;
     }
     obj->motionStart = 0;
     start_motion(obj);
@@ -353,6 +349,9 @@ void obj_timer_sprite_move_3(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down. Every time it reaches zero, spawns effect 0x212B and restarts it at 10 frames.
+   The first object of its group (index 0) also counts paramA0 down, one run per pass, and once that runs out
+   sets the timer to 0x2D and moves on to obj_timer_clear_slot_action6. */
 void obj_timer_sprite_countdown(struct ActorObj *obj)
 {
     u16 *timer = &obj->timer;
@@ -378,6 +377,8 @@ void obj_timer_sprite_countdown(struct ActorObj *obj)
     }
 }
 
+/* Index-0 walker that has reached the end of its walk: stops the walk song, switches the sprite to
+   action 4 and sets a 4-frame timer before moving on to obj_timer_action5_setup. */
 void side_walk_obj_index_zero_action4(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -389,6 +390,7 @@ void side_walk_obj_index_zero_action4(struct ActorObj *obj)
     }
 }
 
+/* Links obj to arg with mode 0xFF, then hands obj over to obj_wave_drift. Always returns 0. */
 u32 obj_lookup_part_to_drift(struct ActorObj *obj, u32 arg)
 {
     partner_link_update(obj, arg, 0xFF);
@@ -396,6 +398,8 @@ u32 obj_lookup_part_to_drift(struct ActorObj *obj, u32 arg)
     return 0;
 }
 
+/* Counts the object's timer down one frame; when it runs out, stops song 0xD2, switches the sprite to
+   action 6 and waits for the object's index to come up. */
 void obj_timer_clear_slot_action6(struct ActorObj *obj)
 {
     obj->timer--;
@@ -407,6 +411,8 @@ void obj_timer_clear_slot_action6(struct ActorObj *obj)
     }
 }
 
+/* Counts the object's timer down one frame; when it runs out, stops song 0xD2, switches the sprite to
+   action 6 and waits for the object's index to come up. */
 void obj_timer_clear_slot_action6_alt(struct ActorObj *obj)
 {
     obj->timer--;
@@ -418,6 +424,8 @@ void obj_timer_clear_slot_action6_alt(struct ActorObj *obj)
     }
 }
 
+/* Exit step for an object with index 0: stops song 0x81, starts sprite action 4, sets timer to 4 and
+ * moves the object to obj_timer_exit_left. Does nothing when the index is not 0. */
 void obj_index_zero_action4_exit(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -429,6 +437,8 @@ void obj_index_zero_action4_exit(struct ActorObj *obj)
     }
 }
 
+/* On first use (paramA0 == 0) picks a random side in param9C, sets paramA0 to 2 and paramA4 to 0x280,
+   then moves the object to obj_action2_then_fall_d70c. */
 u32 obj_random_side_init_a(struct ActorObj *obj)
 {
     if (obj->paramA0 == 0)
@@ -441,6 +451,9 @@ u32 obj_random_side_init_a(struct ActorObj *obj)
     return 1;
 }
 
+/* On first use (paramA0 == 0) picks a random side (param9C) and sets the step count to 3 and
+   the speed to 2; a left-side actor gets the negated speed. Then hands over to
+   obj_action2_then_fall_d408. */
 u32 obj_random_side_init_b(struct ActorObj *obj)
 {
     if (obj->paramA0 == 0)
@@ -457,14 +470,17 @@ u32 obj_random_side_init_b(struct ActorObj *obj)
     return 1;
 }
 
+/* Once the pose's animation has finished, counts the timer down. At zero it plays sound 0xD2, plays
+   action 5, clears mode bits 5 and 6, adds the object to the default list, sets its handlers
+   (on_arrive, obj_lookup_part_pick_state) and moves to obj_start_motion_timer. */
 void obj_timer_action5_setup(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
         {
-            set_slot_value(0xD2, -1);
+            set_slot_value(0xD2, -1); /* plays sound 0xD2 */
             sprite_set_action(obj, 5, 0, 0);
             obj->handler68 = on_arrive;
             ((struct ActorModeBits *)&obj->mode)->bit6 = 0;
@@ -476,6 +492,8 @@ void obj_timer_action5_setup(struct ActorObj *obj)
     }
 }
 
+/* Starts a fall: plays action 2, sets the fall speed (targetX) to 0x300 and gravity (phase) to 0x33,
+   then hands the object to obj_fall_and_launch_b. */
 void obj_action2_then_fall_d70c(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -484,6 +502,8 @@ void obj_action2_then_fall_d70c(struct ActorObj *obj)
     obj->state = obj_fall_and_launch_b;
 }
 
+/* Plays sprite action 2, sets the target x to 0x300 and the phase to 0x33 (the fall's
+ * length), then moves on to obj_fall_and_launch. */
 void obj_action2_then_fall_d408(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -492,9 +512,12 @@ void obj_action2_then_fall_d408(struct ActorObj *obj)
     obj->state = obj_fall_and_launch;
 }
 
-u32 obj_lookup_part_pick_state(struct ActorObj *obj, u32 arg)
+/* Links the actor to the part found by the lookup (partner_link_update, mode 0xFF), then goes on
+   to the move state for its side: sides 0 to 2 each have their own move state, any other side
+   goes straight to the countdown. Always returns 0. */
+u32 obj_lookup_part_pick_state(struct ActorObj *obj, u32 part)
 {
-    partner_link_update(obj, arg, 0xFF);
+    partner_link_update(obj, part, 0xFF);
     switch (obj->side)
     {
     case 0:
@@ -513,6 +536,9 @@ u32 obj_lookup_part_pick_state(struct ActorObj *obj, u32 arg)
     return 0;
 }
 
+/* Starts the pair's motion: clears the effect slot gUnk_03000E3C, copies byte74 from the owner to the object
+   and its kind sprite, sets both to action 3, aims the object 0x1000 to the right of its base point, starts
+   the motion at speed 0x100, and hands over to obj_wait_30_when_index_zero. */
 void obj_init_pair_motion(struct ActorObj *obj)
 {
     u8 *flags;
@@ -533,6 +559,9 @@ void obj_init_pair_motion(struct ActorObj *obj)
     obj->state = obj_wait_30_when_index_zero;
 }
 
+/* Counts the timer down. When it runs out, plays action 4 on the object and its child, sends the object
+ * 0x6800 right of its owner's part target (absolute, at the owner's height) at speed 0x100, and waits in
+ * obj_anim5_when_index_zero. */
 void obj_timer_follow_owner(struct ActorObj *obj)
 {
     u8 *flags;
@@ -547,7 +576,7 @@ void obj_timer_follow_owner(struct ActorObj *obj)
         obj->phase = obj->baseH;
         obj->motionSpeed = 0x100;
         flags = &obj->flags;
-        *flags |= 0x20;
+        *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionStart = 0;
         start_motion(obj);
         set_slot_value(0x6C, -1);
@@ -591,6 +620,9 @@ void side_walk_obj_timer_spawn_effect(struct ActorObj *obj)
     }
 }
 
+/* Copies obj's position onto the effect object in gUnk_03000E3C, sets obj's byte75 to its owner's minus
+ * 1 and its kind's byte75 to the owner's plus 5. For index 0 it resets both to the owner's value (kind:
+ * plus 1) and switches to obj_setup_partner_pose. */
 void obj_effect_sync_bytes(struct ActorObj *obj)
 {
     struct ActorObj *effect = (struct ActorObj *)gUnk_03000E3C;
@@ -709,9 +741,9 @@ void obj_setup_partner_pose(struct ActorObj *obj)
     obj->state = obj_owner_release_motion;
 }
 
-// State after obj_setup_partner_pose: once the animation ends, releases the owner (stops its
-// state and unlinks it), plays the release animation on both sprites (the pair picked by the
-// random param9C), then switches them to action 9 and walks back to the part's target.
+/* State after obj_setup_partner_pose: once the animation ends, releases the owner (stops its
+   state and unlinks it), plays the release animation on both sprites (the pair picked by the
+   random param9C), then switches them to action 9 and walks back to the part's target. */
 void obj_owner_release_motion(struct ActorObj *obj)
 {
     u8 *flags;

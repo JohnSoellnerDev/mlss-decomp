@@ -76,11 +76,6 @@ void obj_release(struct Actor *obj);
 void partner_link_update(struct Actor *obj, struct Actor *other, u32 kind);
 void start_motion(struct Actor *obj);
 void set_slot_value(u32 id, u32 value);
-void sound_stop_song(u32 song);
-void sprite_entry_update(struct Pose *pose);
-u32 lookup_link_slot(struct Actor *obj, u32 key);
-u32 mt19937_next(void);
-void obj_spawn_part_start(struct Actor *obj);
 void obj_list_push_default(struct Actor *obj);
 struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct Actor *obj);
@@ -126,56 +121,19 @@ static inline s32 base_to_px(s32 v)
     return v >> 8;
 }
 
-void part_arc_move(struct Actor *obj);
-u32 obj_link_place_remove(struct Actor *obj, struct Actor *other);
-void obj_start_countdown_action9(struct Actor *obj);
-u32 obj_drop_init_flag1(struct Actor *obj);
-u32 obj_drop_init_flag0(struct Actor *obj);
-void obj_countdown_step(struct Actor *obj);
-void obj_wait_free_action2_drop(struct Actor *obj);
-void obj_action11_then_idle(struct Actor *obj);
-void obj_begin_drop_motion(struct Actor *obj);
-void obj_wait_index_then_action(struct Actor *obj);
-void obj_timer_random_jump(struct Actor *obj);
-void obj_reset_to_spawn(struct Actor *obj);
-void obj_aim_at_owner_then_wait(struct Actor *obj);
-void obj_wait_slot_then_follow(struct Actor *obj);
-void obj_follow_owner_step(struct Actor *obj);
-void part_arc_land_spawn(struct Actor *obj);
-void obj_drift_step(struct Actor *obj);
-u32 actor_arc_flight_callback(struct Actor *obj);
-u32 obj_find_link_or_wait(struct Actor *obj, u32 key);
-void obj_timer_remove(struct Actor *obj);
-void obj_child_lost_recover(struct Actor *obj);
-void actor_landing_idle(struct Actor *obj);
-void obj_restart_follow(struct Actor *obj);
-u32 obj_owner_slot_mode2(struct Actor *obj);
-u32 obj_owner_slot_mode1(struct Actor *obj);
-u32 obj_owner_slot_mode0(struct Actor *obj);
-void obj_count_then_wait(struct Actor *obj);
-void obj_wait_free_action2_follow(struct Actor *obj);
-void obj_fall_bounce_step(struct Actor *obj);
 void obj_spawn_arc_child(struct Actor *obj);
-void obj_child_arc_land(struct Actor *obj);
-void obj_wait_free_action5(struct Actor *obj);
-void obj_spawn_child_append(struct Actor *obj);
 void obj_timer_dx_steps(struct Actor *obj);
 u32 obj_contact_callback(struct Actor *obj, u32 a, u32 b);
 u32 obj_link_owner_callback(struct Actor *obj);
 void obj_drift_left_child(struct Actor *obj);
 void obj_wait_index_then_dx(struct Actor *obj);
-u32 obj_owner_check_place(struct Actor *obj, struct Actor *other);
 void obj_drift_by_target_x(struct Actor *obj);
-void obj_idle_when_pose_active(struct Actor *obj);
-u32 obj_init_curve_then_action5(struct Actor *obj);
-u32 obj_arc_init_wait(struct Actor *obj);
 void obj_fall_and_remove(struct Actor *obj);
 void obj_place_sprite_and_remove(struct Actor *obj);
 void obj_dx_timer_then_action7(struct Actor *obj);
 void obj_remove_callback(struct Actor *obj);
 void obj_wait_free_action2_arc(struct Actor *obj);
 void obj_pose_then_spawn_arc(struct Actor *obj);
-void obj_spawn_child_412b(struct Actor *obj);
 
 // Flight of a child thrown by obj_spawn_arc_child: over paramA0 frames it moves in a straight line
 // from (dx, dy) by (paramA4, paramA8) and along a parabola that peaks 0x30 units above dh, spinning
@@ -227,18 +185,20 @@ void obj_child_arc_land(struct Actor *obj)
     }
 }
 
+// When the state is free, starts the object's wait-for-input action: sets action 5 aimed at
+// the owner's target, flags it, starts its motion and switches it to obj_wait_index_then_dx.
 void obj_wait_free_action5(struct Actor *obj)
 {
     s32 busy = is_state_busy();
     if (busy == 0)
     {
-        u8 *fp;
+        u8 *flags;
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->owner->data->targetX + 0x3800;
         obj->targetY = obj->owner->data->targetY;
         obj->targetH = obj->baseH;
-        fp = &obj->flags;
-        *fp |= 0x20;
+        flags = &obj->flags;
+        *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = busy;
         start_motion(obj);
@@ -248,52 +208,50 @@ void obj_wait_free_action5(struct Actor *obj)
     }
 }
 
-NONMATCH("asm/code_080684D4/obj_spawn_child_append.s", void obj_spawn_child_append(struct Actor *obj))
+/* When the pose's flag 8 is set, the actor plays its action and spawns an effect, then appends a new
+   child (0x4107) at the end of its child chain. The child gets the owner's link and drifts left. */
+void obj_spawn_child_append(struct Actor *obj)
 {
-    struct Actor *child;
-    struct Actor *last;
-    struct ActorData *part;
+    struct Actor *spawned;
+    struct Actor *tail;
+    struct ActorData *data;
 
     if (obj->pose->flags & 8)
     {
         sprite_set_action(obj, 8, 0, 0);
-        {
-            u32 id = 0x10B5;
-            s32 x = base_to_px(obj->baseX);
-            s32 y = base_to_px(obj->baseY);
-            s32 h = base_to_px(obj->baseH);
-            effect_spawn_at(id, x, y, h, obj);
-        }
-        part = obj->data;
-        child = obj_spawn(part, 0x4107, base_to_px(obj->baseX) - 0x12, base_to_px(obj->baseY),
-                          base_to_px(obj->baseH) + 4, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        data = obj->data;
+        spawned = obj_spawn(data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+                            obj->baseH / 0x100 + 4, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
-        last = obj->child;
-        if (last != 0)
+        tail = obj->child;
+        if (tail != 0)
         {
             do
             {
-                last = last->child;
-            } while (last != 0);
+                tail = tail->child;
+            } while (tail != 0);
         }
-        last->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 1;
-        inherit_flags_77(obj, child);
-        child->callback68 = on_arrive;
-        child->link = obj->link;
-        child->owner = obj->owner;
-        obj_list_push_default(child);
-        child->cb58 = obj_link_owner_callback;
-        child->cb5C = obj_contact_callback;
-        child->tag = obj->tag;
-        child->state = obj_drift_left_child;
+        tail->child = spawned;
+        ((struct Flags78Bits *)&spawned->flags78)->kind = 1;
+        inherit_flags_77(obj, spawned);
+        spawned->callback68 = on_arrive;
+        spawned->link = obj->link;
+        spawned->owner = obj->owner;
+        obj_list_push_default(spawned);
+        spawned->cb58 = obj_link_owner_callback;
+        spawned->cb5C = obj_contact_callback;
+        spawned->tag = obj->tag;
+        spawned->state = obj_drift_left_child;
         obj->dx = obj->paramA0;
         set_slot_value(0x85, -1);
         obj->state = obj_timer_dx_steps;
     }
 }
-END_NONMATCH
 
+/* Plays the wait animation while dx counts down: when dx runs out, the timer ticks. While the
+   timer is left, it plays action 7 and goes on to obj_spawn_child_append; when the timer is
+   used up it plays action 9 and waits for the index to reach zero (wait_for_index). */
 void obj_timer_dx_steps(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
@@ -321,24 +279,30 @@ wait_state:
     obj->state = wait_for_index;
 }
 
+// Contact callback: if query_contact returns nothing (0), the actor starts falling and removes itself,
+// with effect 0x10C6 spawned at its base point. Otherwise returns query_contact's answer.
 u32 obj_contact_callback(struct Actor *obj, u32 a, u32 b)
 {
     u32 result = query_contact(obj, a, b);
+
     if (result != 0)
     {
         return result;
     }
     obj->state = obj_fall_and_remove;
     {
-        u32 id = 0x10C6;
+        u32 effect = 0x10C6;
         s32 x = base_to_px(obj->baseX);
         s32 y = base_to_px(obj->baseY);
         s32 h = base_to_px(obj->baseH);
-        effect_spawn_at(id, x, y, h, obj);
+
+        effect_spawn_at(effect, x, y, h, obj);
     }
     return 0;
 }
 
+// Unlinks the object from its owner (partner link 0xFF), then sets its state to place its sprite
+// and remove it. Returns 0.
 u32 obj_link_owner_callback(struct Actor *obj)
 {
     partner_link_update(obj, obj->owner, 0xFF);
@@ -346,24 +310,27 @@ u32 obj_link_owner_callback(struct Actor *obj)
     return 0;
 }
 
+/* Drifts the object left by 0x133 (8.8 fixed point) per frame, wrapping back by 0x34 when it goes negative; releases it once it is 32 pixels off the left edge. */
 void obj_drift_left_child(struct Actor *obj)
 {
     s32 x;
-    s32 old = obj->x;
+    s32 oldX = obj->x;
 
-    x = old + -0x133;
+    x = oldX + -0x133;
     obj->x = x;
     if (x < 0)
     {
-        x = old - 0x34;
+        x = oldX - 0x34;
     }
-    old = x >> 8;
-    if (old <= -0x20)
+    oldX = x >> 8;
+    if (oldX <= -0x20)
     {
         obj_release(obj);
     }
 }
 
+/* Waits until the object's index reaches 0, then switches the sprite to action 6, takes the jump arc's
+   height curve (param9C) as its dx and hands over to obj_dx_timer_then_action7. */
 void obj_wait_index_then_dx(struct Actor *obj)
 {
     if (obj->index == 0)
@@ -374,6 +341,8 @@ void obj_wait_index_then_dx(struct Actor *obj)
     }
 }
 
+/* Returns 1 while other is not this object's reference (data->ref38). Once it is, spawns effect 0x10AD
+ * at the object's base position, switches the object to obj_remove_callback and returns 0. */
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
@@ -394,6 +363,8 @@ u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
     return result;
 }
 
+/* Drift step: obj->x becomes its offset from targetX (x - targetX, stored back in obj->x). The object is
+ * released once that offset puts it more than 32 pixels past the left edge. */
 void obj_drift_by_target_x(struct Actor *obj)
 {
     s32 x = obj->x - obj->targetX;
@@ -408,14 +379,17 @@ void obj_drift_by_target_x(struct Actor *obj)
     }
 }
 
+// While the object's pose has flag 0x08 set, the object moves to wait_for_index. Does nothing while the flag is clear.
 void obj_idle_when_pose_active(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & 0x08)
     {
         obj->state = wait_for_index;
     }
 }
 
+/* Starts the curve when the object has no curve counter yet: sets it to 2 and paramA0 to 1. Then moves
+ * on to obj_wait_free_action5. Always returns 1. */
 u32 obj_init_curve_then_action5(struct Actor *obj)
 {
     if (obj->param9C == 0)
@@ -427,12 +401,15 @@ u32 obj_init_curve_then_action5(struct Actor *obj)
     return 1;
 }
 
+/* Enters the arc wait state: obj_wait_free_action2_arc runs next (it waits until the object is free, then plays action 2). Returns 1 (step done). */
 u32 obj_arc_init_wait(struct Actor *obj)
 {
     obj->state = obj_wait_free_action2_arc;
     return 1;
 }
 
+/* Falls the actor: moves it left by 0x133 and down by 0x200 each frame, and releases it once it
+   is off the left edge or has dropped to the floor. */
 void obj_fall_and_remove(struct Actor *obj)
 {
     s32 xOld = obj->x;
@@ -466,18 +443,23 @@ void obj_fall_and_remove(struct Actor *obj)
     obj_release(obj);
 }
 
+/* Spawns effect 0x10BE at the object's base position (in pixels), owned by the object, then
+   releases the object. */
 void obj_place_sprite_and_remove(struct Actor *obj)
 {
-    u32 id = 0x10BE;
+    u32 effect = 0x10BE;
     s32 x = base_to_px(obj->baseX);
     s32 y = base_to_px(obj->baseY);
     s32 h = base_to_px(obj->baseH);
-    effect_spawn_at(id, x, y, h, obj);
+
+    effect_spawn_at(effect, x, y, h, obj);
     obj_release(obj);
 }
 
 void obj_dx_timer_then_action7(struct Actor *obj)
 {
+    /* While the pose's timed flag (0x8) is set, count dx down. When it reaches
+       zero, switch the sprite to action 7 and move on to obj_spawn_child_append. */
     if (obj->pose->flags & 8)
     {
         obj->dx--;
@@ -489,11 +471,14 @@ void obj_dx_timer_then_action7(struct Actor *obj)
     }
 }
 
+/* State handler that releases the object (obj_release); set by obj_owner_check_place once the owner is gone. */
 void obj_remove_callback(struct Actor *obj)
 {
     obj_release(obj);
 }
 
+/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) and moves
+ * the object's state on to obj_pose_then_spawn_arc. */
 void obj_wait_free_action2_arc(struct Actor *obj)
 {
     if (!is_state_busy())
@@ -503,6 +488,7 @@ void obj_wait_free_action2_arc(struct Actor *obj)
     }
 }
 
+/* When the pose's flag bit 3 is set, switches the sprite to action 3 and starts obj_spawn_arc_child. */
 void obj_pose_then_spawn_arc(struct Actor *obj)
 {
     if (obj->pose->flags & 8)

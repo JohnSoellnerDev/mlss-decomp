@@ -183,6 +183,9 @@ static inline void *tracked_obj(void)
     return gWorld->trackedObj;
 }
 
+/* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
+#define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
+
 /*
  * Hero state: the heroes reached the tracked object. Copies two party flags
  * (bit 13 and bit 31 of the party word at +8) into the top two bits of the
@@ -217,12 +220,12 @@ void hero_b_on_object(struct HeroBody *body)
     set_slot_value(0x53, -1);
 
     /* hero B: walk to the object, play the arrive action and rebuild */
-    if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(bodyB->mode))
     {
         place_targets(bodyB, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x6E, 0, -1);
         set_motion_start(bodyB, 0x200);
     }
-    if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(bodyB->mode))
     {
         if (bodyB->data->poseIndex == -1)
             sprite_set_action(bodyB, 0, 0x2002, 0);
@@ -231,19 +234,19 @@ void hero_b_on_object(struct HeroBody *body)
         ((struct HeroMirrorBits *)&bodyB->sprite->mirror)->flip = (span = (s16 *)&bodyB->span)[0] >= span[1];
         ((struct HeroSpriteBits *)&bodyB->sprite->flags)->mode = 0;
     }
-    if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(bodyB->mode))
     {
         bodyB->state = 0;
         enter_finish_rebuild(bodyB);
     }
 
     /* hero A: walk to the object and play the arrive action */
-    if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(bodyA->mode))
     {
         place_targets(bodyA, (s16)obj_last_x(tracked_obj()) + 0x28, (s16)obj_last_y(tracked_obj()) + 0x6E, 0, -1);
         set_motion_start(bodyA, 0x200);
     }
-    if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
+    if (HERO_MODE_ACTIVE(bodyA->mode))
     {
         if (bodyA->data->poseIndex == -1)
             sprite_set_action(bodyA, 0, 0x2002, 0);

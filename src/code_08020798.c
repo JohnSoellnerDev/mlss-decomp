@@ -64,14 +64,15 @@ struct ObjListHead
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
 
+/* Header in front of every block of the heap; the block's payload starts 0x10 bytes in. */
 struct BlockRec
 {
-    struct BlockRec *prev;
-    struct BlockRec *next;
-    u32 size;
-    u8 kind;
-    u8 sub;
-    u16 id;
+    struct BlockRec *prev; /* previous block in address order */
+    struct BlockRec *next; /* next block in address order */
+    u32 size;              /* header + payload bytes */
+    u8 kind;               /* 0 when the block is free, 2 for tile data, 3 for a decoded block */
+    u8 sub;                /* bank the block belongs to */
+    u16 id;                /* record index within that bank */
 };
 
 /* One entry of the sprite node buffer (ObjListHead.buf3C, 130 of them): a doubly linked list kept
@@ -132,12 +133,56 @@ struct Flags13Bits
     u8 rest : 4;
 };
 
+/* ObjNode.unk1E: bank of the tile data (lo) and of the parts (hi) */
+struct Nibbles8
+{
+    u8 lo : 4;
+    u8 hi : 4;
+};
+
+/* ObjNode.unk00-unk0B as halfwords: screen position and the four affine values (create_obj_de4) */
+struct ObjPlace
+{
+    s16 x;
+    s16 y;
+    u16 affine[4];
+};
+
 /* ObjNode.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
  * hands it on to another object that shares it. */
 #define OBJ_OWNS_BLOCK48 4 /* block48, a kind-2 block from alloc_list_entry */
 #define OBJ_OWNS_BLOCK44 8 /* block44, a kind-3 block */
 
+/* ObjNode.flags bit 5: the object is queued for a sprite refresh (obj_queue_update). */
+#define OBJ_FLAG_REFRESH 0x20
+
 extern u16 gUnk_0203FFC0;
+
+/* ObjNode.unk10 read as a halfword: bits 1-5 a palette slot, bits 6-9 the count of slots used. */
+struct ObjBits10
+{
+    u16 b0 : 1;
+    u16 pal : 5;
+    u16 palCount : 4;
+    u16 rest : 6;
+};
+
+/* ObjNode.flags29: bit 3 set when the object shares another one's palette, bit 2 when it shares
+ * another one's tile range (obj_list_pass_0a8c). */
+struct Flags29Bits
+{
+    u8 lo2 : 2;
+    u8 sharesRange : 1;
+    u8 sharesPal : 1;
+    u8 rest : 4;
+};
+
+/* ObjNode.unk1A as its two bytes. */
+struct ObjId1A
+{
+    u8 lo;
+    u8 hi;
+};
 
 u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 void sprite_step_e6a0(struct ObjNode *obj);
@@ -147,71 +192,85 @@ void obj_release_blocks(struct ObjNode *obj);
 void release_block(void *node);
 extern const u32 gTableEntryRows[];
 extern u16 **gBankRecordTablePtrs[];
+extern u8 *gWindowData[];
+extern u8 *gPartCounts[];
+extern s32 *gPartListsA[];
+extern s32 *gPartListsB[];
+u32 read_varlen_plus1(u8 *p);
+void obj_setup_blocks(struct ObjNode *obj, u32 payload, u8 *table, s32 arg4, s32 size, s32 sizeB, s32 direct, s32 arg8);
 void *find_list_entry(u32 kind, u8 sub, u16 id);
 void *alloc_list_entry(s32 kind, u32 size, u8 sub, u16 id);
 void decode_e400(void *dst, u16 *src);
 
-struct NodeCopy *iwram_routine_03006c53(struct NodeRec *node, struct NodeCopy *dst)
+/* Copies the in-use nodes (unused == 0) after head out to dst as 8-byte { u32, u16 } records, in list
+   order. Returns the position just past the last copy. */
+struct NodeCopy *iwram_routine_03006c53(struct NodeRec *head, struct NodeCopy *dst)
 {
     struct NodeCopy *out = dst;
 
-    while ((node = node->next) != NULL)
+    while ((head = head->next) != NULL)
     {
-        if (node->unused == 0)
+        if (head->unused == 0)
         {
-            u32 a = node->unk0;
-            u16 b = node->unk4;
+            u32 value = head->unk0;
+            u16 flags = head->unk4;
 
-            out->unk0 = a;
-            out->unk4 = b;
+            out->unk0 = value;
+            out->unk4 = flags;
             out++;
         }
     }
     return out;
 }
 
-void sort_node_list(struct NodeListHead *list, struct NodeRec *end)
+/* Insertion sort of the sprite node list by key, up to stop: each node is linked back in front of
+   the nodes before it whose key is larger, so the list comes out in ascending key order. */
+void sort_node_list(struct NodeListHead *list, struct NodeRec *stop)
 {
-    struct NodeRec *cur = list->first;
-    struct NodeRec *prev;
-    struct NodeRec *moved;
+    struct NodeRec *node = list->first;
+    struct NodeRec *left;
+    struct NodeRec *lastMoved;
     struct NodeRec *before;
     struct NodeRec *after;
 
     do
     {
-        prev = cur->prev;
-        moved = NULL;
-        while (prev->key > cur->key)
+        left = node->prev;
+        lastMoved = NULL;
+        while (left->key > node->key)
         {
-            before = prev->prev;
-            after = cur->next;
-            before->next = cur;
-            after->prev = prev;
-            cur->prev = before;
-            prev->prev = cur;
-            prev->next = after;
-            cur->next = prev;
-            moved = prev;
-            prev = cur->prev;
+            before = left->prev;
+            after = node->next;
+            before->next = node;
+            after->prev = left;
+            node->prev = before;
+            left->prev = node;
+            left->next = after;
+            node->next = left;
+            lastMoved = left;
+            left = node->prev;
         }
-        if (moved != NULL)
-            cur = moved->next;
+        if (lastMoved != NULL)
+            node = lastMoved->next;
         else
-            cur = cur->next;
-    } while (cur != end);
+            node = node->next;
+    } while (node != stop);
 }
 
-void init_node_flags(struct NodeRec *node, s32 count)
+/* Sets the key of the first of `nodeCount` sprite nodes to 0 and marks the rest as unused. */
+void init_node_flags(struct NodeRec *first, s32 nodeCount)
 {
-    count--;
-    node->key = 0;
-    node++;
-    while (count != 0)
+    s32 remaining;
+
+    nodeCount--;
+    remaining = nodeCount;
+    first->key = 0;
+    first++;
+    while (remaining != 0)
     {
-        node->unused = 1;
-        count--;
-        node++;
+        first->unused = 1;
+        remaining--;
+        first++;
     }
 }
 
@@ -262,13 +321,14 @@ struct RecordSource
     u32 unk50;
 };
 
-void fill_record_08f4(struct RecordSource *p)
+/* Writes the four-word record at src->rec: a type word of 1, the two source values (unk50, then unk4C) and a zero word. */
+void fill_record_08f4(struct RecordSource *src)
 {
-    u32 *rec = p->rec;
+    u32 *rec = src->rec;
 
     rec[0] = 1;
-    rec[1] = p->unk50;
-    rec[2] = p->unk4C;
+    rec[1] = src->unk50;
+    rec[2] = src->unk4C;
     rec[3] = 0;
 }
 
@@ -318,19 +378,134 @@ NONMATCH("asm/code_08020798/init_obj_09a8.s", void init_obj_09a8(u16 a0, u8 a1, 
     obj->unk05 = a2;
     obj->firstBlock = aux;
     for (i = 0; i < 16; i++)
-        obj->slots0C[i] |= -1;
+        obj->slots0C[i] |= OBJ_SLOT_FREE;
     obj->buf3C = heap_alloc(0xA28, ((u32)a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     setup_sprite_buffers(a3);
     init_node_list(obj->buf3C, 0x82);
 }
 END_NONMATCH
 
-ASM_FUNC("asm/code_08020798/obj_list_pass_0a8c.s", void obj_list_pass_0a8c(void))
+u32 obj_gfx_step(struct ObjNode *obj, u32 value, u8 *ctr);
+/* One pass over the list's objects that have flag 0x40: each gets a palette and a tile range, shared
+   with an earlier identical object when the list's mode says so (bit 2 for palettes, bit 1 for ranges),
+   else the next free palette and range; then the object's graphics are stepped into the OAM. */
+void obj_list_pass_0a8c(void)
+{
+    struct ObjListHead *list = &gUnk_0203FFB8;
+    struct ObjNode *obj = list->first;
+    struct ObjNode *earlier;
+    u16 rangeNext;
+    u8 palNext;
+    u32 oamPos;
+    s32 palShared;
+    s32 rangeShared;
 
+    list->unk02 = 0;
+    ((void (*)(void *, u32))gUnk_03000D50)(list->buf3C, 0x82);
+    if (obj != NULL)
+    {
+        rangeNext = list->rangeEnd;
+        palNext = list->unk06;
+        oamPos = *(u32 *)((u8 *)list->buf3C + 0x10);
+        do
+        {
+            if (obj->flags29 & 0x40)
+            {
+                if (list->mode & 2)
+                {
+                    palShared = 0;
+                    earlier = list->first;
+                    while (earlier != obj)
+                    {
+                        if (!(earlier->flags & 0x20)
+                            && (earlier->unk1E & 0xF) == (obj->unk1E & 0xF)
+                            && ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo
+                            && ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi
+                            && earlier->unk22 == obj->unk22
+                            && earlier->unk04 == obj->unk04
+                            && earlier->unk08 == obj->unk08
+                            && earlier->unk0C == obj->unk0C
+                            && (earlier->unk11 & 0xC0) == (obj->unk11 & 0xC0))
+                        {
+                            palShared = 1;
+                            break;
+                        }
+                        earlier = earlier->next;
+                        if (earlier == NULL)
+                            break;
+                    }
+                    if (palShared)
+                    {
+                        ((struct ObjBits10 *)&obj->unk10)->pal = (earlier->unk10 & 0x3E) >> 1;
+                        ((struct Flags29Bits *)&obj->flags29)->sharesPal = 1;
+                    }
+                    else
+                    {
+                        ((struct ObjBits10 *)&obj->unk10)->pal = palNext;
+                        ((struct Flags29Bits *)&obj->flags29)->sharesPal = 0;
+                    }
+                }
+                else
+                {
+                    ((struct ObjBits10 *)&obj->unk10)->pal = palNext;
+                    ((struct Flags29Bits *)&obj->flags29)->sharesPal = 0;
+                }
+                rangeShared = 0;
+                if (obj->block44 != 0)
+                {
+                    if (list->mode & 1)
+                    {
+                        earlier = list->first;
+                        while (earlier != obj)
+                        {
+                            if (*(u32 *)earlier->block48 == 0 && !(earlier->flags & 0x20)
+                                && (earlier->unk1E & 0xF) == (obj->unk1E & 0xF)
+                                && earlier->unk18 == obj->unk18
+                                && earlier->unk1A == obj->unk1A
+                                && earlier->unk22 == obj->unk22)
+                            {
+                                rangeShared = 1;
+                                break;
+                            }
+                            earlier = earlier->next;
+                            if (earlier == NULL)
+                                break;
+                        }
+                        if (rangeShared)
+                        {
+                            obj->rangeStart = earlier->rangeStart;
+                            ((struct Flags29Bits *)&obj->flags29)->sharesRange = 1;
+                        }
+                        else
+                        {
+                            obj->rangeStart = rangeNext;
+                            ((struct Flags29Bits *)&obj->flags29)->sharesRange = 0;
+                        }
+                    }
+                    else
+                    {
+                        obj->rangeStart = rangeNext;
+                        ((struct Flags29Bits *)&obj->flags29)->sharesRange = 0;
+                    }
+                }
+                oamPos = obj_gfx_step(obj, oamPos, &list->unk02);
+                palNext += ((u32)*(u16 *)&obj->unk10 << 22) >> 28;
+                if (obj->block44 != 0 && !rangeShared)
+                    rangeNext += obj->rangeLen;
+            }
+            obj = obj->next;
+        } while (obj != NULL);
+        list->unk38 = oamPos;
+    }
+}
+
+/* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
+ * has a unk54 link, claims its object slots again. Its lo2 field (flags13) is then set from the outcome: 0 when
+ * the slot claim reports 2, otherwise 1 plus bit 0 of the system byte at 0x888. */
 void sprite_update_cd0(struct ObjNode *obj)
 {
-    s32 res;
-    u8 *base;
+    s32 result;
+    u8 *sys;
 
     if (obj->flags & 0x20)
     {
@@ -338,22 +513,25 @@ void sprite_update_cd0(struct ObjNode *obj)
         ((struct ObjFlags12 *)&obj->flags)->lo12 = 0;
         if (obj->unk54 != 0)
         {
-            res = find_or_alloc_obj_slots(obj->unk1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
-            if (res == 2)
+            result = find_or_alloc_obj_slots(obj->unk1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
+            if (result == 2)
                 ((struct Lo2Bits *)&obj->flags13)->lo2 = 0;
             else
             {
-                base = gSys;
-                ((struct Lo2Bits *)&obj->flags13)->lo2 = ((((u32)base[0x888] << 26) >> 31) + 1);
+                sys = gSys;
+                ((struct Lo2Bits *)&obj->flags13)->lo2 = ((((u32)sys[0x888] << 26) >> 31) + 1);
             }
         }
     }
 }
 
+/* Removes an object from the object list (gUnk_0203FFB8) on its first release (flag 0x20 marks it done).
+   Unless another object still shares its slots (find_obj_1a2c), it also frees the slot entries in gUnk_0203FFC4 that
+   its slotMask covers. */
 void unlink_d54(struct ObjNode *obj)
 {
-    u16 *slot;
-    s32 mask;
+    u16 *slotTable;
+    s32 slotMask;
     struct ObjListHead *list;
     struct ObjNode *prev;
     struct ObjNode *next;
@@ -363,17 +541,17 @@ void unlink_d54(struct ObjNode *obj)
         obj->flags |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
-            slot = gUnk_0203FFC4;
-            mask = obj->slotMask;
-            if (mask != 0)
+            slotTable = gUnk_0203FFC4;
+            slotMask = obj->slotMask;
+            if (slotMask != 0)
             {
                 do
                 {
-                    if ((*slot & 0x4000) && (mask & 1))
-                        *slot = 0xFFFF;
-                    slot++;
-                    mask >>= 1;
-                } while (mask != 0);
+                    if ((*slotTable & 0x4000) && (slotMask & 1))
+                        *slotTable = OBJ_SLOT_FREE;
+                    slotTable++;
+                    slotMask >>= 1;
+                } while (slotMask != 0);
             }
         }
         list = &gUnk_0203FFB8;
@@ -393,14 +571,248 @@ void unlink_d54(struct ObjNode *obj)
     }
 }
 
-ASM_FUNC("asm/code_08020798/create_obj_de4.s", void create_obj_de4(void))
 
-ASM_FUNC("asm/code_08020798/setup_obj_10bc.s", void setup_obj_10bc(void))
+NONMATCH("asm/code_08020798/create_obj_de4.s", struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, u32 frames, s32 size, s32 index2))
+{
+    struct ObjListHead *list;
+    struct ObjNode *obj;
+    u32 entryWord;
+    u32 none;
+    u32 recIndex;
+    u32 dataIndex;
+    u32 bank2;
+    u8 *rec;
+    u8 *dataTbl;
+    u8 *src;
+    u32 palette;
+    s32 part;
 
+    if (index != -1)
+    {
+        if ((index & 0xF000) != 0)
+        {
+            bank = ((s32)index >> 12) - 1;
+            index &= 0xFFF;
+        }
+        entryWord = *(u32 *)(gTableEntryRows[bank] + (index << 2));
+        none = entryWord >> 31;
+        recIndex = (entryWord << 5) >> 23;
+        dataIndex = (entryWord << 14) >> 23;
+        if (index2 == -1)
+        {
+            bank2 = bank;
+            index2 = (entryWord << 23) >> 23;
+        }
+        else if ((index2 & 0xF000) != 0)
+        {
+            bank2 = (index2 >> 12) - 1;
+            index2 &= 0xFFF;
+        }
+        else
+        {
+            bank2 = bank;
+        }
+        rec = (u8 *)gBankRecordTablePtrs[bank][recIndex];
+        dataTbl = gWindowData[bank];
+        src = dataTbl + ((u32 *)dataTbl)[dataIndex];
+        palette = gPartCounts[bank2][index2];
+        {
+            u8 *sys = gSys;
+
+            if ((sys[0x888] & 6) == 2 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
+                part = gPartListsB[bank2][index2];
+            else
+                part = gPartListsA[bank2][index2];
+        }
+        if (tiles == -1)
+        {
+            s32 minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
+            s32 dataTiles = (none == 0) ? read_varlen_plus1(src) >> 5 : 0;
+
+            tiles = dataTiles;
+            if (tiles < minTiles)
+                tiles = minTiles;
+        }
+        if (frames == -1)
+        {
+            if (withSize == 1)
+                frames = (rec[3] >> 1) + 1;
+            else
+                frames = tiles;
+        }
+        tiles <<= 5;
+        frames <<= 5;
+        {
+            u8 *base = rec - (rec[0] | (rec[1] << 8));
+            u32 perGroup = (rec[6] & 0x7F) + 1;
+            u32 groups = base[0];
+
+            if (size == -1)
+                size = perGroup * groups + 1;
+            size = (size + 3) & ~3;
+        }
+        obj = alloc_list_entry(1, 0x6C, 0, 0);
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
+        ((struct ObjFlags12 *)&obj->unk10)->b0 = 1;
+        ((struct ObjPlace *)obj)->x = 0x78;
+        ((struct ObjPlace *)obj)->y = 0x50;
+        ((struct ObjPlace *)obj)->affine[0] = 0x100;
+        ((struct ObjPlace *)obj)->affine[1] = 0x100;
+        ((struct ObjPlace *)obj)->affine[2] = 0x100;
+        ((struct ObjPlace *)obj)->affine[3] = 0x100;
+        ((struct ObjFlags12 *)&obj->flags)->bit5 = 1;
+        ((struct Flags13Bits *)&obj->flags13)->rest = palette;
+        obj->unk16 = index;
+        obj->unk1A = recIndex;
+        obj->unk18 = dataIndex;
+        obj->unk1C = index2;
+        ((struct Nibbles8 *)&obj->unk1E)->lo = bank;
+        ((struct Nibbles8 *)&obj->unk1E)->hi = bank2;
+        obj->rangeLen = frames;
+        obj_setup_blocks(obj, (u32)src, rec, part, tiles, withSize == 1 ? size : 0, none, 0);
+    }
+    else
+    {
+        obj = alloc_list_entry(1, 0x6C, 0, 0);
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
+        ((struct ObjFlags12 *)&obj->unk10)->b0 = 1;
+        ((struct ObjPlace *)obj)->x = 0x78;
+        ((struct ObjPlace *)obj)->y = 0x50;
+        ((struct ObjPlace *)obj)->affine[0] = 0x100;
+        ((struct ObjPlace *)obj)->affine[1] = 0x100;
+        ((struct ObjPlace *)obj)->affine[2] = 0x100;
+        ((struct ObjPlace *)obj)->affine[3] = 0x100;
+        ((struct ObjFlags12 *)&obj->flags)->bit5 = 1;
+        obj->unk16 = 0xFFFF;
+    }
+    list = &gUnk_0203FFB8;
+    if (list->first == NULL)
+        list->first = obj;
+    else
+    {
+        obj->next = list->last->next;
+        list->last->next = obj;
+    }
+    obj->prev = list->last;
+    list->last = obj;
+    list->count++;
+    return obj;
+}
+END_NONMATCH
+
+// Gives an object the sprite of table entry `index` in `bank` (an index above 0xFFF names its
+// own bank): frees the object's old blocks, looks up the entry's record, graphics data, palette
+// and part list, works out how many tiles and bytes the object needs, and allocates its blocks.
+void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, s32 withSize, s32 tiles, s32 unused, s32 size, s32 index2)
+{
+    u32 entryWord;
+    u32 noData;
+    u32 recIndex;
+    u32 dataIndex;
+    u32 bank2;
+    u8 *rec;
+    u8 *dataTbl;
+    u8 *dataSrc;
+    u32 palette;
+    s32 partList;
+
+    if (obj->unk16 != 0xFFFF)
+    {
+        if (!(obj->flags & 0x20))
+        {
+            obj->flags |= 0x20;
+            if (find_obj_1a2c(obj, 2) == 0)
+            {
+                u16 *slot = gUnk_0203FFC4;
+                s32 mask = obj->slotMask;
+
+                if (mask != 0)
+                {
+                    do
+                    {
+                        if ((*slot & 0x4000) && (mask & 1))
+                            *slot = 0xFFFF;
+                        slot++;
+                        mask >>= 1;
+                    } while (mask != 0);
+                }
+            }
+        }
+        obj_release_blocks(obj);
+    }
+    if ((index & 0xF000) != 0)
+    {
+        bank = ((s32)index >> 12) - 1;
+        index &= 0xFFF;
+    }
+    entryWord = *(u32 *)(gTableEntryRows[bank] + (index << 2));
+    noData = entryWord >> 31;
+    recIndex = (entryWord << 5) >> 23;
+    dataIndex = (entryWord << 14) >> 23;
+    if (index2 == -1)
+    {
+        bank2 = bank;
+        index2 = (entryWord << 23) >> 23;
+    }
+    else if ((index2 & 0xF000) != 0)
+    {
+        bank2 = (index2 >> 12) - 1;
+        index2 &= 0xFFF;
+    }
+    else
+    {
+        bank2 = bank;
+    }
+    rec = (u8 *)gBankRecordTablePtrs[bank][recIndex];
+    dataTbl = gWindowData[bank];
+    dataSrc = dataTbl + ((u32 *)dataTbl)[dataIndex];
+    palette = gPartCounts[bank2][index2];
+    {
+        u8 *sys = gSys;
+
+        if ((sys[0x888] & 6) == 2 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
+            partList = gPartListsB[bank2][index2];
+        else
+            partList = gPartListsA[bank2][index2];
+    }
+    if (tiles == -1)
+    {
+        s32 minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
+        s32 dataTiles = (noData == 0) ? read_varlen_plus1(dataSrc) >> 5 : 0;
+
+        tiles = dataTiles;
+        if (tiles < minTiles)
+            tiles = minTiles;
+    }
+    if (unused == -1)
+        unused = 0;
+    tiles <<= 5;
+    {
+        u8 *base = rec - (rec[0] | (rec[1] << 8));
+        u32 perGroup = (rec[6] & 0x7F) + 1;
+        u32 groups = base[0];
+
+        if (size == -1)
+            size = groups * perGroup + 1;
+        size = (size + 3) & ~3;
+    }
+    ((struct ObjFlags12 *)&obj->flags)->lo12 = 0;
+    ((struct Flags13Bits *)&obj->flags13)->rest = palette;
+    obj->unk16 = index;
+    obj->unk1A = recIndex;
+    obj->unk18 = dataIndex;
+    obj->unk1C = index2;
+    ((struct Nibbles8 *)&obj->unk1E)->lo = bank;
+    ((struct Nibbles8 *)&obj->unk1E)->hi = bank2;
+    obj_setup_blocks(obj, (u32)dataSrc, rec, partList, tiles, withSize == 1 ? size : 0, noData, 1);
+}
+
+/* Releases an object: on its first release, frees the object-slot entries it holds (gUnk_0203FFC4) unless another
+   object still shares them, then frees its blocks and unlinks it from the object list (gUnk_0203FFB8). */
 void release_obj_131c(struct ObjNode *obj)
 {
-    u16 *slot;
-    s32 mask;
+    u16 *slotTable;
+    s32 slotMask;
     struct ObjListHead *list;
     struct ObjNode *prev;
     struct ObjNode *next;
@@ -410,17 +822,17 @@ void release_obj_131c(struct ObjNode *obj)
         obj->flags |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
-            slot = gUnk_0203FFC4;
-            mask = obj->slotMask;
-            if (mask != 0)
+            slotTable = gUnk_0203FFC4;
+            slotMask = obj->slotMask;
+            if (slotMask != 0)
             {
                 do
                 {
-                    if ((*slot & 0x4000) && (mask & 1))
-                        *slot = 0xFFFF;
-                    slot++;
-                    mask >>= 1;
-                } while (mask != 0);
+                    if ((*slotTable & 0x4000) && (slotMask & 1))
+                        *slotTable = 0xFFFF;
+                    slotTable++;
+                    slotMask >>= 1;
+                } while (slotMask != 0);
             }
         }
     }
@@ -552,7 +964,99 @@ void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 size, u8 reuse)
     return block;
 }
 
-ASM_FUNC("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g))
+/* Slot `slot` is not in the free-slot mask `mask` (bit i = slot i free). */
+static inline u32 slot_taken(u16 mask, s32 slot)
+{
+    return (mask & (1 << slot)) == 0;
+}
+
+extern u8 gUnk_02000280[];
+void cpu_set(const void *src, void *dst, u32 ctl);
+NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot))
+{
+    struct ObjListHead *list;
+    u16 freeMask;
+    u16 found;
+    u32 first;
+    s32 i;
+    s32 count;
+    u8 *src;
+    s32 n;
+
+    list = &gUnk_0203FFB8;
+    freeMask = 0;
+    found = 0;
+    if ((index & 0xF000) != 0)
+    {
+        bank = ((s32)index >> 12) - 1;
+        index &= 0xFFF;
+    }
+    first = list->unk04;
+    for (i = first; i < 16; i++)
+    {
+        if (gUnk_0203FFC4[i] != OBJ_SLOT_FREE)
+        {
+            if (slot == -1)
+            {
+                if (shared == 0)
+                {
+                    u16 busy = gUnk_0203FFC4[i] & 0x8000;
+                    u32 kind = OBJ_SLOT_KIND(gUnk_0203FFC4[i]);
+                    u32 id = OBJ_SLOT_ID(gUnk_0203FFC4[i]);
+
+                    if (bank == kind && index == id && busy == 0)
+                        found |= 1 << i;
+                }
+            }
+            else if (slot == i)
+                return 1;
+        }
+        else
+            freeMask |= 1 << i;
+    }
+    if (found == 0)
+    {
+        count = gPartCounts[bank][index];
+        {
+            u8 *sys = gSys;
+
+            if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(list->mode & 4))
+                src = (u8 *)gPartListsB[bank][index];
+            else
+                src = (u8 *)gPartListsA[bank][index];
+        }
+        if (slot == -1)
+            slot = first;
+        for (n = 0; n < count; n++)
+        {
+            u32 key = (shared << 15) | (flag << 14) | (bank << 10) | index;
+
+            while (slot_taken(freeMask, slot))
+            {
+                slot++;
+                if (slot == 16)
+                    goto full;
+            }
+            found |= 1 << slot;
+            gUnk_0203FFC4[slot] = key;
+            if (noCopy == 0)
+            {
+                cpu_set(src, gUnk_02000280 + slot * 32, 0x10);
+                *(u16 *)gSys |= 1 << slot;
+            }
+            slot++;
+            src += 0x20;
+        }
+        *(u16 *)outMask = found;
+        return 0;
+    full:
+        *(u16 *)outMask = found;
+        return 1;
+    }
+    *(u16 *)outMask = found;
+    return 2;
+}
+END_NONMATCH
 
 /* Frees every slot from list->unk04 on that belongs to (group, id); returns a mask of the freed
    slots (bit i = slot i). Same as obj_lists_fill_free. */
@@ -658,85 +1162,78 @@ static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
     return NULL;
 }
 
-NONMATCH("asm/code_08020798/obj_setup_blocks.s", void obj_setup_blocks(struct ObjNode *obj, u32 payload, u8 *table, s32 arg4, s32 size, s32 sizeB, s32 direct, s32 arg8))
+/* Gives obj its data and link blocks: shares a block with another object that uses the same data
+ * (find_block_kind) or allocates one, and points obj's data at it. A link block (kind 3) holds the
+ * object's offset table, or table - w when the table carries one. Without a link block, obj takes
+ * a range from the bump allocator (gUnk_0203FFC0), or the range of an object sharing its data. */
+void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
 {
-    struct BlockRec *rec;
-    u8 *found;
-    u8 *link;
-    u32 w;
-    u32 sub;
-    u32 id;
-    struct ObjNode *other;
-    u8 raw;
-    u8 *blk;
+    u8 *sharedBlk;
+    u8 *linkBlk;
+    u32 linkOffset;
+    struct ObjNode *sharer;
+    u8 *newBlk;
 
-    if (direct == 0)
+    if (inPlace == 0)
     {
-        raw = obj->unk1E;
-        sub = ((u32)raw << 28) >> 28;
-        id = obj->unk18;
-        found = find_block_kind(2, sub, id);
-        if (found == NULL)
+        sharedBlk = find_block_kind(2, ((u32)obj->unk1E << 28) >> 28, obj->unk18);
+        if (sharedBlk == NULL)
         {
-            blk = alloc_list_entry(2, size + 0x10, ((u32)raw << 28) >> 28, id);
-            obj->block48 = (u32)blk;
-            obj->block50 = payload;
-            obj->block4C = (u32)(blk + 0x10);
+            newBlk = alloc_list_entry(2, tileBytes + 0x10, ((u32)obj->unk1E << 28) >> 28, obj->unk18);
+            obj->block48 = (u32)newBlk;
+            obj->block50 = dataSrc;
+            obj->block4C = (u32)(newBlk + 0x10);
             fill_record_08f4((struct RecordSource *)obj);
             ((struct Flags13Bits *)&obj->flags13)->bit2 = 1;
         }
         else
         {
-            obj->block48 = (u32)found;
-            obj->block50 = *(u32 *)(found + 4);
-            obj->block4C = (u32)(found + 0x10);
+            obj->block48 = (u32)sharedBlk;
+            obj->block50 = *(u32 *)(sharedBlk + 4);
+            obj->block4C = (u32)(sharedBlk + 0x10);
             ((struct Flags13Bits *)&obj->flags13)->bit2 = 0;
         }
     }
     else
     {
-        obj->block4C = payload;
+        obj->block4C = dataSrc;
         obj->block48 = 0;
         obj->block50 = 0;
     }
-    if (sizeB != 0)
+    if (linkBytes != 0)
     {
-        w = table[2] | (table[3] << 8);
-        if (w == 0)
+        linkOffset = table[2] | (table[3] << 8);
+        if (linkOffset == 0)
         {
-            raw = obj->unk1E;
-            sub = ((u32)raw << 28) >> 28;
-            id = obj->unk1A;
-            link = find_block_kind(3, sub, id);
-            if (link == NULL)
+            linkBlk = find_block_kind(3, ((u32)obj->unk1E << 28) >> 28, obj->unk1A);
+            if (linkBlk == NULL)
             {
-                link = alloc_list_entry(3, sizeB, ((u32)raw << 28) >> 28, id);
+                linkBlk = alloc_list_entry(3, linkBytes, ((u32)obj->unk1E << 28) >> 28, obj->unk1A);
                 ((struct Flags13Bits *)&obj->flags13)->bit3 = 1;
             }
             else
                 ((struct Flags13Bits *)&obj->flags13)->bit3 = 0;
         }
         else
-            link = table - w;
-        obj->block44 = (u32)link;
+            linkBlk = table - linkOffset;
+        obj->block44 = (u32)linkBlk;
     }
-    else if (arg8 == 0)
+    else if (noRange == 0)
     {
-        other = (struct ObjNode *)find_obj_1a2c(obj, 4);
-        if (other == NULL)
+        sharer = (struct ObjNode *)find_obj_1a2c(obj, 4);
+        if (sharer == NULL)
         {
             obj->rangeStart = gUnk_0203FFC0;
-            gUnk_0203FFC0 += size;
+            gUnk_0203FFC0 += tileBytes;
         }
         else
-            obj->rangeStart = other->rangeStart;
+            obj->rangeStart = sharer->rangeStart;
         obj->block44 = 0;
     }
     obj->unk38 = table;
-    obj->unk54 = arg4;
+    obj->unk54 = partList;
     obj->unk58 = 0;
 }
-END_NONMATCH
 
 /* Frees obj's blocks as it goes: a block it owns (block48, block44) is freed unless another object
  * shares it (find_obj_1a2c), which then becomes its owner. block44 above 0x07FFFFFF is in ROM and
@@ -777,61 +1274,66 @@ void obj_release_blocks(struct ObjNode *obj)
     }
 }
 
-void *alloc_list_entry(s32 kind, u32 size, u8 sub, u16 id)
+/* First-fit allocator over the block list in gUnk_0203FFB8: finds a free block (kind 0) big enough for a
+ * 16-byte-aligned payload plus its 0x10-byte header, splits off the rest when it is large enough, marks the
+ * block as kind/sub/id and clears the start of the payload for kinds 2 and 3. Returns the payload, or NULL. */
+void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
 {
-    struct BlockRec *rec = gUnk_0203FFB8.firstBlock;
-    struct BlockRec *blk;
-    struct BlockRec *after;
-    u8 *data;
-    u32 avail;
+    struct BlockRec *block = gUnk_0203FFB8.firstBlock;
+    struct BlockRec *freeBlk;
+    struct BlockRec *nextBlk;
+    u8 *payload;
+    u32 blockSize;
 
-    size += 0xF;
-    size &= ~0xF;
-    size += 0x10;
+    payloadSize += 0xF;
+    payloadSize &= ~0xF;
+    payloadSize += 0x10;
     do
     {
-        avail = rec->size;
-        if (rec->kind == 0 && (s32)avail >= (s32)size)
+        blockSize = block->size;
+        if (block->kind == 0 && (s32)blockSize >= (s32)payloadSize)
         {
-            if (avail >= size + 0x10)
+            if (blockSize >= payloadSize + 0x10)
             {
-                blk = (struct BlockRec *)((u8 *)rec - size);
-                blk->prev = rec;
-                after = rec->next;
-                blk->next = after;
-                if (after != NULL)
-                    after->prev = blk;
-                blk->size = rec->size - size;
-                blk->kind = 0;
-                rec->next = blk;
-                rec->size = size;
+                freeBlk = (struct BlockRec *)((u8 *)block - payloadSize);
+                freeBlk->prev = block;
+                nextBlk = block->next;
+                freeBlk->next = nextBlk;
+                if (nextBlk != NULL)
+                    nextBlk->prev = freeBlk;
+                freeBlk->size = block->size - payloadSize;
+                freeBlk->kind = 0;
+                block->next = freeBlk;
+                block->size = payloadSize;
             }
             else
             {
-                rec->size = avail;
+                block->size = blockSize;
             }
-            rec->kind = kind;
-            rec->sub = sub;
-            rec->id = id;
-            data = (u8 *)rec - (rec->size - 0x10);
+            block->kind = kind;
+            block->sub = sub;
+            block->id = id;
+            payload = (u8 *)block - (block->size - 0x10);
             switch (kind)
             {
             case 1:
                 break;
             case 2:
-                *(u32 *)data = 0;
+                *(u32 *)payload = 0;
                 break;
             case 3:
-                *data = 0;
+                *payload = 0;
                 break;
             }
-            return data;
+            return payload;
         }
-        rec = rec->next;
-    } while (rec != NULL);
+        block = block->next;
+    } while (block != NULL);
     return NULL;
 }
 
+/* Frees the block whose payload is node: marks it free and merges it with the free block after
+   it and the free block before it, when there are any. */
 void release_block(void *node)
 {
     struct BlockRec *rec;
@@ -864,16 +1366,18 @@ void release_block(void *node)
     }
 }
 
+/* Finds the heap block with list kind `kind`, bank `sub` and index `id` (see alloc_list_entry) and
+   returns its payload, or NULL when there is none. The payload sits below the block's header. */
 void *find_list_entry(u32 kind, u8 sub, u16 id)
 {
-    struct BlockRec *rec = gUnk_0203FFB8.firstBlock;
+    struct BlockRec *block = gUnk_0203FFB8.firstBlock;
 
     do
     {
-        if (rec->kind == kind && rec->sub == sub && rec->id == id)
-            return (u8 *)rec - (rec->size - 0x10);
-        rec = rec->next;
-    } while (rec != NULL);
+        if (block->kind == kind && block->sub == sub && block->id == id)
+            return (u8 *)block - (block->size - 0x10);
+        block = block->next;
+    } while (block != NULL);
     return NULL;
 }
 
@@ -886,6 +1390,9 @@ u16 obj_lists_fill_free(u32 kind, u32 id)
 
 extern const u32 gTableEntryRows[];
 
+/* Returns the address of entry `index` of ROM table `bank` (4-byte entries). An index with bits 12-15
+   set, like a sprite id 0x2xxx, names its own bank instead: bank = (index >> 12) - 1, and index
+   keeps its low 12 bits. */
 u32 rom_table_ptr(u32 bank, u32 index)
 {
     if (index & 0xF000)
@@ -904,11 +1411,13 @@ extern u32 gUnk_03000D4C;
 extern u32 gUnk_03000D50;
 extern u8 gUnk_03000D70;
 extern u32 gUnk_03000D58[];
+/* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list
+   yet, it is appended to the end of gUnk_0203FFB8, then its sprite is refreshed (sprite_update_cd0). */
 void obj_queue_update(struct ObjNode *obj)
 {
     struct ObjListHead *list;
 
-    if (obj->flags & 0x20)
+    if (obj->flags & OBJ_FLAG_REFRESH)
     {
         if (obj->prev == obj->next)
         {
@@ -928,6 +1437,9 @@ void obj_queue_update(struct ObjNode *obj)
     }
 }
 
+/* Releases an object: on its first release (flags bit 5 marks it), frees the object-slot entries it holds in
+ * gUnk_0203FFC4. Nothing is freed while another object still shares the slots (find_obj_1a2c). Each entry under
+ * the object's slotMask that has bit 14 set is set to 0xFFFF. */
 void obj_release_slots(struct ObjNode *obj)
 {
     u16 *slot;
@@ -954,6 +1466,9 @@ void obj_release_slots(struct ObjNode *obj)
     }
 }
 
+/* Runs one frame for every object in the global object list. Active objects step their sprite;
+   one that's marked finished is released according to its kind (slot-based or the 131C kind). The
+   next pointer is read first, since the object may be freed. */
 void update_obj_list(void)
 {
     struct ObjNode *obj = gUnk_0203FFB8.first;

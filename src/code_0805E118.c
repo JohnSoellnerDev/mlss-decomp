@@ -81,84 +81,59 @@ struct MapObj
     s16 dh;
 };
 
-void map_obj_begin_move(struct MapObj *obj);
-void map_obj_wait_index(struct MapObj *obj);
-void map_obj_wait_ready(struct MapObj *obj);
-void map_obj_place_and_count(struct MapObj *obj);
-void map_obj_count_down(struct MapObj *obj);
-void map_view_map_obj_setup_sprites(struct MapObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct MapObj *owner);
-void sprite_set_action(struct MapObj *obj, u32 action, u32 arg, u32 extra);
-void start_motion(struct MapObj *obj);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
-s32 is_state_busy(void);
-void wait_for_index(struct MapObj *obj);
-void load_layer_columns(struct MapObj *obj);
-void load_layer12_tiles(struct MapObj *obj, u32 unused);
-void draw_layer_metatiles(struct MapObj *obj);
-void map_view_load_map_state(struct MapObj *obj, u16 sel);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void task_remove(void *node, u32 kind);
-void heap_free_a(void *p);
-u32 dma_cancel_request(u32 dst);
-void obj_release(struct MapObj *obj);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void slide_out_step(struct MapObj *obj);
-void map_obj_drift_y(struct MapObj *obj);
-void map_obj_orbit_dy_reset(struct MapObj *obj);
-void map_obj_orbit_dh_reset(struct MapObj *obj);
-void map_obj_fall(struct MapObj *obj);
-void map_obj_orbit_dy_down(struct MapObj *obj);
-void map_obj_orbit_dh_down(struct MapObj *obj);
-void map_obj_slide_in_x(struct MapObj *obj);
-void map_obj_orbit_wait(struct MapObj *obj);
-u32 arc_tan2(s32 x, s32 y);
-void map_obj_drift_x(struct MapObj *obj);
-void map_obj_orbit_dh_hold(struct MapObj *obj);
-void map_obj_slide_by_angle(struct MapObj *obj);
-void map_obj_slide_drop(struct MapObj *obj);
-void map_obj_orbit_dh_turn(struct MapObj *obj);
-void obj_orbit_place(struct MapObj *obj, s32 x, s32 y, s32 h, s32 amp, s32 timer, s32 param);
-void obj_set_sprite_offsets(struct MapObj *obj, s32 x, s32 y, s32 h, s32 amp);
 
 extern const struct AreaEntry gAreaEntryTable[];
 extern u8 gUnk_03000DD0[];
 extern const u32 gObjectTilesets[];
 extern const u8 gMapObjLoaderClass[];
+/* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
+struct MapLayerPair
+{
+    u16 layer1;
+    u16 layer2;
+};
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const s16 gCosineTable[];
 extern const s16 gSineTable[];
 
-void map_anim_upload(struct MapObj *obj, u16 slot, u8 count, u16 index)
+// Queues a DMA of tileCount 32-byte tiles from object tileset `tileset` into VRAM at tile slot tileSlot.
+void map_anim_upload(struct MapObj *obj, u16 tileSlot, u8 tileCount, u16 tileset)
 {
-    dma_copy_or_queue((u8 *)gObjectTilesets + gObjectTilesets[index], (void *)(0x06004000 + slot * 0x20), count * 0x20, 0x20, 0);
+    dma_copy_or_queue((u8 *)gObjectTilesets + gObjectTilesets[tileset], (void *)(0x06004000 + tileSlot * 0x20), tileCount * 0x20, 0x20, 0);
 }
 
-void map_view_load_map_state(struct MapObj *obj, u16 sel)
+/* Loads the current area: copies the 24-byte gAreaEntryTable entry areaIdx into the IWRAM copy
+ * gUnk_03000DD0 (the settings the map code reads for the current area). obj is unused. */
+void map_view_load_map_state(struct MapObj *obj, u16 areaIdx)
 {
-    *(struct Block24 *)gUnk_03000DD0 = *(struct Block24 *)&gAreaEntryTable[sel];
+    *(struct Block24 *)gUnk_03000DD0 = *(struct Block24 *)&gAreaEntryTable[areaIdx];
 }
 
-NONMATCH("asm/code_0805E118/load_layer12_tiles.s", void load_layer12_tiles(struct MapObj *obj, u32 unused))
+/* Copies the current map's two tile layers from gLayerSets into obj->layerBuf: layer 1 at
+ * entry 0, layer 2 at entry 0x800. The map id is the area entry's byte 4. */
+void load_layer12_tiles(struct MapObj *obj, u32 unused)
 {
     u16 i;
-    u8 map;
-    u8 *base;
-    u16 *src;
+    u8 map_id;
+    const u8 *set_base;
+    const u32 *set_offsets;
+    const struct MapLayerPair *layer_pairs;
+    const u16 *tiles;
 
-    base = (u8 *)gLayerSets;
-    map = gUnk_03000DD0[4];
-    src = (u16 *)(base + gLayerSets[*(u16 *)((u8 *)gTblMapLayers + map * 4)]);
+    set_base = (const u8 *)gLayerSets;
+    set_offsets = gLayerSets;
+    map_id = gUnk_03000DD0[4];
+    layer_pairs = (const struct MapLayerPair *)gTblMapLayers;
+    tiles = (const u16 *)(set_base + set_offsets[layer_pairs[map_id].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        obj->layerBuf[i] = src[i];
+        obj->layerBuf[i] = tiles[i];
     }
-    src = (u16 *)(base + gLayerSets[*(u16 *)((u8 *)gTblMapLayers + map * 4 + 2)]);
+    tiles = (const u16 *)(set_base + set_offsets[((const struct MapLayerPair *)gTblMapLayers)[map_id].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        obj->layerBuf[0x800 + i] = src[i];
+        obj->layerBuf[0x800 + i] = tiles[i];
     }
 }
-END_NONMATCH

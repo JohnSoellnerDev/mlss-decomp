@@ -9,28 +9,6 @@ struct ActorPose
     u8 flags;
 };
 
-struct Flags77Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct PoseBits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
 struct ActorPart
 {
     u8 filler0[0xB4];
@@ -97,86 +75,22 @@ void set_slot_value(u32 id, s32 value);
 void obj_release(struct ActorObj *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 is_state_busy(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj);
-u32 lookup_part(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 void obj_query_part_action3(struct ActorObj *obj);
 void obj_pose_active_effect_c(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
-extern u32 gUnk_03000E18;
-extern s32 gUnk_03000E60;
-extern s32 gUnk_03000E64;
-u32 poll_spline_path(u32 buf, s32 *x, s32 *h);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void heap_free_b(u32 ptr);
-void set_targets_from_record(struct ActorObj *obj);
-void obj_motion_from_owner(struct ActorObj *obj);
 void obj_place_sprite_finish_b(struct ActorObj *obj);
 u32 query_contact(struct ActorObj *obj);
 
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_wait_ready_action3(struct ActorObj *obj);
-u32 obj_query_effect(struct ActorObj *obj);
-void obj_effect_action_c(struct ActorObj *obj);
-void obj_drift_left(struct ActorObj *obj);
-void obj_countdown_then_action1(struct ActorObj *obj);
-void obj_pose_active_action0_ext(struct ActorObj *obj);
-void parts_obj_pose_active_timer_action_d(struct ActorObj *obj);
-void obj_spawn_part_sprite(struct ActorObj *obj);
-void obj_slide_step_then_cull(struct ActorObj *obj);
-void parts_obj_spawn_child_launch(struct ActorObj *obj);
-void obj_update_position_timer(struct ActorObj *obj);
-u32 obj_slot_check_action1(struct ActorObj *obj);
-void obj_pose_active_stop(struct ActorObj *obj);
-u32 obj_query_part_then_state(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state(struct ActorObj *obj);
-void obj_pose_active_action0_next(struct ActorObj *obj);
-u32 parts_obj_start_wait_place_sprite(struct ActorObj *obj);
-u32 obj_start_choose_zero(struct ActorObj *obj);
-u32 obj_start_restart_action6(struct ActorObj *obj);
-u32 obj_start_choose_one(struct ActorObj *obj);
-u32 obj_start_action3_zero(struct ActorObj *obj);
-void obj_move_xh_then_cull(struct ActorObj *obj);
-void obj_restart_action6(struct ActorObj *obj);
-void parts_obj_wait_ready_place_sprite(struct ActorObj *obj);
-void parts_obj_fall_step(struct ActorObj *obj);
-void obj_place_sprite_and_finish(struct ActorObj *obj);
-void actor_parts_steps(struct ActorObj *obj);
-void obj_action3_restart_spawn(struct ActorObj *obj);
-void obj_wait_ready_choose_state(struct ActorObj *obj);
-void obj_timer_up_then_idle(struct ActorObj *obj);
-void obj_pose_active_action3(struct ActorObj *obj);
-void parts_obj_pose_active_clear_state(struct ActorObj *obj);
-void obj_active_place_then_wait(struct ActorObj *obj);
-void parts_obj_spawn_child_b(struct ActorObj *obj);
-void unknown_code_08065044(struct ActorObj *obj);
-void obj_poll_buffer_or_free(struct ActorObj *obj);
-void obj_timer_start_motion(struct ActorObj *obj);
-void obj_wait_then_slide_and_finish(struct ActorObj *obj);
-void obj_move_step_c(struct ActorObj *obj);
-void obj_move_step_d(struct ActorObj *obj);
-void obj_glide_step_finish(struct ActorObj *obj);
-void obj_wait_flag_then_cull(struct ActorObj *obj);
-void obj_wait_then_state_5619(struct ActorObj *obj);
-void obj_pose_active_action5_or_9(struct ActorObj *obj);
-u32 obj_check_flag_a0_zero(struct ActorObj *obj);
-u32 obj_check_flag_a0_one(struct ActorObj *obj);
-void parts_obj_pose_active_idle(struct ActorObj *obj);
-void parts_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_pose_active_place_sprite_a(struct ActorObj *obj);
-void obj_timer_spawn_child_a(struct ActorObj *obj);
-void obj_timer_spawn_child_b(struct ActorObj *obj);
-void obj_timer_spawn_effect_place(struct ActorObj *obj);
+/* Forward declarations for states this file hands to each other before they are defined. */
 u32 obj_lookup_place_cull(struct ActorObj *obj);
 void obj_pose_active_finish(struct ActorObj *obj);
 void obj_pose_active_effect_b(struct ActorObj *obj);
 u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj);
 void obj_move_place_cull(struct ActorObj *obj);
 void obj_no_sprite_idle(struct ActorObj *obj);
+void obj_timer_spawn_effect_place(struct ActorObj *obj);
 
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 kind, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_list_push_default(struct ActorObj *obj);
@@ -265,15 +179,16 @@ void obj_timer_spawn_child_b(struct ActorObj *obj)
     obj->state = obj_no_sprite_idle;
 }
 
+/* While the pose's flag 8 is set, counts the object's timer down; when it runs out, plays action 1, spawns the placement effects, hands the object to obj_lookup_place_cull and moves to obj_pose_active_effect_b. */
 void obj_timer_spawn_effect_place(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        s32 t = obj->timer;
+        s32 timer = obj->timer;
 
-        t--;
-        obj->timer = t;
-        if ((t << 16) <= 0)
+        timer--;
+        obj->timer = timer;
+        if ((timer << 16) <= 0)
         {
             sprite_set_action(obj, 1, 0, 0);
             gUnk_03000E3C = effect_from_table_obj(obj, 0x14F2);
@@ -284,19 +199,22 @@ void obj_timer_spawn_effect_place(struct ActorObj *obj)
     }
 }
 
+/* Checks the object's contact (query_contact). If there is none, spawns effect 0xF24 at the object's
+   base position, releases the object and puts it in its finish pose. Returns the contact result. */
 u32 obj_lookup_place_cull(struct ActorObj *obj)
 {
-    u32 result = query_contact(obj);
+    u32 contact = query_contact(obj);
 
-    if (result == 0)
+    if (contact == 0)
     {
         effect_spawn_at(0xF24, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj_release(obj);
         obj->state = obj_pose_active_finish;
     }
-    return result;
+    return contact;
 }
 
+/* Once the pose's animation is over (flags bit 3 set), releases the object. */
 void obj_pose_active_finish(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -305,6 +223,8 @@ void obj_pose_active_finish(struct ActorObj *obj)
     }
 }
 
+/* When the object's pose has flag 8 set, plays action 2, spawns effect 0x1509 (kept in
+   gUnk_03000E3C) and switches to the state that waits on that effect (obj_pose_active_effect_c). */
 void obj_pose_active_effect_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -316,42 +236,48 @@ void obj_pose_active_effect_b(struct ActorObj *obj)
     }
 }
 
+/* Returns the object's slot if lookup_slot finds one. Otherwise moves the object to
+   obj_place_sprite_finish_b and returns 0. */
 u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj)
 {
-    u32 result = lookup_slot(obj);
+    u32 slot = lookup_slot(obj);
 
-    if (result != 0)
+    if (slot != 0)
     {
-        return result;
+        return slot;
     }
     obj->state = obj_place_sprite_finish_b;
     return 0;
 }
 
+/* Moves a dropping object one frame: it drifts left (posX -= 0xE6) and its height falls with the square
+   of its horizontal distance to targetX (17 per px squared). Once the height reaches 2047 or below it
+   spawns effect 0xF08 at its base position and is released. */
 void obj_move_place_cull(struct ActorObj *obj)
 {
-    s32 rel;
-    s32 h;
-    s32 sq;
-    s32 sev;
+    s32 dxPx;
+    s32 height;
+    s32 distSq;
+    s32 drop;
 
     obj->pose->unkC += 0x200;
     obj->posX -= 0xE6;
-    rel = obj->posX - obj->targetX;
-    if (rel < 0)
-        rel += 0xFF;
-    rel >>= 8;
-    sq = rel * rel;
-    sev = sq * 17;
-    h = obj->targetH - sev;
-    obj->posH = h;
-    if (h <= 2047)
+    dxPx = obj->posX - obj->targetX;
+    if (dxPx < 0)
+        dxPx += 0xFF;
+    dxPx >>= 8;
+    distSq = dxPx * dxPx;
+    drop = distSq * 17;
+    height = obj->targetH - drop;
+    obj->posH = height;
+    if (height <= 2047)
     {
         effect_spawn_at(0xF08, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj_release(obj);
     }
 }
 
+/* State handler: once the object's child is gone, resets its sprite action and moves to wait_for_index. */
 void obj_no_sprite_idle(struct ActorObj *obj)
 {
     if (obj->child == 0)

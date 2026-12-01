@@ -14,20 +14,6 @@ struct HeroSprite
     u8 frame;
 };
 
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
 struct HeroSpriteBits
 {
     u8 unk0 : 1;
@@ -35,10 +21,12 @@ struct HeroSpriteBits
     u8 unk3 : 5;
 };
 
-struct HeroCcBits
+struct HeroLowFlagBits
 {
-    u8 low : 7;
-    u8 high : 1;
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 unk3 : 5;
 };
 
 struct HeroSpan
@@ -164,26 +152,9 @@ extern struct KeyState gSys;
 
 extern struct World *gWorld;
 
-void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
-
-void hero_a_active_anims(struct HeroBody *body);
-void hero_b_place_from_a(struct HeroBody *body);
-void hero_b_step_end_d354(struct HeroBody *body);
-void hero_b_enter_side(struct HeroBody *body);
-void hero_b_join_partner(struct HeroBody *body);
-void hero_b_set_fall_timers(struct HeroBody *body);
-void step_motion(struct HeroBody *body);
-void enter_finish_rebuild(struct HeroBody *body);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
-u32 resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-void obj_slot_update(struct HeroBody *obj);
 void display_flush(void);
 void obj_free_parts(struct HeroBody *body);
 void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
@@ -199,7 +170,6 @@ u32 mt19937_next(void);
 s32 rand_below(s32 a, u32 b);
 void obj_release(struct HeroBody *obj);
 void hero_b_to_partner_fast(struct HeroBody *body);
-void pair_finish_and_rebuild(struct HeroBody *body);
 
 static inline void copy_pose_offsets(struct HeroBody *src, struct HeroBody *dst)
 {
@@ -208,7 +178,103 @@ static inline void copy_pose_offsets(struct HeroBody *src, struct HeroBody *dst)
     dst->z = src->z + (src->data->offsets[6] << 8) - 0xC00;
 }
 
-ASM_FUNC("asm/code_080ADF58/pair_regroup.s", void pair_regroup(void))
+/* Regroups the heroes after a pair action: puts hero B where hero A's target is, resets the frame of every
+ * hero in the chain and of every linked object, rebuilds the place order of the party slots, and starts
+ * the pair's action on hero A. */
+void pair_regroup(struct HeroBody *body)
+{
+    struct Hero *hero_a = gWorld->heroA;
+    struct HeroBody *body_a = &hero_a->body;
+    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_b = &hero_b->body;
+    struct HeroBody *partner = body->partner;
+    struct HeroBody *node;
+    struct WorldLink *entry;
+    struct HeroBody *spawned;
+    struct HeroBody *slot;
+    u32 last_place;
+    u32 place;
+    s32 mode;
+
+    effect_spawn_at(0x2FBA, body_a->x / 0x100, body_a->y / 0x100, body_a->z / 0x100 + 8, body_a);
+    body_b->x = body_a->targetX;
+    body_b->y = body_a->targetY;
+    body_b->z = body_a->targetZ;
+    body_b->order = body_a->order - 1;
+    if (gWorld->flags & 8)
+    {
+        for (node = body_a; node != NULL; node = node->next)
+            node->frame = 0x100;
+        for (node = body_b; node != NULL; node = node->next)
+            node->frame = 0x100;
+        for (node = partner; node != NULL; node = node->next)
+            node->frame = 0x100;
+        for (entry = gWorld->list; entry != NULL; entry = entry->next)
+        {
+            if (entry->obj != NULL)
+                ((struct ObjFlags *)entry->obj)->flags = 0x10;
+        }
+    }
+    else
+    {
+        for (node = body_a; node != NULL; node = node->next)
+            node->frame = 0x100;
+        for (node = body_b; node != NULL; node = node->next)
+            node->frame = 0x100;
+        for (node = partner; node != NULL; node = node->next)
+            node->frame = 0x100;
+        for (entry = gWorld->list; entry != NULL; entry = entry->next)
+        {
+            if (entry->obj != NULL)
+                ((struct ObjFlags *)entry->obj)->flags = 0x10;
+        }
+    }
+    spawned = obj_spawn_linked(body_a, 0, 0);
+    ((struct HeroLowFlagBits *)&spawned->flags)->bit0 = 1;
+    ((struct HeroLowFlagBits *)&spawned->flags)->bit2 = 1;
+    last_place = partner->data->count;
+    place = last_place;
+    body_a->place = last_place;
+    body_a->counter = 0;
+    for (;;)
+    {
+        if (++place == 6)
+            place = 0;
+        if (place == partner->data->count)
+            break;
+        slot = &gWorld->slots[place]->body;
+        slot->place = -2;
+        if ((slot->mode & 6) == 4 && !(slot->data->unk110 & 0x20))
+        {
+            gWorld->slots[last_place]->body.place = place;
+            last_place = place;
+            body_a->counter++;
+        }
+    }
+    gWorld->slots[last_place]->body.place = -1;
+    set_slot_value(0x116, -1);
+    mode = body_a->mode & 6;
+    if (mode == 2 || mode == 4)
+    {
+        sprite_set_action(body_a, 2, 0x2032, 0);
+        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+    }
+    mode = body_b->mode & 6;
+    if (mode == 2 || mode == 4)
+    {
+        sprite_set_action(body_b, 2, 0x2061, 0);
+        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+    }
+    body_b->place = body_a->place;
+    body_b->counter = 1;
+    body_b->unkA4 = 1;
+    body_b->unkA8 = 0x1400;
+    body_a->partner = &gWorld->slots[body_b->place]->body;
+    copy_pose_offsets(body_a->partner, body_a->next);
+    sprite_set_action(body_a->next, (gWorld->flags & 0x10) ? 0 : 2, 0x2093, 0);
+    body_a->next->sprite->unkE = find_lowest_order_pose(body_a->next)->unkE - 2;
+    body->state = pair_action_a_start;
+}
 
 /*
  * First, slowest round of the partner roulette: the cursor blinks from slot to
@@ -296,18 +362,22 @@ void pair_action_a_start(struct HeroBody *body)
     body->state = pair_action_a_hold;
 }
 
-NONMATCH("asm/code_080ADF58/pair_action_a_hold.s", void pair_action_a_hold(struct HeroBody *body))
+/* Pair action while hero A is the leader: releasing A drops both heroes into their poses and
+   hands the body to the next pair state. While A is held, hero B's countdown timer runs down;
+   each time it expires, B toggles between waiting and stepping to the next partner slot, and
+   once B's counter runs out both heroes take their poses and the body moves to pair_action_pick_partner. */
+void pair_action_a_hold(struct HeroBody *body)
 {
-    struct World **gp = &gWorld;
-    struct HeroBody *body_a = &(*gp)->heroA->body;
-    struct Hero *hero_b = (*gp)->heroB;
+    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct Hero *hero_b = gWorld->heroB;
     struct HeroBody *body_b = &hero_b->body;
     s32 timer;
-    s32 newt;
-    s32 *tp;
+    s32 next_timer;
+    s32 *cursor_timer;
     s32 mode;
+    s8 pose_kind;
 
-    if (((gSys.held ^ 1) & 1) != 0)
+    if (((gSys.held ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts(body_a);
@@ -326,42 +396,45 @@ NONMATCH("asm/code_080ADF58/pair_action_a_hold.s", void pair_action_a_hold(struc
         return;
     }
 
-    tp = &hero_b->body.unkA8;
-    timer = *tp;
-    newt = ((*gp)->flags & 8) ? timer - 0xCC : timer - 0x100;
-    *tp = newt;
+    cursor_timer = &hero_b->body.unkA8;
+    timer = *cursor_timer;
+    next_timer = (gWorld->flags & 8) ? timer - 0xCC : timer - 0x100;
+    *cursor_timer = next_timer;
     if (body_b->unkA8 > 0)
         return;
+
     if (body_b->unkA4 != 0)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0x1400;
-        sprite_set_action(body_a->next, ((*gp)->flags & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action(body_a->next, (gWorld->flags & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
+
     body_b->unkA4 = 1;
     body_b->unkA8 = 0xF00;
-    sprite_set_action(body_a->next, ((*gp)->flags & 0x10) ? 0 : 2, 0x2093, 0);
-    body_b->place = (*gp)->slots[body_b->place]->body.place;
+    sprite_set_action(body_a->next, (gWorld->flags & 0x10) ? 0 : 2, 0x2093, 0);
+    body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {
         body_b->counter--;
         body_b->place = body_a->place;
     }
-    body_a->partner = &(*gp)->slots[body_b->place]->body;
+    body_a->partner = &gWorld->slots[body_b->place]->body;
     copy_pose_offsets(body_a->partner, body_a->next);
     body_a->next->sprite->unkE = find_lowest_order_pose(body_a->next)->unkE - 2;
     if (body_b->counter > 0)
         return;
+
     set_slot_value(0x116, -1);
-    mode = body_a->mode & 6;
-    if (mode == 2 || mode == 4)
+    pose_kind = body_a->mode & 6;
+    if (pose_kind == 2 || pose_kind == 4)
     {
         sprite_set_action(body_a, 4, 0x2032, 0);
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
     }
-    mode = body_b->mode & 6;
-    if (mode == 2 || mode == 4)
+    pose_kind = body_b->mode & 6;
+    if (pose_kind == 2 || pose_kind == 4)
     {
         sprite_set_action(body_b, 4, 0x2061, 0);
         ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
@@ -371,7 +444,6 @@ NONMATCH("asm/code_080ADF58/pair_action_a_hold.s", void pair_action_a_hold(struc
     body_b->unkA8 = 0x700;
     body->state = pair_action_pick_partner;
 }
-END_NONMATCH
 
 /*
  * Last, slowest round of the partner roulette: the cursor blinks from slot to

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ram_routines.h"
 
 struct Task
 {
@@ -49,12 +50,31 @@ struct PartIndexBits
 {
     u8 low : 3;
     u8 high : 5;
-};
+} __attribute__((packed));
 
 struct LevelBits
 {
     u8 lo2 : 2;
     u8 mid2 : 2;
+    u8 hi4 : 4;
+} __attribute__((packed));
+
+/* SpriteObj + 0x78 (draw_obj_pose): bit 0 blocks the number popup, bit 2 the pose; bits 1 and 3
+   are copied down into them at the end of each draw. */
+struct ObjDrawBits
+{
+    u8 noPopup : 1;
+    u8 noPopupNext : 1;
+    u8 noPose : 1;
+    u8 noPoseNext : 1;
+    u8 hi4 : 4;
+} __attribute__((packed));
+
+/* SpriteRing.flags111 */
+struct RingFlags111
+{
+    u8 lo3 : 3;
+    u8 timed : 1; /* draw_obj_pose: no effect, the pose runs on obj_timer_task */
     u8 hi4 : 4;
 };
 
@@ -78,6 +98,8 @@ struct ObjSlot
 struct SpriteObj;
 
 typedef s32 (*ObjHandler)(struct SpriteObj *obj, struct SpritePart *part);
+/* obj_run_part calls the same handlers with the search_frame_pairs result as well */
+typedef s32 (*PartHandler)(struct SpriteObj *obj, void *part, s32 frames);
 
 struct RingFlagsBits
 {
@@ -101,7 +123,8 @@ struct RecordStateBits
 
 struct SpriteRecord
 {
-    u8 filler0[0x12];
+    u8 filler0[0x11];
+    u8 flags11; /* 0x40: facing left (mirrors the box in X) */
     u8 state;
 };
 
@@ -129,7 +152,13 @@ struct SpriteObj
     s32 posX;
     s32 posY;
     s32 posZ;
-    u8 filler44[0x4C - 0x44];
+    s8 boxMinX; /* box around the position, in pixels */
+    s8 boxMaxX;
+    s8 boxMinZ;
+    s8 boxMaxZ;
+    s8 boxMinY;
+    s8 boxMaxY;
+    u8 filler4A[0x4C - 0x4A];
     u32 stateFn;
     u8 filler50[0x54 - 0x50];
     u32 unk54;
@@ -208,7 +237,7 @@ void set_irq_callback(u32 kind, void *cb);
 void raster_irq_default(void);
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
 void oam_write_tiles(u8 *digits, s32 x, s32 y, s32 kind, s32 flags);
-void oam_write_number(u8 *digits, s32 x, s32 y, s32 scale, s32 flags);
+void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 flags);
 void popup_fade_step(struct Task *task);
 void popup_fade_step_b(struct Task *task);
 void effect_follow(void);
@@ -229,8 +258,78 @@ extern u8 iwram_copy[];
 #define POPUP_PAL_NUMBER 11
 #define POPUP_PAL_SPECIAL 14 /* gUnk_02000440, loaded before use */
 extern u8 iwram_fill[];
+extern u8 *gMathRoutines;
+extern u8 iwram_sqrt[];
+extern u8 iwram_div[];
+s32 number_right_edge(u32 digits, s32 x);
+
+/* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
+ * cursor of the OAM queue. */
+#define SYS_OAM_BUFFER 0x80
+#define SYS_OAM_CURSOR 0x880
+#define SYS_OAM_BANK 0x888
+
+/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
+struct OamAffineParams
+{
+    u8 filler0[0x6];
+    vu16 pa : 16;
+    u8 filler8[0x6];
+    vu16 pb : 16;
+    u8 filler10[0x6];
+    vu16 pc : 16;
+    u8 filler18[0x6];
+    vu16 pd : 16;
+};
+
+/* gSys + 0x880: the next free OAM entry of the buffer being filled */
+struct SysOam
+{
+    u8 filler0[SYS_OAM_CURSOR];
+    u16 *oamPtr;
+};
+
+/* oam_write_tiles (code_0807ED70.c) as the original inlined it here: writes the BCD digits of
+ * `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x, in OBJ palette `prio`. */
+static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
+{
+    u16 *oam;
+
+    if (right != 0)
+    {
+        x = number_right_edge(tiles, x);
+    }
+    y &= 0xFF;
+    oam = ((struct SysOam *)gSys)->oamPtr;
+    do
+    {
+        s32 tile = (tiles & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | (prio << 12);
+        oam += 4;
+        tiles >>= 4;
+    } while (tiles != 0);
+    ((struct SysOam *)gSys)->oamPtr = oam;
+}
+
+/* World byte 7: the next free OAM affine matrix, counted down. */
+struct WorldAffineBits
+{
+    u8 filler0[0x7];
+    u8 affineNext : 5;
+    u8 hi3 : 3;
+};
+
 extern void task_anim_countdown(void);
 extern void task_draw_step_b(void);
+extern void obj_step_task(void);
+extern void obj_start_pose(void);
+extern void obj_timer_task(void);
+void effect_spawn_at(u32 effect, s32 x, s32 y, s32 z, struct SpriteObj *owner);
+void body_set_pose(s32 pose, struct SpriteObj *obj, s32 dx, s32 dy);
 void popup_rise_step(struct Task *task);
 
 /* Shows `value` as a number that pops up from the world point (x, y, z) in OBJ palette `kind` and
@@ -279,10 +378,11 @@ struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8
     return task;
 }
 
+/* One frame of a rising number: its horizontal speed decays and it accelerates downward, it's drawn at its position, and once its life runs out it switches to popup_fade_step for 0x18 frames. */
 void popup_rise_step(struct Task *task)
 {
     struct PopupNode *node = task->node;
-    s32 t;
+    s32 life;
 
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
@@ -290,27 +390,30 @@ void popup_rise_step(struct Task *task)
     node->y += (s16)node->vy;
     oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
-    t = node->life - 1;
-    node->life = t;
-    if ((u16)t == 0)
+    life = node->life - 1;
+    node->life = life;
+    if ((u16)life == 0)
     {
         node->life = 0x18;
         task->fn = (u32)popup_fade_step;
     }
 }
 
+/* One frame of a fading number: it is drawn at its position and its life counts down. When the
+ * life runs out, the number's output flag is cleared, the node goes back to World.nodePool and
+ * the task's fn is set to 0, which frees the task. */
 void popup_fade_step(struct Task *task)
 {
     struct PopupNode *node = task->node;
     u8 *out;
     s16 life;
-    s32 t;
+    s32 lifeLeft;
 
     oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
-    t = node->life - 1;
-    node->life = t;
-    life = t;
+    lifeLeft = node->life - 1;
+    node->life = lifeLeft;
+    life = lifeLeft;
     if (life == 0)
     {
         out = node->out;
@@ -364,10 +467,13 @@ struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     return task;
 }
 
+// One frame of a rising popup number: its horizontal speed eases off, gravity pulls its
+// vertical speed down, it is drawn and the screen is marked dirty. When its rise time runs
+// out it starts the fade step, which lasts 0x18 frames.
 void popup_rise_step_b(struct Task *task)
 {
     struct PopupNode *node = task->node;
-    s32 t;
+    s32 framesLeft;
 
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
@@ -375,27 +481,30 @@ void popup_rise_step_b(struct Task *task)
     node->y += (s16)node->vy;
     oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
-    t = node->life - 1;
-    node->life = t;
-    if ((u16)t == 0)
+    framesLeft = node->life - 1;
+    node->life = framesLeft;
+    if ((u16)framesLeft == 0)
     {
         node->life = 0x18;
         task->fn = (u32)popup_fade_step_b;
     }
 }
 
+/* One frame of a popup's fade step: draws its digits, marks the screen dirty and counts its life down.
+ * When the life runs out it clears the popup's out flag, returns its node to the world's pool and
+ * clears the task's function, which ends the task. */
 void popup_fade_step_b(struct Task *task)
 {
     struct PopupNode *node = task->node;
     u8 *out;
     s16 life;
-    s32 t;
+    s32 remaining;
 
     oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
-    t = node->life - 1;
-    node->life = t;
-    life = t;
+    remaining = node->life - 1;
+    node->life = remaining;
+    life = remaining;
     if (life == 0)
     {
         out = node->out;
@@ -410,45 +519,53 @@ void popup_fade_step_b(struct Task *task)
     }
 }
 
-NONMATCH("asm/code_0807D478/popup_digit_spawn.s", struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag))
+/* Spawns a floating digit popup: copies the glyph tile picked by gSys[0x888] into the object tile
+ * buffer, sets the 0x4000 flag in gSys, starts a countdown task (from the free list) holding the
+ * digit in BCD, and takes a popup node from the pool that rises from (x, y) with vy 0xFF00 for
+ * 10 frames. Single digits sit 4 pixels right of x, larger numbers 8. */
+struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 {
     struct World **pworld;
     struct PopupNode *node;
     struct Task *task;
+    struct Task *t;
     struct World *state;
     u32 glyphIndex;
-    u32 idx;
-    u32 sysVal;
+    u32 glyphTile;
     u8 *table;
-    s32 xStart;
     u32 fn;
+    u32 zero;
     void (*copy)(u8 *, u8 *, u32);
 
-    copy = (void (*)(u8 *, u8 *, u32))(gMemRoutines + ((u32)iwram_copy - (u32)iwram_fill));
+    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     table = gGlyphIndexTable;
     glyphIndex = ((gSys[0x888] & 6) != 0) ? 0x1C : 0x1A;
-    idx = *(u16 *)(table + glyphIndex);
-    copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (idx << 2)), gUnk_02000440, 0x20);
-    sysVal = *(u16 *)gSys;
-    *(u16 *)gSys = sysVal | 0x4000;
+    glyphTile = *(u16 *)(table + glyphIndex);
+    copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gUnk_02000440, 0x20);
+    ((struct { u16 unk0; } *)gSys)->unk0 |= 0x4000;
+    zero = 0;
     pworld = &gWorld;
     state = *pworld;
     fn = (u32)task_anim_countdown;
-    task = state->taskFree;
-    state->taskFree = task->next;
-    task->next = state->taskList;
-    task->fn = fn;
-    task->timer = 0;
-    state->taskList = task;
-    node = (*pworld)->nodePool;
-    (*pworld)->nodePool = node->next;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, node, 0x1C);
-    offset_three_words((*pworld)->camera, &x, &y, &z, 0);
+    t = state->taskFree;
+    state->taskFree = t->next;
+    t->next = state->taskList;
+    t->fn = fn;
+    t->timer = zero;
+    state->taskList = t;
+    task = t;
+    {
+        struct PopupNode *n = (*pworld)->nodePool;
+
+        (*pworld)->nodePool = n->next;
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, n, 0x1C);
+        node = n;
+    }
+    offset_three_words((*pworld)->camera, &x, &y, &z, zero);
     if (digit <= 9)
-        xStart = x + 4;
+        node->x = x + 4;
     else
-        xStart = x + 8;
-    node->x = xStart;
+        node->x = x + 8;
     node->x = node->x << 8;
     node->y = y << 8;
     node->vy = 0xFF00;
@@ -457,19 +574,23 @@ NONMATCH("asm/code_0807D478/popup_digit_spawn.s", struct Task *popup_digit_spawn
     task->node = node;
     return task;
 }
-END_NONMATCH
+/*
+ * Moves a rising number in its wave step: gravity pulls vy down by 0xB4 each frame, the number moves up,
+ * and it is drawn at its position with a value from its remaining life. Once it has risen above the
+ * screen top (y < -16 tiles) its node goes back to the world's node pool and the task ends.
+ */
 void popup_wave_step(struct Task *task)
 {
     struct PopupNode *node = task->node;
     u8 *digits;
-    s32 t;
+    s32 life;
 
     node->vy -= 0xB4;
     node->y += (s16)node->vy;
-    t = node->life - 1;
-    node->life = t;
+    life = node->life - 1;
+    node->life = life;
     digits = task->data;
-    oam_write_number(digits, node->x / 0x100, node->y / 0x100, ((s16)node->life * 2 + (s16)node->life) * 4, 0);
+    oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100, ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
     if (node->y / 0x100 <= -16)
     {
@@ -482,7 +603,53 @@ void popup_wave_step(struct Task *task)
     }
 }
 
-ASM_FUNC("asm/code_0807D478/oam_write_number.s", void oam_write_number(u8 *digits, s32 x, s32 y, s32 scale, s32 flags))
+/* Writes a number of hex digits as OBJ sprites at (x, y), scaled by scale/256 through an affine slot
+   taken from the world (the digits are right-aligned to x when rightAlign is set). A scale above
+   0xFF writes them unscaled instead, through oam_write_tiles_inline. */
+void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
+{
+    u16 *oam;
+    s32 affineSlot;
+    s32 invScale;
+    u32 bank;
+    u32 off;
+    struct OamAffineParams *params;
+
+    if (scale <= 0)
+        return;
+    if (scale > 0xFF)
+    {
+        oam_write_tiles_inline(digits, x, y, 0xE, 0);
+        return;
+    }
+    oam = ((struct SysOam *)gSys)->oamPtr;
+    affineSlot = ((struct WorldAffineBits *)gWorld)->affineNext--;
+    invScale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, scale);
+    bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+    bank <<= 10;
+    off = (affineSlot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+    params = (struct OamAffineParams *)(bank + off);
+    params->pa = invScale;
+    params->pb = 0;
+    params->pc = 0;
+    params->pd = scale;
+    y = (y - 8) & 0xFF;
+    x -= 4;
+    if (rightAlign != 0)
+        x = number_right_edge(digits, x);
+    do
+    {
+        s32 tile = (digits & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8300;
+        oam[1] = x | (affineSlot << 9);
+        oam[2] = tile | 0xE000;
+        oam += 4;
+        digits >>= 4;
+    } while (digits != 0);
+    ((struct SysOam *)gSys)->oamPtr = oam;
+}
 
 // Turns on the VCOUNT interrupt and adds a raster node (taken from the task free pool) that calls
 // `handler` when the screen reaches scanline `line`. The list stays sorted by line, a new node going
@@ -535,7 +702,7 @@ set_fields:
     return node;
 }
 
-void flush_copy_queue(u8 *obj);
+void flush_copy_queue(void *win);
 // Runs once per frame: calls the frame hook, then every frame task and every raster
 // node's per-frame callback, returning to the free pool those whose fn is (or became) 0.
 // Then re-arms the VCOUNT interrupt for the first raster line, or turns it off when
@@ -672,56 +839,48 @@ void task_frame_update(void)
     }
 }
 
-NONMATCH("asm/code_0807D478/raster_irq_vcount.s", void raster_irq_vcount(void))
+// Runs the raster nodes whose line has passed, then arms the VCOUNT interrupt for the next
+// node's line. number_popup_raster returns DISPSTAT's HBlank flag: the line is only
+// programmed while HBlank is set, so the change lands between scanlines.
+void raster_irq_vcount(void)
 {
     struct RasterNode *node;
     struct RasterNode *next;
+    s32 line;
     s32 nextLine;
-    vu16 *regDispstat;
-    s32 cur;
-    s32 (*waitFn)(void);
-    u32 v;
-    vu16 *regIme;
-    vu16 *regIe;
-    u32 vcountBit;
+    u32 dispstat;
+    s32 (*hblankFlag)(void);
 
-    regIme = (vu16 *)0x04000208;
     node = gWorld->rasterCur;
-    cur = node->line;
-    waitFn = number_popup_raster;
-    regDispstat = (vu16 *)0x04000004;
-    regIe = (vu16 *)0x04000200;
-    vcountBit = 4;
-again:
-    if (node->handler != NULL)
-        node->handler(node);
-    next = node->next;
-    if (next == NULL)
-        goto done;
-    nextLine = next->line;
-    if (cur >= nextLine)
-        goto advance;
-    gWorld->rasterCur = next;
-    v = nextLine << 8;
-    do
+    line = node->line;
+    hblankFlag = number_popup_raster;
+    for (;;)
     {
-    } while (waitFn() == 0);
-    *regIme = 0;
-    *regDispstat = *regDispstat & 0xFF;
-    v |= 0x20;
-    v |= *regDispstat;
-    *regDispstat = v;
-    *regIe |= vcountBit;
-    REG_IF |= vcountBit;
-    *regIme = 1;
-    goto done;
-advance:
-    node = next;
-    goto again;
-done:
-    return;
+        if (node->handler != NULL)
+            node->handler(node);
+        next = node->next;
+        if (next == NULL)
+            return;
+        nextLine = next->line;
+        if (line < nextLine)
+        {
+            gWorld->rasterCur = next;
+            dispstat = nextLine << DISPSTAT_VCOUNT_SHIFT;
+            while (hblankFlag() == 0)
+                ;
+            REG_IME = 0;
+            REG_DISPSTAT = REG_DISPSTAT & 0xFF;
+            dispstat |= DISPSTAT_VCOUNT_IRQ;
+            dispstat |= REG_DISPSTAT;
+            REG_DISPSTAT = dispstat;
+            REG_IE |= IRQ_VCOUNT;
+            REG_IF |= IRQ_VCOUNT;
+            REG_IME = 1;
+            return;
+        }
+        node = next;
+    }
 }
-END_NONMATCH
 
 /* Pops up `value` (e.g. HP lost or gained) at the object's position plus (x, y, z). Kinds 0-2: a
  * number in OBJ palette 11; kind 4: the same in palette 14, which it loads first (and sets bit
@@ -754,7 +913,7 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, &obj->popupShown);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
-        copy = (void (*)(u8 *, u8 *, u32))(gMemRoutines + ((u32)iwram_copy - (u32)iwram_fill));
+                  copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         table = gGlyphIndexTable;
         paletteEntry = ((gSys[0x888] & 6) != 0) ? 0x24 : 0x22;
         copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(table + paletteEntry) << 2)), gUnk_02000440, 0x20);
@@ -769,9 +928,238 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
     }
 }
 
-ASM_FUNC("asm/code_0807D478/draw_obj_pose.s", void draw_obj_pose(void))
+/* Draws an object's popup number or digit (when its value is set and popups are not suppressed), then
+ * starts its pose or action when a pose is pending, and clears the pending flags. */
+void draw_obj_pose(struct SpriteObj *obj)
+{
+    u32 pose;
+    s32 popupValue;
+    s32 posX;
+    s32 posY;
+    s32 posZ;
+    s32 kind;
+    u8 *popupPos;
+    struct SpriteRing *ring;
+    struct ObjDrawBits *drawFlags;
+    void (*copyFn)(u8 *, u8 *, u32);
+    u8 *glyphTable;
+    u32 paletteEntry;
+    u8 busy;
+    s8 action;
+    s32 shift;
 
-ASM_FUNC("asm/code_0807D478/sprite_objects_obj_set_mode.s", void sprite_objects_obj_set_mode(void))
+    pose = obj->b8;
+    popupValue = *(u16 *)((u8 *)obj + 0xBA);
+    posX = *(s16 *)((u8 *)obj + 0xBC);
+    popupPos = (u8 *)obj + 0xBE;
+    posY = *(s16 *)popupPos;
+    posZ = *(s16 *)((u8 *)obj + 0xC0);
+    kind = *((u8 *)obj + 0xC2);
+    ring = obj->ring;
+    if (popupValue >= 0 && !((struct ObjDrawBits *)((u8 *)obj + 0x78))->noPopup)
+    {
+        switch (kind)
+        {
+        case 0:
+        case 1:
+        case 2:
+            if (ring->kind < 0)
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, popupPos);
+            else
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, popupPos);
+            break;
+        case 4:
+            gWorld->flags12 |= 0x4000;
+            if (ring->kind < 0)
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, popupPos);
+            else
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, popupPos);
+            copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+            glyphTable = gGlyphIndexTable;
+            paletteEntry = ((gSys[0x888] & 6) != 0) ? 0x24 : 0x22;
+            copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(glyphTable + paletteEntry) << 2)), gUnk_02000440, 0x20);
+            ((struct { u16 unk0; } *)gSys)->unk0 |= 0x4000;
+            break;
+        case 3:
+            if (ring->kind < 0)
+                popup_digit_spawn(popupValue, posX, posY, posZ, 1);
+            else
+                popup_digit_spawn(popupValue, posX, posY, posZ, 0);
+            break;
+        }
+    }
+    drawFlags = (struct ObjDrawBits *)((u8 *)obj + 0x78);
+    if (pose != 0 && !drawFlags->noPose)
+    {
+        if (ring->kind < 0)
+        {
+            if ((gWorld->flagsC & 0x80) && ring->f6 == 0)
+            {
+                gWorld->flagsC &= 0x7F;
+                if (ring->kind == -1)
+                    gWorld->unk74->unk54 = (u32)obj_start_pose;
+                else
+                    gWorld->unk70->unk54 = (u32)obj_start_pose;
+            }
+            {
+                u32 fn = (u32)obj_step_task;
+                struct World *world = gWorld;
+                struct Task *task = world->taskFree;
+
+                world->taskFree = task->next;
+                task->next = world->list4C;
+                task->fn = fn;
+                task->timer = 0;
+                world->list4C = task;
+                task->data = (u8 *)obj;
+            }
+            shift = ring->kind + 1;
+            sprite_set_action(obj, 0, pose - shift, 0);
+            ((struct RecordStateBits *)&obj->record->state)->mid2 = 1;
+            ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
+        }
+        else
+        {
+            if (!((struct RingFlags111 *)&ring->flags111)->timed)
+                effect_spawn_at(pose, posX, posY, posZ, obj);
+            busy = obj->record->state & 0x20;
+            if (busy == 0)
+            {
+                if (((struct RingFlags111 *)&ring->flags111)->timed)
+                {
+                    u32 fn;
+                    struct World *world;
+                    struct Task *task;
+
+                    action = (*(u8 **)((u8 *)ring + 0xE4))[9];
+                    fn = (u32)obj_timer_task;
+                    world = gWorld;
+                    task = world->taskFree;
+                    world->taskFree = task->next;
+                    task->next = world->list4C;
+                    task->fn = fn;
+                    task->timer = 0;
+                    world->list4C = task;
+                    task->data = (u8 *)obj;
+                    task->timer = 12;
+                }
+                else
+                {
+                    action = (*(u8 **)((u8 *)ring + 0xE4))[8];
+                }
+                if (action != -1)
+                    sprite_set_action(obj, action, 0, 0);
+                ((struct RingFlags111 *)&ring->flags111)->timed = 0;
+                ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
+            }
+        }
+    }
+    switch (kind)
+    {
+    case 0:
+        break;
+    case 1:
+        body_set_pose(4, obj, -0x20, -0x13);
+        break;
+    case 2:
+        body_set_pose(5, obj, -0x20, -0x13);
+        break;
+    case 3:
+        break;
+    case 4:
+        break;
+    }
+    drawFlags->noPopup = drawFlags->noPopupNext;
+    drawFlags->noPose = drawFlags->noPoseNext;
+    *(u32 *)((u8 *)obj + 0xB4) = 0;
+}
+
+/* Sets obj's sprite action and slot for a mode (0x100, 0x200, 1 or 2): a ring of kind -1 takes the first
+ * set of action ids, any other kind the second. Then queues obj_step_task for obj and, when the world's
+ * flag 0x80 is set and ring->f6 is 0, clears that flag and points the matching unk54 at obj_start_pose. */
+void sprite_objects_obj_set_mode(struct SpriteObj *obj, s32 mode)
+{
+    struct SpriteRing *ring = obj->ring;
+    struct World **worldSlot;
+    struct World *world;
+    struct Task *task;
+    u32 taskFn;
+
+    switch (mode)
+    {
+    case 0x100:
+        if (ring->kind == -1)
+        {
+            sprite_set_action(obj, 1, 0x2028, 0);
+            set_slot_value(0x148, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 1, 0x2057, 0);
+            set_slot_value(0x14C, -1);
+        }
+        break;
+    case 0x200:
+        if (ring->kind == -1)
+        {
+            sprite_set_action(obj, 1, 0x2029, 0);
+            set_slot_value(0xE7, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 1, 0x2058, 0);
+            set_slot_value(0x14B, -1);
+        }
+        break;
+    case 1:
+        if (ring->kind == -1)
+        {
+            sprite_set_action(obj, 0, 0x202A, 0);
+            set_slot_value(0x149, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 0, 0x2059, 0);
+            set_slot_value(0x104, -1);
+        }
+        break;
+    case 2:
+        if (ring->kind == -1)
+        {
+            sprite_set_action(obj, 0, 0x202C, 0);
+            set_slot_value(0x149, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 0, 0x205B, 0);
+            set_slot_value(0x104, -1);
+        }
+        break;
+    default:
+        return;
+    }
+    ((struct RecordStateBits *)&obj->record->state)->mid2 = 0;
+    ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
+    obj->b8 = 0;
+    taskFn = (u32)obj_step_task;
+    worldSlot = &gWorld;
+    world = *worldSlot;
+    task = world->taskFree;
+    world->taskFree = task->next;
+    task->next = world->list4C;
+    task->fn = taskFn;
+    task->timer = 0;
+    world->list4C = task;
+    task->data = (u8 *)obj;
+    if (((*worldSlot)->flagsC & 0x80) && ring->f6 == 0)
+    {
+        (*worldSlot)->flagsC &= 0x7F;
+        if (ring->kind == -1)
+            (*worldSlot)->unk74->unk54 = (u32)obj_start_pose;
+        else
+            (*worldSlot)->unk70->unk54 = (u32)obj_start_pose;
+    }
+}
 /* A task's one-shot start for its object: clears flags76's middle bits; when the object's ring has
  * f6 == 0 it sets bit 0 of the ring's flags111, hands the object to task_release_obj and loads 0x24
  * table entries. Otherwise it plays action 0 (0x2000 for a ring of kind -1, else 0x204D), plays
@@ -831,7 +1219,141 @@ void task_release_obj(struct Task *task)
     task->fn = (u32)obj_update_pose;
 }
 
-ASM_FUNC("asm/code_0807D478/obj_run_part.s", void obj_run_part(struct SpriteObj *obj, struct SpritePart *part))
+/* Runs one of obj's sprite parts against what it touches. The owner is obj's parent when obj
+   is an effect that follows another sprite. The part's index picks a handler from the owner's
+   table: a handler result of 0 unlinks obj from the active list, -1 skips the rest, and index 1
+   parts are the level-gated ones (one per slot, see levelD.mid2). */
+void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
+{
+    struct SpriteObj *owner;
+    struct SpriteObj *cur;
+    struct SpriteObj *prev;
+    struct SpriteObj *next;
+    PartHandler handler;
+    u32 handlerIndex;
+    s32 frames;
+    s32 handlerResult;
+    u32 levelBit;
+
+    if (obj->stateFn == (u32)effect_follow)
+        owner = obj->parent;
+    else
+        owner = obj;
+    handlerIndex = ((struct PartIndexBits *)&part->index)->low;
+    handler = (PartHandler)owner->handlers[handlerIndex];
+    if (part->flags76 & 0x38)
+        return;
+    if ((owner->flags77 & 0x20) && (part->flags76 & 0x80))
+        return;
+    if (owner->flags77 & 0x40)
+    {
+        if (part->ring->kind == -2)
+        {
+            if (owner->flags77 & 0x10)
+                return;
+        }
+        else if (part->ring->kind == -1)
+        {
+            if (owner->flags77 & 8)
+                return;
+        }
+    }
+    frames = search_frame_pairs(obj, part);
+    if (frames == 0)
+        return;
+    if (owner != obj)
+        owner->unk54 = 0;
+    if (handlerIndex != 0 && handler != NULL)
+    {
+        if (handlerIndex != 1)
+        {
+            handlerResult = handler(owner, part, frames);
+            if (handlerResult == -1)
+                return;
+            if (handlerResult == 0)
+            {
+                prev = NULL;
+                cur = gWorld->objs;
+                if (cur != NULL)
+                {
+                    do
+                    {
+                        next = cur->activeNext;
+                        if (cur == obj)
+                        {
+                            if (prev != NULL)
+                                prev->activeNext = next;
+                            else
+                                gWorld->objs = next;
+                            obj->handlers[0] = NULL;
+                            obj->handlers[1] = NULL;
+                            obj->handlers[2] = NULL;
+                            obj->handlers[3] = NULL;
+                            obj->activeNext = NULL;
+                            break;
+                        }
+                        prev = cur;
+                        cur = next;
+                    } while (cur != NULL);
+                }
+            }
+            if (handlerResult <= 0)
+                return;
+        }
+        else
+        {
+            if (part == OBJ_SLOT_PART(gWorld->unk70))
+                levelBit = 1;
+            else
+                levelBit = 2;
+            if (((struct LevelBits *)&gWorld->levelD)->mid2 & levelBit)
+                return;
+            handlerResult = handler(owner, part, frames);
+            if (handlerResult == -1)
+                return;
+            if (handlerResult == 0)
+            {
+                prev = NULL;
+                cur = gWorld->objs;
+                if (cur != NULL)
+                {
+                    do
+                    {
+                        next = cur->activeNext;
+                        if (cur == obj)
+                        {
+                            if (prev != NULL)
+                                prev->activeNext = next;
+                            else
+                                gWorld->objs = next;
+                            obj->handlers[0] = NULL;
+                            obj->handlers[1] = NULL;
+                            obj->handlers[2] = NULL;
+                            obj->handlers[3] = NULL;
+                            obj->activeNext = NULL;
+                            break;
+                        }
+                        prev = cur;
+                        cur = next;
+                    } while (cur != NULL);
+                }
+                ((struct LevelBits *)&gWorld->levelD)->mid2 |= levelBit;
+            }
+            if (handlerResult <= 0)
+            {
+                if (frames != 3)
+                    return;
+                if (part->unk94 > -0x30)
+                    part->unk94 = -0x30;
+                part->unkB2 = -part->unk94 * 10;
+                sprite_set_action((struct SpriteObj *)part, 7, -1, 0);
+                return;
+            }
+        }
+    }
+    if (owner->handlers[0] != NULL)
+        ((PartHandler)owner->handlers[0])(owner, (u8 *)part->ring + 8, frames);
+}
 
 /*
  * Runs part's contact handler on obj: part->index (low 3 bits) picks the handler slot of obj, or
@@ -936,4 +1458,131 @@ void update_active_objs(void)
     }
 }
 
-ASM_FUNC("asm/code_0807D478/unknown_mario_bros_code_0807e996.s", void unknown_mario_bros_code_0807e996(void))
+/*
+ * Puts a box-shaped object on screen: projects the box's corner (x, y, z) through the camera,
+ * picks the OAM size from the box width (up to 8, 16, 32 or 64 pixels), writes two OAM entries
+ * with the affine parameters for that slot's bank, and returns the next free OAM slot.
+ */
+s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
+{
+    u16 *oam;
+    s32 x, y, z;
+    s32 w, depthY, h;
+
+    oam = ((struct SysOam *)gSys)->oamPtr;
+    y = obj->boxMaxY;
+    z = obj->boxMaxZ;
+    w = obj->boxMaxX - obj->boxMinX;
+    depthY = y - obj->boxMinY;
+    h = z - obj->boxMinZ;
+    if (obj->record->flags11 & 0x40)
+        x = -obj->boxMaxX;
+    else
+        x = obj->boxMinX;
+    x += obj->posX / 256;
+    y += obj->posY / 256;
+    z += obj->posZ / 256;
+    offset_three_words(gWorld->camera, &x, &y, &z, 0);
+    if (w <= 8 && h <= 32)
+    {
+        u32 affine;
+        u32 off;
+
+        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine <<= 10;
+        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        affine += off;
+        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        x = (x - (8 - w) / 2) & 0x1FF;
+        y = (y - (0x20 - h) / 2) & 0xFF;
+        oam[0] = y | 0x8500;
+        oam[1] = (slot << 9) | x | 0x4000;
+        oam[2] = 0xBBB0;
+        y = (y - depthY) & 0xFF;
+        oam[4] = y | 0x8500;
+        oam[5] = (slot << 9) | x | 0x4000;
+        slot--;
+        oam[6] = 0xCBB0;
+    }
+    else if (w <= 16)
+    {
+        u32 affine;
+        u32 off;
+
+        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine <<= 10;
+        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        affine += off;
+        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        x = (x - (0x10 - w) / 2) & 0x1FF;
+        y = (y - (0x40 - h) / 2) & 0xFF;
+        oam[0] = y | 0x8700;
+        oam[1] = (slot << 9) | x | 0x4000;
+        oam[2] = 0xBBB0;
+        y = (y - depthY) & 0xFF;
+        oam[4] = y | 0x8700;
+        oam[5] = (slot << 9) | x | 0x4000;
+        slot--;
+        oam[6] = 0xCBB0;
+    }
+    else if (w <= 32)
+    {
+        u32 affine;
+        u32 off;
+
+        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine <<= 10;
+        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        affine += off;
+        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, w);
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        x = (x - (0x20 - w) / 2) & 0x1FF;
+        y = (y - (0x40 - h) / 2) & 0xFF;
+        oam[0] = y | 0x8700;
+        oam[1] = (slot << 9) | x | 0x8000;
+        oam[2] = 0xBBB0;
+        y = (y - depthY) & 0xFF;
+        oam[4] = y | 0x8700;
+        oam[5] = (slot << 9) | x | 0x8000;
+        slot--;
+        oam[6] = 0xCBB0;
+    }
+    else if (w <= 64)
+    {
+        u32 affine;
+        u32 off;
+
+        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine <<= 10;
+        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        affine += off;
+        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, w);
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        x = (x - (0x40 - w) / 2) & 0x1FF;
+        y = (y - (0x40 - h) / 2) & 0xFF;
+        oam[0] = y | 0x700;
+        oam[1] = (slot << 9) | x | 0x8000;
+        oam[2] = 0xBBB0;
+        y = (y - depthY) & 0xFF;
+        oam[4] = y | 0x700;
+        oam[5] = (slot << 9) | x | 0x8000;
+        slot--;
+        oam[6] = 0xCBB0;
+    }
+    else
+    {
+        oam -= 8;
+    }
+    ((struct SysOam *)gSys)->oamPtr = oam + 8;
+    return slot;
+}

@@ -27,6 +27,30 @@ struct LinkStateBits
     u8 rest : 2;
 };
 
+/* The 32-bit serial link state at gUnk_03000D18 (bits: struct LinkStateBits, b1_3 the phase) */
+struct SerialLink32
+{
+    u8 b0 : 1;    /* the link is on (serial_link_enable) */
+    u8 phase : 3; /* 1 handshake, 2-4 the packet exchanges, 5 stopping, 6 timed out */
+    u8 b4_5 : 2;
+    u8 rest : 2;
+    u8 filler1[3];
+    u32 tx; /* the word being sent */
+    u32 rx; /* the word last received */
+};
+
+/* The handshake of serial phase 1 at gUnk_03000D30 (cleared as 3 words) */
+struct SerialHandshake
+{
+    u8 side;    /* which half of the 32-bit word is ours */
+    u8 filler1;
+    u16 count;  /* matched exchanges so far */
+    u16 sendA;  /* our half of the next word */
+    u16 sendB;  /* the other half: ~ what we got */
+    u16 unk8;
+    u16 reply;  /* the partner's answer once the count is reached */
+};
+
 struct TaskData
 {
     u8 b[4];
@@ -39,11 +63,20 @@ struct TaskHeader
     u8 prio;               /* the list is kept sorted by it, lowest first */
     u16 active : 1;        /* run_tasks only runs active tasks (cleared to pause one) */
     u16 ranThisFrame : 1;  /* set once the task has run this frame */
-    u16 unk2_2 : 4;
-    u16 unk2_6 : 4;
+    s16 unk2_2 : 4;        /* run period: n > 0 runs it n times a frame, n < 0 once every -n frames */
+    u16 unk2_6 : 4;        /* run_tasks' counter for unk2_2 */
     u16 depth : 6;         /* the task's position in the list when it was inserted */
-    u32 unk4;
+    u32 unk4;              /* times run */
     struct TaskData data;
+};
+
+/* What a task's desc (ListNode.desc) points at */
+struct TaskDesc
+{
+    u8 filler0[0x8];
+    s16 thisOffset;
+    u16 fillerA;
+    void (*run)(void *self);
 };
 
 struct ListNode
@@ -90,7 +123,7 @@ struct SysArea
     /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
     u16 ramp0Value;             /* player 0 (song) volume */
     u8 ramp0Period;
-    u8 unk893;
+    u8 unk893;                  /* song fade: frames done (zeroed when the fade starts) */
     u16 ramp0Target;
     u16 ramp0Speed;
     u16 songSlot[2];            /* song playing on players 1 and 2 */
@@ -186,7 +219,44 @@ u32 slot_bit_test(u32 i);
 void slot_reset(u32 idx);
 void set_slot_fields(u32 idx, u8 level, u8 period);
 void set_ramp0_target(u8 level, u8 period);
-u8 move_complete_records(u8 *base, u32 unused, u32 arg2, u32 arg3);
+u8 move_complete_records();
+
+/* gUnk_03000D10, the link's transfer buffer (0x54 bytes); serial_frame fills in the status bits
+   at its start once a frame */
+struct LinkBuf
+{
+    u16 id : 2;        /* SIOCNT's multiplayer ID */
+    u16 idValid : 1;   /* id was read */
+    u32 recvd : 4;     /* gUnk_03000D0C->unk3 */
+    u16 isParent : 1;  /* gUnk_03000D0C->unk0 is SIO_MULTI_SD */
+    u32 connected : 4; /* gUnk_03000D0C->unk2 */
+    u8 error : 1;      /* gUnk_03000D0C->unk7 */
+    u32 badId : 1;
+    u16 settled : 1;   /* gUnk_03000D0C->unk8 reached 8 */
+    u16 rest : 1;
+    u8 send[0x10];    /* copied into each packet */
+    u8 recv[4][0x10]; /* the packets received from each GBA (move_complete_records) */
+    u8 filler52[2];
+};
+
+#define LINK_BUF ((struct LinkBuf *)gUnk_03000D10)
+
+/* REG_SIOCNT in multiplayer mode, with REG_SIOMLT_SEND after it */
+struct SioMultiCnt
+{
+    u16 baudRate : 2;
+    u16 si : 1;        /* 0 on the parent GBA */
+    u16 sd : 1;        /* 1 once every GBA is ready */
+    u16 id : 2;        /* this GBA's multiplayer ID */
+    u16 error : 1;
+    u16 busy : 1;      /* SIO_START: a transfer is running */
+    u16 unused8 : 4;
+    u16 mode : 2;
+    u16 irqEnable : 1;
+    u16 unused15 : 1;
+    u16 send;          /* REG_SIOMLT_SEND */
+};
+
 struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data);
 
 /* Plays `song` on music player slot+1 (song 0 stops it), unless the player already plays it. A
@@ -303,10 +373,12 @@ void set_slot_fields_45(u32 slot, u8 level, u8 period)
     }
 }
 
+/* Starts a fade of the song volume (player 0) to level over frames frames, levels in 8.8 fixed point.
+ * frames 0 sets the volume at once. */
 void set_ramp0_target(u8 level, u8 period)
 {
-    u8 p = period;
-    if (p == 0)
+    u8 frames = period;
+    if (frames == 0)
     {
         SYS_AREA->ramp0Value = level << 8;
         queue_player_volume(0, level);
@@ -315,90 +387,103 @@ void set_ramp0_target(u8 level, u8 period)
     {
         u16 target = level << 8;
         SYS_AREA->ramp0Target = target;
-        SYS_AREA->ramp0Period = p;
+        SYS_AREA->ramp0Period = frames;
         SYS_AREA->unk893 = 0;
         {
-            int b = SYS_AREA->rampFlags;
-            b |= 4;
-            SYS_AREA->rampFlags = b;
+            int flags = SYS_AREA->rampFlags;
+            flags |= RAMP_SONG_VOL;
+            SYS_AREA->rampFlags = flags;
         }
-        SYS_AREA->ramp0Speed = (target - (SYS_AREA->ramp0Value << 8)) / p;
+        SYS_AREA->ramp0Speed = (target - (SYS_AREA->ramp0Value << 8)) / frames;
     }
 }
 
+/* Returns 1 while the sound driver has any track playing (the track mask from sub_0819CB90 is non-zero), else 0. */
 u32 sound_is_playing(void)
 {
-    s32 found = sub_0819CB90();
-    return ((u32)(-found) | (u32)found) >> 31;
+    s32 trackMask = sub_0819CB90();
+    return ((u32)(-trackMask) | (u32)trackMask) >> 31;
 }
 
+/* Stops every sound: queues the stop-all command for the sound driver (see queue_stop_all). */
 void sound_stop_all(void)
 {
     queue_stop_all();
 }
 
+/* Asks the sound queue to stop the current song. */
 void sound_stop_song(void)
 {
     queue_song_stop();
 }
 
-void set_slot_value(u32 a, u32 v)
+/* Plays sound or song `id` (queued as a song-play command). `volume` sets the song volume it plays at;
+   0xFFFFFFFF keeps the current volume, or uses full volume when the song volume is 0 (silent). */
+void set_slot_value(u32 id, u32 volume)
 {
-    queue_song_play(a, v);
-    if (v == 0xFFFFFFFF && SYS_AREA->ramp0Value != 0)
+    queue_song_play(id, volume);
+    if (volume == 0xFFFFFFFF && SYS_AREA->ramp0Value != 0)
         return;
     if (SYS_AREA->ramp0Value == 0)
-        v = 0xFF;
-    set_ramp0_target((u8)v, 0);
+        volume = 0xFF;
+    set_ramp0_target((u8)volume, 0);
 }
 
-u32 slot_bit_test(u32 i)
+/* 1 when the player one above `slot` (bit slot + 1 of active_player_mask) has a playing track, else 0. */
+u32 slot_bit_test(u32 slot)
 {
-    s32 mask = active_player_mask(i);
-    return (mask >> (i + 1)) & 1;
+    s32 mask = active_player_mask(slot);
+    return (mask >> (slot + 1)) & 1;
 }
 
-u16 sys_table_898(u32 i)
+/* Returns the song playing on music player slot `slot` (0 or 1), as stored by set_slot_target. */
+u16 sys_table_898(u32 slot)
 {
-    return SYS_AREA->songSlot[i];
+    return SYS_AREA->songSlot[slot];
 }
 
-void slot_reset(u32 idx)
+/* Stops the song on player slot (0 or 1) and clears its volume, so the next song starts from silence. */
+void slot_reset(u32 slot)
 {
-    queue_player_key_off(idx + 1);
-    SYS_AREA->slot89C[idx] = 0;
+    queue_player_key_off(slot + 1);
+    SYS_AREA->slot89C[slot] = 0;
 }
 
-void slot_set_mode(u32 i, u32 v, u8 flag)
+/* Enables sound player slot + 1 and sets its volume: `volume` 0xFFFFFFFF restores the slot's
+ * last volume (or full volume 0xFF when there is none), and `frames` is the fade time (0 = at once). */
+void slot_set_mode(u32 slot, u32 volume, u8 frames)
 {
-    queue_player_enable(i + 1);
-    if (v == 0xFFFFFFFF)
+    queue_player_enable(slot + 1);
+    if (volume == 0xFFFFFFFF)
     {
-        v = SYS_AREA->slot8A0[i] >> 8;
-        if (v == 0)
-            v = 0xFF;
+        volume = SYS_AREA->slot8A0[slot] >> 8;
+        if (volume == 0)
+            volume = 0xFF;
     }
-    set_slot_fields(i, (u8)v, flag);
+    set_slot_fields(slot, (u8)volume, frames);
 }
 
+/* Sound flag handler: when bit 0 of SYS_AREA->unk88C is set, ticks the sound with that bit and flags,
+   then kicks the sound buffer with the result. */
 void flag_88c_handler_a(void)
 {
-    u32 b = SYS_AREA->unk88C;
-    u32 t = 1 & b;
-    if (t != 0)
+    u32 flags = SYS_AREA->unk88C;
+    u32 bit = 1 & flags;
+    if (bit != 0)
     {
-        u32 r = sound_tick(t, b);
-        sound_buffer_kick(r);
+        u32 result = sound_tick(bit, flags);
+        sound_buffer_kick(result);
     }
 }
 
+/* Sound flag handler: when bit 0 of SYS_AREA->unk88C is set, calls sound_dma_flip with that bit and the flags. */
 void flag_88c_handler_b(void)
 {
-    u32 b = SYS_AREA->unk88C;
-    u32 t = 1 & b;
-    if (t != 0)
+    u32 flags = SYS_AREA->unk88C;
+    u32 bit0 = 1 & flags;
+    if (bit0 != 0)
     {
-        sound_dma_flip(t, b);
+        sound_dma_flip(bit0, flags);
     }
 }
 
@@ -414,48 +499,56 @@ NONMATCH("asm/code_0801931C/sound_dma_reset.s", void sound_dma_reset(void))
 }
 END_NONMATCH
 
+/* Silences both song players, stops the queued sounds, resets the sound DMA and clears
+ * bit 0 of the flag byte at gSys + 0x88C. */
 void sound_stop_all_reset(void)
 {
-    u8 *base;
+    u8 *sys;
 
     queue_player_key_off(0);
     queue_player_key_off(1);
     queue_stop_all();
     sound_dma_reset();
-    base = gSys;
-    ((struct FlagBits2 *)(base + 0x88C))->unk0 = 0;
+    sys = gSys;
+    ((struct FlagBits2 *)(sys + 0x88C))->unk0 = 0;
 }
 
+/* Reciprocal of x: with x in 8.8 fixed point, returns 1/x in 8.8 fixed point (0x10000 / x). */
 s16 recip_fixed16(s16 x)
 {
     s32 n = 0x10000;
     return n / x;
 }
 
-s16 fixed_div_8_8(s16 a, s16 b)
+/* Divides two 8.8 fixed-point numbers: returns num / den, also in 8.8 (num is shifted up 8 bits first). */
+s16 fixed_div_8_8(s16 num, s16 den)
 {
-    return ((s32)a << 8) / b;
+    return ((s32)num << 8) / den;
 }
 
+/* Multiplies two 8.8 fixed-point values and returns the product in 8.8 format. */
 s16 fixed_mul_8_8(s16 a, s16 b)
 {
-    s32 x = a * b;
-    x /= 256;
-    return x;
+    s32 product = a * b;
+    product /= 256;
+    return product;
 }
 
+/* Number of decimal digits in x (at least 1; x <= 0 gives 1). */
 u32 decimal_digits(s32 x)
 {
-    u32 n = 0;
-    s32 p = 1;
+    u32 digits = 0;
+    s32 power = 1;
     do
     {
-        n++;
-        p = p * 10;
-    } while (p <= x);
-    return n;
+        digits++;
+        power = power * 10;
+    } while (power <= x);
+    return digits;
 }
 
+/* Resets the unpack state: clears gUnk_03000C28, copies the ROM's second boot word (gRomBootWords[1])
+ * into gUnk_03000C6C, and sets the unpack mode (gUnk_03000C78) back to 0, so jobs decompress at once. */
 void reset_state_0c28(void)
 {
     u32 *dst;
@@ -517,31 +610,34 @@ u32 table_register(struct UnpackJob *job)
     return 0;
 }
 
-// The original loop was unrolled by the compiler; the remainder entry differs slightly.
-u32 read_varlen_plus1(u8 *p)
+/* Reads a packed length: the top 2 bits of the first byte say how many extra bytes follow
+ * (6 low bits, then 8 bits per extra byte, little-endian). Returns the length plus one. */
+u32 read_varlen_plus1(u8 *src)
 {
-  u32 v = p[0];
-  u32 n = v >> 6;
+  u32 value = src[0];
+  u32 extra = value >> 6;
   s32 shift;
   u32 count;
-  v &= 0x3F;
-  if (n != 0)
+  value &= 0x3F;
+  if (extra != 0)
   {
     shift = 6;
-    count = n;
+    count = extra;
     do
     {
-      n = *(++p);
-      v += n << shift;
+      extra = *(++src);
+      value += extra << shift;
       shift += 8;
     }
     while ((--count) != 0);
   }
-  v += 1;
-  return v;
+  value += 1;
+  return value;
 }
 
-// The original loads the table end a second time from its own literal pool entry; GCC shares one.
+/* Copies the RAM decompress routine (decompress_routine .. decompress_routine_end) into a heap buffer, makes
+   gUnk_03000C84 point at it, and sets up the unpack queue: gUnk_03000C78 is the queue mode (sub_0800063C),
+   the queue head and job count start at 0. */
 void load_rom_table(void)
 {
     s32 len = (u32)decompress_routine_end;
@@ -627,69 +723,142 @@ done:
     return task;
 }
 
-ASM_FUNC("asm/code_0801931C/run_tasks.s", void run_tasks(void))
-
-u32 task_is_linked(struct ListNode *task)
+/* Runs every active task once per frame, in list order, repeating passes while any task still has
+ * frames left to run in this frame. A task with the 0x8 flag in its period runs every -period frames
+ * and is marked done after its turn; then the frame's ranThisFrame marks and counters are reset. */
+void run_tasks(void)
 {
-    struct ListNode *t = SYS_AREA->listHead;
-    if (t != 0)
+    struct ListNode *task;
+    struct TaskDesc *desc;
+    u32 done;
+    s32 period;
+    struct ListNode *node;
+
+    if (SYS_AREA->listHead != NULL)
     {
         do
         {
-            if (t == task)
-                return 1;
-            t = t->next;
-        } while (t != 0);
+            done = TRUE;
+            for (task = SYS_AREA->listHead; task != NULL; task = SYS_AREA->iter)
+            {
+                SYS_AREA->iter = task->next;
+                SYS_AREA->current = task;
+                if (((struct TaskHeader *)task)->active)
+                {
+                    if (!((struct TaskHeader *)task)->ranThisFrame)
+                    {
+                        period = ((struct TaskHeader *)task)->unk2_2;
+                        if (period & 8)
+                        {
+                            if (++((struct TaskHeader *)task)->unk2_6 >= -period)
+                            {
+                                desc = task->desc;
+                                desc->run((u8 *)task + desc->thisOffset);
+                                ((struct TaskHeader *)task)->unk2_6 = 0;
+                            }
+                            if (SYS_AREA->current != NULL)
+                            {
+                                ((struct TaskHeader *)task)->unk4++;
+                                ((struct TaskHeader *)task)->ranThisFrame = 1;
+                            }
+                        }
+                        else
+                        {
+                            desc = task->desc;
+                            desc->run((u8 *)task + desc->thisOffset);
+                            if (SYS_AREA->current != NULL)
+                            {
+                                ((struct TaskHeader *)task)->unk4++;
+                                if (++((struct TaskHeader *)task)->unk2_6 >= ((struct TaskHeader *)task)->unk2_2)
+                                    ((struct TaskHeader *)task)->ranThisFrame = 1;
+                                else
+                                    done = FALSE;
+                            }
+                        }
+                    }
+                }
+            }
+        } while (!done);
     }
-    return 0;
+    for (node = SYS_AREA->listHead; node != NULL; node = node->next)
+    {
+        ((struct TaskHeader *)node)->ranThisFrame = 0;
+        if (!(((struct TaskHeader *)node)->unk2_2 & 8))
+            ((struct TaskHeader *)node)->unk2_6 = 0;
+    }
 }
 
-void obj_list_set_flags_3(void)
+/* Returns 1 if task is in the task list (SysArea.listHead), 0 if not. */
+u32 task_is_linked(struct ListNode *task)
 {
     struct ListNode *node = SYS_AREA->listHead;
     if (node != 0)
     {
         do
         {
-            int b = node->unk2;
-            b |= 1;
-            b |= 2;
-            node->unk2 = b;
+            if (node == task)
+                return 1;
             node = node->next;
         } while (node != 0);
     }
+    return 0;
 }
 
+/* Resumes every task in the list: sets both of its flag bits (the active bit and the ran-this-frame bit),
+ * the same as set_flags_2_3 does for one task. */
+void obj_list_set_flags_3(void)
+{
+    struct ListNode *task = SYS_AREA->listHead;
+    if (task != 0)
+    {
+        do
+        {
+            int flags = task->unk2;
+            flags |= 1;
+            flags |= 2;
+            task->unk2 = flags;
+            task = task->next;
+        } while (task != 0);
+    }
+}
+
+/* Pauses every task whose priority is neither 0 nor 0xFF: clears its active bit and sets its
+ * ran-this-frame bit, so run_tasks skips it (the same bits set_flag_2_2 writes). */
 void obj_list_update_flags(void)
 {
-    struct ListNode *node = SYS_AREA->listHead;
+    struct ListNode *task = SYS_AREA->listHead;
 
-    for (; node != 0; node = node->next)
+    for (; task != 0; task = task->next)
     {
-        if (node->unk1 != 0 && node->unk1 != 0xFF)
+        if (((struct TaskHeader *)task)->prio != 0 && ((struct TaskHeader *)task)->prio != 0xFF)
         {
-            ((struct FlagBits2 *)&node->unk2)->unk0 = 0;
-            ((struct FlagBits2 *)&node->unk2)->unk1 = 1;
+            ((struct FlagBits2 *)&task->unk2)->unk0 = 0;
+            ((struct FlagBits2 *)&task->unk2)->unk1 = 1;
         }
     }
 }
 
-void set_flags_2_3(u8 *p)
+/* Resumes a task: sets its active bit (1) and its ran-this-frame bit (2) in the flag byte at offset 2 of the task header. */
+void set_flags_2_3(u8 *task)
 {
-    int b = p[2];
-    b |= 1;
-    b |= 2;
-    p[2] = b;
+    int flags = task[2];
+    flags |= 1;
+    flags |= 2;
+    task[2] = flags;
 }
 
 /* Pauses a task: clears its active bit and sets its ran-this-frame bit, so run_tasks skips it
    (set_flags_2_3 sets both bits and resumes it from the next frame). */
 void set_flag_2_2(u8 *p)
 {
-    ((struct FlagBits2 *)(p + 2))->unk0 = 0;
-    ((struct FlagBits2 *)(p + 2))->unk1 = 1;
+    struct TaskHeader *task = (struct TaskHeader *)p;
+
+    task->active = 0;
+    task->ranThisFrame = 1;
 }
 
+/* Unlinks a task from the task list: its desc goes back to the default, the list head, iter and
+   current pointers are fixed up and the count drops. The task is freed when flags bit 0 is set. */
 void task_remove(struct ListNode *task, u32 flags)
 {
     task->desc = (void *)gDefaultTaskDesc;
@@ -708,7 +877,55 @@ void task_remove(struct ListNode *task, u32 flags)
         heap_free_b(task);
 }
 
-ASM_FUNC("asm/code_0801931C/serial_link_init.s", void serial_link_init(void))
+extern u8 irq_handler_2[];
+extern u8 irq_handler_3[];
+extern u8 gUnk_08000530[];
+void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u32 clear);
+NONMATCH("asm/code_0801931C/serial_link_init.s", void serial_link_init(void))
+{
+    u32 zero;
+    u32 size1;
+    u32 size2;
+    void **code;
+
+    REG_IME = 0;
+    REG_IE = REG_IE & (u16)~IRQ_TIMER3;
+    REG_IF = REG_IF | IRQ_TIMER3;
+    REG_IME = 1;
+    REG_IME = 0;
+    REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+    REG_IF = REG_IF | IRQ_SERIAL;
+    REG_IME = 1;
+    REG_RCNT = 0;
+    REG_SIOCNT = SIO_MULTI_MODE;
+    REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
+    gUnk_03000D0C = heap_alloc2(0x188, 0, gHeapTags + 0x50, 0);
+    zero = 0;
+    cpu_set(&zero, gUnk_03000D0C, 0x05000062);
+    gUnk_03000D10 = heap_alloc2(0x54, 0, gHeapTags + 0x54, 0);
+    zero = 0;
+    cpu_set(&zero, gUnk_03000D10, 0x05000015);
+    code = &((struct { u8 filler0[0x180]; void *code; u32 *code2; } *)gUnk_03000D0C)->code;
+    size1 = (u32)irq_handler_3 - (u32)irq_handler_2;
+    size2 = (u32)gUnk_08000530 - (u32)irq_handler_3;
+    *code = heap_alloc((size1 + size2) / 4 * 4, 0, gHeapTags + 0x5C, 0);
+    ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code2 = ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code + size1 / 4;
+    cpu_set(irq_handler_2, ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code, ((size1 / 4) & 0x1FFFFF) | 0x4000000);
+    cpu_set(irq_handler_3, ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code2, ((size2 / 4) & 0x1FFFFF) | 0x4000000);
+    gUnk_03000D0C->unk14 = 0x17;
+    gUnk_03000D0C->unk18 = 0x17;
+    gUnk_03000D0C->buf1C = (u8 *)gUnk_03000D0C + 0x30;
+    gUnk_03000D0C->buf20 = (u8 *)gUnk_03000D0C + 0x48;
+    gUnk_03000D0C->unk24 = (u32)gUnk_03000D0C + 0x60;
+    gUnk_03000D0C->unk28 = (u32)gUnk_03000D0C + 0xC0;
+    gUnk_03000D0C->recs2C = (u8 *)gUnk_03000D0C + 0x120;
+    set_irq_callback(1, ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code2);
+    REG_IME = 0;
+    REG_IE = REG_IE | IRQ_SERIAL;
+    REG_IF = REG_IF | IRQ_SERIAL;
+    REG_IME = 1;
+}
+END_NONMATCH
 
 void heap_free(void *p);
 /* Tears down the serial link serial_link_init set up: masks and acknowledges the timer 3 and serial
@@ -739,36 +956,140 @@ void serial_link_shutdown(void)
     REG_IME = 1;
 }
 
-ASM_FUNC("asm/code_0801931C/serial_frame.s", void serial_frame(void))
+/*
+ * Runs the multiplayer link once a frame. Phase 0 is the handshake (on the parent, once every GBA is
+ * ready, it switches to the serial IRQ and timer 3 and marks itself parent); phase 1 counts the link
+ * settling (unk8 up to 8) before phase 2, where packets are exchanged. Then it publishes the link's
+ * status into the transfer buffer (LINK_BUF) and keeps the link-status bit in gSys[0x888] up to date.
+ */
+void serial_frame(void)
+{
+    struct LinkState *link = gUnk_03000D0C;
+    struct SioMultiCnt sio;
 
+    if (link == NULL)
+        return;
+    sio = *(struct SioMultiCnt *)REG_ADDR_SIOCNT;
+    switch (link->unk1)
+    {
+    case 0:
+        if (link->unk18 == 0x17)
+        {
+            if (!sio.sd || sio.busy)
+                break;
+            if (!sio.si)
+            {
+                REG_IME = 0;
+                REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+                REG_IF = REG_IF | IRQ_SERIAL;
+                REG_IME = 1;
+                set_irq_callback(0, *(void **)((u8 *)link + 0x184));
+                REG_TM3CNT = 0xABFB;
+                REG_IME = 0;
+                REG_IE = REG_IE | IRQ_TIMER3;
+                REG_IF = REG_IF | IRQ_TIMER3;
+                REG_IME = 1;
+                gUnk_03000D0C->unk0 = 8;
+            }
+        }
+        gUnk_03000D0C->unk1 = 1;
+    case 1:
+        if (gUnk_03000D0C->unk2 != 0)
+        {
+            if (gUnk_03000D0C->unk8 < 8)
+                gUnk_03000D0C->unk8++;
+            else
+                gUnk_03000D0C->unk1 = 2;
+        }
+    case 2:
+        move_complete_records(gUnk_03000D10 + 0x12);
+        break;
+    }
+    gUnk_03000D0C->unkB++;
+    LINK_BUF->recvd = gUnk_03000D0C->unk3;
+    LINK_BUF->isParent = gUnk_03000D0C->unk0 == 8;
+    LINK_BUF->connected = gUnk_03000D0C->unk2;
+    LINK_BUF->error = gUnk_03000D0C->unk7 != 0;
+    LINK_BUF->badId = sio.id > 3;
+    LINK_BUF->settled = gUnk_03000D0C->unk8 >> 3;
+    if ((((u8)LINK_BUF->connected ^ 1) & 1) || LINK_BUF->isParent)
+        gSys[0x888] &= 0x7F;
+    else
+        gSys[0x888] |= 0x80;
+    if (!LINK_BUF->idValid && ((u8)LINK_BUF->connected & 1))
+    {
+        LINK_BUF->id = ((*(vu32 *)REG_ADDR_SIOCNT) << 26) >> 30;
+        LINK_BUF->idValid = 1;
+    }
+}
+
+/* Builds the outgoing packet in buf1C: the packet counter, the link status byte (connected ^ received
+ * bits), the transfer buffer copied in behind them, and a checksum halfword that makes the packet's ten
+ * halfwords sum to 0xFFF3, which is what move_complete_records checks. Then marks the packet finished (unk4). */
 void serial_packet_checksum_write(void)
 {
-    u8 *buf;
-    u8 first;
-    u16 *hw;
+    u8 *packet;
+    u8 counter;
+    u16 *words;
     u32 sum;
     s32 i;
     u16 zero;
 
-    buf = gUnk_03000D0C->buf1C;
-    first = gUnk_03000D0C->unkB;
+    packet = gUnk_03000D0C->buf1C;
+    counter = gUnk_03000D0C->unkB;
     zero = 0;
-    buf[0] = first;
+    packet[0] = counter;
     gUnk_03000D0C->buf1C[1] = gUnk_03000D0C->unk2 ^ gUnk_03000D0C->unk3;
     {
         struct LinkState *state = gUnk_03000D0C;
         ((u16 *)state->buf1C)[1] = zero;
         cpu_set(gUnk_03000D10 + 2, *(u8 *volatile *)&state->buf1C + 4, 0x04000004);
     }
-    hw = (u16 *)gUnk_03000D0C->buf1C;
+    words = (u16 *)gUnk_03000D0C->buf1C;
     sum = 0;
     for (i = 0; i < 10; i++)
-        sum += hw[i];
-    hw[1] = ~sum - 12;
+        sum += words[i];
+    words[1] = ~sum - 12;
     gUnk_03000D0C->unk4 = 1;
 }
 
-ASM_FUNC("asm/code_0801931C/move_complete_records.s", u8 move_complete_records(u8 *base, u32 unused, u32 arg2, u32 arg3))
+/*
+ * Once per frame while the serial link is open: if the link reports ready (the call at +0x180), looks at its 4
+ * receive records (24 bytes each). A record whose 10 halfwords sum to 0xFFF3 is complete: its 16 data bytes are
+ * copied to base + i * 16 and its bit is set in unk3. Every record's data is then cleared, and unk3 is also
+ * OR-ed into unk2. Returns unk3, the records that arrived this round.
+ */
+u8 move_complete_records(u8 *base, u32 unused, u32 arg2, u32 arg3)
+{
+    s32 recIdx;
+    s32 word;
+    u16 *rec;
+    u32 sum;
+    u32 zeroWord;
+    u8 ready;
+
+    ready = (*(u8 (**)(void))((u8 *)gUnk_03000D0C + 0x180))();
+    gUnk_03000D0C->unk3 = 0;
+    if (ready)
+    {
+        for (recIdx = 0; recIdx < 4; recIdx++)
+        {
+            rec = (u16 *)(gUnk_03000D0C->recs2C + recIdx * 24);
+            sum = 0;
+            for (word = 0; word < 10; word++)
+                sum += rec[word];
+            if ((s16)sum == -13)
+            {
+                cpu_set(rec + 2, base + recIdx * 16, 0x04000004);
+                gUnk_03000D0C->unk3 |= 1 << recIdx;
+            }
+            zeroWord = 0;
+            cpu_set(&zeroWord, rec + 2, 0x05000004);
+        }
+    }
+    gUnk_03000D0C->unk2 |= gUnk_03000D0C->unk3;
+    return gUnk_03000D0C->unk3;
+}
 
 /* Once a frame, while a serial link is open. The parent, once past the handshake and asked to send,
  * starts the next transfer: swaps the receive buffers, swaps in the newly built packet if there is
@@ -821,6 +1142,7 @@ void serial_link_update(void)
     }
 }
 
+/* On the parent GBA (unk0 is SIO_MULTI_SD), asks for a serial transfer by setting unk6 of the link state. */
 void serial_flag6_if_active(void)
 {
     if (gUnk_03000D0C->unk0)
@@ -860,44 +1182,47 @@ struct SysBits88A
     u8 rest : 4;
 };
 
-NONMATCH("asm/code_0801931C/obj_init_gfx.s", struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data))
+/* Sets up a full-screen picture object: links it into the task list, resets its
+ * graphics fields, copies the background palette, tiles and screen map into VRAM,
+ * sets the sys flag mask, and writes the BG shadow registers (gUnk_02000050/54)
+ * for the picture. */
+struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data)
 {
-    u8 *base;
-    struct GfxObj *g;
-    u16 *shadow;
-    s32 k10 = 0x10;
-
-    task_insert(obj, kind, taskData);
-    g = (struct GfxObj *)obj;
-    g->handler = (void *)gObjHandler;
-    base = gSys;
-    ((struct SysBits88A *)&base[0x88A])->bit3 = 0;
-    g->unk1C = k10;
-    g->data2C = data;
-    g->unk1E = 0;
-    g->unk20 = 0;
-    g->unk24 = 0;
-    g->unk28 = 0;
-    cpu_fast_set(gObjInitBgPalette, gUnk_02000080, 0x80);
-    dma_copy_or_queue((void *)gObjInitBgTiles, (void *)0x06008000, 0x4000, 0x20, 0);
-    dma_copy_or_queue((void *)gScreenMapObjInit, (void *)0x06000000, 0x500, 0x20, 0);
-    *(u32 *)(base + 0x884) |= 0xFFFF;
-    {
-        int hw = *(u16 *)(base + 2);
-        hw |= 0xFFFF;
-        *(u16 *)(base + 2) = hw;
-    }
-    frame_update();
-    shadow = gUnk_02000050;
-    shadow[0] = 0xBF;
-    gUnk_02000054 = k10;
-    shadow = (u16 *)((u8 *)shadow - 0x48);
+  u8 *sys;
+  struct GfxObj *gfx;
+  u32 mask;
+  u32 flags;
+  int zero;
+  task_insert(obj, kind, taskData);
+  gfx = (struct GfxObj *) obj;
+  gfx->handler = (void *) gObjHandler;
+  sys = gSys;
+  ((struct SysBits88A *) (&sys[0x88A]))->bit3 = 0;
+  gfx->unk1C = 0x10;
+  gfx->data2C = data;
+  gfx->unk1E = 0;
+  gfx->unk20 = 0;
+  gfx->unk24 = 0;
+  zero = 0;
+  gfx->unk28 = zero;
+  cpu_fast_set(gObjInitBgPalette, gUnk_02000080, 0x80);
+  dma_copy_or_queue((void *) gObjInitBgTiles, (void *) 0x06008000, 0x4000, 0x20, 0);
+  dma_copy_or_queue((void *) gScreenMapObjInit, (void *) 0x06000000, 0x500, 0x20, 0);
+  flags = *((u32 *) (sys + 0x884));
+  *((u32 *) (sys + 0x884)) = flags | (mask = 0xFFFF);
+  *((u16 *) (sys + 2)) = mask | (*((u16 *) (sys + 2)));
+  frame_update();
+  {
+    register u16 *shadow asm("r1");
+    gUnk_02000050[0] = 0xBF;
+    gUnk_02000054 = 0x10;
+    shadow = (u16 *) (((u8 *) shadow) - 0x48);
     *shadow = 0x88;
-    shadow = (u16 *)((u8 *)shadow - 8);
+    shadow = (u16 *) (((u8 *) shadow) - 8);
     *shadow = 0x140;
-    return obj;
+  }
+  return obj;
 }
-END_NONMATCH
 
 void task_remove(struct ListNode *task, u32 flags);
 /* The task that shows the full-screen picture obj_init_gfx loads (it sets BLDCNT to brighten and
@@ -1088,30 +1413,150 @@ void serial_link_disable(void)
     }
 }
 
-ASM_FUNC("asm/code_0801931C/serial_irq_handler.s", void serial_irq_handler(void))
+u32 serial_check_packet(u8 kind);
+u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet);
+NONMATCH("asm/code_0801931C/serial_irq_handler.s", void serial_irq_handler(void))
+{
+    u32 mine;
+    u32 other;
+    u32 zero;
+    u16 send;
+
+    ((struct SerialLink32 *)&gUnk_03000D18)->rx = REG_SIODATA32;
+    REG_TM3CNT_H = 0;
+    REG_TM3CNT_L = 0x8000;
+    switch (((struct SerialLink32 *)&gUnk_03000D18)->phase)
+    {
+    case 1:
+        other = REG_SIODATA32;
+        mine = (other << (((struct SerialHandshake *)gUnk_03000D30)->side * 16)) >> 16;
+        other = (other << ((1 - ((struct SerialHandshake *)gUnk_03000D30)->side) * 16)) >> 16;
+        if (((struct SerialHandshake *)gUnk_03000D30)->reply == 0)
+        {
+            if (mine == ((struct SerialHandshake *)gUnk_03000D30)->sendB)
+            {
+                if (((struct SerialHandshake *)gUnk_03000D30)->count <= 3)
+                {
+                    if (mine == (u16)~((struct SerialHandshake *)gUnk_03000D30)->sendA)
+                    {
+                        if (other == (u16)~((struct SerialHandshake *)gUnk_03000D30)->sendB)
+                            ((struct SerialHandshake *)gUnk_03000D30)->count++;
+                    }
+                }
+                else
+                {
+                    ((struct SerialHandshake *)gUnk_03000D30)->reply = other;
+                    if (other == 0x8002)
+                    {
+                        ((struct SerialLink32 *)&gUnk_03000D18)->phase = 2;
+                        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
+                        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+                        ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
+                        break;
+                    }
+                    ((struct SerialHandshake *)gUnk_03000D30)->reply = 0;
+                    ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
+                }
+            }
+            else
+            {
+                ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
+            }
+        }
+        if (((struct SerialHandshake *)gUnk_03000D30)->count <= 3)
+            send = ((const u16 *)(gHeapTags + 0x64))[((struct SerialHandshake *)gUnk_03000D30)->count];
+        else
+            send = 0x8000;
+        ((struct SerialHandshake *)gUnk_03000D30)->sendA = send;
+        ((struct SerialHandshake *)gUnk_03000D30)->sendB = ~other;
+        REG_SIODATA32 = (((struct SerialHandshake *)gUnk_03000D30)->sendA << ((1 - ((struct SerialHandshake *)gUnk_03000D30)->side) * 16))
+                      + (((struct SerialHandshake *)gUnk_03000D30)->sendB << (((struct SerialHandshake *)gUnk_03000D30)->side * 16));
+        break;
+    case 2:
+        if (serial_check_packet(((struct SerialLink32 *)&gUnk_03000D18)->phase))
+        {
+            ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
+            zero = 0;
+            cpu_set(&zero, gUnk_03000D30, 0x05000003);
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 1;
+        }
+        else
+        {
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 3;
+        }
+        if (!((struct SerialLink32 *)&gUnk_03000D18)->b0)
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 5;
+        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
+        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+        break;
+    case 3:
+        if (serial_check_packet(((struct SerialLink32 *)&gUnk_03000D18)->phase))
+        {
+            ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
+            zero = 0;
+            cpu_set(&zero, gUnk_03000D30, 0x05000003);
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 1;
+        }
+        else
+        {
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 4;
+        }
+        if (!((struct SerialLink32 *)&gUnk_03000D18)->b0)
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 5;
+        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
+        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+        break;
+    case 4:
+        if (serial_check_packet(((struct SerialLink32 *)&gUnk_03000D18)->phase))
+        {
+            ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
+            zero = 0;
+            cpu_set(&zero, gUnk_03000D30, 0x05000003);
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 1;
+        }
+        if (!((struct SerialLink32 *)&gUnk_03000D18)->b0)
+            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 5;
+        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
+        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+        break;
+    case 5:
+    case 6:
+    default:
+        REG_IME = 0;
+        REG_IE &= 0xFF7F;
+        REG_IME = 1;
+        return;
+    }
+    REG_SIOCNT |= SIO_START;
+    REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
+}
+END_NONMATCH
 
 u8 serial_rx_error(void);
-u32 serial_check_packet(u8 kind)
+/* Checks the packet just received in link phase `phase` (2-4). It must pass serial_rx_error and
+ * carry the type that phase expects: type 1 in phase 2 (which keeps the packet's bit 0 in regs[3]),
+ * type 2 in phase 3 with that same bit, type 3 in phase 4. Returns 0 when it is good, else 1. */
+u32 serial_check_packet(u8 phase)
 {
     u32 *regs = (u32 *)&gUnk_03000D18;
-    u32 type = regs[2] >> 28;
+    u32 rxType = regs[2] >> 28;
 
     if (serial_rx_error() != 0)
         return 1;
 
-    switch (kind)
+    switch (phase)
     {
     case 2:
         regs[3] = ((regs[2] & 0xFFFFFFF) >> 4) & 1;
-        if (type == 1)
+        if (rxType == 1)
             goto ok;
         return 1;
     case 3:
-        if (type == 2 && regs[3] == ((regs[2] & 0xFFFFFFF) >> 4))
+        if (rxType == 2 && regs[3] == ((regs[2] & 0xFFFFFFF) >> 4))
             goto ok;
         return 1;
     case 4:
-        if (type == 3)
+        if (rxType == 3)
             goto ok;
         return 1;
     }
@@ -1128,35 +1573,32 @@ struct LinkRam
     u32 rx2;
 };
 
-u32 serial_slot_bits(u32 index, u32 unused1, u32 bits);
+u32 serial_slot_bits(u32 index);
 
-static inline u32 fold_nibbles(u32 acc, u32 word)
-{
-    u8 i;
-    for (i = 6; i != 0; i--)
-        acc ^= (word >> (i << 2)) & 0xF;
-    return acc;
-}
-
-NONMATCH("asm/code_0801931C/serial_make_packet.s", u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet))
+/*
+ * Builds the link cable packet for a message kind (kind - 2 selects it): a 28-bit payload word with its
+ * type tag in the top nibble, and in the low nibble a checksum, the XOR of the word's other seven nibbles.
+ * Kind 2 sends the slot bits for the link phase (0, 1 or 2); kinds 3 and 4 send the fixed idle packet.
+ * Returns the packet (the input when kind is not one of these).
+ */
+u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet)
 {
     u32 word;
     u32 acc;
     u8 i;
-    u32 k = kind - 2;
 
-    switch (k)
+    switch (kind - 2)
     {
     case 0:
         word = 0x10000010;
-        acc = 1;
+        acc = (word & 0xF0000000) >> 28;
         for (i = 6; i != 0; i--)
             acc ^= (word >> (i << 2)) & 0xF;
         packet = (acc & 0xF) | word;
         break;
     case 1:
         word = ((((struct LinkRam *)&gUnk_03000D18)->rx2 & 0xFFFFFF) << 4) | 0x20000000;
-        acc = 2;
+        acc = (word & 0xF0000000) >> 28;
         for (i = 6; i != 0; i--)
             acc ^= (word >> (i << 2)) & 0xF;
         packet = (acc & 0xF) | word;
@@ -1164,24 +1606,24 @@ NONMATCH("asm/code_0801931C/serial_make_packet.s", u32 serial_make_packet(u8 kin
     case 2:
         if ((((struct LinkRam *)&gUnk_03000D18)->phase & 0x30) == 0)
         {
-            word = ((serial_slot_bits(0, ((struct LinkRam *)&gUnk_03000D18)->phase, (u32)&gUnk_03000D18) & 0xFFFFFF) << 4) | 0x40000000;
-            acc = 4;
+            word = ((serial_slot_bits(0) & 0xFFFFFF) << 4) | 0x40000000;
+            acc = (word & 0xF0000000) >> 28;
             for (i = 6; i != 0; i--)
                 acc ^= (word >> (i << 2)) & 0xF;
             packet = (acc & 0xF) | word;
         }
         if ((((struct LinkRam *)&gUnk_03000D18)->phase & 0x30) == 0x10)
         {
-            word = ((serial_slot_bits(1, ((struct LinkRam *)&gUnk_03000D18)->phase, (u32)&gUnk_03000D18) & 0xFFFFFF) << 4) | 0x40000000;
-            acc = 4;
+            word = ((serial_slot_bits(1) & 0xFFFFFF) << 4) | 0x40000000;
+            acc = (word & 0xF0000000) >> 28;
             for (i = 6; i != 0; i--)
                 acc ^= (word >> (i << 2)) & 0xF;
             packet = (acc & 0xF) | word;
         }
         if ((((struct LinkRam *)&gUnk_03000D18)->phase & 0x30) == 0x20)
         {
-            word = ((serial_slot_bits(2, ((struct LinkRam *)&gUnk_03000D18)->phase, (u32)&gUnk_03000D18) & 0xFFFFFF) << 4) | 0x40000000;
-            acc = 4;
+            word = ((serial_slot_bits(2) & 0xFFFFFF) << 4) | 0x40000000;
+            acc = (word & 0xF0000000) >> 28;
             for (i = 6; i != 0; i--)
                 acc ^= (word >> (i << 2)) & 0xF;
             packet = (acc & 0xF) | word;
@@ -1190,7 +1632,7 @@ NONMATCH("asm/code_0801931C/serial_make_packet.s", u32 serial_make_packet(u8 kin
     case 3:
     case 4:
         word = 0x10000010;
-        acc = 1;
+        acc = (word & 0xF0000000) >> 28;
         for (i = 6; i != 0; i--)
             acc ^= (word >> (i << 2)) & 0xF;
         packet = (acc & 0xF) | word;
@@ -1198,4 +1640,3 @@ NONMATCH("asm/code_0801931C/serial_make_packet.s", u32 serial_make_packet(u8 kin
     }
     return packet;
 }
-END_NONMATCH

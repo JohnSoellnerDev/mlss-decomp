@@ -10,13 +10,6 @@ struct HeroSprite
     u8 frame;
 };
 
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
 struct HeroFlagBits
 {
     u8 unk0 : 5;
@@ -29,12 +22,6 @@ struct HeroSpriteBits
     u8 unk0 : 1;
     u8 mode : 2;
     u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
 };
 
 struct HeroSpan
@@ -124,37 +111,97 @@ void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void step_motion(struct HeroBody *body);
 void set_cur_flags_both(u32 value);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void enter_finish_rebuild(struct HeroBody *body);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void schedule_pose_task(struct HeroBody *obj);
-void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
 
-void hero_a_sprite_step_2(struct HeroBody *body);
 void hero_a_begin_slow_step(struct HeroBody *body);
 void hero_a_link_to_partner(struct HeroBody *body);
 void hero_a_step_once(struct HeroBody *body);
-void hero_b_begin_step(struct HeroBody *body);
-void hero_b_step_with_input(struct HeroBody *body);
 void hero_a_step_with_input(struct HeroBody *body);
-void hero_pair_place_a_then_b(struct HeroBody *body);
-void hero_pair_place_finish(struct HeroBody *body);
-void pair_meet_hero_pair_place_finish_b(struct HeroBody *body);
-void hero_b_show_anim_5(struct HeroBody *body);
-void hero_a_show_anim_5(struct HeroBody *body);
-void hero_b_link_to_partner_b(struct HeroBody *body);
-void hero_a_link_to_partner_b(struct HeroBody *body);
-void hero_b_go_to_partner(struct HeroBody *body);
 void hero_a_show_anim_0(struct HeroBody *body);
-void hero_b_show_anim_0(struct HeroBody *body);
-void hero_b_begin_step_sprite_15(struct HeroBody *body);
-void hero_b_sprite_step_20(struct HeroBody *body);
-void hero_b_prepare_step(struct HeroBody *body);
-void hero_b_begin_slow_step(struct HeroBody *body);
-void hero_a_step_sprite_18(struct HeroBody *body);
-void hero_a_prepare_step(struct HeroBody *body);
-void hero_a_begin_step_sprite_15(struct HeroBody *body);
 
+struct SysKeys3E
+{
+    u8 filler0[0x3E];
+    u16 keys;
+};
+
+struct WorldModeBits
+{
+    u8 lo4 : 4;
+    u8 f45 : 2;
+    u8 hi2 : 2;
+} __attribute__((packed));
+
+struct WorldMode2Bits
+{
+    u8 lo2 : 2;
+    u8 g23 : 2;
+    u8 hi4 : 4;
+} __attribute__((packed));
+
+static inline void world_mode_set_bit4(void)
+{
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
+    bits->f45 = bits->f45 | 1;
+}
+
+static inline u32 world_mode_bit3(void)
+{
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+}
+
+/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
+static inline u32 step_reached(struct HeroBody *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (x < 0)
+        x = 0;
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (a->step <= x)
+    {
+        t = a->progress;
+        r = 1;
+        if (t >= x)
+            goto done;
+    }
+    r = 0;
+done:
+    return r;
+}
+
+/* Progress at least lo and step length within hi (both clamped, lo at most hi). */
+static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
+{
+    u32 r;
+    s32 t;
+
+    if (lo < 0)
+        lo = 0;
+    if (hi < 0)
+        hi = 0;
+    if (lo > 0x4000)
+        lo = 0x4000;
+    if (hi > 0x7FFF)
+        hi = 0x7FFF;
+    if (hi < lo)
+        lo = hi;
+    if (a->progress >= lo)
+    {
+        t = a->step;
+        r = 1;
+        if (t <= hi)
+            goto done;
+    }
+    r = 0;
+done:
+    return r;
+}
+
+/* Step of hero A's begin state: advances its body. Once the body's flag 0x20 is set, a walking
+ * or jumping mode (2 or 4) starts a progress over 8 frames (0x4000 / 8 per frame), the hero's
+ * active bit is cleared, and the body moves on to hero_a_show_anim_0. */
 void hero_a_begin_step(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
@@ -174,11 +221,14 @@ void hero_a_begin_step(struct HeroBody *body)
 
 void hero_a_begin_step_sprite(struct HeroBody *body)
 {
+    /* Once the sprite's animation is over (flag 8), starts the slow step. If the hero
+       is active on the field, first sets its rate to 0x4000 / 4, resets its progress,
+       and clears the active flag. */
     struct Hero *hero = gWorld->heroA;
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
-        if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
+        if (HERO_MODE_ACTIVE(hero->body.mode))
         {
             hero->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
             hero->body.progress = 0;
@@ -218,4 +268,69 @@ void hero_a_begin_slow_step(struct HeroBody *body)
     }
 }
 
-ASM_FUNC("asm/code_080A36B8/hero_a_step_with_input.s", void hero_a_step_with_input(struct HeroBody *body))
+// Hero A's step while the player walks it along its route. Each frame the progress is advanced
+// and the timer's top nibble is set to a pending action: a press of the button inside the step
+// window starts a turn, reaching the end of the step sets the step-done bit, and holding the
+// button down starts the next step. A pending action other than the first one switches the
+// body to hero_a_step_once; otherwise the sprite is set up and the body hands over to the partner.
+void hero_a_step_with_input(struct HeroBody *body)
+{
+    struct Hero *hero;
+    struct HeroBody *hero_body;
+    s32 step_end;
+    s32 step_start;
+    s32 timer_mode;
+    void (*fn)(struct HeroBody *);
+
+    hero = gWorld->heroA;
+    hero_body = &hero->body;
+    step_end = 0x4000;
+    step_start = 0;
+    state_stack_advance_progress(hero_body);
+    if (hero->body.progress < step_end)
+        ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
+    if ((hero->body.timer >> 12) != 0)
+        goto after_zero;
+    if (step_in_window(&hero->body, step_start, step_end) && (((struct SysKeys3E *)gSys)->keys & 1))
+        hero_body->timer = (hero_body->timer & 0xFFF) | 0x2000;
+    if ((hero_body->timer >> 12) != 0)
+        goto after_zero;
+    if (step_reached(hero_body, step_end))
+    {
+        world_mode_set_bit4();
+        hero_body->timer = (hero_body->timer & 0xFFF) | 0x1000;
+        goto after_zero;
+    }
+    if (hero_body->progress > step_end)
+        goto after_zero;
+    if (!((((struct SysKeys3E *)gSys)->keys & 1) || (((struct SysKeys3E *)gSys)->keys & 3)))
+        goto after_zero;
+    world_mode_set_bit4();
+    if (world_mode_bit3())
+        goto after_zero;
+    hero_body->timer = (hero_body->timer & 0xFFF) | 0x1000;
+after_zero:
+    timer_mode = hero_body->timer >> 12;
+    if (timer_mode != 0 && step_in_window(hero_body, step_start, step_end) && timer_mode > 1)
+    {
+        hero_body->timer &= 0xFFF;
+        fn = hero_a_step_once;
+        body->state = fn;
+        fn(body);
+        return;
+    }
+    if ((hero_body->flags & 0x20) == 0)
+        return;
+    if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
+    {
+        sprite_set_action(hero_body, 3, 0x2024, 0);
+        ((struct HeroSpriteBits *)&hero_body->sprite->flags)->mode = 1;
+    }
+    if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
+    {
+        hero_body->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+        hero_body->progress = 0;
+        ((struct HeroFlagBits *)&hero_body->flags)->active = 0;
+    }
+    body->state = hero_a_link_to_partner;
+}

@@ -1,6 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
 
+#define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
+
 struct Pose
 {
     u8 filler0[0x11];
@@ -11,6 +13,9 @@ struct Pose
     u8 filler21[0x23 - 0x21];
     u8 count;
 };
+
+/* Pose.flags: the current animation has ended */
+#define POSE_FLAG_ANIM_END 8
 
 struct PoseFlagBits
 {
@@ -309,18 +314,23 @@ static inline void actor_end_action(struct Actor *obj)
     }
 }
 
+/* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
 void pose_update_if_visible_a(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
+    {
         on_arrive(obj);
+    }
 }
 
+/* Counts obj->timer down. When it runs out, plays sound 0x128, sets the pose for obj->mode,
+ * and moves on to spawn_part_by_mode. */
 void wait_then_set_action(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timer = obj->timer;
 
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    obj->timer = timer - 1;
+    if ((s16)timer <= 0)
     {
         set_slot_value(0x128, -1);
         switch (obj->mode)
@@ -340,6 +350,7 @@ void wait_then_set_action(struct Actor *obj)
     }
 }
 
+/* Part step for wait mode 3: hands the part over to arm_wait_by_mode in mode 3 and reports the step as taken (1). */
 s32 part_step_wait_mode_3(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
@@ -347,6 +358,7 @@ s32 part_step_wait_mode_3(struct Actor *obj)
     return 1;
 }
 
+/* Step handler: hands the arm over to arm_wait_by_mode in wait mode 2; returns 1. */
 s32 part_step_wait_mode_2(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
@@ -354,6 +366,7 @@ s32 part_step_wait_mode_2(struct Actor *obj)
     return 1;
 }
 
+/* Sets the wait mode to 1 and hands the actor to arm_wait_by_mode. Returns the mode. */
 s32 part_step_wait_mode_1(struct Actor *obj)
 {
     s32 mode;
@@ -364,6 +377,7 @@ s32 part_step_wait_mode_1(struct Actor *obj)
     return mode;
 }
 
+/* Part step for wait mode 0: hands the part over to arm_wait_by_mode in mode 0 and reports the step as taken (1). */
 s32 part_step_wait_mode_0(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
@@ -371,6 +385,8 @@ s32 part_step_wait_mode_0(struct Actor *obj)
     return 1;
 }
 
+/* Runs after wait_then_start_motion's motion: stores how far obj sits from its base position
+ * (dx, dy, dh) and goes on to clear_record_b4. */
 void sub_0808C7C8(struct Actor *obj)
 {
     obj->dx = obj->x - obj->baseX;
@@ -379,6 +395,8 @@ void sub_0808C7C8(struct Actor *obj)
     obj->state = clear_record_b4;
 }
 
+/* Once the actor's timer has run out, plays action 5, gives its child a timer of 16 frames and moves
+   the actor on to on_arrive_if_posed_b. */
 void start_action5_if_idle(struct Actor *obj)
 {
     if ((s16)obj->timer == 0)
@@ -389,23 +407,27 @@ void start_action5_if_idle(struct Actor *obj)
     }
 }
 
+/* Step handler: switches the actor to the art2 arm state and reports the step as done. */
 s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art2_v12;
     return 1;
 }
 
+/* Each frame, while the owner is not flagged 0x80 and stands at height 0, the part is linked to its
+ * owner. Its timer then counts down; when it runs out, the data's unkB4 is cleared if its unk38 is 0,
+ * song 0x5E stops, and the part is released. */
 void wait_then_remove_part(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    u16 t;
+    u16 timer;
     s32 v;
 
     if (!(owner->flags76 & 0x80) && owner->h == 0)
         partner_link_update(obj, owner, 0xFF);
-    t = obj->timer;
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    timer = obj->timer;
+    obj->timer = timer - 1;
+    if ((s16)timer <= 0)
     {
         v = obj->data->unk38;
         if (v == 0)
@@ -415,107 +437,132 @@ void wait_then_remove_part(struct Actor *obj)
     }
 }
 
+/* Once the actor's state timer has run out, the actor has arrived: calls on_arrive. */
 void arrive_when_timer_done(struct Actor *obj)
 {
     if ((s16)obj->timer == 0)
         on_arrive(obj);
 }
 
+/* Part step: hands the object to arm_slot_motions, which times its slot motions on the next frame. Returns 1 (step done). */
 s32 part_step_arm_slot_motions(struct Actor *obj)
 {
     obj->state = arm_slot_motions;
     return 1;
 }
 
+/* Once obj's pose has finished its animation (pose flag 8), obj arrives. */
 void pose_update_if_visible_b(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
         on_arrive(obj);
 }
 
+/* Switches the actor to the arm_timed_motion_art6_v5 state handler; the state runs on later frames. */
 s32 enter_arm_timed_motion_art6_v5(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art6_v5;
     return 1;
 }
 
+/* Once the pose's animation has finished, the object arrives (on_arrive). */
 void pose_update_if_visible_c(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
         on_arrive(obj);
 }
 
+/* Switches the actor to the arm_timed_motion_art2_v5 state handler (a 5-frame action 2 motion); returns 1. */
 s32 enter_arm_timed_motion_art2_v5(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art2_v5;
     return 1;
 }
 
+/* State for a visible actor playing action 9: once the pose's animation is over (flags bit 3 set), runs on_arrive. */
 void pose_update_if_visible_d(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
         on_arrive(obj);
 }
 
+/* Part step: switches the object to arm_timed_motion_art6_v5_b (sprite motion 6 for 5 frames, then begin_wait_act7_b).
+ * Returns 1 (step done). */
 s32 enter_arm_timed_motion_art6_v5_b(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art6_v5_b;
     return 1;
 }
 
+/* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
 void pose_update_if_visible_e(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
+    {
         on_arrive(obj);
+    }
 }
 
+/* Switches the actor to the arm_timed_motion_art2_v5_b state handler; the state runs on later frames. */
 s32 enter_arm_timed_motion_art2_v5_b(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art2_v5_b;
     return 1;
 }
 
-void place_effect_and_remove(struct Actor *obj)
+/* Shot arrival (state of the shot spawned by spawn_child_4068_sprite): for the object at index 0,
+   plays sound 0xAD, bursts into effect 0xC4B at the shot's position (x, y, h in 1/256 units) and
+   releases the shot. Other indexes do nothing. */
+void place_effect_and_remove(struct Actor *shot)
 {
-    if (obj->index == 0)
+    if (shot->index == 0)
     {
         set_slot_value(0xAD, -1);
-        effect_spawn_at(0xC4B, obj->x / 0x100, obj->y / 0x100, obj->h / 0x100, obj);
-        obj_release(obj);
+        effect_spawn_at(0xC4B, shot->x / 0x100, shot->y / 0x100, shot->h / 0x100, shot);
+        obj_release(shot);
     }
 }
 
 s32 part_step_move_to_owner_base_3000(struct Actor *obj)
 {
+    // Step handler: switches the part to move_to_owner_base_3000, and once that
+    // finishes, resume with reset_index_and_act2 (which then starts the release).
     obj->state = move_to_owner_base_3000;
     obj->resume = reset_index_and_act2;
     return 1;
 }
 
+/* State for an object whose sprite has just played action 0xA (see spawn_child_4059_b): once the pose
+   reports its animation finished (POSE_FLAG_ANIM_DONE), the object arrives and is removed. */
 void pose_update_if_visible_f(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
         on_arrive(obj);
 }
 
+/* Step: switches the actor to arm_timed_motion_art7_v3, which plays the timed arm motion; returns 1 (step done). */
 s32 enter_arm_timed_motion_art7_v3(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art7_v3;
     return 1;
 }
 
+/* Calls on_arrive for the actor when its pose's current animation has ended. */
 void pose_update_if_visible_g(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
         on_arrive(obj);
 }
 
+/* Enter step: switches the object to arm_timed_motion_art2_v3, which starts timed motion 2 on the next frame. Returns 1 (step done). */
 s32 enter_arm_timed_motion_art2_v3(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art2_v3;
     return 1;
 }
 
+/* Once the object's index is 0, releases its slot 0xAD, plays action 1, takes it off the object list
+   and goes on to finish_if_posed. */
 void remove_if_no_index(struct Actor *obj)
 {
     if (obj->index == 0)
@@ -527,6 +574,7 @@ void remove_if_no_index(struct Actor *obj)
     }
 }
 
+/* For the object at index 0: stops song 0x6C, sets the pose's turn bit, then calls on_arrive. */
 void turn_and_arrive(struct Actor *obj)
 {
     struct Pose *pose;
@@ -540,10 +588,12 @@ void turn_and_arrive(struct Actor *obj)
     }
 }
 
+/* Waits for the child object's pose to become active (flag bit 8). Then it
+   sets the child to action 1, clears its pose mode, and waits 8 frames before
+   moving on to wait_release_child. */
 void await_child_pose(struct Actor *obj)
 {
     struct Actor *child = obj->child;
-    s32 f;
 
     if (child->pose->flags & 8)
     {
@@ -554,12 +604,15 @@ void await_child_pose(struct Actor *obj)
     }
 }
 
+/* Step: hands the actor over to start_move_to_owner (its next state) and returns 1. */
 s32 part_step_start_move_to_owner(struct Actor *obj)
 {
     obj->state = start_move_to_owner;
     return 1;
 }
 
+/* Sets the arm's wait timer to 8 frames for every mode, then starts a timed motion when the owner's
+   slot is -1 (motion 2) or -2 (motion 6), and moves on to set_action_by_mode. */
 void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer)
 {
     struct Actor *owner = obj->owner;
@@ -587,6 +640,8 @@ void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer)
     obj->next = set_action_by_mode;
 }
 
+/* For the object in slot 0: stops song 0x5E, clears the data record's unkB4 and moves on to
+ * state_advance_pos_by_vel. Other slots do nothing. */
 void clear_record_b4(struct Actor *obj)
 {
     s32 index = obj->index;
@@ -599,12 +654,15 @@ void clear_record_b4(struct Actor *obj)
     }
 }
 
+/* Once the current animation has ended, the actor has arrived: calls on_arrive. */
 void on_arrive_if_posed_b(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_END)
         on_arrive(obj);
 }
 
+/* Sets the actor's timer to 12 frames, starts timed motion 2 over those 12 frames, and moves on to
+ * wait_then_spawn_walker. */
 void arm_timed_motion_art2_v12(struct Actor *obj)
 {
     obj->timer = 12;
@@ -612,6 +670,8 @@ void arm_timed_motion_art2_v12(struct Actor *obj)
     obj->next = wait_then_spawn_walker;
 }
 
+/* Sets the actor's timer to 24 frames, starts timed motion 4 if its owner's slot is -1 or motion 6 if it is -2,
+ * then moves the actor on to wait_then_spawn_traveler. */
 void arm_slot_motions(struct Actor *obj)
 {
     obj->timer = 0x18;
@@ -622,6 +682,8 @@ void arm_slot_motions(struct Actor *obj)
     obj->next = wait_then_spawn_traveler;
 }
 
+/* Arms a 5-frame timer and starts timed motion 6 (motion_timed), then moves the actor on to
+   begin_wait_act7. */
 void arm_timed_motion_art6_v5(struct Actor *obj)
 {
     obj->timer = 5;
@@ -629,6 +691,7 @@ void arm_timed_motion_art6_v5(struct Actor *obj)
     obj->next = begin_wait_act7;
 }
 
+/* Arms a 5-frame timer, plays action 2 as a timed motion for those 5 frames, then moves the actor on to begin_wait_act3. */
 void arm_timed_motion_art2_v5(struct Actor *obj)
 {
     obj->timer = 5;
@@ -636,6 +699,8 @@ void arm_timed_motion_art2_v5(struct Actor *obj)
     obj->next = begin_wait_act3;
 }
 
+/* Variant of arm_timed_motion_art6_v5: arms a 5-frame timer and starts timed motion 6, then moves the
+   actor on to begin_wait_act7_b. */
 void arm_timed_motion_art6_v5_b(struct Actor *obj)
 {
     obj->timer = 5;
@@ -643,6 +708,8 @@ void arm_timed_motion_art6_v5_b(struct Actor *obj)
     obj->next = begin_wait_act7_b;
 }
 
+/* Variant of arm_timed_motion_art2_v5: arms a 5-frame timer, plays action 2 as a timed motion for those 5 frames,
+   then moves the actor on to begin_wait_act3_b. */
 void arm_timed_motion_art2_v5_b(struct Actor *obj)
 {
     obj->timer = 5;
@@ -650,6 +717,8 @@ void arm_timed_motion_art2_v5_b(struct Actor *obj)
     obj->next = begin_wait_act3_b;
 }
 
+/* Resume callback set by part_step_move_to_owner_base_3000: resets the index and timer,
+   starts sprite action 2, then hands the object to release_then_move. */
 void reset_index_and_act2(struct Actor *obj)
 {
     obj->index = 0;
@@ -658,17 +727,19 @@ void reset_index_and_act2(struct Actor *obj)
     obj->state = release_then_move;
 }
 
+/* Starts a move to a point 0x3000 to the side of the owner's base position, with the 0x20 bit set
+   in flags79, speed 0x200, then the action 2 and the slot 0x81 setting; the state then waits to begin. */
 void move_to_owner_base_3000(struct Actor *obj)
 {
     struct Actor *owner;
-    u8 *fp;
+    u8 *flags;
 
     owner = obj->owner;
     obj->targetX = owner->baseX + 0x3000;
     obj->targetY = owner->baseY;
     obj->targetH = owner->baseH;
-    fp = &obj->flags79;
-    *fp |= 0x20;
+    flags = &obj->flags79;
+    *flags |= 0x20;
     obj->unk7C = 0x200;
     obj->unk7A = 0;
     start_motion(obj);
@@ -680,6 +751,7 @@ void move_to_owner_base_3000(struct Actor *obj)
 
 void arm_timed_motion_art7_v3(struct Actor *obj)
 {
+    /* Starts sprite action 7 as a timed motion lasting 3 frames, then waits in begin_wait_act8. */
     obj->timer = 3;
     motion_timed(obj, 7, 3);
     obj->next = begin_wait_act8;
@@ -687,28 +759,34 @@ void arm_timed_motion_art7_v3(struct Actor *obj)
 
 void arm_timed_motion_art2_v3(struct Actor *obj)
 {
+    /* Starts timed motion 2 over 3 frames (the timer is its divisor), then the actor moves on to begin_wait_act3_c. */
     obj->timer = 3;
     motion_timed(obj, 2, 3);
     obj->next = begin_wait_act3_c;
 }
 
+/* Releases the actor when its pose has flag 8 set; otherwise does nothing. */
 void finish_if_posed(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
+    {
         obj_release(obj);
+    }
 }
 
+/* While the owner is up (not flagged 0x80, height 0) keeps linking it to this object. Counts the timer
+ * down; at zero, sends the object and its child into their release actions and hands the child over to
+ * finish_child_and_move. */
 void wait_release_child(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    u16 t;
-    s32 f;
+    u16 timeLeft;
 
     if (!(owner->flags76 & 0x80) && owner->h == 0)
         partner_link_update(obj, owner, 0xFF);
-    t = obj->timer;
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    timeLeft = obj->timer;
+    obj->timer = timeLeft - 1;
+    if ((s16)timeLeft <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -717,6 +795,8 @@ void wait_release_child(struct Actor *obj)
     }
 }
 
+/* Starts the actor's move to a point beside its owner: the target is the owner's base
+   position shifted 0x4800 in X, then the motion and the walk sprite action are started. */
 void start_move_to_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
@@ -726,13 +806,14 @@ void start_move_to_owner(struct Actor *obj)
     obj->targetY = owner->baseY;
     obj->targetH = owner->baseH;
     *(u8 *)&obj->flags79 |= 0x20;
-    obj->unk7C = 0x200;
-    obj->unk7A = 0;
+    obj->unk7C = 0x200; /* travel speed */
+    obj->unk7A = 0;     /* travel start */
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = begin_motion_wait_b;
 }
 
+/* Moves the actor by one frame of its velocity (dx, dy, dh). */
 void state_advance_pos_by_vel(struct Actor *obj)
 {
     obj->x += obj->dx;
@@ -740,46 +821,46 @@ void state_advance_pos_by_vel(struct Actor *obj)
     obj->h += obj->dh;
 }
 
+/* Plays sprite action 7 with the pose's mode cleared, sets a 45-frame timer and waits in wait_then_act8. */
 void begin_wait_act7(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 7, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act8;
 }
 
+/* Starts action 3, clears the pose's mode bits, and sets the timer to 0x2d for wait_then_act4 to
+ * count down before it starts action 4. */
 void begin_wait_act3(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 3, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act4;
 }
 
+/* Starts the wait animation (sprite action 7) and clears the pose's mode bits. The timer runs for
+   0x2D frames, then the state moves on to wait_then_act8_b. */
 void begin_wait_act7_b(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 7, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act8_b;
 }
 
+/* Plays sprite action 3 with the pose's mode cleared, sets a 45-frame timer and waits in wait_then_act4_b. */
 void begin_wait_act3_b(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 3, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act4_b;
 }
 
+/* Once the move's time left (index) is 0, stops song 0x81, puts obj on the default list, and runs a timed
+ * motion of kind 3 for 0x18 frames. Then obj moves on to start_move_to_owner_b. */
 void begin_motion_wait_a(struct Actor *obj)
 {
     if (obj->index == 0)
@@ -792,26 +873,28 @@ void begin_motion_wait_a(struct Actor *obj)
     }
 }
 
+/* Starts action 8, clears the pose's mode bits, and sets the timer to 0xc for wait_then_act9 to
+ * count down before it starts action 9. */
 void begin_wait_act8(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 8, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->timer = 0xc;
     obj->state = wait_then_act9;
 }
 
+/* Starts the wait animation (sprite action 3) and clears the pose's mode bits. The timer runs for
+   12 frames, then the state moves on to wait_then_act5. */
 void begin_wait_act3_c(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 3, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->timer = 0xc;
     obj->state = wait_then_act5;
 }
 
+/* Once the move's time left (index) is 0, stops song 0x6C, sets the timer to 0x18 and runs a timed
+ * motion of kind 3 with 0x20 frames. Then obj moves on to begin_wait_act4. */
 void begin_motion_wait_b(struct Actor *obj)
 {
     if (obj->index == 0)
@@ -823,30 +906,34 @@ void begin_motion_wait_b(struct Actor *obj)
     }
 }
 
+/* Counts the timer down one step per frame; once it has run out, switches the sprite to action 8 and moves to spawn_child_4068_sprite_d. */
 void wait_then_act8(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timer = obj->timer;
 
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    obj->timer = timer - 1;
+    if ((s16)timer <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = spawn_child_4068_sprite_d;
     }
 }
 
+/* Counts the actor's timer down; when it reaches zero, plays sprite action 4 and moves on to spawn_child_4068_sprite_c. */
 void wait_then_act4(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timer = obj->timer;
 
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    obj->timer = timer - 1;
+    if ((s16)timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = spawn_child_4068_sprite_c;
     }
 }
 
+/* Counts the object's timer down each frame; when it has run out, plays sprite action 8 and hands the
+   object to spawn_child_4068_sprite_b. */
 void wait_then_act8_b(struct Actor *obj)
 {
     u16 t = obj->timer;
@@ -859,29 +946,33 @@ void wait_then_act8_b(struct Actor *obj)
     }
 }
 
+/* Counts the timer down one step per frame; once it has run out, switches the sprite to action 4 and moves to spawn_child_4068_sprite. */
 void wait_then_act4_b(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timer = obj->timer;
 
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    obj->timer = timer - 1;
+    if ((s16)timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = spawn_child_4068_sprite;
     }
 }
 
+/* Starts this actor's move to its owner's base point at speed 0x200, with the flag-0x20 bit of flags79 set,
+ * sets the timer to 10 and plays action 4. Clears the pose's mode and slot 0xD5, then hands over to
+ * release_then_move. */
 void start_move_to_owner_b(struct Actor *obj)
 {
     struct Actor *owner;
-    u8 *fp;
+    u8 *flags;
 
     owner = obj->owner;
     obj->targetX = owner->baseX;
     obj->targetY = owner->baseY;
     obj->targetH = obj->baseH;
-    fp = &obj->flags79;
-    *fp |= 0x20;
+    flags = &obj->flags79;
+    *flags |= 0x20;
     obj->unk7C = 0x200;
     obj->unk7A = 0;
     start_motion(obj);
@@ -892,40 +983,44 @@ void start_move_to_owner_b(struct Actor *obj)
     obj->state = release_then_move;
 }
 
+/* Counts the actor's timer down; when it reaches zero, plays sprite action 9 and moves on to spawn_child_4059_b. */
 void wait_then_act9(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timer = obj->timer;
 
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    obj->timer = timer - 1;
+    if ((s16)timer <= 0)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->state = spawn_child_4059_b;
     }
 }
 
+/* Counts the timer down; when it reaches zero, plays sprite action 5 and moves on to spawn_child_4059. */
 void wait_then_act5(struct Actor *obj)
 {
-    u16 t = obj->timer;
+    u16 timeLeft = obj->timer;
 
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    obj->timer = timeLeft - 1;
+    if ((s16)timeLeft <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = spawn_child_4059;
     }
 }
 
+/* Plays sprite action 4, clears the pose's mode bits, and waits 30 frames (timer 0x1E) before
+   wait_then_act5_b moves the object on to action 5. */
 void begin_wait_act4(struct Actor *obj)
 {
-    s32 f;
-
     sprite_set_action(obj, 4, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->state = wait_then_act5_b;
     obj->timer = 0x1E;
 }
 
+/* Counts the object's timer down each frame; when it has run out, plays sprite action 5 and hands the
+   object to spawn_child_405a. */
 void wait_then_act5_b(struct Actor *obj)
 {
     u16 t = obj->timer;
@@ -1084,6 +1179,8 @@ s32 setup_slot_by_flags(struct Actor *hero)
 }
 
 
+/* Ends the actor's current action if its action kind is set. Returns 1 when an
+   action was ended this call, 0 when there was none to end. */
 s32 poll_action_end(struct Actor *obj)
 {
     if (((struct ActBits *)&obj->flags76)->kind == 0)
@@ -1092,6 +1189,8 @@ s32 poll_action_end(struct Actor *obj)
     return 1;
 }
 
+// Action state: waits for the pose's done flag (0x8, its animation has finished) and ends the
+// action then, unless poll_action_end has already ended it because a cancel was requested.
 void end_action_if_done(struct Actor *obj)
 {
     if (poll_action_end(obj) == 0 && (obj->pose->flags & 8))

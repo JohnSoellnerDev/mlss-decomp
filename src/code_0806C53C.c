@@ -11,6 +11,7 @@ struct ActorPose
 };
 
 #define POSE_FLAG_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
+#define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
 
 struct Flags79Bits
 {
@@ -214,9 +215,15 @@ void actor_finish_child_effect_b(struct ActorObj *obj)
     }
 }
 
+/*
+ * Once the current animation has finished, counts param9C down. While counts remain it plays
+ * action 8 (0x10 when paramA8 is set) and goes back to actor_finish_with_child_effect after 8
+ * frames. When the count runs out it releases the child, plays action 0xC (0x14 when paramA8 is
+ * set) and moves on to actor_start_motion_to_part.
+ */
 void actor_countdown_release_child(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         obj->param9C--;
         if (obj->param9C > 0)
@@ -248,9 +255,14 @@ void actor_countdown_release_child(struct ActorObj *obj)
     }
 }
 
+/*
+ * Once the current animation has finished, starts the walk to the actor's part: plays action 0xD,
+ * copies the part's target position, sets the motion speed (0x180) and start, starts the motion, and
+ * waits 10 frames before actor_effect_then_clear_index.
+ */
 void actor_start_motion_to_part(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->targetX = obj->part->targetX;
@@ -265,10 +277,12 @@ void actor_start_motion_to_part(struct ActorObj *obj)
     }
 }
 
-u32 actor_link_partner_then_step(struct ActorObj *obj, struct ActorObj *other)
+/* Partner-contact handler: spawns the link effect at the partner, links the actor to it, then
+   either goes to the release countdown (targetX set: the last round) or back to the action step. */
+u32 actor_link_partner_then_step(struct ActorObj *obj, struct ActorObj *partner)
 {
-    effect_spawn_at(0x1C4A, other->baseX / 0x100, other->baseY / 0x100, other->baseH / 0x100, obj);
-    partner_link_update(obj, (u32)other, 0xFF);
+    effect_spawn_at(0x1C4A, partner->baseX / 0x100, partner->baseY / 0x100, partner->baseH / 0x100, obj);
+    partner_link_update(obj, (u32)partner, 0xFF);
     if (obj->targetX == 0)
     {
         obj->state = actor_action_a_or_12_child;
@@ -280,13 +294,15 @@ u32 actor_link_partner_then_step(struct ActorObj *obj, struct ActorObj *other)
     return 0;
 }
 
+/* Counts the object's timer down. When it runs out, the timer restarts at 10 and effect 0x1C5B
+ * plays at the object. An object at index 0 then goes back to action 0 and state 0. */
 void actor_effect_then_clear_index(struct ActorObj *obj)
 {
-    s32 t = obj->timer;
+    s32 timer = obj->timer;
 
-    t--;
-    obj->timer = t;
-    if ((t << 16) <= 0)
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
     {
         obj->timer = 0xA;
         effect_spawn_at(0x1C5B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
@@ -298,6 +314,8 @@ void actor_effect_then_clear_index(struct ActorObj *obj)
     }
 }
 
+/* Once the pose has finished (flags bit 3), plays the finishing action on the actor and its child
+   (0xA, or 0x12 when paramA8 is set), starts an 8-frame timer and moves to actor_finish_child_effect_b. */
 void actor_action_a_or_12_child(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -317,9 +335,11 @@ void actor_action_a_or_12_child(struct ActorObj *obj)
     }
 }
 
+/* Once the current animation has finished, plays action 8 (action 0x10 when paramA8 is set),
+   sets an 8-frame timer and moves the actor on to actor_finish_with_child_effect. */
 void actor_action8_or_10_timer(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -334,15 +354,17 @@ void actor_action8_or_10_timer(struct ActorObj *obj)
     }
 }
 
+/* Waits for a slot: returns the slot lookup_slot finds. If there is none, the actor moves on to
+ * actor_plan_arc_path and returns 0. */
 u32 actor_wait_for_slot(struct ActorObj *obj, u32 slot)
 {
-    u32 result = lookup_slot(obj, slot);
-    if (result == 0)
+    u32 found = lookup_slot(obj, slot);
+    if (found == 0)
     {
         obj->state = actor_plan_arc_path;
         return 0;
     }
-    return result;
+    return found;
 }
 
 /* gWorld->partners[0..5]: the party slots before the two heroes (6 and 7); actor body 8 bytes in */
@@ -438,6 +460,8 @@ void actor_countdown_release_partners(struct ActorObj *obj)
     }
 }
 
+/* Frees the actor once it has arrived, if it's the index-0 one; the other actors stay in this
+ * state. Set by actor_retarget_to_owner_part when the actor's timer runs out. */
 void actor_release_when_free_b(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -446,6 +470,7 @@ void actor_release_when_free_b(struct ActorObj *obj)
     }
 }
 
+/* An actor with index 0 waits 8 frames, then retargets to its owner's part (actor_retarget_to_owner_part). */
 void actor_wait_index_then_timer(struct ActorObj *obj)
 {
     if (obj->index == 0)
@@ -455,15 +480,19 @@ void actor_wait_index_then_timer(struct ActorObj *obj)
     }
 }
 
+/* Idle state: once the current pose's animation is over (POSE_FLAG_ANIM_DONE), resets the sprite action and
+ * goes back to state 0. */
 void actor_idle_when_pose_active(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = 0;
     }
 }
 
+/* Sets the home side (paramA8) to 1, the counterpart of actor_set_home_side0, and moves the actor on to
+ * actor_set_home_and_motion. Returns 1. */
 u32 actor_set_home_side1(struct ActorObj *obj)
 {
     obj->paramA8 = 1;
@@ -471,6 +500,7 @@ u32 actor_set_home_side1(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets the actor's home side to 0 (paramA8 = 0) and hands it to actor_set_home_and_motion. Returns 1. */
 u32 actor_set_home_side0(struct ActorObj *obj)
 {
     obj->paramA8 = 0;
@@ -478,16 +508,20 @@ u32 actor_set_home_side0(struct ActorObj *obj)
     return 1;
 }
 
+/* Switches the actor to the action2-then-action3 state; returns 1 to report the change. */
 u32 actor_start_action2_then_action3(struct ActorObj *obj)
 {
     obj->state = actor_action2_then_action3;
     return 1;
 }
 
+/* Sends the actor back to its home point: plays action 5, sets an absolute motion target
+   ACTOR_HOME_OFFSET_X left of the base position, starts the move at speed 0x180, then plays
+   the wait-and-effect state (song 0x6C) for 10 frames. */
 void actor_set_home_and_motion(struct ActorObj *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
-    obj->targetX = obj->baseX - 0x4800;
+    obj->targetX = obj->baseX - ACTOR_HOME_OFFSET_X;
     obj->targetY = obj->baseY;
     obj->targetH = obj->baseH;
     ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
@@ -499,15 +533,20 @@ void actor_set_home_and_motion(struct ActorObj *obj)
     obj->state = actor_effect_then_wait_index;
 }
 
+/* Plays sprite action 2 on the actor and moves it to actor_action3_spawn_effect, which waits for
+   that animation to finish before switching to action 3. */
 void actor_action2_then_action3(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->state = actor_action3_spawn_effect;
 }
 
+/* Actor state: once the current animation has finished, switches the actor to action 3, plays
+   slot 0x10C, spawns effect 0x1BFE at the base position (each coordinate divided by 0x100) with
+   the actor as owner, and moves on to actor_spawn_motion_child. */
 void actor_action3_spawn_effect(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         set_slot_value(0x10C, -1);

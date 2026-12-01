@@ -364,7 +364,7 @@ NONMATCH("asm/code_0807544C/place_steps_spawn_random_child.s", void place_steps_
     struct ActorObj *child;
     u8 roll;
     s32 kind;
-    s32 idx;
+    u8 idx;
     s32 dx;
     s32 dy;
     s32 x0;
@@ -390,42 +390,39 @@ NONMATCH("asm/code_0807544C/place_steps_spawn_random_child.s", void place_steps_
 
     idx = mt19937_next() & 3;
     xStart = -0x4000;
-    if (idx < 0)
+    switch (idx)
     {
-        dx = 0x3000;
-        dy = 0x6C00;
-    }
-    else if (idx <= 1)
-    {
+    case 0:
+    case 1:
         dx = 0x3600;
         dy = 0x5C00;
-    }
-    else if (idx <= 3)
-    {
+        break;
+    case 2:
+    case 3:
         dx = 0x2800;
         dy = 0x7C00;
-    }
-    else
-    {
+        break;
+    default:
         dx = 0x3000;
         dy = 0x6C00;
+        break;
     }
 
     sx = x0 - dx;
     sy = y0 - dy;
     y = y0 + ((x0 - xStart) * sy) / sx;
 
-    if (kind == 0)
+    switch (kind)
     {
+    case 0:
         child = obj_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
-    }
-    else if (kind == 1)
-    {
+        break;
+    case 1:
         child = obj_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
-    }
-    else
-    {
+        break;
+    default:
         child = obj_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
+        break;
     }
 
     child->flags78 = (child->flags78 & 0x1F) | 0x20;
@@ -444,11 +441,8 @@ NONMATCH("asm/code_0807544C/place_steps_spawn_random_child.s", void place_steps_
     child->linkB0 = y0 / 0x100;
     child->targetH = 0x200;
     child->timer = kind;
-    child->paramA0 = 0;
-    child->pose->unkC = 0;
-    child->paramA4 = 0x100;
-    child->pose->unk6 = 0x100;
-    child->pose->unk4 = 0x100;
+    child->pose->unkC = child->paramA0 = 0;
+    child->pose->unk4 = child->pose->unk6 = child->paramA4 = 0x100;
 }
 END_NONMATCH
 
@@ -535,17 +529,20 @@ void periodic_spawn_step(struct ActorObj *obj)
     }
 }
 
+/* For an actor whose pose has flag 8 set: adds 10 HP to its part's HP (capped at max), shows the gain as a
+   popup at the actor's position, stores the new HP, plays idle action 0 and moves on to phase_wait_idle with
+   phase 0x20. menu_cursor_pos does the capped add. */
 void menu_cursor_place_step(struct ActorObj *obj)
 {
-    s32 cursor;
-    s32 sign;
+    s32 newHp;
+    s32 popupKind;
 
     if (obj->pose->flags & 8)
     {
-        cursor = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
-        sign = signed_byte_e4(obj->part);
-        popup_digit_spawn(cursor - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, sign, 1);
-        obj->part->hp = cursor;
+        newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
+        popupKind = signed_byte_e4(obj->part);
+        popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupKind, 1);
+        obj->part->hp = newHp;
         sprite_set_action(obj, 0, 0, 0);
         obj->state = phase_wait_idle;
         obj->phase = 0x20;
@@ -583,6 +580,8 @@ s32 kind_place_or_finish(struct ActorObj *obj, struct ActorObj *owner)
     }
 }
 
+/* For an actor whose pose has flag 8 set: plays action 3 and starts a move to its owner part's target
+ * (28 px along x from it), then waits 8 frames before timer_place_then_fire takes over. */
 void start_move_then_wait_slot(struct ActorObj *obj)
 {
 
@@ -647,11 +646,13 @@ void effect_timer_step(struct ActorObj *obj)
     }
 }
 
+/* For an actor whose pose has POSE_FLAG_ANIM_DONE set: plays action 8 and starts a fast move (speed 0x300)
+ * to its part's target position, then waits 8 frames before timer_place_then_fire_b takes over. */
 void pose_start_move_then_wait(struct ActorObj *obj)
 {
     s32 flags;
 
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->wait = 8;
@@ -688,21 +689,26 @@ void timer_place_then_fire_b(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_0807544C/loop_targets_then_move.s", void loop_targets_then_move(struct ActorObj *obj))
+/* Actor state: counts `wait` down. When it reaches 0 and `timer` is still running, it picks the next of the two
+ * candidate actors (gWorld->actors[6] and [7], alternating, skipping one whose part has no hp) and starts a move
+ * to that actor's target, 0x1C00 to the right, then goes on to timer_place_then_fire. When `timer` runs out it goes
+ * on to pose_action7_place_then_move. */
+void loop_targets_then_move(struct ActorObj *obj)
 {
-    s32 motionSpeedVal = 0x180;
-    struct ActorObj *node;
-    s32 *tx;
-    s32 *ty;
-    s32 *th;
+    s32 moveSpeed = 0x180;
+    struct ActorObj *target;
+    struct ActorCands *world;
+    s32 *targetXPtr;
+    s32 *targetYPtr;
+    s32 *targetHPtr;
     u8 *flags;
-    s16 *mstart;
-    s16 *speed;
-    s32 *count;
-    u16 *wp;
-    s32 idx;
-    s32 zero;
-    s32 cur;
+    s16 *motionStartPtr;
+    s16 *motionSpeedPtr;
+    s32 *candToggle;
+    u16 *waitPtr;
+    s32 candIdx;
+    s32 deadCand;
+    s32 hp;
 
     obj->wait--;
     if (obj->wait <= 0)
@@ -714,37 +720,37 @@ NONMATCH("asm/code_0807544C/loop_targets_then_move.s", void loop_targets_then_mo
         }
         else
         {
-            wp = &obj->wait;
-            tx = &obj->targetX;
-            ty = &obj->targetY;
-            th = &obj->targetH;
+            waitPtr = &obj->wait;
+            targetXPtr = &obj->targetX;
+            targetYPtr = &obj->targetY;
+            targetHPtr = &obj->targetH;
             flags = &obj->flags79;
-            speed = &obj->motionSpeed;
-            mstart = &obj->motionStart;
-            count = &obj->paramA8;
+            motionSpeedPtr = &obj->motionSpeed;
+            motionStartPtr = &obj->motionStart;
+            candToggle = &obj->paramA8;
             do
             {
-                idx = (*count + 1) & 1;
-                *count = idx;
-                node = &((struct ActorCand *)gWorld->actors[idx + 6])->obj;
-                cur = node->part->hp;
-                zero = 1;
-                if (cur != 0)
+                world = gWorld;
+                candIdx = (*candToggle + 1) & 1;
+                *candToggle = candIdx;
+                target = &((struct ActorCand *)world->actors[candIdx + 6])->obj;
+                hp = target->part->hp;
+                deadCand = 1;
+                if (hp != 0)
                 {
-                    zero = 0;
+                    deadCand = 0;
                 }
-            } while (zero != 0);
+            } while (deadCand != 0);
             sprite_set_action(obj, 3, 0, 0);
-            *tx = node->part->targetX + 0x1C00;
-            *ty = node->part->targetY;
-            *th = node->part->targetH;
+            *targetXPtr = target->part->targetX + 0x1C00;
+            *targetYPtr = target->part->targetY;
+            *targetHPtr = target->part->targetH;
             *flags |= 0x20;
-            *speed = motionSpeedVal;
-            *mstart = zero;
+            *motionSpeedPtr = moveSpeed;
+            *motionStartPtr = 0;
             start_motion(obj);
-            *wp = 8;
+            *waitPtr = 8;
             obj->state = timer_place_then_fire;
         }
     }
 }
-END_NONMATCH

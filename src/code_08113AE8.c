@@ -1,6 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
 
+#define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
+#define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
+
 struct Obj;
 
 struct Sprite
@@ -227,7 +230,7 @@ extern const u8 gRomMotionTable[];
 extern s16 gCosineTable[];
 extern s16 gSineTable[];
 
-void sprite_set_action(struct Obj *obj, u32 action, u32 a2, u32 a3);
+void sprite_set_action(struct Obj *obj, u32 action, u32 part, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
 u8 step_motion(struct Obj *obj);
@@ -392,6 +395,10 @@ void obj_motion_step_a(struct Obj *obj)
     }
 }
 
+/* One frame of a thrown object's flight back:
+ * x/y move in a straight line from pixX/pixY by slot/flightDy over flightFrames frames, the sprite
+ * spins back (unkC -= 0xB4C) and the timer counts up. On the last frame it lands on keyX/keyY and
+ * hands over to obj_place_sprite_part. */
 void obj_motion_step_b(struct Obj *obj)
 {
     obj->dispX = (((s32)obj->slot * obj->timer) << 8) / obj->flightFrames + ((s32)obj->pixX << 8);
@@ -407,9 +414,9 @@ void obj_motion_step_b(struct Obj *obj)
 }
 
 /* Last step of a thrown object's flight back (obj_motion_step_b): the world slot unk9C names gets
-   its part back. The part's object (embedded at +8 of the slot's item) takes the item's mirror bit
-   and its target spot, stops its animation (action -1) and refreshes its sprite. Then effect 0x2900
-   appears on the thrown object, it is released, and sound 0xAD plays. */
+ * its part back. The part's object (embedded at +8 of the slot's item) takes the item's mirror bit
+ * and its target spot, stops its animation (action -1) and refreshes its sprite. Then effect 0x2900
+ * appears on the thrown object, it is released, and sound 0xAD plays. */
 void obj_place_sprite_part(struct Obj *obj)
 {
     struct ListItem *item;
@@ -498,6 +505,7 @@ u32 obj_query_contact_step(struct Obj *obj)
     return 0;
 }
 
+/* Callback: when the sprite's mode has bit 3 (0x8) set, stops the object's animation and clears its callback. */
 void obj_stop_anim_clear_cb(struct Obj *obj)
 {
     if (obj->sprite->mode & 8)
@@ -507,16 +515,17 @@ void obj_stop_anim_clear_cb(struct Obj *obj)
     }
 }
 
-void sprite_entry_update(struct Sprite *sprite);
-void obj_place_sprite_part(struct Obj *obj);
+/* Looks for a link slot between obj and other. If there is none, marks other's scene as busy (bits 0x80
+   and 0x20 of its flag bytes), sends obj to obj_scene_move_or_stop to wait, and returns 0; otherwise
+   returns the slot it found. */
 u32 obj_link_flag_set(struct Obj *obj, struct Obj *other)
 {
     s32 frame = 0x10;
-    u32 found;
+    u32 slot;
     u8 *scene;
 
-    found = lookup_link_slot(obj, other);
-    if (found == 0)
+    slot = lookup_link_slot(obj, other);
+    if (slot == 0)
     {
         scene = (u8 *)other->scene;
         *(scene + 0x7E) |= 0x80;
@@ -525,27 +534,31 @@ u32 obj_link_flag_set(struct Obj *obj, struct Obj *other)
         obj->sprite->unk20 = frame;
         return 0;
     }
-    return found;
+    return slot;
 }
 
+/* Waits out a motion. While it runs, the object leaves a trail effect every 10 frames; when the
+   motion ends it goes back to its default sprite action and drops its callback. */
 void obj_phase_wait_idle(struct Obj *obj)
 {
-    u32 done;
+    u32 moving;
 
     if (obj->phase == 0)
     {
-        effect_spawn_at(0x297A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+        effect_spawn_at(EFFECT_MOTION_TRAIL, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         obj->phase = 10;
     }
     obj->phase -= 1;
-    done = step_motion(obj);
-    if (done == 0)
+    moving = step_motion(obj);
+    if (moving == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->callback = NULL;
     }
 }
 
+/* Once the sprite's mode bit 3 is set: starts the action for the scene's mode (+ 5), sets the
+ * timer to 3, moves on to obj_timer_anim_6 and sets slot 0x8A to -1. */
 void obj_anim_mode5_timer3(struct Obj *obj)
 {
     if (obj->sprite->mode & 8)
@@ -557,6 +570,8 @@ void obj_anim_mode5_timer3(struct Obj *obj)
     }
 }
 
+/* Sprite state step: switches the object's callback to obj_anim_slot_15_16, clears the scene's mode
+ * to 0, and returns 1 for the caller's state machine. */
 u32 sprite_state_chain_f(struct Obj *obj)
 {
     obj->callback = obj_anim_slot_15_16;
@@ -564,6 +579,7 @@ u32 sprite_state_chain_f(struct Obj *obj)
     return 1;
 }
 
+/* Sprite state: hands the object over to obj_set_scene_state and puts its scene into mode 4. Returns 1. */
 u32 sprite_state_scene_mode4(struct Obj *obj)
 {
     obj->callback = obj_set_scene_state;
@@ -571,6 +587,7 @@ u32 sprite_state_scene_mode4(struct Obj *obj)
     return 1;
 }
 
+/* Scene state 0: hands the object to obj_set_scene_state each frame and sets its scene's mode to 0. Returns 1. */
 u32 sprite_state_scene_mode0(struct Obj *obj)
 {
     obj->callback = obj_set_scene_state;
@@ -578,6 +595,8 @@ u32 sprite_state_scene_mode0(struct Obj *obj)
     return 1;
 }
 
+/* Plays animation 0x16 when the owner's target has its slot bit set (the inverted slot is non-zero),
+ * otherwise 0x15, holds it for 2 frames and then runs obj_timer_countdown_anim17. */
 void obj_anim_slot_15_16(struct Obj *obj)
 {
     u32 slot = (u16)~obj->owner->target->slot;
@@ -593,6 +612,8 @@ void obj_anim_slot_15_16(struct Obj *obj)
     obj->callback = obj_timer_countdown_anim17;
 }
 
+/* Once the sprite's mode bit 3 is set (its animation is playing), counts obj->timer down to zero,
+   then starts animation 0x17, sets the sprite mode to 1 and hands the object over to obj_spawn_child. */
 void obj_timer_countdown_anim17(struct Obj *obj)
 {
     u16 timer;
@@ -692,35 +713,38 @@ void obj_timer_release_hold(struct Obj *obj)
     }
 }
 
+/* Spreads the object's node chain evenly from its head (the position block at 0x0C) to the hold
+ * object's position plus the head's offset (px, py, pz in 256ths), the nodes 1/4, 2/4, ... apart,
+ * and sets the hold object's level to the object's level minus 12. */
 void obj_spread_chain_to_hold(struct Obj *obj)
 {
     struct SpreadPos *holdPos;
     struct Obj *hold;
     struct ChainNode *node;
-    s32 ox, oy, oz;
-    s32 dx, dy, dz;
-    s32 k;
+    s32 originX, originY, originZ;
+    s32 deltaX, deltaY, deltaZ;
+    s32 step;
 
     /* the position block of the object heads its node chain */
     node = (struct ChainNode *)&obj->filler0C;
     hold = obj->chain;
     holdPos = (struct SpreadPos *)&hold->filler0C;
     hold->level = obj->level - 12;
-    ox = node->x;
-    oy = node->y;
-    oz = node->z;
-    dx = holdPos->x + (s32)((struct SpreadPos *)node)->px * 0x100 - ox;
-    dy = holdPos->y + (s32)((struct SpreadPos *)node)->py * 0x100 - oy;
-    dz = holdPos->z + (s32)((struct SpreadPos *)node)->pz * 0x100 - oz;
+    originX = node->x;
+    originY = node->y;
+    originZ = node->z;
+    deltaX = holdPos->x + (s32)((struct SpreadPos *)node)->px * 0x100 - originX;
+    deltaY = holdPos->y + (s32)((struct SpreadPos *)node)->py * 0x100 - originY;
+    deltaZ = holdPos->z + (s32)((struct SpreadPos *)node)->pz * 0x100 - originZ;
     node = node->next;
-    k = 1;
+    step = 1;
     while (node != NULL)
     {
-        node->x = (dx * k) / 4 + ox;
-        node->y = (dy * k) / 4 + oy;
-        node->z = (dz * k) / 4 + oz;
+        node->x = (deltaX * step) / 4 + originX;
+        node->y = (deltaY * step) / 4 + originY;
+        node->z = (deltaZ * step) / 4 + originZ;
         node = node->next;
-        k++;
+        step++;
     }
 }
 
@@ -785,11 +809,8 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     }
 }
 
-struct Obj *obj_spawn(struct Scene *scene, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void *sprite_node_take(void);
-void *sprite_node_alloc(s32 x, s32 y, s32 h);
-void link_state_clear_idle(struct Obj *obj);
 void obj_spread_chain_to_hold(struct Obj *obj);
+
 /* Sets up world link B, the mirror of world_link_a_setup: spawns its linked sprite (0x4032) offset
  * to the right of obj, and a chain object (0x4033) whose four sprite nodes are spread between it
  * and the object obj held before. With moveToTarget set, obj then moves to the scene's target;
@@ -852,6 +873,9 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     }
 }
 
+/* Starts the object's effect: sets its sprite to action 0x1E in mode 1, spawns effect 0x2AE3 at its
+   position, and points its callback at obj_spawn_effect_part. The scene's mode is 1 when the owner's
+   target is below y 0x6C00 (108 px, positions are 24.8 fixed point), otherwise 0. */
 void obj_begin_effect(struct Obj *obj)
 {
     struct Scene *scene;
@@ -898,11 +922,12 @@ void obj_spawn_effect_part(struct Obj *obj)
 }
 
 void obj_release_when_motion_done(struct Obj *obj);
-// Moves the object round the right half of an ellipse centred on (0x50, 0x6C) px, 0x18 wide and
-// 0x10 high per cosine unit: the angle in unk98 (from 0xC000 or 0x4000, set by obj_finish_motion)
-// turns by gSlotAngle[slot] each frame, down or up by the scene's mode. Once it leaves
-// 0x4000..0xC000 the object runs off the left edge (x -0x20) and is released when it gets there.
-// A finished one-shot animation releases it at once (stopping song 0x10C).
+
+/* Moves the object round the right half of an ellipse centred on (0x50, 0x6C) px, 0x18 wide and
+ * 0x10 high per cosine unit: the angle in unk98 (from 0xC000 or 0x4000, set by obj_finish_motion)
+ * turns by gSlotAngle[slot] each frame, down or up by the scene's mode. Once it leaves
+ * 0x4000..0xC000 the object runs off the left edge (x -0x20) and is released when it gets there.
+ * A finished one-shot animation releases it at once (stopping song 0x10C). */
 void obj_circle_step(struct Obj *obj)
 {
     s32 *angleIn;
@@ -957,11 +982,11 @@ void obj_circle_step(struct Obj *obj)
 
 void obj_finish_motion(struct Obj *obj);
 
-// Contact handler (cb60) of an object running off to the left: only the scene's main object
-// counts (1 for any other). Unless obj is left of scene->unk40, or posX is still left of dispX,
-// the object is knocked back: it moves to x 0x50 at gSlotMotion[slot] speed, flips the scene's
-// direction and then circles (obj_finish_motion). Each knock counts in slot; at unk9C it plays
-// action 3. Spawns effect 0x2AFB, plays sound 0x119. Returns -1 for the main object.
+/* Contact handler (cb60) of an object running off to the left: only the scene's main object
+ * counts (1 for any other). Unless obj is left of scene->unk40, or posX is still left of dispX,
+ * the object is knocked back: it moves to x 0x50 at gSlotMotion[slot] speed, flips the scene's
+ * direction and then circles (obj_finish_motion). Each knock counts in slot; at unk9C it plays
+ * action 3. Spawns effect 0x2AFB, plays sound 0x119. Returns -1 for the main object. */
 u32 obj_partner_step(struct Obj *obj, struct Obj *other)
 {
     if (other != other->scene->main)
@@ -991,11 +1016,14 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     return -1;
 }
 
+/* Callback of an object that is knocked off to the left (obj_partner_step): while its motion runs, step it. A
+ * finished one-shot animation releases it and stops song 0x10C. When the motion is done, the object's circling
+ * angle (unk98) starts at 0xC000, or 0x4000 when the scene runs the other way, and it switches to obj_circle_step. */
 void obj_finish_motion(struct Obj *obj)
 {
-    u32 *field;
-    s32 mode;
-    u32 value;
+    u32 *angle;
+    s32 sceneMode;
+    u32 startAngle;
 
     if ((obj->sprite->mode & 6) == 2)
     {
@@ -1008,18 +1036,19 @@ void obj_finish_motion(struct Obj *obj)
     }
     if (step_motion(obj) == 0)
     {
-        field = &obj->unk98;
-        mode = obj->scene->mode;
-        value = 0xC000;
-        if (mode != 0)
+        angle = &obj->unk98;
+        sceneMode = obj->scene->mode;
+        startAngle = 0xC000;
+        if (sceneMode != 0)
         {
-            value = 0x4000;
+            startAngle = 0x4000;
         }
-        *field = value;
+        *angle = startAngle;
         obj->callback = obj_circle_step;
     }
 }
 
+/* Advances the object's motion. When the motion has finished, releases the object and stops song 0x10C. */
 void obj_release_when_motion_done(struct Obj *obj)
 {
     if (step_motion(obj) == 0)
@@ -1029,6 +1058,8 @@ void obj_release_when_motion_done(struct Obj *obj)
     }
 }
 
+/* If the object's sprite has mode flag 8 set, plays action 1 and starts a 0x28-frame timer; when it runs
+   out, obj_timer_show places the object. Does nothing otherwise. */
 void obj_start_anim1_timer(struct Obj *obj)
 {
     if (obj->sprite->mode & 8)
@@ -1039,15 +1070,20 @@ void obj_start_anim1_timer(struct Obj *obj)
     }
 }
 
+/* Last wait of an object whose animation has played out (see obj_spawn_effect_part): once the sprite
+ * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
 void obj_stop_anim(struct Obj *obj)
 {
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->mode & SPRITE_MODE_ANIM_DONE)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->callback = NULL;
     }
 }
 
+/* Links obj to its partner when the partner is its scene's main object: plays the contact action, arms obj's
+ * long timer and phase 1, points the scene's cb54 at obj_remove_target and stops two songs. Returns 0 when
+ * linked, 1 when the partner is not the main object. */
 u32 obj_link_to_partner(struct Obj *obj, struct Obj *partner)
 {
     if (partner != partner->scene->main)
@@ -1068,6 +1104,9 @@ u32 obj_link_to_partner(struct Obj *obj, struct Obj *partner)
     return 0;
 }
 
+/* Lets obj take the partner: if obj is idle, the partner's owner becomes obj and its callback is set. When the
+ * world flag 0x80 is set, the partner's world entry gets the next level and its callback, and the flag is
+ * cleared. Always returns -1. */
 u32 obj_claim_partner(struct Obj *obj, struct Obj *partner)
 {
     struct WorldEntry *entry;

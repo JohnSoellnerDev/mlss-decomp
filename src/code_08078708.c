@@ -44,8 +44,8 @@ struct SpriteObj
     u8 filler0[0x4];
     struct SpriteDesc *desc;
     struct SpriteEntry *entry;
-    struct ScrollNode *list;
-    s32 unk10;
+    struct ScrollNode *list; /* trail: past y values, one per node */
+    s32 unk10;               /* y, 1/256 px */
     s32 unk14;
     s32 unk18;
     u8 filler1C[0x20 - 0x1C];
@@ -148,6 +148,21 @@ struct PoseBits6
     u8 high : 1;
 } __attribute__((packed));
 
+struct Lo5Bits
+{
+    u8 lo5 : 5;
+    u8 hi3 : 3;
+} __attribute__((packed));
+
+/* a position along a shot's path (the list at SpriteObj + 0xC) */
+struct PathNode
+{
+    struct PathNode *next;
+    s32 x;
+    s32 y;
+    s32 h;
+};
+
 struct SpriteWorld
 {
     u8 filler0[0x58];
@@ -210,41 +225,46 @@ void remove_object_b(struct SpriteObj *obj);
 void anim0_clear_cb_if_active_b(struct SpriteObj *obj);
 void anim0_clear_cb_if_active_c(struct SpriteObj *obj);
 
-NONMATCH("asm/code_08078708/unlink_actor_pair.s", void unlink_actor_pair(struct SpriteObj *obj))
+/* Ends a pair link (see link_actor_pair_start). Counts down the shot's link timer; when it runs out, the
+   shot's timer is reset and the link is held until the shot has no child. Then restores the saved states of
+   both heroes and their child chains and clears the shot's callback. */
+void unlink_actor_pair(struct SpriteObj *shot)
 {
-    s32 t;
-    u16 *phase;
-    struct SpriteObj *actorA;
-    struct SpriteObj *actorB;
+    s32 timeLeft;
+    u16 *linkTimer;
+    struct SpriteObj *bodyA;
+    struct SpriteObj *bodyB;
     struct SpriteObj *child;
+    register u32 zero asm("r6");
 
-    phase = &obj->timer2;
-    t = *phase - 1;
-    *phase = t;
-    if ((s16)t <= 0)
+    linkTimer = &shot->timer2;
+    timeLeft = *linkTimer - 1;
+    zero = 0;
+    *linkTimer = timeLeft;
+    if ((s16)timeLeft <= 0)
     {
         set_slot_value(0x54, -1);
-        *phase = 0xA;
+        *linkTimer = 0xA;
     }
-    if (obj->child != 0)
+    if (shot->child != 0)
         return;
     set_slot_fields(1, 0xFF, 0);
-    ((u8 *)gWorld->trackedObj)[0x770] = 0;
-    actorA = (struct SpriteObj *)((u8 *)gWorld->slots[6] + 8);
-    actorB = (struct SpriteObj *)((u8 *)gWorld->slots[7] + 8);
-    if (actorA->callback == actor_link_anim_steps)
+    ((u8 *)gWorld->trackedObj)[0x770] = zero;
+    bodyA = (struct SpriteObj *)((u8 *)gWorld->slots[6] + 8);
+    bodyB = (struct SpriteObj *)((u8 *)gWorld->slots[7] + 8);
+    if (bodyA->callback == actor_link_anim_steps)
     {
-        actorA->callback = gUnk_03000ED4;
-        ((struct EntryBit4 *)&actorA->entry->flags)->bit4 = 0;
+        bodyA->callback = gUnk_03000ED4;
+        ((struct EntryBit4 *)&bodyA->entry->flags)->bit4 = 0;
     }
-    if (actorB->callback == actor_link_anim_steps)
+    if (bodyB->callback == actor_link_anim_steps)
     {
-        actorB->callback = gUnk_03000ED8;
-        ((struct EntryBit4 *)&actorB->entry->flags)->bit4 = 0;
+        bodyB->callback = gUnk_03000ED8;
+        ((struct EntryBit4 *)&bodyB->entry->flags)->bit4 = 0;
     }
-    gUnk_03000F5C = 0;
-    gUnk_03000F5D = 0;
-    child = actorA->child;
+    gUnk_03000F5C = zero;
+    gUnk_03000F5D = zero;
+    child = bodyA->child;
     while (child != 0)
     {
         if (child->callback == actor_link_anim_steps)
@@ -254,7 +274,7 @@ NONMATCH("asm/code_08078708/unlink_actor_pair.s", void unlink_actor_pair(struct 
         }
         child = child->child;
     }
-    child = actorB->child;
+    child = bodyB->child;
     while (child != 0)
     {
         if (child->callback == actor_link_anim_steps)
@@ -264,9 +284,8 @@ NONMATCH("asm/code_08078708/unlink_actor_pair.s", void unlink_actor_pair(struct 
         }
         child = child->child;
     }
-    obj->callback = 0;
+    shot->callback = 0;
 }
-END_NONMATCH
 
 s32 update_positions_to_target(struct SpriteObj *obj);
 void link_actor_if_free(struct SpriteObj *obj);
@@ -428,7 +447,91 @@ count_down:
         obj_release(obj);
 }
 
-ASM_FUNC("asm/code_08078708/update_positions_to_target.s", s32 update_positions_to_target(struct SpriteObj *obj))
+void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
+/* Aims a pair shot at its target (gUnk_03000EB0/EB8/EC0, 1/256 px, indexed by mode): stores the unit
+ * direction to it (cos and sin scaled by 256) in gUnk_03000EC8/ECC and in the shot's affine group in
+ * the shadow OAM, then spreads the shot's path nodes evenly along the line to the target. A node
+ * left of the screen edge (x < -8 px) is parked at x = 0x10000. The return value is never set. */
+s32 update_positions_to_target(struct SpriteObj *obj)
+{
+    struct PathNode *node;
+    s32 fromX;
+    s32 fromY;
+    s32 fromH;
+    s32 toX;
+    s32 toY;
+    s32 toH;
+    s32 dx;
+    s32 dy;
+    s32 dist;
+    s32 cosScaled;
+    s32 sinScaled;
+    s32 negSin;
+    u16 *oam;
+    s32 pathLength;
+    s32 startX;
+    s32 startY;
+    s32 startH;
+    s32 weight;
+
+    fromX = obj->unk84 / 0x100;
+    fromY = obj->unk88 / 0x100;
+    fromH = obj->unk8C / 0x100;
+    if (obj->child != NULL)
+    {
+        toX = gUnk_03000EB0[obj->mode] / 0x100;
+        toY = gUnk_03000EB8[obj->mode] / 0x100;
+        toH = gUnk_03000EC0[obj->mode] / 0x100;
+    }
+    else
+    {
+        toX = gUnk_03000EB0[obj->mode] / 0x100;
+        toY = gUnk_03000EB8[obj->mode] / 0x100;
+        toH = gUnk_03000EC0[obj->mode] / 0x100;
+    }
+    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
+    offset_three_words_camera(&toX, &toY, &toH, 0);
+    dx = fromX - toX;
+    dy = fromY - toY;
+    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, dist);
+    sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, dist);
+    gUnk_03000EC8[obj->mode] = cosScaled;
+    gUnk_03000ECC[obj->mode] = sinScaled;
+    oam = (u16 *)(gSys + 0x80 + ((((u32)gSys[0x888] << 28) >> 31) << 10) + (((u32)obj->desc->order << 27) >> 22));
+    (void)*(volatile u16 *)&oam[3];
+    oam[3] = cosScaled;
+    (void)*(volatile u16 *)&oam[7];
+    oam[7] = sinScaled;
+    negSin = -sinScaled;
+    (void)*(volatile u16 *)&oam[11];
+    oam[11] = negSin;
+    (void)*(volatile u16 *)&oam[15];
+    oam[15] = cosScaled;
+
+    startX = obj->unk84;
+    startY = obj->unk88;
+    startH = obj->unk8C;
+    {
+        s32 endX = gUnk_03000EB0[obj->mode];
+        s32 endY = gUnk_03000EB8[obj->mode];
+        s32 endH = gUnk_03000EC0[obj->mode];
+        s32 ofsX = endX - startX;
+        s32 ofsY = endY - startY;
+        s32 ofsH = endH - startH;
+
+        /* the object's own position (unk10, unk14, unk18) is the list head; the nodes follow in obj->list */
+        for (node = (struct PathNode *)&obj->list, weight = 1; node != NULL; node = node->next, weight += 2)
+        {
+            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * weight, 0x1A);
+            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * weight, 0x1A);
+            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * weight, 0x1A);
+            if (node->x / 0x100 < -8)
+                node->x = 0x10000;
+        }
+    }
+    return pathLength;
+}
 
 u32 lookup_slot(struct SpriteObj *obj, u32 slot);
 s32 slot_step_or_remove(struct SpriteObj *obj, u32 slot);
@@ -660,21 +763,22 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other);
 void set_pose_halfword_and_link(struct SpriteObj *obj);
 void scroll_queue_and_cull(struct SpriteObj *obj);
 void scroll_and_cull(struct SpriteObj *obj);
-NONMATCH("asm/code_08078708/spawn_child_4030_with_nodes.s", void spawn_child_4030_with_nodes(struct SpriteObj *obj))
+/* Counts the object's timer down; when it runs out, the object becomes a scroll sprite: it spawns
+ * child sprite 0x4030 at its position (2 pixels above it), links the child into its child list, and
+ * gives the child a sprite node and three scroll nodes. */
+void spawn_child_4030_with_nodes(struct SpriteObj *obj)
 {
-    s32 t;
+    s32 remaining;
     u16 *wait;
-    u32 pool;
-    u32 count;
     struct SpriteObj *child;
     struct SpriteNode *node;
-    struct SpriteNode *n2;
-    struct SpriteNode *n3;
+    struct ScrollNode **slot;
+    s32 i;
 
     wait = &obj->timer;
-    t = *wait - 1;
-    *wait = t;
-    if ((s16)t <= 0)
+    remaining = *wait - 1;
+    *wait = remaining;
+    if ((s16)remaining <= 0)
     {
         obj_list_push_default(obj);
         obj->unk58 = (void *)destroy_sprite_entry;
@@ -684,54 +788,51 @@ NONMATCH("asm/code_08078708/spawn_child_4030_with_nodes.s", void spawn_child_403
         sprite_set_action(child, obj->phase, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        {
-            u32 flags = child->flags79;
-
-            child->flags79 = flags | 1;
-        }
+        ((struct Flags79Bit0 *)&child->flags79)->bit0 = 1;
         child->unk74 = obj->unk74;
         child->callback = scroll_queue_and_cull;
         child->unkB2 = 0x2222;
+        slot = &child->list;
         node = sprite_node_take();
         child->desc = (struct SpriteDesc *)node;
         node->unk4 = child->entry;
-        node->unk8 = &child->list;
-        pool = ((u8 *)gWorld)[7];
-        count = (pool << 27) >> 27;
-        ((u8 *)gWorld)[7] = (pool & -0x20) | ((count - 1) & 0x1F);
-        node->unkC = (node->unkC & -0x20) | count;
-        child->list = (struct ScrollNode *)sprite_node_alloc(child->unk10, child->unk14, child->unk18);
-        n2 = sprite_node_alloc(child->unk10, child->unk14, child->unk18);
-        ((struct SpriteNode *)child->list)->next = n2;
-        n3 = sprite_node_alloc(child->unk10, child->unk14, child->unk18);
-        n2->next = n3;
-        n3->next = 0;
+        node->unk8 = slot;
+        ((struct Lo5Bits *)&node->unkC)->lo5 = ((struct Lo5Bits *)((u8 *)gWorld + 7))->lo5--;
+        for (i = 0; i < 3; i++)
+        {
+            *slot = (struct ScrollNode *)sprite_node_alloc(child->unk10, child->unk14, child->unk18);
+            slot = &(*slot)->next;
+        }
+        *slot = 0;
         obj->callback = scroll_and_cull;
     }
 }
-END_NONMATCH
 
-NONMATCH("asm/code_08078708/slot_place_and_move.s", u32 slot_place_and_move(struct SpriteObj *obj, u32 other))
+/* Starts a link shot from obj: once the shot is in the list (lookup_slot), it's removed from the
+   previous shot's children, placed at the main object's position and aimed at a sprite picked at
+   random from the other slots (gUnk_03000F60). Its callback flies it there. */
+u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
 {
+    s32 speed = 0x200;
     u32 found;
     u32 rnd;
     s32 i;
     s32 pick;
-    s32 seek;
     s32 slotBase;
-    s32 v6;
-    s32 v0;
+    s32 walkSlot;
+    s32 walkActive;
     s32 idx;
+    s32 zero;
     struct SpriteObj *part;
     struct SpriteObj *child;
     struct SpriteObj *walk;
-    s32 *p84;
-    s32 *p88;
-    u8 *f79;
-    u16 *p7c;
-    u16 *pwait;
-    s32 *p8c;
-    u16 *p7a;
+    s32 *posX;
+    s32 *posY;
+    u8 *flags79;
+    u16 *velY;
+    u16 *velX;
+    s32 *posH;
+    u16 *wait;
 
     found = lookup_slot(obj, other);
     if (found != 0)
@@ -742,13 +843,13 @@ NONMATCH("asm/code_08078708/slot_place_and_move.s", u32 slot_place_and_move(stru
     else
         gUnk_03000F68 = 1;
     child = (struct SpriteObj *)obj->mainObj->unk38;
-    p84 = &obj->unk84;
-    p88 = &obj->unk88;
-    p8c = &obj->unk8C;
-    f79 = &obj->flags79;
-    p7c = &obj->unk7C;
-    p7a = &obj->unk7A;
-    pwait = &obj->timer;
+    posX = &obj->unk84;
+    posY = &obj->unk88;
+    posH = &obj->unk8C;
+    flags79 = &obj->flags79;
+    velX = &obj->unk7C;
+    velY = &obj->unk7A;
+    wait = &obj->timer;
     while (child != 0)
     {
         if (child->unkB2 == 0x2222)
@@ -757,35 +858,34 @@ NONMATCH("asm/code_08078708/slot_place_and_move.s", u32 slot_place_and_move(stru
     }
     effect_spawn_at(0x2A6E, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
     rnd = mt19937_next();
-    pick = (rnd & 3) + 1;
+    pick = rnd & 3;
     gUnk_03000F60 = 0;
     walk = *(struct SpriteObj **)obj->mainObj;
     slotBase = (s16)obj->mainObj->unkEC;
-    seek = slotBase + 1;
-    for (i = 0; i < pick; i++)
+    for (i = 0; i < pick + 1; i++)
     {
         do
         {
             walk = *(struct SpriteObj **)walk;
-            v6 = (s16)walk->unkEC;
-            v0 = (s16)walk->unkF6;
-        } while (v0 == 0 || v6 == seek);
+            walkSlot = (s16)walk->unkEC;
+            walkActive = (s16)walk->unkF6;
+        } while (walkActive == 0 || walkSlot == slotBase + 1);
     }
     gUnk_03000F60 = (struct SpriteObj *)((u8 *)walk + 8);
-    idx = ((u32)(v6 - slotBase) << 24) >> 22;
+    idx = ((u32)(walkSlot - slotBase) << 24) >> 22;
     part = obj->mainObj;
-    *p84 = part->unkD8 + (gLinkOffsetX[idx >> 2] << 8);
-    *p88 = part->unkDC;
-    *p8c = part->unkE0 + (gLinkOffsetH[idx >> 2] << 8);
-    *f79 |= 0x20;
-    *p7c = 0x200;
-    *p7a = 0;
+    *posX = part->unkD8 + (gLinkOffsetX[idx >> 2] << 8);
+    *posY = part->unkDC;
+    *posH = part->unkE0 + (gLinkOffsetH[idx >> 2] << 8);
+    *flags79 |= 0x20;
+    zero = 0;
+    *velX = speed;
+    *velY = zero;
     start_motion(obj);
-    *pwait = 8;
+    *wait = 8;
     obj->callback = set_pose_halfword_and_link;
     return 0;
 }
-END_NONMATCH
 
 void remove_object(struct SpriteObj *obj);
 void resolve_contact_action(void *owner, void *obj, s32 a, s32 b, u32 code);
@@ -874,6 +974,12 @@ void set_anim_10_spawn_child_random(struct SpriteObj *obj)
     }
 }
 
+/*
+ * Once the object has lost its target (target == 0): plays effect 0x2A9D at its position,
+ * switches to action 0 (sprite 0x4029) and clears its callback. Sets its height to 0x1800 (the
+ * same on both sides of the gUnk_03000F6C spot check), sets the global gUnk_03000ED0 (a mode
+ * counter, see mode_counter_tick) to 1 and plays slot 0x55.
+ */
 void finish_when_no_target(struct SpriteObj *obj)
 {
     if (obj->target == 0)
@@ -1058,19 +1164,23 @@ void timer_reset_pos_and_cb(struct SpriteObj *obj)
     }
 }
 
+/* Callback set by the shot's approach (see its caller): with no target left, the object stops calling
+ * itself and sets its main object's phase timer to 2 and its state (unk113) to 2. */
 void end_without_target(struct SpriteObj *obj)
 {
     if (obj->target == 0)
     {
-        struct SpriteObj *main;
+        struct SpriteObj *mainObj;
 
         obj->callback = 0;
-        main = obj->mainObj;
-        main->phaseTimer = 2;
-        main->unk113 = 2;
+        mainObj = obj->mainObj;
+        mainObj->phaseTimer = 2;
+        mainObj->unk113 = 2;
     }
 }
 
+/* For an object with no target: plays sprite action 4 (0x4029), queues sound 0xE6, runs a 4-frame timer
+ * that ends in timer_reset_pos_and_cb, joins the default object list, and sets check_and_place as its hook. */
 void start_timer_anim4(struct SpriteObj *obj)
 {
     if (obj->target == 0)
@@ -1084,6 +1194,8 @@ void start_timer_anim4(struct SpriteObj *obj)
     }
 }
 
+/* While the object's mode is set, advances the mode counter gUnk_03000ED0: mode 1 resets it to 0,
+   any other mode counts it up. Then the object's callback is cleared. */
 void mode_counter_tick(struct SpriteObj *obj)
 {
     if (obj->mode != 0)
@@ -1096,6 +1208,8 @@ void mode_counter_tick(struct SpriteObj *obj)
     }
 }
 
+/* Called when a spawned child lands (spawn_child_4059_moving sets it as the callback). If the child is
+ * not attached to a target, it plays action 1, hands over to remove_if_active and plays sound 0xAD. */
 void start_anim1_if_no_target(struct SpriteObj *obj)
 {
     if (obj->target == 0)
@@ -1106,6 +1220,8 @@ void start_anim1_if_no_target(struct SpriteObj *obj)
     }
 }
 
+/* Callback while the object moves to its next hop: once it has reached its target (target 0),
+ * it switches to set_anim_by_alt_flag for the side's animation. */
 void set_cb_if_no_target(struct SpriteObj *obj)
 {
     if (obj->target == 0)
@@ -1114,6 +1230,8 @@ void set_cb_if_no_target(struct SpriteObj *obj)
     }
 }
 
+/* Picks the animation by the side gUnk_03000F6C (chosen at random): action 2 on side 0, action 7 on
+ * side 1, both with sprite 0x4029. Then set_anim_3_or_8 runs as the callback. */
 void set_anim_by_alt_flag(struct SpriteObj *obj)
 {
     if (gUnk_03000F6C == 0)
@@ -1123,6 +1241,8 @@ void set_anim_by_alt_flag(struct SpriteObj *obj)
     obj->callback = set_anim_3_or_8;
 }
 
+/* Callback for a sprite that is done with its animation: once the entry's flag 8 is set (the sprite has
+   finished), it plays action 0 and clears the callback. Does nothing while the flag is clear. */
 void anim0_clear_cb_if_active(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
@@ -1132,20 +1252,24 @@ void anim0_clear_cb_if_active(struct SpriteObj *obj)
     }
 }
 
+/* Removes a sprite object from the active object list by releasing it. */
 void remove_object(struct SpriteObj *obj)
 {
     obj_release(obj);
 }
 
-u32 destroy_sprite_entry(struct SpriteEntry *ent, u32 kind)
+/* Destroys a sprite entry: spawns effect 0x2A7E at its position (in whole pixels), links it to partner with
+ * flag 0xFF, takes it off the list and releases it, then releases every child of its owner marked 0x2222.
+ * Returns 0. */
+u32 destroy_sprite_entry(struct SpriteEntry *entry, u32 partner)
 {
     struct SpriteObj *child;
 
-    effect_spawn_at(0x2A7E, ent->unk38 / 0x100, ent->unk3C / 0x100, ent->unk40 / 0x100, ent);
-    partner_link_update(ent, (void *)kind, 0xFF);
-    obj_list_remove(ent);
-    obj_release(ent);
-    child = (struct SpriteObj *)ent->owner->unk38;
+    effect_spawn_at(0x2A7E, entry->unk38 / 0x100, entry->unk3C / 0x100, entry->unk40 / 0x100, entry);
+    partner_link_update(entry, (void *)partner, 0xFF);
+    obj_list_remove(entry);
+    obj_release(entry);
+    child = (struct SpriteObj *)entry->owner->unk38;
     while (child != 0)
     {
         if (child->unkB2 == 0x2222)
@@ -1155,6 +1279,8 @@ u32 destroy_sprite_entry(struct SpriteEntry *ent, u32 kind)
     return 0;
 }
 
+/* Scrolls the sprite up by 2.5 px and shifts its trail along: each node takes the y the node before it had
+ * (the first takes the old y). Releases the sprite once its y reaches -40 px. */
 void scroll_queue_and_cull(struct SpriteObj *obj)
 {
     struct ScrollNode *node;
@@ -1184,58 +1310,66 @@ void scroll_queue_and_cull(struct SpriteObj *obj)
     }
 }
 
+/* Scrolls the sprite 0x280 units left (8.8 fixed point) and releases it once its pixel x is -32 or less. */
 void scroll_and_cull(struct SpriteObj *obj)
 {
-    s32 x = obj->unk10 + -0x280;
+    s32 posX = obj->unk10 + -0x280;
 
-    obj->unk10 = x;
-    if (x / 0x100 <= -0x20)
+    obj->unk10 = posX;
+    if (posX / 0x100 <= -0x20)
     {
         obj_release(obj);
     }
 }
 
+/* For sprites whose entry has flag 8, places obj at an offset from its hero's
+ * child body (heroes live in world slots 6 and 7), starts the animation for
+ * the next phase and sets anim_from_phase_plus5 as its callback. */
 void snap_to_world_slot(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        struct SpriteObj *source = gWorld->slots[obj->phase + 6]->child;
+        struct SpriteObj *hero = gWorld->slots[obj->phase + 6]->child;
 
-        obj->unk10 = source->unkD8 + 0x3800;
-        obj->unk14 = source->unkDC + 0x200;
-        obj->unk18 = source->unkE0;
+        obj->unk10 = hero->unkD8 + 0x3800;
+        obj->unk14 = hero->unkDC + 0x200;
+        obj->unk18 = hero->unkE0;
         sprite_set_action(obj, obj->phase + 8, 0, 0);
         obj->callback = anim_from_phase_plus5;
     }
 }
 
+/* If the sprite's entry has flag 8, draws a random position for it (X 32-224 px, Y 16-44 px, height 8-20 px,
+ * in 8.8 fixed point), plays action 0 and sets its callback to set_anim1_mode4. */
 void random_spawn_pos(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        s32 x;
-        s32 y;
-        s32 z;
+        s32 spawnX;
+        s32 spawnY;
+        s32 spawnH;
         s32 keepSearching = 1;
 
         do
         {
-            x = ((mt19937_next() % 7) + 1) << 13;
-            y = ((mt19937_next() & 7) + 4) << 12;
-            z = ((mt19937_next() & 3) + 2) << 12;
-            if (x > 0x5800)
+            spawnX = ((mt19937_next() % 7) + 1) << 13;
+            spawnY = ((mt19937_next() & 7) + 4) << 12;
+            spawnH = ((mt19937_next() & 3) + 2) << 12;
+            if (spawnX > 0x5800)
                 break;
-            if (z > y - 0x3000)
+            if (spawnH > spawnY - 0x3000)
                 keepSearching = 0;
         } while (keepSearching);
-        obj->unk10 = x;
-        obj->unk14 = y;
-        obj->unk18 = z;
+        obj->unk10 = spawnX;
+        obj->unk14 = spawnY;
+        obj->unk18 = spawnH;
         sprite_set_action(obj, 0, 0, 0);
         obj->callback = set_anim1_mode4;
     }
 }
 
+/* Once the entry's flag bit 8 is set, switches the sprite to action 1, sets its mode to 4 and hands
+   over to pick_side_random_then_anim. */
 void set_anim1_mode4(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
@@ -1246,6 +1380,8 @@ void set_anim1_mode4(struct SpriteObj *obj)
     }
 }
 
+/* Once the sprite entry's animation has finished (its flags bit 0x08), plays sprite action 0 and clears
+ * the callback, so the object stops running its per-frame callback. */
 void anim0_clear_cb_if_active_b(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
@@ -1255,16 +1391,20 @@ void anim0_clear_cb_if_active_b(struct SpriteObj *obj)
     }
 }
 
+/* Callback that always returns -1. Set as the linked child's unk58 handler, where -1 means no animation. */
 s32 actor_link_anim_minus1(void)
 {
     return -1;
 }
 
+/* Releases a sprite object through obj_release; used as the shot's callback to remove it when it's done. */
 void remove_object_b(struct SpriteObj *obj)
 {
     obj_release(obj);
 }
 
+/* Timer hand-off, once the shot's target is 0: sets its mode and timer, then lets
+ * tick_mode_and_remove_when_low run the countdown and remove it when it runs out. */
 void init_timer_slot(struct SpriteObj *obj)
 {
     u32 target = obj->target;

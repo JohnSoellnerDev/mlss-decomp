@@ -587,13 +587,18 @@ void obj_slot_spawn_child_anim9(struct ActorObj *obj)
     obj->state = obj_timer_release_child_start_motion;
 }
 
+/*
+ * Counts the actor's timer down. When it runs out, releases the child object (if any), sends the
+ * actor to its target point from its data, starts a motion at speed 0x200 and sets anim 2; the
+ * actor then waits in obj_arrive_toggle_pose.
+ */
 void obj_timer_release_child_start_motion(struct ActorObj *obj)
 {
     struct ActorPart *data;
-    s32 t = obj->timer - 1;
+    s32 timer = obj->timer - 1;
 
-    obj->timer = t;
-    if ((s16)t < 0)
+    obj->timer = timer;
+    if ((s16)timer < 0)
     {
         if (obj->child != 0)
         {
@@ -713,28 +718,29 @@ void obj_spawn_linked_child_jump(struct ActorObj *obj)
     itemObj->state = obj_rebuild_after_motion;
 }
 
-NONMATCH("asm/code_080DE320/obj_rebuild_after_motion.s", void obj_rebuild_after_motion(struct ActorObj *obj))
+/* Runs when a battle item has landed on its owner (its motion is done): spawns the effect, applies the
+   item to the owner's HP, SP or stat boost, then releases the item. */
+void obj_rebuild_after_motion(struct ActorObj *item)
 {
-    struct ActorObj *owner = obj->owner;
-    s32 dx;
+    u8 **pw = &gWorld;
+    struct ActorObj *owner = item->owner;
     s32 cursor;
     s32 t;
-    u8 **pw = &gWorld;
 
-    step_motion(obj);
-    if (((struct ObjFlags79 *)obj)->bit5)
+    step_motion(item);
+    if (((struct ObjFlags79 *)item)->bit5)
     {
         effect_spawn_at(gEffectCodeTable[(*pw)[0x349]], owner->posX / 0x100, owner->posY / 0x100 + 2,
                         owner->posH / 0x100 - 2, owner);
         t = (*(u8 **)((*pw) + 0x2DC))[0] - 1;
         switch (t)
         {
-        case 0:
-            cursor = menu_cursor_pos(owner->data->cursorAX, owner->data->cursorAY, entry_value_at(0x2DC));
+        case 0: /* HP */
+            cursor = menu_cursor_pos(owner->data->cursorAX, owner->data->cursorAY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
             popup_digit_spawn(cursor - owner->data->cursorAX, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
             owner->data->cursorAX = cursor;
             break;
-        case 1:
+        case 1: /* cure: clear the status ailments */
             anim_stop_mode(owner->data);
             anim_bit100_release(owner->data);
             anim_end_mode(owner->data);
@@ -743,45 +749,33 @@ NONMATCH("asm/code_080DE320/obj_rebuild_after_motion.s", void obj_rebuild_after_
             anim_bit80_scale11c(owner->data);
             anim_clear_high_bits(owner->data);
             break;
-        case 10:
-            cursor = menu_cursor_pos(owner->data->cursorBX, owner->data->cursorBY, entry_value_at(0x2DC));
+        case 10: /* SP */
+            cursor = menu_cursor_pos(owner->data->cursorBX, owner->data->cursorBY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
             popup_digit_spawn(cursor - owner->data->cursorBX, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
             owner->data->cursorBX = cursor;
             break;
-        case 11:
-        {
-
-            cursor = menu_cursor_pos(owner->data->cursorBX, owner->data->cursorBY, entry_value_at(0x2DC));
+        case 11: /* HP and SP */
+            cursor = menu_cursor_pos(owner->data->cursorBX, owner->data->cursorBY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
             popup_digit_spawn(cursor - owner->data->cursorBX, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4, owner->unkC5, 1);
             owner->data->cursorBX = cursor;
-            cursor = menu_cursor_pos(owner->data->cursorAX, owner->data->cursorAY, entry_value_at(0x2DC));
+            cursor = menu_cursor_pos(owner->data->cursorAX, owner->data->cursorAY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
             popup_digit_spawn(cursor - owner->data->cursorAX, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4, owner->unkC5, 1);
             owner->data->cursorAX = cursor;
             break;
-        }
-        case 12:
+        case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posH / 0x100 - 2, owner);
-            anim_set_motion_a(owner->data, (u16)(entry_value_at(0x2DC) + 0x100), 0xC8);
+            anim_set_motion_a(owner->data, (u16)(*(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8) + 0x100), 0xC8);
             anim_bit400_step(owner->data, 0xC8);
             break;
-        case 13:
+        case 13: /* stat boost B */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posH / 0x100 - 2, owner);
-            anim_set_motion_b(owner->data, (u16)(entry_value_at(0x2DC) + 0x100), 0xC8);
+            anim_set_motion_b(owner->data, (u16)(*(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8) + 0x100), 0xC8);
             anim_chance_start(owner->data, 0xC8);
             break;
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
-        case 9:
         default:
-            obj_release(obj);
+            obj_release(item);
             break;
         }
-        obj_release(obj);
+        obj_release(item);
     }
 }
-END_NONMATCH

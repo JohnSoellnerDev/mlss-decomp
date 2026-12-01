@@ -54,9 +54,10 @@ struct ActiveMgr
 {
     u8 filler0;
     u8 count;
-    u8 filler2[0x24 - 2];
-    u16 unk24;
-    u16 unk26;
+    u8 filler2[0xC - 2];
+    u16 palSlots[12]; /* what each OBJ palette bank holds, 0xFFFF = free */
+    u16 unk24; /* the default palette key (restored into unk26 by refresh_sprite_state) */
+    u16 unk26; /* palette key the next free palSlots entry gets; 0xFFFF: none pending */
     u8 filler28[0x30 - 0x28];
     struct PartObj *head;
     struct PartObj *tail;
@@ -85,9 +86,52 @@ void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void unknown_code_08084032(struct PartObj *obj, s32 x, s32 y);
 
+/* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
+struct FramePose
+{
+    u8 filler0[4];
+    s16 scaleX;
+    s16 scaleY;
+    u8 filler8[0x16 - 0x8];
+    u16 anim;       /* row block in gAnimIndexMode3 */
+    u8 filler18[0x1E - 0x18];
+    u8 mode1E;      /* low 4 bits: frame table mode (1 or 3) */
+    u8 filler1F[0x23 - 0x1F];
+    u8 key;         /* the row key to look for */
+};
+
+struct FrameObj
+{
+    u8 filler0[8];
+    struct FramePose *pose;
+    u8 fillerC[0x28 - 0xC];
+    u8 *data;
+    u8 filler2C[0x44 - 0x2C];
+    s8 unk44;       /* frame box, scaled from the row */
+    s8 unk45;
+    s8 unk46;
+    s8 unk47;
+    s8 unk48;
+    s8 unk49;
+    u8 filler4A[0x76 - 0x4A];
+    u8 flags76;
+};
+
+/* Frame rows: 9 bytes each (key, 6 box values, -, end flag); a key of -1 ends a block. */
+extern const s16 gAnimIndexMode1[];
+extern const s8 gRowsMode1[];
+extern const s16 gAnimIndexMode3[];
+extern const s8 gRowsMode3[];
+
+struct Bits0
+{
+    u8 bit0 : 1;
+    u8 hi7 : 7;
+};
+
 struct SysBase
 {
-    u8 filler0[2];
+    u16 unk0;      /* OBJ palette banks to upload, one bit per bank */
     u16 unk2;      /* palette banks to upload: one bit per 32-byte bank (bit 8 = BG bank 8) */
     u8 filler4[0x888 - 4];
     u8 flags888;   /* bits 1-2 set: use the alternate palettes */
@@ -109,9 +153,11 @@ struct PoseBits12
     u8 hi3 : 3;
 };
 
-struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 a, s16 b, u32 ptr)
+/* Sets up a map object at (x, y) through obj_setup_map_object, points it at the shared map object
+ * descriptor, and clears its four 16-bit fields at 0x774..0x77A. */
+struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr)
 {
-    obj_setup_map_object(obj, prio, arg, cfg, a, b, ptr);
+    obj_setup_map_object(obj, prio, arg, cfg, x, y, ptr);
     obj->descriptor = gMapObjDescriptor;
     obj->unk778 = 0;
     obj->unk774 = 0;
@@ -120,6 +166,8 @@ struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg,
     return obj;
 }
 
+/* Like create_map_object at (0, 0): sets up a map object, points it at the shared map object
+   descriptor and clears its four 16-bit fields at 0x774..0x77A. */
 struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, u32 ptr)
 {
     obj_setup_map_object(obj, prio, arg, cfg, 0, 0, ptr);
@@ -133,7 +181,12 @@ struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u
 
 struct SpriteRec
 {
-    u8 filler0[0x0E];
+    u8 filler0[0x04];
+    s16 unk4;
+    s16 unk6;
+    s16 unk8;
+    s16 unkA;
+    s16 unkC;
     u16 partImage;
     u8 filler10;
     u8 flags11;
@@ -230,7 +283,6 @@ static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, 
 NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags))
 {
     struct SpriteRec *part;
-    struct SpriteNode *head;
     struct SpriteNode *node;
     struct SpriteNode *scan;
     struct SpriteObj *child;
@@ -257,13 +309,12 @@ NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct 
     defMode = obj->defMode;
     bit4 = 0;
     flip = ((u32)part->flags11 << 25) >> 31;
-    head = obj->ring;
-    if (head == 0 || obj != (struct SpriteObj *)((u8 *)head + 8)) {
+    if (obj->ring == 0 || obj != (struct SpriteObj *)((u8 *)obj->ring + 8)) {
         headImage = 0;
     } else {
-        headImage = head->imgEntry->image;
+        headImage = obj->ring->imgEntry->image;
         if (headImage == 0) {
-            scan = head->next;
+            scan = obj->ring->next;
             while (!(scan->block->flags & 0x80)) {
                 scan = scan->next;
             }
@@ -433,9 +484,84 @@ update:
 }
 END_NONMATCH
 
+/* Gives part p the pose values of another part (see apply_pose_to_parts). */
+static inline void sprite_copy_pose(struct SpriteRec *p, s32 a, s32 b, s32 c, s32 d, s32 e, s32 flip, s32 mid, s32 bit4, s32 anim)
+{
+    p->unk4 = a;
+    p->unk6 = b;
+    p->unk8 = c;
+    p->unkA = d;
+    p->unkC = e;
+    ((struct PoseBits11 *)&p->flags11)->bit6 = flip;
+    ((struct PoseBits12 *)&p->bits12)->mid = mid;
+    ((struct PoseBits12 *)&p->bits12)->b4 = bit4;
+    p->anim20 = anim;
+}
 
-ASM_FUNC("asm/code_080835B0/apply_pose_to_parts.s", void apply_pose_to_parts(void))
 
+/* Copies the object's pose (its part values, flip, mid and bit4 flags and anim)
+ * onto every part of its sprite ring: the ring's head part, then the children of each
+ * ring member. Parts are only copied when their flag 0x08 is set. */
+void apply_pose_to_parts(struct SpriteObj *obj)
+{
+    struct SpriteRec *part;
+    struct SpriteNode *ring;
+    struct SpriteNode *node;
+    struct SpriteObj *child;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 d;
+    s32 e;
+    s32 flip;
+    s32 mid;
+    s32 bit4;
+    s32 anim;
+
+    part = obj->pose;
+    a = part->unk4;
+    b = part->unk6;
+    c = part->unk8;
+    d = part->unkA;
+    e = part->unkC;
+    flip = ((u32)part->flags11 << 25) >> 31;
+    mid = ((u32)part->bits12 << 29) >> 30;
+    bit4 = ((u32)part->bits12 << 27) >> 31;
+    anim = (s8)part->anim20;
+    ring = obj->ring;
+    if (ring == 0)
+        return;
+    if ((struct SpriteObj *)((u8 *)ring + 8) != obj)
+    {
+        if (!(obj->flags & 8))
+            return;
+        sprite_copy_pose(ring->part, a, b, c, d, e, flip, mid, bit4, anim);
+    }
+    for (child = ring->children; child != 0; child = child->nextChild)
+    {
+        if (child->flags & 8)
+            sprite_copy_pose(child->pose, a, b, c, d, e, flip, mid, bit4, anim);
+    }
+
+    node = ring->next;
+    if (node == 0)
+        return;
+    while (node != ring)
+    {
+        sprite_copy_pose(node->part, a, b, c, d, e, flip, mid, bit4, anim);
+        for (child = node->children; child != 0; child = child->nextChild)
+        {
+            if (child->flags & 8)
+                sprite_copy_pose(child->pose, a, b, c, d, e, flip, mid, bit4, anim);
+        }
+        node = node->next;
+    }
+}
+
+/* Sets the part's position to (x, y) on the 240x160 screen. The part's size comes from its size bits
+ * (unk0 and unk2 bits 14-15) through the w and h tables. A point outside the screen, with the
+ * part's half-size margin, sets obj->unk6 = 1 and leaves the position alone. Otherwise the 9-bit x
+ * goes into unk2 and the 8-bit y into unk0, keeping the other bits of both. */
 void unknown_code_08084032(struct PartObj *obj, s32 x, s32 y)
 {
     s32 w;
@@ -456,14 +582,217 @@ void unknown_code_08084032(struct PartObj *obj, s32 x, s32 y)
     obj->unk0 = (y & yMask) | (obj->unk0 & 0xFF00);
 }
 
-ASM_FUNC("asm/code_080835B0/draw_text.s", void draw_text(void))
+/*
+ * Draws a string of font glyphs at tile (x, y) of a maxTiles-wide area, using palette. fonts[0] is the
+ * main font, fonts[1] the second one; byte 0xFE selects the second font for the next glyph, 0xFF is skipped.
+ * Each glyph's advance comes from its width nibble in the font's width table, row 0 of fonts[font] at
+ * index 1 + glyph / 8. Stops when the next glyph would not fit.
+ */
+void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
+{
+    u32 **fonts;
+    s32 glyph;
+    s32 fontIdx;
+    s32 nextX;
 
-ASM_FUNC("asm/code_080835B0/vram_slots_draw_number.s", void vram_slots_draw_number(void))
+    fonts = (u32 **)table_085213b8(3);
+    y = ((fonts[0][0] & 0xF) << 2) + y;
+    y++;
+    palette &= 0xF;
+    goto check;
+next:
+    if (x + 8 > maxTiles * 8)
+        return;
+    do
+    {
+        glyph = *text++;
+    } while (glyph == 0xFF);
+    fontIdx = 0xFF - glyph;
+    if (fontIdx > 1)
+        fontIdx = 0;
+    else
+    {
+        if (fonts[fontIdx] == 0)
+            goto check;
+        glyph = *text++;
+    }
+    psg_wave_setup(base, maxTiles, x, y, (u32)fonts[fontIdx], glyph, palette, 0);
+    nextX = x + 1;
+    x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF);
+check:
+    if (*text != 0)
+        goto next;
+}
 
-ASM_FUNC("asm/code_080835B0/find_frame_entry.s", void find_frame_entry(void))
+// Draws value in decimal with the font's glyphs into the VRAM slots at base, from x and y: align 1
+// right-aligns it on x, 2 centres it. Stops early when the next digit would pass maxTiles.
+void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font)
+{
+    s32 count;
+    s32 place;
+    s32 digit;
+    s32 glyph;
 
-ASM_FUNC("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(void))
+    if (font == NULL)
+        font = *(u32 **)table_085213b8(3);
+    y = ((font[0] & 0xF) << 2) + y;
+    y++;
+    palette &= 0xF;
+    count = 1;
+    place = 10;
+    while (place - 1 < value)
+    {
+        count++;
+        place *= 10;
+    }
+    if (align != 0)
+    {
+        if (align == 1)
+        {
+            x -= count * 7;
+            x--;
+        }
+        else if (align == 2)
+            x = x - count * 7 / 2;
+    }
+    for (count--; count != -1; count--)
+    {
+        if (x + 7 > maxTiles * 8)
+            return;
+        value *= 10;
+        digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place);
+        glyph = digit + '0';
+        psg_wave_setup(base, maxTiles, x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, (u32)font, (u8)glyph, palette, 0);
+        x += 7;
+        value -= digit * place;
+    }
+}
 
+NONMATCH("asm/code_080835B0/find_frame_entry.s", s32 find_frame_entry(struct FrameObj *obj, s32 index))
+{
+    struct FramePose *pose;
+    const s8 *row;
+    s32 offset;
+    s32 sx;
+    s32 sy;
+    s32 state;
+
+    if (obj->flags76 & 0x40)
+        return -1;
+    if (obj->data == NULL)
+        return -1;
+    pose = obj->pose;
+    if (pose == NULL)
+        return -1;
+    if ((pose->mode1E & 0xF) == 1)
+    {
+        state = *(s16 *)(obj->data + 0xEC);
+        if (state == -1)
+            offset = 0;
+        if (state == -2)
+            offset = 0x4D;
+        offset = gAnimIndexMode1[offset];
+        if (offset < 0)
+            return -1;
+        row = gRowsMode1 + offset + index * 9;
+        if (index == 0)
+        {
+            while (row[0] != pose->key && row[0] != -1)
+            {
+                index++;
+                row = gRowsMode1 + offset + index * 9;
+            }
+        }
+        sx = pose->scaleX;
+        sy = pose->scaleY;
+        obj->unk44 = (row[1] * sx) / 256;
+        obj->unk45 = (row[2] * sx) / 256;
+        obj->unk46 = (row[3] * sy) / 256;
+        obj->unk47 = (row[4] * sy) / 256;
+        obj->unk48 = (row[5] * sx) / 256;
+        obj->unk49 = (row[6] * sx) / 256;
+        if (row[8] == 0)
+            return index + 1;
+    }
+    else if ((pose->mode1E & 0xF) == 3)
+    {
+        offset = gAnimIndexMode3[pose->anim];
+        if (offset < 0)
+            return -1;
+        row = gRowsMode3 + offset + index * 9;
+        if (index == 0)
+        {
+            while (row[0] != pose->key && row[0] != -1)
+            {
+                index++;
+                row = gRowsMode3 + offset + index * 9;
+            }
+        }
+        sx = pose->scaleX;
+        sy = pose->scaleY;
+        obj->unk44 = (row[1] * sx) / 256;
+        obj->unk45 = (row[2] * sx) / 256;
+        obj->unk46 = (row[3] * sy) / 256;
+        obj->unk47 = (row[4] * sy) / 256;
+        obj->unk48 = (row[5] * sx) / 256;
+        obj->unk49 = (row[6] * sx) / 256;
+        if (row[8] == 0)
+            return index + 1;
+    }
+    return -1;
+}
+END_NONMATCH
+
+void menu_entry_refresh(void *menu, u32 idx, u32 zero);
+extern u8 gUnk_02000280[];
+NONMATCH("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(void))
+{
+    s32 i;
+    struct PartObj *obj;
+    u8 *table;
+    u8 *entry;
+
+    if (gWorld[0xC] & 1)
+    {
+        ((struct Bits0 *)&gWorld[0xC])->bit0 = 0;
+        i = 13;
+        while (gModelCtx->palSlots[i] != 0xFFFF)
+        {
+            i -= 1;
+            if (gModelCtx->palSlots[i] == 0xFFFF || (short)i == 0)
+                break;
+        }
+        if (i >= 1 && i <= 12)
+        {
+            gModelCtx->palSlots[i] = gModelCtx->unk26;
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gUnk_02000280 + i * 0x20, 0x20);
+            ((struct SysBase *)gSys)->unk0 |= 1 << i;
+            for (obj = gModelCtx->head; obj != NULL; obj = obj->next)
+            {
+                if (!(obj->flags12 & 0x20) && (obj->unk14 & 0x2000))
+                    obj->unk14 = (obj->unk14 & 0xDFFF) | (1 << i);
+            }
+            for (i = 0; i < 8; i++)
+            {
+                table = *(u8 **)(gWorld + 0x248);
+                entry = (u8 *)(i * 0x1C + *(u32 *)(table + 0x2C));
+                if ((entry[1] & 0xF) == 0xD && (entry[0] & 3) != 0)
+                {
+                    menu_entry_refresh(table, (u8)i, 0);
+                    break;
+                }
+            }
+        }
+        gModelCtx->unk26 = gModelCtx->unk24;
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gUnk_02000420, 0x20);
+        ((struct SysBase *)gSys)->unk0 |= 0x2000;
+    }
+}
+END_NONMATCH
+
+/* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf + 0x3C90) into
+   gUnk_02000420, clears the pending palette key (unk26) and sets the refresh bit in gWorld[0xC], which
+   refresh_sprite_state acts on. */
 void sprite_refresh_display(void)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gWorkBuf + 0x3C90, 0x20);
@@ -471,18 +800,22 @@ void sprite_refresh_display(void)
     gWorld[0xC] |= 1;
 }
 
+/* Head height of a sprite part in pixels: the signed byte at state[6] of its state block. */
 s32 signed_byte_e4(struct PartObj *part)
 {
     return (s8)part->state[6];
 }
 
+/* Moves a block of a sprite's graphics as set by a gOffsetRows row: row[0] is the size, row[1] the source
+ * and row[2] the destination, each in 32-byte units. A negative source copies nothing and clears the
+ * destination instead. Does nothing for a missing object or sprite. */
 void apply_offset_row(struct PartObj *obj, u32 row)
 {
     u8 *sprite;
     const s16 *entry;
-    s32 dx;
-    s32 dy;
-    s32 dz;
+    s32 size;
+    s32 srcOfs;
+    s32 dstOfs;
 
     if (obj == 0)
     {
@@ -494,63 +827,68 @@ void apply_offset_row(struct PartObj *obj, u32 row)
         return;
     }
     entry = (const s16 *)((u8 *)gOffsetRows + (row << 1));
-    dx = entry[0] << 5;
-    dy = entry[1] << 5;
-    dz = entry[2] << 5;
-    if (dy < 0)
+    size = entry[0] << 5;
+    srcOfs = entry[1] << 5;
+    dstOfs = entry[2] << 5;
+    if (srcOfs < 0)
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, sprite + dz, dx);
+        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, sprite + dstOfs, size);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(sprite + dy, sprite + dz, dx);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(sprite + srcOfs, sprite + dstOfs, size);
     }
 }
 
+/* Returns one 2-bit field of the state byte at obj->unkF0[0x1D]: kind 0 takes bits 6-7, kind 1 bits 4-5,
+ * kind 2 bits 2-3. Any other kind returns -1. */
 s32 state_bits(struct PartObj *obj, s32 kind)
 {
-    s32 byte = obj->unkF0[0x1D];
+    s32 stateByte = obj->unkF0[0x1D];
 
     switch (kind)
     {
     case 0:
-        return (u32)byte >> 6;
+        return (u32)stateByte >> 6;
     case 1:
-        return (byte >> 4) & 3;
+        return (stateByte >> 4) & 3;
     case 2:
-        return (byte >> 2) & 3;
+        return (stateByte >> 2) & 3;
     }
     return -1;
 }
 
-s32 measure_text(u32 index, const u8 *str, s32 spacing)
+/* Returns the width in pixels of a text string in font `index`: each glyph's width from the font
+   table plus spacing + 1. Byte 0xFF skips the byte after it, a byte above 0xFB switches to font
+   0xFF - c for the next character, and 0 ends the text. */
+s32 measure_text(u32 index, const u8 *text, s32 spacing)
 {
-    u32 *table;
+    u32 *fontTable;
     s32 total;
     s32 c;
 
     total = 0;
-    table = *(u32 **)table_085213b8(index);
+    fontTable = *(u32 **)table_085213b8(index);
     for (;;)
     {
-        c = *str++;
+        c = *text++;
         if (c == 0xFF)
         {
-            str++;
+            text++;
             continue;
         }
         if (c > 0xFB)
         {
-            s32 font = 0xFF - c;
-            u32 ch = *str;
-            u32 v = ((table + font)[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF;
+            s32 fontIdx = 0xFF - c;
+            u32 ch = *text;
+            u32 v = ((fontTable + fontIdx)[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF;
             s32 w = spacing + 1;
 
             total += v + w;
         }
         else if (c != 0)
         {
-            u32 v = (table[c / 8 + 1] >> ((c & 7) << 2)) & 0xF;
+            u32 v = (fontTable[c / 8 + 1] >> ((c & 7) << 2)) & 0xF;
             s32 w = spacing + 1;
 
             total += v + w;
@@ -562,6 +900,8 @@ s32 measure_text(u32 index, const u8 *str, s32 spacing)
     }
 }
 
+/* Packed BCD of a decimal value: one nibble per decimal digit, most significant digit first
+   (to_bcd(37) == 0x37). The digit loop divides through iwram_div from IWRAM. */
 s32 to_bcd(s32 value)
 {
     s32 digits = 1;
@@ -616,21 +956,26 @@ s32 unknown_code_08084840(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     return digits;
 }
 
-void sprite_set_camera_offset(struct PartObj *obj, s32 a, s32 b, s32 c)
+/* Moves (x, y, h) into camera space and places obj there. The height goes to unk8 with bit 30 set,
+   and its top two bits go to unk4 bits 10-11. */
+void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
 {
-    s32 v[3];
-    u32 w;
+    s32 pos[3];
+    u32 packedH;
 
-    v[0] = a;
-    v[1] = b;
-    v[2] = c;
-    offset_three_words_camera(&v[0], &v[1], &v[2], 0);
-    unknown_code_08084032(obj, v[0], v[1]);
-    w = v[2] | 0x40000000;
-    obj->unk8 = w;
-    obj->unk4 = (obj->unk4 & 0xF3FF) | ((w >> 30) << 10);
+    pos[0] = x;
+    pos[1] = y;
+    pos[2] = h;
+    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    unknown_code_08084032(obj, pos[0], pos[1]);
+    packedH = pos[2] | 0x40000000;
+    obj->unk8 = packedH;
+    obj->unk4 = (obj->unk4 & 0xF3FF) | ((packedH >> 30) << 10);
 }
 
+u8 filler0[0x40];
+/* Returns a sprite block's first byte (block[0]): its row/piece count or attribute bits, as the
+ * caller reads it. When bit 7 of block[0] is set, the value is block[7] instead. */
 u32 block_flag_byte(struct PartObj *obj)
 {
     u8 *block = obj->block;
@@ -643,33 +988,38 @@ u32 block_flag_byte(struct PartObj *obj)
     return value;
 }
 
-void list_replace_active(struct PartObj *node, struct PartObj *repl)
+/* Puts replacement in node's place in the active part list (gModelCtx->head/tail) and clears node's
+   links, so node is no longer on the list. */
+void list_replace_active(struct PartObj *node, struct PartObj *replacement)
 {
     struct PartObj *next = node->next;
     struct PartObj *prev = node->prev;
 
     node->next = 0;
     node->prev = 0;
-    repl->next = next;
-    repl->prev = prev;
+    replacement->next = next;
+    replacement->prev = prev;
     if (prev != 0)
     {
-        prev->next = repl;
+        prev->next = replacement;
     }
     else
     {
-        gModelCtx->head = repl;
+        gModelCtx->head = replacement;
     }
     if (next != 0)
     {
-        next->prev = repl;
+        next->prev = replacement;
     }
     else
     {
-        gModelCtx->tail = repl;
+        gModelCtx->tail = replacement;
     }
 }
 
+/* Links node into the active list in front of other (or as the head when other is the head). Does
+ * nothing for a null node, a node that is already linked (it has neighbours) or one that is the
+ * head already. Bumps the count in gModelCtx. */
 void list_insert_before_active(struct PartObj *node, struct PartObj *other)
 {
     struct PartObj *prev;
@@ -701,6 +1051,8 @@ void list_insert_before_active(struct PartObj *node, struct PartObj *other)
     gModelCtx->count++;
 }
 
+/* Appends an object to the end of the active list in gModelCtx (head, tail, count). Does nothing if the
+ * object is already linked (its prev and next differ), is NULL, or is already the head. */
 void list_append_active(struct PartObj *node)
 {
     struct PartObj *tail;
@@ -734,6 +1086,8 @@ void list_append_active(struct PartObj *node)
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
 u32 table_085213b8(u32 index);
+/* Puts node at the head of the active list in gModelCtx, unless node is NULL, is already the head, or
+ * its next and prev links differ (it is already on a list). */
 void list_push_active(struct PartObj *node)
 {
     struct PartObj *head;
@@ -764,6 +1118,9 @@ void list_push_active(struct PartObj *node)
     gModelCtx->head = node;
 }
 
+/* Unlinks an object from the active list in gModelCtx (head, tail, count) and clears its
+ * list links. A node with no neighbours that isn't the head is already off the list, so it
+ * is left alone. */
 void list_remove_active(struct PartObj *node)
 {
     struct PartObj *next;
@@ -805,26 +1162,28 @@ void list_remove_active(struct PartObj *node)
     gModelCtx->count--;
 }
 
+/* Creates a part object of type id, loads its record variant, and sets all four 2-bit fields of its
+ * byte 0x1F to attr & 3. When mode is 1 the new object is taken off the active list before it is returned. */
 struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
 {
     struct PartObj *obj;
     s32 flags;
-    u8 low;
-    u32 top;
-    u32 sh2;
-    u32 sh4;
+    u8 prio;
+    u32 prioHigh;
+    u32 prio2;
+    u32 prio4;
 
     obj = create_obj_de4(0, id, mode, -1, -1, -1, -1);
     obj_load_record(obj, variant, -1, 0, 0);
-    low = attr & 3;
+    prio = attr & 3;
     flags = obj->unk1F;
-    flags = (flags & -4) | low;
-    sh2 = low << 2;
-    flags = (flags & -13) | sh2;
-    sh4 = low << 4;
-    flags = (flags & -49) | sh4;
-    top = attr << 6;
-    obj->unk1F = (flags & 0x3F) | top;
+    flags = (flags & -4) | prio;
+    prio2 = prio << 2;
+    flags = (flags & -13) | prio2;
+    prio4 = prio << 4;
+    flags = (flags & -49) | prio4;
+    prioHigh = attr << 6;
+    obj->unk1F = (flags & 0x3F) | prioHigh;
     if (mode == 1)
     {
         list_remove_active(obj);

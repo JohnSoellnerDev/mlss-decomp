@@ -27,7 +27,7 @@ struct Obj
     s32 x;
     s32 y;
     s32 z;
-    s32 dz;
+    s32 dz; /* height above z, in the vertical move's fixed-point units */
     u8 filler1C[0x24 - 0x1C];
     u8 sector;
     u8 filler25[0x28 - 0x25];
@@ -55,9 +55,9 @@ struct Obj
     s16 vx;
     s16 vy;
     u8 filler246[0x248 - 0x246];
-    s32 zRest;
+    s32 zRest; /* deceleration subtracted from zVel each frame while rising */
     u8 filler24C[0x258 - 0x24C];
-    s32 zVel;
+    s32 zVel; /* vertical speed added to dz each frame */
     u8 filler25C[0x272 - 0x25C];
     u16 unk272;
     u16 unk274;
@@ -76,8 +76,8 @@ struct Obj
     s32 targetY;
     s32 zTarget;
     u8 filler2D8[0x2DC - 0x2D8];
-    s16 zSpeed;
-    u16 steps;
+          s16 zSpeed;
+    u16 steps; /* frames left in the current move; each frame adds vx/vy to x/y */
 };
 
 struct State
@@ -87,9 +87,9 @@ struct State
     u8 filler1A4[0x1AC - 0x1A4];
     u32 callback;
     u8 filler1B0[0x1D2 - 0x1B0];
-    u16 timer;
+    u16 timer;      /* frames until the callback runs */
     u8 filler1D4[0x1D6 - 0x1D4];
-    u8 flags;
+    u8 flags;       /* bit 0: lined up (timer ran out); bit 1: moving */
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -118,7 +118,7 @@ void route_or_move_ad10(void);
 void step_move_set_state_4(void);
 void step_move_set_state_8(void);
 s8 wander_to_edge(struct Obj *obj, u16 steps, s32 dist);
-s8 wander_diag(struct Obj *obj, s32 x, s32 y);
+s8 wander_diag(struct Obj *obj, u16 dist, s32 speed);
 u32 angle_of_vector16(s32 x, s32 y);
 /* Direction bits collide_boxes returns: the axes obj may step along (each rolled against its
  * percent chance, with `margin` room left inside obj's box), or COLLIDE_DIR_NONE. */
@@ -155,6 +155,41 @@ u32 tile_blocks_move(struct Obj *obj, s32 x, s32 y, s32 pos, s32 span, u8 dir, u
 extern u8 gFrameAttrTable[];
 void obj_set_cell_coord(struct Obj *obj, u32 cell, u32 arg);
 
+/* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (unk272 wide, centred
+ * on x), y (unk276 deep, towards -y) and z (unk274 tall, from z + dz up). Ends count as overlap. */
+static inline u32 box_overlap_x(struct Obj *a, struct Obj *b)
+{
+    u16 halfA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a->unk272, 2);
+    u16 halfB = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(b->unk272, 2);
+    u32 hit = 0;
+
+    if (a->x + halfA >= b->x - halfB && a->x - halfA <= b->x + halfB)
+        hit = 1;
+    return hit;
+}
+
+static inline u32 box_overlap_y(struct Obj *a, struct Obj *b)
+{
+    u32 hit = 0;
+
+    if (a->y >= b->y - b->unk276 && a->y - a->unk276 <= b->y)
+        hit = 1;
+    return hit;
+}
+
+static inline u32 box_overlap_z(struct Obj *a, struct Obj *b)
+{
+    s32 za = a->z + a->dz;
+    s32 zb = b->z + b->dz;
+    u16 ha = a->unk274;
+    u16 hb = b->unk274;
+    u32 hit = 0;
+
+    if (za + ha >= zb && za <= zb + hb)
+        hit = 1;
+    return hit;
+}
+
 /* What zone_point_code and zone_overlap_code return: which of obj's two entities (entA, entB)
  * are inside the zone. */
 enum ZoneHit
@@ -165,27 +200,32 @@ enum ZoneHit
     ZONE_HIT_BOTH = 2
 };
 
+/*
+ * Tests the object's two points (entA, entB) against a zone's rectangle from its romBox, grown by
+ * margin. Returns -1 when neither point is inside, 0 when only point A is, 1 when only point B is,
+ * and 2 when both are.
+ */
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
 {
     s16 *p = (s16 *)zone->romBox;
-    s16 bounds[8];
-    s8 result = -1;
+    s16 box[8];
+    s8 code = -1;
 
-    bounds[0] = *p++ * 0x10 - margin;
-    bounds[3] = *p++ * 0x10 - margin;
-    bounds[1] = *p++ * 0x10 + margin;
-    bounds[2] = *p * 0x10 + margin;
+    box[0] = *p++ * 0x10 - margin;
+    box[3] = *p++ * 0x10 - margin;
+    box[1] = *p++ * 0x10 + margin;
+    box[2] = *p * 0x10 + margin;
 
-    if (point_in_box(bounds, obj->entA, 0x7FFF, 0))
-        result = 0;
-    if (point_in_box(bounds, obj->entB, 0x7FFF, 0))
+    if (point_in_box(box, obj->entA, 0x7FFF, 0))
+        code = 0;
+    if (point_in_box(box, obj->entB, 0x7FFF, 0))
     {
-        if (result == 0)
-            result = 2;
+        if (code == 0)
+            code = 2;
         else
-            result = 1;
+            code = 1;
     }
-    return result;
+    return code;
 }
 
 /* Which of obj's two entities stand in zone (enum ZoneHit): first the zone's ROM rectangle
@@ -301,26 +341,31 @@ u8 probe_body_hit(struct Obj *ctx, struct Obj *obj, s32 x, s32 y, s32 z, u8 dir,
     return (u8)hit;
 }
 
-ASM_FUNC("asm/code_0813AC90/box_overlap_xy.s", void box_overlap_xy(void))
+/* 1 when the two objects' boxes overlap on all three axes (x, y and z). */
+u32 box_overlap_xy(struct Obj *a, struct Obj *b)
+{
+    u32 result = 0;
+
+    if (box_overlap_x(a, b) && box_overlap_y(a, b) && box_overlap_z(a, b))
+        result = 1;
+    return result;
+}
 
 NONMATCH("asm/code_0813AC90/start_move_to.s", void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero))
 {
     s32 frames;
-    s32 yy;
 
-    yy = y;
     if (zero.value != 0)
     {
         x += obj->x;
-        yy += obj->y;
+        y += obj->y;
     }
     obj->startX = obj->x;
     obj->startY = obj->y;
     obj->targetX = x;
-    obj->targetY = yy;
+    obj->targetY = y;
     x -= obj->x;
-    yy -= obj->y;
-    y = yy;
+    y -= obj->y;
     x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x, 0x10);
     y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y, 0x10);
     obj->zSpan = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x * x + y * y) << 4;
@@ -410,11 +455,278 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
     }
 }
 
-ASM_FUNC("asm/code_0813AC90/wander_to_edge.s", s8 wander_to_edge(struct Obj *obj, u16 steps, s32 dist))
+NONMATCH("asm/code_0813AC90/wander_to_edge.s", s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed))
+{
+    s16 *p = (s16 *)obj->romBox;
+    s32 x = obj->x;
+    s32 y = obj->y;
+    s32 step = dist << 8;
+    s8 n = 0;
+    s8 dirs[4];
+    u32 facing;
+    s32 ym;
+    s32 xp;
+    s32 yp;
+    s32 xm;
 
-ASM_FUNC("asm/code_0813AC90/wander_diag.s", s8 wander_diag(struct Obj *obj, s32 x, s32 y))
+    xm = x - step;
+    if (xm > *p++ << 12)
+        dirs[n++] = 0;
+    ym = y - step;
+    if (ym > *p++ << 12)
+        dirs[n++] = 1;
+    xp = x + step;
+    if (xp < *p++ << 12)
+        dirs[n++] = 2;
+    yp = y + step;
+    if (yp < *p << 12)
+        dirs[n++] = 3;
+    if (n == 0)
+        return -1;
+    /* n is reused for the chosen direction */
+    n = dirs[rand_below(n, mt19937_next())];
+    obj->startX = obj->x;
+    obj->startY = obj->y;
+    switch (n)
+    {
+    case 0:
+        obj->targetX = xm;
+        obj->targetY = 0;
+        obj->vx = obj->targetX - obj->startX;
+        obj->vx = obj->vx / MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(step, speed);
+        obj->vy = 0;
+        break;
+    case 1:
+        obj->targetX = 0;
+        obj->targetY = ym;
+        obj->vx = 0;
+        obj->vy = obj->targetY - obj->startY;
+        obj->vy = obj->vy / MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(step, speed);
+        break;
+    case 2:
+        obj->targetX = xp;
+        obj->targetY = 0;
+        obj->vx = obj->targetX - obj->startX;
+        obj->vx = obj->vx / MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(step, speed);
+        obj->vy = 0;
+        break;
+    case 3:
+        obj->targetX = 0;
+        obj->targetY = yp;
+        obj->vx = 0;
+        obj->vy = obj->targetY - obj->startY;
+        obj->vy = obj->vy / MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(step, speed);
+        break;
+    }
+    if ((obj->vx | obj->vy) != 0)
+        facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
+    else
+        facing = 0xFF;
+    obj->facing = facing;
+    obj->steps = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(step, speed);
+    return n;
+}
+END_NONMATCH
 
-ASM_FUNC("asm/code_0813AC90/collide_react.s", void collide_react(void))
+/*
+ * Wander state for a diagonal walk: looks at the four diagonal moves of `dist` pixels that stay inside
+ * the object's romBox, picks one at random, and sets up the move (start, target, velocity, facing and
+ * step count, with `speed` as the step length). Returns the chosen direction 0..3, or -1 if none fits.
+ */
+s8 wander_diag(struct Obj *obj, u16 dist, s32 speed)
+{
+    s16 *box = (s16 *)obj->romBox;
+    s32 cur_x = obj->x;
+    s32 cur_y = obj->y;
+    s32 reach = dist << 8;
+    s32 left = *box++ << 12;
+    s32 bottom = *box++ << 12;
+    s32 right = *box++ << 12;
+    s32 top = *box << 12;
+    s8 count = 0;
+    s8 dirs[4];
+    u32 facing;
+
+    if (cur_x - reach > left)
+    {
+        if (cur_y - reach > bottom)
+            dirs[count++] = 0;
+        if (cur_y + reach < top)
+            dirs[count++] = 1;
+    }
+    if (cur_x + reach < right)
+    {
+        if (cur_y - reach > bottom)
+            dirs[count++] = 2;
+        if (cur_y + reach < top)
+            dirs[count++] = 3;
+    }
+    if (count == 0)
+        return -1;
+    /* count is reused for the chosen diagonal */
+    count = dirs[rand_below(count, mt19937_next())];
+    obj->startX = obj->x;
+    obj->startY = obj->y;
+    switch (count)
+    {
+    case 0:
+        obj->targetX = cur_x - reach;
+        obj->targetY = cur_y - reach;
+        break;
+    case 1:
+        obj->targetX = cur_x - reach;
+        obj->targetY = cur_y + reach;
+        break;
+    case 2:
+        obj->targetX = cur_x + reach;
+        obj->targetY = cur_y - reach;
+        break;
+    case 3:
+        obj->targetX = cur_x + reach;
+        obj->targetY = cur_y + reach;
+        break;
+    }
+    obj->vx = obj->targetX - obj->x;
+    obj->vx = obj->vx / MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(reach, speed);
+    obj->vy = obj->targetY - obj->y;
+    obj->vy = obj->vy / MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(reach, speed);
+    if ((obj->vx | obj->vy) != 0)
+        facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
+    else
+        facing = 0xFF;
+    obj->facing = facing;
+    obj->steps = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(reach, speed);
+    return count;
+}
+
+NONMATCH("asm/code_0813AC90/collide_react.s", s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex))
+{
+    u8 code;
+
+    code = collide_boxes(obj, other, dist, chanceX, chanceY, boxFlags, boxIndex);
+    if (code == COLLIDE_DIR_NONE)
+        goto wander;
+    dist = (u8)dist << 8;
+    if (code & (COLLIDE_DIR_POS_X | COLLIDE_DIR_NEG_X))
+    {
+        if (code & (COLLIDE_DIR_NEG_Y | COLLIDE_DIR_POS_Y))
+        {
+            if (rand_below(100, mt19937_next()) & 1)
+            {
+                if (code & COLLIDE_DIR_POS_X)
+                {
+                    start_move_to(obj, dist, 0, speed, (u8)1);
+                    code = 2;
+                }
+                else
+                {
+                    start_move_to(obj, -dist, 0, speed, (u8)1);
+                    code = 0;
+                }
+            }
+            else
+            {
+                if (code & COLLIDE_DIR_POS_Y)
+                {
+                    start_move_to(obj, 0, dist, speed, (u8)1);
+                    code = 1;
+                }
+                else
+                {
+                    start_move_to(obj, 0, -dist, speed, (u8)1);
+                    code = 3;
+                }
+            }
+        }
+        else if (code & COLLIDE_DIR_POS_X)
+        {
+            start_move_to(obj, dist, 0, speed, (u8)1);
+            code = 2;
+        }
+        else
+        {
+            start_move_to(obj, -dist, 0, speed, (u8)1);
+            code = 0;
+        }
+    }
+    else if (code & (COLLIDE_DIR_NEG_Y | COLLIDE_DIR_POS_Y))
+    {
+        if (code & COLLIDE_DIR_POS_Y)
+        {
+            start_move_to(obj, 0, dist, speed, (u8)1);
+            code = 1;
+        }
+        else
+        {
+            start_move_to(obj, 0, -dist, speed, (u8)1);
+            code = 3;
+        }
+    }
+    {
+        u32 facing;
+        u16 moving1;
+        u16 moving2;
+        s32 sector;
+
+        {
+            u16 *vx = (u16 *)&obj->vx;
+            u16 *vy = (u16 *)&obj->vy;
+            moving1 = *vx;
+            moving1 |= *vy;
+        }
+        if (moving1 != 0)
+            facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
+        else
+            facing = 0xFF;
+        obj->facing = facing;
+        {
+            u16 *vx = (u16 *)&obj->vx;
+            u16 *vy = (u16 *)&obj->vy;
+            moving2 = *vx;
+            moving2 |= *vy;
+        }
+        if (moving2 != 0)
+            sector = (((u16)angle_of_vector16(obj->vx, obj->vy) + 0x1000) >> 13) & 7;
+        else
+            sector = -1;
+        ((struct Lo3 *)&obj->sector)->lo3 = sector;
+        return (s8)code;
+    }
+
+wander:
+    code = wander_to_edge(obj, dist, speed);
+    {
+        u32 facing;
+        u16 moving1;
+        u16 moving2;
+        s32 sector;
+
+        {
+            u16 *vx = (u16 *)&obj->vx;
+            u16 *vy = (u16 *)&obj->vy;
+            moving1 = *vx;
+            moving1 |= *vy;
+        }
+        if (moving1 != 0)
+            facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
+        else
+            facing = 0xFF;
+        obj->facing = facing;
+        {
+            u16 *vx = (u16 *)&obj->vx;
+            u16 *vy = (u16 *)&obj->vy;
+            moving2 = *vx;
+            moving2 |= *vy;
+        }
+        if (moving2 != 0)
+            sector = (((u16)angle_of_vector16(obj->vx, obj->vy) + 0x1000) >> 13) & 7;
+        else
+            sector = -1;
+        ((struct Lo3 *)&obj->sector)->lo3 = sector;
+        return (s8)code;
+    }
+}
+END_NONMATCH
 
 /* Picks a diagonal step of `dist` away from a collision with `other` (collide_boxes) and
  * returns its diagonal index (0: +x-y, 1: +x+y, 2: -x+y, 3: -x-y), else wanders diagonally
@@ -604,31 +916,34 @@ u8 collide_boxes(struct Obj *obj, struct Obj *other, u16 margin, s8 chanceX, s8 
     return dirs;
 }
 
-NONMATCH("asm/code_0813AC90/random_cell_setup.s", void random_cell_setup(struct Obj *obj, u32 callback))
+/* Starts a random wander move: picks a distance (two u16s at table + 0x30) and a speed (the s16s at
+ * table[0..3]) and calls the wander callback (wander_to_edge or wander_diag) with them, then picks a
+ * random frame (u16s at table + 8) for the record and sets the sprite cell from gFrameAttrTable for
+ * the facing and sector. */
+void random_cell_setup(struct Obj *obj, u32 callback)
 {
     u8 *table;
     u8 *rec;
-    u16 valueA;
-    s16 valueB;
-    u16 valueC;
-    s32 idx;
+    u16 frame;
     u8 cell;
 
     table = (u8 *)obj + 0x100;
-    idx = rand_below(2, mt19937_next());
-    valueA = ((u16 *)(table + 0x30))[idx];
-    idx = rand_below(4, mt19937_next());
-    valueB = ((s16 *)table)[idx];
-    ((void (*)(struct Obj *, u32, u32))callback)(obj, valueA, valueB);
-    idx = rand_below(4, mt19937_next());
-    rec = obj->rec;
-    valueC = ((u16 *)(table + 8))[idx];
-    rec[0x20] = valueC;
+    {
+        register u16 dist asm("r4") = ((u16 *)(table + 0x30))[rand_below(2, mt19937_next())];
+
+        ((void (*)(struct Obj *, u32, u32))callback)(obj, dist, ((s16 *)table)[rand_below(4, mt19937_next())]);
+    }
+    {
+        s32 idx = rand_below(4, mt19937_next());
+
+        rec = obj->rec;
+        frame = ((u16 *)(table + 8))[idx];
+        rec[0x20] = frame;
+    }
     cell = gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->sector << 29) >> 29) + 8];
     obj_set_cell_coord(obj, cell, 0);
     ((struct Lo3 *)&obj->mode)->lo3 = 3;
 }
-END_NONMATCH
 
 // Returns 1 when point's position lies inside box placed around center (both in 24.8 fixed
 // point, compared in whole units): box gives how far it reaches left/right in x, down/up in y
@@ -657,29 +972,33 @@ u32 box_contains_fixed(struct Box6 *box, struct Obj *center, struct Obj *point)
     return 1;
 }
 
-u32 distance_xyz(struct Obj *a, struct Obj *b)
+/* Straight-line distance between two objects in 3D. Height is z plus dz for both. */
+u32 distance_xyz(struct Obj *from, struct Obj *to)
 {
-    s32 dx = a->x - b->x;
-    s32 dy = a->y - b->y;
-    s32 dz = (a->z + a->dz) - (b->z + b->dz);
+    s32 dx = from->x - to->x;
+    s32 dy = from->y - to->y;
+    s32 dz = (from->z + from->dz) - (to->z + to->dz);
     return MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
 }
 
-u32 distance_xy(struct Obj *a, struct Obj *b)
+/* Distance between two objects in the XY plane (ignores height). */
+u32 distance_xy(struct Obj *from, struct Obj *to)
 {
-    s32 dx = a->x - b->x;
-    s32 dy = a->y - b->y;
+    s32 dx = from->x - to->x;
+    s32 dy = from->y - to->y;
     return MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
 }
 
-void tick_fire(void *ctx, struct State *st, u32 *out)
+/* Counts the state's timer down. When it runs out, sets the lined-up flag, clears the moving flag and
+ * runs the callback on the state, which is stored in *out. */
+void tick_fire(void *ctx, struct State *state, u32 *out)
 {
-    if (--st->timer == 0)
+    if (--state->timer == 0)
     {
-        ((struct Flags8 *)&st->flags)->bit0 = 1;
-        ((struct Flags8 *)&st->flags)->bit1 = 0;
-        *out = st->callback;
-        ((void (*)(void *, struct State *, u32 *))*out)(ctx, st, out);
+        ((struct Flags8 *)&state->flags)->bit0 = 1;
+        ((struct Flags8 *)&state->flags)->bit1 = 0;
+        *out = state->callback;
+        ((void (*)(void *, struct State *, u32 *))*out)(ctx, state, out);
     }
 }
 
@@ -688,17 +1007,19 @@ u32 boxes_overlap(s16 *bounds, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBe
 u32 boxes_overlap_oriented(s16 *box, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
 void obj_box_to_stack(s16 *out, struct Obj *obj, u16 flags, u16 index);
 void load_box_oriented(s16 *out, struct Obj *obj, u32 flags, u32 offset);
-void tick_store(void *ctx, struct State *st, u32 *out)
+/* Counts the wait timer at +0x1D2 down. When it runs out, sets the lined-up flag (flags at +0x1D6, bit 0),
+   clears the moving flag (bit 1) and stores the next handler from +0x1AC in *out for the caller to run. */
+void tick_store(void *ctx, struct State *state, u32 *out)
 {
-    u8 *base = (u8 *)st;
+    u8 *base = (u8 *)state;
     s32 timerOff = 0x1D2;
     s32 flagsOff = 0x1D6;
-    s32 cbOff = 0x1AC;
+    s32 nextHandlerOff = 0x1AC;
     if (--*(u16 *)(base + timerOff) == 0)
     {
         ((struct Flags8 *)(base + flagsOff))->bit0 = 1;
         ((struct Flags8 *)(base + flagsOff))->bit1 = 0;
-        *out = *(u32 *)(base + cbOff);
+        *out = *(u32 *)(base + nextHandlerOff);
     }
 }
 
@@ -726,67 +1047,80 @@ void box_contacts_aim_at_target(struct Obj *owner, struct Obj *actor, u32 *next)
     *next = (u32)step_move_set_state_8;
 }
 
-void start_wander(u32 unused, struct Obj *obj, u32 *out)
+/* Starts a random wander: random_cell_setup picks the distance and speed and moves the object with
+ * wander_to_edge, then the next state is probe_then_move. */
+void start_wander(u32 unused, struct Obj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (u32)wander_to_edge);
-    *out = (u32)probe_then_move;
+    *nextState = (u32)probe_then_move;
 }
 
-void start_wander_edge_c888(u32 unused, struct Obj *obj, u32 *out)
+/* Starts a random wander move along the edge (random_cell_setup with wander_to_edge), then sets
+   route_or_move_ad10 as the object's next state. */
+void start_wander_edge_c888(u32 unused, struct Obj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (u32)wander_to_edge);
-    *out = (u32)route_or_move_ad10;
+    *nextState = (u32)route_or_move_ad10;
 }
 
-void start_wander_diag_c8f8(u32 unused, struct Obj *obj, u32 *out)
+/* Starts a random diagonal wander: random_cell_setup moves obj with wander_diag, then the next state is route_or_move_ac90. */
+void start_wander_diag_c8f8(u32 unused, struct Obj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (u32)wander_diag);
-    *out = (u32)route_or_move_ac90;
+    *nextState = (u32)route_or_move_ac90;
 }
 
-void start_wander_edge_c8f8(u32 unused, struct Obj *obj, u32 *out)
+/* Starts a random wander that walks to the edge (wander_to_edge), then the next state is route_or_move_ac90. */
+void start_wander_edge_c8f8(u32 unused, struct Obj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (u32)wander_to_edge);
-    *out = (u32)route_or_move_ac90;
+    *nextState = (u32)route_or_move_ac90;
 }
 
-void start_wander_diag_b(u32 unused, struct Obj *obj, u32 *out)
+/* Starts a random diagonal wander on obj, then makes step_move_set_state_4 the next state. */
+void start_wander_diag_b(u32 unused, struct Obj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (u32)wander_diag);
-    *out = (u32)step_move_set_state_4;
+    *nextState = (u32)step_move_set_state_4;
 }
 
-void start_wander_b(u32 unused, struct Obj *obj, u32 *out)
+/* Starts a random wander to the edge (wander_to_edge) for obj, then sets the next state to
+ * step_move_set_state_4 in *nextState. */
+void start_wander_b(u32 unused, struct Obj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (u32)wander_to_edge);
-    *out = (u32)step_move_set_state_4;
+    *nextState = (u32)step_move_set_state_4;
 }
 
+/* Runs the enemy's current per-frame handler (state->handler, at 0x1A0). The handler gets the slot
+   too, so it can replace itself with the next one. */
 void run_state_handler(struct Obj *obj, struct State *state)
 {
-    u32 *slot = &state->handler;
-    ((void (*)(struct Obj *, struct State *, u32 *))*slot)(obj, state, slot);
+    u32 *handlerSlot = &state->handler;
+    ((void (*)(struct Obj *, struct State *, u32 *))*handlerSlot)(obj, state, handlerSlot);
 }
 
-void start_z_move(struct Obj *obj, s32 z, u16 speed, u8 rel, s32 zLimit)
+/* Starts a vertical move to zTo (relative to the current height when relative is set) at the given speed, capped at zLimit. zRest is set from the speed and the distance, and is at least 1. */
+void start_z_move(struct Obj *obj, s32 zTo, u16 speed, u8 relative, s32 zLimit)
 {
-    s32 d;
-    s32 raw;
+    s32 denom;
+    s32 quotient;
 
-    if (rel != 0)
-        z += obj->z + obj->dz;
-    obj->zTarget = z;
+    if (relative != 0)
+        zTo += obj->z + obj->dz;
+    obj->zTarget = zTo;
     obj->zStart = obj->z + obj->dz;
     obj->zLimit = zLimit;
     obj->zSpan = obj->zTarget - obj->zStart;
     obj->zSpeed = speed;
-    d = speed + 2 * obj->zSpan;
-    raw = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-speed * speed + ((d + (s32)((u32)d >> 31)) >> 1), d);
-    obj->zRest = -raw;
+    denom = speed + 2 * obj->zSpan;
+    quotient = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-speed * speed + ((denom + (s32)((u32)denom >> 31)) >> 1), denom);
+    obj->zRest = -quotient;
     if (obj->zRest == 0)
         obj->zRest = 1;
 }
 
+/* One frame of vertical motion: dz is the height above z. Adds zVel to dz; while dz is above z, zVel is slowed by zRest, and the result says whether the object is still in the air. */
 u32 accum_step_check(struct Obj *obj)
 {
     u32 moving;
@@ -801,12 +1135,15 @@ u32 accum_step_check(struct Obj *obj)
     return moving;
 }
 
+/* Sets the object's vertical speed (zVel, added to dz each frame) and its deceleration (zRest). */
 void set_z_motion(struct Obj *obj, s32 zVel, s32 zRest)
 {
     obj->zVel = zVel;
     obj->zRest = zRest;
 }
 
+/* Moves the object one step along its velocity (vx, vy) while steps are left. Returns 1 while steps
+ * remain after this one, 0 once the move is done (or there were none). */
 u32 sub_0813C27C(struct Obj *obj)
 {
     u32 moving;
@@ -814,16 +1151,18 @@ u32 sub_0813C27C(struct Obj *obj)
         moving = 0;
     else
     {
-        u32 n;
+        u32 remaining;
         obj->x += obj->vx;
         obj->y += obj->vy;
-        n = obj->steps - 1;
-        obj->steps = n;
-        moving = (0u - (u16)n) >> 31;
+        remaining = obj->steps - 1;
+        obj->steps = remaining;
+        moving = (0u - (u16)remaining) >> 31;
     }
     return moving;
 }
 
+/* One frame of a straight-line move: adds vx/vy to x/y while steps are left. Returns 1 while the move
+ * still has frames to go, 0 once it is over. */
 u32 step_pos_xy(struct Obj *obj)
 {
     u32 moving;
@@ -831,16 +1170,18 @@ u32 step_pos_xy(struct Obj *obj)
         moving = 0;
     else
     {
-        u32 n;
+        u32 left;
         obj->x += obj->vx;
         obj->y += obj->vy;
-        n = obj->steps - 1;
-        obj->steps = n;
-        moving = (0u - (u16)n) >> 31;
+        left = obj->steps - 1;
+        obj->steps = left;
+        moving = (0u - (u16)left) >> 31;
     }
     return moving;
 }
 
+/* Moves the object one step along its velocity while steps remain. Returns 1 while steps are still left
+ * after this one, 0 once the move is done (or had none). */
 u32 step_pos_xy_b(struct Obj *obj)
 {
     u32 moving;
@@ -848,18 +1189,20 @@ u32 step_pos_xy_b(struct Obj *obj)
         moving = 0;
     else
     {
-        u32 n;
+        u32 remaining;
         obj->x += obj->vx;
         obj->y += obj->vy;
-        n = obj->steps - 1;
-        obj->steps = n;
-        moving = (0u - (u16)n) >> 31;
+        remaining = obj->steps - 1;
+        obj->steps = remaining;
+        moving = (0u - (u16)remaining) >> 31;
     }
     return moving;
 }
 
 u32 step_pos_xy_c(struct Obj *obj)
 {
+    /* Takes one step of the move: x and y go by vx and vy while steps is left, and steps counts down.
+       Returns 1 while more steps remain after this one, 0 once the move is done (or was never started). */
     u32 moving;
     if (obj->steps == 0)
         moving = 0;
@@ -875,6 +1218,8 @@ u32 step_pos_xy_c(struct Obj *obj)
     return moving;
 }
 
+/* Moves the object one step: adds its x, y and dz velocities and counts one off obj->steps.
+   Returns 1 while steps are left after this one, 0 once the move is over (or there were none). */
 u32 step_pos_xyz(struct Obj *obj)
 {
     if (obj->steps == 0)
@@ -886,6 +1231,8 @@ u32 step_pos_xyz(struct Obj *obj)
     return obj->steps != 0;
 }
 
+/* One frame of a vertical-only move: adds zSpeed to dz and counts one off obj->steps.
+ * Returns 1 while steps are left after this frame, 0 once the move is over (or there were none). */
 u32 pos_step_countdown_running(struct Obj *obj)
 {
     if (obj->steps == 0)
@@ -895,6 +1242,8 @@ u32 pos_step_countdown_running(struct Obj *obj)
     return obj->steps != 0;
 }
 
+// One frame of a planar move: adds (vx, vy) to x and y while steps are left, counting one step
+// down. Returns 1 while more steps remain, 0 once the move is over (or was already over).
 u32 step_pos_xy_plain(struct Obj *obj)
 {
     if (obj->steps == 0)

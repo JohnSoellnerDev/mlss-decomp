@@ -12,9 +12,32 @@ extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 extern u8 *gParty;
-extern const u8 gRowTable[];
-extern const u8 gRowTableC[];
-extern const u8 gRowTable8[];
+/* A row of gRowTable / gRowTableC (20 bytes): gear with two stat bonuses. */
+struct GearRow
+{
+    u8 filler0[6];
+    u8 stat1;     /* stat kind of the first bonus */
+    u8 filler7;
+    u16 amount1;
+    u8 stat2;     /* stat kind of the second bonus */
+    u8 fillerB;
+    u16 amount2;
+    u8 fillerE[0x11 - 0xE];
+    u8 wearers;   /* bit per bro (0: Mario, 1: Luigi) who can wear it */
+    u8 filler12[0x14 - 0x12];
+};
+
+/* A row of gRowTable8 (8 bytes): gear with one stat bonus. */
+struct Gear8Row
+{
+    u8 filler0[4];
+    u8 stat;
+    u8 filler5[8 - 5];
+};
+
+extern struct GearRow gRowTable[];
+extern struct GearRow gRowTableC[];
+extern struct Gear8Row gRowTable8[];
 struct ItemRec
 {
     u8 unk0;
@@ -40,6 +63,7 @@ void give_reward(u32 item, u32 amount, u32 flag);
 void update_obj_list(void);
 void obj_list_pass_0a8c(void);
 
+/* unk34: the menu's running counter. unk44: its saved copy while the menu is paused (menu_pause's sub_08117380). */
 struct MenuObj
 {
     u8 filler0[0x18];
@@ -159,12 +183,19 @@ struct PartyHero
 {
     u8 filler0[0xE];
     u16 hp;
-    u8 filler10[2];
+    u16 hpMaxBase;  /* the bro's own value; hpMax is the one in effect (BroStats.maxHpBase) */
     u16 hpMax;
     u16 bp;
-    u8 filler16[2];
+    u16 bpMaxBase;
     u16 bpMax;
-    u8 filler1A[0x3C - 0x1A];
+    u16 powBase;
+    u8 filler1C[2];
+    u16 defBase;
+    u8 filler20[2];
+    u16 speedBase;
+    u8 filler24[2];
+    u16 stacheBase;
+    u8 filler28[0x3C - 0x28];
 };
 
 #define PARTY_MARIO 0
@@ -172,8 +203,84 @@ struct PartyHero
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 
-ASM_FUNC("asm/code_081171F8/obj_draw_tile_rows.s", void obj_draw_tile_rows(void))
+/* A menu object's palette fade, as obj_draw_tile_rows sees it (the MenuTable of code_081152FC.c). */
+struct PaletteFadeObj
+{
+    u8 filler0[0x3C];
+    u16 *extraSrc;  /* extra 0xA0 colours to fade: source */
+    u16 *extraDst;  /* extra 0xA0 colours to fade: destination */
+    u8 filler44[0x54 - 0x44];
+    /* blends count colours of src towards colour by level, into dst */
+    void (*blend)(void *dst, const void *src, u16 colour, u16 count, u16 level);
+};
 
+// Draws a menu object's palette fade into its two tile buffers: each run of consecutive set bits in
+// rows (one per 8-pixel tile row, 16 in all) is blended from src to dst towards colour by level, or
+// filled with colour when fill is set. Then the extra 0xA0 colours, if both pointers are set.
+void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill)
+{
+    u16 runStart;
+    s32 inRun;
+    s32 bitIndex;
+    s32 row;
+    u16 value;
+
+    runStart = 0;
+    inRun = FALSE;
+    for (row = 0; row < 16; row++)
+    {
+        if (((!((rows >> row) & 1)) && (runStart != row)) && (inRun == TRUE))
+        {
+            if (fill)
+            {
+                ((void (*)(u32, void *, u32)) gMemRoutines)((colour << 16) | colour, dst + (runStart * 32), (row - runStart) * 32);
+            }
+            else
+            {
+                obj->blend(dst + (runStart * 32), src + (runStart * 32), colour, (row - runStart) * 16, level);
+            }
+            inRun = FALSE;
+            runStart = row + 1;
+            if (row == 15)
+            {
+                break;
+            }
+        }
+        bitIndex = row;
+        if (((rows >> bitIndex) & 1) && (inRun == FALSE))
+        {
+            runStart = row;
+            inRun = TRUE;
+        }
+    }
+
+    if ((row == 16) && (inRun == TRUE))
+    {
+        if (fill)
+        {
+            ((void (*)(u32, void *, u32)) gMemRoutines)((colour << 16) | colour, dst + (runStart * 32), (row - runStart) * 32);
+        }
+        else
+        {
+            obj->blend(dst + (runStart * 32), src + (runStart * 32), colour, (row - runStart) * 16, level);
+        }
+    }
+    if ((obj->extraSrc != NULL) && (obj->extraDst != NULL))
+    {
+        if (fill)
+        {
+            value = colour;
+            cpu_set(&value, obj->extraDst, 0x010000A0);
+        }
+        else
+        {
+            obj->blend(obj->extraDst, obj->extraSrc, colour, 0xA0, level);
+        }
+    }
+}
+
+/* Moves the menu's saved value (unk44) to unk34 and clears unk44. When `fade` is set, toggles the
+ * fade: if it's running (unk32 bit 2), it ends with unk48 = 0xFF; otherwise it starts with unk48 = 1. */
 void sub_0811733C(struct MenuObj *obj, u32 fade)
 {
     obj->unk34 = obj->unk44;
@@ -193,6 +300,7 @@ void sub_0811733C(struct MenuObj *obj, u32 fade)
     }
 }
 
+/* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. display_pause calls this for the display's menu. */
 void sub_08117380(struct MenuObj *obj)
 {
     u16 running = obj->unk34;
@@ -201,17 +309,19 @@ void sub_08117380(struct MenuObj *obj)
     obj->unk34 = 0;
 }
 
-u32 sub_obj_running(struct MenuObj *obj)
+/* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
+   inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
+u32 sub_obj_running(struct MenuObj *menu)
 {
-    if (obj->unk44 != 0)
+    if (menu->unk44 != 0)
     {
         return 4;
     }
-    if (obj->unk34 == 0)
+    if (menu->unk34 == 0)
     {
         return 0;
     }
-    if (obj->unk32 & 4)
+    if (menu->unk32 & 4)
     {
         return 2;
     }
@@ -219,18 +329,20 @@ u32 sub_obj_running(struct MenuObj *obj)
 }
 
 
+/* Moves entry `index` of the menu's entry table from mode 2 to mode 1 (other modes are left alone). Entries are 0x1C bytes. */
 void menu_entry_mark_1(struct MenuObj *obj, u8 index)
 {
-    u8 *table = obj->unk2C;
+    u8 *entries = obj->unk2C;
     u32 offset = index * 0x1C;
-    struct EntryBits *bits = (struct EntryBits *)(offset + (u32)table);
+    struct EntryBits *entry = (struct EntryBits *)(offset + (u32)entries);
 
-    if (bits->mode == 2)
+    if (entry->mode == 2)
     {
-        bits->mode = 1;
+        entry->mode = 1;
     }
 }
 
+/* Switches menu entry `index` from state 1 to state 2 (the reverse of menu_entry_mark_1). Other states are left alone. */
 void menu_entry_mark_2(struct MenuObj *obj, u8 index)
 {
     u8 *table = obj->unk2C;
@@ -245,15 +357,18 @@ void menu_entry_mark_2(struct MenuObj *obj, u8 index)
 
 struct FlagsB { u8 lo3 : 3; u8 f : 3; u8 hi : 2; } __attribute__((packed));
 
-void menu_obj_free(struct MenuTable *obj, u32 flags)
+// Frees a menu table: the heap blocks of each entry (the second group only for entries
+// whose flags bits 4-5 are set), then the entry array and the table's two other buffers,
+// and finally removes it from the task list under the given task kind.
+void menu_obj_free(struct MenuTable *menu, u32 taskKind)
 {
     struct MenuEntry *entry;
     s32 index;
     u8 entryFlags;
 
-    obj->unk18 = gMenuTableVtable;
-    entry = obj->unk2C;
-    for (index = 0; index < obj->unk24; index++, entry++)
+    menu->unk18 = gMenuTableVtable;
+    entry = menu->unk2C;
+    for (index = 0; index < menu->unk24; index++, entry++)
     {
         entryFlags = entry->flags;
         if ((entryFlags & 3) != 0)
@@ -269,28 +384,32 @@ void menu_obj_free(struct MenuTable *obj, u32 flags)
             heap_free_b(entry->unkC);
         }
     }
-    if (obj->unk2C != 0)
+    if (menu->unk2C != 0)
     {
-        heap_free_a(obj->unk2C);
+        heap_free_a(menu->unk2C);
     }
-    if (obj->unk20 != 0)
+    if (menu->unk20 != 0)
     {
-        heap_free_a(obj->unk20);
+        heap_free_a(menu->unk20);
     }
-    if (obj->unk1C != 0)
+    if (menu->unk1C != 0)
     {
-        heap_free_a(obj->unk1C);
+        heap_free_a(menu->unk1C);
     }
-    task_remove(obj, flags);
+    task_remove(menu, taskKind);
 }
 
 struct SprHead { u16 w0; u16 w2; };
-NONMATCH("asm/code_081171F8/screen_obj_setup.s", struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u32 arg))
+/* Sets up a screen object: links it into the task list at prio, creates its child (with its menu
+ * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
+ * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
+ * registers. Returns obj. */
+struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u32 arg)
 {
     struct ScreenChild *child;
     void *menu;
     void *sprite;
-    s32 attr;
+    s32 spriteAttr;
 
     task_insert(obj, prio, arg);
     obj->unk18 = gScreenObjClass;
@@ -311,20 +430,24 @@ NONMATCH("asm/code_081171F8/screen_obj_setup.s", struct ScreenObj *screen_obj_se
     obj->unk1C = sprite;
     obj_load_record(sprite, 4, -1, 0, 0);
     sprite_update_cd0(obj->unk1C);
-    attr = ((u8 *)obj->unk1C)[0x12];
-    attr = (attr & -7) | 2;
-    ((u8 *)obj->unk1C)[0x12] = attr;
+    spriteAttr = ((u8 *)obj->unk1C)[0x12];
+    spriteAttr = (spriteAttr & -7) | 2;
+    ((u8 *)obj->unk1C)[0x12] = spriteAttr;
     ((struct SprHead *)obj->unk1C)->w0 = 0x50;
     ((struct SprHead *)obj->unk1C)->w2 = 0x78;
     cpu_fast_set(gScreenBgTilesBlock0, (void *)0x06000000, 0x1E0);
     cpu_fast_set(gScreenBgTilesBlock1, (void *)0x06001000, 0x160);
     cpu_set(gScreenBgPalette, gUnk_02000080, 0x04000008);
     ((struct SysBgDirty *)gSys)->unk2 = 0xFF;
-    *(u16 *)gUnk_0200000A = 0x201;
-    *(u16 *)(gUnk_0200000A - 10) = 0x1340;
+    {
+        register vu16 *bgCnt asm("r1") = (vu16 *)gUnk_0200000A;
+
+        *bgCnt = 0x201;
+        bgCnt -= 5;
+        *bgCnt = 0x1340;
+    }
     return obj;
 }
-END_NONMATCH
 
 void obj_toggle_1c(struct MenuObj *obj);
 /* Per-frame input of the palette test screen: Up/Down move the cursor over palettes 0-7, A loads the
@@ -404,31 +527,37 @@ cursor_done:
     }
 }
 
+// One frame of the object pass: updates the object list, sorts it (the sort routine copied to
+// gUnk_03000D48), then writes its sprites into the OAM buffer (gUnk_03000D4C). The OAM write
+// pointer lives at gSys + 0x880 and is saved and restored around the pass.
 void run_frame_hooks(void)
 {
-    u8 *base;
+    u8 *sys;
     u32 *oam_slot;
     struct ListHeadX *list;
-    u32 old;
+    u32 oam;
 
-    base = (u8 *)&gSys;
-    oam_slot = (u32 *)(base + 0x880);
-    old = *oam_slot;
+    sys = (u8 *)&gSys;
+    oam_slot = (u32 *)(sys + 0x880);
+    oam = *oam_slot;
     update_obj_list();
     obj_list_pass_0a8c();
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
         ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
     list = (struct ListHeadX *)gUnk_0203FFB8;
-    old = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, old);
-    *oam_slot = old;
+    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oam);
+    *oam_slot = oam;
 }
 
+/* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
 void obj_toggle_1c(struct MenuObj *obj)
 {
     obj->unk1C ^= 1;
 }
 
-void screen_obj_release(struct MenuObj *obj, u32 kind)
+/* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
+ * menu table and its child task (if any) and removes the screen's own task. */
+void screen_obj_release(struct ScreenObj *obj, u32 kind)
 {
     obj->unk18 = gScreenObjClass;
     run_pending_obj_callbacks();
@@ -443,6 +572,8 @@ void screen_obj_release(struct MenuObj *obj, u32 kind)
     task_remove(obj, kind);
 }
 
+/* Sets up a screen's child object: inserts its task (kind, data), points its class at
+ * gScreenChildClass and clears unk1C. Returns obj. */
 struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u32 data)
 {
     task_insert(obj, kind, data);
@@ -546,7 +677,39 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     return drop | packed;
 }
 
-ASM_FUNC("asm/code_081171F8/build_menu_list.s", void build_menu_list(void))
+void mem_copy_fast(void *dst, const void *src, u32 n);
+extern const u16 gMenuListModeCounts[];
+NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 mask, u8 mode))
+{
+    u8 count = 0;
+    u16 counts[3];
+    s32 i;
+
+    mem_copy_fast(counts, gMenuListModeCounts, sizeof(counts));
+    {
+        u8 *lists[3] = { gParty + 0x8A, gParty + 0xB2, gParty + 0xAA };
+        u8 *end = out + counts[mode];
+        const u8 *item;
+
+        for (i = 0, item = gItemTable; i < counts[mode]; i++, item += 0x10)
+        {
+            if (mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
+                          : (lists[mode][i] != 0 && lists[mode][i] != 0xFF))
+            {
+                if (mode != 0 || (item[4] & mask))
+                {
+                    count++;
+                    if (out != NULL)
+                        *out++ = i;
+                }
+            }
+        }
+        while (out < end)
+            *out++ = 0xFF;
+    }
+    return count;
+}
+END_NONMATCH
 
 /* Picks the hero who needs HP most: of the heroes who are hurt but not knocked out (0 < hp < hpMax),
    returns the one with the lower share of HP left (PARTY_LUIGI only when his is strictly lower),
@@ -580,11 +743,237 @@ u32 text_block_state(void)
 }
 
 
-ASM_FUNC("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
+NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
+{
+    u8 **party = &gParty;
+    struct PartyHero *heroes;
+    s32 marioPercent;
+    s32 luigiScaled;
+    s32 luigiPercent;
+    u16 marioBp;
+    u16 marioBpMax;
+    u16 marioHp;
+    u32 result;
+
+    heroes = (struct PartyHero *)*party;
+    marioBp = heroes[PARTY_MARIO].bp;
+    marioBpMax = heroes[PARTY_MARIO].bpMax;
+    if (marioBp == marioBpMax && heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].bpMax)
+        return 0xFF;
+    marioHp = heroes[PARTY_MARIO].hp;
+    if (marioHp == 0 && (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].bpMax))
+        return 0xFF;
+    {
+        struct PartyHero *luigiSide = (struct PartyHero *)*party;
+
+        if (luigiSide[PARTY_LUIGI].hp == 0)
+        {
+            if (marioBp == marioBpMax)
+                return 0xFF;
+            return PARTY_MARIO;
+        }
+        if (luigiSide[PARTY_LUIGI].bp == luigiSide[PARTY_LUIGI].bpMax)
+            return PARTY_MARIO;
+    }
+    if (marioHp == 0 || marioBp == marioBpMax)
+        return PARTY_LUIGI;
+    marioPercent = heroes[PARTY_MARIO].bp * 100;
+    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].bpMax);
+    luigiScaled = ((struct PartyHero *)*party)[PARTY_LUIGI].bp * 100;
+    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, ((struct PartyHero *)*party)[PARTY_LUIGI].bpMax);
+    if (marioPercent == 0 && luigiPercent == 0)
+        result = ((struct PartyHero *)*party)[PARTY_MARIO].bpMax > ((struct PartyHero *)*party)[PARTY_LUIGI].bpMax;
+    else
+        result = marioPercent > luigiPercent;
+    return result;
+}
+END_NONMATCH
 
 u32 text_block_state(void);
 u32 text_block_busy(void);
-ASM_FUNC("asm/code_081171F8/text_slot_status.s", void text_slot_status(void))
+NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
+{
+    u8 *item = gItemTable + (id << 4);
+    u32 result = 0xFF;
+    u8 *counts;
+    struct PartyHero *heroes;
+    s32 i;
+    u32 which;
+    u32 hp;
+    u32 bp;
+
+    counts = gParty + 0x8A;
+    if (counts[id] == 0xFF || counts[id] == 0)
+        return 0xFF;
+
+    switch (item[0])
+    {
+    case 1:
+        if (id >= 4 && id <= 7)
+        {
+            heroes = (struct PartyHero *)gParty;
+            if ((heroes[0].hp == heroes[0].hpMax && heroes[1].hp == heroes[1].hpMax)
+                || (heroes[0].hp == 0 && heroes[1].hp == 0)
+                || (heroes[0].hp == heroes[0].hpMax && heroes[1].hp == 0)
+                || (heroes[0].hp == 0 && heroes[1].hp == heroes[1].hpMax))
+                result = 0xFF;
+            else
+                result = 0xFD;
+        }
+        else
+        {
+            result = text_block_state();
+        }
+        break;
+    case 11:
+        result = text_block_busy();
+        break;
+    case 12:
+        hp = text_block_state();
+        bp = text_block_busy();
+        if (hp == 0xFF && bp == 0xFF)
+            result = 0xFF;
+        else if (hp != 0xFF)
+            result = hp;
+        else if (bp != 0xFF)
+            result = bp;
+        else
+            result = 0;
+        break;
+    case 2:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0)
+        {
+            if (heroes[1].hp == 0)
+                return 0xFF;
+            result = 1;
+        }
+        else if (heroes[1].hp == 0)
+            result = 0;
+        else
+            result = 0xFE;
+        break;
+    case 3:
+        for (i = 0; i < 2; i++)
+        {
+            if (((struct PartyHero *)gParty)[i].hp == 0)
+            {
+                result = i;
+                break;
+            }
+        }
+        if (i == 2)
+            result = 0xFF;
+        break;
+    case 4:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].hpMaxBase == 999)
+        {
+            if (heroes[1].hp == 0 || heroes[1].hpMaxBase == 999)
+                result = 0xFF;
+            else
+                result = 1;
+        }
+        else if (heroes[1].hp == 0 || heroes[1].hpMaxBase == 999)
+            result = 0;
+        else
+            result = heroes[0].hpMaxBase > heroes[1].hpMaxBase;
+        break;
+    case 5:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].defBase == 999)
+        {
+            if (heroes[1].hp == 0 || heroes[1].defBase == 999)
+                result = 0xFF;
+            else
+                result = 1;
+        }
+        else if (heroes[1].hp == 0 || heroes[1].defBase == 999)
+            result = 0;
+        else
+            result = heroes[0].defBase > heroes[1].defBase;
+        break;
+    case 6:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].stacheBase == 999)
+        {
+            if (heroes[1].hp == 0 || heroes[1].stacheBase == 999)
+                result = 0xFF;
+            else
+                result = 1;
+        }
+        else if (heroes[1].hp == 0 || heroes[1].stacheBase == 999)
+            result = 0;
+        else
+            result = heroes[0].stacheBase > heroes[1].stacheBase;
+        break;
+    case 7:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].bpMaxBase == 999)
+        {
+            if (heroes[1].hp == 0 || heroes[1].bpMaxBase == 999)
+                result = 0xFF;
+            else
+                result = 1;
+        }
+        else if (heroes[1].hp == 0 || heroes[1].bpMaxBase == 999)
+            result = 0;
+        else
+            result = heroes[0].bpMaxBase > heroes[1].bpMaxBase;
+        break;
+    case 8:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].powBase == 999)
+        {
+            if (heroes[1].hp == 0 || heroes[1].powBase == 999)
+                result = 0xFF;
+            else
+                result = 1;
+        }
+        else if (heroes[1].hp == 0 || heroes[1].powBase == 999)
+            result = 0;
+        else
+            result = heroes[0].powBase > heroes[1].powBase;
+        break;
+    case 9:
+        heroes = (struct PartyHero *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].speedBase == 999)
+        {
+            if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
+                result = 0xFF;
+            else
+                result = 1;
+        }
+        else if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
+            result = 0;
+        else
+            result = heroes[0].speedBase > heroes[1].speedBase;
+        break;
+    case 10:
+    {
+        s32 stat = 0;
+
+        for (which = 0; which < 2; which++)
+        {
+            struct PartyHero *hero = (struct PartyHero *)gParty + which;
+            u16 stats[6] = { hero->hpMaxBase, hero->defBase, hero->stacheBase,
+                             hero->bpMaxBase, hero->powBase, hero->speedBase };
+
+            for (stat = 0; stat < 6; stat++)
+                if (stats[stat] != 999)
+                    break;
+            if (stat != 6)
+                break;
+        }
+        result = which;
+        if (which == 2 && stat == 6)
+            result = 0xFF;
+        break;
+    }
+    }
+    return result;
+}
+END_NONMATCH
 
 // Raise cur toward range: by step, or to a quarter, half or all of range for the special steps.
 static inline s32 text_step(s32 cur, s32 range, s32 step)
@@ -661,7 +1050,10 @@ struct BroStats
     u16 speed;
     u16 stacheBase;
     u16 stache;
-    u8 filler2A[0x3C - 0x2A];
+    u8 filler2A[0x31 - 0x2A];
+    u8 gear[3];     // worn gear: slot 1 (gRowTableC row), slot 0 (gRowTable row), slot 2 (gRowTable8 row)
+    u8 gearStat[5]; // stat kinds of the worn gear's bonuses: slot 1's two, slot 0's two, slot 2's
+    u8 filler39[0x3C - 0x39];
 };
 
 struct BroStatsBlock
@@ -844,9 +1236,102 @@ u32 text_slot_set(u8 id, u8 target, u8 stat)
     return 1;
 }
 
-ASM_FUNC("asm/code_081171F8/char_menu_cell.s", void char_menu_cell(void))
+void recalc_char_stats(u8 bro);
+/* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
+NONMATCH("asm/code_081171F8/char_menu_cell.s", u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly))
+{
+    u8 *slots[3] = { gParty + member * 0x3C + 0x32, gParty + member * 0x3C + 0x31, gParty + member * 0x3C + 0x33 };
+    u8 otherGear[3] = { BRO(member ^ 1).gear[1], BRO(member ^ 1).gear[0], BRO(member ^ 1).gear[2] };
+    u8 *owned[3] = { gParty + 0xF2, gParty + 0xBA, gParty + 0x12A };
+    u8 stats[2];
+    u8 amounts[2];
 
-ASM_FUNC("asm/code_081171F8/char_menu_list.s", void char_menu_list(void))
+    if (owned[slotKind][item] == 1 && otherGear[slotKind] == item)
+        return 0;
+    if (slotKind == 0 && ((gRowTable[item].wearers >> member) & 1) == 0)
+        return 0;
+    if (probeOnly == 0)
+    {
+        *slots[slotKind] = item;
+        if (slotKind != 2)
+        {
+            recalc_char_stats(member);
+            if (slotKind == 0)
+            {
+                BRO(member).gearStat[2] = stats[0] = gRowTable[item].stat1;
+                BRO(member).gearStat[3] = stats[1] = gRowTable[item].stat2;
+                amounts[0] = gRowTable[item].amount1;
+                amounts[1] = gRowTable[item].amount2;
+            }
+            else
+            {
+                BRO(member).gearStat[0] = stats[0] = gRowTableC[item].stat1;
+                BRO(member).gearStat[1] = stats[1] = gRowTableC[item].stat2;
+                amounts[0] = gRowTableC[item].amount1;
+                amounts[1] = gRowTableC[item].amount2;
+            }
+        }
+        else
+        {
+            BRO(member).stache = BRO(member).stacheBase;
+            BRO(member).gearStat[4] = gRowTable8[item].stat;
+            if (gRowTable8[item].stat == 0x1E)
+            {
+                BRO(member).stache = BRO(member).stacheBase * 2;
+                if (BRO(member).stache >= STAT_MAX)
+                    BRO(member).stache = STAT_MAX;
+            }
+        }
+    }
+    return 1;
+}
+END_NONMATCH
+
+extern const u8 gCharMenuEntryCounts[];
+/* Lists the gear of one kind (0-2) that a gear menu offers, into out (up to the list's entry
+ * count, padded with 0xFF). Items that are not owned are left out. With skipWorn set, the gear
+ * the brothers are wearing (Mario's and Luigi's, by the owned state) is left out too. Returns
+ * how many items are offered; out may be NULL to count only. */
+NONMATCH("asm/code_081171F8/char_menu_list.s", u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn))
+{
+    u8 count = 0;
+    u8 marioGear[3] = { gParty[0x32], gParty[0x31], gParty[0x33] };
+    u8 luigiGear[3] = { gParty[0x6E], gParty[0x6D], gParty[0x6F] };
+    u8 *itemLists[3] = { gParty + 0x172, gParty + 0x13A, gParty + 0x1AA };
+    u8 *itemState[3] = { gParty + 0xF2, gParty + 0xBA, gParty + 0x12A };
+    u8 entryCounts[3];
+    u8 *end;
+    s32 i;
+
+    mem_copy_fast(entryCounts, gCharMenuEntryCounts, sizeof(entryCounts));
+    end = out + entryCounts[kind];
+    for (i = 0; i < entryCounts[kind]; i++)
+    {
+        if (itemLists[kind][i] == 0xFF)
+            continue;
+        if (itemState[kind][itemLists[kind][i]] == 0 || itemState[kind][itemLists[kind][i]] == 0xFF)
+            continue;
+        if (skipWorn == 1)
+        {
+            if (itemLists[kind][i] == marioGear[kind])
+            {
+                if (itemLists[kind][i] == luigiGear[kind] && itemState[kind][marioGear[kind]] == 2)
+                    continue;
+                if (itemState[kind][marioGear[kind]] == 1)
+                    continue;
+            }
+            if (itemLists[kind][i] == luigiGear[kind] && itemState[kind][luigiGear[kind]] == 1)
+                continue;
+        }
+        count++;
+        if (out != NULL)
+            *out++ = itemLists[kind][i];
+    }
+    while (out < end)
+        *out++ = 0xFF;
+    return count;
+}
+END_NONMATCH
 
 #define BRO_RECORD_SIZE 0x3C // one bro's record in gParty
 
@@ -865,46 +1350,48 @@ ASM_FUNC("asm/code_081171F8/char_menu_list.s", void char_menu_list(void))
 #define GEAR8_ROW_SIZE 8
 #define GEAR8_ROW_BONUS_STAT 4 // a gRowTable8 row's only stat bonus
 
+/* Returns the stat kind of the first bonus of the gear bro `idx` wears in slot `kind` (0: gRowTable,
+ * 1: gRowTableC), or GEAR_NONE when the slot is empty. Slot 2 has no first bonus: always GEAR_NONE. */
 u8 unknown_thumb_081188a4(u8 kind, u8 idx)
 {
-    u8 result;
-    u8 *base;
-    u8 *field;
+    u8 statKind;
+    u8 *record;
+    u8 *gear;
     const u8 *table;
 
     switch (kind)
     {
     case 0:
-        base = gParty;
-        base += idx * 0x3C;
-        field = base;
-        field += 0x32;
-        if (*field == 0xFF)
+        record = gParty;
+        record += idx * BRO_RECORD_SIZE;
+        gear = record;
+        gear += BRO_GEAR_SLOT_0;
+        if (*gear == GEAR_NONE)
         {
-            result = 0xFF;
+            statKind = GEAR_NONE;
             break;
         }
-        table = gRowTable;
-        result = table[*field * 20 + 6];
+        table = (const u8 *)gRowTable;
+        statKind = table[*gear * GEAR_ROW_SIZE + GEAR_ROW_BONUS1_STAT];
         break;
     case 1:
-        base = gParty;
-        base += idx * 0x3C;
-        field = base;
-        field += 0x31;
-        if (*field == 0xFF)
+        record = gParty;
+        record += idx * BRO_RECORD_SIZE;
+        gear = record;
+        gear += BRO_GEAR_SLOT_1;
+        if (*gear == GEAR_NONE)
         {
-            result = 0xFF;
+            statKind = GEAR_NONE;
             break;
         }
-        table = gRowTableC;
-        result = table[*field * 20 + 6];
+        table = (const u8 *)gRowTableC;
+        statKind = table[*gear * GEAR_ROW_SIZE + GEAR_ROW_BONUS1_STAT];
         break;
     case 2:
-        result = 0xFF;
+        statKind = GEAR_NONE;
         break;
     }
-    return result;
+    return statKind;
 }
 
 // Returns the stat kind of the second stat bonus of the gear bro `bro` wears in gear slot `slot`
@@ -929,7 +1416,7 @@ u8 sub_0811891C(u8 slot, u8 bro)
             statKind = GEAR_NONE;
             break;
         }
-        table = gRowTable;
+        table = (const u8 *)gRowTable;
         statKind = table[*gear * GEAR_ROW_SIZE + GEAR_ROW_BONUS2_STAT];
         break;
     case 1:
@@ -942,7 +1429,7 @@ u8 sub_0811891C(u8 slot, u8 bro)
             statKind = GEAR_NONE;
             break;
         }
-        table = gRowTableC;
+        table = (const u8 *)gRowTableC;
         statKind = table[*gear * GEAR_ROW_SIZE + GEAR_ROW_BONUS2_STAT];
         break;
     case 2:
@@ -958,7 +1445,7 @@ u8 sub_0811891C(u8 slot, u8 bro)
             break;
         }
         {
-            const u8 *rows = gRowTable8;
+            const u8 *rows = (const u8 *)gRowTable8;
 
             statKind = rows[*gear2 * GEAR8_ROW_SIZE + GEAR8_ROW_BONUS_STAT];
         }
@@ -968,28 +1455,30 @@ u8 sub_0811891C(u8 slot, u8 bro)
     return statKind;
 }
 
-s32 menu_cursor_pos(s32 pos, s32 max, s32 step)
+/* Adds amount to points, capped at maxPoints (HP, SP). ITEM_AMOUNT_QUARTER/HALF/FULL
+ * instead set points to a quarter, half or all of maxPoints (quarter and half rounded up). */
+s32 menu_cursor_pos(s32 points, s32 maxPoints, s32 amount)
 {
-    switch (step)
+    switch (amount)
     {
-    case 0xFFFD:
-        pos = max >> 2;
-        if (max & 3)
-            pos++;
+    case ITEM_AMOUNT_QUARTER:
+        points = maxPoints >> 2;
+        if (maxPoints & 3)
+            points++;
         break;
-    case 0xFFFE:
-        pos = max >> 1;
-        if (max & 1)
-            pos++;
+    case ITEM_AMOUNT_HALF:
+        points = maxPoints >> 1;
+        if (maxPoints & 1)
+            points++;
         break;
-    case 0xFFFF:
-        pos = max;
+    case ITEM_AMOUNT_FULL:
+        points = maxPoints;
         break;
     default:
-        pos += step;
-        if (max < pos)
-            pos = max;
+        points += amount;
+        if (maxPoints < points)
+            points = maxPoints;
         break;
     }
-    return pos;
+    return points;
 }

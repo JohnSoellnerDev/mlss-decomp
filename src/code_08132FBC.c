@@ -1,146 +1,11 @@
 #include "global.h"
 
-struct PartSprite
-{
-    u8 filler0[0xC];
-    u16 anim;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 frame20;
-    u8 filler21[0x2C - 0x21];
-    s16 unk2C;
-};
-
-struct Part
-{
-    u32 unk4;
-    u8 filler8[0x8 - 0x4];
-    struct PartSprite *sprite;
-    struct SpriteNode *spriteNodes;
-    s32 posA;
-    s32 posB;
-    s32 height;
-    u8 filler1C[0x28 - 0x1C];
-    struct Part *owner;
-    struct Part *link;
-    struct Part *next;
-    u8 filler34[0x38 - 0x34];
-    s32 baseA;
-    s32 baseB;
-    s32 baseH;
-    s32 unk44;
-    s32 unk48;
-    void (*state)(struct Part *);
-    u8 filler50[0x54 - 0x50];
-    void (*ownerState)(struct Part *);
-    u8 filler58[0x5C - 0x58];
-    void *handler5C;
-    void *handler60;
-    void *handler64;
-    void (*callback68)(struct Part *);
-    u32 link6C;
-    u8 filler70[0x74 - 0x70];
-    u8 kind74;
-    u8 filler75[0x76 - 0x75];
-    u8 flags76;
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    u16 step7A;
-    u16 size7C;
-    struct Part *cand80;
-    s32 targetA;
-    s32 targetB;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 stepH;
-    u8 filler98[0x9C - 0x98];
-    s32 flag9C;
-    s32 limA0;
-    s32 limA4;
-    s32 countA8;
-    u16 timer;
-    s16 velA;
-    s16 velB;
-    u16 velH;
-    u8 filler0B4[0xD8 - 0xB4];
-    s32 unkD8;
-    s32 unkDC;
-    s32 unkE0;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 unkEC;
-    u8 filler0EE[0x113 - 0xEE];
-    u8 flag113;
-};
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-};
-
-struct OwnerSprite
-{
-    u8 filler0[0x11];
-    u8 flags11;
-};
-
-struct StatusChild
-{
-    u8 filler0[0x18];
-    u8 *classData;
-};
-
-struct StatusObj
-{
-    u8 filler0[0x18];
-    u8 *classData;
-    u8 filler1C[0x284 - 0x1C];
-    void *ptr284;
-    void *ptr288;
-    u8 filler28C[0x290 - 0x28C];
-    void *ptr290;
-    u8 filler294[0x2B8 - 0x294];
-    void *ptr2B8;
-    void *ptr2BC;
-    void *ptr2C0;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct Flags76Bits
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
-};
-
 struct GaugeGroup
 {
     u8 y;
     u8 x;
     u8 count;
     u8 filler3;
-};
-
-struct GaugeRow
-{
-    struct GaugeGroup a;
-    struct GaugeGroup b;
-    struct GaugeGroup c;
 };
 
 struct GaugeSprite
@@ -167,97 +32,141 @@ struct GaugeLists
     void *root;
 };
 
+/* The object list (shared with the other object files; its sprite pool is at +0x38 and its
+ * root at +0x3C). */
 extern struct GaugeLists gUnk_0203FFB8;
 extern u8 gSys[];
+/* Copied object-list routines in IWRAM: the sort pass (head, head + 0xA14) and the OAM emit
+ * pass that returns the next free OAM slot. */
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 void obj_list_pass_0a8c(void);
 
-// The spawned child takes over two flag bits of its parent.
-static inline void part_child_flags(struct Part *obj, struct Part *child)
+// Per-scanline BG1/BG2 scroll table of the status screen, fed to the registers by HBlank DMA.
+struct StatusScroll
 {
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
+    u8 flags;
+    u8 filler1;
+    u16 top;
+    s32 scroll[4];
+    u16 lines[160][4];
+};
+
+extern struct StatusScroll *gUnk_03001008;
+extern u16 gUnk_0300100C;
+extern u16 gUnk_0300100E;
+extern u16 gUnk_02000012;
+extern u16 gUnk_02000014;
+extern u16 gUnk_02000016;
+extern u16 gUnk_02000018;
+extern u16 gUnk_0200001A;
+extern u8 gUnk_083C9D16[];
+
+/* Turns the gauge bars into sprites for this frame: every gauge slot with frames left gets one
+ * sprite (position from the slot, frame from the countdown), the list is sorted and emitted to OAM,
+ * and the OAM position is kept in gSys. */
+void gauge_oam_fill(struct GaugeCtx *ctx)
+{
+    u8 *view = ctx->view;
+    u8 *sys;
+    u32 oamPos;
+    struct GaugeLists *list;
+    struct GaugeGroup *group;
+    struct GaugeSprite *sprite;
+    s32 i;
+
+    obj_list_pass_0a8c();
+    sys = gSys;
+    oamPos = *(u32 *)(sys + 0x880);
+    group = (struct GaugeGroup *)(view + 0x30C);
+    list = &gUnk_0203FFB8;
+    sprite = list->sprites;
+    for (i = 0; i < 48; i++, group++)
+    {
+        if (group->count != 0)
+        {
+            group->count--;
+            sprite->x = group->x;
+            sprite->y = group->y;
+            sprite->attr = (0x16 - (u8)(group->count / 6)) | 0x1000;
+            sprite->zero = 0;
+            sprite->one = 1;
+            sprite = sprite->next;
+        }
+    }
+    list->sprites = sprite;
+    gUnk_03000D48(gUnk_0203FFB8.root, (u8 *)gUnk_0203FFB8.root + 0xA14);
+    oamPos = gUnk_03000D4C(gUnk_0203FFB8.root, oamPos);
+    sys = gSys;
+    *(u32 *)(sys + 0x880) = oamPos;
 }
 
-extern u8 gClassStatusChild[];
-extern u8 gClassStatusObj[];
-extern void *gUnk_03001008;
+/* HBlank interrupt of the status screen: advances the screen's scroll bands (when its flags say so),
+   fills the per-scanline BG1/BG2 offsets for all 160 lines in gUnk_03001008->lines, and starts the
+   HBlank DMA that writes them to the BG registers. */
+void status_hblank_scroll_irq(void)
+{
+    u8 scanline;
+    s32 band;
+    u16 *row;
+    u16 bg1Hofs;
+    u16 bg2Hofs;
+    u16 bandScroll;
+    s16 bandEnd;
+    vu32 *dma;
 
-void run_pending_obj_callbacks(void);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void menu_obj_free(void *obj, u32 kind);
-void destroy_map_obj_loader(void *obj, u32 kind);
-void task_remove(void *node, u32 kind);
-
-u8 step_motion(struct Part *obj);
-void set_motion_from_value(struct Part *obj, u32 value);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-s32 is_state_busy(void);
-void task_insert(void *node, u8 kind);
-void wait_for_index(struct Part *obj);
-void start_motion(struct Part *obj);
-void sound_stop_song(u32 id);
-u32 query_contact(struct Part *obj);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void set_slot_value(u32 id, s32 value);
-void set_motion_start(struct Part *obj, u32 speed);
-void place_targets(struct Part *obj, s32 x, s32 y, s32 z, s32 w);
-u8 candidates_advance_progress(struct Part *obj);
-void obj_list_push_default(struct Part *obj);
-void obj_list_remove(struct Part *obj);
-void obj_release(struct Part *obj);
-struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Part *owner);
-struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
-void part_setup_render(struct Part *obj);
-void on_arrive(struct Part *obj);
-
-u32 set_state_motion_begin(struct Part *obj);
-void motion_begin(struct Part *obj);
-void motion_step_1(struct Part *obj);
-void motion_step_2(struct Part *obj);
-void motion_step_3(struct Part *obj);
-void motion_end(struct Part *obj);
-void part_launch_a(struct Part *obj);
-void part_launch_b(struct Part *obj);
-void part_flight_a(struct Part *obj);
-void part_flight_b(struct Part *obj);
-void part_fall(struct Part *obj);
-void part_sink(struct Part *obj);
-void part_settle(struct Part *obj);
-void part_rest_idle(struct Part *obj);
-void part_stop(struct Part *obj);
-void part_rest_idle_b(struct Part *obj);
-u32 set_state_part_wait_ready_8(struct Part *obj);
-u32 set_state_part_wait_ready_4(struct Part *obj);
-void part_wait_ready_8(struct Part *obj);
-void part_wait_ready_4(struct Part *obj);
-void part_hold_start(struct Part *obj);
-void part_hold_from_9c(struct Part *obj);
-void part_countdown_a(struct Part *obj);
-void part_countdown_b(struct Part *obj);
-void part_anim_wait(struct Part *obj);
-void part_launch_c(struct Part *obj);
-void part_track(struct Part *obj);
-u32 part_check_contact(struct Part *obj);
-void part_land_check(struct Part *obj);
-void part_owner_watch(struct Part *obj);
-void part_owner_idle(struct Part *obj);
-void part_owner_idle_b(struct Part *obj);
-u32 part_check_link(struct Part *obj);
-void part_offscreen(struct Part *obj);
-void part_unlinked_idle(struct Part *obj);
-void part_wait_ready_2(struct Part *obj);
-void part_setup_sprite(struct Part *obj);
-void part_motion_wait(struct Part *obj);
-void part_fly_drop(struct Part *obj);
-void part_refresh_tiles(struct Part *obj);
-void part_spawn_timed(struct Part *obj);
-void part_update_nodes(struct Part *obj);
-
-ASM_FUNC("asm/code_08132FBC/gauge_oam_fill.s", void gauge_oam_fill(struct GaugeCtx *ctx))
-
-ASM_FUNC("asm/code_08132FBC/status_hblank_scroll_irq.s", void status_hblank_scroll_irq(void))
+    /* gUnk_0300100E == 0 runs the slide: the counter at gUnk_0300100C moves 0x80 per frame,
+     * and gUnk_02000012 (BG Y) follows its high byte. */
+    if (gUnk_0300100E == 0)
+    {
+        *(vu16 *)&gUnk_0300100C += 0x80;
+        gUnk_02000012 = (*(vu16 *)&gUnk_0300100C >> 8) - 0x90;
+    }
+    REG_DMA0CNT_H = 0;
+    if (gUnk_03001008->flags & 1)
+    {
+        if (!(gUnk_03001008->flags & 2))
+        {
+            gUnk_03001008->scroll[0] -= 0x40;
+            gUnk_03001008->scroll[1] -= 0x20;
+        }
+        else
+        {
+            gUnk_03001008->scroll[0] -= 0x80;
+            gUnk_03001008->scroll[1] -= 0x40;
+            gUnk_03001008->scroll[2] -= 0x80;
+            gUnk_03001008->scroll[3] -= 0x100;
+        }
+    }
+    scanline = 0;
+    row = gUnk_03001008->lines[0];
+    for (band = 0; band < 4; band++)
+    {
+        bandScroll = gUnk_03001008->scroll[band] / 256;
+        bg1Hofs = !(gUnk_03001008->flags & 4) ? gUnk_02000014 : bandScroll;
+        bg2Hofs = !(gUnk_03001008->flags & 0x18) ? gUnk_02000018 : bandScroll;
+        bandEnd = (gUnk_083C9D16 + 1)[band] - gUnk_03001008->top;
+        for (; scanline <= bandEnd; scanline++, row += 4)
+        {
+            row[0] = bg1Hofs;
+            row[1] = gUnk_02000016;
+            row[2] = bg2Hofs;
+            row[3] = gUnk_0200001A;
+        }
+    }
+    for (; scanline < 160; scanline++, row += 4)
+    {
+        row[0] = gUnk_02000014;
+        row[1] = gUnk_02000016;
+        row[2] = gUnk_02000018;
+        row[3] = gUnk_0200001A;
+    }
+    REG_BG1HOFS = gUnk_03001008->lines[0][0];
+    REG_BG1VOFS = gUnk_03001008->lines[0][1];
+    REG_BG2HOFS = gUnk_03001008->lines[0][2];
+    REG_BG2VOFS = gUnk_03001008->lines[0][3];
+    dma = &REG_DMA0SAD;
+    dma[0] = (u32)gUnk_03001008->lines[1];
+    dma[1] = (u32)&REG_BG1HOFS;
+    dma[2] = 0xA6600002;
+}

@@ -1,11 +1,11 @@
 #include "global.h"
 
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
-extern u32 gUnk_03000FC0;
+extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C, 0x570 bytes */
 extern u8 *gModelCtx;
 extern u8 gSys[];
-extern u16 gUnk_02000282;
-extern u16 gUnk_020002A2;
+extern u16 gUnk_02000282; /* OBJ palette 0, colour 1 (palette shadow) */
+extern u16 gUnk_020002A2; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -39,6 +39,9 @@ void pair_b_state_80_8f(void *obj);
 void pair_b_state_90_9f_step(void *obj);
 void pair_state_a1_b2_step(void *obj);
 void obj_shift_state_slots(void *sub);
+void obj_step_tile_collide(void *obj, u8 a, u8 b);
+void obj_set_id(void *sub, u32 id);
+extern const s8 gRomAmountTable[];
 
 struct PairRoutineSlot
 {
@@ -49,26 +52,40 @@ struct PairRoutineSlot
 
 struct PairSub
 {
-    u8 filler0[4];
+    u8 filler0[1];
+    s8 unk01;
+    u8 filler02[2];
     u16 state04;
     u8 filler06[0x0C - 0x06];
     s32 posX;
     s32 posY;
     s32 unk14;      // height (posZ, 8.8 fixed point)
     s32 unk18;      // height above that (posZB: jump/offset)
-    u8 filler1C[0x26 - 0x1C];
+    u8 filler1C[0x24 - 0x1C];
+    u8 dir24;       // bits 0-2: facing (0-7)
+    u8 filler25;
     u8 type26;      // bits 4-5: collision layers
     u8 filler27[0x34 - 0x27];
     s32 unk34;      // saved X
     s32 unk38;      // saved Y
     s32 unk3C;
     s32 unk40;
-    u8 filler44[0x20C - 0x44];
+    u8 filler44[0x4E - 0x44];
+    u8 flags4E;
+    u8 filler4F[0x54 - 0x4F];
+    u8 byte54;
+    u8 filler55[0x20C - 0x55];
     u8 flags20C;
     u8 flags20D;
     u8 filler20E[0x20F - 0x20E];
     u8 flags20F;
-    u8 filler210[0x2B5 - 0x210];
+    u8 filler210[0x214 - 0x210];
+    u8 byte214;
+    u8 filler215[0x23E - 0x215];
+    u16 unk23E;
+    u8 filler240[0x260 - 0x240];
+    u16 unk260;
+    u8 filler262[0x2B5 - 0x262];
     u8 flags2B5;
     u8 filler2B6[0x338 - 0x2B6];
     u8 *routines;
@@ -78,7 +95,9 @@ struct PairSub
     u8 flags353;
     u8 filler354[0x358 - 0x354];
     u8 flags358;
-    u8 filler359[0x368 - 0x359];
+    u8 filler359[0x35B - 0x359];
+    u8 flags35B;
+    u8 filler35C[0x368 - 0x35C];
     u8 *frames;
     u8 filler36C[0x388 - 0x36C];
     u32 ptr388;
@@ -140,6 +159,54 @@ struct Bit4Bits
     u8 rest : 3;
 };
 
+struct LayerBits
+{
+    u8 lo2 : 2;
+    u8 b23 : 2;
+    u8 b45 : 2;
+    u8 hi2 : 2;
+};
+
+struct PairModeBits
+{
+    u8 lo2 : 2;
+    u8 mode : 3;
+    u8 hi3 : 3;
+} __attribute__((packed));
+
+struct PairDirBits
+{
+    u8 lo1 : 1;
+    u8 dir : 3;
+    u8 hi4 : 4;
+} __attribute__((packed));
+
+struct PairSlowBits
+{
+    u8 lo2 : 2;
+    u8 slow : 1;
+    u8 rest : 5;
+} __attribute__((packed));
+
+/* Ring pair: the sprite a landing member switches to (0x1052 while byte54 is set). */
+static inline void pair_sub_set_land_id(struct PairSub *sub)
+{
+    u32 id;
+
+    if (sub->byte54 == 0)
+    {
+        if (sub->flags35B & 8)
+            id = 0x103C;
+        else
+            id = 0x103B;
+    }
+    else
+    {
+        id = 0x1052;
+    }
+    obj_set_id(sub, id);
+}
+
 struct Bit5Bits
 {
     u8 lo5 : 5;
@@ -147,9 +214,23 @@ struct Bit5Bits
     u8 rest : 2;
 };
 
+struct PairAnimSrc
+{
+    u8 filler0[8];
+    u8 *tiles;
+};
+
+struct PairAnim
+{
+    u8 filler0[0x10];
+    struct PairAnimSrc *src10;
+};
+
 struct PairObj
 {
-    u8 filler0[0x28];
+    u8 filler0[0x1C];
+    struct PairAnim *anim;
+    u8 filler20[0x28 - 0x20];
     u32 entries[32];
     u8 filler0A8[0xE0 - 0xA8];
     u32 e0;
@@ -188,13 +269,17 @@ struct PairObj
     u8 filler247[0x248 - 0x247];
     u16 pixX;
     u16 pixY;
-    u8 filler24C[0x26E - 0x24C];
+    u8 filler24C[0x264 - 0x24C];
+    u32 unk264;
+    u8 filler268[0x26E - 0x268];
     u16 half26E;
     u8 filler270[0x286 - 0x270];
     u16 mapWidth;       // pixels
     u16 mapHeight;
     u8 filler28A[0x2B8 - 0x28A];
     u8 flags2B8;
+    u8 filler2B9[0x304 - 0x2B9];
+    u8 *world304;       // the map tile_query reads
 };
 
 void update_sub_bounds(struct PairObj *obj);
@@ -258,7 +343,236 @@ u32 try_engage_pair(struct PairObj *obj, struct PairSub *other, u8 engage, u8 zo
     return 0;
 }
 
-ASM_FUNC("asm/code_0802EDD8/pair_ring_pair_step.s", void pair_ring_pair_step(void))
+/* One frame of a paired object's movement: mode 7 is frozen while obj->unk264 is set. Mode 5 ramps the speed up over 16 steps and sets both halves' timers; any other mode takes the speed from the terrain under the lead half or from the mode's table. The move is applied to the lead half (and to the partner too when it is linked), then the landing and slope checks run. */
+void pair_ring_pair_step(struct PairObj *obj)
+{
+  s32 speed;
+  s32 moveX;
+  s32 moveY;
+  s32 moveZ;
+  if ((((struct PairModeBits *) (&obj->state246))->mode == 7) && (obj->unk264 != 0))
+  {
+    return;
+  }
+  moveZ = 0;
+  {
+    struct PairSub *subB = obj->subB;
+    ((struct Bit2Bits *) (&obj->subA->flags20F))->bit2 = 0;
+    ((struct Bit2Bits *) (&subB->flags20F))->bit2 = 0;
+  }
+  if (((struct PairModeBits *) (&obj->state246))->mode == 5)
+  {
+    s32 step = 0x400 >> ((((u32) obj->flagFB) << 29) >> 31);
+    s32 count;
+    s32 i;
+    speed = 0;
+    count = 0;
+    for (i = 0; i < 16; i++)
+    {
+      speed += step;
+      if ((++count) == 4)
+      {
+        if (step > 0)
+        {
+          step -= 0x100 >> ((((u32) obj->flagFB) << 29) >> 31);
+        }
+        count = 0;
+      }
+    }
+
+    speed /= 0x100;
+    ((struct Bit6Bits *) (&obj->flags20B))->bit6 = 1;
+    {
+      struct PairSub *subB = obj->subB;
+      struct PairSub *subA = obj->subA;
+      s32 frames = 0x400 >> ((((u32) obj->flagFB) << 29) >> (i = 31));
+      subA->unk23E = frames;
+      subB->unk23E = frames;
+      subA->unk260 = frames;
+      subB->unk260 = frames;
+    }
+  }
+  else
+  {
+    if (obj->subA->flags35B & 8)
+    {
+      speed = 0x20;
+    }
+    else
+      if (obj->subA->flags35B & 0x20)
+    {
+      speed = 0x10;
+    }
+    else
+      if (obj->subA->flags35B & 0x10)
+    {
+      speed = 0x10;
+    }
+    else
+      if (obj->subA->flags35B & 0x40)
+    {
+      speed = 0x10;
+    }
+    else
+    {
+      speed = gRomAmountTable[((struct PairModeBits *) (&obj->state246))->mode];
+    }
+    if (obj->flagFB & 4)
+    {
+      speed /= 2;
+    }
+    if (speed > 0x20)
+    {
+      speed = 0x20;
+    }
+  }
+  switch (((struct PairDirBits *) (&obj->flags2B8))->dir)
+  {
+    case 0:
+      moveX = 0;
+      moveY = -speed;
+      if ((obj->subA->type26 & 0xC) == 0xC)
+    {
+      moveZ = moveY;
+    }
+      break;
+
+    case 4:
+      moveX = 0;
+      moveY = speed;
+      if ((obj->subA->type26 & 0xC) == 0xC)
+    {
+      moveZ = moveY;
+    }
+      break;
+
+    case 2:
+      moveX = speed;
+      moveY = 0;
+      if ((obj->subA->type26 & 0xC) == 4)
+    {
+      moveZ = moveX;
+    }
+    else
+      if ((obj->subA->type26 & 0xC) == 8)
+    {
+      moveZ = -moveX;
+    }
+      break;
+
+    case 6:
+      moveX = -speed;
+      moveY = 0;
+      if ((obj->subA->type26 & 0xC) == 4)
+    {
+      moveZ = moveX;
+    }
+    else
+      if ((obj->subA->type26 & 0xC) == 8)
+    {
+      moveZ = -moveX;
+    }
+      break;
+
+  }
+
+  obj->subA->posX -= moveX * 0x100;
+  obj->subA->posY -= moveY * 0x100;
+  obj->subA->unk14 -= moveZ * 0x100;
+  if (((struct PairModeBits *) (&obj->state246))->mode != 7)
+  {
+    obj_step_tile_collide(obj->subA, 1, 0);
+  }
+  obj->subA->unk34 = obj->subA->posX;
+  obj->subA->unk38 = obj->subA->posY;
+  obj->subA->unk3C = obj->subA->unk14;
+  obj->subA->unk40 = obj->subA->unk18;
+  {
+    struct PairSub *sub = obj->subA;
+    ((struct LayerBits *) (&sub->flags4E))->b45 = 0;
+    ((struct LayerBits *) (&sub->flags4E))->b23 = 0;
+    ((struct LayerBits *) (&sub->type26))->b45 = 0;
+    ((struct LayerBits *) (&sub->type26))->b23 = 0;
+  }
+  if (obj->flags2B8)
+  {
+  }
+  if (((struct PairModeBits *) (&obj->state246))->mode == 5)
+  {
+    obj->half26E = 4;
+    {
+      struct PairSub *subB = obj->subB;
+      obj->subA->state04 = 0x71;
+      subB->state04 = 0x71;
+    }
+  }
+  else
+  {
+    ((struct Bit6Bits *) (&obj->subA->flags20D))->bit6 = 0;
+    contacts_obj_start_move(obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
+  }
+  if (((struct PairModeBits *) (&obj->state246))->mode != 7)
+  {
+    if (obj->flags208 & 0x10)
+    {
+      obj->subB->posX -= moveX * 0x100;
+      obj->subB->posY -= moveY * 0x100;
+      obj->subB->unk14 -= moveZ * 0x100;
+      obj_step_tile_collide(obj->subB, 1, 0);
+      obj->subB->unk34 = obj->subB->posX;
+      obj->subB->unk38 = obj->subB->posY;
+      obj->subB->unk3C = obj->subB->unk14;
+      obj->subB->unk40 = obj->subB->unk18;
+      {
+        struct PairSub *sub = obj->subB;
+        ((struct LayerBits *) (&sub->flags4E))->b45 = 0;
+        ((struct LayerBits *) (&sub->flags4E))->b23 = 0;
+        ((struct LayerBits *) (&sub->type26))->b45 = 0;
+        ((struct LayerBits *) (&sub->type26))->b23 = 0;
+      }
+      if (((struct PairModeBits *) (&obj->state246))->mode <= 4)
+      {
+        ((struct Bit6Bits *) (&obj->subB->flags20D))->bit6 = 0;
+        contacts_obj_start_move(obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
+      }
+    }
+    pair_turn_and_sample(obj, 0);
+  }
+  if ((((struct PairModeBits *) (&obj->state246))->mode == 0) && (obj->flagFB & 4))
+  {
+    if (obj->subA->unk18 > 0)
+    {
+      if (obj->subA->unk18 < 0x100)
+      {
+        if (obj->subA->flags20C & 1)
+        {
+          obj->subA->unk18 = 0;
+        }
+        if ((obj->flags208 & 0x10) && (obj->subB->flags20C & 1))
+        {
+          obj->subB->unk18 = 0;
+        }
+      }
+      else
+      {
+        if (obj->subA->flags20C & 1)
+        {
+          pair_sub_set_land_id(obj->subA);
+          ((struct Bit3Bits *) (&obj->subA->byte214))->lo3 = 5;
+        }
+        if ((obj->flags208 & 0x10) && (obj->subB->flags20C & 1))
+        {
+          pair_sub_set_land_id(obj->subB);
+          ((struct Bit3Bits *) (&obj->subB->byte214))->lo3 = 5;
+        }
+      }
+    }
+  }
+  if (obj->flags2B8 & 0x20)
+  {
+    ((struct Half20A *) (&obj->flags20A))->b78 = 2;
+  }
+}
 
 /* Per-frame motion of a moving pair (flags2B8 bit 4): advances sub A along the pair's entries,
    and sub B too while it has one (flags208 bit 4) and B isn't held back (flags2B8 bit 5, which
@@ -399,11 +713,11 @@ void update_sub_bounds(struct PairObj *obj)
 static inline u32 test_flag_level(void)
 {
     u32 level;
-    if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
+    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
     {
-        if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x204) == 0)
+        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) == 0)
         {
-            level = test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x203) != 0;
+            level = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203) != 0;
         }
         else
         {
@@ -607,7 +921,176 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
     }
 }
 
-ASM_FUNC("asm/code_0802EDD8/update_sub_pair_layers.s", void update_sub_pair_layers(void))
+/* A map cell as tile_query returns it, read as one word (heights in 1/16 tiles). */
+struct PairTile
+{
+    u32 kindA : 3;
+    u32 kind : 4;
+    u32 high : 1;
+    u32 floor : 4;
+    u32 height : 4;
+    u32 slope : 4;
+    u32 top : 4;
+    u32 unk24 : 8;
+};
+
+// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
+// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
+struct PairTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+u8 obj_on_tile_18(void *sub);
+void dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
+/* frames[0x16] of a pair sub: which layers it is drawn over (bits 0-6) and whether its tiles were loaded. */
+struct FrameLayers
+{
+    u8 layers : 7;
+    u8 loaded : 1;
+} __attribute__((packed));
+struct SubDirBits
+{
+    u8 dir : 3;
+    u8 rest : 5;
+} __attribute__((packed));
+extern const s16 gProbeOffsets083a1288[];
+extern const u8 gFrameMaskTable[];
+
+void update_sub_pair_layers(struct PairObj *obj)
+{
+    s32 probeLevelA;
+    s32 probeLevelB;
+    s32 probeLevelC;
+    struct PairTile *tile;
+    u32 probe;
+    u8 layerMask;
+    u8 dmaBusy;
+
+    /* Decides which sprite layers of the paired sub-object need reloading this frame,
+       from the relative position, direction and the tiles under the first object's probes. */
+    if (obj->subA->flags358 & 8)
+        return;
+    if (obj_compare_depth(obj->subA, obj->subB) != 0 || (obj->subA->type26 & 0xC) || (obj->subB->type26 & 0xC))
+        ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+    if (obj_compare_depth(obj->subA, obj->subB) != 0
+        && obj->subA->unk14 + obj->subA->unk18 != obj->subB->unk14 + obj->subB->unk18)
+        ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x10;
+    if (obj->subA->byte54 == 1 && obj->subA->unk01 != -1)
+        ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
+    if (obj_on_tile_18(obj->subA))
+        ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
+    if (!(obj->subA->flags35B & 0x10))
+    {
+        if (((struct SubDirBits *)&obj->subA->dir24)->dir != ((struct SubDirBits *)&obj->subB->dir24)->dir)
+        {
+            ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+        }
+        else
+        {
+            switch (((struct SubDirBits *)&obj->subA->dir24)->dir)
+            {
+            case 0:
+                if ((obj->subA->posX & ~0xFF) != (obj->subB->posX & ~0xFF)
+                    || (obj->subA->posY & ~0xFF) + 0x1000 > (obj->subB->posY & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 1:
+                if ((obj->subA->posX & ~0xFF) - 0xC00 < (obj->subB->posX & ~0xFF)
+                    || (obj->subA->posY & ~0xFF) + 0xC00 > (obj->subB->posY & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 2:
+                if ((obj->subA->posY & ~0xFF) != (obj->subB->posY & ~0xFF)
+                    || (obj->subA->posX & ~0xFF) - 0x1000 < (obj->subB->posX & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 3:
+                if ((obj->subA->posX & ~0xFF) - 0xC00 < (obj->subB->posX & ~0xFF)
+                    || (obj->subA->posY & ~0xFF) - 0xC00 < (obj->subB->posY & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 4:
+                if ((obj->subA->posX & ~0xFF) != (obj->subB->posX & ~0xFF)
+                    || (obj->subA->posY & ~0xFF) - 0x1000 < (obj->subB->posY & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 5:
+                if ((obj->subA->posX & ~0xFF) + 0xC00 > (obj->subB->posX & ~0xFF)
+                    || (obj->subA->posY & ~0xFF) - 0xC00 < (obj->subB->posY & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 6:
+                if ((obj->subA->posY & ~0xFF) != (obj->subB->posY & ~0xFF)
+                    || (obj->subA->posX & ~0xFF) + 0x1000 > (obj->subB->posX & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            case 7:
+                if ((obj->subA->posX & ~0xFF) + 0xC00 > (obj->subB->posX & ~0xFF)
+                    || (obj->subA->posY & ~0xFF) + 0xC00 > (obj->subB->posY & ~0xFF))
+                    ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+                break;
+            }
+        }
+    }
+
+    for (probe = 0; probe < 4; probe++)
+    {
+        tile = tile_query(obj->world304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
+                          obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1], &probeLevelA, &probeLevelB, &probeLevelC,
+                          (u8)0, (u8)((obj->subA->flags20D >> 3) & 1));
+        if (obj->subA->unk14 == probeLevelA)
+        {
+            if (tile->kindA > 3u)
+                ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+            if (((struct PairModeBits *)&obj->state246)->mode == 0 && obj->subA->byte54 == 1
+                && tile->kindA == 1 && tile->kind == 1)
+                ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
+        }
+        else if (obj->subA->unk14 == probeLevelC)
+        {
+            if (tile->slope >= 4 && tile->slope <= 6)
+                ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
+            if (((struct PairModeBits *)&obj->state246)->mode == 0 && obj->subA->byte54 == 1
+                && tile->kind == 1 && tile->slope == 1)
+                ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
+        }
+        else
+        {
+            if (((struct PairModeBits *)&obj->state246)->mode == 0 && obj->subA->byte54 == 1)
+                ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
+        }
+    }
+
+    if (obj->flags2B8 & 0x10)
+    {
+        ((struct FrameLayers *)&obj->subA->frames[0x16])->loaded = 0;
+        ((struct FrameLayers *)&obj->subB->frames[0x16])->loaded = 0;
+    }
+    else
+    {
+        layerMask = gFrameMaskTable[obj->subA->frames[2] * 2];
+        ((struct FrameLayers *)&obj->subA->frames[0x16])->loaded = 0;
+        if (layerMask & ((struct FrameLayers *)&obj->subA->frames[0x16])->layers)
+        {
+            dmaBusy = obj->subA->frames[0x17] & 0x80;
+            if (dmaBusy == 0)
+                dma_copy_or_queue(obj->anim->src10->tiles + 0x1100, (void *)(0x06010FC0 + (obj->subA->byte54 << 10)), 0x80, 0x20, dmaBusy);
+            ((struct FrameLayers *)&obj->subA->frames[0x16])->loaded = 1;
+        }
+        layerMask = gFrameMaskTable[obj->subB->frames[2] * 2 + (((u32)obj->flags208 << 27) >> 31)];
+        ((struct FrameLayers *)&obj->subB->frames[0x16])->loaded = 0;
+        if (layerMask & ((struct FrameLayers *)&obj->subB->frames[0x16])->layers)
+        {
+            dmaBusy = obj->subB->frames[0x17] & 0x80;
+            if (dmaBusy == 0)
+                dma_copy_or_queue(obj->anim->src10->tiles + 0x1100, (void *)(0x06010FC0 + (obj->subB->byte54 << 10)), 0x80, 0x20, dmaBusy);
+            ((struct FrameLayers *)&obj->subB->frames[0x16])->loaded = 1;
+        }
+    }
+}
 
 /* Calls sub's method at routine slot 0x60 on the tail of the pair's entry list, entries[start..]
    (entryCount - start of them), for up to two start indices. The first is idx10E when it's set and

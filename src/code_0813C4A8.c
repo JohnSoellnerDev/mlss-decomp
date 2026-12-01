@@ -30,7 +30,9 @@ struct Obj
     u8 filler1D0[0x200 - 0x1D0];
     struct Obj *tgtA;
     struct Obj *tgtB;
-    u8 filler208[0x214 - 0x208];
+    u8 filler208[0x20D - 0x208];
+    u8 flags20D;
+    u8 filler20E[0x214 - 0x20E];
     u8 mode;
     u8 filler215;
     u8 unk216;
@@ -51,8 +53,10 @@ struct Obj
     u8 filler2CC[0x2D4 - 0x2CC];
     s32 zTarget;
     u8 filler2D8[0x2DC - 0x2D8];
-    s16 zSpeed;
-    u16 steps;
+    s16 zSpeed;                /* z change per frame of a z move */
+    u16 steps;                 /* frames left in the current z move */
+    u8 filler2E0[0x344 - 0x2E0];
+    struct Actor *child;
 };
 
 
@@ -87,13 +91,14 @@ struct FlagBits
     u8 bit7 : 1;
 };
 
-struct SubBox
+/* The actor's sensor area at Actor + 0x100: pixel bounds of the box the active entry must stand in. */
+struct SensorBox
 {
     u8 filler0[0x38];
-    u16 unk38;
-    u16 unk3A;
-    u16 unk3C;
-    u16 unk3E;
+    u16 minY;
+    u16 maxY;
+    u16 minX;
+    u16 maxX;
 };
 
 struct Owner
@@ -109,9 +114,12 @@ struct Actor
     s32 posY;
     s32 baseA;
     s32 baseB;
-    u8 filler1C[0x128 - 0x1C];
+    u8 filler1C[0x108 - 0x1C];
+    s16 modes[4];          /* flags_obj_set_mode values (low byte) */
+    u8 filler110[0x128 - 0x110];
     u16 waitTimes[4];      /* random_step_pick waits one of these between moves */
-    u8 filler130[0x136 - 0x130];
+    s16 stepLens[2];       /* step_toward steps one of these (in pixels) */
+    u8 filler134[0x136 - 0x134];
     u8 flags136;
     u8 filler137[0x198 - 0x137];
     void *update;
@@ -128,7 +136,11 @@ struct Actor
     u16 waitTimer;         /* frames left, counted down by tick_store */
     u16 timer1D4;
     u8 flags1D6;
-    u8 filler1D7[0x214 - 0x1D7];
+    u8 filler1D7[0x20D - 0x1D7];
+    u8 flags20D;
+    u8 filler20E[0x210 - 0x20E];
+    u8 flags210;
+    u8 filler211[0x214 - 0x211];
     u8 mode;
     u8 filler215[0x242 - 0x215];
     s16 vx;
@@ -161,6 +173,15 @@ struct Actor
     u8 flags33E;
 };
 
+// The tables at Actor + 0x100.
+struct ActorParams
+{
+    s16 speeds[4];     /* 0x100: set_half_23e values */
+    s16 modes[4];      /* 0x108: flags_obj_set_mode values (low byte) */
+    u8 filler10[0x28 - 0x10];
+    u16 waitTimes[4];  /* 0x128 */
+};
+
 struct AimSub
 {
     u8 filler0[0x140];
@@ -171,8 +192,23 @@ struct AimSub
     u8 filler150[0x158 - 0x150];
     s8 *rect;
     s16 *sensor;
-    u8 filler160[0x17E - 0x160];
+    u8 filler160[0x17A - 0x160];
+    u16 waitTimer;
+    u8 filler17C[0x17E - 0x17C];
     u8 flags1D6;
+};
+
+/* The 8-way facing of a sector, clockwise from up (screen y grows downwards). */
+enum Dir8
+{
+    DIR8_UP,
+    DIR8_UP_RIGHT,
+    DIR8_RIGHT,
+    DIR8_DOWN_RIGHT,
+    DIR8_DOWN,
+    DIR8_DOWN_LEFT,
+    DIR8_LEFT,
+    DIR8_UP_LEFT
 };
 
 void load_record_fields(struct Actor *ent, u32 mode);
@@ -206,7 +242,6 @@ void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *out);
 u32 obj_pick_dir_toward_owner(s32 arg, struct Actor *obj);
 void obj_start_move_to_target(struct Actor *obj, s32 a, s32 vx, s32 vy);
 void obj_try_start_jump(struct Actor *obj);
-void obj_step_toward_target_08138FDC(struct Actor *obj);
 void obj_jump_arc_step(struct Actor *obj);
 void obj_pick_move_vector(struct Actor *obj, u32 dir);
 u32 owner_entry(s32 arg, u32 idx);
@@ -234,6 +269,7 @@ struct SlotFlag
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
+/* Runs one frame of a z move: adds zSpeed to dz while the move has frames left, and counts one frame off. Returns 1 while the move is still running, 0 once it is over. */
 u32 step_z(struct Obj *obj)
 {
     if (obj->steps == 0)
@@ -243,18 +279,23 @@ u32 step_z(struct Obj *obj)
     return obj->steps != 0;
 }
 
-void start_axis_move(struct Actor *ent, s32 a, u16 frames, u8 rel)
+/* Starts a move on the axis from the actor's base position (baseA + baseB) to target, over frames frames:
+   stores the start and target, and sets the per-frame step to the distance / frames. With rel set, target
+   is an offset from the base position. */
+void start_axis_move(struct Actor *ent, s32 target, u16 frames, u8 rel)
 {
     if (rel != 0)
-        a += ent->baseA + ent->baseB;
+        target += ent->baseA + ent->baseB;
 
     ent->frames = frames;
     ent->axisStart = ent->baseA + ent->baseB;
-    ent->axisTarget = a;
-    a -= ent->axisStart;
-    ent->step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a, frames);
+    ent->axisTarget = target;
+    target -= ent->axisStart;
+    ent->step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(target, frames);
 }
 
+/* Moves the object one step along its (vx, vy) velocity in x and y. Returns 0 when it has no steps
+   left to take; otherwise 1 while steps remain after this one, 0 once the last step is taken. */
 u32 advance_move(struct Obj *obj)
 {
     if (obj->steps == 0)
@@ -286,17 +327,18 @@ void start_move_2d(struct Actor *obj, s32 x, s32 y, u16 frames, ByteArg relative
     obj->vy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y, frames);
 }
 
+/* Returns 1 when the two actors' intervals along the axis (base position plus span) overlap, else 0. */
 s32 box_overlap_check(struct Actor *a, struct Actor *b)
 {
-    s32 aSum = a->baseA + a->baseB;
-    s32 bSum = b->baseA + b->baseB;
-    s32 aW = a->unk274;
-    s32 bW = b->unk274;
+    s32 aStart = a->baseA + a->baseB;
+    s32 bStart = b->baseA + b->baseB;
+    s32 aSpan = a->unk274;
+    s32 bSpan = b->unk274;
     s32 result = 0;
 
-    if (aSum + aW >= bSum)
+    if (aStart + aSpan >= bStart)
     {
-        if (aSum <= bSum + bW)
+        if (aStart <= bStart + bSpan)
         {
             result = 1;
         }
@@ -304,20 +346,24 @@ s32 box_overlap_check(struct Actor *a, struct Actor *b)
     return result;
 }
 
-s32 heights_overlap_y(struct Actor *a, struct Actor *b)
+/* 1 when the vertical spans of the two actors overlap, where each span runs from posY down
+ * by its height; otherwise 0. The x counterpart is widths_overlap_x. */
+s32 heights_overlap_y(struct Actor *actor, struct Actor *other)
 {
-    s32 result = 0;
+    s32 overlap = 0;
 
-    if (a->posY >= b->posY - b->height)
+    if (actor->posY >= other->posY - other->height)
     {
-        if (a->posY - a->height <= b->posY)
+        if (actor->posY - actor->height <= other->posY)
         {
-            result = 1;
+            overlap = 1;
         }
     }
-    return result;
+    return overlap;
 }
 
+/* Returns 1 when the two actors overlap on the x axis, each taking half its width to either side of its
+ * position; the x counterpart of heights_overlap_y. */
 s32 widths_overlap_x(struct Actor *a, struct Actor *b)
 {
     s32 result;
@@ -335,31 +381,34 @@ s32 widths_overlap_x(struct Actor *a, struct Actor *b)
     return result;
 }
 
-u32 tile_blocks_move(struct Actor *obj, s32 x, s32 y, s32 pos, s32 span, u8 dir, u16 *flags)
+/* Checks whether an actor whose body spans [z, z + span) at map position (x, y) is blocked by the
+ * map tile under it. Returns 0 when it can move there, 1 when a wall or ledge stops it. Sets bit 0
+ * of *hitFlags when the tile is one that the caller must react to. */
+u32 tile_blocks_move(struct Actor *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
 {
-    s32 outA;
-    s32 outB;
-    s32 outC;
+    s32 floorZ;
+    s32 stepZ;
+    s32 ceilZ;
     u8 *tile;
 
-    tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(dir != 0));
-    if (flags != 0)
+    tile = tile_query(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
+    if (hitFlags != 0)
     {
         if ((tile[0] & 0x78) == 8 || (tile[0] & 0x78) == 0x30)
-            *flags |= 1;
+            *hitFlags |= 1;
     }
     if ((tile[0] & 0x80) == 0)
     {
-        if (pos <= outB)
+        if (z <= stepZ)
         {
-            if (pos >= outA && pos + span < outB)
+            if (z >= floorZ && z + span < stepZ)
                 return 0;
         }
         else
         {
-            if (!(pos < outC) && outB >= 0)
+            if (!(z < ceilZ) && stepZ >= 0)
                 return 0;
-            if (pos >= outA && outB == -1)
+            if (z >= floorZ && stepZ == -1)
                 return 0;
         }
     }
@@ -376,73 +425,87 @@ static inline u8 actor_advance_move(struct Actor *ent)
     return ent->frames != 0;
 }
 
-void step_move_set_state_8(struct Owner *owner, struct Actor *ent, u32 *out)
+/* Steps the actor's move by one frame. When the move has finished, the state (state[0]) becomes the
+ * follow-on state in state[2]. */
+void step_move_set_state_8(struct Owner *owner, struct Actor *ent, u32 *state)
 {
     if (actor_advance_move(ent) == 0)
-        out[0] = out[2];
+        state[0] = state[2];
 }
 
-void probe_then_move(struct Owner *owner, struct Actor *ent, u32 *out)
+/* If the actor is in a zone (zone_overlap_code != -1), its state becomes box_contacts_aim_at_target.
+   Otherwise it moves one step, and when that move ends it takes the follow-on state in state[1].
+   state[0] is the current state. */
+void probe_then_move(struct Owner *owner, struct Actor *ent, u32 *state)
 {
     if (zone_overlap_code(owner, ent, 0) != -1)
     {
-        out[0] = (u32)box_contacts_aim_at_target;
+        state[0] = (u32)box_contacts_aim_at_target;
         return;
     }
 
     if (actor_advance_move(ent) == 0)
-        out[0] = out[1];
+        state[0] = state[1];
 }
 
 void box_contacts_aim_at_target(void);
-void route_or_move_ad10(struct Owner *owner, struct Actor *ent, u32 *out)
+/* Checks whether the owner's zone holds the actor. If so, the state moves to the hit target (state[2]). Otherwise the actor takes one step; once its move is finished, the state moves to state[1]. */
+void route_or_move_ad10(struct Owner *owner, struct Actor *actor, u32 *state)
 {
-    if (zone_overlap_code(owner, ent, 0) != -1)
+    if (zone_overlap_code(owner, actor, 0) != -1)
     {
-        out[0] = out[2];
+        state[0] = state[2];
         return;
     }
 
-    if (actor_advance_move(ent) == 0)
-        out[0] = out[1];
+    if (actor_advance_move(actor) == 0)
+        state[0] = state[1];
 }
 
 s8 zone_point_code(struct Owner *owner, struct Actor *ent, u32 zero);
-void route_or_move_ac90(struct Owner *owner, struct Actor *ent, u32 *out)
+/* If the actor is in a zone (zone_point_code != -1), its state becomes state[2]. Otherwise it moves one
+   step, and when that move ends it takes the follow-on state in state[1]. state[0] is the current state. */
+void route_or_move_ac90(struct Owner *owner, struct Actor *ent, u32 *state)
 {
     if (zone_point_code(owner, ent, 0) != -1)
     {
-        out[0] = out[2];
+        state[0] = state[2];
         return;
     }
 
     if (actor_advance_move(ent) == 0)
-        out[0] = out[1];
+        state[0] = state[1];
 }
 
-void step_move_set_state_4(struct Owner *owner, struct Actor *ent, u32 *out)
+/* Takes one move step. When the move is finished, the state becomes state[1] (the follow-on
+ * state). state[0] is the current state. */
+void step_move_set_state_4(struct Owner *owner, struct Actor *ent, u32 *state)
 {
     if (actor_advance_move(ent) == 0)
-        out[0] = out[1];
+        state[0] = state[1];
 }
 
+/* Normalizes the 3-vector v into out in 8.8 fixed point: each component is v * 256 / |v|. */
 void vec3_normalize_fx8(s32 *v, s32 *out)
 {
-    s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    s32 length = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
-    out[0] = (v[0] << 8) / len;
-    out[1] = (v[1] << 8) / len;
-    out[2] = (v[2] << 8) / len;
+    out[0] = (v[0] << 8) / length;
+    out[1] = (v[1] << 8) / length;
+    out[2] = (v[2] << 8) / length;
 }
 
-void vec2_normalize_fx8(s32 *v, s32 *out)
+/* Normalizes the 2D vector vec into unit, in 8.8 fixed point (1.0 = 0x100). Uses the game's
+ * square-root routine from IWRAM, which the math table copies to gMathRoutines. */
+void vec2_normalize_fx8(s32 *vec, s32 *unit)
 {
-    s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1]);
+    s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(vec[0] * vec[0] + vec[1] * vec[1]);
 
-    out[0] = (v[0] << 8) / len;
-    out[1] = (v[1] << 8) / len;
+    unit[0] = (vec[0] << 8) / len;
+    unit[1] = (vec[1] << 8) / len;
 }
 
+/* Converts the three components of an integer vector (src) to 24.8 fixed point (dst): each is shifted left by 8 bits. */
 void vec3_to_fx8(s32 *src, s32 *dst)
 {
     dst[0] = src[0] << 8;
@@ -450,12 +513,16 @@ void vec3_to_fx8(s32 *src, s32 *dst)
     dst[2] = src[2] << 8;
 }
 
+/* Converts the first two components of an integer pair (src) to 24.8 fixed point (dst): each is shifted left by
+ * 8 bits. src and dst may be the same array. */
 void pair_shl8(s32 *src, s32 *dst)
 {
     dst[0] = src[0] << 8;
     dst[1] = src[1] << 8;
 }
 
+/* Divides a 3-component fixed-point (8.8) vector by 256 to whole units, x y z, with the division
+   routine in IWRAM. out may be the same array as v. */
 void vec3_div_256(s32 *v, s32 *out)
 {
     out[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[0], 0x100);
@@ -463,82 +530,106 @@ void vec3_div_256(s32 *v, s32 *out)
     out[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[2], 0x100);
 }
 
+/* Divides the x and y of the 8.8 fixed-point pair v by 256 into whole units, using the division
+ * routine in IWRAM. out may be the same array as v. */
 void pair_div256(s32 *v, s32 *out)
 {
     out[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[0], 0x100);
     out[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[1], 0x100);
 }
 
+/* Normalizes the 3D vector v into out: each component divided by the vector's length (via the
+ * ROM's sqrt and divide routines). */
 void vec3_normalize_0813CB40(s32 *v, s32 *out)
 {
-    s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    s32 length = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 
-    out[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[0], len);
-    out[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[1], len);
-    out[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[2], len);
+    out[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[0], length);
+    out[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[1], length);
+    out[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[2], length);
 }
 
-void vec2_normalize(s32 *v, s32 *out)
+/* Divides the 2D vector vec by its length (from the ROM's sqrt routine) and stores the
+ * truncated quotients in dir. The components are not scaled, so each one is a whole number. */
+void vec2_normalize(s32 *vec, s32 *dir)
 {
-    s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1]);
+    s32 len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(vec[0] * vec[0] + vec[1] * vec[1]);
 
-    out[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[0], len);
-    out[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v[1], len);
+    dir[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(vec[0], len);
+    dir[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(vec[1], len);
 }
 
+/* Length of a 3-vector of s32 components (x, y, z in order), through the math routine table's sqrt. */
 s32 vec3_length_0813cc34(s32 *v)
 {
     return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 }
 
-s32 vec2_length(s32 *v)
+/* Length of the 2D vector vec (vec[0] = x, vec[1] = y), using the iwram_sqrt routine. */
+s32 vec2_length(s32 *vec)
 {
-    return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1]);
+    return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(vec[0] * vec[0] + vec[1] * vec[1]);
 }
 
-void vec3_cross_0813cc90(s32 *a, s32 *b, s32 *out)
+/* Cross product of two 3-vectors: out = a x b. out may not overlap a or b (the three components
+   are written in turn, so an overlap would change later results). */
+void vec3_cross_0813cc90(s32 *vecA, s32 *vecB, s32 *out)
 {
-    out[0] = a[1] * b[2] - a[2] * b[1];
-    out[1] = a[2] * b[0] - a[0] * b[2];
-    out[2] = a[0] * b[1] - a[1] * b[0];
+    out[0] = vecA[1] * vecB[2] - vecA[2] * vecB[1];
+    out[1] = vecA[2] * vecB[0] - vecA[0] * vecB[2];
+    out[2] = vecA[0] * vecB[1] - vecA[1] * vecB[0];
 }
 
-s32 sub_0813CCC4(s32 *a, s32 *b)
+/* Dot product of two 3-component vectors (x, y, z), each component in s32. */
+s32 sub_0813CCC4(s32 *vecA, s32 *vecB)
 {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return vecA[0] * vecB[0] + vecA[1] * vecB[1] + vecA[2] * vecB[2];
 }
 
-s32 vec2_dot(s32 *a, s32 *b)
+/* Dot product of two 2-component vectors (x, y), each component in s32. */
+s32 vec2_dot(s32 *vecA, s32 *vecB)
 {
-    return a[0] * b[0] + a[1] * b[1];
+    return vecA[0] * vecB[0] + vecA[1] * vecB[1];
 }
 
-void sub_0813CCF8(s32 *src, s32 k, s32 *dst)
+/* Multiplies the three s32 components at src by scale and stores them at dst (dst may be src). */
+void sub_0813CCF8(s32 *src, s32 scale, s32 *dst)
 {
-    dst[0] = src[0] * k;
-    dst[1] = src[1] * k;
-    dst[2] = src[2] * k;
+    dst[0] = src[0] * scale;
+    dst[1] = src[1] * scale;
+    dst[2] = src[2] * scale;
 }
 
-void vec2_scale(s32 *src, s32 k, s32 *dst)
+/* Multiplies the two s32 components at src by scale and stores them at dst (dst may be src). */
+void vec2_scale(s32 *src, s32 scale, s32 *dst)
 {
-    dst[0] = src[0] * k;
-    dst[1] = src[1] * k;
+    dst[0] = src[0] * scale;
+    dst[1] = src[1] * scale;
 }
 
-void vec3_sub(s32 *a, s32 *b, s32 *out)
+struct Vec3
 {
-    out[0] = a[0] - b[0];
-    out[1] = a[1] - b[1];
-    out[2] = a[2] - b[2];
+    s32 x;
+    s32 y;
+    s32 z;
+};
+
+/* out = a - b, component by component. */
+void vec3_sub(struct Vec3 *a, struct Vec3 *b, struct Vec3 *out)
+{
+    out->x = a->x - b->x;
+    out->y = a->y - b->y;
+    out->z = a->z - b->z;
 }
 
+/* out = a - b, component-wise over the first two s32 values (x and y). */
 void vec2_sub(s32 *a, s32 *b, s32 *out)
 {
     out[0] = a[0] - b[0];
     out[1] = a[1] - b[1];
 }
 
+/* Adds the three components of vector a and vector b and stores the sum in out. out may be a or b. */
 void vec3_add(s32 *a, s32 *b, s32 *out)
 {
     out[0] = a[0] + b[0];
@@ -546,23 +637,26 @@ void vec3_add(s32 *a, s32 *b, s32 *out)
     out[2] = a[2] + b[2];
 }
 
+/* out = a + b, component-wise over the first two s32 values (x and y). out may be a or b. */
 void vec2_add(s32 *a, s32 *b, s32 *out)
 {
     out[0] = a[0] + b[0];
     out[1] = a[1] + b[1];
 }
 
-void vec3_store(s32 a, s32 b, s32 c, s32 *out)
+/* Stores the three components x, y, z into out[0..2]. */
+void vec3_store(s32 x, s32 y, s32 z, s32 *out)
 {
-    out[0] = a;
-    out[1] = b;
-    out[2] = c;
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
 }
 
-void vec2_store(s32 a, s32 b, s32 *out)
+/* Writes a 2-component vector (x, y) into out[0] and out[1]. */
+void vec2_store(s32 x, s32 y, s32 *out)
 {
-    out[0] = a;
-    out[1] = b;
+    out[0] = x;
+    out[1] = y;
 }
 
 /* Actor state: if the owner's active entry (partner) is inside the actor's hit box at
@@ -604,7 +698,7 @@ void active_hit_state(struct Owner *owner, struct Actor *ent, void **nextState)
     }
 }
 
-void step_toward(struct Actor *obj, void *entry, s32 a, s32 *out);
+void step_toward(struct Actor *obj, void *entry, u8 snap, s32 *out);
 void pair_div256(s32 *dst, s32 *src);
 void pair_shl8(s32 *dst, s32 *src);
 void move_handler_timed_settle(void);
@@ -678,30 +772,110 @@ void pick_active_target(struct Owner *owner, struct Actor *obj, void **out)
     sub->collide = (void *)active_hit_state;
 }
 
-ASM_FUNC("asm/code_0813C4A8/step_toward.s", void step_toward(struct Actor *obj, void *entry, s32 a, s32 *out))
+/* Picks the step (step[0] = x, step[1] = y) that moves obj one step toward target: along the axis
+ * with the larger gap, or at random between two equal gaps. The step length comes from
+ * obj->stepLens. With snap, an axis that didn't move keeps obj's position, and one that moved
+ * takes the target's coordinate; without it, the step is added to obj's position. */
+void step_toward(struct Actor *obj, void *target, u8 snap, s32 *step)
+{
+    s32 dx = ((struct Actor *)target)->posX - obj->posX;
+    s32 dy = ((struct Actor *)target)->posY - obj->posY;
+    s32 ax;
+    s32 ay;
+    s32 sign;
+    u8 roll;
 
+    if (dx != 0)
+    {
+        if (dy != 0)
+        {
+            ax = dx;
+            if (ax < 0)
+                ax = -ax;
+            ay = dy;
+            if (ay < 0)
+                ay = -ay;
+            if (ax > ay)
+            {
+                dx = dx > 0 ? 1 : -1;
+                step[0] = (dx << 8) * obj->stepLens[rand_below(2, mt19937_next())];
+                step[1] = 0;
+            }
+            else if (ax < ay)
+            {
+                dy = dy > 0 ? 1 : -1;
+                step[0] = 0;
+                step[1] = (dy << 8) * obj->stepLens[rand_below(2, mt19937_next())];
+            }
+            else
+            {
+                roll = rand_below(2, mt19937_next());
+                if (roll & 1)
+                {
+                    sign = dx > 0 ? 1 : -1;
+                    step[0] = (sign << 8) * obj->stepLens[roll];
+                    step[1] = 0;
+                }
+                else
+                {
+                    sign = dy > 0 ? 1 : -1;
+                    step[0] = 0;
+                    step[1] = (sign << 8) * obj->stepLens[roll];
+                }
+            }
+            if (snap)
+            {
+                step[0] = step[0] == 0 ? obj->posX : ((struct Actor *)target)->posX;
+                step[1] = step[1] == 0 ? obj->posY : ((struct Actor *)target)->posY;
+            }
+            return;
+        }
+        dx = dx > 0 ? 1 : -1;
+        step[0] = (dx << 8) * obj->stepLens[rand_below(2, mt19937_next())];
+        step[1] = 0;
+    }
+    else if (dy != 0)
+    {
+        dy = dy > 0 ? 1 : -1;
+        step[0] = 0;
+        step[1] = (dy << 8) * obj->stepLens[rand_below(2, mt19937_next())];
+    }
+    if (snap)
+    {
+        step[0] += ((struct Actor *)target)->posX;
+        step[1] += ((struct Actor *)target)->posY;
+    }
+}
+
+/* Sets bit 6 of the actor's child byte 0x11 and switches the actor to mode 4. */
 void entity_mode_50(s32 unused, struct Actor *obj)
 {
     struct ActorChild *child = obj->unk294;
-    u8 *p = &child->unk11;
+    u8 *flags = &child->unk11;
 
-    *p = *p | 0x40;
+    *flags = *flags | 0x40;
     ((struct ModeBits *)&obj->mode)->mode = 4;
 }
 
+/* Empty callback: a slot in a handler table that does nothing (same as stub_nop_080514BE). */
 void stub_nop_0813d198(void)
 {
 }
 
+/* Puts the actor in no-op mode 4: sets flags33E bit 4, makes entity_mode_49_noop its update and sets
+   mode to 4. The first argument is unused. */
 void entity_mode_49(s32 unused, struct Actor *obj)
 {
-    u8 *p = &obj->flags33E;
+    u8 *flags = &obj->flags33E;
 
-    *p = *p | 0x10;
+    *flags = *flags | 0x10;
     obj->update = (void *)entity_mode_49_noop;
     ((struct ModeBits *)&obj->mode)->mode = 4;
 }
 
+/* Initialises an actor from record 0: loads its field words and hit box, installs
+   the update dispatcher, the first state (setup_random_offset_state) and the contact
+   state (active_hit_state), and sets the actor's mode to 3. */
 void set_update_dispatch(s32 unused, struct Actor *obj)
 {
     load_record_fields(obj, 0);
@@ -712,11 +886,14 @@ void set_update_dispatch(s32 unused, struct Actor *obj)
     ((struct ModeBits *)&obj->mode)->mode = 3;
 }
 
+/* Puts the actor in its no-op dispatch: sets flags33E bit 4, reloads its record fields and hit
+ * box for entry 0, points update at run_handler_1a0_b and handler and collide at
+ * setup_random_offset_state, and sets mode to 3. */
 void set_update_dispatch_noop(s32 unused, struct Actor *obj)
 {
-    u8 *p = &obj->flags33E;
+    u8 *flags = &obj->flags33E;
 
-    *p = *p | 0x10;
+    *flags = *flags | 0x10;
     load_record_fields(obj, 0);
     load_hit_box_words(obj, 0);
     obj->update = (void *)run_handler_1a0_b;
@@ -725,24 +902,28 @@ void set_update_dispatch_noop(s32 unused, struct Actor *obj)
     ((struct ModeBits *)&obj->mode)->mode = 3;
 }
 
+// Update of no-op mode 4 (set by the function above): the actor does nothing each frame.
 void entity_mode_49_noop(void)
 {
 }
 
+/* Update dispatcher: calls the handler function pointer stored at +0x1A0 of the actor, passing the
+   argument, the actor and the handler slot. */
 void run_handler_1a0(s32 arg, u8 *obj)
 {
-    u8 *slot = obj + 0x1A0;
-    void (*handler)(s32, u8 *, u8 *) = *(void (**)(s32, u8 *, u8 *))slot;
+    u8 *handlerSlot = obj + 0x1A0;
+    void (*handler)(s32, u8 *, u8 *) = *(void (**)(s32, u8 *, u8 *))handlerSlot;
 
-    handler(arg, obj, slot);
+    handler(arg, obj, handlerSlot);
 }
 
-void run_handler_1a0_b(s32 arg, u8 *obj)
+/* Calls the actor's handler (the pointer at +0x1A0) with arg, passing the actor and the handler slot. */
+void run_handler_1a0_b(s32 arg, u8 *actor)
 {
-    u8 *slot = obj + 0x1A0;
-    void (*handler)(s32, u8 *, u8 *) = *(void (**)(s32, u8 *, u8 *))slot;
+    u8 *handlerSlot = actor + 0x1A0;
+    void (*handler)(s32, u8 *, u8 *) = *(void (**)(s32, u8 *, u8 *))handlerSlot;
 
-    handler(arg, obj, slot);
+    handler(arg, actor, handlerSlot);
 }
 
 /* Wandering actor's handler while it moves: steps it toward its move target and along its jump arc.
@@ -804,27 +985,29 @@ void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *handlerSlot)
     }
 }
 
+/* Sensor wait: runs the state's handler, then while flags1D6 bit 0 is set, looks up the owner's active
+ * entry and, once that entry stands inside the sensor box (any height), switches to start_state_d405. */
 void box_hit_state_d4a5(struct Owner *owner, struct Actor *obj)
 {
     void *entry;
-    s16 box[8];
-    u8 idx;
-    struct SubBox *sub;
+    s16 bounds[8];
+    u8 activeIdx;
+    struct SensorBox *sensor;
     void **handler;
 
     handler = (void **)&obj->handler;
     ((void (*)(struct Owner *, struct Actor *, void **))*handler)(owner, obj, handler);
     if ((obj->flags1D6 & 1) != 0)
     {
-        sub = (struct SubBox *)((u8 *)obj + 0x100);
-        if (find_active_entry(owner, &idx) != 0)
+        sensor = (struct SensorBox *)((u8 *)obj + 0x100);
+        if (find_active_entry(owner, &activeIdx) != 0)
         {
-            entry = *(void **)((u8 *)owner + 0x28 + (idx << 2));
-            box[0] = sub->unk3C;
-            box[1] = sub->unk3E;
-            box[2] = sub->unk3A;
-            box[3] = sub->unk38;
-            if (point_in_box(box, entry, 0x7FFF, 0) != 0)
+            entry = *(void **)((u8 *)owner + 0x28 + (activeIdx << 2));
+            bounds[0] = sensor->minX;
+            bounds[1] = sensor->maxX;
+            bounds[2] = sensor->maxY;
+            bounds[3] = sensor->minY;
+            if (point_in_box(bounds, entry, 0x7FFF, 0) != 0)
                 obj->update = (void *)start_state_d405;
         }
     }
@@ -868,8 +1051,10 @@ void box_hit_state_d4ed(struct Owner *owner, struct Actor *obj)
     }
 }
 
-void start_state_d405(s32 arg, struct Actor *obj)
+void start_state_d405(s32 owner, struct Actor *obj)
 {
+    /* Start state: loads the record and hit box fields, installs box_hit_state_d4ed as the update and
+       setup_mode4_with_index as the handler and collide hooks, then runs the update once with the owner. */
     void (*fn)(s32, struct Actor *);
     load_record_fields(obj, 0x15);
     load_hit_box_bytes(obj, 0x28);
@@ -877,9 +1062,11 @@ void start_state_d405(s32 arg, struct Actor *obj)
     fn = (void (*)(s32, struct Actor *))box_hit_state_d4ed;
     obj->handler = (void *)setup_mode4_with_index;
     obj->collide = (void *)setup_mode4_with_index;
-    fn(arg, obj);
+    fn(owner, obj);
 }
 
+/* Enters the box-hit state for an actor: loads its record and hit-box words (mode 0), sets box_hit_state_d4a5
+ * as the update step, makes setup_mode4_with_cell the handler and collide callback, then runs the update once. */
 void start_state_d385(s32 arg, struct Actor *obj)
 {
     void (*fn)(s32, struct Actor *);
@@ -893,18 +1080,21 @@ void start_state_d385(s32 arg, struct Actor *obj)
     fn(arg, obj);
 }
 
-void flags_then_start_d385(s32 arg, struct Actor *obj)
+/* Marks the actor (flags33E bit 4 and flags2B6 bit 6 on), then enters its box-hit state (start_state_d385). */
+void flags_then_start_d385(s32 owner, struct Actor *obj)
 {
-    u8 b = obj->flags33E;
-    u8 c;
+    u8 flags = obj->flags33E;
+    u8 flags2B6;
 
-    obj->flags33E = b | 0x10;
-    c = obj->flags2B6;
-    obj->flags2B6 = c | 0x40;
-    start_state_d385(arg, obj);
+    obj->flags33E = flags | 0x10;
+    flags2B6 = obj->flags2B6;
+    obj->flags2B6 = flags2B6 | 0x40;
+    start_state_d385(owner, obj);
 }
 
-void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *slot)
+/* Sets an actor to mode 4 for a random step: picks the direction toward the owner, starts a move from its
+   current cell, jumps, and stores random_step_pick as the handler in *handlerSlot. */
+void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *handlerSlot)
 {
     ((struct ModeBits *)&obj->mode)->mode = 4;
     obj_random_offset(obj, (u16)obj_pick_dir_toward_owner(arg, obj));
@@ -914,34 +1104,39 @@ void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *slot)
     obj_jump_arc_step(obj);
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit0 = 0;
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit1 = 1;
-    *slot = (s32)random_step_pick;
+    *handlerSlot = (s32)random_step_pick;
 }
 
+/* Sets the actor's flags33E bit 4, flags136 to 1 and flags2B6 bit 6, then starts its c189 state. */
 void flags_then_start_c189(s32 arg, struct Actor *obj)
 {
-    u8 b = obj->flags33E;
-    u8 c;
+    u8 flags = obj->flags33E;
+    u8 flags2B6;
 
-    obj->flags33E = b | 0x10;
+    obj->flags33E = flags | 0x10;
     obj->flags136 = 1;
-    c = obj->flags2B6;
-    obj->flags2B6 = c | 0x40;
+    flags2B6 = obj->flags2B6;
+    obj->flags2B6 = flags2B6 | 0x40;
     start_state_c189(arg, obj);
 }
 
-void setup_mode4_with_index(s32 arg, struct Actor *obj, s32 *slot)
+void setup_mode4_with_index(s32 owner, struct Actor *obj, s32 *handlerSlot)
 {
+    /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
+       jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
     ((struct ModeBits *)&obj->mode)->mode = 4;
-    obj_pick_move_vector(obj, owner_entry(arg, 0xFF));
+    obj_pick_move_vector(obj, owner_entry(owner, 0xFF));
     obj_start_move_to_target(obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump(obj);
     obj_step_toward_target_08138FDC(obj);
     obj_jump_arc_step(obj);
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit0 = 0;
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit1 = 1;
-    *slot = (s32)random_step_pick;
+    *handlerSlot = (s32)random_step_pick;
 }
 
+/* Starts the c189 state: loads record 0 and hit box 0 into the actor, makes run_state_handler its update and runs
+ * it once. Its handler and collide become setup_mode4_with_cell. */
 void start_state_c189(s32 arg, struct Actor *obj)
 {
     void (*fn)(s32, struct Actor *);
@@ -1126,29 +1321,33 @@ void timer_overlap_state_b(struct Owner *owner, struct Actor *obj)
     }
 }
 
-NONMATCH("asm/code_0813C4A8/aim_and_box_state.s", void aim_and_box_state(struct Owner *owner, struct Actor *ent))
+// Aims an enemy at its target, the owner's entry from find_active_entry (else the owner's byte 0x208
+// bit 2), and runs its handler. Once the enemy has noticed the player (flags1D6 bit 0), it checks the
+// sensor box for the target and then the hit box for an overlap; on an overlap it links to the owner's
+// entry, otherwise it goes on to enter_state_d8f4.
+void aim_and_box_state(struct Owner *owner, struct Actor *ent)
 {
-    u8 idx[4];
+    u8 entryIdx[4];
     s16 box[8];
     struct AimSub *sub;
-    struct Actor *partner;
+    register struct Actor *target asm("r6");
     s32 dx;
     s32 dy;
     s32 heading;
     s16 *sensor;
     s32 v;
-    s16 *bp;
+    s16 *boxPtr;
     s8 *rect;
     void **handler;
 
     sub = (struct AimSub *)((u8 *)ent + 0x58);
-    if (find_active_entry(owner, idx) == 0)
+    if (find_active_entry(owner, entryIdx) == 0)
     {
-        idx[0] = ((u32)(*(u8 *)((u8 *)owner + 0x208)) << 29) >> 31;
+        entryIdx[0] = ((u32)(*(u8 *)((u8 *)owner + 0x208)) << 29) >> 31;
     }
-    partner = *(struct Actor **)((u8 *)owner + 0x28 + (idx[0] << 2));
-    dx = partner->posX - ent->posX;
-    dy = partner->posY - ent->posY;
+    target = *(struct Actor **)((u8 *)owner + 0x28 + (entryIdx[0] << 2));
+    dx = target->posX - ent->posX;
+    dy = target->posY - ent->posY;
     if ((dx | dy) != 0)
     {
         heading = (((u16)angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
@@ -1165,18 +1364,18 @@ NONMATCH("asm/code_0813C4A8/aim_and_box_state.s", void aim_and_box_state(struct 
     if ((sub->flags1D6 & 1) != 0)
     {
         sensor = sub->sensor;
-        partner = *(struct Actor **)((u8 *)owner + 0x28 + (idx[0] << 2));
-        bp = box;
+        target = *(struct Actor **)((u8 *)owner + 0x28 + (entryIdx[0] << 2));
+        boxPtr = box;
         v = sensor[4];
-        bp[0] = (v << 4) + 8;
+        boxPtr[0] = (v << 4) + 8;
         v = sensor[5];
-        bp[3] = (v << 4) + 8;
+        boxPtr[3] = (v << 4) + 8;
         v = sensor[6];
-        bp[1] = (v << 4) + 8;
+        boxPtr[1] = (v << 4) + 8;
         v = sensor[7];
-        bp[2] = (v << 4) + 8;
+        boxPtr[2] = (v << 4) + 8;
         ((struct ModeBits *)&ent->mode)->mode = 3;
-        if (point_in_box(box, partner, 0x7FFF, 0) != 0)
+        if (point_in_box(box, target, 0x7FFF, 0) != 0)
         {
             rect = sub->rect;
             box[0] = rect[0x30] << 4;
@@ -1185,7 +1384,7 @@ NONMATCH("asm/code_0813C4A8/aim_and_box_state.s", void aim_and_box_state(struct 
             box[1] = rect[0x33] << 4;
             box[3] = rect[0x34] << 4;
             box[5] = rect[0x35] << 4;
-            if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
+            if (boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
             {
                 sub->update = (void *)random_branch_state;
                 sub->update2 = (void *)enter_state_d8f4;
@@ -1197,7 +1396,6 @@ NONMATCH("asm/code_0813C4A8/aim_and_box_state.s", void aim_and_box_state(struct 
         sub->update = (void *)enter_state_d8f4;
     }
 }
-END_NONMATCH
 
 /* Runs the actor's handler and counts timer1D4 down. Once it is 0, if the owner's active entry
  * overlaps the actor's hit box (rect[0x18..0x1D]), sets flags1D6 bit 1 (clearing bit 0) and goes
@@ -1245,4 +1443,71 @@ void timer_overlap_state_c(struct Owner *owner, struct Actor *obj)
         obj->timer1D4 = timer - 1;
     }
 }
-ASM_FUNC("asm/code_0813C4A8/place_child_by_stage.s", void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out))
+void obj_set_cell_coord(void *obj, u32 cell, u32 arg);
+void flags_obj_set_mode(void *obj, s32 mode);
+void set_half_23e(void *obj, s32 v);
+void obj_set_active(void *obj, u32 on);
+void obj_set_sprite_link(void *obj, u32 link);
+void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
+void tick_body_timer(void);
+void move_toward_partner(void);
+/* Puts ent's child (its aim part) just outside ent, on the side ent's sector faces, and picks one of the
+ * child's four modes and speeds at random. Its wait (waitTimes[pick]) runs first: with none the child's
+ * next update runs at once, otherwise it moves toward its partner when the wait is over. */
+void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
+{
+    struct Actor *child = ent->child;
+    struct AimSub *sub = (struct AimSub *)((u8 *)child + 0x58);
+    struct ActorParams *params = (struct ActorParams *)((u8 *)child + 0x100);
+    u16 pick;
+    s32 spawnX;
+    s32 spawnY;
+    s32 spawnZ;
+
+    pick = rand_below(4, mt19937_next());
+    ((struct FlagBits *)&ent->flags20D)->bit2 = 0;
+    obj_set_cell_coord(child, 8, ((u32)ent->sector << 29) >> 30);
+    flags_obj_set_mode(child, (s8)child->modes[pick]);
+    set_half_23e(child, params->speeds[pick]);
+    obj_set_active(child, 1);
+    obj_set_sprite_link(child, 1);
+    ((struct ModeBits *)&child->mode)->mode = 1;
+    ((struct FlagBits *)&child->flags210)->bit3 = 0;
+    ((struct FlagBits *)&child->flags20D)->bit3 = 0;
+    ((struct FlagBits *)&child->flags20D)->bit5 = 0;
+    ((struct FlagBits *)&child->flags20D)->bit6 = 0;
+    spawnX = ent->x;
+    spawnY = ent->y;
+    spawnZ = ent->z + ent->dz + 0x600;
+    switch (((u32)ent->sector << 29) >> 29)
+    {
+    case DIR8_UP:
+        spawnY -= 0x100;
+        break;
+    case DIR8_RIGHT:
+        spawnX += 0x800;
+        spawnY += 0x100;
+        break;
+    case DIR8_DOWN:
+        spawnY += 0x100;
+        break;
+    default:
+        spawnX -= 0x800;
+        spawnY += 0x100;
+        break;
+    }
+    obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
+    obj_set_cell_coord(ent, (((u32)ent->sector << 29) >> 30) + 4, 0);
+    ((struct ModeBits *)&ent->mode)->mode = 1;
+    sub->waitTimer = params->waitTimes[pick];
+    if (sub->waitTimer != 0)
+    {
+        *out = (u32)tick_body_timer;
+        ent->child->afterWait = (void *)move_toward_partner;
+    }
+    else
+    {
+        sub->update = sub->update2;
+        ((void (*)(s32, struct Obj *))sub->update)(arg, ent);
+    }
+}

@@ -58,14 +58,6 @@ struct PoseFlagBits
     u8 rest : 5;
 };
 
-struct FlagsSwitch
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
 struct FlagsPhase
 {
     u8 phase : 3;
@@ -146,61 +138,15 @@ struct HoldActor
 };
 
 void sprite_set_action(struct HoldActor *obj, u32 action, u32 arg, u32 extra);
-void hold_orbit_start_jump_arc_a(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_b(struct HoldActor *obj);
-void jump_orbit_spawn_orbit_child_c(struct HoldActor *obj);
-void hold_orbit_spawn_orbit_child_a(struct HoldActor *obj);
 void end_action(struct HoldActor *obj);
 void on_arrive(struct HoldActor *obj);
-void random_jump_setup_list_slot_a(struct HoldActor *obj);
-void random_jump_setup_list_slot_b(struct HoldActor *obj);
-s32 slot_begin_a(struct HoldActor *obj);
-s32 slot_begin_b(struct HoldActor *obj);
-s32 slot_begin_c(struct HoldActor *obj);
-s32 slot_begin_d(struct HoldActor *obj);
-void timer_wait_a(struct HoldActor *obj);
-void timer_wait_b(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_c(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_d(struct HoldActor *obj);
-void dispatch_slot_orbit(struct HoldActor *obj);
 void set_slot_value(u32 id, s32 value);
-void hold_orbit_arc_rise_a(struct HoldActor *obj);
-void hold_orbit_arc_rise_b(struct HoldActor *obj);
-void hold_orbit_arc_rise_c(struct HoldActor *obj);
-void hold_orbit_arc_rise_d(struct HoldActor *obj);
-void jump_orbit_arc_land_c(struct HoldActor *obj);
-void jump_orbit_arc_land_d(struct HoldActor *obj);
-void hold_orbit_arc_land_a(struct HoldActor *obj);
-void hold_orbit_arc_land_b(struct HoldActor *obj);
-void hold_orbit_arc_land_c(struct HoldActor *obj);
-void hold_orbit_arc_land_d(struct HoldActor *obj);
-u8 try_park_in_slot(struct HoldActor *obj);
-void fall_a(struct HoldActor *obj);
-void fall_b(struct HoldActor *obj);
 struct HoldActor *obj_spawn(struct HoldData *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
-void orbit_step_e(struct HoldActor *obj);
 void orbit_start_a(struct HoldActor *obj);
-extern const u8 gAnim284[];
-void orbit_wait_c(struct HoldActor *obj);
-void hold_wait_a(struct HoldActor *obj);
-void hold_countdown_a(struct HoldActor *obj);
-void hold_wait_b(struct HoldActor *obj);
 void hold_release(struct HoldActor *obj);
 void hold_orbit_circle_a(struct HoldActor *obj);
-void hold_orbit_circle_b(struct HoldActor *obj);
 void orbit_end_wait_a(struct HoldActor *obj);
-void orbit_end_wait_b(struct HoldActor *obj);
-extern u8 *gParty;
-extern const u8 gAnim278[];
-extern const u8 gAnim374[];
-void jump_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
-void jump_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_a(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_b(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_e(struct HoldActor *obj);
-void finish_if_pose_visible_f(struct HoldActor *obj);
+extern const u8 gAnim284[];
 
 /* Buttons let go before the charge finished: winds animation 0x2025 back down, one step a frame,
  * showing frame 2, 1, then 0 (only frames the wind-up got to, pose->count), the pose held between

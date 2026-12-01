@@ -40,6 +40,16 @@ struct Owner
     u8 *entry;
 };
 
+/* One sprite slot of the owner's aux slot table (claim_table_slot, update_slot_bounds). */
+struct SlotEntry
+{
+    void *sprite;
+    u16 baseX;   /* screen position the script asked for */
+    u16 baseY;
+    u16 offsetX; /* added to it: the followed slot's position, or 0 */
+    u16 offsetY;
+};
+
 struct CmdRec
 {
     u8 filler0[0xA0];
@@ -52,33 +62,12 @@ struct CmdRec
 /* CmdRec.flagsA0 bit: the script is waiting for a slot it started; its command returns 0. */
 #define CMD_FLAG_WAITING 4
 
-extern u8 *gUnk_03000FC0;
-extern u8 gOwnerTypeCreateDestroy[];
-extern u8 gStateTag[];
-extern u32 gTextExtraFlagPtrs[];
-extern u32 gTextCountPtrs[];
-extern u32 gTextKindPtrs[];
-extern u32 gTextModePtrs[];
-extern u32 gTextHalfPtrs[];
-extern u8 *gEffectState;
-extern u8 *gMemRoutines;
 extern u8 gUnk_03000C80[];
 extern u8 gClaimKindTable[];
+extern u8 gTextWidthTable[];
 
-void clear_command_records(struct Owner *owner);
-void owner_reset(struct Owner *owner);
-void owner_release_handles(struct Owner *owner);
-void clear_slot_rect(u8 *rect, u32 n);
-void copy_map_rects(u8 *rects, u32 n);
-void task_insert(struct Owner *owner, u32 prio, u32 arg);
-void task_remove(struct Owner *owner, u32 arg);
-u8 *heap_alloc_raw(u32 a, u32 size, u8 *tag);
-void heap_free(u8 *p);
-void free_ptr_pair(u8 *p, u32 n);
-void release_obj_parts(u8 *p, u32 n);
 void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
 void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, u32 v2, s32 v3);
-void release_obj_131c(u32 handle);
 u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
 void update_slot_bounds(u32 table, u32 index);
 
@@ -89,17 +78,33 @@ struct SprBits11
     u8 b7 : 1;
 };
 
-struct FlagBit0
+/* A Slot with its flags byte (0x3C) seen as bits. */
+struct SlotFlagBits
 {
+    u8 filler0[0x3C];
     u8 b0 : 1;
     u8 rest : 7;
 };
+
+/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles (cmd_push_handle). */
+struct HandleCount
+{
+    u8 busy : 1;
+    u8 count : 7;
+} __attribute__((packed));
 
 struct SprBits12
 {
     u8 lo : 4;
     u8 b4 : 1;
     u8 hi : 3;
+};
+
+struct SprBits1F
+{
+    u8 lo : 2;
+    u8 mid : 2;
+    u8 hi : 4;
 };
 
 // Sets the mirror bit (bit 6 of the sprite byte at +0x11).
@@ -114,23 +119,18 @@ void slot_store_object(struct Owner *owner, u32 index);
 void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);
 u8 flags_vars_set_obj_state(u8 *owner1C, u32 a2, u8 *obj, u32 b, u32 c);
 u32 sub_08122768(struct ObjList *list);
-u32 tween_step(struct ObjList *list, u32 id);
 void start_sub_obj(struct ObjList *list);
 void start_sub_obj_display(struct ObjList *list);
 void release_obj_slots(struct ObjList *list);
 void update_sprite_obj(struct ObjList *list);
 u32 restore_obj_word0(u8 *obj, u32 arg);
 void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
-u32 record_advance(struct Owner *owner, u8 *rec);
-u32 record_dispatch(struct Owner *owner, u8 *rec, u32 *buf);
-void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u32 advanced);
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 void reset_obj_params_a(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
 u32 lang_table_pair(u8 *entry, u32 lo);
-extern u8 gTextWidthTable[];
 
 /*
  * Script command: starts script slot args[1] + 1 of the owner at address args[2]
@@ -182,74 +182,78 @@ u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur)
     return !(rec->flagsA0 & CMD_FLAG_WAITING);
 }
 
-
-
-
-NONMATCH("asm/code_080FA598/cmd_slot_value_by_kind.s", u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *data))
+/* Script command on the running script's slot (cur9A0 - 1): kind 0 or 1 sets the slot's flag bit 0 to
+   the kind, kinds 2-4 store 0, 0xF000 or 0x8000 in the u16 at +0xE of the slot's object. Returns 1. */
+u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
 {
     u8 *obj;
 
-    switch (data[0])
+    switch (args[0])
     {
     case 0:
     case 1:
-    {
-        struct ObjList *list = owner->list;
-        u32 cur = owner->state->cur9A0;
-        struct Slot *slot = &list->slots[cur - 1];
-
-        ((struct FlagBit0 *)&slot->flags)->b0 = data[0] & 1;
-        return 1;
-    }
+        ((struct SlotFlagBits *)&owner->list->slots[owner->state->cur9A0 - 1])->b0 = args[0] & 1;
+        break;
     case 2:
         obj = owner->list->slots[owner->state->cur9A0 - 1].obj;
-        *(u16 *)(obj + 0xE) = 0;
-        return 1;
+        {
+            u32 value = 0;
+            *(u16 *)(obj + 0xE) = value;
+        }
+        break;
     case 3:
         obj = owner->list->slots[owner->state->cur9A0 - 1].obj;
-        *(u16 *)(obj + 0xE) = 0xF000;
-        return 1;
+        {
+            u32 value = 0xF000;
+            *(u16 *)(obj + 0xE) = value;
+        }
+        break;
     case 4:
         obj = owner->list->slots[owner->state->cur9A0 - 1].obj;
-        *(u16 *)(obj + 0xE) = 0x8000;
-        return 1;
-    default:
-        return 1;
+        {
+            u32 value = 0x8000;
+            *(u16 *)(obj + 0xE) = value;
+        }
+        break;
     }
+    return 1;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_080FA598/cmd_slot_op.s", u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *data))
+// Script command on the current slot (cur9A0 - 1), chosen by its first word: 0 sets the move speed,
+// 1 sets obj+0x20 from the low or high nibble, 2 counts obj+0xE down and 3 counts it up (each taking
+// the counter from another slot), 4 sets unk3D, 5 sets the two-bit fields at obj+0x1F. Returns 1.
+u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
 {
-    u8 index = owner->state->cur9A0 - 1;
-    u32 kind = *data++;
+    u8 slot = owner->state->cur9A0 - 1;
+    u32 op = *args++;
+    u16 frames;
 
-    switch (kind)
+    switch (op)
     {
     case 0:
     {
-        u32 value = *data;
+        u32 value = *args;
 
         if (value & 0x40)
-            owner->list->slots[index].moveSpeed = (value & 0xF) << 4;
+            owner->list->slots[slot].moveSpeed = (value & 0xF) << 4;
         else
-            owner->list->slots[index].moveSpeed = value << 8;
+            owner->list->slots[slot].moveSpeed = value << 8;
         break;
     }
     case 1:
     {
-        u32 value = *data;
+        u32 value = *args;
 
         if (value & 0x40)
         {
-            u8 *obj = owner->list->slots[index].obj;
+            u8 *obj = owner->list->slots[slot].obj;
             u32 low = value & 0xF;
 
             obj[0x20] = low;
         }
         else
         {
-            u8 *obj = owner->list->slots[index].obj;
+            u8 *obj = owner->list->slots[slot].obj;
             u32 high = value << 4;
 
             obj[0x20] = high;
@@ -258,53 +262,53 @@ NONMATCH("asm/code_080FA598/cmd_slot_op.s", u32 cmd_slot_op(struct Owner *owner,
     }
     case 2:
     {
-        u8 *obj = owner->list->slots[index].obj;
-        u8 *src = owner->list->slots[*data].obj;
-        u32 e = *(u16 *)(src + 0xE);
+        u8 *obj = owner->list->slots[slot].obj;
+        u8 *src = owner->list->slots[*args].obj;
 
-        if (e != 0)
-            *(u16 *)(obj + 0xE) = e - 1;
+        frames = *(u16 *)(src + 0xE);
+        if (frames != 0)
+            *(u16 *)(obj + 0xE) = frames - 1;
         break;
     }
     case 3:
     {
-        u8 *obj = owner->list->slots[index].obj;
-        u8 *src = owner->list->slots[*data].obj;
-        u16 e = *(u16 *)(src + 0xE);
+        u8 *obj = owner->list->slots[slot].obj;
+        u8 *src = owner->list->slots[*args].obj;
 
-        if (e > 0xF000)
-            *(u16 *)(obj + 0xE) = e + 1;
+        frames = *(u16 *)(src + 0xE);
+        if (frames > 0xF000)
+            *(u16 *)(obj + 0xE) = frames + 1;
         break;
     }
     case 4:
-        owner->list->slots[index].unk3D = *data;
+        owner->list->slots[slot].unk3D = *args;
         break;
     case 5:
     {
-        u8 *obj = owner->list->slots[index].obj;
-        u32 value = *data & 3;
-        s32 bits = obj[0x1F];
+        u8 *obj = owner->list->slots[slot].obj;
+        u32 value = *args & 3;
 
-        bits = (bits & ~0xC) | (value << 2);
-        bits = (bits & ~3) | value;
-        obj[0x1F] = bits;
+        ((struct SprBits1F *)(obj + 0x1F))->mid = value;
+        ((struct SprBits1F *)(obj + 0x1F))->lo = value;
         break;
     }
     }
     return 1;
 }
-END_NONMATCH
 
-u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *data)
+/* Script command on one slot of the owner's object list. args[0] is the slot index, args[1] the field:
+   0 sets the slot's move speed, 1 sets the byte at obj+0x20. In args[2], bit 6 picks the 4-bit form
+   (low nibble, moved up 4 bits); without it the value is a whole byte (speed in 8.8 form). */
+u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *args)
 {
-    u8 index = *data++;
-    u32 kind = *data++;
+    u8 index = *args++;
+    u32 kind = *args++;
 
     switch (kind)
     {
     case 0:
     {
-        u32 value = *data;
+        u32 value = *args;
 
         if (value & 0x40)
             owner->list->slots[index].moveSpeed = (value & 0xF) << 4;
@@ -314,7 +318,7 @@ u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *data)
     }
     case 1:
     {
-        u32 value = *data;
+        u32 value = *args;
 
         if (value & 0x40)
         {
@@ -336,18 +340,20 @@ u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *data)
     return 1;
 }
 
+/* Script command: puts an object into the given slot of the owner's list (loading it and its
+   tween sprite), sets its tween animation and sprite parameters, and updates the owner's object state. */
 u8 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
 {
-    u8 *spr;
+    u8 *sprite;
 
     slot_load_object(owner, (u8)args[0]);
     ensure_tween_sprite(owner->list, (u8)args[0], args[1]);
     set_tween_anim(owner->list, (u8)args[0], args[2], 0);
     slot_store_object(owner, (u8)args[0]);
-    spr = owner->list->slots[args[0]].obj;
-    ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
-    spr_set_b6(spr, args[3]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, a2, spr, (u8)args[4], 0);
+    sprite = owner->list->slots[args[0]].obj;
+    ((struct SprBits12 *)(sprite + 0x12))->b4 = 0;
+    spr_set_b6(sprite, args[3]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, a2, sprite, (u8)args[4], 0);
 }
 
 /* Script command: moves the current slot's object (cur9A0 - 1) to (data[2], data[3]) pixels, in units
@@ -381,296 +387,244 @@ u32 cmd_start_move_list(struct Owner *owner, struct CmdRec *rec, s32 *data)
     return 0;
 }
 
-NONMATCH("asm/code_080FA598/cmd_set_position.s", u32 cmd_set_position(struct Owner *owner, u32 unused, u32 *data))
+/* Script command: sets the current slot's position from data[1] (x) and data[2] (y). Flag bit 1
+ * means the values are in tiles (centred, +8, unless bit 0 is clear); bit 0 makes the move relative
+ * to the slot's previous fixed-point position. The integer part goes to the slot's object. */
+u32 cmd_set_position(struct Owner *owner, u32 unused, u32 *data)
 {
     u8 index = owner->state->cur9A0 - 1;
-    struct ObjList *list;
-    u32 offset;
-    s32 oldX;
-    s32 oldY;
-    s32 rx;
-    s32 ry;
-    u8 *obj;
+    u32 flags;
+    s32 baseX;
+    s32 baseY;
 
-    if (data[0] & 2)
+    flags = data[0];
+    if (flags & 2)
     {
-        s32 x = data[1] << 4;
-
-        data[1] = x;
+        data[1] <<= 4;
+        data[2] <<= 4;
+        if ((flags & 1) == 0)
         {
-            s32 y = data[2] << 4;
-
-            data[2] = y;
-            if ((data[0] & 1) == 0)
-            {
-                data[1] = x + 8;
-                data[2] = y + 8;
-            }
+            data[1] += 8;
+            data[2] += 8;
         }
     }
     if (data[0] & 1)
     {
-        list = owner->list;
-        oldX = list->slots[index].xFix;
-        oldY = list->slots[index].yFix;
-        offset = index << 6;
+        baseX = owner->list->slots[index].xFix;
+        baseY = owner->list->slots[index].yFix;
     }
     else
     {
-        oldX = 0;
-        oldY = 0;
-        list = owner->list;
-        offset = index << 6;
+        baseY = 0;
+        baseX = 0;
     }
-    list->slots[index].xFix = (data[1] << 8) + oldX;
-    list->slots[index].yFix = (data[2] << 8) + oldY;
-    obj = list->slots[index].obj;
-    rx = oldX;
-    if (rx < 0)
-        rx += 0xFF;
-    *(u16 *)obj = data[1] + (rx >> 8);
-
-    obj = owner->list->slots[index].obj;
-    ry = oldY;
-    if (ry < 0)
-        ry += 0xFF;
-    *(u16 *)(obj + 2) = data[2] + (ry >> 8);
+    owner->list->slots[index].xFix = (data[1] << 8) + baseX;
+    owner->list->slots[index].yFix = (data[2] << 8) + baseY;
+    *(u16 *)owner->list->slots[index].obj = data[1] + baseX / 0x100;
+    *(u16 *)((*(struct ObjList *volatile *)&owner->list)->slots[index].obj + 2) = data[2] + baseY / 0x100;
     return 0;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_080FA598/cmd_place_sprite.s", u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *data))
+/*
+ * Script command: places a text box next to the slot args[1] (the box's x and y follow the slot's
+ * position) and draws it with the text in args[0]. The box's size comes from args[2] (height from
+ * gTextWidthTable, width from args[2] >> 8 or from the language table when that is 0). attr (args[3])
+ * picks the frame style and the side and vertical placement; the box is moved to stay on screen.
+ * Returns 1 to go on with the next command.
+ */
+u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
 {
-    struct Slot *slot = &owner->list->slots[data[1]];
-    s32 sx;
-    s32 sy;
     s32 t;
-    s32 ix;
-    s32 lim;
-    s32 tail;
-    s32 d;
-    s32 dir;
-    u32 ofs;
-    u32 sx16;
+    s32 x;
+    s32 y;
+    s32 slotOfs;
+    u16 boxX;
+    u8 tileH;
     u32 attr;
-    u32 z;
-    u32 fix16;
-    u32 adj;
-    u32 flag;
-    u8 tbl;
-    u8 low;
+    u32 mode;
+    s32 packedSize;
+    u16 width;
+    u8 tileW;
+    s32 dir;
+    s16 shift;
+    s32 limX;
+    s32 x2;
+    s32 drawW;
 
-    t = slot->xFix;
-    if (t < 0)
-        t += 0xFF;
-    sx = t >> 8;
-    t = slot->yFix;
-    if (t < 0)
-        t += 0xFF;
-    sy = t >> 8;
-    ofs = slot->unk3D;
-    sx16 = (u16)sx;
-    tbl = gTextWidthTable[(u8)data[2] << 1];
-    attr = data[3] & 0x1F;
-    attr |= (data[3] << 1) & 0x3C0;
-    attr |= (data[3] << 2) & 0x800;
-    z = data[2];
-    if ((attr & 3) == 2)
+    x = owner->list->slots[args[1]].xFix / 0x100;
+    y = owner->list->slots[args[1]].yFix / 0x100;
+    slotOfs = owner->list->slots[args[1]].unk3D;
+    boxX = x;
+    tileH = gTextWidthTable[(u8)args[2] << 1];
+    attr = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
+    mode = attr & 3;
+    packedSize = args[2];
+    if (mode == 2)
     {
-        if (tbl > 3)
-            tbl = (tbl + 1) & 0xFE;
+        if (tileH <= 3)
+            tileH = 4;
         else
-            tbl = 4;
+            tileH = (tileH + 1) & ~1;
     }
     if ((attr & 0x300) == 0)
     {
         dir = 2;
-        d = sy - ofs - (((tbl + 3) << 16) >> 13);
-        if (d < 0)
+        if (y - slotOfs - ((s16)(tileH + 3) << 3) < 0)
             dir = 1;
         attr |= (dir << 8) & 0x300;
     }
     else if (attr & 0x40)
     {
-        adj = 0x18;
-        if (attr & 0x80)
-            adj = 0xFFE8;
-        sx16 = (u16)((s16)sx16 + (s16)adj);
+        s32 v;
+
+        shift = (attr & 0x80) ? -0x18 : 0x18;
+        v = (s16)boxX;
+        v += shift;
+        boxX = v;
     }
     if ((attr & 0x300) == 0x200)
-        sy = sy - 0xD - ((tbl + 2) << 3) - ofs;
+        y = y - ((((tileH + 2) << 3) + slotOfs) + 0xD);
     else
-        sy -= 2;
-    flag = 0;
-    if (sy < 0)
+        y -= 2;
+    if (y < 0)
     {
-        sy = 0;
+        y = 0;
         if (attr & 0x100)
         {
-            sy = 0x10;
-            flag = 1;
+            y = 0x10;
+            attr = (u16)(attr | 0x40);
         }
     }
-    else
+    else if (y + (tileH << 3) + 0x14 > 0x9F)
     {
-        t = tbl << 3;
-        if (sy + t + 0x14 > 0x9F)
+        y = 0x90 - (tileH << 3);
+        if (attr & 0x200)
         {
-            sy = 0x90 - t;
-            if (attr & 0x200)
-            {
-                sy -= 0x10;
-                flag = 1;
-            }
+            y -= 0x10;
+            attr = (u16)(attr | 0x40);
         }
     }
-    if (flag)
-        attr = (attr | 0x40) & 0xFFFF;
-    ix = ((s32)z >> 8) & 0xFF;
-    if (ix == 0)
-        ix = (lang_table_pair(owner->entry, data[5]) >> 16) & 0xFF;
+    width = (packedSize >> 8) & 0xFF;
+    if (width == 0)
+        width = (lang_table_pair(owner->entry, args[5]) >> 16) & 0xFF;
     if ((attr & 3) == 2)
     {
-        dir = (ix + 2) / 3;
-        ix = (dir * 3) & 0xFFFF;
-        if (ix & 1)
-            sx += 4;
+        width = ((width + 2) / 3) * 3;
+        if (width & 1)
+            x += 4;
     }
-    low = ix;
-    if (low == 0)
+    tileW = width;
+    if (tileW == 0)
     {
-        ix = 2;
-        low = 2;
+        width = 2;
+        tileW = 2;
     }
-    if (sx < 0)
+    if (x < 0)
     {
-        sx16 = 0x20;
+        boxX = 0x20;
         attr &= 0xFF7F;
         attr |= 0x40;
     }
-    else if (sx > 0xEF)
+    else if (x > 0xEF)
     {
-        sx16 = 0xD0;
+        boxX = 0xD0;
         attr |= 0xC0;
     }
-    sx = sx - 0x10 - (ix << 2);
-    fix16 = sx16 << 16;
-    lim = (s32)fix16 >> 16;
-    if (sx + 0x18 <= lim)
+    x = x - ((width << 2) + 0x10);
+    if (x + 0x18 > (s16)boxX)
+        x = (s16)boxX - 0x18;
+    else if (x + (width << 3) + 8 < (s16)boxX)
+        x = (s16)boxX - ((width << 3) + 8);
+    limX = (s16)boxX;
+    if (limX <= 0x17)
     {
-        t = ix << 3;
-        if (sx + t + 8 < lim)
-            sx = lim - 8 - t;
-    }
-    else
-        sx = lim - 0x18;
-    lim = (s32)fix16 >> 16;
-    if (lim > 23)
-    {
-        if (lim > 215)
-        {
-            if ((attr & 0xC0) == 0x40)
-                sx16 = (lim - 0x30) & 0xFFFF;
-            else
-                sx16 = 0xD8;
-            sx = 0xD0 - (ix << 3);
-            attr |= 0xC0;
-            fix16 = sx16 << 16;
-            tail = (s16)sx16 - 0x18;
-            if (sx > tail)
-                sx = tail;
-        }
-    }
-    else
-    {
-        if ((attr & 0xC0) == 0xC0)
-            sx16 = (lim + 0x30) & 0xFFFF;
+        if ((u16)(attr & 0xC0) == 0xC0)
+            boxX = limX + 0x30;
         else
-            sx16 = 0x18;
-        sx = 0;
-        attr = (attr & 0xFF7F) | 0x40;
-        fix16 = sx16 << 16;
-        tail = (s16)sx16 - (ix << 1) - 0x18;
-        if (sx < tail)
-            sx = tail;
+            boxX = 0x18;
+        x = 0;
+        attr &= 0xFF7F;
+        attr |= 0x40;
+        if (x < (s16)boxX - (width << 1) - 0x18)
+            x = (s16)boxX - (width << 1) - 0x18;
     }
-    if (sx < 0)
+    else if (limX > 0xD7)
+    {
+        if ((u16)(attr & 0xC0) == 0x40)
+            boxX = limX - 0x30;
+        else
+            boxX = 0xD8;
+        x = 0xD0 - (width << 3);
+        attr |= 0xC0;
+        if (x > (s16)boxX - 0x18)
+            x = (s16)boxX - 0x18;
+    }
+    if (x < 0)
     {
         if ((attr & 3) == 2)
-        {
-            t = lim;
-            if (lim < 0)
-                t = lim + 7;
-            sx = (s16)(lim - ((t >> 3) << 3));
-        }
+            x = (s16)((s16)boxX % 8);
         else
-            sx = 0;
+            x = 0;
     }
     else
     {
-        t = ix << 3;
-        if (sx + t + 0x20 > 0xF0)
+        t = width << 3;
+        if (x + t + 0x20 > 0xF0)
         {
             t = 0xD0 - t;
             if ((attr & 3) == 2)
-            {
-                s32 t8 = t - 8;
-
-                lim = (s32)fix16 >> 16;
-                t = lim;
-                if (lim < 0)
-                    t = lim + 7;
-                sx = t8 + (s16)(lim - ((t >> 3) << 3));
-            }
+                x2 = t + ((s16)((s16)boxX % 8) - 8);
             else
-                sx = t;
+                x2 = t;
+            x = x2;
         }
     }
-    t = (s32)fix16 >> 16;
-    t = t - sx;
-    attr = (attr - 0x100) & 0xFFFF;
-    draw_text_prim(owner->entry, data[0] & 0xFF, (s16)sx, (s16)sy, low, tbl, t & 0xFFFF, attr,
-                   (u8)data[4], data[5]);
+    drawW = (s16)boxX - x;
+    attr = (u16)(attr - 0x100);
+    draw_text_prim(owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
+                   (u8)args[4], args[5]);
     return 1;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_080FA598/cmd_aux_entry.s", u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data))
+/* Script command: claims an aux slot for the current object's entry in data. When data[2] is set, the aux
+   entry follows the object's position (its whole-pixel x and y, the y less its unk3D offset). A data[5] of
+   0xFF takes the claim kind from gClaimKindTable. */
+u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
 {
-    u8 found;
+    u8 slot;
     u8 index = owner->state->cur9A0 - 1;
-    u32 py = 0;
-    u32 px = 0;
+    u32 offY = 0;
+    u32 offX = 0;
 
     if (data[2] != 0)
     {
-        struct Slot *slot = &owner->list->slots[index];
-        s32 t = slot->xFix;
+        s32 t = owner->list->slots[index].xFix;
 
         if (t < 0)
             t += 0xFF;
-        px = t >> 8;
-        t = slot->yFix;
+        offX = t >> 8;
+        t = owner->list->slots[index].yFix;
         if (t < 0)
             t += 0xFF;
-        py = (t >> 8) - slot->unk3D;
+        offY = (t >> 8) - owner->list->slots[index].unk3D;
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];
-    found = claim_table_slot(owner->aux, *(u8 *)data, (u8)data[1], *(u8 *)&data[2],
-                             *(s16 *)&data[3], *(s16 *)&data[4], *(u8 *)&data[5]);
-    if (found != 0x3F)
+    slot = claim_table_slot(owner->aux, *(u8 *)data, (u8)data[1], *(u8 *)&data[2],
+                            *(s16 *)&data[3], *(s16 *)&data[4], *(u8 *)&data[5]);
+    if (slot != 0x3F)
     {
-        u8 *entry = *(u8 **)owner->aux + (found << 4);
+        struct SlotEntry *entry = (struct SlotEntry *)(*(u8 **)owner->aux + (slot << 4));
 
-        *(u16 *)(entry + 8) = px;
-        *(u16 *)(entry + 0xA) = py;
-        update_slot_bounds(owner->aux, found);
+        entry->offsetX = offX;
+        entry->offsetY = offY;
+        update_slot_bounds(owner->aux, slot);
     }
     return 1;
 }
-END_NONMATCH
 
+// Script command: waits until the list's object is busy (sub_08122768 nonzero). Then it copies cmd[5] into
+// cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
 u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd)
 {
     if ((u8)sub_08122768(owner->list) != 0)
@@ -681,9 +635,11 @@ u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd)
     return 1;
 }
 
-u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *data)
+/* Script command: bit 0 of args[0] picks the variant that starts the owner's list: set runs
+   start_sub_obj, clear runs start_sub_obj_display. Always returns 1. */
+u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *args)
 {
-    if (*data & 1)
+    if (*args & 1)
         start_sub_obj(owner->list);
     else
         start_sub_obj_display(owner->list);
@@ -692,6 +648,9 @@ u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *data)
 
 u32 stub_return_0(struct ObjList *list);
 
+/* Command handler. If the owner's list check (stub_return_0, a placeholder that returns 0)
+ * isn't 1, copies cmd[5] into cmd[0] and returns 0. Otherwise sets the owner state's mode9A1
+ * to 2 and returns 1. */
 u32 cmd_set_mode2_or_latch(struct Owner *owner, u32 *cmd)
 {
     if ((u8)stub_return_0(owner->list) != 1)
@@ -703,23 +662,27 @@ u32 cmd_set_mode2_or_latch(struct Owner *owner, u32 *cmd)
     return 1;
 }
 
+/* Script command start-move: reads x, y and h from the stream, then the mode (low 2 bits of the next word)
+ * and a 16-bit speed, starts a relative tween of the current object to (x, y) in the list, and sets flag 2
+ * in the command record. Returns 0. */
 u32 cmd_start_move(struct Owner *owner, struct CmdRec *rec, u32 *data)
 {
-    u32 v1;
-    u32 v2;
-    u32 v3;
+    u32 x;
+    u32 y;
+    u32 h;
     u8 index = owner->state->cur9A0 - 1;
 
-    unpack_stream_values(owner->filler1C, data, &v1, &v2, &v3);
+    unpack_stream_values(owner->filler1C, data, &x, &y, &h);
     data += 3;
-    tween_move_to(owner->list, index, data[0] & 3, 1, v1, v2, *(s16 *)&data[1]);
+    tween_move_to(owner->list, index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
     rec->flagsA0 = rec->flagsA0 | 2;
     return 0;
 }
 
-u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *data)
+/* Script command: args[0] picks the list mode. 0 releases the list's slots, 1 updates its sprite objects. Returns 1 to go on with the next command. */
+u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args)
 {
-    switch (*data)
+    switch (*args)
     {
     case 0:
         release_obj_slots(owner->list);
@@ -731,41 +694,45 @@ u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *data)
     return 1;
 }
 
-u8 cmd_set_mode_1(struct Owner *owner, u32 arg)
+/* Script command: sets the owner's mode9A1 to 1, then restores the saved word0 of the owner's
+ * script object (at +0x1C) from rec. Returns restore_obj_word0's result. */
+u8 cmd_set_mode_1(struct Owner *owner, u32 rec)
 {
     owner->state->mode9A1 = 1;
-    return restore_obj_word0((u8 *)owner + 0x1C, arg);
+    return restore_obj_word0(owner->filler1C, rec);
 }
 
-u32 cmd_latch_when_free(struct Owner *owner, u32 *cmd)
+/*
+ * Script command: goes on (returns 1) only when the unpack queue is empty (gUnk_03000C80, the
+ * number of jobs waiting) and the owner has no handles pending (OwnerState.busy9A2 bit 0). Otherwise
+ * the script jumps back to the position saved in rec[5] and the command returns 0 to wait.
+ */
+u32 cmd_latch_when_free(struct Owner *owner, u32 *rec)
 {
-    u32 own = ((u32)owner->state->busy9A2 << 31) >> 31;
+    u32 handles_busy = ((u32)owner->state->busy9A2 << 31) >> 31;
 
-    if ((gUnk_03000C80[0] | own) != 0)
+    if ((gUnk_03000C80[0] | handles_busy) != 0)
     {
-        cmd[0] = cmd[5];
+        rec[0] = rec[5];
         return 0;
     }
     return 1;
 }
 
-NONMATCH("asm/code_080FA598/cmd_push_handle.s", u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *data))
+/*
+ * Script command: creates an object of kind args[0], loads its record and appends its handle to
+ * the owner's handle list (OwnerState.handles, counted in busy9A2 bits 1-7). Sets the list's busy bit.
+ * Returns 0.
+ */
+u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
 {
     struct OwnerState *state;
-    struct FlagBit0 *bits;
-    u8 count;
-    u32 shifted;
     u32 handle;
 
-    handle = (u32)create_obj_de4(0, data[0], 1, -1, -1, -1, -1);
+    handle = (u32)create_obj_de4(0, args[0], 1, -1, -1, -1, -1);
     obj_load_record((void *)handle, 0, -1, 0, 0);
     state = owner->state;
-    bits = (struct FlagBit0 *)&state->busy9A2;
-    count = state->busy9A2;
-    shifted = (u32)count << 24;
-    bits->rest = (shifted >> 25) + 1;
-    state->handles[shifted >> 25] = handle;
-    ((struct FlagBit0 *)&owner->state->busy9A2)->b0 = 1;
+    state->handles[((struct HandleCount *)&state->busy9A2)->count++] = handle;
+    ((struct HandleCount *)&owner->state->busy9A2)->busy = 1;
     return 0;
 }
-END_NONMATCH

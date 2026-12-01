@@ -47,6 +47,14 @@ struct Pic
     struct OamEntry *anchor;
 };
 
+/* Pic.flags11 as bits */
+struct PicFlags11Bits
+{
+    u8 lo2 : 2;
+    u8 b23 : 2;
+    u8 rest : 4;
+};
+
 struct Obj
 {
     u8 filler0[0x08];
@@ -223,6 +231,7 @@ s32 measure_text(u32 font, void *text, u32 pad);
 s32 track_run(void *voice);
 u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v);
 struct WorldEffect *task_create_list_48(void (*fn)(void), u32 arg);
+void sprite_set_action(struct Obj *obj, u32 action, u32 arg, u32 extra);
 
 struct PadState
 {
@@ -238,23 +247,108 @@ struct KeyRepeat
 
 extern u8 gSys[];
 
+s32 number_right_edge(u32 digits, s32 x);
+
+/* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
+ * cursor of the OAM queue. */
+#define SYS_OAM_BUFFER 0x80
+#define SYS_OAM_CURSOR 0x880
+#define SYS_OAM_BANK 0x888
+
+/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
+struct OamAffineParams
+{
+    u8 filler0[0x6];
+    vu16 pa : 16;
+    u8 filler8[0x6];
+    vu16 pb : 16;
+    u8 filler10[0x6];
+    vu16 pc : 16;
+    u8 filler18[0x6];
+    vu16 pd : 16;
+};
+
+/* gSys + 0x880: the next free OAM entry of the buffer being filled */
+struct SysOam
+{
+    u8 filler0[SYS_OAM_CURSOR];
+    u16 *oamPtr;
+};
+
+/* World byte 7: the next free OAM affine matrix, counted down. */
+struct WorldAffineBits
+{
+    u8 filler0[0x7];
+    u8 affineNext : 5;
+    u8 hi3 : 3;
+};
+
+/* Like oam_write_tiles (code_0807ED70.c), inlined, with OBJ palette 11 built in: writes the BCD
+ * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
+ * a literal here (its 0xFFFFB000 pool constant), not prio << 12. */
+static inline void oam_write_tiles_pal11(u32 tiles, s32 x, s32 y, u32 right)
+{
+    u16 *oam;
+
+    if (right != 0)
+    {
+        x = number_right_edge(tiles, x);
+    }
+    y &= 0xFF;
+    oam = ((struct SysOam *)gSys)->oamPtr;
+    do
+    {
+        s32 tile = (tiles & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | 0xB000;
+        oam += 4;
+        tiles >>= 4;
+    } while (tiles != 0);
+    ((struct SysOam *)gSys)->oamPtr = oam;
+}
+
+/* The same with the big digit tiles (0xC0 + 2 * digit), no right alignment: what
+ * draw_number_rotated inlines when it has no angle. */
+static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
+{
+    u16 *oam;
+
+    y &= 0xFF;
+    oam = ((struct SysOam *)gSys)->oamPtr;
+    do
+    {
+        s32 tile = (tiles & 0xF) * 2 + 0xC0;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | 0xB000;
+        oam += 4;
+        tiles >>= 4;
+    } while (tiles != 0);
+    ((struct SysOam *)gSys)->oamPtr = oam;
+}
+
+/* Waits for the status panel to finish sliding in. Each step updates the status slots and advances the
+   panel's counter by 0x400. Once the counter is full (0x2000), it waits while the slot under the status
+   object is still occupied; when that slot is free, it clears the lock bits and returns to the slot update. */
 void state_status_wait_slot(struct Owner *owner)
 {
     struct World *world;
-    struct Obj *slot;
-    void (*next)(struct Owner *);
-    s32 counter;
-    s32 mask;
-    s32 lockv;
+    struct Obj *statusSlot;
+    s32 progress;
 
     status_slots_update(owner);
     world = gWorld;
-    counter = world->counter314 += 0x400;
-    if ((s32)(counter << 16) > 0x1FFF0000)
+    progress = world->counter314 += 0x400;
+    if ((s32)(progress << 16) > 0x1FFF0000)
     {
         world->counter314 = 0x2000;
-        slot = gWorld->slots[gWorld->statusObj->index];
-        if (slot->owner != 0)
+        statusSlot = gWorld->slots[gWorld->statusObj->index];
+        if (statusSlot->owner != 0)
         {
             owner->state = status_wait_slot;
         }
@@ -266,58 +360,33 @@ void state_status_wait_slot(struct Owner *owner)
     }
 }
 
-NONMATCH("asm/code_0810A2FC/state_status_release.s", void state_status_release(struct Owner *owner))
+/* Winds the status panel out. Each step updates the status slots and counts the panel's timer down by
+   one step; when it runs out, the five slot objects are released, the status object is cleared, and
+   key repeat goes back to its normal rate (4). */
+void state_status_release(struct Owner *owner)
 {
     struct World *world;
     struct Obj *slot;
     s32 counter;
+    s32 i;
 
-    if (owner == 0)
-    {
-        while (owner == 0)
-            ;
-    }
+    while (owner == 0)
+        ;
     status_slots_update(owner);
     owner->state = state_status_release;
     world = gWorld;
-    counter = world->counter314 - 0x400;
-    world->counter314 = counter;
+    counter = world->counter314 -= 0x400;
     if ((s32)(counter << 16) <= 0)
     {
-        slot = world->slots[0];
-        if (slot != 0)
+        for (i = 0; i < 5; i++)
         {
-            slot->owner->state = 0;
-            obj_release(slot);
-            gWorld->slots[0] = 0;
-        }
-        slot = gWorld->slots[1];
-        if (slot != 0)
-        {
-            slot->owner->state = 0;
-            obj_release(slot);
-            gWorld->slots[1] = 0;
-        }
-        slot = gWorld->slots[2];
-        if (slot != 0)
-        {
-            slot->owner->state = 0;
-            obj_release(slot);
-            gWorld->slots[2] = 0;
-        }
-        slot = gWorld->slots[3];
-        if (slot != 0)
-        {
-            slot->owner->state = 0;
-            obj_release(slot);
-            gWorld->slots[3] = 0;
-        }
-        slot = gWorld->slots[4];
-        if (slot != 0)
-        {
-            slot->owner->state = 0;
-            obj_release(slot);
-            gWorld->slots[4] = 0;
+            slot = gWorld->slots[i];
+            if (slot != 0)
+            {
+                slot->owner->state = 0;
+                obj_release(slot);
+                gWorld->slots[i] = 0;
+            }
         }
         if (gWorld->statusObj != 0)
         {
@@ -327,11 +396,11 @@ NONMATCH("asm/code_0810A2FC/state_status_release.s", void state_status_release(s
         ((struct KeyRepeat *)gSys)->rate = 4;
     }
 }
-END_NONMATCH
 
-void sprite_set_action(struct Obj *obj, u32 action, u32 arg, u32 extra);
-
-NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(struct Owner *owner))
+/* Moves the four status slots around the active object's ring: the ring scrolls toward the
+   status object's slot, each slot's state and picture follow the game's flags, and the slot at the
+   status object's index lifts while it is idle. */
+void status_slots_update(struct Owner *owner)
 {
     struct World *world;
     struct ActiveObj *active;
@@ -339,65 +408,60 @@ NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(str
     struct Obj *fig;
     s32 activeX;
     s32 activeY;
-    s32 value;
-    s32 progress;
+    s32 timer;
+    s32 counter;
     s32 statusSlot;
-    s32 pos;
-    s32 target;
+    s32 scroll;
+    s32 scrollTarget;
     s32 delta;
     s32 half;
     s32 i;
     s32 state;
     s32 anim;
     s32 radius;
-    s32 idx;
-    s32 part;
+    s32 sineIdx;
     s32 dx;
     s32 dy;
-    s32 dyRaw;
-    s32 offset;
-    s32 step;
-    s32 ry;
-    s32 rx;
-    s32 height;
-    s32 timer;
     s32 limit;
-    s32 sv;
 
     world = gWorld;
     active = world->active;
     activeX = ((struct Obj *)active)->z;
     activeY = *(s32 *)((u8 *)active + 0x1C);
-    value = (s16)owner->timer;
-    progress = (s16)world->counter314;
+    timer = (s16)owner->timer;
+    counter = (s16)world->counter314;
     statusSlot = (s16)world->statusObj->index;
-    pos = (s16)world->scroll316;
+    scroll = (s16)world->scroll316;
 
-    target = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(statusSlot << 8, value);
-    delta = (target - pos) & 0xFF;
-    half = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((value / 2) + 0x20, value);
-    if (delta > 0x7F)
+    scrollTarget = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(statusSlot << 8, timer);
+    delta = (scrollTarget - scroll) & 0xFF;
+    half = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((timer / 2) + 0x20, timer);
+    if (delta <= 0x7F)
     {
-        if (delta - 0x100 + half <= 0)
+        if (delta < half)
         {
-            pos -= half;
+            scroll = scrollTarget;
         }
         else
         {
-            pos = target;
+            scroll += half;
         }
-    }
-    else if (delta < half)
-    {
-        pos = target;
     }
     else
     {
-        pos += half;
+        delta -= 0x100;
+        if (delta > -half)
+        {
+            scroll = scrollTarget;
+        }
+        else
+        {
+            scroll -= half;
+        }
     }
-    pos &= 0xFF;
-    gWorld->scroll316 = pos;
-    if (value > 1)
+    scroll &= 0xFF;
+    gWorld->scroll316 = scroll;
+    if (timer > 1)
     {
         ((struct KeyRepeat *)gSys)->rate = 8;
     }
@@ -420,14 +484,10 @@ NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(str
         case 4:
             break;
         case 1:
-            state = 1;
             fig = gWorld->fig1;
-            if ((fig->ctrl & 6) == 2)
+            if ((fig->ctrl & 6) != 2 || (gWorld->fig2->ctrl & 6) != 2 || gWorld->flag340 == 0 || (fig->bits & 0x300) != 0 || (gWorld->fig2->bits & 0x300) != 0)
             {
-                if ((gWorld->fig2->ctrl & 6) == 2 && gWorld->flag340 != 0 && (fig->bits & 0x300) == 0 && (gWorld->fig2->bits & 0x300) == 0)
-                {
-                    state = 0;
-                }
+                state = 1;
             }
             break;
         case 2:
@@ -437,25 +497,11 @@ NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(str
             }
             break;
         case 3:
-            if ((*gWorld->flagPtr1C & 0x80) != 0)
+            if ((*gWorld->flagPtr1C & 0x80) != 0
+                || ((gWorld->fig1->ctrl & 6) == 2 && (gWorld->fig1->bits & 0x300) != 0)
+                || ((gWorld->fig2->ctrl & 6) == 2 && (gWorld->fig2->bits & 0x300) != 0))
             {
                 state = 1;
-            }
-            else
-            {
-                fig = gWorld->fig1;
-                if ((fig->ctrl & 6) == 2 && (fig->bits & 0x300) != 0)
-                {
-                    state = 1;
-                }
-                else
-                {
-                    fig = gWorld->fig2;
-                    if ((fig->ctrl & 6) == 2 && (fig->bits & 0x300) != 0)
-                    {
-                        state = 1;
-                    }
-                }
             }
             break;
         case 5:
@@ -486,88 +532,31 @@ NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(str
             sprite_set_action(slot, anim, 0, 0);
         }
 
-        if (value > 1)
+        if (timer > 1)
         {
-            sv = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(i << 8, value);
-            idx = (sv - pos) & 0xFF;
-            part = gSineTable[idx];
-            if (part < 0)
-            {
-                part += 0x3F;
-            }
-            part = part >> 6;
-            part = progress * part;
-            if (part < 0)
-            {
-                part += 0xFF;
-            }
-            dx = part >> 8;
-            part = gCosineTable[idx];
-            if (part < 0)
-            {
-                part += 0x3F;
-            }
-            part = part >> 6;
-            part = progress * part;
-            if (part < 0)
-            {
-                part += 0xFF;
-            }
-            dyRaw = part >> 8;
-            dy = dyRaw - 0x2000;
-            offset = dy;
-            if (dy < 0)
-            {
-                offset = dyRaw - 0x1FF1;
-            }
-            step = 0xC80 - (offset >> 4);
-            radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, step);
-            rx = radius * dx;
-            if (rx < 0)
-            {
-                rx += 0xFFF;
-            }
-            slot->x = activeX + (rx >> 12);
-            ry = (radius * 25) << 10;
-            if (ry < 0)
-            {
-                ry += 0xFFF;
-            }
-            slot->y = activeY + (ry >> 12) - 0x6400;
+            sineIdx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(i << 8, timer) - scroll;
+            dx = (counter * (gSineTable[sineIdx & 0xFF] / 64)) / 256;
+            dy = (counter * (gCosineTable[sineIdx & 0xFF] / 64)) / 256 - 0x2000;
+            radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, 0xC80 - dy / 16);
+            slot->x = activeX + (dx * radius) / 0x1000;
+            slot->y = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
             slot->x0 = activeX + dx;
             slot->y0 = activeX + dy;
         }
         else
         {
-            offset = progress - 0x2000;
-            if (offset < 0)
-            {
-                offset = progress - 0x1FF1;
-            }
-            step = 0xC80 - (offset >> 4);
-            radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, step);
+            radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, 0xC80 - (counter - 0x2000) / 16);
             slot->x = activeX;
-            ry = (radius * 25) << 10;
-            if (ry < 0)
-            {
-                ry += 0xFFF;
-            }
-            slot->y = activeY + (ry >> 12) - 0x6400;
+            slot->y = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
         }
 
         if (i == statusSlot && state == 0)
         {
-            timer = (s16)owner->flag18;
-            if (timer != 0)
+            if ((s16)owner->flag18 != 0)
             {
-                slot->z += timer;
+                slot->z += (s16)owner->flag18;
                 owner->flag18 -= 0x80;
-                part = gSineTable[1];
-                if (part < 0)
-                {
-                    part += 0x3F;
-                }
-                limit = ((part >> 6) << 1) + 0x3000;
+                limit = (gSineTable[1] / 64) * 2 + 0x3000;
                 if (limit >= slot->z)
                 {
                     slot->phase = state;
@@ -576,15 +565,7 @@ NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(str
             }
             else
             {
-                idx = (((s32)slot->phase << 2) + 1) & 0xFF;
-                slot->phase++;
-                part = gSineTable[idx];
-                if (part < 0)
-                {
-                    part += 0x3F;
-                }
-                height = ((part >> 6) << 1) + 0x3000;
-                slot->z = height;
+                slot->z = (gSineTable[((s16)slot->phase++ * 4 + 1) & 0xFF] / 64) * 2 + 0x3000;
             }
         }
         else
@@ -594,31 +575,31 @@ NONMATCH("asm/code_0810A2FC/status_slots_update.s", void status_slots_update(str
 
         if (state == 2)
         {
-            slot->pic->flags11 = (slot->pic->flags11 & -13) | 4;
+            ((struct PicFlags11Bits *)&slot->pic->flags11)->b23 = 1;
             slot->pic->scaleX = 0x80;
             slot->pic->scaleY = 0x80;
         }
         else
         {
-            slot->pic->flags11 &= -13;
+            ((struct PicFlags11Bits *)&slot->pic->flags11)->b23 = 0;
             slot->pic->scaleX = radius / 0x10;
             slot->pic->scaleY = radius / 0x10;
         }
         if (i != statusSlot)
         {
-            slot->pic->flags11 = (slot->pic->flags11 & -13) | 4;
+            ((struct PicFlags11Bits *)&slot->pic->flags11)->b23 = 1;
         }
     }
 }
-END_NONMATCH
 
-NONMATCH("asm/code_0810A2FC/oam_link_slot_entries.s", void oam_link_slot_entries(void))
+/* Sprites for the world slots: each slot with a picture takes the next free OAM entry, fills
+ * its attributes from the picture's position and kind, and links it into its anchor's ring.
+ * The free list's head is left at the first entry not used. */
+void oam_link_slot_entries(void)
 {
-    s32 attrHi = 0xFFFFD800;
-    s32 attrBit = 0x4000;
-    struct OamEntry *cursor;
-    struct OamEntry *nextEntry;
-    struct OamEntry *prevEntry;
+    struct OamEntry *entry;
+    struct OamEntry *next;
+    struct OamEntry *prev;
     struct OamEntry *anchorNext;
     struct OamEntry *anchor;
     struct Obj *slot;
@@ -630,7 +611,7 @@ NONMATCH("asm/code_0810A2FC/oam_link_slot_entries.s", void oam_link_slot_entries
     s32 attrX;
     s32 tile;
 
-    cursor = gModelCtx->head;
+    entry = gModelCtx->head;
     for (i = 0; i < 5; i++)
     {
         slot = gWorld->slots[i];
@@ -652,85 +633,65 @@ NONMATCH("asm/code_0810A2FC/oam_link_slot_entries.s", void oam_link_slot_entries
             if (kind == 3)
             {
                 attrX = (posX - 8) & 0x1FF;
-                cursor->attr0 = ((posY - 4) & 0xFF) | 0x4000;
+                entry->attr0 = ((posY - 4) & 0xFF) | 0x4000;
+                entry->attr1 = attrX;
             }
             else
             {
-                cursor->attr0 = ((posY - 4) & 0xFF) | 0x4000;
-                attrX = ((posX - 0x10) & 0x1FF) | attrBit;
+                attrX = (posX - 0x10) & 0x1FF;
+                entry->attr0 = ((posY - 4) & 0xFF) | 0x4000;
+                entry->attr1 = attrX | 0x4000;
             }
-            cursor->attr1 = attrX;
-            cursor->attr2 = tile | attrHi;
-            nextEntry = cursor->unk10;
-            prevEntry = cursor->unkC;
+            entry->attr2 = tile | 0xD800;
+            next = entry->unk10;
+            prev = entry->unkC;
             anchor = slot->pic->anchor;
             anchorNext = anchor->unkC;
-            cursor->unk6 = 0;
-            cursor->unk8 = anchorNext->unk8;
-            nextEntry->unkC = prevEntry;
-            prevEntry->unk10 = nextEntry;
-            cursor->unkC = anchorNext;
-            cursor->unk10 = anchor;
-            anchorNext->unk10 = cursor;
-            anchor->unkC = cursor;
+            entry->unk6 = 0;
+            entry->unk8 = anchorNext->unk8;
+            next->unkC = prev;
+            prev->unk10 = next;
+            entry->unkC = anchorNext;
+            entry->unk10 = anchor;
+            anchorNext->unk10 = entry;
+            anchor->unkC = entry;
             gModelCtx->count++;
-            cursor = nextEntry;
+            entry = next;
         }
     }
-    gModelCtx->head = cursor;
+    gModelCtx->head = entry;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_0810A2FC/obj_motion_start.s", struct Owner *obj_motion_start(struct Obj *obj, s32 x, s32 y, s32 height, s32 kind))
+/* Starts an object's motion: creates its motion task if it has none, clamps the offsets for this height
+   and kind, derives the speed from the clamped X offset, and records the start point, height and kind. */
+struct Owner *obj_motion_start(struct Obj *obj, s32 x, s32 y, s32 height, s32 kind)
 {
-    struct Owner *task;
-    s32 t;
-    s32 clampX;
-    s32 clampY;
-    s32 (*div)(s32, s32);
+    struct Owner *motion;
+    s32 offsetX;
+    s32 offsetY;
+    s32 (*divide)(s32, s32);
 
-    task = obj->owner;
-    if (task == 0)
+    motion = obj->owner;
+    if (motion == 0)
     {
-        task = task_create_list_4c(state_motion_step, obj);
-        obj->owner = task;
+        motion = task_create_list_4c(state_motion_step, obj);
+        obj->owner = motion;
     }
-    clamp_reflect_offsets(&clampX, &clampY, obj->z, height, kind);
-    obj->unkA4 = clampX;
-    obj->unkA8 = clampY;
-    div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    t = clampX;
-    if (clampX < 0)
-    {
-        t += 0x1F;
-    }
-    t = (t >> 5) * clampX;
-    if (t < 0)
-    {
-        t += 0x3F;
-    }
-    obj->speed = div(0x2CC000, t >> 6);
+    clamp_reflect_offsets(&offsetX, &offsetY, obj->z, height, kind);
+    obj->unkA4 = offsetX;
+    obj->unkA8 = offsetY;
+    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    obj->speed = divide(0x2CC000, offsetX / 32 * offsetX / 64);
     obj->x0 = x;
     obj->y0 = y;
     obj->h = height;
     obj->unk98 = kind;
     obj->unk94 = obj->pic->scaleX;
-    t = obj->unk38;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    task->startY = t >> 8;
-    t = obj->unk3C;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    task->startX = t >> 8;
-    task->progress = 0;
-    return task;
+    motion->startY = obj->unk38 / 256;
+    motion->startX = obj->unk3C / 256;
+    motion->progress = 0;
+    return motion;
 }
-END_NONMATCH
 
 /* Task step of an object's jump (started by obj_motion_start): adds the object's speed to the
  * progress (0x4000 = landed). Until then the object moves in a straight line from the task's start
@@ -916,44 +877,287 @@ s32 slot_marker_step(u32 slot)
     return 1;
 }
 
-ASM_FUNC("asm/code_0810A2FC/draw_number_rotated.s", void draw_number_rotated(void))
+/* Draws the two digit words hiDigits and loDigits as rows of big digit sprites at x, y. A nonzero
+   angle (256 steps a turn) rotates each row with its own affine matrix, and the two rows are offset
+   across the rotated line. An angle of 0 draws the upright number directly. */
+void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
+{
+    if (angle == 0)
+    {
+        oam_write_big_tiles(hiDigits, x, y);
+    }
+    else
+    {
+        u16 *oam;
+        s32 startX;
+        s32 startY;
+        s32 sine;
+        s32 cosine;
+        s32 affineSlot;
+        u32 affine;
 
-ASM_FUNC("asm/code_0810A2FC/battle_display_draw_number.s", void battle_display_draw_number(void))
+        oam = ((struct SysOam *)gSys)->oamPtr;
+        startX = x;
+        startY = y;
+        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        affineSlot = ((struct WorldAffineBits *)gWorld)->affineNext;
+        affine = gSys[SYS_OAM_BANK];
+        affine <<= 28;
+        affine >>= 31;
+        affine <<= 10;
+        {
+            u32 off = affineSlot << 5;
 
-ASM_FUNC("asm/code_0810A2FC/unknown_thumb_0810b238.s", void unknown_thumb_0810b238(void))
+            off += (u32)(gSys + SYS_OAM_BUFFER);
+            affine += off;
+        }
+        ((struct OamAffineParams *)affine)->pa = 0x100;
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sine);
+        y = (y - cosine * 5 / 256) & 0xFF;
+        do
+        {
+            s32 tile = (hiDigits & 0xF) * 2 + 0xC0;
+
+            x = (x - 8) & 0x1FF;
+            oam[0] = y | 0x8100;
+            oam[1] = x | (affineSlot << 9);
+            oam[2] = tile | 0xB000;
+            oam += 4;
+            hiDigits >>= 4;
+        } while (hiDigits != 0);
+        affineSlot--;
+        affine = gSys[SYS_OAM_BANK];
+        affine <<= 28;
+        affine >>= 31;
+        affine <<= 10;
+        {
+            u32 off = affineSlot << 5;
+
+            off += (u32)(gSys + SYS_OAM_BUFFER);
+            affine += off;
+        }
+        ((struct OamAffineParams *)affine)->pa = 0x100;
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosine);
+        y = (startY + sine * 5 / 256) & 0xFF;
+        x = startX;
+        do
+        {
+            s32 tile = (loDigits & 0xF) * 2 + 0xC0;
+
+            x = (x - 8) & 0x1FF;
+            oam[0] = y | 0x8100;
+            oam[1] = x | (affineSlot << 9);
+            oam[2] = tile | 0xB000;
+            oam += 4;
+            loDigits >>= 4;
+        } while (loDigits != 0);
+        ((struct WorldAffineBits *)gWorld)->affineNext = affineSlot - 1;
+        ((struct SysOam *)gSys)->oamPtr = oam;
+    }
+}
+
+/* Draws the two digit words hiDigits and loDigits as rows of digit sprites (one row per word,
+   one tile per non-zero-padded nibble) at x, y. A nonzero angle (64 steps a turn) rotates each
+   row: its own affine slot takes the sine and cosine of the angle, and the rows are stacked
+   by the same offset. An angle of 0 draws the upright number directly. */
+void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
+{
+    angle &= 0x3F;
+    if (angle == 0)
+    {
+        oam_write_tiles_pal11(hiDigits, x, y, 0);
+    }
+    else
+    {
+        u16 *oam;
+        s32 x0;
+        s32 y0;
+        s32 sine;
+        s32 cosine;
+        s32 affineSlot;
+        u32 affine;
+        s32 attr0;
+        s32 hiRest;
+        s32 loRest;
+
+        oam = ((struct SysOam *)gSys)->oamPtr;
+        x0 = x;
+        y0 = y;
+        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = gCosineTable[angle & 0xFF] / 64;
+        affineSlot = ((struct WorldAffineBits *)gWorld)->affineNext;
+        affine = gSys[SYS_OAM_BANK];
+        affine <<= 28;
+        affine >>= 31;
+        affine <<= 10;
+        {
+            u32 off = affineSlot << 5;
+
+            off += (u32)(gSys + SYS_OAM_BUFFER);
+            affine += off;
+        }
+        ((struct OamAffineParams *)affine)->pa = 0x100;
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sine);
+        attr0 = (y - cosine * 7 / 256) & 0xFF;
+        hiRest = hiDigits;
+        loRest = loDigits;
+        do
+        {
+            if ((hiRest & 0xF) != (loRest & 0xF))
+            {
+                s32 tile = (hiRest & 0xF) * 2 + 0x49;
+
+                x = (x - 8) & 0x1FF;
+                oam[0] = attr0 | 0x8100;
+                oam[1] = x | (affineSlot << 9);
+                oam[2] = tile | 0xB000;
+                oam += 4;
+            }
+            hiRest >>= 4;
+            loRest >>= 4;
+        } while (hiRest != 0);
+        affineSlot--;
+        affine = gSys[SYS_OAM_BANK];
+        affine <<= 28;
+        affine >>= 31;
+        affine <<= 10;
+        {
+            u32 off = affineSlot << 5;
+
+            off += (u32)(gSys + SYS_OAM_BUFFER);
+            affine += off;
+        }
+        ((struct OamAffineParams *)affine)->pa = 0x100;
+        ((struct OamAffineParams *)affine)->pb = 0;
+        ((struct OamAffineParams *)affine)->pc = 0;
+        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosine);
+        attr0 = (y0 + sine * 7 / 256) & 0xFF;
+        x = x0;
+        do
+        {
+            s32 tile = (loDigits & 0xF) * 2 + 0x49;
+
+            x = (x - 8) & 0x1FF;
+            if ((hiDigits & 0xF) != (loDigits & 0xF))
+            {
+                oam[0] = attr0 | 0x8100;
+                oam[1] = (affineSlot << 9) | x;
+            }
+            else
+            {
+                oam[0] = y0 | 0x8000;
+                oam[1] = x;
+            }
+            oam[2] = tile | 0xB000;
+            oam += 4;
+            hiDigits >>= 4;
+            loDigits >>= 4;
+        } while (loDigits != 0);
+        ((struct WorldAffineBits *)gWorld)->affineNext = affineSlot - 1;
+        ((struct SysOam *)gSys)->oamPtr = oam;
+    }
+}
+
+/* Draws a number as sprites, one per hex digit (lowest digit first; digit d uses glyph tiles
+ * 0x49 + 2 * d). The sprites are shown at (x, y) with an affine matrix in the next free affine slot,
+ * so they scale by scale (0x100 is 1:1). alignRight puts the number's right edge at x. Falls back to
+ * oam_write_tiles_pal11 for a scale above 0xFF, and draws nothing for a scale of 0 or less. */
+void unknown_thumb_0810b238(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
+{
+    u16 *oam;
+    s32 slot;
+    s32 invScale;
+    u32 bank;
+    u32 off;
+    struct OamAffineParams *affine;
+
+    if (scale <= 0)
+        return;
+    if (scale > 0xFF)
+    {
+        oam_write_tiles_pal11(digits, x, y, 0);
+        return;
+    }
+    oam = ((struct SysOam *)gSys)->oamPtr;
+    slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
+    invScale = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(0x10000, scale);
+    bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+    bank <<= 10;
+    off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+    affine = (struct OamAffineParams *)(bank + off);
+    affine->pa = invScale;
+    affine->pb = 0;
+    affine->pc = 0;
+    affine->pd = scale;
+    y = (y - 8) & 0xFF;
+    x -= 4;
+    if (alignRight != 0)
+        x = number_right_edge(digits, x);
+    do
+    {
+        s32 glyphTile = (digits & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8300;
+        oam[1] = x | (slot << 9);
+        oam[2] = glyphTile | 0xB000;
+        oam += 4;
+        digits >>= 4;
+    } while (digits != 0);
+    ((struct SysOam *)gSys)->oamPtr = oam;
+}
+
+/* Pic byte 0x1F: four 2-bit fields */
+struct PicBits1F
+{
+    u8 filler0[0x1F];
+    u8 lo2 : 2;
+    u8 mid2 : 2;
+    u8 b4 : 2;
+    u8 hi2 : 2;
+};
 
 void release_sprite_state(struct Owner *owner);
 struct Obj *obj_spawn(s32 part, u32 kind, s32 x, s32 y, s32 z, void *parent, s32 flag);
-void sprite_set_action(struct Obj *obj, u32 action, u32 arg, u32 extra);
 void sprite_entry_update(struct Pic *pic);
 void start_motion(struct Obj *obj);
 
-NONMATCH("asm/code_0810A2FC/place_world_object.s", void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind))
+/* Places the world's one object (kept at world + 0x278) at tile position (x, y, z), spawning it on first
+   use. Its action is set from mode (+1 while the world is active at its limit); if the position changed,
+   its motion restarts and its state-release task is queued. */
+void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
     struct World *world;
     struct Obj *obj;
-    struct Pic *sub;
-    s32 prio;
+    struct PicBits1F *picBits;
+    s32 action;
     s32 handle;
     s32 slotOfs;
-    s32 bits;
-    s32 *px;
-    s32 *py;
-    s32 *ph;
+    s32 curX;
+    s32 *posH;
+    s32 *posY;
+    s32 *posX;
 
-    prio = mode;
+    action = mode;
     world = gWorld;
     slotOfs = 0x278;
     obj = *(struct Obj **)((u8 *)world + slotOfs);
     if ((s32)world->active == world->unk74)
     {
-        prio += 1;
+        action += 1;
     }
     if (obj == 0)
     {
         obj = obj_spawn(0, (u16)kind, x, y, z, 0, 1);
         *((u8 *)obj + 0x79) |= 1;
-        sprite_set_action(obj, prio, 0, 0);
+        sprite_set_action(obj, action, 0, 0);
         *((u8 *)obj + 0x74) = 0x80;
         *(struct Obj **)((u8 *)gWorld + slotOfs) = obj;
     }
@@ -963,29 +1167,28 @@ NONMATCH("asm/code_0810A2FC/place_world_object.s", void place_world_object(s32 x
         {
             sprite_entry_update(obj->pic);
         }
-        sub = obj->pic;
-        bits = *((u8 *)sub + 0x1F);
-        bits = (bits & 0x3F) | 0x80;
-        bits = (bits & -0x31) | 0x20;
-        bits = (bits & -0xD) | 8;
-        bits = ((bits & -4) | 2);
-        *((u8 *)sub + 0x1F) = bits;
-        if (*((u8 *)obj->pic + 0x21) != prio)
+        picBits = (struct PicBits1F *)obj->pic;
+        picBits->hi2 = 2;
+        picBits->b4 = 2;
+        picBits->mid2 = 2;
+        picBits->lo2 = 2;
+        if (*((u8 *)obj->pic + 0x21) != action)
         {
-            sprite_set_action(obj, prio, 0, 0);
+            sprite_set_action(obj, action, 0, 0);
         }
     }
     x <<= 8;
     y <<= 8;
     z <<= 8;
-    px = &obj->x0;
-    py = &obj->y0;
-    ph = &obj->h;
-    if (*px != x || *py != y || *ph != z)
+    curX = obj->x0;
+    posX = &obj->x0;
+    posY = &obj->y0;
+    posH = &obj->h;
+    if (curX != x || *posY != y || *posH != z)
     {
-        *px = x;
-        *py = y;
-        *ph = z;
+        *posX = x;
+        *posY = y;
+        *posH = z;
         *((u8 *)obj + 0x79) |= 0x20;
         obj->speed = 0x1000;
         handle = *(s32 *)((u8 *)obj + 0x80);
@@ -996,7 +1199,6 @@ NONMATCH("asm/code_0810A2FC/place_world_object.s", void place_world_object(s32 x
         }
     }
 }
-END_NONMATCH
 
 /* Puts the target cursor (sprite 0x7001, see place_world_object) on a figure, playing action
  * `action`. Actions above 16 put it 0x20 px right of the figure at height 4; otherwise it goes to
@@ -1073,64 +1275,67 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
     place_world_object(x, y, z, action, 0x7001);
 }
 
-NONMATCH("asm/code_0810A2FC/update_slot_marker.s", void update_slot_marker(s32 value, s32 slot, s32 flag, s32 mode_base))
+/* Moves a slot's marker to entry `index` of its list and draws it. The list has `count` entries (at gWorld + 0x33F
+ * + slot); the index wraps around when it's below the stored lo, and it's capped to the stored top when it's out
+ * of range (lists of 5 or fewer entries are not checked). The marker is drawn at the slot's column and row,
+ * stepping 11 px per entry, with mode 9 past mode_base when highlighted and mode 11 otherwise. */
+void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
 {
-    struct World **pw;
-    s32 pos = value;
-    s32 limit;
-    s32 hi;
+    s32 count;
+    s32 top;
     u16 mode;
     s32 x;
+    s32 y;
+    s32 rowOffset;
     s32 z;
 
     switch (slot)
     {
     case 0:
-        limit = *((u8 *)gWorld + 0x33F);
+        count = *((u8 *)gWorld + 0x33F);
         break;
     case 1:
-        limit = *((u8 *)gWorld + 0x340);
+        count = *((u8 *)gWorld + 0x340);
         break;
     case 2:
-        limit = *((u8 *)gWorld + 0x341);
+        count = *((u8 *)gWorld + 0x341);
         break;
     default:
         break;
     }
-    pw = &gWorld;
-    limit = (s16)limit;
-    if (limit > 5)
+    count = (s16)count;
+    if (count > 5)
     {
-        hi = (s8)((struct SlotMarkers *)*pw)->hi[slot];
-        pos = pos - (s8)((struct SlotMarkers *)*pw)->lo[slot];
-        if (pos < 0)
+        top = (s8)((struct SlotMarkers *)gWorld)->hi[slot];
+        index = index - (s8)((struct SlotMarkers *)gWorld)->lo[slot];
+        if (index < 0)
         {
-            pos += limit;
+            index += count;
         }
-        if (pos - 1 > hi)
+        if (index - 1 > top)
         {
-            pos = hi - 1;
+            index = top - 1;
         }
-        if ((u32)pos > 4)
+        if ((u32)index > 4)
         {
-            pos = hi;
+            index = top;
         }
     }
-    ((struct SlotMarkers *)*pw)->hi[slot] = pos;
-    if (flag != 0)
+    ((struct SlotMarkers *)gWorld)->hi[slot] = index;
+    if (highlighted != 0)
     {
-        mode = mode_base + 9;
+        mode = modeBase + 9;
     }
     else
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[slot] << 3) + ((s16)obj_last_x(gWorld->unk24C) + 4);
-    z = obj_last_y(gWorld->unk24C);
-    z = (s16)z - (pos * 0xB + (gSlotTableZ[slot] << 3)) - 0x18;
+    x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->unk24C);
+    y = obj_last_y(gWorld->unk24C);
+    rowOffset = index * 0xB + (gSlotTableZ[slot] << 3);
+    z = (s16)y - rowOffset - 0x18;
     place_world_object(x, 0, z, (s16)mode, 0x7001);
 }
-END_NONMATCH
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
  * copied to the same OBJ VRAM tiles. gWorld->uploadState counts the frames down. */
@@ -1200,35 +1405,44 @@ void start_voice_message(struct Owner *owner)
     owner->timer = 90;
 }
 
-NONMATCH("asm/code_0810A2FC/update_voice_message.s", void update_voice_message(struct Owner *owner))
+/* Runs the voice message once per 0x800 of the world timer's startY: the timer moves down by 0x800, the
+ * 0x420-byte message buffer scrolls by 0x20 and its tail is cleared. While a voice text is playing, the
+ * track runs until it ends and the owner's counter resets; otherwise the counter ticks, and after 10 ticks
+ * the next text id is taken. */
+void update_voice_message(struct Owner *owner)
 {
-    struct Owner *timer;
+    struct Owner *timerObj;
     struct Voice *voice;
-    u8 *block;
+    u8 *buf;
     s32 zero;
-    u32 i;
-    s16 sVar;
-    u16 timerVal;
-    s32 *p;
+    s16 more;
+    u16 timerNext;
 
-    timer = gWorld->timerObj;
-    timerVal = timer->startY;
-    if ((s16)timer->startY > 0x7FF)
+    timerObj = gWorld->timerObj;
+    timerNext = timerObj->startY;
+    if ((s16)timerObj->startY > 0x7FF)
     {
-        timerVal -= 0x800;
+        timerNext -= 0x800;
         zero = 0;
-        timer->startY = timerVal;
-        block = slot_block_ptr(gWorld->slot250, 4);
-        MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(block + 0x20, block, 0x420);
-        for (i = 0; i < 8; i++)
-        {
-            *(s32 *)(block + 0x200 + i * 4) = zero;
-        }
-        p = (s32 *)(block + 0x420);
-        for (i = 0; i < 8; i++)
-        {
-            p[i] = zero;
-        }
+        timerObj->startY = timerNext;
+        buf = slot_block_ptr(gWorld->slot250, 4);
+        MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(buf + 0x20, buf, 0x420);
+        *(s32 *)(buf + 0x200) = zero;
+        *(s32 *)(buf + 0x204) = zero;
+        *(s32 *)(buf + 0x208) = zero;
+        *(s32 *)(buf + 0x20C) = zero;
+        *(s32 *)(buf + 0x210) = zero;
+        *(s32 *)(buf + 0x214) = zero;
+        *(s32 *)(buf + 0x218) = zero;
+        *(s32 *)(buf + 0x21C) = zero;
+        *(s32 *)(buf + 0x420) = zero;
+        *(s32 *)(buf + 0x424) = zero;
+        *(s32 *)(buf + 0x428) = zero;
+        *(s32 *)(buf + 0x42C) = zero;
+        *(s32 *)(buf + 0x430) = zero;
+        *(s32 *)(buf + 0x434) = zero;
+        *(s32 *)(buf + 0x438) = zero;
+        *(s32 *)(buf + 0x43C) = zero;
         voice = &gWorld->voice29C;
         if (*(u8 *)voice->textId != 0)
         {
@@ -1239,8 +1453,8 @@ NONMATCH("asm/code_0810A2FC/update_voice_message.s", void update_voice_message(s
                 {
                     break;
                 }
-                sVar = track_run(voice);
-            } while (sVar != 0);
+                more = track_run(voice);
+            } while (more != 0);
             owner->startY = 0;
         }
         else
@@ -1253,42 +1467,44 @@ NONMATCH("asm/code_0810A2FC/update_voice_message.s", void update_voice_message(s
         }
     }
 }
-END_NONMATCH
 
+/* Turns the world effect (the list-window effect, reused if one exists) on for `kind` (0-2): resets
+   its scroll and timer, and when the kind changes points its table at the world block (0x320, 0x323
+   or 0x32C) and records the kind with bit 31 set. */
 void set_world_effect(s32 kind)
 {
     struct World *world;
-    struct WorldEffect *obj;
+    struct WorldEffect *effect;
 
-    obj = gWorld->effect;
-    if (obj != 0)
+    effect = gWorld->effect;
+    if (effect != 0)
     {
-        obj->fn = draw_world_effect_rows;
+        effect->fn = draw_world_effect_rows;
     }
     else
     {
-        obj = task_create_list_48(draw_world_effect_rows, 0);
-        obj->kind = -1;
+        effect = task_create_list_48(draw_world_effect_rows, 0);
+        effect->kind = -1;
     }
     world = gWorld;
-    world->effect = obj;
-    obj->unk14 = 0;
-    obj->unk10 = 0;
-    if ((obj->kind & 0xF) != (kind & 0xF))
+    world->effect = effect;
+    effect->unk14 = 0;
+    effect->unk10 = 0;
+    if ((effect->kind & 0xF) != (kind & 0xF))
     {
         switch (kind)
         {
         case 0:
-            obj->table = (u8 *)world + 0x320;
+            effect->table = (u8 *)world + 0x320;
             break;
         case 1:
-            obj->table = (u8 *)world + 0x323;
+            effect->table = (u8 *)world + 0x323;
             break;
         case 2:
-            obj->table = (u8 *)world + 0x32C;
+            effect->table = (u8 *)world + 0x32C;
             break;
         }
-        obj->kind = kind | 0x80000000;
+        effect->kind = kind | 0x80000000;
     }
 }
 

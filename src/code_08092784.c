@@ -49,6 +49,12 @@ struct Data
     u8 kind;
 };
 
+#define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
+/* obj->action bits that interrupt a move in progress (it then calls end_action) */
+#define OBJ_ACTION_INTERRUPT 0x38
+/* sprite_set_action animation of the charge wind-up (frames 0-3) */
+#define ANIM_CHARGE_WINDUP 0x2025
+
 struct Obj
 {
     u8 filler0[0x08];
@@ -158,15 +164,18 @@ void hold_decay_end_action_if_busy(struct Obj *obj);
 void hold_decay_timer_start_orbit_a(struct Obj *obj);
 void step_end_action_19(struct Obj *obj);
 
+/* Landing part of a jump arc for the hold/release family: each frame adds speed to dh and sets
+   h = baseH + dh, until h reaches the ground. Then it plays landing action 8 with pose mode 1 and
+   waits for the pose to show the landing (finish_if_pose_visible_h). */
 void hold_orbit_arc_land_e(struct Obj *obj)
 {
-    s32 h;
+    s32 newH;
     struct Pose *pose;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    newH = obj->baseH + (s16)obj->dh;
+    obj->h = newH;
+    if (newH <= obj->data->ground)
     {
         ((struct ObjFlagBits *)&obj->flags)->phase = 0;
         obj->h = obj->data->ground;
@@ -177,18 +186,20 @@ void hold_orbit_arc_land_e(struct Obj *obj)
     }
 }
 
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
 void finish_if_pose_visible_g(struct Obj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Waits for the landing pose's animation to finish, then plays sprite action 0 (arg 0x2000) and clears the state so the object stops here. */
 void finish_if_pose_visible_h(struct Obj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = 0;
@@ -324,12 +335,6 @@ struct PoseFlagBits
     u8 busy : 1;        /* freezes the animation on its current frame */
     u8 rest : 3;
 };
-
-/* obj->action bits that interrupt a move in progress (it then calls end_action) */
-#define OBJ_ACTION_INTERRUPT 0x38
-
-/* sprite_set_action animation of the charge wind-up (frames 0-3) */
-#define ANIM_CHARGE_WINDUP 0x2025
 
 /*
  * Charge a, winding up: while the attack's buttons stay held, shows frames 0-3 of sprite 0x2025
@@ -766,10 +771,12 @@ void charge_release_orbit_circle_b(struct Obj *obj)
     }
 }
 
+/* Ending state of the step-based orbit: unlocks the object's data, then ends the action at once if an action kind
+ * was set (action bits 3-5, the action was interrupted), otherwise after 24 frames of step counting. */
 void step_end_action_a(struct Obj *obj)
 {
     struct Data *data;
-    u16 old;
+    u16 previousStep;
 
     data = obj->data;
     if (data != 0)
@@ -782,15 +789,18 @@ void step_end_action_a(struct Obj *obj)
     }
     else
     {
-        old = obj->step;
-        obj->step = old + 1;
-        if ((s16)old > 0x17)
+        previousStep = obj->step;
+        obj->step = previousStep + 1;
+        if ((s16)previousStep > 0x17)
         {
             end_action(obj);
         }
     }
 }
 
+/* After a release: ends the action if one is still running, counts the timer down, and once it
+ * runs out starts the orbit: the child spins at angle 0xB400 with velocity 0xA00, action 2
+ * plays, the pose gets the hold flag (0x10) and the state moves to charge_release_orbit_circle_b. */
 void charge_release_timer_start_orbit_b(struct Obj *obj)
 {
     struct Pose *pose;
@@ -817,10 +827,12 @@ void charge_release_timer_start_orbit_b(struct Obj *obj)
     }
 }
 
+/* End of a step whose action runs up to step 0x13: unlocks the object's data, then ends the action at once
+   if its action has flags 0x38 set; otherwise advances obj->step and ends the action once the step passes 0x13. */
 void step_end_action_b(struct Obj *obj)
 {
     struct Data *data;
-    u16 old;
+    u16 prevStep;
 
     data = obj->data;
     if (data != 0)
@@ -833,15 +845,19 @@ void step_end_action_b(struct Obj *obj)
     }
     else
     {
-        old = obj->step;
-        obj->step = old + 1;
-        if ((s16)old > 0x13)
+        prevStep = obj->step;
+        obj->step = prevStep + 1;
+        if ((s16)prevStep > 0x13)
         {
             end_action(obj);
         }
     }
 }
 
+/* Waits out the release timer after the charge button was let go (set by charge_release_hold_idle_a). An
+ * interrupted action ends the action. Otherwise the timer counts down, and once it reaches zero the child
+ * is swung (angle 0xB400, velocity -0x1CC), action 2 starts, the pose gets flag 0x10 and the state moves on
+ * to charge_release_orbit_circle_a. */
 void charge_release_timer_start_orbit_a(struct Obj *obj)
 {
     struct Pose *pose;
@@ -868,6 +884,8 @@ void charge_release_timer_start_orbit_a(struct Obj *obj)
     }
 }
 
+/* Ends the object's current action when an interrupting action bit (OBJ_ACTION_INTERRUPT) is set, or
+     when its pose is flagged POSE_ANIM_DONE. Last step of the charge/release state chain. */
 void charge_release_end_action_if_busy(struct Obj *obj)
 {
     if (obj->action & 0x38)
@@ -880,6 +898,9 @@ void charge_release_end_action_if_busy(struct Obj *obj)
     }
 }
 
+/* Clears the object's two switch flags, copies the 16-bit value at offset 0x2C of its party entry (entry
+ * ~slot in gParty, 0x3C bytes each) into the data's slot value, then moves the object on to
+ * charge_release_dispatch_slot_spawn. Returns 1. */
 s32 charge_release_setup_slot_state(struct Obj *obj)
 {
     struct Data *data;
@@ -901,6 +922,8 @@ s32 charge_release_setup_slot_state(struct Obj *obj)
     return 1;
 }
 
+/* Charge release: sets slot 0x2B to -1, launches the object upward at speed -0x48, plays action 5 and
+ * moves it into charge_release_arc_rise_a. */
 void charge_release_start_jump_arc_a(struct Obj *obj)
 {
     struct Pose *pose;
@@ -913,19 +936,23 @@ void charge_release_start_jump_arc_a(struct Obj *obj)
     obj->state = charge_release_arc_rise_a;
 }
 
+/* Counts the timer down one frame. When it runs out, sets the pose result to 0x10 and starts the charged jump off the ground. */
 void timer_start_jump_a(struct Obj *obj)
 {
-    s32 value;
+    s32 timer;
 
-    value = obj->timer - 1;
-    obj->timer = value;
-    if (value <= 0)
+    timer = obj->timer - 1;
+    obj->timer = timer;
+    if (timer <= 0)
     {
         obj->pose->result = 0x10;
         charge_release_start_jump_arc_a(obj);
     }
 }
 
+/* Starts the jump after a charge release: plays sound 0x2B, launches the object
+   upward at speed -0x58, switches it to action 5, sets its pose mode, and moves
+   it on to the rise phase of the arc. */
 void charge_release_start_jump_arc_b(struct Obj *obj)
 {
     struct Pose *pose;
@@ -938,19 +965,22 @@ void charge_release_start_jump_arc_b(struct Obj *obj)
     obj->state = charge_release_arc_rise_b;
 }
 
+/* Counts obj->timer down one frame at a time. When it runs out, sets the pose result to 0x10 and starts the charge-release jump arc. */
 void timer_start_jump_b(struct Obj *obj)
 {
-    s32 value;
+    s32 remaining;
 
-    value = obj->timer - 1;
-    obj->timer = value;
-    if (value <= 0)
+    remaining = obj->timer - 1;
+    obj->timer = remaining;
+    if (remaining <= 0)
     {
         obj->pose->result = 0x10;
         charge_release_start_jump_arc_b(obj);
     }
 }
 
+/* Starts a random jump for an object by its slot: slot -1 and -2 each pick their own random pause-jump
+   helper, other slots do nothing. The object's callback is set to on_arrive, and it returns 1. */
 s32 charge_release_dispatch_slot_random_jump(struct Obj *obj)
 {
     s32 slot;
@@ -968,6 +998,7 @@ s32 charge_release_dispatch_slot_random_jump(struct Obj *obj)
     return 1;
 }
 
+/* Picks the spawn step by the party slot: slot -1 (the first hero) spawns its orbit child via hold_orbit_spawn_orbit_child_b, any other slot via charge_release_spawn_orbit_child_a. */
 void charge_release_dispatch_slot_spawn(struct Obj *obj)
 {
     if (obj->data->slot == -1)
@@ -980,6 +1011,11 @@ void charge_release_dispatch_slot_spawn(struct Obj *obj)
     }
 }
 
+/*
+ * Rising half of a charge-release jump arc: adds the speed to the vertical offset dh and sets the
+ * height above the base. Once the arc peaks (dh <= 0) it switches to landing, and unless the object
+ * parks in a slot it plays action 6 (sprite 0x204D), sets the pose mode to 1 and the phase to 1.
+ */
 void charge_release_arc_rise_a(struct Obj *obj)
 {
     struct Pose *pose;
@@ -999,6 +1035,10 @@ void charge_release_arc_rise_a(struct Obj *obj)
     }
 }
 
+/* Rising part of a charge release jump: the vertical speed (dh) grows by speed each frame and
+ * the height follows it. When dh is no longer positive the apex is past: the arc switches to
+ * charge_release_arc_land_b, unless try_park_in_slot takes the actor. Otherwise it plays
+ * action 6 and sets the pose and phase flags. */
 void charge_release_arc_rise_b(struct Obj *obj)
 {
     struct Pose *pose;
@@ -1018,14 +1058,18 @@ void charge_release_arc_rise_b(struct Obj *obj)
     }
 }
 
+/* One frame of the arc's fall: dh gains speed and the height follows baseH + dh. Once the height
+   reaches data->ground, the object lands: phase 0, height snapped to the ground, sprite action 8
+   (part 0x204D), pose mode 1, and the state waits for the pose to show
+   (charge_release_finish_if_pose_visible_a). */
 void charge_release_arc_land_a(struct Obj *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         ((struct ObjFlagBits *)&obj->flags)->phase = 0;
         obj->h = obj->data->ground;
@@ -1035,14 +1079,16 @@ void charge_release_arc_land_a(struct Obj *obj)
     }
 }
 
+/* Falls along the arc each frame (dh gains speed). When the height reaches the ground, it snaps
+   to the ground, clears the phase, plays the landing action 8 and waits for the pose to show it. */
 void charge_release_arc_land_b(struct Obj *obj)
 {
-    s32 h;
+    s32 height;
 
     obj->dh += obj->speed;
-    h = obj->baseH + (s16)obj->dh;
-    obj->h = h;
-    if (h <= obj->data->ground)
+    height = obj->baseH + (s16)obj->dh;
+    obj->h = height;
+    if (height <= obj->data->ground)
     {
         ((struct ObjFlagBits *)&obj->flags)->phase = 0;
         obj->h = obj->data->ground;
@@ -1052,18 +1098,22 @@ void charge_release_arc_land_b(struct Obj *obj)
     }
 }
 
+/* Waits for the landing pose's animation to finish (POSE_FLAG_ANIM_DONE), then sets the object back
+ * to its standing image 0x204D (action 0) and clears its state so it stops waiting. */
 void charge_release_finish_if_pose_visible_a(struct Obj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
 
+/* Waits for the landing pose's animation to finish (POSE_FLAG_ANIM_DONE), then plays action 0
+ * with 0x2000 and clears the state so it stops waiting. */
 void charge_release_finish_if_pose_visible_b(struct Obj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = 0;

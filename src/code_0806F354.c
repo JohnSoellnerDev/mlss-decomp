@@ -48,7 +48,6 @@ struct ActorWorld
 };
 
 extern struct ActorWorld *gWorld;
-extern u32 gUnk_03000E3C;
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
@@ -105,47 +104,17 @@ struct ActorObj
     s16 dh;
 };
 
-void obj_release(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void wait_for_index(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-void obj_list_push_default(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-void obj_arc_start(struct ActorObj *obj);
-void obj_timer_drift_left_exit(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void obj_anim5_then_spawn(struct ActorObj *obj);
-void actor_side_walk_idle(struct ActorObj *obj);
-void obj_place_at_base_when_index_zero(struct ActorObj *obj);
-void obj_effect_sync_bytes(struct ActorObj *obj);
-void obj_timer_follow_owner(struct ActorObj *obj);
-void obj_start_move_right(struct ActorObj *obj);
-void obj_copy_bytes_sprite_88(struct ActorObj *obj);
-void obj_init_pair_motion(struct ActorObj *obj);
-void obj_anim6_wait4(struct ActorObj *obj);
-void obj_move_to_part_x_offset(struct ActorObj *obj);
-void obj_spawn_child_4115(struct ActorObj *obj);
-void obj_spawn_child_4113(struct ActorObj *obj);
-void obj_place_sprite_anim9(struct ActorObj *obj);
-void obj_link_owner_go(struct ActorObj *obj);
-void obj_lookup_slot_start(struct ActorObj *obj);
-void obj_setup_wait_target(struct ActorObj *obj);
-void obj_lookup_part_setup(struct ActorObj *obj);
-void obj_fall_to_ground(struct ActorObj *obj);
-void obj_wave_left(struct ActorObj *obj);
-void obj_timer_to_move(struct ActorObj *obj);
-void obj_wave_left_to_target(struct ActorObj *obj);
-void obj_wave_rise_stop(struct ActorObj *obj);
-void obj_wave_fall_stop(struct ActorObj *obj);
-void obj_move_by_path(void);
-void obj_count_down_exit(struct ActorObj *obj);
-void obj_timer_table_next(struct ActorObj *obj);
-void obj_link_then_finish(struct ActorObj *obj);
-void obj_timer_finish(struct ActorObj *obj);
 void obj_arc_step_clamped(struct ActorObj *obj);
 void obj_arc_to_base_sprite(struct ActorObj *obj);
+void obj_timer_finish(struct ActorObj *obj);
+void obj_timer_table_next(struct ActorObj *obj);
+void obj_timer_to_f870(struct ActorObj *obj);
+void obj_timer_then_table_step(struct ActorObj *obj);
+void obj_link_then_finish(struct ActorObj *obj);
 void obj_pose_idle(struct ActorObj *obj);
+void obj_pose_action_5(struct ActorObj *obj);
 
 static inline s32 arc_px(s32 v)
 {
@@ -156,27 +125,10 @@ static inline s32 arc_px(s32 v)
     return v >> 8;
 }
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_index_zero_count(struct ActorObj *obj);
-void obj_notify_and_show(struct ActorObj *obj);
-void obj_lookup_part_move(struct ActorObj *obj);
-void obj_setup_part_motion(struct ActorObj *obj);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 mt19937_next(void);
-void obj_list_remove(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_anim_a_wait60(struct ActorObj *obj);
-void obj_countdown_then_anim_b(struct ActorObj *obj);
-void obj_wait_then_spawn_child(struct ActorObj *obj);
-void side_walk_obj_timer_spawn_effect(struct ActorObj *obj);
-void obj_pose_release_partner(struct ActorObj *obj);
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 s32 menu_cursor_pos(s32 x, s32 y, u32 n);
 s32 signed_byte_e4(void *part);
 void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
-void obj_pose_action_5(struct ActorObj *obj);
-void obj_timer_to_f870(struct ActorObj *obj);
-void obj_timer_then_table_step(struct ActorObj *obj);
 
 /*
  * On the pose's event flag (8): play action 6 and effect 0x2041, spawn object 0x40E3 16 pixels left
@@ -382,27 +334,19 @@ void obj_spawn_child_from_table(struct ActorObj *obj)
     obj->state = obj_timer_table_next;
 }
 
-static inline void seq_tick_a8(struct ActorObj *obj)
-{
-    obj->paramA8++;
-    if (obj->paramA8 > 1)
-    {
-        obj->state = obj_timer_then_table_step;
-    }
-}
-
-NONMATCH("asm/code_0806F354/obj_spawn_child_seq.s", void obj_spawn_child_seq(struct ActorObj *obj))
+/* One step of a spawner's sequence: plays its action, and when its param A8 is set, spawns a child that
+   flies from the spawner to the matching partner's part (the partner picked by the spawner's sequence
+   position). Then it advances the sequence counters, and hands over to the table step after two passes. */
+void obj_spawn_child_seq(struct ActorObj *obj)
 {
     struct ActorObj *child;
-    struct ActorObj *candB;
-    struct ActorObj *candA;
+    struct ActorObj *partner_b;
+    struct ActorObj *partner_a;
     struct ActorPart *src;
     struct ActorPart *part;
     s32 pick;
-    s32 targetY;
     s32 dx;
     s32 dy;
-    s32 dist;
     s32 steps;
     s32 half;
     s32 factor;
@@ -426,11 +370,11 @@ NONMATCH("asm/code_0806F354/obj_spawn_child_seq.s", void obj_spawn_child_seq(str
         }
         if (pick != 0)
         {
-            candA = (struct ActorObj *)(gWorld->partners[6] + 8);
-            candB = (struct ActorObj *)(gWorld->partners[7] + 8);
+            partner_a = (struct ActorObj *)(gWorld->partners[6] + 8);
+            partner_b = (struct ActorObj *)(gWorld->partners[7] + 8);
             part = obj->part;
-            child = obj_spawn(part, 0x40E5, arc_px(obj->baseX) - 8, arc_px(obj->baseY),
-                              arc_px(obj->baseH) + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+            child = obj_spawn(part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
+                              obj->baseH / 0x100 + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child = child;
             child->byte74 = obj->byte74;
             child->byte75 = obj->byte75;
@@ -438,25 +382,22 @@ NONMATCH("asm/code_0806F354/obj_spawn_child_seq.s", void obj_spawn_child_seq(str
             child->state = obj_arc_to_base_sprite;
             if (pick == 1)
             {
-                src = candA->part;
-                child->targetX = src->targetX + 0x800;
-                targetY = src->targetY + 0x300;
+                child->targetX = (src = partner_a->part)->targetX + 0x800;
+                child->targetY = src->targetY + 0x300;
+                child->targetH = src->targetH;
             }
             else
             {
-                src = candB->part;
-                child->targetX = src->targetX + 0x1000;
-                targetY = src->targetY;
+                child->targetX = (src = partner_b->part)->targetX + 0x1000;
+                child->targetY = src->targetY;
+                child->targetH = src->targetH;
             }
-            child->targetY = targetY;
-            child->targetH = src->targetH;
             child->dx = arc_px(child->posX);
             child->dy = arc_px(child->posY);
             child->dh = arc_px(child->posH);
             dx = child->targetX - ((s16)child->dx << 8);
             dy = child->targetY - ((s16)child->dy << 8);
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-            steps = dist / 0x180;
+            steps = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 0x180;
             half = steps / 2;
             factor = 0x3000 / (half * half);
             if (factor == 1)
@@ -471,7 +412,7 @@ NONMATCH("asm/code_0806F354/obj_spawn_child_seq.s", void obj_spawn_child_seq(str
             child->targetH = 0;
             child->targetX = pick;
             child->link = obj->link;
-            effect_spawn_at(0x2061, arc_px(obj->baseX), arc_px(obj->baseY), arc_px(obj->baseH), obj);
+            effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             set_slot_value(0x85, -1);
         }
     }
@@ -480,8 +421,12 @@ NONMATCH("asm/code_0806F354/obj_spawn_child_seq.s", void obj_spawn_child_seq(str
         obj->paramA4++;
         if (obj->paramA4 > 9)
         {
-            obj->paramA4 = obj->paramA0;
-            seq_tick_a8(obj);
+            obj->paramA4 = 0;
+            obj->paramA8++;
+            if (obj->paramA8 > 1)
+            {
+                obj->state = obj_timer_then_table_step;
+            }
         }
     }
     else
@@ -493,11 +438,14 @@ NONMATCH("asm/code_0806F354/obj_spawn_child_seq.s", void obj_spawn_child_seq(str
         }
         if (obj->paramA4 == 0)
         {
-            seq_tick_a8(obj);
+            obj->paramA8++;
+            if (obj->paramA8 > 1)
+            {
+                obj->state = obj_timer_then_table_step;
+            }
         }
     }
 }
-END_NONMATCH
 
 /*
  * Thrown-object state set up by obj_spawn_child_seq: spins the sprite (targetH is the spin angle, +0x400 a

@@ -74,16 +74,17 @@ extern void *gUnk_03000D7C;
 extern void *gUnk_03000D78;
 extern u8 *gEffectState;
 
+/* Frees the object list's buffer (buf3C), hands the result to release_timers_0908, and clears the model context. */
 void run_pending_obj_callbacks(void)
 {
-    void *pending = gUnk_0203FFB8.buf3C;
-    void *arg = pending;
+    void *buf = gUnk_0203FFB8.buf3C;
+    void *timers = buf;
 
-    if (pending != 0)
+    if (buf != 0)
     {
-        arg = heap_free_a(pending);
+        timers = heap_free_a(buf);
     }
-    release_timers_0908(arg);
+    release_timers_0908(timers);
     gModelCtx = 0;
 }
 
@@ -113,6 +114,110 @@ static inline void and16(u16 *p, s32 m)
     *p = b;
 }
 
+/* Flag bits of struct SceneObj (init_scene_obj sets them up). */
+struct SceneBits
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 b6 : 1;
+    u8 b7 : 1;
+};
+
+struct SceneBitsF9
+{
+    u8 lo2 : 2;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 b6 : 1;
+    u8 b7 : 1;
+};
+
+struct SceneBits121
+{
+    u8 lo2 : 2;
+    u8 mid2 : 2;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 hi2 : 2;
+};
+
+struct SceneBits12C
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 hi6 : 6;
+};
+
+struct SceneBits209
+{
+    u8 b0 : 1;
+    u8 mid4 : 4;
+    u8 b5 : 1;
+    u8 b6 : 1;
+    u8 b7 : 1;
+};
+
+struct SceneBits20A
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 hi2 : 2;
+    u8 b7 : 1;
+};
+
+struct SceneBits246
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 mid3 : 3;
+    u8 hi3 : 3;
+};
+
+struct SceneBits2D8
+{
+    u8 lo5 : 5;
+    u8 hi3 : 3;
+};
+
+struct SceneHalf120
+{
+    u16 lo10 : 10;
+    u16 hi6 : 6;
+};
+
+struct SceneHalfFC
+{
+    u16 lo7 : 7;
+    u16 mid4 : 4;
+    u16 hi5 : 5;
+};
+
+struct SceneHalf20A
+{
+    u16 lo7 : 7;
+    u16 mid2 : 2;
+    u16 hi7 : 7;
+};
+
+struct SceneWord208
+{
+    u32 lo15 : 15;
+    u32 mid2 : 2;
+    u32 hi15 : 15;
+};
+
+#define SCENE_BITS(o, off, type) ((struct type *)((u8 *)(o) + (off)))
+#define SCENE_FIELD(o, off, type) (*(type *)((u8 *)(o) + (off)))
+
 struct InitLocals
 {
     u32 a5;
@@ -125,32 +230,26 @@ struct InitLocals
 
 NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 speed, ByteArgX arg5, ByteArgX arg6))
 {
-    u32 noSpeed;
+    u32 a5;
+    u32 a6;
     u8 *o;
-    u8 *pf9;
-    u8 *sys;
-    u8 *p208;
-    u8 *p2b8;
     void **slot;
+    void **buf;
     void *task;
     void *effect;
-    struct InitLocals L;
-    u32 zero;
+    u8 *sys;
     u8 *base;
+    u32 noSpeed;
 
     o = (u8 *)obj;
-    L.a5 = arg5.value;
-    L.a6 = arg6.value;
+    a5 = arg5.value;
+    a6 = arg6.value;
     task_insert(obj, kind, arg2);
     obj->klass = gSceneObjClass;
     noSpeed = 0;
     if (speed == 0xFFFFFFFF)
-    {
         noSpeed = 1;
-    }
-    L.pf8 = o + 0xF8;
-    L.flag = 1;
-    *L.pf8 = (*L.pf8 & ~2) | (noSpeed << 1);
+    SCENE_BITS(o, 0xF8, SceneBits)->b1 = noSpeed;
 
     slot = (void **)&obj->taskSlot;
     task = heap_alloc2(0x24, 0, gTagTask, 0);
@@ -168,106 +267,115 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
 
     sys = gSys;
     mt19937_seed(*(u32 *)(sys + 0x8D0), *(u32 *)(sys + 0x1C));
-
     gUnk_03000D7C = obj;
-    gUnk_03000D78 = obj->effect;
+    gUnk_03000D78 = *slot;
     *(u16 *)0x02000000 = 0;
-    sys = gSys;
-    *(u8 **)(o + 0xD0) = sys + 0x3C;
+    *(u8 **)(o + 0xD0) = gSys + 0x3C;
 
     obj->key1C = heap_alloc2(0x2C0, 1, gHeapTagObjBuf1c, 1);
     obj->attr20 = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
-    obj->ptr23C = heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1);
+    buf = &obj->ptr23C;
+    *buf = heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1);
     obj->ptr24 = heap_alloc(0x400, 1, gHeapTagObjBuf24, 1);
 
-    and8(L.pf8, ~5);
-    and8(L.pf8, ~1);
-    pf9 = o + 0xF9;
-    *pf9 = (*pf9 & ~8) | ((L.a5 & L.flag) << 3);
-    p208 = o + 0x208;
-    or8(p208, L.flag);
-    and8(pf9, ~3);
-    and8(pf9, ~4);
-
-    zero = 0;
-    *(u32 *)(o + 0xF0) = zero;
-    *(u32 *)(o + 0xE4) = zero;
-    p2b8 = o + 0x2B8;
-    and8(p2b8, ~1);
-    and8(p2b8, ~0x10);
-    and8(p2b8, ~0x20);
-    *(u32 *)(o + 0x2CC) = zero;
-    *(u16 *)(o + 0x11E) = zero;
-    and16((u16 *)(o + 0x120), 0xFC00);
-    and8(o + 0x121, ~0x3C);
-    *(u16 *)(o + 0x122) = zero;
+    SCENE_BITS(o, 0xF8, SceneBits)->b2 = 0;
+    SCENE_BITS(o, 0xF8, SceneBits)->b0 = 0;
+    SCENE_BITS(o, 0xF9, SceneBitsF9)->b3 = a5;
+    SCENE_BITS(o, 0x208, SceneBits)->b0 = 1;
+    SCENE_BITS(o, 0xF9, SceneBitsF9)->lo2 = 0;
+    SCENE_BITS(o, 0xF9, SceneBitsF9)->b2 = 0;
+    *(u32 *)(o + 0xF0) = 0;
+    *(u32 *)(o + 0xE4) = 0;
+    SCENE_BITS(o, 0x2B8, SceneBits)->b0 = 0;
+    SCENE_BITS(o, 0x2B8, SceneBits)->b4 = 0;
+    SCENE_BITS(o, 0x2B8, SceneBits)->b5 = 0;
+    *(u32 *)(o + 0x2CC) = 0;
+    *(u16 *)(o + 0x11E) = 0;
+    SCENE_BITS(o, 0x120, SceneHalf120)->lo10 = 0;
+    SCENE_BITS(o, 0x121, SceneBits121)->mid2 = 0;
+    SCENE_BITS(o, 0x121, SceneBits121)->b4 = 0;
+    SCENE_BITS(o, 0x121, SceneBits121)->b5 = 0;
+    *(u16 *)(o + 0x122) = 0;
     *(u16 *)(o + 0x124) = speed;
-    *(u16 *)(o + 0x128) = zero;
-    or8(o + 0xFC, 0x780);
-    and8(o + 0xFD, ~8);
-
-    L.p246 = o + 0x246;
-    and8(L.p246, ~1);
-    and8(o + 0x291, ~3);
-    and8(o + 0x2A8, ~0x40);
+    *(u16 *)(o + 0x128) = 0;
+    SCENE_BITS(o, 0xFC, SceneHalfFC)->mid4 = 0xF;
+    SCENE_BITS(o, 0xFD, SceneBits)->b3 = 0;
+    SCENE_BITS(o, 0x246, SceneBits246)->b0 = 0;
+    SCENE_BITS(o, 0x291, SceneBits)->b0 = 0;
+    SCENE_BITS(o, 0x291, SceneBits)->b1 = 0;
+    SCENE_BITS(o, 0x2A8, SceneBits)->b6 = 0;
     *(u8 *)(o + 0x2B9) = 0xFF;
-    and8(p2b8, ~0x40);
-    *(u8 *)(o + 0x12B) = 0xFF;
-    *(u8 *)(o + 0x12C) = ((*(u8 *)(o + 0x12C) & 3) | 0xF8) & ~2;
-    and8(o + 0x12D, ~0x31);
-    and8(o + 0xFC, ~4);
+    SCENE_BITS(o, 0x2B8, SceneBits)->b6 = 0;
+    *(s8 *)(o + 0x12B) = -1;
+    SCENE_BITS(o, 0x12C, SceneBits12C)->hi6 = 0x3E;
+    SCENE_BITS(o, 0x12C, SceneBits12C)->b1 = 0;
+    SCENE_BITS(o, 0x12D, SceneBits)->b0 = 0;
+    SCENE_BITS(o, 0x12D, SceneBits)->b4 = 0;
+    SCENE_BITS(o, 0x12D, SceneBits)->b5 = 0;
+    SCENE_BITS(o, 0xFC, SceneBits)->b2 = 0;
     *(u8 *)(o + 0x10A) = 0;
-    and8(o + 0xFC, ~1);
-    *(u16 *)(o + 0x12E) = zero;
-    *(u16 *)(o + 0x130) = zero;
-
-    *pf9 = ((*pf9 & ~0x20) & ~0x10) | (((L.flag ^ L.a5) & L.flag) << 4);
-    *(u16 *)(o + 0x27A) = zero;
-    *(u16 *)(o + 0x27C) = zero;
-    *(u16 *)(o + 0x27E) = zero;
-    *(u16 *)(o + 0x280) = zero;
-    *(u16 *)(o + 0x282) = zero;
-    *(u16 *)(o + 0x284) = zero;
+    SCENE_BITS(o, 0xFC, SceneBits)->b0 = 0;
+    *(u16 *)(o + 0x12E) = 0;
+    *(u16 *)(o + 0x130) = 0;
+    SCENE_BITS(o, 0xF9, SceneBitsF9)->b5 = 0;
+    SCENE_BITS(o, 0xF9, SceneBitsF9)->b4 = a5 ^ 1;
+    *(u16 *)(o + 0x27A) = 0;
+    *(u16 *)(o + 0x27C) = 0;
+    *(u16 *)(o + 0x27E) = 0;
+    *(u16 *)(o + 0x280) = 0;
+    *(u16 *)(o + 0x282) = 0;
+    *(u16 *)(o + 0x284) = 0;
     *(u8 *)(o + 0x28A) = 0x68;
     *(u8 *)(o + 0x28B) = 0x88;
     *(u8 *)(o + 0x28C) = 0x50;
     *(u8 *)(o + 0x28D) = 0x6A;
     *(u8 *)(o + 0x28E) = 0x26;
     *(u8 *)(o + 0x28F) = 0x6A;
-
-    and8(o + 0x208, ~4);
-    or8(o + 0x208, 8);
-    and8(o + 0x209, ~1);
-    and8(o + 0x208, ~0x70);
-    and8(o + 0x208, 0x7F);
-    or8(L.pf8, 0x10);
-    and8(o + 0x209, ~1);
-    *(u32 *)(o + 0x208) = (*(u32 *)(o + 0x208) & 0xFFFE7FFF) | 0x8000;
-    and8(o + 0x20A, ~0x7E);
-    or8(o + 0x2D8, 0x1F);
+    SCENE_BITS(o, 0x208, SceneBits)->b2 = 0;
+    SCENE_BITS(o, 0x208, SceneBits)->b3 = 1;
+    SCENE_BITS(o, 0x209, SceneBits209)->b0 = 0;
+    SCENE_BITS(o, 0x208, SceneBits)->b4 = 0;
+    SCENE_BITS(o, 0x208, SceneBits)->b5 = 0;
+    SCENE_BITS(o, 0x208, SceneBits)->b6 = 0;
+    SCENE_BITS(o, 0x208, SceneBits)->b7 = 0;
+    SCENE_BITS(o, 0xF8, SceneBits)->b4 = 1;
+    SCENE_BITS(o, 0x209, SceneBits209)->b0 = 0;
+    SCENE_BITS(o, 0x208, SceneWord208)->mid2 = 1;
+    SCENE_BITS(o, 0x20A, SceneBits20A)->b1 = 0;
+    SCENE_BITS(o, 0x20A, SceneBits20A)->b2 = 0;
+    SCENE_BITS(o, 0x20A, SceneBits20A)->b3 = 0;
+    SCENE_BITS(o, 0x20A, SceneBits20A)->b4 = 0;
+    SCENE_BITS(o, 0x20A, SceneBits20A)->hi2 = 0;
+    SCENE_BITS(o, 0x2D8, SceneBits2D8)->lo5 = 0x1F;
     *(u16 *)(o + 0x240) = 0x1000;
-    and16((u16 *)(o + 0x20A), 0xFE7F);
-    *(u16 *)(o + 0x242) = zero;
-    *(u16 *)(o + 0x244) = zero;
-    *(u8 *)(o + 0x20B) = (*(u8 *)(o + 0x20B) & 0xF) | 2;
-    and8(o + 0x209, ~0x7E);
-    and8(o + 0xF9, 0x7F);
-    or8(o + 0xFA, 0x10);
-
+    SCENE_BITS(o, 0x20A, SceneHalf20A)->mid2 = 0;
+    *(u16 *)(o + 0x242) = 0;
+    *(u16 *)(o + 0x244) = 0;
+    SCENE_BITS(o, 0x20B, SceneBits)->b4 = 0;
+    SCENE_BITS(o, 0x20B, SceneBits)->b5 = 0;
+    SCENE_BITS(o, 0x20B, SceneBits)->b6 = 0;
+    SCENE_BITS(o, 0x20B, SceneBits)->b7 = 0;
+    SCENE_BITS(o, 0x20B, SceneBits)->b1 = 1;
+    SCENE_BITS(o, 0x209, SceneBits209)->mid4 = 0;
+    SCENE_BITS(o, 0x209, SceneBits209)->b5 = 0;
+    SCENE_BITS(o, 0x209, SceneBits209)->b6 = 0;
+    SCENE_BITS(o, 0xF9, SceneBitsF9)->b7 = 0;
+    SCENE_BITS(o, 0xFA, SceneBits)->b4 = 1;
     *(u8 *)(o + 0x26C) = 0;
-    and8(L.p246, ~0x1C);
-    and8(o + 0x2A9, 0x3F);
-    *L.pf8 = (*L.pf8 & ~8) | ((L.a6 & L.flag) << 3);
+    SCENE_BITS(o, 0x246, SceneBits246)->mid3 = 0;
+    SCENE_BITS(o, 0x2A9, SceneBits)->b6 = 0;
+    SCENE_BITS(o, 0x2A9, SceneBits)->b7 = 0;
+    SCENE_BITS(o, 0xF8, SceneBits)->b3 = a6;
     *(u16 *)(o + 0x1FA) = 0xFF00;
-    *(u32 *)(o + 0x304) = zero;
-    *(u32 *)(o + 0x308) = zero;
-    *(u32 *)(o + 0x30C) = zero;
-    *(u32 *)(o + 0x310) = zero;
-    *(u32 *)(o + 0x314) = zero;
+    ((u32 *)o)[0xC1] = 0;
+    ((u32 *)o)[0xC2] = 0;
+    ((u32 *)o)[0xC3] = 0;
+    ((u32 *)o)[0xC4] = 0;
+    ((u32 *)o)[0xC5] = 0;
     *(u16 *)(o + 0x1F6) = 0xFFFF;
     *(u8 *)(o + 0x1F8) = 0;
-    *(u16 *)(o + 0x2B2) = 0xFFFE;
-    *(u32 *)(o + 0x318) = zero;
+    *(s16 *)(o + 0x2B2) = -2;
+    *(u32 *)(o + 0x318) = 0;
     init_obj_slots(obj);
 
     sys = gSys;

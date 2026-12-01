@@ -33,12 +33,6 @@ struct HeroFlagBits
     u8 unk6 : 2;
 };
 
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
 struct HeroSpan
 {
     s16 a;
@@ -164,25 +158,14 @@ extern struct KeyState gSys;
 
 void set_slot_value(u32 id, s32 value);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_speed_aux(struct HeroBody *body, u32 speed, u32 aux);
-void hero_pair_follow_ae14(struct HeroBody *body);
 void state_stack_advance_progress(struct HeroBody *body);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 void hero_pair_anim_a_wait(struct HeroBody *body);
-void hero_pair_find_partner(struct HeroBody *body);
-void hero_b_step_window_cb508(struct HeroBody *body);
-void hero_b_sprite_active_place_finish(struct HeroBody *body);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-void step_motion(struct HeroBody *body);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
 void enter_finish_rebuild(struct HeroBody *body);
 void set_motion_start(struct HeroBody *body, u32 speed);
-void hero_pair_z_step_place_partner(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
 
 /* Once hero B's animation has finished: plays sound 0x53, sends hero B back to its home spot, gives it
    its idle pose facing along its span, and hands it to enter_finish_rebuild. */
@@ -232,7 +215,6 @@ void hero_b_sprite_active_place_finish(struct HeroBody *body)
         }
     }
 }
-
 
 /* State of hero A: advances its body's progress; once done, plays sound 0x2B and, while the body is
  * active, sends it to 30 left and 10 up of where it stands (position 24.8 fixed point plus its

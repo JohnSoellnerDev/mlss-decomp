@@ -187,6 +187,8 @@ void start_move_then_wait_slot(struct ActorObj *obj);
 void effect_timer_step(struct ActorObj *obj);
 void pose_start_move_then_wait(struct ActorObj *obj);
 
+/* Counts the wait down; each time it runs out, spawns effect 0x23CC at the object's base position and
+ * restarts the wait at 10. For index 0 it then switches to slide_finish_then_fire. */
 void place_then_wait_slide_b(struct ActorObj *obj)
 {
     obj->wait--;
@@ -201,6 +203,8 @@ void place_then_wait_slide_b(struct ActorObj *obj)
     }
 }
 
+/* Counts the wait down; each time it runs out, spawns effect 0x23CC at the object's base position and
+ * restarts the wait at 10. For index 0 it then switches to slide_fire_then_finish. */
 void place_then_wait_slide_a(struct ActorObj *obj)
 {
     obj->wait--;
@@ -215,6 +219,8 @@ void place_then_wait_slide_a(struct ActorObj *obj)
     }
 }
 
+/* Looks for a slot for obj. If one is found it is returned. Otherwise the object ends: effect 0x2423
+ * is spawned at its base position (in whole units, /0x100), song 0x8C stops, and the object is released. */
 u32 lookup_slot_place_finish(struct ActorObj *obj, u32 slot)
 {
     u32 found = lookup_slot(obj, slot);
@@ -229,6 +235,8 @@ u32 lookup_slot_place_finish(struct ActorObj *obj, u32 slot)
     return 0;
 }
 
+/* Once the pose's animation has finished (its flags bit 0x08, ACTOR_POSE_ANIM_DONE), plays sprite
+ * action 0 (idle) and clears the state, so the object stops running its state handler. */
 void stop_when_pose_active_d(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -238,12 +246,16 @@ void stop_when_pose_active_d(struct ActorObj *obj)
     }
 }
 
+/* Step: hands the object over to set_anim_0a_notify_af and reports 1 (done). */
 s32 step_to_anim_0a(struct ActorObj *obj)
 {
     obj->state = set_anim_0a_notify_af;
     return 1;
 }
 
+/* Arms the object for its placement: starts the 3-frame timer if it is idle,
+ * records whether the owner's part has a slot (paramA8 = 1) or not (0), then
+ * hands over to set_anim_02_place_part. */
 s32 set_counter_by_owner_slot(struct ActorObj *obj)
 {
     if (obj->timer == 0)
@@ -262,12 +274,14 @@ s32 set_counter_by_owner_slot(struct ActorObj *obj)
     return 1;
 }
 
+/* Moves the actor to the set_anim_0e_next state, which switches it to animation 0x0e. Returns 1. */
 s32 step_to_anim_0e(struct ActorObj *obj)
 {
     obj->state = set_anim_0e_next;
     return 1;
 }
 
+/* Sets the object's phase to 2 and moves it on to set_anim_by_phase_a (the phase-driven animation). Returns 1 (step done). */
 s32 sub_0807680C(struct ActorObj *obj)
 {
     obj->phase = 2;
@@ -275,6 +289,7 @@ s32 sub_0807680C(struct ActorObj *obj)
     return 1;
 }
 
+/* Starts the animation by phase 1 (phase = 1) and hands the object to set_anim_by_phase_a. Returns 1. */
 s32 sub_08076820(struct ActorObj *obj)
 {
     obj->phase = 1;
@@ -282,6 +297,8 @@ s32 sub_08076820(struct ActorObj *obj)
     return 1;
 }
 
+/* Sets the animation phase to 0 (its siblings sub_08076820 and sub_0807680C set 1 and 2) and moves
+ * on to set_anim_by_phase_a. Returns 1 (done). */
 s32 sub_08076834(struct ActorObj *obj)
 {
     obj->phase = 0;
@@ -289,6 +306,7 @@ s32 sub_08076834(struct ActorObj *obj)
     return 1;
 }
 
+/* Plays sprite action 0xA and sound 0xAF (set_slot_value with -1), then hands over to place_then_start_move. */
 void set_anim_0a_notify_af(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
@@ -296,6 +314,8 @@ void set_anim_0a_notify_af(struct ActorObj *obj)
     set_slot_value(0xAF, -1);
 }
 
+/* Starts sprite action 2, sets slot 0x12B, spawns effect 0x243D at the object's base point (in whole
+ * pixels), then moves on to start_move_then_wait_slot. */
 void set_anim_02_place_part(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -304,12 +324,15 @@ void set_anim_02_place_part(struct ActorObj *obj)
     obj->state = start_move_then_wait_slot;
 }
 
+/* Plays sprite action 0xE on obj, then moves it on to set_anim_0f_start_wait. */
 void set_anim_0e_next(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0xE, 0, 0);
     obj->state = set_anim_0f_start_wait;
 }
 
+/* First step of the phase-driven animation: starts a 256-frame timer if none is running, plays the
+ * action for the current phase (2, 6, or A for later phases), then moves on to set_anim_by_phase_b. */
 void set_anim_by_phase_a(struct ActorObj *obj)
 {
     if (obj->timer == 0)
@@ -331,6 +354,9 @@ void set_anim_by_phase_a(struct ActorObj *obj)
     obj->state = set_anim_by_phase_b;
 }
 
+/* If the object's pose has flag 8, starts animation 0xF (its sprite action) and waits 0x10 frames
+   in the wait_phase_world_update state, with target X 0x32 and target height 0. The slot 0x157 is
+   cleared to -1. */
 void set_anim_0f_start_wait(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -345,9 +371,12 @@ void set_anim_0f_start_wait(struct ActorObj *obj)
     }
 }
 
+/* Once the actor's pose has finished its animation: plays sound 0x6C, switches to the action for the current
+ * phase (3, 7, or 11 for later phases), sets the wait counter to 8 and moves on to place_parts_by_phase_then_wait.
+ * The move target is taken from paramA0. */
 void set_anim_by_phase_b(struct ActorObj *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->pose->flags & POSE_ANIM_DONE)
     {
         set_slot_value(0x6C, -1);
         switch (obj->phase)
@@ -368,6 +397,8 @@ void set_anim_by_phase_b(struct ActorObj *obj)
     }
 }
 
+/* Wait state of a world-scrolling actor, one call per frame: scrolls the world item's target X left by 1,
+ * counts obj->phase down, and once it reaches 0 hands the object over to periodic_spawn_step. */
 void wait_phase_world_update(struct ActorObj *obj)
 {
     add_obj_target_offset(gWorld->item, -1, 0);

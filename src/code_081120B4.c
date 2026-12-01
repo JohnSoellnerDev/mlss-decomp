@@ -113,86 +113,87 @@ struct ActionObj
 
 struct AngleStep
 {
-    u16 step;
-    u8 filler2[6];
+    u16 step[4]; /* per orbit slot (obj->dirY) */
 };
 
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
-u8 step_motion(struct ActionObj *obj);
-void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
-void obj_release(struct ActionObj *obj);
-void wait_for_index(struct ActionObj *obj);
 void set_slot_value(u32 id, s32 value);
-void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct ActionObj *obj, s32 speed);
-void set_motion_from_value(struct ActionObj *obj, s32 value);
-void obj_detach_active(struct ActionRecord *record);
-void action_part_states_spawn_part_child(struct ActionObj *obj);
-void start_action_2_then_wait(struct ActionObj *obj);
-void start_action_2_then_wait_b(struct ActionObj *obj);
-void start_place_on_part_44(struct ActionObj *obj);
-void start_place_on_part_44_b(struct ActionObj *obj);
-void start_move_to_fixed_target(struct ActionObj *obj);
-void count_down_then_action_16(struct ActionObj *obj);
-void hero_marker_begin(struct ActionObj *obj);
-void hero_marker_reset(struct ActionObj *obj);
-void hero_marker_arrive(struct ActionObj *obj);
-void obj_anim_4_or_7_if_active(struct ActionObj *obj);
-void obj_anim_10_or_11_if_active(struct ActionObj *obj);
-void obj_anim_15_or_16(struct ActionObj *obj);
-void obj_anim_11_or_12(struct ActionObj *obj);
-void obj_wait_motion_spawn_part(struct ActionObj *obj);
-void obj_stop_anim_if_active(struct ActionObj *obj);
-void obj_spawn_part_chain(struct ActionObj *obj);
-void obj_start_anim11_if_active(struct ActionObj *obj);
-void obj_slide_in_from_left(struct ActionObj *obj);
-void obj_lookup_link_or_move(struct ActionObj *obj);
-void obj_fly_to_scene_target(struct ActionObj *obj);
-void obj_finish_when_idle(struct ActionObj *obj);
-void obj_motion_then_place_part(struct ActionObj *obj);
-void obj_place_at_scene_offset(struct ActionObj *obj);
-void node_chain_obj_release_when_idle(struct ActionObj *obj);
 void obj_list_remove(struct ActionObj *obj);
-u32 callback_return_1(void);
-u32 callback_return_0(void);
-void obj_link_or_cancel(struct ActionObj *obj);
-void obj_wait_motion_then_flags(struct ActionObj *obj);
-void obj_wave_step_a(struct ActionObj *obj);
-void arc_step(struct ActionObj *obj);
-void linear_step_then_arrive(struct ActionObj *obj);
-void ease_step(struct ActionObj *obj);
-void timed_effect_then_step(struct ActionObj *obj);
-void link_and_start_action_from_flags(void);
-struct ActionObj *obj_spawn_linked(struct ActionObj *parent, u32 kind, u32 value);
-void wait_progress_then_return_or_destroy(struct ActionObj *obj);
-void start_move_to_part(struct ActionObj *obj);
-u32 mark_chain_then_state(struct ActionObj *obj);
-u32 partner_link_update(struct ActionObj *obj, struct ActionObj *partner, u32 mode);
-void end_action_clear_b(struct ActionObj *obj);
-void sprite_entry_update(struct ActionRecord *record);
-void obj_list_push_default(struct ActionObj *obj);
-void countdown_anim_18(struct ActionObj *obj);
-void set_step_counter_12(struct ActionObj *obj);
-void end_action_clear(struct ActionObj *obj);
-void wait_progress_then_action_11(struct ActionObj *obj);
-void wait_progress_then_action_7(struct ActionObj *obj);
-void wait_progress_then_action_7_b(struct ActionObj *obj);
-void start_progress_30_then_wait(struct ActionObj *obj);
-void start_progress_30_then_wait_b(struct ActionObj *obj);
-void wait_child_then_place(struct ActionObj *obj);
-void start_part_offset_effect(struct ActionObj *obj);
-void start_part_place_b(struct ActionObj *obj);
-void start_part_place_c(struct ActionObj *obj);
-void start_part_place_list(struct ActionObj *obj);
-void start_part_place(struct ActionObj *obj);
-void wait_move_then_action_4(struct ActionObj *obj);
-void wait_move_then_action_4_b(struct ActionObj *obj);
-u8 candidates_advance_progress(struct ActionObj *obj);
-u32 lookup_part(struct ActionObj *obj);
-u32 lookup_link_slot(struct ActionObj *obj, struct ActionObj *other);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
+void obj_update_orbit_pos(struct ActionObj *obj);
+void obj_wave_step_b(struct ActionObj *obj);
+extern const u16 gLevelLimitTable[][4];
+extern u8 *gWorld;
 
-ASM_FUNC("asm/code_081120B4/obj_wave_step_a.s", void obj_wave_step_a(struct ActionObj *obj))
+/* Once the orbit progress passes the current slot's limit, stops that slot's song, moves on to the
+   next slot (starting its song) and takes the next slot's angle step, signed by the direction. */
+static inline void wave_next_slot(struct ActionObj *obj, s32 progress)
+{
+    if (progress > (gLevelLimitTable[obj->variant][obj->dirY] << 8))
+    {
+        if (gWaveSlotTable[obj->dirY] != 0)
+        {
+            sound_stop_song(gWaveSlotTable[obj->dirY]);
+        }
+        obj->dirY++;
+        if (gWaveSlotTable[obj->dirY] != 0)
+        {
+            set_slot_value(gWaveSlotTable[obj->dirY], -1);
+        }
+        obj->accum = gAngleStepTable[obj->variant].step[obj->dirY] * (obj->scale * 2 - 1);
+    }
+}
+
+/* One frame of the wave's first phase: moves the wave along its orbit, places the next wave slot (the direction depends on the scale sign), and when the 16.16 timer wraps counts a wave cycle; after six cycles the wave is removed and hands over to obj_wave_step_b. Spawns the wave's ring effect every few frames. */
+void obj_wave_step_a(struct ActionObj *obj)
+{
+    u32 effect;
+    s32 angle;
+
+    obj_update_orbit_pos(obj);
+    if (obj->scale != 0)
+    {
+        if (obj->dirY <= 2)
+        {
+            wave_next_slot(obj, (obj->counter << 16) + obj->effectTimer);
+        }
+    }
+    else
+    {
+        if (obj->dirY <= 2)
+        {
+            wave_next_slot(obj, (obj->counter << 16) - obj->effectTimer);
+        }
+    }
+    if ((u32)(obj->effectTimer + 0xFFFF) > 0x1FFFE)
+    {
+        obj->effectTimer -= obj->effectTimer / 0x10000 * 0x10000;
+        obj->counter++;
+        if (obj->counter > 5)
+        {
+            effect_spawn_at(0x2697, obj->dirX / 2 + 0x19, 0x6C, 0, NULL);
+            obj_list_remove(obj);
+            obj->level = 0;
+            obj->counter = 0;
+            obj->accum = (obj->scale * 2 - 1) * 0x300;
+            ((struct ActionFlagBits *)&gWorld[0x2BF])->bit0 = 0;
+            obj->state = obj_wave_step_b;
+            set_slot_value(0x116, -1);
+        }
+    }
+    if (obj->motionSpeed == 0)
+    {
+        angle = (obj->effectTimer / 0x100) & 0xFF;
+        effect = 0x2680;
+        if (angle <= 0x7F)
+        {
+            effect -= 9;
+        }
+        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->motionSpeed = 4;
+    }
+    obj->motionSpeed--;
+}

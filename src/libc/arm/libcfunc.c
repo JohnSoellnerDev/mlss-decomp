@@ -42,4 +42,5 @@ isatty (int fd)
 void
 alarm (void)
 {
+  /* No alarm clock on this platform: the call does nothing. */
 }

@@ -32,7 +32,9 @@ struct ObjVtable
 
 struct ChildObj
 {
-    u8 filler0[0x22C];
+    u8 filler0[0x20C];
+    u8 activeFlags; /* bit 0: the child is active, its update runs */
+    u8 filler20D[0x22C - 0x20D];
     u32 unk22C_0 : 10;
     u32 unk22C_10 : 12;
     u32 unk22C_22 : 10;
@@ -57,10 +59,10 @@ struct SpriteObj
 struct MainObj
 {
     u8 filler0[0x0C];
-    s32 x;
-    s32 y;
+    s32 x; /* 8.8 fixed point; the sprite's posX is whole pixels */
+    s32 y; /* 8.8 fixed point; the sprite's posY is whole pixels */
     u8 filler14[0x20F - 0x14];
-    u8 flags20F;
+    u8 flags20F; /* bit 1: the sprite follows x and y */
     u8 filler210[0x214 - 0x210];
     u32 unk214_0 : 13;
     u32 unk214_13 : 4;
@@ -135,9 +137,6 @@ struct MapWindow
     u8 *map;
     u8 *fader;          /* fades the screen in and out */
 };
-
-#define SCREEN_WIDTH  240
-#define SCREEN_HEIGHT 160
 
 struct Lo4Bits
 {
@@ -503,24 +502,29 @@ void obj_update_flags_from_child(u8 *obj)
     }
 }
 
-u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 d, u8 *child)
+/* Turns obj into an attached child object: runs obj_init on it, sets the attached-child vtable, loads the
+ * object definition defIndex into it, clears its flags 20C bit 0 and 20F bit 1, and links it to `linked`.
+ * Returns obj. */
+u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked)
 {
     u8 d8;
 
-    d8 = d;
+    d8 = defIndex;
     obj_init(obj, a, b);
     ((struct ChildObj *)obj)->vtable = (struct ObjVtable *)gObjAttachedChildClass;
-    init_object_from_def(d8, child, obj);
+    init_object_from_def(d8, linked, obj);
     ((struct Bit0 *)(obj + 0x20C))->bit0 = 0;
     ((struct Bit1 *)(obj + 0x20F))->bit1 = 0;
-    ((struct ChildObj *)obj)->child = (struct ChildObj *)child;
+    ((struct ChildObj *)obj)->child = (struct ChildObj *)linked;
     return (u32)obj;
 }
 
+/* Updates the link position of obj, then runs the attached child's update: the child's vtable slot
+ * at 0x70 is called with the child and the same arguments (b as a byte). */
 void forward_child_70(u8 *obj, u32 a, u32 b)
 {
     struct ChildObj *child;
-    struct VtSlot *entry;
+    struct VtSlot *slot;
     u8 b8;
 
     b8 = b;
@@ -528,43 +532,49 @@ void forward_child_70(u8 *obj, u32 a, u32 b)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->vtable + 0x70);
-        entry->fn((u8 *)child + entry->offset, a, b8);
+        slot = (struct VtSlot *)((u8 *)child->vtable + 0x70);
+        slot->fn((u8 *)child + slot->offset, a, b8);
     }
 }
 
+/* Steps obj toward its goal, then calls the attached child's vtable slot at 0x68 with the child
+ * and returns that result (the step's result if there is no child). */
 u32 forward_child_68(u8 *obj)
 {
     struct ChildObj *child;
-    struct VtSlot *entry;
+    struct VtSlot *slot;
     u32 result;
 
     result = obj_step_toward_goal(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->vtable + 0x68);
-        result = entry->fn((u8 *)child + entry->offset);
+        slot = (struct VtSlot *)((u8 *)child->vtable + 0x68);
+        result = slot->fn((u8 *)child + slot->offset);
     }
     return result;
 }
 
-void forward_child_60(u8 *obj, u32 a, u32 b, u32 d)
+/* Resolves obj's contacts against the list of objects (obj_resolve_contacts), then passes the same
+ * call to the attached child through the child's vtable slot at 0x60. */
+void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
-    u8 d8;
+    u8 flag8;
 
-    d8 = d;
-    obj_resolve_contacts(obj, a, b, d8);
+    flag8 = flag;
+    obj_resolve_contacts(obj, list, count, flag8);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
         entry = (struct VtSlot *)((u8 *)child->vtable + 0x60);
-        entry->fn((u8 *)child + entry->offset, a, b, d8);
+        entry->fn((u8 *)child + entry->offset, list, count, flag8);
     }
 }
 
+/* Clears obj's link fields, then passes the event on to its child through the child's vtable
+ * slot at 0x58. */
 void forward_child_58(u8 *obj)
 {
     struct ChildObj *child;
@@ -579,6 +589,8 @@ void forward_child_58(u8 *obj)
     }
 }
 
+/* Runs obj's own entry step (obj_emit_entry) with a and b, then passes the same call to the attached child
+ * through the child's vtable slot at 0x50. If there is a child, its result is returned instead. */
 u32 forward_child_50(u8 *obj, u32 a, u32 b)
 {
     struct ChildObj *child;
@@ -595,6 +607,8 @@ u32 forward_child_50(u8 *obj, u32 a, u32 b)
     return result;
 }
 
+/* Steps obj's animation sequence (obj_step_sequence), then passes the update to the attached child
+   through the child's vtable slot at 0x88. */
 void forward_child_88(u8 *obj)
 {
     struct ChildObj *child;
@@ -609,6 +623,8 @@ void forward_child_88(u8 *obj)
     }
 }
 
+/* Updates obj's cell levels, then, if obj has a child, calls the child's routine in its vtable at
+   0x48 (through the slot's offset) on the child. */
 void forward_child_48(u8 *obj)
 {
     struct ChildObj *child;
@@ -618,29 +634,32 @@ void forward_child_48(u8 *obj)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->vtable + 0x48);
+        entry = &child->vtable->slot48;
         entry->fn((u8 *)child + entry->offset);
     }
 }
 
-void forward_child_40(u8 *obj, u32 a, u32 b, u32 d)
+/* Moves obj to the camera position (camX, camY) and passes the same update to its attached child
+ * through the child's vtable slot at 0x40. */
+void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
     s32 x;
     s32 y;
 
-    x = (s16)a;
-    y = (s16)b;
-    obj_update_screen_pos(obj, x, y, d);
+    x = (s16)camX;
+    y = (s16)camY;
+    obj_update_screen_pos(obj, x, y, objs);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
         entry = (struct VtSlot *)((u8 *)child->vtable + 0x40);
-        entry->fn((u8 *)child + entry->offset, x, y, d);
+        entry->fn((u8 *)child + entry->offset, x, y, objs);
     }
 }
 
+// Syncs obj's sprite link, then runs the update of its attached child if the child is active.
 void forward_child_flag_20(u8 *obj)
 {
     struct ChildObj *child;
@@ -650,7 +669,7 @@ void forward_child_flag_20(u8 *obj)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        if (((u8 *)child)[0x20C] & 1)
+        if (child->activeFlags & 1)
         {
             vt = child->vtable;
             vt->update((u8 *)child + vt->thisOffset);
@@ -658,34 +677,38 @@ void forward_child_flag_20(u8 *obj)
     }
 }
 
+/* Refreshes obj's dirty state, then calls the child's slot28 method (through the child's vtable). */
 void forward_child_28(u8 *obj)
 {
     struct ChildObj *child;
-    struct ObjVtable *vt;
+    struct ObjVtable *vtable;
 
     obj_refresh_dirty(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        vt = child->vtable;
-        vt->slot28.fn((u8 *)child + vt->slot28.offset);
+        vtable = child->vtable;
+        vtable->slot28.fn((u8 *)child + vtable->slot28.offset);
     }
 }
 
-void forward_child_30(u8 *obj, u32 a)
+/* Refreshes obj's motion state with force, then passes the same call on to its child through the
+ * child's vtable slot at 0x30. */
+void forward_child_30(u8 *obj, u32 force)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_refresh_motion_state(obj, a);
+    obj_refresh_motion_state(obj, force);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
         vt = child->vtable;
-        vt->slot30.fn((u8 *)child + vt->slot30.offset, a);
+        vt->slot30.fn((u8 *)child + vt->slot30.offset, force);
     }
 }
 
+/* Saves the object's sub-sprite fields, then calls the attached child's slot 0x18 method on the child. */
 void forward_child_18(u8 *obj)
 {
     struct ChildObj *child;
@@ -700,6 +723,7 @@ void forward_child_18(u8 *obj)
     }
 }
 
+// Initialises obj with obj_create_sub, then passes the same arguments on to the child object's slot-10 method.
 void forward_child_10(u8 *obj, u32 a, u32 b, u32 d)
 {
     struct ChildObj *child;
@@ -714,6 +738,9 @@ void forward_child_10(u8 *obj, u32 a, u32 b, u32 d)
     }
 }
 
+/* Clears the object's game flag (its unk22C_10 id, offset 0x960). When the object's 0x10 flag is set,
+   the child is marked active (bit 0 of its byte 0x20C) and the vtable's update runs on the object
+   at vtable->thisOffset. */
 void obj_update_child(struct ChildObj *obj)
 {
     struct ObjVtable *vtable;
@@ -736,6 +763,11 @@ static inline void obj_base_teardown(u8 *obj, u32 flags)
     }
 }
 
+/*
+ * Tears down an object that forwards to a child: switches it to the forward class,
+ * tears the child down through the child's slot8 hook (mode 3), then does the base
+ * teardown, which frees the object when flags bit 0 is set.
+ */
 void obj_teardown(u8 *obj, u32 flags)
 {
     struct ChildObj *child;
@@ -1181,6 +1213,8 @@ void obj_step_anim(u8 *obj, u32 frame)
     }
 }
 
+/* While the object's timer (timer340) is running, clears its flag byte unk23B and the mid field of
+ * unk33E. Once the timer has run out, nothing changes. */
 void obj_clear_mask_if_timer(u8 *obj)
 {
     struct ObjTimer *o;
@@ -1194,15 +1228,17 @@ void obj_clear_mask_if_timer(u8 *obj)
     }
 }
 
+/* Script init for an object: sets flags20F bit 1 (the sprite follows x and y), queues the object's
+ * sprite for a refresh (obj_queue_update) and sets unk23D to 7. */
 void script_init_obj_refresh_sprite(u8 *obj)
 {
     struct MainObj *o;
-    int f;
+    int flags;
 
     o = (struct MainObj *)obj;
-    f = o->flags20F;
-    f = f | 2;
-    o->flags20F = f;
+    flags = o->flags20F;
+    flags = flags | 2;
+    o->flags20F = flags;
     obj_queue_update(o->sprite);
     o->unk23D = 7;
 }
@@ -1229,6 +1265,8 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
     return (u32)obj;
 }
 
+/* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the
+   sprite's unkE from unk214_13) when flags20F bit 1 is set. */
 void script_init_obj_sync_sprite_pos(u8 *obj)
 {
     if (((struct MainObj *)obj)->flags20F & 2)
@@ -1239,37 +1277,43 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
     }
 }
 
-void script_init_obj_setup_sprite(u8 *obj, u32 a, u32 b, u32 d)
+/* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the sprite's two priority fields. */
+void script_init_obj_setup_sprite(u8 *obj, u32 spriteIds, u32 animIds, u32 codes)
 {
     struct SpriteObj *sprite;
-    int f;
 
-    obj_create_sub(obj, a, b, d);
+    obj_create_sub(obj, spriteIds, animIds, codes);
     sprite = ((struct MainObj *)obj)->sprite;
     ((struct Lo4Bits *)&sprite->flags1F)->b23 = 0;
     ((struct Lo4Bits *)&sprite->flags1F)->lo2 = 0;
 }
 
+/* Empty callback: does nothing. Fills a function slot that needs a no-op. */
 void stub_nop_080514BE(void)
 {
 }
 
+/* Empty no-op: a callback slot that does nothing (same as stub_nop_080514BE). */
 void sub_080514C4(void)
 {
 }
 
+/* Empty stub: nothing to do in this step. */
 void sub_080514C8(void)
 {
 }
 
+/* Empty stub: nothing to do here. */
 void sub_080514CC(void)
 {
 }
 
+/* Empty no-op: does nothing. */
 void sub_080514D0(void)
 {
 }
 
+/* Does nothing: an empty placeholder, purpose not yet known. */
 void sub_080514D4(void)
 {
 }
@@ -1312,49 +1356,56 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
     *state = (u32)obj_random_enter;
 }
 
+/* Walk-mode step: moves the object one frame. Once its walk ends (moving is 0), it either enters zone
+ * mode 4 when it overlaps a zone, or picks a random wait from the table at +0x128, stores it in the wait
+ * timer at +0x1D2, and hands over to tick_store, which counts the wait down and then calls obj_random_pick. */
 void obj_random_enter(u32 owner, u8 *obj, u32 *state)
 {
-    u8 flag;
-    u32 idx;
-    u16 *tbl;
-    u16 val;
+    u8 moving;
+    u32 ofs;
+    u16 *waitTimes;
+    u16 wait;
 
-    flag = step_pos_xy_c(obj);
+    moving = step_pos_xy_c(obj);
     if ((u8)zone_overlap_code(owner, obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }
-    else if (flag == 0)
+    else if (moving == 0)
     {
-        idx = rand_below(4, mt19937_next()) * 2;
-        tbl = (u16 *)(obj + 0x128);
-        val = *(u16 *)((u8 *)tbl + idx);
-        *(u16 *)(obj + 0x1D2) = val;
-        *(u16 *)(obj + 0x244) = flag;
-        *(u16 *)(obj + 0x242) = flag;
+        ofs = rand_below(4, mt19937_next()) * 2;
+        waitTimes = (u16 *)(obj + 0x128);
+        wait = *(u16 *)((u8 *)waitTimes + ofs);
+        *(u16 *)(obj + 0x1D2) = wait;
+        *(u16 *)(obj + 0x244) = moving;
+        *(u16 *)(obj + 0x242) = moving;
         *state = (u32)tick_store;
         *(u32 *)((u8 *)state + 0xC) = (u32)obj_random_pick;
     }
 }
 
-void obj_bind_callbacks(u32 arg, u8 *obj)
+/* Resets the object's record fields, then installs its two hooks: hook198 calls obj_call_hook_1a0,
+ * and hook1A0 is the random-wait state obj_random_pick. */
+void obj_bind_callbacks(u32 owner, u8 *obj)
 {
     reset_record_fields(obj);
     ((struct HookObj *)obj)->hook198 = obj_call_hook_1a0;
     ((struct HookObj *)obj)->hook1A0 = obj_random_pick;
 }
 
-void obj_bind_callbacks_entry(u32 arg, u8 *obj)
+/* Entry point that binds the object's hooks: forwards to obj_bind_callbacks. */
+void obj_bind_callbacks_entry(u32 owner, u8 *obj)
 {
-    obj_bind_callbacks(arg, obj);
+    obj_bind_callbacks(owner, obj);
 }
 
-void obj_call_hook_1a0(u32 a0, u8 *obj)
+/* Runs the state handler stored at hook1A0 of obj (the slot at +0x1A0), passing arg, obj and the slot's address. */
+void obj_call_hook_1a0(u32 arg, u8 *obj)
 {
     u8 *slot = obj + 0x1A0;
     void (*handler)(u32, u8 *, u8 *) = *(void (**)(u32, u8 *, u8 *))slot;
 
-    handler(a0, obj, slot);
+    handler(arg, obj, slot);
 }
 
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
@@ -1542,62 +1593,66 @@ void window_state_step(struct MapWindow *window)
     }
 }
 
+/* Moves the map window's marker to its scrolled position, then shows each edge arrow only
+   while there is map beyond that edge (released otherwise). */
 void scene_update_sprites(u8 *obj)
 {
-    struct MapWindow *w;
+    struct MapWindow *window;
 
-    /* marker follows the scroll; each edge arrow shows only while there is map beyond it */
-    w = (struct MapWindow *)obj;
-    ((struct FramePos *)w->marker)->x = w->markerX - w->scrollX;
-    ((struct FramePos *)w->marker)->y = w->markerY - w->scrollY;
-    if (w->scrollY == 0)
+    window = (struct MapWindow *)obj;
+    ((struct FramePos *)window->marker)->x = window->markerX - window->scrollX;
+    ((struct FramePos *)window->marker)->y = window->markerY - window->scrollY;
+    if (window->scrollY == 0)
     {
-        obj_release_slots(w->arrowUp);
+        obj_release_slots(window->arrowUp);
     }
     else
     {
-        sprite_update_cd0(w->arrowUp);
+        sprite_update_cd0(window->arrowUp);
     }
-    if (w->scrollX == w->mapWidth - SCREEN_WIDTH)
+    if (window->scrollX == window->mapWidth - SCREEN_WIDTH)
     {
-        obj_release_slots(w->arrowRight);
-    }
-    else
-    {
-        sprite_update_cd0(w->arrowRight);
-    }
-    if (w->scrollY == w->mapHeight - SCREEN_HEIGHT)
-    {
-        obj_release_slots(w->arrowDown);
+        obj_release_slots(window->arrowRight);
     }
     else
     {
-        sprite_update_cd0(w->arrowDown);
+        sprite_update_cd0(window->arrowRight);
     }
-    if (w->scrollX == 0)
+    if (window->scrollY == window->mapHeight - SCREEN_HEIGHT)
     {
-        obj_release_slots(w->arrowLeft);
+        obj_release_slots(window->arrowDown);
     }
     else
     {
-        sprite_update_cd0(w->arrowLeft);
+        sprite_update_cd0(window->arrowDown);
+    }
+    if (window->scrollX == 0)
+    {
+        obj_release_slots(window->arrowLeft);
+    }
+    else
+    {
+        sprite_update_cd0(window->arrowLeft);
     }
 }
 
+/* Builds this frame's OAM: runs the object list's pass, sorts the list with the sort routine in the
+   copied heap block (gUnk_03000D48), then writes its sprites into the OAM shadow with the emit
+   routine (gUnk_03000D4C). The OAM write pointer lives in gSys at +0x880. */
 void obj_emit_oam(void)
 {
     u8 *base;
-    u32 *oam_slot;
+    u32 *oamPtr;
     struct ListHeadX *list;
-    u32 old;
+    u32 oam;
 
     base = (u8 *)&gSys;
-    oam_slot = (u32 *)(base + 0x880);
-    old = *oam_slot;
+    oamPtr = (u32 *)(base + 0x880);
+    oam = *oamPtr;
     obj_list_pass_0a8c();
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
         ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
     list = (struct ListHeadX *)gUnk_0203FFB8;
-    old = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, old);
-    *oam_slot = old;
+    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oam);
+    *oamPtr = oam;
 }

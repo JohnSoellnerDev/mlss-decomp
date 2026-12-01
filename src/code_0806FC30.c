@@ -42,10 +42,6 @@ struct ActorWorld
 };
 
 extern struct ActorWorld *gWorld;
-extern u32 gUnk_03000E3C;
-extern u8 gUnk_03000E7C;
-extern u8 gUnk_03000E7D;
-extern const u8 gStepSequenceTable[];
 
 struct ActorObj
 {
@@ -98,28 +94,11 @@ struct ActorObj
 };
 
 void obj_release(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void wait_for_index(struct ActorObj *obj);
+void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
 void obj_list_push_default(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-void obj_arc_start(struct ActorObj *obj);
-void obj_timer_drift_left_exit(struct ActorObj *obj);
 void start_motion(struct ActorObj *obj);
-void obj_anim5_then_spawn(struct ActorObj *obj);
-void actor_side_walk_idle(struct ActorObj *obj);
-void obj_place_at_base_when_index_zero(struct ActorObj *obj);
-void obj_effect_sync_bytes(struct ActorObj *obj);
-void obj_timer_follow_owner(struct ActorObj *obj);
-void obj_start_move_right(struct ActorObj *obj);
-void obj_copy_bytes_sprite_88(struct ActorObj *obj);
-void obj_init_pair_motion(struct ActorObj *obj);
-void obj_anim6_wait4(struct ActorObj *obj);
-void obj_move_to_part_x_offset(struct ActorObj *obj);
-void obj_spawn_child_4115(struct ActorObj *obj);
-void obj_spawn_child_4113(struct ActorObj *obj);
-void obj_place_sprite_anim9(struct ActorObj *obj);
 void obj_link_owner_go(struct ActorObj *obj);
 void obj_lookup_slot_start(struct ActorObj *obj);
 void obj_setup_wait_target(struct ActorObj *obj);
@@ -131,26 +110,17 @@ void obj_wave_left_to_target(struct ActorObj *obj);
 void obj_wave_rise_stop(struct ActorObj *obj);
 void obj_wave_fall_stop(struct ActorObj *obj);
 void obj_move_by_path(void);
-void obj_count_down_exit(struct ActorObj *obj);
-void obj_timer_table_next(struct ActorObj *obj);
-void obj_link_then_finish(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_index_zero_count(struct ActorObj *obj);
-void obj_notify_and_show(struct ActorObj *obj);
-void obj_lookup_part_move(struct ActorObj *obj);
 void obj_setup_part_motion(struct ActorObj *obj);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 mt19937_next(void);
 void obj_list_remove(struct ActorObj *obj);
+u32 mt19937_next(void);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_anim_a_wait60(struct ActorObj *obj);
-void obj_countdown_then_anim_b(struct ActorObj *obj);
-void obj_wait_then_spawn_child(struct ActorObj *obj);
-void side_walk_obj_timer_spawn_effect(struct ActorObj *obj);
-void obj_pose_release_partner(struct ActorObj *obj);
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 
+/*
+ * Waits on the partner in party slot targetX + 5 (its actor body, 8 bytes into the slot's entry): once that
+ * partner's state at +0x18 is idle, links to it one time (dx is set after the link). Then counts the timer
+ * down; when it runs out, spawns effect 0x2071 at the actor's position and releases the actor.
+ */
 void obj_link_then_finish(struct ActorObj *obj)
 {
     struct ActorObj *partner = (struct ActorObj *)(gWorld->partners[obj->targetX + 5] + 8);
@@ -172,6 +142,8 @@ void obj_link_then_finish(struct ActorObj *obj)
 }
 
 
+/* Starts the leftward wave: keeps the object's cell-aligned position, aims it at the owner's part
+ * (the offsets from that cell to the target are stored for the wave's movement), and switches to obj_wave_left. */
 void obj_start_wave_left(struct ActorObj *obj)
 {
     obj->dx = obj->posX / 0x100;
@@ -246,16 +218,18 @@ void obj_wave_left_to_target(struct ActorObj *obj)
 }
 
 
+/* Raises the wave's target height by 4 pixels (8.8 fixed point) a frame and sets its height from the sine
+   table. When the target height stops rising, the wave ends its action and stops its sound. */
 void obj_wave_rise_stop(struct ActorObj *obj)
 {
-    s32 old = obj->targetH & 0xFF00;
+    s32 prevHeight = obj->targetH & 0xFF00;
     s32 sine;
 
     obj->targetH += 0x400;
     obj->pose->phase = obj->targetH;
     sine = gSineTable[((obj->targetH / 0x100) - 0x40) & 0xFF];
     obj->posH = 0xE00 - (sine / 0x40) * 2;
-    if ((obj->targetH & 0xFF00) <= old)
+    if ((obj->targetH & 0xFF00) <= prevHeight)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->posH = 0;
@@ -296,16 +270,19 @@ void obj_wave_right(struct ActorObj *obj)
 }
 
 
+/* One step of a wave's fall: lowers targetH by 0x0C00, sets the pose phase and
+ * the sprite's height offset (posH) from the sine table. When the high byte of
+ * the height wraps around (did not drop), the fall is over: action 0, state 0. */
 void obj_wave_fall_stop(struct ActorObj *obj)
 {
-    s32 old = obj->targetH & 0xFF00;
+    s32 prevHeight = obj->targetH & 0xFF00;
     s32 sine;
 
     obj->targetH += -0xC00;
     obj->pose->phase = obj->targetH;
     sine = gSineTable[((obj->targetH / 0x100) - 0x40) & 0xFF];
     obj->posH = 0xE00 - (sine / 0x40) * 2;
-    if ((obj->targetH & 0xFF00) >= old)
+    if ((obj->targetH & 0xFF00) >= prevHeight)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->posH = 0;
@@ -352,6 +329,9 @@ void obj_land_random_target(struct ActorObj *obj)
 }
 
 
+/* Release timer: while the pose's flag 8 is set, counts obj->timer down. At zero it plays the release
+   action (3 when the part has no slot, 0x21 otherwise), clears the pose's bit6, restarts the timer at
+   60 frames and hands over to obj_timer_to_move. */
 void obj_timer_release(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
@@ -375,6 +355,10 @@ void obj_timer_release(struct ActorObj *obj)
 }
 
 
+/* Counts the actor's wait timer down. When it runs out, the actor leaves its
+ * anchor point: it marks its pose, stops the sound slot, starts the fall
+ * animation, records its base position as the start of the move, and
+ * computes the target offset from the owner, then switches to obj_fall_to_ground. */
 void obj_timer_to_move(struct ActorObj *obj)
 {
     obj->timer--;

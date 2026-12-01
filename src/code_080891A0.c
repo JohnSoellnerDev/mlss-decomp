@@ -32,24 +32,11 @@ struct Pose
     u8 status111;
 };
 
-struct HalfPair
-{
-    s16 lo;
-    s16 hi;
-};
-
 struct PoseFlagsBits
 {
     u8 unk0 : 1;
     u8 mode : 2;
     u8 unk3 : 5;
-};
-
-struct PoseFlags11Bits
-{
-    u8 unk0 : 6;
-    u8 mirror : 1;
-    u8 unk7 : 1;
 };
 
 struct FlagsBits
@@ -76,14 +63,6 @@ struct Rec
     struct Frame *frame;
     u8 fillerE8[0xEC - 0xE8];
     s16 slot;
-};
-
-struct RecPos
-{
-    u8 filler0[0x10];
-    s32 x;
-    s32 y;
-    s32 h;
 };
 
 struct Actor
@@ -140,30 +119,7 @@ struct Actor
     s16 dh;
 };
 
-struct CandMgr
-{
-    u8 filler0[0x70];
-    struct Rec *candA;
-    struct Rec *candB;
-    u8 filler78[0x80 - 0x78];
-    struct Rec *cur;
-    struct Rec *target;
-};
-
-extern struct CandMgr *gWorld;
-
-s32 find_frame_entry(struct Actor *obj, s32 index);
-s32 contact_face(struct Actor *a, struct Actor *b);
-void obj_stop(void *obj);
-void set_motion_offsets(struct Actor *obj, u32 value);
-void finish_if_flagged(struct Actor *obj);
-void finish_rebuild_checked(struct Actor *obj);
-s32 distance_step(s32 x, s32 y, s32 z);
-void arbitrate_candidates(struct Actor *obj);
-u32 step_motion(struct Actor *obj);
 void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
-void start_rebuild(struct Actor *obj);
-void start_action_6_if_posed(struct Actor *obj);
 void start_motion(struct Actor *obj);
 void obj_list_remove(struct Actor *obj);
 void obj_list_push_default(struct Actor *obj);
@@ -171,18 +127,14 @@ void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
 void wait_for_index(struct Actor *obj);
 void countdown_then_move_2800(struct Actor *obj);
-void finish_rebuild(struct Actor *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
-void obj_finish_placement(struct Actor *obj);
-s32 parabola_height(s32 t, s32 v, s32 s, s32 h);
-u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v);
 void timed_move_3000(struct Actor *obj);
 void timed_move_3800(struct Actor *obj);
 void state_stack_fall_step(struct Actor *obj);
-s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed);
-s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-void set_motion_speed_aux(struct Actor *obj, u32 value, s32 aux);
 
+/* Starts a motion toward the owner's data target at speed 0x200, with the rebuild flag set. It also sets the timer from
+   unk9C, adds the object to the default list, plays action 7, clears the pose mode, stops song 0x81, sets slot 0x83 to -1,
+   and then waits in timed_move_3000. */
 void setup_motion_from_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
@@ -203,6 +155,8 @@ void setup_motion_from_owner(struct Actor *obj)
     obj->state = timed_move_3000;
 }
 
+/* Counts down the actor's timer while it waits at index 0. When it runs out, the actor leaves its
+ * list and moves 0x3000 along X from its base position, then waits for its index. */
 void timed_move_3000(struct Actor *obj)
 {
     u32 index = obj->index;
@@ -249,10 +203,12 @@ void approach_slot(struct Actor *obj);
 void on_arrive(struct Actor *obj);
 void on_arrive_if_posed(struct Actor *obj);
 
-// Spawns object 0x4004 32 px behind and 14 px above the actor's base position (mirrored like the
-// actor's pose), hands it the actor's link, owner, flags77 bits 5/6 and parameters, and lets it
-// slide 1 px left before slide_left_cull takes over. Plays effect 0xBDA at the actor, switches it
-// to action 3 and waits in on_arrive_if_posed.
+/*
+ * Spawns object 0x4004 32 px behind and 14 px above the actor's base position (mirrored like the
+ * actor's pose), hands it the actor's link, owner, flags77 bits 5/6 and parameters, and lets it
+ * slide 1 px left before slide_left_cull takes over. Plays effect 0xBDA at the actor, switches it
+ * to action 3 and waits in on_arrive_if_posed.
+ */
 void spawn_pose_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -285,6 +241,11 @@ void spawn_pose_child(struct Actor *obj)
     obj->state = on_arrive_if_posed;
 }
 
+/*
+ * Starts the wait before the actor's walk to the owner's data target: sets the motion (speed
+ * angleOfs px per frame, rebuild flag), plays action 4, sets the countdown timer to 16 and hands
+ * over to countdown_then_move_2800.
+ */
 void begin_countdown(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
@@ -303,6 +264,11 @@ void begin_countdown(struct Actor *obj)
     obj->state = countdown_then_move_2800;
 }
 
+/*
+ * Once the actor is first in its index (index 0), counts timer down. When it runs out, stops song
+ * 0x81, takes the actor off the object list and walks it 0x2800 along X (speed 0x400) with action 2.
+ * The pose's mode is cleared and the actor waits in wait_for_index.
+ */
 void countdown_then_move_2800(struct Actor *obj)
 {
     u32 index = obj->index;
@@ -328,6 +294,9 @@ void countdown_then_move_2800(struct Actor *obj)
     }
 }
 
+/* Starts a jump for the first actor of a group (index 0; other indices do nothing): aims it 0x3000 to the
+   right of its owner's target point, rebuilds its motion, gives it an upward speed of 0x300, plays action 5,
+   stops song 0x81, sets slot 0x84 to -1, and hands over to state_stack_fall_step. */
 void start_jump(struct Actor *obj)
 {
     u32 index = obj->index;
@@ -351,33 +320,35 @@ void start_jump(struct Actor *obj)
     }
 }
 
-// The jump started by start_jump: each frame gravity (0x5E) is taken off the vertical speed dh
-// and the height follows it, not going below the floor (data->targetH). Once the jump's move has
-// ended (index 0), the actor lands, heads back to its owner's spot at angleOfs px per frame with
-// action 4 and sound 0x81, and goes on with timed_move_3800.
+/*
+ * The jump started by start_jump: each frame gravity (0x5E) is taken off the vertical speed dh
+ * and the height follows it, not going below the floor (data->targetH). Once the jump's move has
+ * ended (index 0), the actor lands, heads back to its owner's spot at angleOfs px per frame with
+ * action 4 and sound 0x81, and goes on with timed_move_3800.
+ */
 void state_stack_fall_step(struct Actor *obj)
 {
     struct Rec *data = obj->data;
     u16 *vspeed = (u16 *)&obj->dh;
-    u32 moving;
+    u32 index;
 
     *vspeed = *vspeed - 0x5E;
     obj->h += obj->dh;
     if (obj->h < data->targetH)
         obj->h = data->targetH;
-    moving = obj->index;
-    if (moving == 0)
+    index = obj->index;
+    if (index == 0)
     {
         struct Actor *owner = obj->owner;
 
-        *vspeed = moving; // 0
+        *vspeed = index; // 0
         obj->h = obj->data->targetH;
         obj->targetX = owner->data->targetX;
         obj->targetY = owner->data->targetY;
         obj->targetH = obj->baseH;
         ((struct FlagsBits *)&obj->flags)->rebuild = 1;
         obj->motionSpeed = obj->angleOfs << 8;
-        obj->motionStart = moving; // 0
+        obj->motionStart = index; // 0
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
         set_slot_value(0x81, -1); // plays sound 0x81

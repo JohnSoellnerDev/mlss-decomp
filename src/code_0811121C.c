@@ -1,143 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct HalfBit4
-{
-    u16 lo : 4;
-    u16 bit4 : 1;
-    u16 hi : 11;
-};
-
-struct HalfBit0
-{
-    u16 bit0 : 1;
-    u16 hi : 15;
-};
-
-struct LayoutNode
-{
-    struct LayoutNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
-struct LayoutOffsets
-{
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-};
-
-struct ActionPart
-{
-    u8 filler0[0x14];
-    struct LayoutOffsets offs;
-    u8 filler24[0x38 - 0x24];
-    struct LayoutNode *unk38;
-    u8 filler3C[0x7D - 0x3C];
-    u8 unk7D;
-    u8 filler7E[0xD8 - 0x7E];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 kind;
-    u8 filler0EE[0x113 - 0xEE];
-    u8 animFlag113;
-    u8 filler114[0x11E - 0x114];
-    u16 flags;
-};
-
-struct ActionRecord
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F;
-    u8 display;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-};
-
-struct ActionFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 high : 4;
-};
-
-struct SpriteTake
-{
-    u8 filler0[0x04];
-    struct ActionRecord *record;
-    struct LayoutNode *pos;
-};
-
-struct Bits78
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-};
-
-struct ActionObj
-{
-    u8 filler0[0x04];
-    struct SpriteTake *take;
-    struct ActionRecord *record;
-    struct LayoutNode *chain;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s16 unk1C;
-    s16 unk1E;
-    u8 filler20[0x28 - 0x20];
-    struct ActionPart *part;
-    struct ActionObj *owner;
-    struct ActionObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActionObj *);
-    u8 filler50[0x58 - 0x50];
-    void *callback58;
-    void *callback5C;
-    void (*handler)(struct ActionObj *);
-    u8 filler64[0x75 - 0x64];
-    u8 timer;
-    u8 ownerFlags;
-    u8 markerFlags;
-    u8 filler78;
-    u8 childFlags;
-    u8 filler7A[0x7C - 0x7A];
-    s16 motionSpeed;
-    u8 filler7E[0x80 - 0x7E];
-    s32 link;
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler90[0x92 - 0x90];
-    u16 effectCount;
-    s32 accum;
-    s32 effectTimer;
-    s32 variant;
-    s32 scale;
-    s32 display;
-    s32 level;
-    s16 counter;
-    s16 dirX;
-    s16 dirY;
-    s16 steps;
-};
+#include "action_obj.h"
 
 /* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
 #define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
@@ -448,45 +311,50 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
     }
 }
 
-u32 link_and_start_action_from_flags(struct ActionObj *arg)
+/* Links the object to its owner's partner, switches it to timed_effect_then_step, and, when a flag in the
+ * part's top nibble (0xF000) is found, starts the action numbered by that flag and marks the part's animation
+ * flag. Always returns 0. */
+u32 link_and_start_action_from_flags(struct ActionObj *link)
 {
-  register struct ActionObj *obj asm("r6") = arg;
+  register struct ActionObj *obj asm("r6") = link;
   struct ActionObj *owner = obj->owner;
-  u16 *flags = &owner->part->flags;
-  register u32 old asm("r0") = *flags;
+  u16 *partFlags = &owner->part->flags;
+  register u32 old asm("r0") = *partFlags;
   register u32 mask asm("r4") = 0xF000;
-  register s32 bits asm("r5") = (mask & old) ^ 0xFFFF;
-  register u32 test asm("r0");
-  register u16 index asm("r3");
+  register s32 activeBits asm("r5") = (mask & old) ^ 0xFFFF;
+  register u32 hit asm("r0");
+  register u16 action asm("r3");
   partner_link_update(obj, owner, 0xFF);
   obj->state = timed_effect_then_step;
-  mask &= *flags;
-  bits &= mask;
-  test = ((u32) bits) << 16;
-  if (test)
+  mask &= *partFlags;
+  activeBits &= mask;
+  hit = ((u32) activeBits) << 16;
+  if (hit)
   {
-    bits = test >> 28;
-    index = 0;
-    if (((s16) (1 ^ bits)) & 1)
+    activeBits = hit >> 28;
+    action = 0;
+    if (((s16) (1 ^ activeBits)) & 1)
     {
       register s32 one asm("r2");
       register s32 shift asm("r1");
       do
       {
         register s32 incr asm("r0") = 0x10000;
-        shift = index << 16;
+        shift = action << 16;
         shift += incr;
-        index = ((u32) shift) >> 16;
+        action = ((u32) shift) >> 16;
       }
-      while (((s16) (1 ^ (bits >> (shift >> 16)))) & ((unsigned long) 1));
+      while (((s16) (1 ^ (activeBits >> (shift >> 16)))) & ((unsigned long) 1));
     }
-    sprite_set_action(obj, (s16) index, 0x4136, 0);
+    sprite_set_action(obj, (s16) action, 0x4136, 0);
     obj->part->animFlag113 = 1;
     set_slot_value(0xA3, -1);
   }
   return 0;
 }
 
+/* Looks up the part for obj. If there is none, sets level 1 on every object down obj's child chain,
+ * moves obj to countdown_anim_18 and stops song 0x10F. Returns the lookup result (0 on that path). */
 u32 mark_chain_then_state(struct ActionObj *obj)
 {
     struct ActionObj *node;
@@ -506,27 +374,33 @@ u32 mark_chain_then_state(struct ActionObj *obj)
     return result;
 }
 
+/* Waiting state set by linear_step_then_arrive: once the record's bit 3 is set, stops the action
+ * and drops the state. */
 void end_action_clear_b(struct ActionObj *obj)
 {
-    if (obj->record->flags & 8)
+    if (((struct ActionFlagBits *)&obj->record->flags)->bit3)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = 0;
     }
 }
 
+/* Step: hands the object to hero_marker_begin, which starts the hero marker; returns 1 (step done). */
 u32 sprite_state_pair_b(struct ActionObj *obj)
 {
     obj->state = hero_marker_begin;
     return 1;
 }
 
+/* Enter step for a hero marker: hands the object to hero_marker_reset, which resets the marker; returns 1 (step done). */
 u32 sprite_state_pair_e(struct ActionObj *obj)
 {
     obj->state = hero_marker_reset;
     return 1;
 }
 
+/* Starts the hero marker: its action is 0xD minus the owner part's kind, the record goes to mode 1, song 0x119
+ * starts, and the marker waits in hero_marker_arrive until its record reports arrival (flags bit 3). */
 void hero_marker_begin(struct ActionObj *obj)
 {
     sprite_set_action(obj, -obj->owner->part->kind + 0xD, 0, 0);
@@ -535,6 +409,8 @@ void hero_marker_begin(struct ActionObj *obj)
     obj->state = hero_marker_arrive;
 }
 
+/* Falls the object down by 0x200 per frame (posZ is its height). Once it reaches the ground (height <= 0), it
+ * lands at 0 and moves to wait_for_index. */
 void countdown_anim_18(struct ActionObj *obj)
 {
     s32 remaining = obj->posZ - 0x200;
@@ -547,6 +423,8 @@ void countdown_anim_18(struct ActionObj *obj)
     }
 }
 
+/* Resets a hero marker: plays action 2, sets its record's mode to 1, clears the part's animFlag113,
+ * and moves on to start_move_to_fixed_target. */
 void hero_marker_reset(struct ActionObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -555,6 +433,9 @@ void hero_marker_reset(struct ActionObj *obj)
     obj->state = start_move_to_fixed_target;
 }
 
+/* Waits for the marker's record to report arrival (flags bit 3). Then it sets the marker's motion, snaps its base
+ * and position to its owner part's target (offset +0x2000 in x and +0x800 in z), detaches it from the active
+ * list, stops song 0x119 and moves on to obj_wait_motion_spawn_part. */
 void hero_marker_arrive(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -572,6 +453,9 @@ void hero_marker_arrive(struct ActionObj *obj)
     }
 }
 
+/* Waits while candidates_advance_progress reports busy. When it is done, plays action 0x10, updates
+ * the record, sets its mode to 1, spawns effect 0x219E, adds the object to the default list, switches
+ * its handler to obj_lookup_link_or_move, clears slot 0xD5 and moves on to obj_start_anim11_if_active. */
 void obj_wait_motion_spawn_part(struct ActionObj *obj)
 {
     u8 busy = candidates_advance_progress(obj);
@@ -589,6 +473,8 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
     }
 }
 
+/* Returns the object's link slot when lookup_link_slot finds one. Otherwise the object starts moving at
+ * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
 u32 obj_lookup_link_or_move(struct ActionObj *obj)
 {
     register u32 slot asm("r4") = lookup_link_slot(obj);
@@ -600,6 +486,8 @@ u32 obj_lookup_link_or_move(struct ActionObj *obj)
     return 0;
 }
 
+/* If the record's flag 8 is set, starts action 0x11 with a 0x10 motion, stops song 0xD5, sets the timer
+ * to one more than the owner's and hands over to obj_slide_in_from_left. */
 void obj_start_anim11_if_active(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
@@ -612,6 +500,9 @@ void obj_start_anim11_if_active(struct ActionObj *obj)
     }
 }
 
+/* Slide-in step: once candidates_advance_progress returns 0 (done), place the object 0x20 px left of
+ * its base row and column, start the slide at speed 0x200 with action 0x12, set the record's mode to 1,
+ * clear slot 0x83, and hand over to obj_fly_to_scene_target. */
 void obj_slide_in_from_left(struct ActionObj *obj)
 {
     if (candidates_advance_progress(obj) == 0)
@@ -625,11 +516,16 @@ void obj_slide_in_from_left(struct ActionObj *obj)
     }
 }
 
+/*
+ * Final step of a flying object: once its motion is done, it leaves the object list and is placed at
+ * the part's scene target, with its target set to the same spot. It then shows action 3, stops song
+ * 0x83, and moves on to obj_finish_when_idle.
+ */
 void obj_fly_to_scene_target(struct ActionObj *obj)
 {
     struct ActionPart *part;
-    s32 y;
-    s32 z;
+    s32 targetY;
+    s32 targetZ;
 
     if (step_motion(obj) == 0)
     {
@@ -637,12 +533,12 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
         part = obj->part;
         obj->posX = 0x10000;
         obj->baseX = 0x10000;
-        y = part->targetY;
-        obj->posY = y;
-        obj->baseY = y;
-        z = part->targetZ;
-        obj->posZ = z;
-        obj->baseZ = z;
+        targetY = part->targetY;
+        obj->posY = targetY;
+        obj->baseY = targetY;
+        targetZ = part->targetZ;
+        obj->posZ = targetZ;
+        obj->baseZ = targetZ;
         sprite_set_action(obj, 3, 0, 0);
         place_targets(obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
         set_motion_start(obj, 0x300);
@@ -651,14 +547,16 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
     }
 }
 
+/* Waits for a flying object's motion to end. While step_motion reports it moving, nothing happens. Once
+ * it has stopped, the object drops its action (-1) and its state handler is cleared. */
 void obj_finish_when_idle(struct ActionObj *obj)
 {
-    u8 busy = step_motion(obj);
+    u8 moving = step_motion(obj);
 
-    if (busy == 0)
+    if (moving == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = (void (*)(struct ActionObj *))(u32)busy;
+        obj->state = NULL;
     }
 }
 
@@ -714,49 +612,51 @@ void obj_spawn_part_chain(struct ActionObj *obj)
     }
 }
 
-NONMATCH("asm/code_0811121C/obj_layout_node_chain.s", void obj_layout_node_chain(struct ActionObj *obj))
+/* Places the nodes of the chain at obj+0xC evenly on the line from the part's start point (shifted by a
+ * fixed offset) to its anchor: node k sits (k + 1) sixths of the way there. */
+void obj_layout_node_chain(struct ActionObj *obj)
 {
     struct ActionPart *part;
-    struct LayoutNode *start;
+    register struct LayoutNode *start asm("r4");
     struct LayoutOffsets *anchor;
-    s32 x0;
-    s32 y0;
-    s32 z0;
-    s32 dx;
-    s32 dy;
-    s32 dz;
-    s32 k;
+    s32 baseX;
+    s32 baseY;
+    s32 baseZ;
+    s32 targetY;
+    s32 stepX;
+    s32 stepY;
+    s32 stepZ;
     struct LayoutNode *node;
-    s32 sx;
-    s32 sy;
-    s32 sz;
+    s32 accX;
+    s32 accY;
+    s32 accZ;
 
     part = obj->part;
     start = (struct LayoutNode *)&part->offs;
     anchor = (struct LayoutOffsets *)((u8 *)part->unk38 + 0xC);
-    x0 = start->x - 0xE00;
-    y0 = start->y - 0x100;
-    z0 = start->z + 0x1000;
-    dx = anchor->unk4 - x0;
-    k = 0x100;
-    dy = anchor->unk8 - (start->y + k);
-    dz = anchor->unkC - z0;
+    baseX = start->x - 0xE00;
+    targetY = start->y;
+    baseY = targetY - 0x100;
+    baseZ = start->z + 0x1000;
+    stepX = anchor->unk4 - baseX;
+    targetY += 0x100;
+    stepY = anchor->unk8 - targetY;
+    stepZ = anchor->unkC - baseZ;
     node = (struct LayoutNode *)((u8 *)obj + 0xC);
     if (node != 0)
     {
-        sz = dz;
-        sy = dy;
-        sx = dx;
+        accZ = stepZ;
+        accY = stepY;
+        accX = stepX;
         do
         {
-            node->x = sx / 6 + x0;
-            node->y = sy / 6 + y0;
-            node->z = sz / 6 + z0;
+            node->x = accX / 6 + baseX;
+            node->y = accY / 6 + baseY;
+            node->z = accZ / 6 + baseZ;
             node = node->next;
-            sz += dz;
-            sy += dy;
-            sx += dx;
+            accZ += stepZ;
+            accY += stepY;
+            accX += stepX;
         } while (node != 0);
     }
 }
-END_NONMATCH
