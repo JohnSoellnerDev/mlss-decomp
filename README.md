@@ -7,11 +7,15 @@ byte-for-byte identical to the original.
 
 ![Code](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-code.svg) ![Functions](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-functions.svg) ![Complete units](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-complete.svg)
 
-![Progress map: every code unit as a block the size of its code](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/progress.svg)
+![Progress: the share of matched code, the code split into matched C, drafts and code not started yet, and a map of all code units](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/progress.svg)
 
-Every block is one code unit, its area the size of its code: green units are complete C,
-blue ones are partly matched (the brighter, the more), dark gray ones are not started. The
-picture is redrawn by CI after every push.
+![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
+
+The bar and the map split the code three ways: green is C that compiles to the original
+instructions, blue is C that does the same but does not match yet (a `NONMATCH` draft; the ROM
+still gets the original assembly for it), gray is code nobody has started. Every block of the
+map is one code unit, its area the size of its code. CI redraws the pictures after every push
+and adds a point to the history.
 
 This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
 its code. The original assembly that the C is compared against is generated from your own copy
@@ -40,7 +44,7 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 
 | Path | Contents |
 |---|---|
-| `src/UNIT.c` | Decompiled C. Functions that are not decompiled yet are pulled in from `asm/` with `ASM_FUNC`. |
+| `src/UNIT.c` | Decompiled C. Functions that are not decompiled yet are pulled in from `asm/` with `ASM_FUNC`; C that does not match yet sits in a `NONMATCH` block, and the ROM gets the original assembly for it. |
 | `asm/UNIT/FUNC.s` | The original assembly of every function, one file each: the target the C is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
 | `include/` | Headers (`global.h`, GBA hardware in `gba/`). |
 | `config/units.txt` | The code units (one object file / source file each) with their ROM ranges. Everything between them is data and still comes from `baserom.gba`. |
@@ -60,8 +64,9 @@ check that the ROM is still identical.
 
 Progress is measured with [objdiff](https://github.com/encounter/objdiff):
 `tools/bin/ninja report` writes `build/report.json`, `tools/progress.py` summarises it and
-`tools/progress_svg.py` draws the picture and badges at the top of this page (the Gitea
-workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch).
+`tools/progress_svg.py` draws the pictures and badges at the top of this page (the Gitea
+workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch, together with
+`history.json`, the numbers of every run).
 
 ## Use of AI
 

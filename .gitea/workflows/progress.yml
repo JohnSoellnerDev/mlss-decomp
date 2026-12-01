@@ -1,6 +1,7 @@
 # Builds the decompilation on the Gitea runner, checks the ROM, and publishes the progress
 # pictures for the README (tools/progress_svg.py) on the `progress` branch, which only ever
-# holds the latest pictures. The ROM comes from a private repository (secrets BASEROM_URL and
+# holds the latest pictures and history.json (the numbers of every run, carried over from the
+# last run). The ROM comes from a private repository (secrets BASEROM_URL and
 # BASEROM_AUTH, an Authorization header value); configure.py generates asm/ from it.
 name: Progress
 
@@ -54,7 +55,14 @@ jobs:
           python3 tools/progress.py
 
       - name: Draw the progress pictures
-        run: python3 tools/progress_svg.py build/report.json build/progress
+        run: |
+          # the history so far: history.json of the last run, on the progress branch
+          if git fetch -q --depth=1 origin progress && git show FETCH_HEAD:history.json > build/history-prev.json; then
+            echo "history: $(grep -c '"sha"' build/history-prev.json) entries"
+          else
+            echo "[]" > build/history-prev.json
+          fi
+          python3 tools/progress_svg.py build/report.json build/progress --history build/history-prev.json
 
       - name: Publish on the progress branch
         env:
