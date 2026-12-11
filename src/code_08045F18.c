@@ -317,7 +317,7 @@ struct MotionBits
     u32 hi3 : 5;
 };
 
-NONMATCH("asm/code_08045F18/advance_obj_motion.s", void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes))
+void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
 {
     s32 vx;
     s32 vy;
@@ -330,7 +330,7 @@ NONMATCH("asm/code_08045F18/advance_obj_motion.s", void advance_obj_motion(struc
         if (obj->moveFlags2B5 & 7)
         {
             obj->moveTime++;
-            switch ((u32)((struct MoveBitsP *)&obj->moveFlags2B5)->lo3)
+            switch ((u32)((struct MotionBits *)obj)->mode)
             {
             case 1:
                 if (((((struct ObjShape2B7 *)obj)->lock ^ 1) & 1) != 0 && obj->moveDestX != obj->moveStartX)
@@ -423,7 +423,6 @@ NONMATCH("asm/code_08045F18/advance_obj_motion.s", void advance_obj_motion(struc
             motion_obj_step_motion(obj);
     }
 }
-END_NONMATCH
 
 void obj_finish_move_step(struct FieldObj *obj);
 void obj_stop_motion(struct FieldObj *obj);

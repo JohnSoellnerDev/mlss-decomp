@@ -1311,7 +1311,7 @@ void enemy_face_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
     state_out->unkC = enemy_align_body_to_partner;
 }
 
-NONMATCH("asm/code_08145D54/enemy_align_body_to_partner.s", void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out))
+void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     struct Enemy *body = ent->body;
@@ -1423,7 +1423,12 @@ NONMATCH("asm/code_08145D54/enemy_align_body_to_partner.s", void enemy_align_bod
         ay = body->unk244;
         if (ay < 0)
             ay = -ay;
-        if (ax > ay)
+        if (ax <= ay)
+        {
+            obj_load_record(body->sprite, 0xB, -1, 0, 0);
+            ((struct Flags8 *)&body->sprite->unk11)->bit6 = (u32)~body->unk244 >> 31;
+        }
+        else
         {
             obj_load_record(body->sprite, 0xA, -1, 0, 0);
             *(u16 *)((u8 *)body + 0x278) = 6;
@@ -1432,11 +1437,6 @@ NONMATCH("asm/code_08145D54/enemy_align_body_to_partner.s", void enemy_align_bod
             *(u16 *)((u8 *)body + 0x274) = 6;
             *(u16 *)((u8 *)body + 0x27C) = 6;
             *(u16 *)((u8 *)body + 0x276) = 6;
-        }
-        else
-        {
-            obj_load_record(body->sprite, 0xB, -1, 0, 0);
-            ((struct Flags8 *)&body->sprite->unk11)->bit6 = (u32)~body->unk244 >> 31;
         }
     }
     else if (cell == 2)
@@ -1494,4 +1494,3 @@ NONMATCH("asm/code_08145D54/enemy_align_body_to_partner.s", void enemy_align_bod
     ((struct Flags8 *)&ent->unk20D)->bit2 = 0;
     state_out->state = enemy_body_step;
 }
-END_NONMATCH

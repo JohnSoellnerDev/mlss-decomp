@@ -1019,19 +1019,18 @@ extern s8 gTimerX[][2];
 extern s8 gTimerRange[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-NONMATCH("asm/code_080BE0A0/hero_a_random_jitter_rate_next.s", void hero_a_random_jitter_rate_next(struct HeroBody *body))
+void hero_a_random_jitter_rate_next(struct HeroBody *body)
 {
     struct Hero *hero_a = gWorld->heroA;
     struct HeroBody *body_a = &hero_a->body;
-    u16 frame;
+    s16 frame;
     s32 jitterX;
     s32 jitterY;
 
     if ((body_a->sprite->flags & 8) != 0)
     {
-        frame = hero_a->body.timer;
-        frame &= 0xFFF;
-        if (frame <= 3)
+        frame = hero_a->body.timer & 0xFFF;
+        if ((u16)frame <= 3)
         {
             hero_a->body.randX = gTimerX[frame][0];
             hero_a->body.randY = gTimerX[hero_a->body.timer & 0xFFF][1];
@@ -1061,7 +1060,6 @@ NONMATCH("asm/code_080BE0A0/hero_a_random_jitter_rate_next.s", void hero_a_rando
         body->state = hero_wait_then_hand_over;
     }
 }
-END_NONMATCH
 
 /* Hero B's wait step. Pressing A or B while it's active hands over to hero A. Once B's partner is idle and
  * high enough, hero A's timer is cleared and B moves on to hero_a_step_wait_f5c8. */

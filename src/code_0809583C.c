@@ -642,9 +642,11 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
     hero_a = gWorld->heroA;
     body_a = &hero_a->body;
     body_b = &gWorld->heroB->body;
-    mode_a = &hero_a->body.mode;
-    if ((*mode_a & 6) == 2)
+    do
     {
+        mode_a = &hero_a->body.mode;
+        if ((*mode_a & 6) != 2)
+            break;
         place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100, body_a->data->targetH / 0x100, -1);
         set_motion_start(body_a, 0x200);
         if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
@@ -665,7 +667,7 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
             body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
-    }
+    } while (0);
     if ((body_b->mode & 6) == 2)
     {
         place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100, body_b->data->targetH / 0x100, -1);

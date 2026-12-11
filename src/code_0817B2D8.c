@@ -431,7 +431,7 @@ void obj_tilt_zoom2_b920(struct Point1Obj *obj)
     *state = zoomVel;
 }
 
-NONMATCH("asm/code_0817B2D8/obj_tilt_zoom2_oam_c0_baf4.s", void obj_tilt_zoom2_oam_c0_baf4(struct Point1Obj *obj))
+void obj_tilt_zoom2_oam_c0_baf4(struct Point1Obj *obj)
 {
   struct Point1Local l;
   s32 zoom;
@@ -464,6 +464,7 @@ NONMATCH("asm/code_0817B2D8/obj_tilt_zoom2_oam_c0_baf4.s", void obj_tilt_zoom2_o
   pslot = &l.model;
   for (i = 0; i < 2; i++)
   {
+    register u32 flags asm("r1");
     vx = *(words++);
     l.x = vx;
     l.y = *(words++);
@@ -479,7 +480,8 @@ NONMATCH("asm/code_0817B2D8/obj_tilt_zoom2_oam_c0_baf4.s", void obj_tilt_zoom2_o
     y2 = (t - ((gSineTable[12] / 0x40) * z1)) / 0x100;
     l.y = y2;
     l.z = ((z1 * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * y1)) / 0x100;
-    if ((t = obj->flags) & 0x80)
+    flags = obj->flags;
+    if (flags & 0x80)
     {
       t = obj->posX;
       pos = x1;
@@ -525,7 +527,6 @@ NONMATCH("asm/code_0817B2D8/obj_tilt_zoom2_oam_c0_baf4.s", void obj_tilt_zoom2_o
   *(words++) = zoom;
   *words = vel;
 }
-END_NONMATCH
 
 /* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 4/5 each frame),
    tipped 12/256 of a turn around the x axis; state is 2 words in obj->data (scale, scale speed),

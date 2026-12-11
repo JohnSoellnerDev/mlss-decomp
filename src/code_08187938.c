@@ -1035,12 +1035,8 @@ void obj_drift_spin_shrink_84d0(struct PointObj *obj)
     *state = size;
 }
 
-NONMATCH("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(struct PointObj *obj))
+void obj_spin_zoom5_863c(struct PointObj *obj)
 {
-    s16 *cosTable;
-    s16 *sinTable;
-    s16 *cosEntry;
-    s16 *sinEntry;
     struct PointLocal pt;
     s32 scale;
     s32 scaleVel;
@@ -1048,21 +1044,26 @@ NONMATCH("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(str
     s32 offX;
     s32 offXVel;
     struct ObjRecord *rec;
-    u32 *data;
     u32 pieceCount;
     u32 cursorSaved;
     s32 i;
     s32 *py;
     s32 *pz;
     u32 *cursor;
+    u32 *data;
+    s16 *cosTable;
+    s16 *cosEntry;
+    s16 *sinEntry;
     s32 srcX;
     s32 sx;
-    s32 sz;
-    s32 rz;
-    s32 offs;
-    s32 tmp;
     s32 sy;
+    s32 sz;
+    s32 rx;
     s32 ry;
+    s32 rz;
+    s32 x2;
+    s32 tmp;
+    s32 offs;
 
     data = obj->data;
     scale = *data++;
@@ -1083,47 +1084,40 @@ NONMATCH("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(str
         pt.x = srcX;
         pt.y = *data++;
         pt.z = *data++;
-
-        /* scale */
         sx = (srcX * scale) / 0x100;
         pt.x = sx;
         sy = (pt.y * scale) / 0x100;
         pt.y = sy;
         sz = (pt.z * scale) / 0x100;
         pt.z = sz;
-
         /* spin about the vertical axis */
         rz = sz;
         cosTable = gCosineTable;
         cosEntry = cosTable + (angle & 0xFF);
         rz = rz * (*cosEntry / 0x40);
-        sinTable = gSineTable;
-        sinEntry = sinTable + (angle & 0xFF);
+        sinEntry = &gSineTable[angle & 0xFF];
         rz = (rz - (*sinEntry / 0x40) * sx) / 0x100;
         pt.z = rz;
-        sz = (sx * (*cosEntry / 0x40) + (*sinEntry / 0x40) * sz) / 0x100;
-        pt.x = sz;
-
+        rx = (sx * (*cosEntry / 0x40) + (*sinEntry / 0x40) * sz) / 0x100;
+        pt.x = rx;
         /* fixed tilt towards the camera */
         tmp = sy;
-        tmp = tmp * (cosTable[16] / 0x40);
-        ry = (tmp - (sinTable[16] / 0x40) * rz) / 0x100;
+        tmp = tmp * (gCosineTable[16] / 0x40);
+        ry = (tmp - (gSineTable[16] / 0x40) * rz) / 0x100;
         pt.y = ry;
-        pt.z = ((rz * (cosTable[16] / 0x40)) + ((sinTable[16] / 0x40) * sy)) / 0x100;
-
+        pt.z = (rz * (gCosineTable[16] / 0x40) + (gSineTable[16] / 0x40) * sy) / 0x100;
         /* quarter turn in the x/y plane */
-        tmp = sz;
-        cosEntry = cosTable + 64;
-        tmp = tmp * (*cosEntry / 0x40);
-        rz = (tmp - (sinTable[64] / 0x40) * ry) / 0x100;
-        pt.x = rz;
-        pt.y = ((ry * (*cosEntry / 0x40)) + ((sinTable[64] / 0x40) * sz)) / 0x100;
-        rz += offX;
-        pt.x = rz;
+        tmp = rx;
+        tmp = tmp * (gCosineTable[64] / 0x40);
+        x2 = (tmp - (gSineTable[64] / 0x40) * ry) / 0x100;
+        pt.x = x2;
+        pt.y = (ry * (gCosineTable[64] / 0x40) + (gSineTable[64] / 0x40) * rx) / 0x100;
+        x2 += offX;
+        pt.x = x2;
 
         if (obj->flags & POINT_OBJ_MIRRORED) {
             tmp = obj->posX;
-            offs = rz;
+            offs = x2;
             if (offs < 0) {
                 offs += 0xFF;
             }
@@ -1131,7 +1125,7 @@ NONMATCH("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(str
             pt.x = tmp - offs;
         } else {
             tmp = obj->posX;
-            offs = rz;
+            offs = x2;
             if (offs < 0) {
                 offs += 0xFF;
             }
@@ -1160,7 +1154,6 @@ NONMATCH("asm/code_08187938/obj_spin_zoom5_863c.s", void obj_spin_zoom5_863c(str
     *data++ = offX;
     *data = offXVel;
 }
-END_NONMATCH
 
 // Effect update: draws five sprite pieces at the object's position plus their 8.8 offsets, all lifted by a
 // shared y offset that rises 4 pixels (0x400) per frame, while the sprite shrinks by 0x20 per frame.

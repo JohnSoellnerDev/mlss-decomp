@@ -596,143 +596,11 @@ void obj_rise_turn_points_1f4c(struct PtObj *obj)
     *words = angle;
 }
 
-NONMATCH("asm/code_08181620/obj_grow_spin_points_2180.s", void obj_grow_spin_points_2180(struct PtObj *obj))
-{
-  struct PtLocal pt;
-  struct PtLocal *new_var;
-  struct PtRecord *rec;
-  s32 timer;
-  u32 *words;
-  u32 h;
-  s16 *new_var4;
-  u32 saved;
-  s32 i;
-  s32 yaw;
-  s32 *p1;
-  u32 *new_var3;
-  s32 *p2;
-  u32 *pslot;
-  s16 *cosp;
-  s16 *sinp;
-  s16 *sinTable;
-  s32 x;
-  s32 srcY;
-  s32 srcZ;
-  s32 sy;
-  s32 sz;
-  s32 rx;
-  struct PtObj *new_var2;
-  s32 ry;
-  s32 rz;
-  s32 t;
-  s32 pos;
-  words = obj->data;
-  timer = *(words++);
-  rec = obj->rec;
-  pt.model = rec->model;
-  rz = block_flag_byte(rec);
-  h = rz;
-  if (((*new_var).z && (*new_var).z) && (*new_var).z)
-  {
-  }
-  saved = 0;
-  oam_list_rows_b(pt.model, h);
-  p1 = &pt.y;
-  p2 = &pt.z;
-  pslot = &pt.model;
-  if (sz)
-  {
-  }
-  yaw = timer * 2;
-  for (i = 0; i < 10; i++)
-  {
-    x = *(words++);
-    pt.x = x;
-    srcY = *(words++);
-    pt.y = srcY;
-    srcZ = *(new_var3 = words++);
-    pt.z = srcZ;
-    t = ((yaw + timer) * 0x20) + 0x800;
-    x = (x * t) / 0x100;
-    pt.x = x;
-    sy = (srcY * t) / 0x100;
-    pt.y = sy;
-    sz = (srcZ * t) / 0x100;
-    pt.z = sz;
-    pos = sz;
-    cosp = &gCosineTable[yaw & 0xFF];
-    pos = pos * ((*cosp) / 0x40);
-    sinTable = gSineTable;
-    sinp = sinTable + (yaw & 0xFF);
-    rz = (pos - (((*sinp) / 0x40) * x)) / 0x100;
-    pt.z = rz;
-    rx = ((x * ((*cosp) / 0x40)) + (((*sinp) / 0x40) * sz)) / 0x100;
-    pt.x = rx;
-    t = sy;
-    cosp = &gCosineTable[timer & 0xFF];
-    t = t * ((*cosp) / 0x40);
-    new_var4 = sinTable;
-    sinp = new_var4 + (timer & 0xFF);
-    ry = (t - (((*sinp) / 0x40) * rz)) / 0x100;
-    pt.y = ry;
-    srcZ = rz * ((*cosp) / 0x40);
-    pt.z = (srcZ + (((*sinp) / 0x40) * sy)) / 0x100;
-    t = rx;
-    cosp = &gCosineTable[(timer / 4) & 0xFF];
-    t = t * ((*cosp) / 0x40);
-    sinp = sinTable + ((timer / 4) & 0xFF);
-    ;
-    pt.x = (t - (((*sinp) / 0x40) * ry)) / 0x100;
-    pt.y = ry;
-    pt.y = (((pt.y * ((*cosp) / 0x40)) + (((*(sinTable + ((timer / 4) & 0xFF))) / 0x40) * pt.x)) / 0x100) - 0x800;
-    if (obj->flags & 0x80)
-    {
-      t = obj->posX;
-      pos = rx;
-      if (pos < 0)
-      {
-        pos += 0xFF;
-      }
-      pos >>= 8;
-      pt.x = t - pos;
-    }
-    else
-    {
-      t = obj->posX;
-      pos = rx;
-      if (pos < 0)
-      {
-        pos += 0xFF;
-      }
-      pos >>= 8;
-      pt.x = t + pos;
-    }
-    pt.y = obj->posY + (pt.y / 0x100);
-    pt.z = (new_var2 = obj)->posZ + (pt.z / 0x100);
-    offset_words_camera(&pt.x, p1, p2, 0);
-    new_var = &pt;
-    oam_place_points(pslot, h, pt.x, (*new_var).y, (*new_var).z << 14, 0, 0);
-    if (!saved)
-    {
-      pt.model = gModelCtx->model;
-      saved = 1;
-    }
-  }
-
-  if (saved)
-  {
-    gModelCtx->model = pt.model;
-  }
-  timer += 2;
-  words = obj->data;
-  *words = timer;
-}
-END_NONMATCH
-
-NONMATCH("asm/code_08181620/obj_grow_spin_points_2428.s", void obj_grow_spin_points_2428(struct PtObj *obj))
+void obj_grow_spin_points_2180(struct PtObj *obj)
 {
     struct PtLocal pt;
     u32 *words;
+    s16 *new_var;
     struct PtRecord *rec;
     s32 timer;
     u32 h;
@@ -758,6 +626,7 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2428.s", void obj_grow_spin_poi
     s32 rz;
     s32 t;
     s32 pos;
+    s32 mask;
 
     words = obj->data;
     timer = *words++;
@@ -770,7 +639,8 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2428.s", void obj_grow_spin_poi
     p2 = &pt.z;
     pslot = &pt.model;
     yaw = timer * 2;
-    for (i = 0; i < 8; i++) {
+    mask = 0xFF;
+    for (i = 0; i < 10; i++) {
         x = *words++;
         pt.x = x;
         y = *words++;
@@ -796,9 +666,10 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2428.s", void obj_grow_spin_poi
         pt.x = rx;
         /* tilt by timer */
         t = sy;
-        cosTilt = &gCosineTable[timer & 0xFF];
+        new_var = sinTable;
+        cosTilt = &gCosineTable[mask & timer];
         t = t * (*cosTilt / 0x40);
-        sinTilt = sinTable + (timer & 0xFF);
+        sinTilt = new_var + (mask & timer);
         y = rz;
         ry = (t - (*sinTilt / 0x40) * y) / 0x100;
         pt.y = ry;
@@ -807,7 +678,7 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2428.s", void obj_grow_spin_poi
         t = rx;
         cosSpin = &gCosineTable[(timer / 4) & 0xFF];
         t = t * (*cosSpin / 0x40);
-        sinSpin = sinTable + ((timer / 4) & 0xFF);
+        sinSpin = new_var + ((timer / 4) & 0xFF);
         t = (t - (*sinSpin / 0x40) * ry) / 0x100;
         pt.x = t;
         pt.y = (ry * (*cosSpin / 0x40) + (*sinSpin / 0x40) * rx) / 0x100 - 0x800;
@@ -845,117 +716,252 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2428.s", void obj_grow_spin_poi
     words = obj->data;
     *words = timer;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_08181620/obj_grow_spin_points_26d0.s", void obj_grow_spin_points_26d0(struct PtObj *obj))
+void obj_grow_spin_points_2428(struct PtObj *obj)
 {
-    u32 *state;
     struct PtLocal pt;
-    s32 angle;
+    u32 *words;
+    s16 *new_var;
     struct PtRecord *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 spin;
-    s32 *py;
-    s32 *pz;
-    u32 *pmodel;
-    s16 *cosp;
-    s16 *sinp;
-    s32 sx;
+    s32 timer;
+    u32 h;
+    u32 saved;
+    s32 i;
+    s32 yaw;
+    s32 *p1;
+    s32 *p2;
+    u32 *pslot;
+    s16 *cosYaw;
+    s16 *sinYaw;
+    s16 *cosTilt;
+    s16 *sinTilt;
+    s16 *cosSpin;
+    s16 *sinSpin;
+    s16 *sinTable;
+    s32 x;
+    s32 y;
+    s32 z;
     s32 sy;
-    s32 sz;
     s32 rx;
     s32 ry;
     s32 rz;
-    s32 x2;
     s32 t;
     s32 pos;
+    s32 mask;
 
-    state = obj->data;
-    angle = *state++;
+    words = obj->data;
+    timer = *words++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.model;
-    spin = angle * 2;
-    for (piece = 0; piece < 8; piece++) {
-        sx = *state++;
-        pt.x = sx;
-        pt.y = *state++;
-        pt.z = *state++;
-        x2 = (spin + angle) * 0x20 + 0x800;
-        sx = (sx * x2) / 0x100;
-        pt.x = sx;
-        sy = (pt.y * x2) / 0x100;
+    h = block_flag_byte(rec);
+    saved = 0;
+    oam_list_rows_b(pt.model, h);
+    p1 = &pt.y;
+    p2 = &pt.z;
+    pslot = &pt.model;
+    yaw = timer * 2;
+    mask = 0xFF;
+    for (i = 0; i < 8; i++) {
+        x = *words++;
+        pt.x = x;
+        y = *words++;
+        pt.y = y;
+        z = *words++;
+        pt.z = z;
+        t = (yaw + timer) * 0x20 + 0x800;
+        x = (x * t) / 0x100;
+        pt.x = x;
+        sy = (y * t) / 0x100;
         pt.y = sy;
-        sz = (pt.z * x2) / 0x100;
-        pt.z = sz;
-        rz = sz;
-        cosp = &gCosineTable[spin & 0xFF];
-        rz = rz * (*cosp / 0x40);
-        sinp = &gSineTable[spin & 0xFF];
-        rz = (rz - (*sinp / 0x40) * sx) / 0x100;
+        z = (z * t) / 0x100;
+        pt.z = z;
+        /* turn around the vertical axis by timer * 2 */
+        y = z;
+        cosYaw = &gCosineTable[yaw & 0xFF];
+        y = y * (*cosYaw / 0x40);
+        sinTable = gSineTable;
+        sinYaw = sinTable + (yaw & 0xFF);
+        rz = (y - (*sinYaw / 0x40) * x) / 0x100;
         pt.z = rz;
-        rx = (sx * (*cosp / 0x40) + (*sinp / 0x40) * sz) / 0x100;
+        rx = (x * (*cosYaw / 0x40) + (*sinYaw / 0x40) * z) / 0x100;
         pt.x = rx;
+        /* tilt by timer */
         t = sy;
-        cosp = &gCosineTable[angle & 0xFF];
-        t = t * (*cosp / 0x40);
-        sinp = &gSineTable[angle & 0xFF];
-        ry = (t - (*sinp / 0x40) * rz) / 0x100;
+        new_var = sinTable;
+        cosTilt = &gCosineTable[mask & timer];
+        t = t * (*cosTilt / 0x40);
+        sinTilt = new_var + (mask & timer);
+        y = rz;
+        ry = (t - (*sinTilt / 0x40) * y) / 0x100;
         pt.y = ry;
-        pt.z = (rz * (*cosp / 0x40) + (*sinp / 0x40) * sy) / 0x100;
+        pt.z = (rz * (*cosTilt / 0x40) + (*sinTilt / 0x40) * sy) / 0x100;
+        /* spin in the screen plane by timer / 4, then lift 8 pixels */
         t = rx;
-        cosp = &gCosineTable[(angle / 4) & 0xFF];
-        t = t * (*cosp / 0x40);
-        sinp = &gSineTable[(angle / 4) & 0xFF];
-        x2 = (t - (*sinp / 0x40) * ry) / 0x100;
-        pt.x = x2;
-        pt.y = (ry * (*cosp / 0x40) + (*sinp / 0x40) * rx) / 0x100;
+        cosSpin = &gCosineTable[(timer / 4) & 0xFF];
+        t = t * (*cosSpin / 0x40);
+        sinSpin = new_var + ((timer / 4) & 0xFF);
+        t = (t - (*sinSpin / 0x40) * ry) / 0x100;
+        pt.x = t;
+        pt.y = (ry * (*cosSpin / 0x40) + (*sinSpin / 0x40) * rx) / 0x100 - 0x800;
 
         if (obj->flags & 0x80) {
-            t = obj->posX;
-            pos = x2;
+            x = obj->posX;
+            pos = t;
             if (pos < 0) {
                 pos += 0xFF;
             }
             pos >>= 8;
-            pt.x = t - pos;
+            pt.x = x - pos;
         } else {
-            t = obj->posX;
-            pos = x2;
+            x = obj->posX;
+            pos = t;
             if (pos < 0) {
                 pos += 0xFF;
             }
             pos >>= 8;
-            pt.x = t + pos;
+            pt.x = x + pos;
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        offset_words_camera(&pt.x, p1, p2, 0);
+        oam_place_points(pslot, h, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!saved) {
             pt.model = gModelCtx->model;
-            modelSaved = 1;
+            saved = 1;
         }
     }
-    if (modelSaved) {
+    if (saved) {
         gModelCtx->model = pt.model;
     }
-    angle += 2;
+    timer += 2;
+    words = obj->data;
+    *words = timer;
+}
+
+void obj_grow_spin_points_26d0(struct PtObj *obj)
+{
+    u32 *words;
+    s16 *new_var;
+    struct PtLocal pt;
+    struct PtRecord *rec;
+    s32 timer;
+    u32 h;
+    u32 saved;
+    s32 i;
+    s32 yaw;
+    s32 *p1;
+    s32 *p2;
+    u32 *pslot;
+    s16 *cosYaw;
+    s16 *sinYaw;
+    s16 *cosTilt;
+    s16 *sinTilt;
+    s16 *cosSpin;
+    s16 *sinSpin;
+    s16 *sinTable;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 sy;
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 t;
+    s32 pos;
+    s32 mask;
+
+    words = obj->data;
+    timer = *words++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    h = block_flag_byte(rec);
+    saved = 0;
+    oam_list_rows_b(pt.model, h);
+    p1 = &pt.y;
+    p2 = &pt.z;
+    pslot = &pt.model;
+    yaw = timer * 2;
+    mask = 0xFF;
+    for (i = 0; i < 8; i++) {
+        x = *words++;
+        pt.x = x;
+        y = *words++;
+        pt.y = y;
+        z = *words++;
+        pt.z = z;
+        t = (yaw + timer) * 0x20 + 0x800;
+        x = (x * t) / 0x100;
+        pt.x = x;
+        sy = (y * t) / 0x100;
+        pt.y = sy;
+        z = (z * t) / 0x100;
+        pt.z = z;
+        /* spin about the vertical axis */
+        y = z;
+        cosYaw = &gCosineTable[yaw & 0xFF];
+        y = y * (*cosYaw / 0x40);
+        sinTable = gSineTable;
+        sinYaw = sinTable + (yaw & 0xFF);
+        rz = (y - (*sinYaw / 0x40) * x) / 0x100;
+        pt.z = rz;
+        rx = (x * (*cosYaw / 0x40) + (*sinYaw / 0x40) * z) / 0x100;
+        pt.x = rx;
+        /* tilt around the x axis */
+        t = sy;
+        new_var = sinTable;
+        cosTilt = &gCosineTable[mask & timer];
+        t = t * (*cosTilt / 0x40);
+        sinTilt = new_var + (mask & timer);
+        y = rz;
+        ry = (t - (*sinTilt / 0x40) * y) / 0x100;
+        pt.y = ry;
+        pt.z = (rz * (*cosTilt / 0x40) + (*sinTilt / 0x40) * sy) / 0x100;
+        /* turn around the z axis */
+        t = rx;
+        cosSpin = &gCosineTable[(timer / 4) & 0xFF];
+        t = t * (*cosSpin / 0x40);
+        sinSpin = new_var + ((timer / 4) & 0xFF);
+        t = (t - (*sinSpin / 0x40) * ry) / 0x100;
+        pt.x = t;
+        pt.y = (ry * (*cosSpin / 0x40) + (*sinSpin / 0x40) * rx) / 0x100;
+
+        if (obj->flags & 0x80) {
+            x = obj->posX;
+            pos = t;
+            if (pos < 0) {
+                pos += 0xFF;
+            }
+            pos >>= 8;
+            pt.x = x - pos;
+        } else {
+            x = obj->posX;
+            pos = t;
+            if (pos < 0) {
+                pos += 0xFF;
+            }
+            pos >>= 8;
+            pt.x = x + pos;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, p1, p2, 0);
+        oam_place_points(pslot, h, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!saved) {
+            pt.model = gModelCtx->model;
+            saved = 1;
+        }
+    }
+    if (saved) {
+        gModelCtx->model = pt.model;
+    }
+    timer += 2;
     rec->unk4 = 0x200;
     rec->unk6 = 0x200;
-    state = obj->data;
-    *state = angle;
+    words = obj->data;
+    *words = timer;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_08181620/obj_grow_spin_points_2980.s", void obj_grow_spin_points_2980(struct PtObj *obj))
+void obj_grow_spin_points_2980(struct PtObj *obj)
 {
   struct PtLocal pt;
   u32 *words;
@@ -985,6 +991,7 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2980.s", void obj_grow_spin_poi
   s32 rz;
   s32 t;
   s32 pos;
+  s32 mask;
   words = obj->data;
   timer = *(words++);
   rec = obj->rec;
@@ -996,6 +1003,7 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2980.s", void obj_grow_spin_poi
   p2 = &pt.z;
   pslot = &pt.model;
   yaw = timer * 2;
+  mask = 0xFF;
   for (i = 0; i < 8; i++)
   {
     x = *(words++);
@@ -1022,17 +1030,17 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2980.s", void obj_grow_spin_poi
     pt.x = rx;
     t = sy;
     new_var = sinTable;
-    cosTilt = &gCosineTable[timer & 0xFF];
+    cosTilt = &gCosineTable[mask & timer];
     t = t * ((*cosTilt) / 0x40);
-    sinTilt = new_var + (timer & 0xFF);
+    sinTilt = new_var + (mask & timer);
     y = rz;
     ry = (t - (((*sinTilt) / 0x40) * y)) / 0x100;
     pt.y = ry;
     pt.z = ((rz * ((*cosTilt) / 0x40)) + (((*sinTilt) / 0x40) * sy)) / 0x100;
     t = rx;
-    cosSpin = &gCosineTable[(0xFF & (timer / 4))];
+    cosSpin = &gCosineTable[(timer / 4) & 0xFF];
     t = t * ((*cosSpin) / 0x40);
-    sinSpin = new_var + (0xFF & (timer / 4));
+    sinSpin = new_var + ((timer / 4) & 0xFF);
     t = (t - (((*sinSpin) / 0x40) * ry)) / 0x100;
     pt.x = t;
     pt.y = (((ry * ((*cosSpin) / 0x40)) + (((*sinSpin) / 0x40) * rx)) / 0x100) - 0xC00;
@@ -1080,7 +1088,6 @@ NONMATCH("asm/code_08181620/obj_grow_spin_points_2980.s", void obj_grow_spin_poi
   words = obj->data;
   *words = timer;
 }
-END_NONMATCH
 
 /*
  * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a

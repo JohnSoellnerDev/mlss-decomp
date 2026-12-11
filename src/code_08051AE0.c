@@ -453,7 +453,7 @@ void window_anim_step(struct AnimWin *win)
     }
 }
 
-NONMATCH("asm/code_08051AE0/textbox_open.s", struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode))
+struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
 {
   struct TextChild *child;
   u8 *buf;
@@ -541,8 +541,13 @@ NONMATCH("asm/code_08051AE0/textbox_open.s", struct TextBox *textbox_open(struct
   {
     gUnk_02000080 = 0x7FFF;
   }
-  ((u16 *) gSys)[0] = 0xFFFF;
-  ((s16 *) gSys)[1] = -1;
+  {
+    u16 *sys16 = (u16 *) gSys;
+    register u32 v asm("r0") = 0xFFFF;
+    sys16[0] = v;
+    v = -1;
+    ((s16 *) sys16)[1] = v;
+  }
   tb->unk34 = heap_alloc(((u32) 0x0819A4F0) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
   driver_tables_init(tb->unk34, gDriverParams);
   tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);
@@ -550,12 +555,11 @@ NONMATCH("asm/code_08051AE0/textbox_open.s", struct TextBox *textbox_open(struct
   aligned = (((u32) tb->unk24) + 0x1F) & (~0x1F);
   tb->unk28 = (void *) aligned;
   tb->unk2C = (void *) (aligned + 0xE100);
-  map = heap_alloc(0xF00, 1, gTagBwsw, 1);
-  tb->unk30 = map;
+  tb->unk30 = heap_alloc(0xF00, 1, gTagBwsw, 1);
   {
     u16 *row;
     s32 i;
-    for (row = map + 0xA0, i = 0; i <= 3; i++, bg = (row += 0x60))
+    for (row = ((u16 *) tb->unk30) + 0xA0, i = 0, map = tb->unk30; i <= 3; i++, bg = (row += 0x60))
     {
       u16 tile = ((i << 6) + 0x80) | 0xE000;
       u16 *a;
@@ -628,7 +632,6 @@ NONMATCH("asm/code_08051AE0/textbox_open.s", struct TextBox *textbox_open(struct
   }
   return tb;
 }
-END_NONMATCH
 
 static inline void tb_reset_slots(struct TextBox *tb)
 {
@@ -713,19 +716,22 @@ static inline void tb_teardown(struct TextBox *tb, u32 scene_arg, u16 *bldcnt)
 
 NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct TextBox *tb))
 {
-    u16 keys;
-    u16 up;
     s8 anim;
 
     switch (tb->state)
     {
     case 0:
+    {
+        s32 t;
+
         tb->unk1C--;
-        ((struct SpritePos *)&gUnk_02000054)->x = tb->unk1C;
-        if (tb->unk1C != 0)
+        gUnk_02000054 = tb->unk1C;
+        t = tb->unk1C;
+        if (t != 0)
             break;
         tb->state = 1;
         break;
+    }
 
     case 1:
         if (tb->unk1D > 0)
@@ -761,9 +767,7 @@ NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct 
             tb->state = 6;
             break;
         }
-        keys = ((struct SysKeys *)gSys)->repeat;
-        up = keys & 0x40;
-        if (up)
+        if (((struct SysKeys *)gSys)->repeat & 0x40)
         {
             tb->unk3D--;
             if ((s8)tb->unk3D < 0)
@@ -774,7 +778,7 @@ NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct 
         {
             tb->unk3D++;
             if ((s8)tb->unk3D > 3)
-                tb->unk3D = up;
+                tb->unk3D = 0;
             set_slot_value(0x5F, -1);
         }
         ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
@@ -876,9 +880,7 @@ NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct 
                 obj_release_slots(tb->unk50);
                 break;
             }
-            keys = ((struct SysKeys *)gSys)->repeat;
-            up = keys & 0x40;
-            if (up)
+            if (((struct SysKeys *)gSys)->repeat & 0x40)
             {
                 if ((s8)tb->unk3E == 0)
                     tb->unk3E = 4;
@@ -889,7 +891,7 @@ NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct 
             else if (((struct SysKeys *)gSys)->repeat & 0x80)
             {
                 if ((s8)tb->unk3E == 4)
-                    tb->unk3E = up;
+                    tb->unk3E = 0;
                 else
                     tb->unk3E++;
                 set_slot_value(0x5F, -1);
@@ -1035,9 +1037,12 @@ NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct 
     case 8:
         if ((tb->unk3C & 1) == 0)
         {
+            s32 t;
+
             tb->unk1C--;
-            ((struct SpritePos *)&gUnk_02000054)->x = 0x10 - tb->unk1C;
-            if (tb->unk1C != 0)
+            gUnk_02000054 = 0x10 - tb->unk1C;
+            t = tb->unk1C;
+            if (t != 0)
                 break;
             if (tb != 0)
             {

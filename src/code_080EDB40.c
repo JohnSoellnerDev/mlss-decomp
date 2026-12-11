@@ -711,9 +711,9 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     return 1;
 }
 
-NONMATCH("asm/code_080EDB40/set_effect_key.s", u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args))
+u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args)
 {
-    u32 slot = args[1];
+    register u32 slot asm("r5") = args[1];
 
     ((struct EffectKeyState *)gEffectState)->keys[slot] = args[0];
     if (args[0] != 0)
@@ -727,8 +727,16 @@ NONMATCH("asm/code_080EDB40/set_effect_key.s", u32 set_effect_key(struct OwnerOb
             }
             else
             {
-                u32 mode = ((struct EffectKeyState *)gEffectState)->unk548;
-                ((struct EffectKeyState *)gEffectState)->mode = mode;
+                u8 *src = &((struct EffectKeyState *)gEffectState)->unk548;
+                u8 *flagByte = (u8 *)gEffectState + 0x55A;
+                register u8 mask asm("r0") = 7;
+                u32 mode = (mask & *src) << 3;
+                u32 flags = *flagByte;
+                register s32 cleared asm("r0") = ~0x38;
+
+                cleared &= flags;
+                cleared |= mode;
+                *flagByte = cleared;
             }
         }
         ((struct EffectKeyState *)gEffectState)->slot0 = (slot == 0);
@@ -742,7 +750,6 @@ NONMATCH("asm/code_080EDB40/set_effect_key.s", u32 set_effect_key(struct OwnerOb
     }
     return 1;
 }
-END_NONMATCH
 
 /* Script command: args = { entity index, test, value }. test >> 1 picks a condition on the owner list's
    entity, test bit 0 the result wanted (1: true, 0: false); when the condition gives it, value is
@@ -1034,16 +1041,16 @@ u32 set_entity_box(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
     return 1;
 }
 
-NONMATCH("asm/code_080EDB40/step_entity_track.s", u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struct Track *track))
+u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struct Track *track)
 {
-    u8 *base;
-    u32 z;
+    u8 *base = (u8 *)entity + 0x100;
     s32 kind;
     u32 slot;
 
-    base = (u8 *)entity + 0x100;
     if ((track->flags & 1) != 0)
     {
+        u32 z;
+
         track->x <<= 4;
         track->y <<= 4;
         z = track->z;
@@ -1061,6 +1068,7 @@ NONMATCH("asm/code_080EDB40/step_entity_track.s", u32 step_entity_track(void *un
             u8 *ys = base + 0x52;
             u8 *zs = base + 0x72;
             s32 i = (s16)(slot - 1) * 2;
+            u32 z;
 
             track->x += *(s16 *)(xs + i);
             track->y += *(s16 *)(ys + i);
@@ -1071,6 +1079,8 @@ NONMATCH("asm/code_080EDB40/step_entity_track.s", u32 step_entity_track(void *un
         }
         else
         {
+            u32 z;
+
             track->x += entity->unkC / 256;
             track->y += entity->unk10 / 256;
             z = track->z;
@@ -1091,7 +1101,6 @@ NONMATCH("asm/code_080EDB40/step_entity_track.s", u32 step_entity_track(void *un
     }
     return 1;
 }
-END_NONMATCH
 
 /* Script command: reads a flags word and eight halfwords from the script args and stores the
  * halfwords in the entity's quad coordinates (unk146). Bit 1 of the flags word picks the entity's

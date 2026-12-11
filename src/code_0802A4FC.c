@@ -237,7 +237,6 @@ struct CtLo7
 } __attribute__((packed));
 
 struct CtAnim;
-static inline void anim_set_lo7(struct CtAnim *anim, u32 value);
 
 struct CtBit2
 {
@@ -289,9 +288,12 @@ struct CtAux
     u16 kind16;
 };
 
-static inline void anim_set_lo7(struct CtAnim *anim, u32 value)
+static inline void anim_set_lo7(struct CtAnim *anim, u8 value)
 {
-    ((struct CtLo7 *)&anim->bits16)->lo7 = value;
+    struct CtLo7 bits = *(struct CtLo7 *)&anim->bits16;
+
+    bits.lo7 = value;
+    *(struct CtLo7 *)&anim->bits16 = bits;
 }
 
 struct CtObj
@@ -498,9 +500,9 @@ void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities
 u8 obj_on_tile_18(struct CtObj *sub);
 void update_pair_facing(struct CtPair *room, u32 a, u32 b);
 void follow_anchor(struct CtPair *room, u32 n);
-u8 try_engage_pair(struct CtPair *room, struct CtObj *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
+u8 try_engage_pair(struct CtPair *room, struct CtObj *sub, ByteArg engage, u8 zoneFlag, ByteArg flag2);
 void flags_obj_update_stage(struct CtObj *sub, u8 flag);
-NONMATCH("asm/code_0802A4FC/pair_frame_update.s", void pair_frame_update(struct CtPair *room))
+void pair_frame_update(struct CtPair *room)
 {
     s32 locked;
     s32 i;
@@ -778,8 +780,11 @@ NONMATCH("asm/code_0802A4FC/pair_frame_update.s", void pair_frame_update(struct 
             && (room->subs[0]->z + room->subs[0]->zStep == room->subs[1]->z + room->subs[1]->zStep
                 || (((struct SyncSel *)&room->subs[0]->bits26)->sel & ((struct SyncSel *)&room->subs[1]->bits26)->sel) != 0))
         {
+            s32 other;
+
             link = ((struct CtLink *)&room->subs[0]->link)->idx;
-            if (link == (((struct CtBit2 *)&room->flags208)->bit2 ^ 1)
+            other = ((struct CtBit2 *)&room->flags208)->bit2;
+            if (link == (other ^ 1)
                 && ((struct CtLink *)&room->subs[0]->link33D)->idx == link && room->subs[0]->unk342 == -1)
             {
                 obj_shift_state_slots(room->subs[0]);
@@ -799,7 +804,7 @@ NONMATCH("asm/code_0802A4FC/pair_frame_update.s", void pair_frame_update(struct 
             }
         }
         if (!(room->flags209 & 1)
-            && try_engage_pair(room, room->subs[0], 1, ((room->flagsFB >> 2) ^ 1) & 1, (u8)0))
+            && try_engage_pair(room, room->subs[0], (u8)1, ((room->flagsFB >> 2) ^ 1) & 1, (u8)0))
         {
             struct CtObj *a = room->subs[0];
             struct CtObj *b;
@@ -827,7 +832,6 @@ NONMATCH("asm/code_0802A4FC/pair_frame_update.s", void pair_frame_update(struct 
         && (room->subs[0]->unk2C == 4 || room->subs[1]->unk2C == 4))
         pair_turn_and_sample(room, 0);
 }
-END_NONMATCH
 
 void obj_advance_motion(struct CtObj *obj);
 s32 snap_to_tile_edge(struct CtObj *obj);

@@ -883,7 +883,125 @@ void obj_zoom_spin6_9cc8(struct Point1Obj *obj)
     *state = spriteScale;
 }
 
-ASM_FUNC("asm/code_08189190/obj_spin_zoom5_9f20.s", void obj_spin_zoom5_9f20(void))
+void obj_spin_zoom5_9f20(struct Point1Obj *obj)
+{
+    struct Point1Local pt;
+    s32 scale;
+    s32 scaleVel;
+    s32 angle;
+    s32 offX;
+    s32 offXVel;
+    struct ObjRecord *rec;
+    u32 pieceCount;
+    u32 cursorSaved;
+    s32 i;
+    s32 *py;
+    s32 *pz;
+    u32 *cursor;
+    u32 *data;
+    s16 *cosTable;
+    s16 *cosEntry;
+    s16 *sinEntry;
+    s32 srcX;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    s32 rx;
+    s32 ry;
+    s32 rz;
+    s32 x2;
+    s32 tmp;
+    s32 offs;
+
+    data = obj->data;
+    scale = *data++;
+    scaleVel = *data++;
+    angle = *data++;
+    offX = *data++;
+    offXVel = *data++;
+    rec = obj->rec;
+    pt.model = rec->model;
+    pieceCount = block_flag_byte(rec);
+    cursorSaved = 0;
+    oam_list_rows_b(pt.model, pieceCount);
+    py = &pt.y;
+    pz = &pt.z;
+    cursor = &pt.model;
+    for (i = 0; i < 5; i++) {
+        srcX = *data++;
+        pt.x = srcX;
+        pt.y = *data++;
+        pt.z = *data++;
+        sx = (srcX * scale) / 0x100;
+        pt.x = sx;
+        sy = (pt.y * scale) / 0x100;
+        pt.y = sy;
+        sz = (pt.z * scale) / 0x100;
+        pt.z = sz;
+        /* spin about the vertical axis */
+        rz = sz;
+        cosTable = gCosineTable;
+        cosEntry = cosTable + (angle & 0xFF);
+        rz = rz * (*cosEntry / 0x40);
+        sinEntry = &gSineTable[angle & 0xFF];
+        rz = (rz - (*sinEntry / 0x40) * sx) / 0x100;
+        pt.z = rz;
+        rx = (sx * (*cosEntry / 0x40) + (*sinEntry / 0x40) * sz) / 0x100;
+        pt.x = rx;
+        /* fixed tilt towards the camera */
+        tmp = sy;
+        tmp = tmp * (gCosineTable[16] / 0x40);
+        ry = (tmp - (gSineTable[16] / 0x40) * rz) / 0x100;
+        pt.y = ry;
+        pt.z = (rz * (gCosineTable[16] / 0x40) + (gSineTable[16] / 0x40) * sy) / 0x100;
+        /* quarter turn in the x/y plane */
+        tmp = rx;
+        tmp = tmp * (gCosineTable[64] / 0x40);
+        x2 = (tmp - (gSineTable[64] / 0x40) * ry) / 0x100;
+        pt.x = x2;
+        pt.y = (ry * (gCosineTable[64] / 0x40) + (gSineTable[64] / 0x40) * rx) / 0x100;
+        x2 += offX;
+        pt.x = x2;
+
+        if (obj->flags & 0x80) {
+            tmp = obj->posX;
+            offs = x2;
+            if (offs < 0) {
+                offs += 0xFF;
+            }
+            offs >>= 8;
+            pt.x = tmp - offs;
+        } else {
+            tmp = obj->posX;
+            offs = x2;
+            if (offs < 0) {
+                offs += 0xFF;
+            }
+            offs >>= 8;
+            pt.x = tmp + offs;
+        }
+        pt.y = obj->posY + pt.y / 0x100;
+        pt.z = obj->posZ + pt.z / 0x100;
+        offset_words_camera(&pt.x, py, pz, 0);
+        oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
+        if (!cursorSaved) {
+            pt.model = gModelCtx->model;
+            cursorSaved = 1;
+        }
+    }
+    if (cursorSaved) {
+        gModelCtx->model = pt.model;
+    }
+    scale -= scaleVel;
+    angle += 8;
+    offX -= offXVel;
+    data = obj->data;
+    *data++ = scale;
+    *data++ = scaleVel;
+    *data++ = angle;
+    *data++ = offX;
+    *data = offXVel;
+}
 
 /* One point that grows and spins: the record's x/y scale (8.8) grows by 0x10 per frame up to
  * 0x100, and its rotation grows by 0x10 per frame (the other way round when mirrored, flags bit 7).

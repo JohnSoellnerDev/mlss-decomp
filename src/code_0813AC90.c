@@ -351,7 +351,7 @@ u32 box_overlap_xy(struct Obj *a, struct Obj *b)
     return result;
 }
 
-NONMATCH("asm/code_0813AC90/start_move_to.s", void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero))
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero)
 {
     s32 frames;
 
@@ -363,7 +363,10 @@ NONMATCH("asm/code_0813AC90/start_move_to.s", void start_move_to(struct Obj *obj
     obj->startX = obj->x;
     obj->startY = obj->y;
     obj->targetX = x;
-    obj->targetY = y;
+    do
+    {
+        obj->targetY = y;
+    } while (0);
     x -= obj->x;
     y -= obj->y;
     x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x, 0x10);
@@ -383,7 +386,6 @@ NONMATCH("asm/code_0813AC90/start_move_to.s", void start_move_to(struct Obj *obj
         obj->vx = 0;
     }
 }
-END_NONMATCH
 
 /* Starts a vertical move to height z (24.8; relative to the object's height z + dz if `relative`)
    at `speed` per frame: records start and target, the move's length and frame count, and the
@@ -455,7 +457,7 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
     }
 }
 
-NONMATCH("asm/code_0813AC90/wander_to_edge.s", s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed))
+s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed)
 {
     s16 *p = (s16 *)obj->romBox;
     s32 x = obj->x;
@@ -464,10 +466,11 @@ NONMATCH("asm/code_0813AC90/wander_to_edge.s", s8 wander_to_edge(struct Obj *obj
     s8 n = 0;
     s8 dirs[4];
     u32 facing;
+    s32 xm;
     s32 ym;
     s32 xp;
     s32 yp;
-    s32 xm;
+    s32 (*divide)(s32, s32);
 
     xm = x - step;
     if (xm > *p++ << 12)
@@ -523,10 +526,12 @@ NONMATCH("asm/code_0813AC90/wander_to_edge.s", s8 wander_to_edge(struct Obj *obj
     else
         facing = 0xFF;
     obj->facing = facing;
-    obj->steps = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(step, speed);
+    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    do {
+        obj->steps = divide(step, speed);
+    } while (0);
     return n;
 }
-END_NONMATCH
 
 /*
  * Wander state for a diagonal walk: looks at the four diagonal moves of `dist` pixels that stay inside

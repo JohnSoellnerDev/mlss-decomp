@@ -81,7 +81,7 @@ struct PalSlots
 
 #define PAL_SLOTS ((struct PalSlots *)gUnk_03000F90)
 
-NONMATCH("asm/code_080E5590/sub_080E5590.s", s32 sub_080E5590(const u16 *pal, s32 shade))
+s32 sub_080E5590(const u16 *pal, s32 shade)
 {
     s32 slot = -1;
     s32 i;
@@ -104,7 +104,10 @@ NONMATCH("asm/code_080E5590/sub_080E5590.s", s32 sub_080E5590(const u16 *pal, s3
     }
     if (slot < 0)
         return -1;
-    dst = (u16 *)((u8 *)gUnk_02000280 + ((u32)slot << 5));
+    {
+        register u32 offset asm("r0") = slot * 32;
+        dst = (u16 *)(gUnk_02000280 + offset);
+    }
     PAL_SLOTS->src[slot] = pal;
     PAL_SLOTS->shade[slot] = shade;
     *(u16 *)gSys |= 1 << slot;
@@ -136,7 +139,6 @@ NONMATCH("asm/code_080E5590/sub_080E5590.s", s32 sub_080E5590(const u16 *pal, s3
     }
     return slot;
 }
-END_NONMATCH
 
 /* Frees the OBJ palette slot table (gUnk_03000F90, see PAL_SLOTS) and clears the pointer. */
 void sub_080E5728(void)
@@ -305,7 +307,7 @@ void start_dma_window(void)
     gUnk_03000F98 = bank ^ 1;
 }
 
-NONMATCH("asm/code_080E5590/clip_edges_to_lines.s", void clip_edges_to_lines(struct EdgePoint *pts, s32 count))
+void clip_edges_to_lines(struct EdgePoint *pts, s32 count)
 {
     u8 *line;
     struct EdgePoint *prev;
@@ -319,8 +321,9 @@ NONMATCH("asm/code_080E5590/clip_edges_to_lines.s", void clip_edges_to_lines(str
     s32 err;
     s32 step;
     u8 *p;
-    u8 old;
-    u8 v;
+    u32 old;
+    u32 v;
+    u8 left;
 
     line = (u8 *)gUnk_03000F94 + ((gUnk_03000F98 * 5) << 7);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0xFFFFFFFF, line, 0x280);
@@ -381,7 +384,6 @@ NONMATCH("asm/code_080E5590/clip_edges_to_lines.s", void clip_edges_to_lines(str
             while (--y1 != 0)
             {
                 err -= dx;
-                old = *p;
                 while (err < 0)
                 {
                     x += step;
@@ -390,17 +392,15 @@ NONMATCH("asm/code_080E5590/clip_edges_to_lines.s", void clip_edges_to_lines(str
                 if (x < 0)
                     v = 0;
                 else if (x < 240)
-                    v = x;
+                    v = (u8)x;
                 else
                     v = 240;
-                if (old == 0xFF)
-                {
+                old = *p;
+                left = old;
+                if (left == 0xFF)
                     *p = v;
-                }
-                else if (*p < v)
-                {
+                else if (left < v)
                     p[2] = v;
-                }
                 else
                 {
                     p[2] = old;
@@ -411,19 +411,14 @@ NONMATCH("asm/code_080E5590/clip_edges_to_lines.s", void clip_edges_to_lines(str
         }
     }
 }
-END_NONMATCH
 
-NONMATCH("asm/code_080E5590/fill_iris_spans.s", void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius))
+void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
 {
-    s32 y;
+    s32 midY;
     s32 radSq;
     s32 rcp;
     s32 dy;
     s32 dySq;
-    s32 t;
-    s32 frac;
-    s32 h;
-    s32 w;
     s32 half;
     s32 left;
     s32 right;
@@ -431,92 +426,31 @@ NONMATCH("asm/code_080E5590/fill_iris_spans.s", void fill_iris_spans(s32 cx, s32
 
     line = (u8 *)gUnk_03000F94 + ((gUnk_03000F98 * 5) << 7);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0xFFFFFFFF, line, 0x280);
+    midY = cy;
     radSq = radius * radius;
     rcp = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x40000000, radSq);
-    for (y = 0; y < 160; y += 2)
+    for (cy = 0; cy < 160; line += 4, cy++)
     {
-        dy = y - cy;
+        dy = cy - midY;
         dySq = dy * dy;
-        if (dySq < radSq)
-        {
-            t = dySq * rcp;
-            if (t < 0)
-            {
-                t += 0xFFFF;
-            }
-            frac = t >> 16;
-            h = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x4000 - frac);
-            w = h * scale;
-            if (w < 0)
-            {
-                w += 0x7F;
-            }
-            half = w >> 7;
-            left = cx - half;
-            if (left <= 239)
-            {
-                if (left < 0)
-                {
-                    line[1] = 0;
-                }
-                else
-                {
-                    line[1] = left;
-                }
-                right = cx + half;
-                if (right < 0)
-                {
-                    line[0] = 0;
-                }
-                if (right <= 239)
-                {
-                    line[0] = right;
-                }
-            }
-        }
-        dy = (y + 1) - cy;
-        dySq = dy * dy;
-        if (dySq < radSq)
-        {
-            t = dySq * rcp;
-            if (t < 0)
-            {
-                t += 0xFFFF;
-            }
-            frac = t >> 16;
-            h = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x4000 - frac);
-            w = h * scale;
-            if (w < 0)
-            {
-                w += 0x7F;
-            }
-            half = w >> 7;
-            left = cx - half;
-            if (left <= 239)
-            {
-                if (left < 0)
-                {
-                    line[5] = 0;
-                }
-                else
-                {
-                    line[5] = left;
-                }
-                right = cx + half;
-                if (right < 0)
-                {
-                    line[4] = 0;
-                }
-                if (right <= 239)
-                {
-                    line[4] = right;
-                }
-            }
-        }
-        line += 8;
+        if (dySq >= radSq)
+            continue;
+        half = scale * MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x4000 - dySq * rcp / 0x10000) / 128;
+        left = cx - half;
+        if (left > 239)
+            continue;
+        if (left < 0)
+            line[1] = 0;
+        else
+            line[1] = left;
+        right = cx + half;
+        if (right < 0)
+            line[0] = 0;
+        if (right > 239)
+            continue;
+        line[0] = right;
     }
 }
-END_NONMATCH
 
 /* Starts the scanline window effect unless it already runs (returns 0 then, 1 when started):
    turns on windows 0 and 1 in the shadow DISPCNT, shows `layers` inside both windows and the other
@@ -571,8 +505,8 @@ NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5c
 {
     u32 *dst;
     u16 *dst16;
+    u16 *src;
     s32 i;
-    s32 line;
     s32 j;
     s32 k;
     s32 end;
@@ -583,24 +517,27 @@ NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5c
         lines = 0xA0;
     for (i = 0; i < lines; i++)
     {
-        j = gUnk_03000FAC;
-        end = j + gUnk_03000FB0;
-        for (; j < end; j++)
-            *dst++ = gUnk_02000010[j];
+        s32 last = gUnk_03000FAC + gUnk_03000FB0;
+        s32 col = gUnk_03000FAC;
+
+        for (; col < last; col++)
+            *dst++ = ((u32 *)0x02000010)[col];
     }
     dst16 = (u16 *)dst;
-    for (k = 0, line = lines; line < 0xA0; line++)
+    for (k = 0, i = lines; i < 0xA0; i++)
     {
         s32 t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(freq << 8, k + start);
 
         off = k * 2 + (k + start) * amp * (gSineTable[(t + phase) & 0xFF] / 64 + 0x100) / 0x10000;
         k++;
-        j = gUnk_03000FAC;
-        end = j + gUnk_03000FB0;
-        for (; j < end; j++)
+        end = gUnk_03000FAC + gUnk_03000FB0;
+        for (j = gUnk_03000FAC; j < end; j++)
         {
-            *dst16++ = ((u16 *)gUnk_02000010)[j * 2];
-            *dst16++ = *(u16 *)(gUnk_02000012 + j * 4) - off;
+            src = (u16 *)0x02000010 + j * 2;
+            *dst16 = *src;
+            src = (u16 *)gUnk_02000012 + j * 2;
+            *++dst16 = *src - off;
+            dst16++;
         }
     }
     *(vu16 *)0x02000000 |= 0x2000;
@@ -1221,7 +1158,7 @@ u8 *text_copy_entry(u8 *dst, u16 idx);
 u8 *format_decimal(u8 *dst, u16 width, s32 value);
 extern u8 *gStrEqual;
 extern u8 *gStrNotEqual;
-NONMATCH("asm/code_080E5590/text_layer_step.s", u16 text_layer_step(struct TextHolder *holder))
+u16 text_layer_step(struct TextHolder *holder)
 {
     struct TextScratch *st;
     struct TextSlot *slot;
@@ -1278,7 +1215,7 @@ NONMATCH("asm/code_080E5590/text_layer_step.s", u16 text_layer_step(struct TextH
             {
                 if (SYS_KEYS->unk2E & 0x80)
                 {
-                    if (st->cursor < st->count - 1)
+                    if (st->cursor < *(vu8 *)&st->count - 1)
                         st->cursor++;
                     else
                         st->cursor = 0;
@@ -1289,7 +1226,7 @@ NONMATCH("asm/code_080E5590/text_layer_step.s", u16 text_layer_step(struct TextH
             {
                 if (SYS_KEYS->unk2E & 0x10)
                 {
-                    if (st->cursor < st->count - 1)
+                    if (st->cursor < *(vu8 *)&st->count - 1)
                         st->cursor++;
                     else
                         st->cursor = 0;
@@ -1511,7 +1448,11 @@ NONMATCH("asm/code_080E5590/text_layer_step.s", u16 text_layer_step(struct TextH
             goto loop;
         case 17:
             if (TEXT_BOX->count == 0)
-                TEXT_BOX->boxKind = *printer->text++ & 3;
+            {
+                u32 kind;
+
+                TEXT_BOX->boxKind = (kind = *printer->text++) & 3;
+            }
             else
                 printer->text++;
             if (mode & 1)
@@ -1574,7 +1515,9 @@ NONMATCH("asm/code_080E5590/text_layer_step.s", u16 text_layer_step(struct TextH
         copy_map_rects(holder, holder->obj->flags1B2 ^ holder->obj->unk1B3);
     holder->obj->unk1B3 = holder->obj->flags1B2;
     holder->obj->unk1B4 &= drawn;
-    holder->obj->unk1B6_b5 = 0;
+    do
+    {
+        holder->obj->unk1B6_b5 = 0;
+    } while (0);
     return drawn;
 }
-END_NONMATCH

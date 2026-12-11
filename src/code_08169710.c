@@ -1046,7 +1046,7 @@ void obj_counter_step(struct TimeBar *bar)
     bar->label->sprite->unkE = 4;
 }
 
-NONMATCH("asm/code_08169710/obj_clamp_pos.s", void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel))
+void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
 {
     s32 retried;
     s32 x, y;
@@ -1085,7 +1085,10 @@ NONMATCH("asm/code_08169710/obj_clamp_pos.s", void obj_clamp_pos(void *region, s
             else if (y > 0x8FFF && x <= 0x6FFF)
             {
                 dx = x - 0x5800;
-                dy = pos->y + vel->y - 0x9000;
+                d = 0x9000;
+                dy = pos->y - d;
+                if (pos->y < -0x9000)
+                    d = 0;
                 if (dx < dy)
                 {
                     if (retried != 0)
@@ -1303,7 +1306,6 @@ NONMATCH("asm/code_08169710/obj_clamp_pos.s", void obj_clamp_pos(void *region, s
     pos->x = x;
     pos->y = y;
 }
-END_NONMATCH
 
 void task_insert(void *node, u8 kind, const void *tag);
 void timer_init_default(void *timer);
@@ -1341,7 +1343,7 @@ extern const u8 gUnidentifiedGlyphStrip08217a77[];
 extern u16 gUnk_02000080[];
 extern u16 gUnk_0200000C[];
 extern void *gUnk_03001030;
-NONMATCH("asm/code_08169710/obj_init_screen.s", struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, const void *tag))
+struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, const void *tag)
 {
     u32 slots;
     struct ObjB *task;
@@ -1418,12 +1420,18 @@ NONMATCH("asm/code_08169710/obj_init_screen.s", struct ChildStatesObj *obj_init_
     obj_update_children(screen);
     for (i = 0; i < 0x100; i++)
     {
-        s32 sinValue = gSineTable[(i * 8) & 0xFF];
-        s32 cosValue;
+        s32 value;
+        s32 sinValue;
 
-        sinValue /= 0x40;
-        cosValue = gCosineTable[(i * 8) & 0xFF] / 0x40;
-        screen->scroll[i][0] = (cosValue >> 6) + 8;
+        value = gSineTable[(i * 8) & 0xFF];
+        if (value < 0)
+            value += 0x3F;
+        sinValue = value >> 6;
+        value = gCosineTable[(i * 8) & 0xFF];
+        if (value < 0)
+            value += 0x3F;
+        value >>= 6;
+        screen->scroll[i][0] = (value >> 6) + 8;
         screen->scroll[i][1] = (sinValue >> 7) + 0x30;
     }
     gUnk_03001030 = screen->scroll;
@@ -1434,7 +1442,6 @@ NONMATCH("asm/code_08169710/obj_init_screen.s", struct ChildStatesObj *obj_init_
     ((struct SysHead *)sys)->unk2 = 0xFFFF;
     return screen;
 }
-END_NONMATCH
 
 /* Destructor of the screen task (obj_init_screen): stops the HBlank scroll DMA, destroys or frees
  * everything the screen made (tween, controls, groups, counter, region, child task, window, list),

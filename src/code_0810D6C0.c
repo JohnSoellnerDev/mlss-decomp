@@ -1087,10 +1087,25 @@ struct WorldContact
     u8 stage : 1;
     u8 running : 1;
     u8 rest : 5;
+    u8 filler2C2[0x2D6 - 0x2C2];
+    u16 unk2D6;
 };
 
-NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, u32 flags))
+NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags))
 {
+    struct BounceFields
+    {
+        u8 pad[0xAC];
+        u32 bounce : 16;
+        u32 speed : 16;
+        u32 padB0 : 16;
+        u32 accel : 16;
+    };
+    struct MoodField
+    {
+        u8 pad[0xC8];
+        u32 mood : 16;
+    };
     struct PartnerState *aPart;
     struct PartnerState *tPart;
     s32 scale;
@@ -1100,14 +1115,11 @@ NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_actio
     struct PartnerObj *own;
     u8 *actionData;
     s32 code;
+    s32 val;
     s32 power;
     s32 kind;
-    s32 hit;
-    s32 rnd;
     s32 cap;
-    s32 act;
-    s32 px;
-    s32 pz;
+    u32 act;
     s32 x;
     s32 z;
     s32 factor;
@@ -1123,7 +1135,7 @@ NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_actio
     {
         target = (struct PartnerObj *)((u8 *)target->unk28 + 8);
     }
-    ((struct WorldContact *)gWorld)->stage = (flags >> 19) & 1;
+    ((struct WorldContact *)gWorld)->stage = ((u32)flags >> 19) & 1;
     power = -1;
     scale = 0x100;
     effect = 0;
@@ -1164,22 +1176,8 @@ NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_actio
         {
             goto l_e5fc;
         }
-        rnd = mt19937_next();
-        roll = rand_below(3, rnd);
-        hit = roll + 1;
-        px = actor->unk10;
-        if (px < 0)
-        {
-            px += 0xFF;
-        }
-        px >>= 8;
-        pz = actor->unk18;
-        if (pz < 0)
-        {
-            pz += 0xFF;
-        }
-        pz >>= 8;
-        apply_partner_effect(target, actor, hit, 2, px, pz, flags & 0x10000);
+        apply_partner_effect(target, actor, rand_below(3, mt19937_next()) + 1, 2, actor->unk10 / 256,
+                             actor->unk18 / 256, flags & 0x10000);
     }
     goto l_e604;
 
@@ -1208,17 +1206,17 @@ l_e62a:
         target->unk4C = (void *)candidates_countdown_then_state;
     }
     body_set_pose(6, actor, -0x20, -0x18);
-    if ((((s32)flags >> 8) & 0xF) == 1)
+    if (((flags >> 8) & 0xF) == 1)
     {
-        *(u16 *)((u8 *)target + 0xAC) = 5;
-        *(u16 *)((u8 *)target + 0xAE) = 0x166;
-        *(u16 *)((u8 *)target + 0xB2) = 0xFE9A;
+        ((struct BounceFields *)target)->bounce = 5;
+        ((struct BounceFields *)target)->speed = 0x166;
+        ((struct BounceFields *)target)->accel = 0xFE9A;
     }
     else
     {
-        *(u16 *)((u8 *)target + 0xAC) = 2;
-        *(u16 *)((u8 *)target + 0xAE) = 0x100;
-        *(u16 *)((u8 *)target + 0xB2) = 0xFF00;
+        ((struct BounceFields *)target)->bounce = 2;
+        ((struct BounceFields *)target)->speed = 0x100;
+        ((struct BounceFields *)target)->accel = 0xFF00;
     }
     code |= 4;
 
@@ -1229,16 +1227,11 @@ l_e68a:
         power = 1;
         code = 0;
     }
-    if (code <= 0)
+    if (code > 0)
     {
-        goto strength;
+        ((struct WorldContact *)gWorld)->running = 0;
+        return (code == 1) ? 1 : 2;
     }
-    ((struct WorldContact *)gWorld)->running = 0;
-    if (code == 1)
-    {
-        return 1;
-    }
-    return 2;
 
 strength:
     actionData = *(u8 **)((u8 *)tPart + 0xF0);
@@ -1253,11 +1246,11 @@ strength:
     }
     else if ((flags & 0x18) == 8)
     {
-        effect = ((s32)flags >> 8) & 0xF;
+        effect = (flags >> 8) & 0xF;
     }
     else
     {
-        s32 n = ((s32)flags >> 8) & 0xF;
+        s32 n = (flags >> 8) & 0xF;
 
         if (n == 1)
         {
@@ -1274,12 +1267,10 @@ strength:
     case 0x2000000:
         if ((*(u16 *)((u8 *)target->unk28 + 0x122) & 0x180) == 0)
         {
-            s32 lo = (u32)(actionData[0x28] << 27) >> 27;
-            s32 hi = lo + ((u32)(actionData[0x2A] << 27) >> 27);
-
-            rnd = mt19937_next();
-            roll = rand_below(hi, rnd);
-            if (lo <= roll)
+            code = (u32)(actionData[0x28] << 27) >> 27;
+            val = code;
+            code += (u32)(actionData[0x2A] << 27) >> 27;
+            if (val <= (s32)rand_below(code, mt19937_next()))
             {
                 *(s16 *)((u8 *)target->unk28 + 0x122) = (*(s16 *)((u8 *)target->unk28 + 0x122) & ~0x180) | 0x100;
                 act = *(u16 *)(actionData + 0x28);
@@ -1293,172 +1284,140 @@ strength:
         }
         break;
     case 0x100000:
-        *(u16 *)((u8 *)actor + 0xC8) = 1;
+        ((struct MoodField *)actor)->mood = 1;
         break;
     case 0x200000:
-        *(u16 *)((u8 *)actor + 0xC8) = 2;
+        ((struct MoodField *)actor)->mood = 2;
         break;
     case 0x400000:
-        *(u16 *)((u8 *)actor + 0xC8) = 8;
+        ((struct MoodField *)actor)->mood = 8;
         break;
     case 0x800000:
-        *(u16 *)((u8 *)actor + 0xC8) = 0x20;
+        ((struct MoodField *)actor)->mood = 0x20;
         break;
     case 0x1000000:
-        *(u16 *)((u8 *)actor + 0xC8) = 0x100;
+        ((struct MoodField *)actor)->mood = 0x100;
         break;
     }
 
-    if ((flags & 0x4000) != 0 && (actionData[0x1E] & 0xC0) == 0x40)
+    if (((flags & 0x4000) != 0 && (actionData[0x1E] & 0xC0) == 0x40)
+        || ((flags & 0x8000) != 0 && (actionData[0x1E] & 0x30) == 0x10))
     {
-        goto l_e82e;
+        mode = 2;
     }
-    if ((flags & 0x8000) != 0 && (actionData[0x1E] & 0x30) == 0x10)
+    else if (((flags & 0x4000) != 0 && (actionData[0x1E] & 0xC0) == 0x80)
+             || ((flags & 0x8000) != 0 && (actionData[0x1E] & 0x30) == 0x20))
     {
-        goto l_e82e;
+        mode = 3;
     }
-    if ((flags & 0x4000) != 0 && (actionData[0x1E] & 0xC0) == 0x80)
+    else if ((flags & 0x18) == 0 && effect == 0)
     {
-        goto l_e860;
-    }
-    if ((flags & 0x8000) != 0 && (actionData[0x1E] & 0x30) == 0x20)
-    {
-        goto l_e860;
-    }
-    goto l_e864;
-
-l_e82e:
-    mode = 2;
-    goto l_e9b4;
-
-l_e860:
-    mode = 3;
-    goto l_e9b4;
-
-l_e864:
-    if ((flags & 0x18) != 0)
-    {
-        goto l_e9b4;
-    }
-    if (effect != 0)
-    {
-        goto l_e9b4;
-    }
-    rnd = mt19937_next();
-    roll = rand_below(0x64, rnd);
-    {
-        s32 partStr = *(s16 *)((u8 *)aPart + 0x108);
-
+        roll = rand_below(0x64, mt19937_next());
+        kind = *(s16 *)((u8 *)aPart + 0x108);
         if (((u8 *)aPart)[0x12B] == 7)
         {
-            power = partStr * 0x133;
+            power = kind * 0x133;
         }
         else
         {
-            power = partStr << 8;
+            power = kind << 8;
         }
-    }
-    {
-        s32 actF5 = (s32)(s8)((u8 *)aPart)[0xF5] << 8;
-        s32 tgtF5 = (s8)((u8 *)tPart)[0xF5];
-        s32 tgtF58 = tgtF5 << 8;
-        s32 tgt108 = *(s16 *)((u8 *)tPart + 0x108) << 8;
-        s32 act108 = *(s16 *)((u8 *)aPart + 0x108);
-        s32 kval = act108 << 8;
-        s32 band;
-        s32 bandFix;
-        s32 bandPx;
-        s32 q;
+        {
+            s32 tgtF58;
+            s32 tgt108;
+            s32 kval;
+            s32 range;
+            s32 q;
 
-        if (tgtF58 == 0x6300)
-        {
-            cap = 0;
-            goto l_e99e;
-        }
-        band = (((tgtF5 << 9) + tgtF58) << 3) + tgtF58;
-        bandFix = band;
-        if (band < 0)
-        {
-            bandFix += 0xFF;
-        }
-        bandPx = bandFix >> 8;
-        if (actF5 > bandPx + tgtF58 + 1 || actF5 < tgtF58 - bandPx - 1)
-        {
-            s32 bandB;
-            s32 bandBPx;
-
-            bandB = tgtF58;
-            if (tgtF58 < 0)
+            val = (s8)((u8 *)aPart)[0xF5] << 8;
+            tgtF58 = (s8)((u8 *)tPart)[0xF5] << 8;
+            tgt108 = *(s16 *)((u8 *)tPart + 0x108) << 8;
+            kval = *(s16 *)((u8 *)aPart + 0x108) << 8;
+            if (tgtF58 == 0x6300)
             {
-                bandB = tgtF58 + 3;
+                cap = 0;
+                goto l_e99e;
             }
-            bandBPx = bandB >> 2;
-            if (actF5 > bandBPx + tgtF58 + 2 || actF5 < tgtF58 - bandBPx - 2)
+            range = tgtF58 * 25;
+            code = range / 256;
+            if (val <= code + tgtF58 + 1 && val >= tgtF58 - code - 1)
             {
-                q = (((kval << 1) + kval) << 9) / tgt108;
+                q = kval * 0xA00 / tgt108;
                 if (q < 0)
                 {
                     q += 0xFF;
                 }
                 q >>= 8;
-                if (q <= 3)
+                if (q <= 5)
                 {
-                    q = 4;
+                    q = 6;
                 }
-                cap = (q <= 10) ? q : 10;
+                if (q > 16)
+                {
+                    q = 0xF;
+                }
             }
             else
             {
-                q = (((kval << 1) + kval) << 10) / tgt108;
-                if (q < 0)
+                range = tgtF58 / 4;
+                if (val <= range + tgtF58 + 2 && val >= tgtF58 - range - 2)
                 {
-                    q += 0xFF;
+                    q = kval * 0xC00 / tgt108;
+                    if (q < 0)
+                    {
+                        q += 0xFF;
+                    }
+                    q >>= 8;
+                    if (q <= 9)
+                    {
+                        q = 10;
+                    }
+                    if (q > 20)
+                    {
+                        q = 0x14;
+                    }
                 }
-                q >>= 8;
-                if (q <= 9)
+                else
                 {
-                    q = 10;
+                    q = kval * 0x600 / tgt108;
+                    if (q < 0)
+                    {
+                        q += 0xFF;
+                    }
+                    q >>= 8;
+                    if (q <= 3)
+                    {
+                        q = 4;
+                    }
+                    if (q > 10)
+                    {
+                        q = 10;
+                    }
                 }
-                cap = (q <= 20) ? q : 0x14;
+            }
+            cap = q;
+            if (power != kval)
+            {
+                cap += 0xF;
+                if (cap > 0x19)
+                {
+                    cap = 0x19;
+                }
             }
         }
-        else
+
+    l_e99e:
+        if ((u32)roll < (u32)cap)
         {
-            q = ((act108 << 10) + kval) << 9;
-            q = q / tgt108;
-            if (q < 0)
-            {
-                q += 0xFF;
-            }
-            q >>= 8;
-            if (q <= 5)
-            {
-                q = 6;
-            }
-            cap = (q <= 16) ? q : 0xF;
-        }
-        if (power != kval)
-        {
-            cap += 0xF;
-            if (cap > 0x19)
-            {
-                cap = 0x19;
-            }
+            effect = 2;
+            flags = (flags & 0xFFFFFCFF) | (effect << 8);
+            mode = 1;
         }
     }
 
-l_e99e:
-    if ((u32)roll < (u32)cap)
-    {
-        effect = 2;
-        flags = (flags & 0xFFFFFCFF) | 0x200;
-        mode = 1;
-    }
-
-l_e9b4:
     factor = action_factor(actor, target, flags);
     {
-        s32 t = scale * factor;
+        s32 t = factor * scale;
 
         if (t < 0)
         {
@@ -1466,44 +1425,25 @@ l_e9b4:
         }
         power = t >> 8;
     }
-    if (mode == 2)
+    switch (mode)
     {
+    case 2:
         power <<= 1;
-    }
-    else if (mode == 3)
-    {
+        break;
+    case 3:
         power = -power;
+        break;
     }
 
 l_e9ea:
     if ((flags & 0x4000000) != 0)
     {
-        s32 t1 = target->unk10;
-        s32 t2 = target->unk18;
-
-        if (t1 < 0)
-        {
-            t1 += 0xFF;
-        }
-        t1 >>= 8;
-        x = t1 + (s8)((u8 *)target)[0xC3];
-        if (t2 < 0)
-        {
-            t2 += 0xFF;
-        }
-        t2 >>= 8;
-        z = t2 + (s8)((u8 *)target)[0xC5];
+        x = target->unk10 / 256 + (s8)((u8 *)target)[0xC3];
+        z = target->unk18 / 256 + (s8)((u8 *)target)[0xC5];
     }
     else
     {
-        s32 t1 = target->unk10;
-
-        if (t1 < 0)
-        {
-            t1 += 0xFF;
-        }
-        t1 >>= 8;
-        x = t1 + (s8)((u8 *)target)[0xC3];
+        x = target->unk10 / 256 + (s8)((u8 *)target)[0xC3];
         z = 0;
     }
     apply_partner_effect(actor, target, power, effect, x, z, mode);
@@ -1511,34 +1451,13 @@ l_e9ea:
     if ((flags & 0x18) == 0 && effect != 1)
     {
         kind = ((u8 *)aPart)[0x12B];
-        if (kind == 4)
+        if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2)
+            || (kind == 6 && (flags &= 6) == 4))
         {
-            if ((flags & 6) == 0)
-            {
-                goto l_ea86;
-            }
+            ((struct WorldContact *)gWorld)->unk2D6 = target->unkBA;
         }
-        else if (kind == 5)
-        {
-            if ((flags & 6) == 2)
-            {
-                goto l_ea86;
-            }
-        }
-        else if (kind == 6)
-        {
-            flags &= 6;
-            if (flags == 4)
-            {
-                goto l_ea86;
-            }
-        }
-        goto l_ea96;
-l_ea86:
-        *(u16 *)((u8 *)gWorld + 0x2D6) = target->unkBA;
     }
 
-l_ea96:
     if ((tPart->unk111 & 2) != 0)
     {
         return 0;

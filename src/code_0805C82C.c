@@ -610,97 +610,68 @@ static inline void map_view_free_bufs(u8 *obj)
         gUnk_02000008 = 0x1508;
 }
 
-NONMATCH("asm/code_0805C82C/map_view_transition_step.s", u32 map_view_transition_step(u8 *obj))
+u32 map_view_transition_step(u8 *obj)
 {
-  const u8 *bits;
-  u8 *buf;
-  u32 k;
-  if (obj[0xA] == 0)
-  {
-    return 0;
-  }
-  bits = gBgViewTable[obj[0xB]].unk8;
-  if (((!obj) && (!obj)) && (!obj))
-  {
-  }
-  k = 0;
-  buf = *((u8 **) (obj + 4));
-  do
-  {
-    u32 step = *((u16 *) (obj + 8));
-    u32 next = k + 1;
-    if (k <= step)
+    const u8 *bits;
+    u8 *buf;
+    u32 k;
+    u32 t;
+
+    if (obj[0xA] == 0)
+        return 0;
+    bits = gBgViewTable[obj[0xB]].unk8;
+    k = 0;
+    buf = *(u8 **)(obj + 4);
+    do
     {
-      u32 n = (u16) (step - k);
-      u32 row;
-      s32 three;
-      u8 j;
-      if (n > 0xF)
-      {
-        n = 0xF;
-      }
-      j = 0;
-      three = 3;
-      row = k << 5;
-      do
-      {
-        s32 v = (bits[(((j >> 1) >> 1) << 4) + n] >> ((three & (~j)) << 1)) & three;
-        switch (v)
+        u32 step = *(u16 *)(obj + 8);
+        u32 next = k + 1;
+        if (k <= step)
         {
-          case 0:
-            *((*((u8 **) (obj + 4))) + (row + j)) = v;
-            break;
+            u32 n = (u16)(step - k);
+            u32 row;
+            s32 three;
+            u8 j;
 
-          case 1:
-            *((*((u8 **) (obj + 4))) + (row + j)) = 0x90;
-            if (1)
-          {
-            break;
-          }
-
-          case 2:
-            *((*((u8 **) (obj + 4))) + (row + j)) = 9;
-            break;
-
-          case 3:
-            *((*((u8 **) (obj + 4))) + (row + j)) = 0x99;
-            break;
-
+            if (n > 0xF)
+                n = 0xF;
+            j = 0;
+            three = 3;
+            row = k << 5;
+            do
+            {
+                s32 v = (bits[((j >> 2) << 4) + n] >> ((three & ~j) << 1)) & three;
+                switch (v)
+                {
+                case 0:
+                    (*(u8 **)(obj + 4))[row + j] = v;
+                    break;
+                case 1:
+                    (*(u8 **)(obj + 4))[row + j] = 0x90;
+                    break;
+                case 2:
+                    (*(u8 **)(obj + 4))[row + j] = 9;
+                    break;
+                case 3:
+                    (*(u8 **)(obj + 4))[row + j] = 0x99;
+                    break;
+                }
+                j = (u8)(j + 1);
+                buf = *(u8 **)(obj + 4);
+            } while (j <= 0x1F);
         }
-
-        j = (u8) (j + 1);
-        buf = *((u8 **) (obj + 4));
-      }
-      while ((j - 1) < 0x1F);
-    }
-    k = (u16) next;
-  }
-  while (k <= 0xF);
-  dma_copy_or_queue(buf, (void *) 0x06003E00, 0x200, 0x20, 0);
-  {
-    u32 step = (*((u16 *) (obj + 8))) + 1;
-    *((u16 *) (obj + 8)) = step;
-    if (((u16) step) > 0x20)
+        k = (u16)next;
+    } while (k <= 0xF);
+    dma_copy_or_queue(buf, (void *)0x06003E00, 0x200, 0x20, t = 0);
+    t = *(u16 *)(obj + 8) + 1;
+    *(u16 *)(obj + 8) = t;
+    if ((u16)t > 0x20)
     {
-      obj[0xA] = 0;
-      if ((*((void **) (obj + 4))) != NULL)
-      {
-        heap_free_a(*((void **) (obj + 4)));
-      }
-      if ((*((void **) obj)) != NULL)
-      {
-        heap_free_a(*((void **) obj));
-      }
-      if (gBgViewTable[obj[0xB]].unkC != 0)
-      {
-        gUnk_02000008 = 0x1508;
-      }
-      return 0;
+        map_view_free_bufs(obj);
+        return 0;
     }
-  }
-  return 1;
+    return 1;
 }
-END_NONMATCH
 
 /* Ends a map view transition: clears its active flag, frees its two buffers (at +0 and +4) and,
    if the view's mode changed the display, restores the display mode to 0x1508. */
@@ -820,7 +791,7 @@ extern const u8 gLoadList[];
 extern u32 gUnk_03000DC0[];
 void table_register(void *entry);
 void load_map_view(struct MapLoaderObj *obj);
-NONMATCH("asm/code_0805C82C/map_obj_loader_step.s", void map_obj_loader_step(struct MapLoaderObj *obj))
+void map_obj_loader_step(struct MapLoaderObj *obj)
 {
     const u8 *gfx;
     const u32 *offsets;
@@ -839,7 +810,15 @@ NONMATCH("asm/code_0805C82C/map_obj_loader_step.s", void map_obj_loader_step(str
         upload_map_palettes((u8 *)obj);
         zero = 0;
         gUnk_03000DC0[0] = zero;
-        entry = gLoadList[i = tileset * 4];
+        {
+            register const u8 *list asm("r1") = gLoadList;
+
+            do
+            {
+                i = tileset * 4;
+                entry = *((const u8 *)(i + (u32)list));
+            } while (0);
+        }
         if (entry != 0xFF)
         {
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
@@ -863,7 +842,11 @@ NONMATCH("asm/code_0805C82C/map_obj_loader_step.s", void map_obj_loader_step(str
         }
         gUnk_03000DC0[0] = state;
         i = tileset * 4 + 1;
-        entry = gLoadList[i];
+        {
+            register const u8 *p asm("r1") = &gLoadList[i];
+
+            entry = *p;
+        }
         if (entry != 0xFF)
         {
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
@@ -888,7 +871,11 @@ NONMATCH("asm/code_0805C82C/map_obj_loader_step.s", void map_obj_loader_step(str
         }
         gUnk_03000DC0[0] = state;
         i = tileset * 4 + 2;
-        entry = gLoadList[i];
+        {
+            register const u8 *p asm("r1") = &gLoadList[i];
+
+            entry = *p;
+        }
         if (entry != 0xFF)
         {
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
@@ -924,7 +911,6 @@ NONMATCH("asm/code_0805C82C/map_obj_loader_step.s", void map_obj_loader_step(str
         break;
     }
 }
-END_NONMATCH
 
 static inline const u8 *map_palette_set(void)
 {
@@ -1108,11 +1094,12 @@ void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg)
     ((struct MetatileMapObj *)obj)->bgBuf[bottom + 1] = metatiles[tile][3];
 }
 void map_anim_upload(struct MapLoaderObj *obj, u16 slot, u8 count, u16 index);
-NONMATCH("asm/code_0805C82C/map_anim_slots_update.s", void map_anim_slots_update(u8 *obj))
+void map_anim_slots_update(u8 *obj)
 {
     struct MapLoaderObj *o = (struct MapLoaderObj *)obj;
     u8 i;
     u8 state;
+    u8 zero;
 
     for (i = 0; i < 0x20; i++)
     {
@@ -1125,13 +1112,15 @@ NONMATCH("asm/code_0805C82C/map_anim_slots_update.s", void map_anim_slots_update
                 o->anim[i].state = (o->anim[i].state & 0xF) + 0x20;
             break;
         case 0x20:
-            state = (o->anim[i].state & 0xF) + 0x10;
+            state = o->anim[i].state & 0xF;
+            zero = 0;
+            state += 0x10;
             o->anim[i].state = state;
             switch (state & 0xF)
             {
             case 0:
                 if (++o->anim[i].curFrame >= o->anim[i].frameCount)
-                    o->anim[i].curFrame = 0;
+                    o->anim[i].curFrame = zero;
                 o->anim[i].frameTimer = o->anim[i].frameTimes[o->anim[i].curFrame];
                 map_anim_upload(o, o->anim[i].vramTile, o->anim[i].tileCount, o->anim[i].frameTiles[o->anim[i].curFrame]);
                 break;
@@ -1158,7 +1147,7 @@ NONMATCH("asm/code_0805C82C/map_anim_slots_update.s", void map_anim_slots_update
             case 2:
                 if (++o->anim[i].curFrame >= o->anim[i].frameCount)
                 {
-                    o->anim[i].state = 0;
+                    o->anim[i].state = zero;
                 }
                 else
                 {
@@ -1171,7 +1160,6 @@ NONMATCH("asm/code_0805C82C/map_anim_slots_update.s", void map_anim_slots_update
         }
     }
 }
-END_NONMATCH
 
 
 // Resets the map animation slots: each slot's state, tile and frame fields and its 16
@@ -1200,12 +1188,13 @@ void anim_slots_clear(struct MapLoaderObj *obj)
     }
 }
 
-NONMATCH("asm/code_0805C82C/anim_slots_load.s", void anim_slots_load(struct MapLoaderObj *obj))
+void anim_slots_load(struct MapLoaderObj *obj)
 {
     s32 first;
     s32 slot;
     s32 i;
     s32 j;
+    u32 last;
     const struct MapAnimEntry *list;
 
     first = (((u8 *)obj)[0xA5A] & 1) ? 0x10 : 0;
@@ -1230,34 +1219,34 @@ NONMATCH("asm/code_0805C82C/anim_slots_load.s", void anim_slots_load(struct MapL
         i = 0;
         do
         {
-            if (list[i].flag & 0x40)
+            u8 flag = list[i].flag;
+
+            if (flag & 0x40)
             {
                 obj->anim[first].state = 0;
             }
             else
             {
                 const struct MapAnimChunk *frames;
-                s32 count;
 
                 obj->anim[first].state = (((u32)list[i].type << 30) >> 30) + 0x20;
                 obj->anim[first].vramTile = (*(const u32 *)&list[i] >> 10) & 0x3FF;
                 obj->anim[first].tileCount = ((u32)list[i].unk2 << 23) >> 27;
-                count = 0;
+                j = 0;
                 frames = (const struct MapAnimChunk *)list[i].chunks;
                 do
                 {
-                    obj->anim[first].frameTiles[count] = frames[count].x;
-                    obj->anim[first].frameTimes[count] = frames[count].y & 0x7FFF;
-                } while (!(frames[count++].y & 0x8000));
-                obj->anim[first].frameCount = count;
+                    obj->anim[first].frameTiles[j] = frames[j].x;
+                    obj->anim[first].frameTimes[j] = frames[j].y & 0x7FFF;
+                } while (!(frames[j++].y & 0x8000));
+                obj->anim[first].frameCount = j;
                 obj->anim[first].curFrame = 0xFF;
                 obj->anim[first].animFlags = 0;
             }
             first++;
-        } while (!(list[i++].flag & 0x80));
+        } while (!((last = list[i++].flag) & 0x80));
     }
 }
-END_NONMATCH
 
 
 extern const void *gAnimListTable[];

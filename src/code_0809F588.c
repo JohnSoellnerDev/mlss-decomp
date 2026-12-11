@@ -119,7 +119,7 @@ struct Body
     u32 unkA4;
     s32 unkA8;
     u16 counter;
-    u16 jumpDX;
+    s16 jumpDX;
     s16 jumpDY;
     u16 unkB2;
     u8 fillerB4[0xB8 - 0xB4];
@@ -493,7 +493,7 @@ void arrange_group_on_ellipse(struct Body *body)
     body->state = (void *)settle_members_then_orbit;
 }
 
-NONMATCH("asm/code_0809F588/orbit_parts_step.s", void orbit_parts_step(struct Body *body))
+void orbit_parts_step(struct Body *body)
 {
     struct Body *group;
     struct Body *child;
@@ -504,10 +504,8 @@ NONMATCH("asm/code_0809F588/orbit_parts_step.s", void orbit_parts_step(struct Bo
     s32 modeB;
     s32 pos;
     s32 count;
-    s32 entry;
-    s32 byte;
+    s16 byte;
     s32 cmd;
-    s32 dx;
 
     group = (struct Body *)((u8 *)body->data + 8);
     t = body->landX * 0xCC + 0x270000;
@@ -530,16 +528,8 @@ NONMATCH("asm/code_0809F588/orbit_parts_step.s", void orbit_parts_step(struct Bo
     pos = 0;
     for (count = body->unk9C; count > 0; count--)
     {
-        entry = gScriptA[pos];
-        pos++;
-        if (entry != 0)
-        {
-            do
-            {
-                byte = gScriptA[pos];
-                pos++;
-            } while (byte != 0);
-        }
+        while ((byte = gScriptA[pos++]) != 0)
+            ;
     }
     body->unkA8 = pos;
     body->landY = 0;
@@ -580,24 +570,11 @@ NONMATCH("asm/code_0809F588/orbit_parts_step.s", void orbit_parts_step(struct Bo
     body->jumpDY = gScriptA[body->unkA8] << 4;
     body->unkA8 += 2;
     if (body->jumpDY < 0)
-    {
-        if ((u8)(body->landX / 0x100) <= 0xC0)
-            dx = -0x40;
-        else
-            dx = 0xC0;
-        body->jumpDX = dx;
-    }
+        body->jumpDX = (u8)(body->landX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
-    {
-        if ((u8)(body->landX / 0x100) > 0xBF)
-            dx = 0x1C0;
-        else
-            dx = 0xC0;
-        body->jumpDX = dx;
-    }
+        body->jumpDX = (u8)(body->landX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
     body->state = (void *)orbit_parts_sway;
 }
-END_NONMATCH
 
 static inline struct Body *sway_group(struct Body *body)
 {

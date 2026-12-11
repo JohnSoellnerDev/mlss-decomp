@@ -311,9 +311,8 @@ void map_load_chunks(struct MapLoaderObj *loader)
     }
 }
 
-NONMATCH("asm/code_0805AF28/map_blit_chunks.s", void map_blit_chunks(struct MapLoaderObj *obj))
+void map_blit_chunks(struct MapLoaderObj *obj)
 {
-    register struct MapLoaderObj *loader asm("r8");
     u32 set;
     u32 next;
     u32 nextRow;
@@ -321,7 +320,6 @@ NONMATCH("asm/code_0805AF28/map_blit_chunks.s", void map_blit_chunks(struct MapL
     u16 row;
     u16 col;
 
-    loader = obj;
     set = gSelTable[obj->selector].chunkSet;
     layer = 0;
     do
@@ -337,17 +335,16 @@ NONMATCH("asm/code_0805AF28/map_blit_chunks.s", void map_blit_chunks(struct MapL
                 col = 0;
                 do
                 {
-                    map_blit_tile(loader, layer, (s16)col, (s16)row, ((u16 *)loader->chunks)[(row << 5) + (layer << 9) + col]);
+                    map_blit_tile(obj, layer, (s16)col, (s16)row, *(u16 *)(((row << 5) + (layer << 9) + col) * 2 + (u32)obj->chunks));
                     nextRow = row + 1;
                     col++;
                 } while (col <= 0x1F);
                 row = nextRow;
-            } while (row <= 0xF);
+            } while ((u16)nextRow <= 0xF);
         }
         layer = next & 0xFFFF;
     } while (layer <= 1);
 }
-END_NONMATCH
 
 /* Writes metatile `tile` (low 10 bits; four 8x8 tile entries) at metatile column `col`, row `row` of BG
    layer `layer`'s 64x32 tilemap buffer: the top two entries on one tile row, the bottom two on the next.
@@ -520,7 +517,7 @@ void map_anim_slots_step(struct MapLoaderObj *obj)
         dma_copy_or_queue(obj->tilemap, (void *)0x0600D000, 0x2000, 0x20, 0);
 }
 
-NONMATCH("asm/code_0805AF28/map_blit_tile_rect.s", void map_blit_tile_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect))
+void map_blit_tile_rect(struct MapLoaderObj *const obj, u16 layer, u16 *rect)
 {
     u32 x = rect[0] >> 8;
     u32 y = rect[0] & 0xFF;
@@ -545,7 +542,6 @@ NONMATCH("asm/code_0805AF28/map_blit_tile_rect.s", void map_blit_tile_rect(struc
         }
     }
 }
-END_NONMATCH
 
 /* map_anim_init / map_anim_update's 16 tile animation slots, from obj + 0x2A8 (up to spriteCtx). */
 struct MapAnimSlotsView
@@ -555,82 +551,74 @@ struct MapAnimSlotsView
 };
 
 void map_upload_tiles(u32 unused, u16 slot, u8 count, u16 index);
-NONMATCH("asm/code_0805AF28/map_anim_update.s", void map_anim_update(struct MapLoaderObj *obj))
+void map_anim_update(struct MapLoaderObj *obj)
 {
-  u8 i;
-  char kindMask;
-  if (obj->animLock == 0)
-  {
-    for (i = 0, kindMask = 0xF; i <= 0xF; i++)
+    u8 i;
+    u8 state;
+    u8 zero;
+
+    if (obj->animLock == 0)
     {
-      switch (((struct MapAnimSlotsView *) obj)->anim[i].state & 0xF0)
-      {
-        case 0x00:
-          break;
-
-        case 0x10:
-          if ((--((struct MapAnimSlotsView *) obj)->anim[i].timer) == 0)
+        for (i = 0; i < 0x10; i++)
         {
-          ((struct MapAnimSlotsView *) obj)->anim[i].state = (((struct MapAnimSlotsView *) obj)->anim[i].state & kindMask) + 0x20;
-        }
-          break;
-
-        case 0x20:
-          ((struct MapAnimSlotsView *) obj)->anim[i].state = ((struct MapAnimSlotsView *) obj)->anim[i].state & kindMask;
-          ((struct MapAnimSlotsView *) obj)->anim[i].state = ((struct MapAnimSlotsView *) obj)->anim[i].state + 0x10;
-          switch (((struct MapAnimSlotsView *) obj)->anim[i].state & kindMask)
-        {
-          case 0:
-            if ((++((struct MapAnimSlotsView *) obj)->anim[i].index) >= ((struct MapAnimSlotsView *) obj)->anim[i].limit)
-          {
-            ((struct MapAnimSlotsView *) obj)->anim[i].index = 0;
-          }
-            ((struct MapAnimSlotsView *) obj)->anim[i].timer = ((struct MapAnimSlotsView *) obj)->anim[i].offsets[((struct MapAnimSlotsView *) obj)->anim[i].index];
-            map_upload_tiles((u32) obj, ((struct MapAnimSlotsView *) obj)->anim[i].value, ((struct MapAnimSlotsView *) obj)->anim[i].sub, ((struct MapAnimSlotsView *) obj)->anim[i].tiles[((struct MapAnimSlotsView *) obj)->anim[i].index]);
-            break;
-
-          case 1:
-            if (((struct MapAnimSlotsView *) obj)->anim[i].flags & 1)
-          {
-            if ((--((struct MapAnimSlotsView *) obj)->anim[i].index) < 0)
+            switch (((struct MapAnimSlotsView *)obj)->anim[i].state & 0xF0)
             {
-              ((struct MapAnimSlotsView *) obj)->anim[i].flags++;
-              ((struct MapAnimSlotsView *) obj)->anim[i].index = 1;
+            case 0:
+                break;
+            case 0x10:
+                if (--((struct MapAnimSlotsView *)obj)->anim[i].timer == 0)
+                    ((struct MapAnimSlotsView *)obj)->anim[i].state = (((struct MapAnimSlotsView *)obj)->anim[i].state & 0xF) + 0x20;
+                break;
+            case 0x20:
+                state = ((struct MapAnimSlotsView *)obj)->anim[i].state & 0xF;
+                zero = 0;
+                state += 0x10;
+                ((struct MapAnimSlotsView *)obj)->anim[i].state = state;
+                switch (state & 0xF)
+                {
+                case 0:
+                    if (++((struct MapAnimSlotsView *)obj)->anim[i].index >= ((struct MapAnimSlotsView *)obj)->anim[i].limit)
+                        ((struct MapAnimSlotsView *)obj)->anim[i].index = zero;
+                    ((struct MapAnimSlotsView *)obj)->anim[i].timer = ((struct MapAnimSlotsView *)obj)->anim[i].offsets[((struct MapAnimSlotsView *)obj)->anim[i].index];
+                    map_upload_tiles((u32)obj, ((struct MapAnimSlotsView *)obj)->anim[i].value, ((struct MapAnimSlotsView *)obj)->anim[i].sub, ((struct MapAnimSlotsView *)obj)->anim[i].tiles[((struct MapAnimSlotsView *)obj)->anim[i].index]);
+                    break;
+                case 1:
+                    if (((struct MapAnimSlotsView *)obj)->anim[i].flags & 1)
+                    {
+                        if (--((struct MapAnimSlotsView *)obj)->anim[i].index < 0)
+                        {
+                            ((struct MapAnimSlotsView *)obj)->anim[i].flags++;
+                            ((struct MapAnimSlotsView *)obj)->anim[i].index = 1;
+                        }
+                    }
+                    else
+                    {
+                        if (++((struct MapAnimSlotsView *)obj)->anim[i].index >= ((struct MapAnimSlotsView *)obj)->anim[i].limit)
+                        {
+                            ((struct MapAnimSlotsView *)obj)->anim[i].flags++;
+                            ((struct MapAnimSlotsView *)obj)->anim[i].index = ((struct MapAnimSlotsView *)obj)->anim[i].limit - 2;
+                        }
+                    }
+                    ((struct MapAnimSlotsView *)obj)->anim[i].timer = ((struct MapAnimSlotsView *)obj)->anim[i].offsets[((struct MapAnimSlotsView *)obj)->anim[i].index];
+                    map_upload_tiles((u32)obj, ((struct MapAnimSlotsView *)obj)->anim[i].value, ((struct MapAnimSlotsView *)obj)->anim[i].sub, ((struct MapAnimSlotsView *)obj)->anim[i].tiles[((struct MapAnimSlotsView *)obj)->anim[i].index]);
+                    break;
+                case 2:
+                    if (++((struct MapAnimSlotsView *)obj)->anim[i].index >= ((struct MapAnimSlotsView *)obj)->anim[i].limit)
+                    {
+                        ((struct MapAnimSlotsView *)obj)->anim[i].state = zero;
+                    }
+                    else
+                    {
+                        ((struct MapAnimSlotsView *)obj)->anim[i].timer = ((struct MapAnimSlotsView *)obj)->anim[i].offsets[((struct MapAnimSlotsView *)obj)->anim[i].index];
+                        map_upload_tiles((u32)obj, ((struct MapAnimSlotsView *)obj)->anim[i].value, ((struct MapAnimSlotsView *)obj)->anim[i].sub, ((struct MapAnimSlotsView *)obj)->anim[i].tiles[((struct MapAnimSlotsView *)obj)->anim[i].index]);
+                    }
+                    break;
+                }
+                break;
             }
-          }
-          else
-            if ((++((struct MapAnimSlotsView *) obj)->anim[i].index) >= ((struct MapAnimSlotsView *) obj)->anim[i].limit)
-          {
-            ((struct MapAnimSlotsView *) obj)->anim[i].flags++;
-            ((struct MapAnimSlotsView *) obj)->anim[i].index = ((struct MapAnimSlotsView *) obj)->anim[i].limit - 2;
-          }
-            ((struct MapAnimSlotsView *) obj)->anim[i].timer = ((struct MapAnimSlotsView *) obj)->anim[i].offsets[((struct MapAnimSlotsView *) obj)->anim[i].index];
-            map_upload_tiles((u32) obj, ((struct MapAnimSlotsView *) obj)->anim[i].value, ((struct MapAnimSlotsView *) obj)->anim[i].sub, ((struct MapAnimSlotsView *) obj)->anim[i].tiles[((struct MapAnimSlotsView *) obj)->anim[i].index]);
-            break;
-
-          case 2:
-            if ((++((struct MapAnimSlotsView *) obj)->anim[i].index) >= ((struct MapAnimSlotsView *) obj)->anim[i].limit)
-          {
-            ((struct MapAnimSlotsView *) obj)->anim[i].state = 0;
-          }
-          else
-          {
-            ((struct MapAnimSlotsView *) obj)->anim[i].timer = ((struct MapAnimSlotsView *) obj)->anim[i].offsets[((struct MapAnimSlotsView *) obj)->anim[i].index];
-            map_upload_tiles((u32) obj, ((struct MapAnimSlotsView *) obj)->anim[i].value, ((struct MapAnimSlotsView *) obj)->anim[i].sub, ((struct MapAnimSlotsView *) obj)->anim[i].tiles[((struct MapAnimSlotsView *) obj)->anim[i].index]);
-          }
-            break;
-
         }
-
-          break;
-
-      }
-
     }
-
-  }
 }
-END_NONMATCH
 
 /* Clears the map's 16 tile animation slots, then loads the slots of the map's animation list
  * (gAnimListTable, chosen by the selector's entry): each entry sets its slot's state, value,
@@ -751,10 +739,11 @@ void map_upload_tiles(u32 unused, u16 tileSlot, u8 tileCount, u16 tileset)
 }
 
 void map_anim2_upload(void *unused, u16 slot, u8 count, u16 index);
-NONMATCH("asm/code_0805AF28/map_anim2_update.s", void map_anim2_update(struct MapLoaderObj *obj))
+void map_anim2_update(struct MapLoaderObj *obj)
 {
     u8 i;
     u8 state;
+    u8 zero;
 
     for (i = 0; i < 0x10; i++)
     {
@@ -767,13 +756,15 @@ NONMATCH("asm/code_0805AF28/map_anim2_update.s", void map_anim2_update(struct Ma
                 obj->anim[i].state = (obj->anim[i].state & 0xF) + 0x20;
             break;
         case 0x20:
-            state = (obj->anim[i].state & 0xF) + 0x10;
+            state = obj->anim[i].state & 0xF;
+            zero = 0;
+            state += 0x10;
             obj->anim[i].state = state;
             switch (state & 0xF)
             {
             case 0:
                 if (++obj->anim[i].index >= obj->anim[i].limit)
-                    obj->anim[i].index = 0;
+                    obj->anim[i].index = zero;
                 obj->anim[i].timer = obj->anim[i].offsets[obj->anim[i].index];
                 map_anim2_upload(obj, obj->anim[i].value, obj->anim[i].sub, obj->anim[i].tiles[obj->anim[i].index]);
                 break;
@@ -800,7 +791,7 @@ NONMATCH("asm/code_0805AF28/map_anim2_update.s", void map_anim2_update(struct Ma
             case 2:
                 if (++obj->anim[i].index >= obj->anim[i].limit)
                 {
-                    obj->anim[i].state = 0;
+                    obj->anim[i].state = zero;
                 }
                 else
                 {
@@ -813,7 +804,6 @@ NONMATCH("asm/code_0805AF28/map_anim2_update.s", void map_anim2_update(struct Ma
         }
     }
 }
-END_NONMATCH
 
 /* Clears the map's 16 tile animation slots, then loads the slots of the map's animation list
    (gAnimListTable, chosen by gUnk_03000DD0[7]): each entry sets its slot's state, value, sub-index
@@ -1015,39 +1005,42 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
 
 NONMATCH("asm/code_0805AF28/map_put_rect.s", void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect))
 {
-    u32 x = rect[0] >> 8;
-    u32 y = rect[0] & 0xFF;
-    u32 w = rect[1] >> 8;
-    u32 h = rect[1] & 0xFF;
-    s16 by = (s16)obj->trackB[layer] >> 4;
-    s16 bx = (s16)obj->trackA[layer] >> 4;
-    u16 k = 2;
-    u8 i;
-    u8 j;
-
-    for (i = 0; i < h; i++)
+  u32 x = rect[0] >> 8;
+  u32 y = rect[0] & 0xFF;
+  u32 w = rect[1] >> 8;
+  u32 h = rect[1] & 0xFF;
+  s16 by = ((s16) obj->trackB[layer]) >> 4;
+  s16 bx = ((s16) obj->trackA[layer]) >> 4;
+  u16 k = 2;
+  u8 i;
+  u8 j;
+  for (i = 0; h > i; i++)
+  {
+    u16 off = x + ((layer << 11) + ((y + i) * ((u16 *) (((u8 *) obj) + 0x2A))[layer]));
+    for (j = 0; j < w; j++)
     {
-        s32 row = y + i;
-        u16 off = x + ((layer << 11) + row * ((struct MapLayerStrides *)obj)->stride[layer]);
-
-        for (j = 0; j < w; j++)
+      u16 tile = rect[k];
+      if (tile != 0)
+      {
+        ((u16 *) obj->layerTiles)[off + j] = tile;
+        if (((u16 *) obj->layerTiles)[off + j] != 0)
         {
-            u16 tile = rect[k];
-
-            if (tile != 0)
+          s32 row = y + i;
+          if ((row >= (by - 1)) && (row <= (by + 11)))
+          {
+            s32 col = x + j;
+            if ((col >= (bx - 1)) && (col <= (bx + 16)))
             {
-                ((u16 *)obj->layerTiles)[off + j] = tile;
-                if (((u16 *)obj->layerTiles)[off + j] != 0 && row >= by - 1 && row <= by + 11)
-                {
-                    s32 col = x + j;
-
-                    if (col >= bx - 1 && col <= bx + 16)
-                        draw_metatile_2x2(obj, layer, col, row, ((u16 *)obj->layerTiles)[off + j]);
-                }
+              draw_metatile_2x2(obj, layer, col, row, ((u16 *) obj->layerTiles)[off + j]);
             }
-            k++;
+          }
         }
+      }
+      k++;
     }
+
+  }
+
 }
 END_NONMATCH
 
@@ -1293,20 +1286,23 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u32 arg, u16 mapId)
 }
 
 void line_scroll_frame_slot(void);
-NONMATCH("asm/code_0805AF28/line_scroll_init.s", void line_scroll_init(struct MapLoaderObj *obj))
+void line_scroll_init(struct MapLoaderObj *obj)
 {
-    u8 *fp = &obj->displayFlag584;
-    u8 flag = *fp;
+    u8 *initFlag = &obj->displayFlag584;
+    u8 flag = *initFlag;
 
     if (flag == 0)
     {
+        u32 slot = gUnk_03000DD0[0xB];
+        const struct BgSlotEntry *table;
         const struct BgSlotEntry *e;
         u16 i;
-        u16 **bufA;
-        u16 **bufB;
-        u32 slot = gUnk_03000DD0[0xB] & 0x1F;
+        void **lineBufA;
+        void **lineBufB;
 
-        e = &gBgSlotTable[slot];
+        slot &= 0x1F;
+        table = gBgSlotTable;
+        e = &table[slot];
         obj->displayIndex585 = e->index;
         obj->display58A = e->val58A;
         obj->display58C = e->val58C;
@@ -1315,24 +1311,20 @@ NONMATCH("asm/code_0805AF28/line_scroll_init.s", void line_scroll_init(struct Ma
         obj->display588 = e->val588;
         obj->display597 = e->flag;
         obj->display58E = flag;
-        *fp = 1;
-        bufA = (u16 **)&gUnk_03000E08;
-        *bufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        bufB = (u16 **)&gUnk_03000E0C;
-        *bufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
+        *initFlag = 1;
+        lineBufA = &gUnk_03000E08;
+        *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
+        lineBufB = &gUnk_03000E0C;
+        *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
         for (i = 0; i <= 0x9F; i++)
         {
-            u16 *a = *bufA + i * 2;
-            u16 *b = (u16 *)gUnk_03000E0C + i * 2;
-
-            a[0] = b[0] = obj->dstA[obj->displayIndex585];
-            a[1] = b[1] = obj->dstB[obj->displayIndex585];
+            ((u16 *)gUnk_03000E08)[i * 2] = ((u16 *)gUnk_03000E0C)[i * 2] = obj->dstA[obj->displayIndex585];
+            ((u16 *)gUnk_03000E08)[i * 2 + 1] = ((u16 *)gUnk_03000E0C)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
         }
         update_scanline_offsets(obj);
         set_0d80_slot(line_scroll_frame_slot, 0);
     }
 }
-END_NONMATCH
 
 extern void *gUnk_03000E08;
 extern void *gUnk_03000E0C;

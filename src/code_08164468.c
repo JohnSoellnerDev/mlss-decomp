@@ -1349,7 +1349,7 @@ NONMATCH("asm/code_08164468/window_obj_setup.s", s32 *window_obj_setup(s32 *win,
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     win[14] = 0x06000000 + charBlock * 0x4000;
     win[15] = 0x06000000 + screenBlock * 0x800;
-    win[16] = (s32)(pal = gUnk_02000080 + palette * 0x20);
+    win[16] = (s32)(pal = (u8 *)0x02000080 + palette * 0x20);
     src = gRomPaletteStatus;
     if (gSys[0x888] & 6)
         src += 0x20;
@@ -1366,12 +1366,10 @@ NONMATCH("asm/code_08164468/window_obj_setup.s", s32 *window_obj_setup(s32 *win,
     attr = palette << 12;
     for (i = 0; i < 0x400; i++)
         map[i] = attr | 0x180;
-    tiles = (void *)win[8];
-    charBase = (u8 *)win[14];
-    for (i = 0; i < 12; i++)
+    for (i = 0, tiles = (void *)win[8], charBase = (u8 *)win[14]; i < 12; i++)
     {
         for (j = 0; j < 32; j++)
-            map[(i << 5) + j] = ((i << 5) + j) | attr;
+            map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
     cpu_fast_set(tiles, charBase, 0xC00);
     cpu_fast_set((void *)gUnk_08213BE0, (u8 *)win[14] + 0x3000, 8);

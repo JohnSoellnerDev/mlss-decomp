@@ -462,39 +462,41 @@ struct Group9 *obj_create_group_e714(struct Group9 *group)
 }
 
 extern s16 gCosineTable[];
-NONMATCH("asm/code_0815E288/obj_timer_e7c8.s", s32 obj_timer_e7c8(struct Group9 *group))
+s32 obj_timer_e7c8(struct Group9 *group)
 {
     s32 i;
     s16 left;
     s16 grow;
     u16 scale;
 
-    left = --group->unk00;
-    if (left <= 0x31F)
-        return 2;
-    if (left > 0x3B6)
-        return 1;
-    for (i = 0; i <= 8; i++)
+    do
     {
-        if ((s16)--group->unk3A[i] <= 0 && (s16)group->unk28[i] == 0)
+        left = --group->unk00;
+        if (left <= 0x31F)
+            return 2;
+        if (left > 0x3B6)
+            return 1;
+        for (i = 0; i <= 8; i++)
         {
-            group->unk4C[i] += 4;
-            grow = gCosineTable[group->unk4C[i] & 0xFF] / 64;
-            if (grow != 0)
-                scale = grow;
-            else
-                scale = 10;
-            ((struct Part *)group->parts04[i])->unk04 = scale;
-            if ((s16)group->unk4C[i] > 0x100)
+            if ((s16)--group->unk3A[i] <= 0 && (s16)group->unk28[i] == 0)
             {
-                group->unk28[i] = 1;
-                ((struct Part *)group->parts04[i])->unk04 = 0x100;
+                group->unk4C[i] += 4;
+                grow = gCosineTable[group->unk4C[i] & 0xFF] / 64;
+                if (grow != 0)
+                    scale = grow;
+                else
+                    scale = 10;
+                ((struct Part *)group->parts04[i])->unk04 = scale;
+                if ((s16)group->unk4C[i] > 0x100)
+                {
+                    group->unk28[i] = 1;
+                    ((struct Part *)group->parts04[i])->unk04 = 0x100;
+                }
             }
         }
-    }
-    return 0;
+        return 0;
+    } while (0);
 }
-END_NONMATCH
 
 /*
  * Creates the group's five parts (one per row, each loaded with record i + 5 and spaced 16 units apart
@@ -971,10 +973,9 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
     return 1;
 }
 
-NONMATCH("asm/code_0815E288/transition_step_e.s", s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene))
+s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
 {
     vu16 *reg;
-    vu16 *io;
     s32 distA;
     s32 distB;
     const struct ClassVt *cls;
@@ -1048,13 +1049,17 @@ NONMATCH("asm/code_0815E288/transition_step_e.s", s32 transition_step_e(struct T
         else
         {
             vu16 *shadow = &gUnk_02000050;
+            vu16 *io;
 
             *shadow = 0xDF;
             io = &REG_BLDCNT;
             *io = *shadow;
             shadow += 2;
             *shadow = 0x1F;
-            io += 2;
+            do
+            {
+                io += 2;
+            } while (0);
             *io = *shadow;
         }
         cls = step->klass04;
@@ -1096,7 +1101,6 @@ NONMATCH("asm/code_0815E288/transition_step_e.s", s32 transition_step_e(struct T
     }
     return 1;
 }
-END_NONMATCH
 
 /* Sets up a scene transition step object: its class is gClassE4a0, its unk10 starts at 0x7E00 and the
  * rest is cleared. Returns obj. */

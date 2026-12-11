@@ -209,7 +209,7 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
 {
     u8 hdr;
     u32 w;
-    u32 width;
+    register u32 width asm("r10");
     u32 shift;
 
     hdr = (u8)*font;
@@ -231,10 +231,9 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
 }
 
 void track_command(struct TextPrinter *printer, u32 noScan);
-NONMATCH("asm/sound_0819A4F0/track_run.s", u32 track_run(struct TextPrinter *printer))
+u32 track_run(struct TextPrinter *printer)
 {
     u16 c;
-    u32 *g;
 
     if (printer->text == NULL || (c = *(u8 *)printer->text) == 0)
         return 0;
@@ -274,26 +273,27 @@ NONMATCH("asm/sound_0819A4F0/track_run.s", u32 track_run(struct TextPrinter *pri
     else
     {
         u32 *glyphs;
+        u32 *g;
         u8 ch;
-        s32 wadv;
-        s32 adv;
+        u8 wadv;
+        u8 adv;
         u8 hdr;
-        u8 x;
+        register u32 x asm("r9");
 
         if (0xFF - c <= 5 && (g = ((u32 **)printer->font)[0xFF - c]) != NULL)
         {
-            glyphs = g;
             c = ((u8)c << 8) | *(u8 *)++printer->text;
+            glyphs = g;
         }
         else
             glyphs = ((u32 **)printer->font)[0];
-        ch = (u8)c;
+        ch = c;
         hdr = (u8)glyphs[0];
         wadv = (hdr >> 4) << 2;
         adv = ((u8)(glyphs[(ch >> 3) + 1] >> ((ch & 7) << 2)) & 0xF) + 1;
         x = printer->x;
         if (!TEXT_FLAGS(printer)->bit4)
-            x += (wadv - adv) / 2;
+            x = (u8)(x + (wadv - adv) / 2);
         glyph_draw((u32 *)printer->unk0, printer->width >> 2, x, printer->y, glyphs, ch, printer->levels >> 4,
                    TEXT_FLAGS(printer)->bit0 | (TEXT_FLAGS(printer)->bit1 << 1));
         printer->x += ((struct TextLevels *)&printer->unk10)->base;
@@ -305,7 +305,6 @@ NONMATCH("asm/sound_0819A4F0/track_run.s", u32 track_run(struct TextPrinter *pri
     printer->text = (u8 *)printer->text + 1;
     return c;
 }
-END_NONMATCH
 
 /* Runs the text command byte just read (text[-1]):
      0x00       end: clear flags bit 5      0x01-0x1F  control code for the installed handler
@@ -578,22 +577,20 @@ void *voice_set_data_ptr(struct TextPrinter *printer, u8 x, u8 y, void *text)
     return oldText;
 }
 
-NONMATCH("asm/sound_0819A4F0/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, s8 hi, u8 table, u8 level, u8 font))
+NONMATCH("asm/sound_0819A4F0/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font))
 {
     s32 ret;
     u32 mask;
-    u32 tiles;
 
     if ((buf & 0x1F) == 0)
     {
         printer->unk0 = buf;
-        tiles = width;
-        ((struct TextWidth *)&printer->width)->tiles = tiles;
+        ((struct TextWidth *)&printer->width)->tiles = width;
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
         mask = 0xF;
         {
-            u32 upper = hi << 4;
+            u32 upper = (s8)hi << 4;
             printer->unk10 = (lo & mask) | upper;
         }
         ((struct TextFlags16 *)&printer->flags)->table = table;
@@ -616,17 +613,17 @@ NONMATCH("asm/sound_0819A4F0/voice_setup_params.s", s32 voice_setup_params(struc
 }
 END_NONMATCH
 
-NONMATCH("asm/sound_0819A4F0/psg_wave_setup.s", void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags))
+void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {
-    u32 hdr;
-    u32 w;
+    u8 hdr;
+    u8 w;
     u32 shift;
-    u32 wb;
+    u8 wb;
 
-    hdr = (u8)*font;
+    hdr = *font;
     w = hdr & 0xF;
-    font += 0x21 + ch * (hdr >> 4) * w;
     wb = w << 2;
+    font += 0x21 + ch * (hdr >> 4) * w;
     y -= wb;
     if (flags & 1)
         y -= wb;
@@ -640,7 +637,6 @@ NONMATCH("asm/sound_0819A4F0/psg_wave_setup.s", void psg_wave_setup(u32 *dst, s3
     color *= 0x11111111;
     ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gUnk_03001040[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, wb, color, shift << 2, pitch, font, 0x11111111);
 }
-END_NONMATCH
 
 /* Installs fn as the text printer's control-code handler (gUnk_03001074, called for bytes 0x01-0x1F). */
 void set_03001074(void *fn)

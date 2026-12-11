@@ -66,7 +66,8 @@ struct PairSub
 
 struct PairObj
 {
-    u8 filler0[0xA8];
+    u8 filler0[0x28];
+    u8 *entries[0x20];
     void *slots[8];
     u8 filler0C8[0xFB - 0xC8];
     u8 flagsFB;
@@ -238,6 +239,7 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
     s32 x;
     s32 y;
     s32 dy;
+    u32 dir;
     u32 turn;
     struct PairSub **pb;
 
@@ -376,9 +378,12 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
         {
             if ((u8)(((u8 *)obj)[0x250] - 4) <= 0x11)
             {
+                s32 zero;
+
                 *(s32 *)((u8 *)obj->subB + 0x18) = *(s32 *)((u8 *)obj->subA + 0x18) + 0x1C00;
+                zero = 0;
                 *(u16 *)((u8 *)obj->subA->sprite + 6) = 0x100;
-                ((u8 *)obj->subA)[0x23B] = 0;
+                ((u8 *)obj->subA)[0x23B] = zero;
                 {
                     struct PairSub *b = obj->subB;
                     ((struct Bits352 *)&obj->subA->flags351)->bit6 = 0;
@@ -398,8 +403,8 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
                     obj_init_motion(obj->subA, 0x75E, 0x75, -1);
                     *(u16 *)((u8 *)obj->subA + 0x23E) = 0x100;
                 }
-                *(u16 *)((u8 *)obj->subA + 0x274) = *(u16 *)((u8 *)obj->subB + 0x274) + *(u16 *)((u8 *)obj->subA + 0x274) - 0x800;
-                *(u16 *)((u8 *)obj->subA + 0x27A) = *(u16 *)((u8 *)obj->subB + 0x27A) + *(u16 *)((u8 *)obj->subA + 0x27A) - 0x800;
+                *(u16 *)((u8 *)obj->subA + 0x274) = *(u16 *)((u8 *)obj->subA + 0x274) + *(u16 *)((u8 *)obj->subB + 0x274) - 0x800;
+                *(u16 *)((u8 *)obj->subA + 0x27A) = *(u16 *)((u8 *)obj->subA + 0x27A) + *(u16 *)((u8 *)obj->subB + 0x27A) - 0x800;
                 *(u16 *)((u8 *)obj->subA->sprite + 4) = 0x100;
                 {
                     struct PairSub *b = obj->subB;
@@ -489,36 +494,33 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
         {
             s8 c = ((s8 *)obj->subA)[1];
 
-            if (c != -1 && (((u8 **)((u8 *)obj + 0x28))[c][0x20E] & 0x38) == 0x18)
+            if (c != -1 && (obj->entries[c][0x20E] & 0x38) == 0x18)
                 break;
         }
         obj->subA->posX &= 0xFFFFFF00;
         obj->subA->posY &= 0xFFFFFF00;
         obj->subB->posX &= 0xFFFFFF00;
         obj->subB->posY &= 0xFFFFFF00;
-        {
-            u32 dir;
-
-            x = obj->subB->posX / 0x100;
-            dir = obj->subB->dir24.dir ^ 4;
-            x += gDirVectors[dir * 2] / 16;
-            dy = gDirVectors[dir * 2 + 1];
-            y = obj->subB->posY / 0x100;
-            if (((u8 *)obj->subA)[0x353] & 0x30)
-                y += dy / 32;
-            else
-                y += dy / 16;
-        }
+        x = obj->subB->posX / 0x100 + gDirVectors[(dir = obj->subB->dir24.dir, dir ^= 4) * 2] / 16;
+        dy = gDirVectors[dir * 2 + 1];
+        y = obj->subB->posY / 0x100 + ((((u8 *)obj->subA)[0x353] & 0x30) ? dy / 32 : dy / 16);
         {
             struct PairSub *b = obj->subB;
             ((struct Bits352 *)&obj->subA->flags351)->bit6 = 1;
             ((struct Bits352 *)&b->flags351)->bit6 = 1;
         }
-        *(u16 *)((u8 *)obj->subB + 0x244) = 0;
-        *(u16 *)((u8 *)obj->subB + 0x242) = 0;
-        *(u16 *)((u8 *)obj->subA + 0x244) = 0;
-        *(u16 *)((u8 *)obj->subA + 0x242) = 0;
-        *(u16 *)((u8 *)obj->subA + 0x23E) = obj->move100;
+        {
+            s32 zero;
+
+            {
+                struct PairSub *b = obj->subB;
+
+                *(u16 *)((u8 *)b + 0x244) = zero = 0;
+                *(u16 *)((u8 *)b + 0x242) = zero;
+            }
+            *(u16 *)((u8 *)obj->subA + 0x244) = *(u16 *)((u8 *)obj->subA + 0x242) = zero;
+        }
+        obj->subA->move23E = obj->move100;
         motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
             obj->move100);
         contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 14 : 8);
@@ -559,7 +561,7 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
             *(s32 *)((u8 *)obj->subB + 0x18) -= obj->subB->posZ;
             obj_finish_move_step(obj->subB);
             obj->subB->field238 = obj->subB->field354;
-            obj->state246 |= 2;
+            ((struct Bit1Clear *)&obj->state246)->b1 = 1;
         }
         pb = &obj->subB;
         if (*(s32 *)((u8 *)*pb + 0x25C) != -1)
@@ -569,14 +571,15 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
             turn = 1;
         {
             u8 *bState = *(u8 **)((u8 *)*pb + 0x368);
+            s32 zero;
 
-            **(u8 **)((u8 *)obj->subA + 0x368) = 0;
-            *bState = 0;
-        }
-        {
-            struct PairSub *b = *pb;
-            obj->subA->state4 = 0;
-            b->state4 = 0;
+            **(u8 **)((u8 *)obj->subA + 0x368) = zero = 0;
+            *bState = zero;
+            {
+                struct PairSub *b = *pb;
+                obj->subA->state4 = zero;
+                b->state4 = zero;
+            }
         }
         {
             struct PairSub *b = *pb;
@@ -800,6 +803,8 @@ u8 overlaps_entry_lists(void *obj, void *sub);
 void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
 NONMATCH("asm/code_080306B4/pair_state_2e_3a.s", void pair_state_2e_3a(struct PairObj *obj))
 {
+    s32 h;
+
     if ((s16)obj->subB->state4 == 0x3A)
     {
         if (--obj->field26E != 0)
@@ -1008,8 +1013,7 @@ NONMATCH("asm/code_080306B4/pair_state_2e_3a.s", void pair_state_2e_3a(struct Pa
         obj->field26E--;
         if (obj->step250 >= 0)
         {
-            s32 h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
-
+            h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
             *(s32 *)((u8 *)obj->subB + 0x18) = h - 0x400;
             obj->subA->sprite->unk6 = h / 32;
             obj->subA->sprite->unk4 = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
@@ -1020,13 +1024,10 @@ NONMATCH("asm/code_080306B4/pair_state_2e_3a.s", void pair_state_2e_3a(struct Pa
         break;
     case 6:
         obj->step250++;
-        {
-            s32 h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
-
-            *(s32 *)((u8 *)obj->subB + 0x18) = h - 0x400;
-            obj->subA->sprite->unk6 = h / 32;
-            obj->subA->sprite->unk4 = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
-        }
+        h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
+        *(s32 *)((u8 *)obj->subB + 0x18) = h - 0x400;
+        obj->subA->sprite->unk6 = h / 32;
+        obj->subA->sprite->unk4 = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
         break;
     }
     pair_call_entry_routine(obj, obj->subA);

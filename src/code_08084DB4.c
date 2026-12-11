@@ -145,7 +145,7 @@ alloc:
 
 extern u8 *gMemRoutines;
 void insert_span(u8 *obj, s32 start, s32 len);
-NONMATCH("asm/code_08084DB4/alloc_tile_slot.s", void alloc_tile_slot(u8 *obj, u8 idx, u8 palette))
+void alloc_tile_slot(u8 *obj, u8 idx, u8 palette)
 {
     struct TileSlot *slot = (struct TileSlot *)(obj + idx * 0x14);
     void *list;
@@ -154,14 +154,15 @@ NONMATCH("asm/code_08084DB4/alloc_tile_slot.s", void alloc_tile_slot(u8 *obj, u8
     u32 sel;
     u32 off;
     u32 size;
+    u32 bytes;
     u32 block;
     u32 tile;
     u32 attr;
     u32 width;
     s32 rows;
-    u16 *cell;
-    u16 *p;
     u32 left;
+    u16 *p;
+    u16 *cell;
 
     flags = ((u8 *)slot)[5];
     if ((flags & 0x80) == 0)
@@ -177,11 +178,11 @@ NONMATCH("asm/code_08084DB4/alloc_tile_slot.s", void alloc_tile_slot(u8 *obj, u8
         off = sel * 4;
         head = (void **)(obj + 0x280);
         list = *(void **)((u8 *)head + off);
-        size <<= 5;
-        block = free_list_alloc(list, size);
+        bytes = size << 5;
+        block = free_list_alloc(list, bytes);
         slot->block = (u8 *)block;
         tile = ((block - 0x06004000) << 11) >> 16;
-        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)block, size);
+        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)block, bytes);
         width = slot->maxTiles;
         rows = slot->unk3;
         cell = *(u16 **)(obj + 0x288) + slot->pos;
@@ -202,7 +203,6 @@ NONMATCH("asm/code_08084DB4/alloc_tile_slot.s", void alloc_tile_slot(u8 *obj, u8
         insert_span(obj, slot->pos, slot->end);
     }
 }
-END_NONMATCH
 
 
 /* Draws one window frame into the slot's tile map: the rectangle record `rect_index` of `obj` gives the

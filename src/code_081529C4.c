@@ -444,7 +444,7 @@ void obj_shake_or_countdown(void *obj);
 void game_update_camera(struct GameState *game);
 void game_clamp_camera(struct GameState *game);
 
-NONMATCH("asm/code_081529C4/transition_scene_update.s", u32 transition_scene_update(struct GameState *game))
+u32 transition_scene_update(struct GameState *game)
 {
     s32 result;
     struct Vec2 cam;
@@ -500,9 +500,15 @@ NONMATCH("asm/code_081529C4/transition_scene_update.s", u32 transition_scene_upd
             visible = 0;
         if (visible)
         {
-            s32 on = obj->flags2E & 1;
-            u8 bit = 1;
+            union { u8 v; } __attribute__((packed)) cur;
+            u8 bit;
+            register u32 one asm("r0");
+            s32 on;
 
+            cur.v = obj->flags2E;
+            bit = 1;
+            one = 1;
+            on = (u8)one & cur.v;
             flags = &obj->flags2E;
             if (!on)
             {
@@ -721,7 +727,6 @@ NONMATCH("asm/code_081529C4/transition_scene_update.s", u32 transition_scene_upd
         return 3;
     return 0;
 }
-END_NONMATCH
 
 /* While the scene's flag 8 is set, lets the player steer the spotlight (camTarget, an iris
  * window) with the d-pad, and while hero A isn't hurt turns the hero towards it: sprite kind 0

@@ -583,7 +583,7 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
     s32 zero;
 
     tableA = gSetupTable[0];
-    tableB = gSetupTable[1];
+    tableB = *(const struct Quad *)((u32)gSetupTable + sizeof(struct Quad));
     flag = &obj->unkF2;
     if (*flag == 0)
     {
@@ -690,45 +690,45 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
 }
 END_NONMATCH
 
-NONMATCH("asm/code_081272CC/draw_list_rows.s", u32 draw_list_rows(struct SaveScreen *obj, u32 oam))
+u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
 {
     u32 rowY;
     unsigned tile;
     u8 *entry;
+    u8 *member;
     s32 i;
     s32 shape;
     s32 y;
 
     entry = (u8 *)obj + obj->unkFA * 0x1C;
     oam = text_sprites_b(oam, entry[0x116], entry[0x117], *(u16 *)(entry + 0x110));
-    entry = (u8 *)obj + obj->unkFA * 0x1C;
-    oam = draw_member_status(oam, entry[0x104], entry[0x10C]);
+    member = (u8 *)obj + obj->unkFA * 0x1C;
+    oam = draw_member_status(oam, member[0x104], member[0x10C]);
     for (i = 0; i < 3; i++)
     {
         y = 8;
         rowY = 0xD;
         tile = 0x52;
         shape = 1;
-        if (obj->unkFA == (short)i)
+        if (obj->unkFA == i)
         {
-            rowY = 6;
             y = 0;
+            rowY = 6;
             tile = 0x42;
             shape = 0;
         }
         if (((obj->unkF1 >> i) & 1) == 0)
         {
-            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, tile + 0x20, 2, 3, 0, 0);
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
         }
         else
         {
             oam = draw_sprite(oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
-            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, tile + 0x38, 2, 3, 0, 0);
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }
     return oam;
 }
-END_NONMATCH
 
 struct RedrawObj
 {

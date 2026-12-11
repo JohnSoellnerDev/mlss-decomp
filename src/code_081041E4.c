@@ -576,23 +576,29 @@ void task_draw_sprite_row(struct Owner *owner)
 }
 
 void state_scroll_entry_to_focus(struct Owner *owner);
-NONMATCH("asm/code_081041E4/state_hero_entry_timeline.s", void state_hero_entry_timeline(struct Owner *owner))
+void state_hero_entry_timeline(struct Owner *owner)
 {
     s32 i;
     u16 *cell;
     s32 layer;
-    struct World **pw;
+    u32 row;
+    u32 *map;
+    u32 next;
     u16 timer;
     s16 signedTimer;
 
+    i = 0;
     cell = &gMapIndexCell;
-    pw = &gWorld;
-    for (i = 0; i < 6; i++)
+    layer = 5;
+    row = (u32)gMapTable;
+    map = gMapTable;
+    for (; i < 6; i++)
     {
-        layer = i * 2 + 5;
-        if ((*pw)->entry380[i]->owner->timer == owner->timer + 1)
-            copy_map_rect_add((*pw)->mapSrc250, 0, 0xC, layer, 6, 2,
-                              (void *)(gMapTable[*cell] + (u32)gMapTable + i * 0x80), 0x8200);
+        if (gWorld->entry380[i]->owner->timer == owner->timer + 1)
+            copy_map_rect_add(gWorld->mapSrc250, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
+        layer += 2;
+        next = row + 0x80;
+        row = next;
     }
     timer = owner->timer;
     signedTimer = owner->timer;
@@ -602,7 +608,7 @@ NONMATCH("asm/code_081041E4/state_hero_entry_timeline.s", void state_hero_entry_
         if (gSys[0x1F] & 1)
         {
             owner->timer = 0x5C;
-            copy_map_rect_add((*pw)->mapSrc250, 0, 0xC, 5, 6, 0xC,
+            copy_map_rect_add(gWorld->mapSrc250, 0, 0xC, 5, 6, 0xC,
                               (void *)(*(u32 *)(((u32)gGlyphIndexTable.unk4C << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8200);
         }
     }
@@ -623,10 +629,10 @@ NONMATCH("asm/code_081041E4/state_hero_entry_timeline.s", void state_hero_entry_
     }
     else
     {
-        struct Hero *hero = (struct Hero *)(gParty + owner->posX * PARTY_HERO_SIZE);
+        s32 partyIdx = owner->posX;
+        struct Hero *hero = (struct Hero *)(gParty + partyIdx * PARTY_HERO_SIZE);
         u8 *wb = gWorkBuf;
         struct Owner *arrows;
-        struct ObjFlags76 *flags;
         struct Owner *cursor;
         struct Sprite *sprite;
         s16 rowY;
@@ -639,25 +645,24 @@ NONMATCH("asm/code_081041E4/state_hero_entry_timeline.s", void state_hero_entry_
         hero->c22 = *(u16 *)(wb + LEVELUP_STATS + 6);
         hero->c1E = *(u16 *)(wb + LEVELUP_STATS + 8);
         hero->c26 = *(u16 *)(wb + LEVELUP_STATS + 10);
-        arrows = obj_spawn(0, 0x401F, (s16)obj_last_x((*pw)->focus24C) + 0x104,
-                           (s16)obj_last_y((*pw)->focus24C) + 0xA0, 0x84, 1, 1);
-        (*pw)->scrollObj37C = (struct Scroll *)arrows;
+        arrows = obj_spawn(0, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
+                           (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
+        gWorld->scrollObj37C = (struct Scroll *)arrows;
         ((struct SpriteBits1F *)arrows->sprite)->a = 0;
         ((struct SpriteBits1F *)arrows->sprite)->b = 0;
         ((struct SpriteBits1F *)arrows->sprite)->c = 0;
         ((struct SpriteBits1F *)arrows->sprite)->d = 0;
-        flags = (struct ObjFlags76 *)arrows;
-        flags->bit6 = 1;
-        flags->mode = 3;
-        (*pw)->unk7C = 0;
-        place_world_object(arrows->baseX / 0x100, arrows->baseY / 0x100, 0x70 - (s16)obj_last_y((*pw)->focus24C), 3, 0x7003);
-        cursor = (*pw)->obj278;
+        ((struct ObjFlags76 *)arrows)->bit6 = 1;
+        ((struct ObjFlags76 *)arrows)->mode = 3;
+        gWorld->unk7C = 0;
+        place_world_object(arrows->baseX / 0x100, arrows->baseY / 0x100, 0x70 - (s16)obj_last_y(gWorld->focus24C), 3, 0x7003);
+        cursor = gWorld->obj278;
         rowY = 0x1C;
         sprite = cursor->sprite;
-        task = (struct Owner *)list_add_task(&(*pw)->taskList48, task_draw_sprite_row);
+        task = (struct Owner *)list_add_task(&gWorld->taskList48, task_draw_sprite_row);
         task->posY = rowY;
         task->sprite = sprite;
-        flags->mode = 3;
+        ((struct ObjFlags76 *)arrows)->mode = 3;
         fig = owner->fig;
         sound_stop_song(0x79);
         if (fig != NULL && (fig->ctrl & 6) == 2)
@@ -673,7 +678,6 @@ NONMATCH("asm/code_081041E4/state_hero_entry_timeline.s", void state_hero_entry_
         set_slot_value(0x162, -1);
     }
 }
-END_NONMATCH
 
 /*
  * State: slides the scroll arrows and the stat row cursor in from the right, a pixel a frame, until
@@ -842,19 +846,13 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
     s32 adjusted;
     s32 acc;
     s32 j;
-    s32 valueScaled;
-    s32 ctxScaled;
     s32 quotient;
     s32 pick;
     s32 prev;
     s32 i;
-    s32 k;
     s32 max;
     s32 limit;
     s32 *st;
-    u8 *cell;
-    u8 v;
-    s32 cnt;
 
     valueA = ((u16 *)tblA)[pose];
     row = ((u16 *)tblB)[pose];
@@ -920,13 +918,13 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
     st[1] = (s32)(fRow * 0.5 * 256.0) + (s32)(fScale * 0.5);
     st[2] = (s32)(fRow * 0.25 * 256.0) + (s32)(fScale * 0.75);
 
-    j = 0;
-    valueScaled = valueA << 8;
-    ctxScaled = heroCtx << 8;
-    while (j < 3 && valueScaled >= stats[j])
-        j++;
+    for (j = 0; j < 3; j++)
+    {
+        if ((valueA << 8) < stats[j])
+            break;
+    }
 
-    quotient = ctxScaled / 5;
+    quotient = (s32)(heroCtx << 8) / 5;
     if (quotient <= 0xFF)
         quotient = 0x100;
     scale = (scale * quotient) / 256;
@@ -938,11 +936,11 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
         scale = 0x100;
 
     pick = rand_below(4, mt19937_next()) * 5;
-    i = 0;
-    cnt = 4;
-    do
+    for (i = 0; i < 5; i++)
     {
-        digits[i] = (((s32 *)table)[j * 20 + pick + i] * scale) / 1024 + 1;
+        u8 v;
+
+        digits[i] = (table[j][pick + i] * scale) / 1024 + 1;
         v = digits[i];
         max = (s32)heroCtx / 10;
         max += 3;
@@ -954,29 +952,29 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
             if (digits[i] > 5)
                 digits[i] = 5;
         }
-        i++;
-    } while (--cnt >= 0);
+    }
 
     prev = pick;
     pick = rand_below(4, mt19937_next()) * 5;
     if (prev == pick)
         pick = rand_below(4, mt19937_next()) * 5;
-    k = 0;
-    do
+    for (i = 0; i < 5; i++)
     {
-        digits[5 + k] = (((s32 *)table)[j * 20 + pick + k] * scale) / 1024 + 1;
-        v = digits[5 + k];
+        u8 v;
+
+        digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
+        v = digits[5 + i];
         max = (s32)heroCtx / 10;
         max += 3;
         if (v > max || v > 5)
         {
             adjusted++;
             if (v > max)
-                digits[5 + k] = max;
-            if (digits[5 + k] > 5)
-                digits[5 + k] = 5;
+                digits[5 + i] = max;
+            if (digits[5 + i] > 5)
+                digits[5 + i] = 5;
         }
-    } while (++k < 5);
+    }
 
     if (adjusted > 3)
     {
@@ -989,11 +987,14 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
                 j = 0;
                 do
                 {
+                    s32 val;
+
                     j++;
-                    cell = digits + rand_below(10, mt19937_next());
-                    if (*cell == 5 || *cell == limit)
+                    i = rand_below(10, mt19937_next());
+                    val = digits[i];
+                    if (val == 5 || val == limit)
                     {
-                        *cell >>= 1;
+                        digits[i] >>= 1;
                         j = 100;
                     }
                 } while (j <= 31);

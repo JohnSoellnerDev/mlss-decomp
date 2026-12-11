@@ -340,150 +340,158 @@ static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
     task_remove(obj, flags);
 }
 
-NONMATCH("asm/code_080554E4/overlay_update.s", void overlay_update(struct OverlayObj *obj))
+void overlay_update(struct OverlayObj *obj)
 {
-  u16 new_var2;
-  int new_var;
   switch (obj->state)
   {
     case 0:
       obj->state = 1;
-      do
-    {
       break;
-    }
-    while (0);
 
-    new_var2 = obj->timer1C;
     case 1:
-      obj->timer1C--;
-      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = new_var2;
-      if (((struct BgReqBlend *) gBgRequestPtr)->bldy.level == 0)
     {
-      obj->timer1C = 60;
-      obj->state++;
-    }
+      s32 timer = obj->timer1C - 1;
+
+      obj->timer1C = timer;
+      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = timer;
+      if (((struct BgReqBlend *) gBgRequestPtr)->bldy.level == 0)
+      {
+        obj->timer1C = 60;
+        obj->state++;
+      }
       break;
+    }
 
     case 2:
       if (((struct SysKeys *) gSys)->keysNew & 1)
-    {
-      obj->timer1C = 0x10;
-      set_slot_fields(1, 0, 0x20);
-      set_slot_value(10, -1);
-      obj->state = (obj->sel36 == 0) ? (3) : (4);
-    }
-    else
-    {
-      s32 prev = obj->sel36;
-      u16 keys = ((struct SysKeys *) gSys)->unk2E;
-      u32 old;
-      if (keys & 0x40)
       {
-        if ((--obj->sel36) < obj->selMin37)
-        {
-          obj->sel36 = obj->selMax38;
-        }
-        set_slot_value(0x5F, -1);
+        obj->timer1C = 0x10;
+        set_slot_fields(1, 0, 0x20);
+        set_slot_value(10, -1);
+        obj->state = (obj->sel36 == 0) ? (3) : (4);
       }
       else
-        if (keys & 0x80)
       {
-        if ((++obj->sel36) > obj->selMax38)
+        s32 prev = obj->sel36;
+        u32 old;
+        s32 idx;
+
+        if (((struct SysKeys *) gSys)->unk2E & 0x40)
         {
-          obj->sel36 = obj->selMin37;
+          if ((--obj->sel36) < obj->selMin37)
+          {
+            obj->sel36 = obj->selMax38;
+          }
+          set_slot_value(0x5F, -1);
         }
-        set_slot_value(0x5F, -1);
+        else if (((struct SysKeys *) gSys)->unk2E & 0x80)
+        {
+          if ((++obj->sel36) > obj->selMax38)
+          {
+            obj->sel36 = obj->selMin37;
+          }
+          set_slot_value(0x5F, -1);
+        }
+        old = obj->flags34 >> 1;
+        old = old & 1;
+        ((struct OverlayFlags34 *) (&obj->flags34))->notFirst = obj->sel36 != 0;
+        if (((struct OverlayFlags34 *) (&obj->flags34))->notFirst != old)
+        {
+          idx = ((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2;
+          sprite_update_cd0(obj->sprites48[idx]);
+          sprite_update_cd0(obj->sprites48[(((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2) + 1]);
+          obj_release_slots(obj->sprites48[old * 2]);
+          obj_release_slots(obj->sprites48[(old * 2) + 1]);
+        }
+        if (prev != obj->sel36)
+        {
+          dma_copy_or_queue(((u8 *) obj->heap20) + (obj->sel36 * 0x80), (void *) 0x0600C400, 0x80, 0x20, 0);
+        }
+        obj->cursor44->unk2 = (obj->sel36 * 0x1A) + 0x31;
       }
-      old = obj->flags34 >> 1;
-      old = old & 1;
-      (*((struct OverlayFlags34 *) (&obj->flags34))).notFirst = obj->sel36 != 0;
-      if (((struct OverlayFlags34 *) (&obj->flags34))->notFirst != old)
-      {
-        new_var = ((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2;
-        sprite_update_cd0(obj->sprites48[new_var]);
-        sprite_update_cd0(obj->sprites48[(((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2) + 1]);
-        obj_release_slots(obj->sprites48[old * 2]);
-        obj_release_slots(obj->sprites48[(old * 2) + 1]);
-      }
-      if (prev != obj->sel36)
-      {
-        dma_copy_or_queue(((u8 *) obj->heap20) + (obj->sel36 * 0x80), (void *) 0x0600C400, 0x80, 0x20, 0);
-      }
-      obj->cursor44->unk2 = (obj->sel36 * 0x1A) + 0x31;
-    }
       break;
 
     case 3:
-      obj->timer1C--;
-      if (new_var2 == 0)
     {
-      slot_reset(1);
-      if (obj != 0)
+      s32 timer = obj->timer1C - 1;
+
+      obj->timer1C = timer;
+      if (obj->timer1C == 0)
       {
-        overlay_delete(obj, 3);
+        slot_reset(1);
+        if (obj != 0)
+        {
+          overlay_delete(obj, 3);
+        }
+        if (obj->owner14 != 0)
+        {
+          obj_teardown_subs(obj->owner14, 3);
+        }
+        state_free();
+        ((struct BgReqBlend *) gBgRequestPtr)->bldcnt.effect = 0;
+        ((struct SaveCtl *) (&gUnk_03000D40))->loaded = 1;
+        ((void (*)(u32, void *, u32)) gMemRoutines)(0, gUnk_03000FC0, 0x570);
+        load_save_slot();
+        state_load();
+        set_sys24_request(((struct SaveFile *) gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].playTime);
+        link_window_open(1);
+        return;
       }
-      if (obj->owner14 != 0)
-      {
-        obj_teardown_subs(obj->owner14, 3);
-      }
-      state_free();
-      ((struct BgReqBlend *) gBgRequestPtr)->bldcnt.effect = 0;
-      ((struct SaveCtl *) (&gUnk_03000D40))->loaded = 1;
-      ((void (*)(u32, void *, u32)) gMemRoutines)(0, gUnk_03000FC0, 0x570);
-      load_save_slot();
-      state_load();
-      set_sys24_request(((struct SaveFile *) gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].playTime);
-      link_window_open(1);
-      return;
-    }
-      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - new_var2;
+      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - timer;
       break;
+    }
 
     case 4:
-      obj->timer1C--;
-      if (new_var2 == 0)
     {
-      u8 *rec = gStyleRecordPtrs[obj->style35] + ((obj->sel36 * 16) - 16);
-      u8 *owner = obj->owner14;
-      struct BroStats *bros;
-      slot_reset(1);
-      if (obj != 0)
-      {
-        overlay_delete(obj, 3);
-      }
-      set_flags_2_3(owner);
-      *((u8 **) (owner + 0xE4)) = rec;
-      *((u16 *) (owner + 0x128)) = 0;
-      ((struct ByteBits *) (owner + 0x2A8))->b6 = 0;
-      ((struct ByteBits *) (owner + 0xF9))->b7 = 0;
-      if ((*(*((u8 **) (owner + 0x20)))) & 1)
-      {
-        obj_pack_attrs(owner);
-      }
-      if ((owner[0x208] & 0x90) == 0x80)
-      {
-        follow_anchor(owner, 1);
-      }
-      pair_set_mode(owner, 0, 0);
-      draw_entity_sprite(owner);
-      ((struct ByteBits *) (owner + 0xF8))->b2 = 1;
-      gSys[0x889] |= 1;
-      bros = (struct BroStats *) gParty;
-      bros[0].hp = bros[0].maxHp;
-      bros[0].bp = bros[0].maxBp;
-      bros[1].hp = bros[1].maxHp;
-      bros[1].bp = bros[1].maxBp;
-      return;
-    }
-      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - new_var2;
-      break;
+      s32 timer = obj->timer1C - 1;
 
+      obj->timer1C = timer;
+      if (obj->timer1C == 0)
+      {
+        u8 *rec = gStyleRecordPtrs[obj->style35] + ((obj->sel36 * 16) - 16);
+        u8 *owner = obj->owner14;
+        struct BroStats *bros;
+        u16 *wait;
+        s32 zero;
+
+        slot_reset(1);
+        if (obj != 0)
+        {
+          overlay_delete(obj, 3);
+        }
+        set_flags_2_3(owner);
+        *((u8 **) (owner + 0xE4)) = rec;
+        wait = (u16 *) (owner + 0x128);
+        zero = 0;
+        *wait = zero;
+        ((struct ByteBits *) (owner + 0x2A8))->b6 = 0;
+        ((struct ByteBits *) (owner + 0xF9))->b7 = 0;
+        if ((*(*((u8 **) (owner + 0x20)))) & 1)
+        {
+          obj_pack_attrs(owner);
+        }
+        if ((owner[0x208] & 0x90) == 0x80)
+        {
+          follow_anchor(owner, 1);
+        }
+        pair_set_mode(owner, 0, 0);
+        draw_entity_sprite(owner);
+        ((struct ByteBits *) (owner + 0xF8))->b2 = 1;
+        gSys[0x889] |= 1;
+        bros = (struct BroStats *) gParty;
+        bros[0].hp = bros[0].maxHp;
+        bros[0].bp = bros[0].maxBp;
+        bros[1].hp = bros[1].maxHp;
+        bros[1].bp = bros[1].maxBp;
+        return;
+      }
+      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - timer;
+      break;
+    }
   }
 
   update_obj_list();
 }
-END_NONMATCH
 
 /* Draws the text box's HUD sprites into the OAM buffer: the two corner tiles (mode 4 uses the
  * alternate tiles), the member's value pair, the play time as hours and minutes, and the status
@@ -573,6 +581,7 @@ extern const u8 gDeveloperLogoCorporationMap[];
 extern const u8 gScenePalette[];
 void sub_0800063C(void);
 u32 lookup_or_alloc_13b4(u32 a, u32 id, s32 b, u32 c);
+
 NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struct SceneObj *obj, u8 prio))
 {
     u8 *child;
@@ -585,9 +594,9 @@ NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struc
 
     task_insert(obj, prio);
     obj->vtable = (void *)gSceneStepClass;
-    gUnk_02000080 = 0x7FFF;
+    *(u16 *)0x02000080 = 0x7FFF;
     ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 1;
-    (&gUnk_02000080)[-0x40] = 0;
+    *(u16 *)0x02000000 = 0;
     frame_update();
     child = heap_alloc2(0x1C, 0, gDigitsObjTag, 0);
     ((void (*)(void *, u32, const void *))task_insert)(child, 8, gDigitsObjTag);
@@ -596,7 +605,7 @@ NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struc
     *(struct SceneObj **)(child + 0x14) = obj;
     gUnk_03000C78 = 0;
     init_obj_09a8(0, 0, 0, 0x80);
-    gUnk_0203FFB8[0] |= 4;
+    ((struct { u8 lo2 : 2; u8 b2 : 1; u8 rest : 5; } *)gUnk_0203FFB8)->b2 = 1;
     obj->sprite40 = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
     obj_load_record(obj->sprite40, 0xC, -1, 0, 0);
     obj->sprite40->unk0 = 0x50;
@@ -644,7 +653,7 @@ NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struc
     *reg = 99;
     obj->unk20 = 0x6300;
     cpu_fast_set(gScenePalette, reg + 0x37, 8);
-    gUnk_02000080 = 0x7FFF;
+    *(u16 *)0x02000080 = 0x7FFF;
     ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 0xFFFF;
     sprite_update_cd0(obj->sprite40);
     sprite_update_cd0(obj->sprite44);
@@ -652,7 +661,11 @@ NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struc
     obj->unk34 = 0x75;
     ((struct { u8 b0 : 1; u8 rest : 7; } *)&obj->flags1D)->b0 = 1;
     obj->flags0 = 0;
-    *(u16 *)0x02000000 = 0x1140;
+    {
+        register u16 dispcnt asm("r0") = 0x1140;
+
+        *(u16 *)0x02000000 = dispcnt;
+    }
     return obj;
 }
 END_NONMATCH
@@ -831,7 +844,7 @@ void scene_step(struct SceneObj *obj)
     update_obj_list();
 }
 
-NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mode))
+struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mode)
 {
   struct Bits1D
   {
@@ -846,7 +859,6 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
   struct SaveFlags7 *flags;
   struct CfgFlags8 *cfg;
   void **digitsSlot;
-  void **objs;
   void *block;
   u16 *first;
   u16 *tbl;
@@ -887,11 +899,11 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
   obj->flags80 = 0;
   for (i = 0; i < 5; i++)
   {
-    obj->filler81[i] = 0xFF;
+    register u8 *fill asm("r1") = &((u8 *) obj)[0x81 + i];
+    register u8 ff asm("r0") = 0xFF;
+    *fill = ff;
   }
-
   gUnk_03000C78 = 0;
-  objs = (void **) (((u8 *) obj) + 0xC0);
   block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
   gUnk_03000C84(gTitleSkyCopyright, block);
   cpu_fast_set(block, (void *) 0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
@@ -905,8 +917,8 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
   first = (u16 *) gMapStartFirstObjectByLang;
   code = first[gSys[0x8C0]];
   tbl = (u16 *) gMapStartObjectTable;
-  *objs = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
-  obj_load_record(*objs, 0, -1, 0, 0);
+  ((void **) (&obj->unkC0))[0] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
+  obj_load_record(((void **) (&obj->unkC0))[0], 0, -1, 0, 0);
   for (i = 1; i < 9; i++)
   {
     ((void **) (&obj->unkC0))[i] = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
@@ -916,11 +928,14 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
   if (mode == 0)
   {
     obj->unk20 = 0x7800;
-    obj->unk24 = mode;
-    *((u16 *) (((u8 *) obj) + 0x2A)) = 0x200;
+    obj->unk24 = 0;
+    {
+      register u32 scale asm("r0") = 0x200;
+      *((u16 *) (((u8 *) obj) + 0x2A)) = scale;
+    }
     obj_load_record(obj->unkD4, 0, 0, 0, 0);
     obj->unkD4->unk0 = 0x78;
-    obj->unkD4->unk2 = mode;
+    obj->unkD4->unk2 = 0;
     ((struct Lo4Bits *) (&obj->unkD4->flags1F))->lo2 = 0;
     ((struct Lo4Bits *) (&obj->unkD4->flags1F))->b23 = 1;
     obj->unkD4->unkE = 2;
@@ -932,7 +947,7 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
   }
   gUnk_03000C78 = (u32) sub_0800063C;
   {
-    vu16 *bg = gUnk_02000050;
+    register vu16 *bg asm("r1") = gUnk_02000050;
     *bg = 0xBF;
     bg += 2;
     *bg = 0x10;
@@ -942,14 +957,16 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
     *bg = 0x5A03;
     bg++;
     *bg = 0x5984;
-    bg = gUnk_02000010;
-    *bg = 0;
-    bg++;
-    bg++;
-    *bg = 0;
-    bg++;
-    *bg = 0;
-    *bg = 0;
+  }
+  {
+    register vu16 *ofs asm("r0") = gUnk_02000010;
+    *ofs = 0;
+    ofs++;
+    *ofs = 0;
+    ofs++;
+    *ofs = 0;
+    ofs++;
+    *ofs = 0;
   }
   if ((gSys[0x888] & 6) == 0)
   {
@@ -985,7 +1002,6 @@ NONMATCH("asm/code_080554E4/scene_start_task.s", struct SceneObj *scene_start_ta
   }
   return obj;
 }
-END_NONMATCH
 
 NONMATCH("asm/code_080554E4/scene_reset_sprites.s", void scene_reset_sprites(struct SceneObj *obj))
 {
@@ -1027,8 +1043,9 @@ NONMATCH("asm/code_080554E4/scene_reset_sprites.s", void scene_reset_sprites(str
     *bg = 0;
     bg++;
     *bg = 0x100;
-    *(u32 *)((u8 *)bg + 2) = 0;
-    *(u32 *)((u8 *)bg + 6) = 0;
+    *(u32 *)(bg + 1) = 0;
+    bg += 3;
+    *(u32 *)bg = 0;
     gUnk_02000008 = 0x1802;
     bg = gUnk_02000010;
     *bg = 0;
@@ -1048,82 +1065,93 @@ extern const u8 gAnimTable083a8e38[];
 void sio_multi_setup(void);
 NONMATCH("asm/code_080554E4/map_obj_draw_obj_setup_sprites.s", void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count))
 {
-    struct SpriteObj **slot;
-    s32 i;
-    s32 y;
-    u16 *bg;
+  u8 i;
+  s32 j;
+  s32 y;
+  struct SpriteObj **slot;
+  u16 *bg;
+  const u8 *table;
+  u8 *lang;
+  obj_release_slots(obj->unkD8);
+  obj_release_slots(obj->unkC0);
+  i = 2;
+  j = 0;
+  table = gAnimTable083a8e38;
+  lang = &gSysLang;
+  for (y = 0x64; y < 0xA0; i++, j++, y += 20)
+  {
+    slot = &((struct SpriteObj **) (&obj->unkC0))[i];
+    obj_load_record(*slot, table[((*lang) * 3) + j], 0, 0, 0);
+    (*slot)->unk0 = 0xB4;
+    (*slot)->unk2 = y;
+    sprite_update_cd0(*slot);
+  }
 
-    obj_release_slots(obj->unkD8);
-    obj_release_slots(obj->unkC0);
-    for (i = 0, y = 0x64, slot = &obj->unkC8; i < 3; i++, y += 20, slot++)
-    {
-        obj_load_record(*slot, gAnimTable083a8e38[gSysLang * 3 + i], 0, 0, 0);
-        (*slot)->unk0 = 0xB4;
-        (*slot)->unk2 = y;
-        sprite_update_cd0(*slot);
-    }
-    obj_load_record(obj->unkC4, 0xD, 0, 0, 0);
-    obj->unkC4->unk0 = 0x70;
-    obj->unkC4->unk2 = obj->unkBC * 20 + 0x5C;
-    sprite_update_cd0(obj->unkC4);
-    obj_load_record(obj->unkE0, 0, 0, 0, 0);
-    obj->unkE0->unk0 = 0x79;
-    obj->unkE0->unk2 = 0x50;
-    obj->unkE0->unk4 = 0x100;
-    obj->unkE0->unk6 = 0x100;
-    ((struct Lo4Bits *)&obj->unkE0->flags1F)->lo2 = 0;
-    ((struct Lo4Bits *)&obj->unkE0->flags1F)->b23 = 0;
-    obj->unkE0->unkE = 2;
-    sprite_update_cd0(obj->unkE0);
-    obj_load_record(obj->unkD4, 4, 0, 0, 0);
-    obj->unkD4->unk0 = 0x40;
-    obj->unkD4->unk2 = 0x8C;
-    ((struct Lo4Bits *)&obj->unkD4->flags1F)->lo2 = 0;
-    ((struct Lo4Bits *)&obj->unkD4->flags1F)->b23 = 1;
-    obj->unkD4->unkE = 2;
-    sprite_update_cd0(obj->unkD4);
-    obj_load_record(obj->unkDC, (count - 1) * 3 + 1, 0, 0, 0);
-    obj->unkDC->unk0 = 0x40;
-    obj->unkDC->unk2 = 0x8C;
-    ((struct Lo4Bits *)&obj->unkDC->flags1F)->lo2 = 1;
-    obj->unkDC->unkE = 1;
-    sprite_update_cd0(obj->unkDC);
-    ((struct Lo4Bits *)&obj->flags1D)->lo2 = 1;
-    gBgRequestPtr[1] |= 0x20;
-    gBgRequestPtr[0x40] = 0xF0;
-    gBgRequestPtr[0x41] = 0;
-    gBgRequestPtr[0x44] = 0xA0;
-    gBgRequestPtr[0x45] = 0x90;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg0 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg1 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg2 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg3 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->obj = 0;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->effects = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg3 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 1;
-    bg = (u16 *)&gUnk_02000018;
-    *bg = 0;
-    bg++;
-    *bg = 0;
-    bg += 3;
-    *bg = 0x100;
-    bg++;
-    *bg = 0;
-    bg++;
-    *bg = 0;
-    bg++;
-    *bg = 0x100;
-    *(u32 *)(bg + 1) = 0;
-    *(u32 *)(bg + 3) = 0;
-    obj->unk30 = 0;
-    obj->unk34 = 0x100;
-    obj->unk38 = 0x100;
-    sio_multi_setup();
+  obj_load_record(obj->unkC4, 0xD, 0, 0, 0);
+  obj->unkC4->unk0 = 0x70;
+  obj->unkC4->unk2 = (obj->unkBC * 20) + 0x5C;
+  sprite_update_cd0(obj->unkC4);
+  obj_load_record(obj->unkE0, 0, 0, 0, 0);
+  obj->unkE0->unk0 = 0x79;
+  obj->unkE0->unk2 = 0x50;
+  obj->unkE0->unk4 = 0x100;
+  obj->unkE0->unk6 = 0x100;
+  ((struct Lo4Bits *) (&obj->unkE0->flags1F))->lo2 = 0;
+  ((struct Lo4Bits *) (&obj->unkE0->flags1F))->b23 = 0;
+  obj->unkE0->unkE = 2;
+  sprite_update_cd0(obj->unkE0);
+  obj_load_record(obj->unkD4, 4, 0, 0, 0);
+  obj->unkD4->unk0 = 0x40;
+  obj->unkD4->unk2 = 0x8C;
+  ((struct Lo4Bits *) (&obj->unkD4->flags1F))->lo2 = 0;
+  ((struct Lo4Bits *) (&obj->unkD4->flags1F))->b23 = 1;
+  obj->unkD4->unkE = 2;
+  sprite_update_cd0(obj->unkD4);
+  obj_load_record(obj->unkDC, ((count - 1) * 3) + 1, 0, 0, 0);
+  obj->unkDC->unk0 = 0x40;
+  obj->unkDC->unk2 = 0x8C;
+  ((struct Lo4Bits *) (&obj->unkDC->flags1F))->lo2 = 1;
+  obj->unkDC->unkE = 1;
+  sprite_update_cd0(obj->unkDC);
+  ((struct Lo4Bits *) (&obj->flags1D))->lo2 = 1;
+  gBgRequestPtr[1] |= 0x20;
+  gBgRequestPtr[0x40] = 0xF0;
+  gBgRequestPtr[0x41] = 0;
+  gBgRequestPtr[0x44] = 0xA0;
+  gBgRequestPtr[0x45] = 0x90;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg0 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg1 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg2 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg3 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->obj = 0;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->effects = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg0 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg1 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg2 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg3 = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->obj = 1;
+  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->effects = 1;
+  bg = (u16 *) (&gUnk_02000018);
+  *bg = 0;
+  bg++;
+  *bg = 0;
+  bg += 3;
+  *bg = 0x100;
+  bg++;
+  *bg = 0;
+  bg++;
+  *bg = 0;
+  bg++;
+  *bg = 0x100;
+  bg++;
+  *((vu32 *) bg) = 0;
+  bg++;
+  bg++;
+  *((vu32 *) bg) = 0;
+  obj->unk30 = 0;
+  obj->unk34 = 0x100;
+  obj->unk38 = 0x100;
+  sio_multi_setup();
 }
 END_NONMATCH
 

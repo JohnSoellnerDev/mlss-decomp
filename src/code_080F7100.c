@@ -744,9 +744,9 @@ static inline void bro_recalc(u8 *bro)
         u32 stat;
 
         if (gParty[0x8B] != 0xFF)
-            sum += gParty[0x8B] * 0x33;
+            sum += (u16)(gParty[0x8B] * 0x33);
         if (gParty[0x8C] != 0xFF)
-            sum += gParty[0x8C] * 0x4C;
+            sum += (u16)(gParty[0x8C] * 0x4C);
         member = (struct PartyMember *)gParty + ~*(s16 *)(bro + 0xEC);
         stat = member->stat28 + ((gParty[0x8D] != 0xFF) ? sum + gParty[0x8D] * 0x66 : sum) / 0x100;
         *(u16 *)(bro + 0x108) = stat;
@@ -761,14 +761,13 @@ static inline void bro_recalc_both(void)
     bro_recalc(gWorld->bro2);
 }
 
-NONMATCH("asm/code_080F7100/change_item_count.s", u32 change_item_count(u8 index, u16 amount))
+u32 change_item_count(u8 index, u16 amount)
 {
   u8 *entry = gWorld->ownedList;
   u8 *counters = gParty + 0x8A;
   s16 left = gWorld->ownedCount341;
   u8 *counter;
   u8 *table;
-  u8 new_var;
   for (; left != 0; left--, entry++)
   {
     if ((*entry) == index)
@@ -806,8 +805,7 @@ NONMATCH("asm/code_080F7100/change_item_count.s", u32 change_item_count(u8 index
     }
     if (((*counter) + ((s16) amount)) > 99)
     {
-      new_var = *counter;
-      amount = 99 - new_var;
+      amount = 99 - *counter;
     }
     give_reward(4, index, (u8) amount);
     table = gItemTable;
@@ -844,7 +842,6 @@ NONMATCH("asm/code_080F7100/change_item_count.s", u32 change_item_count(u8 index
   }
   return 0;
 }
-END_NONMATCH
 
 /* Script command (cmd_obj_flags kind 0) for a battle object: adds its record's two u16 values (h24,
    h26; presumably the rewards it gives) to gWorld's totals pos16/pos18, then counts it in the work

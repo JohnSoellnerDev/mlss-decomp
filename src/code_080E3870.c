@@ -85,6 +85,16 @@ struct SysBlock
     s32 unk884;
 };
 
+/* An entry of the shadow OAM at gSys + 0x80 (two banks of 0x400 bytes; gSys[0x888] bit 3 picks
+   the one being built). The fourth halfword of each entry holds one affine parameter. */
+struct ShadowOamEntry
+{
+    u16 attr0;
+    u16 attr1;
+    u32 attr2 : 16;
+    u32 affine : 16;
+};
+
 extern struct WorldRef *gWorld;
 extern u8 gSys[];
 extern u8 *gMemRoutines;
@@ -238,17 +248,11 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     u32 vofs;
     u16 *oamBase;
     u16 *oam;
-    vu16 *aff;
     u16 scale;
-    s32 k;
-    u16 a0;
-    u16 a1;
-    u32 bits;
+    u32 a0;
     u16 size;
     s32 half;
-    s32 mode;
-    s32 dy;
-    s32 y;
+    u16 mode;
     u16 *mat;
 
     ((struct WorldFlags0B *)gWorld)->bit5 ^= 1;
@@ -309,48 +313,46 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     oam = oamBase;
     if (speed > 0)
     {
+        s32 k;
+        struct __attribute__((packed, aligned(2))) { u16 v; } a1;
+        u32 bits;
+        s32 dy;
+        s32 y;
+
         scale = step2 + 0x100;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
-        aff[3];
-        aff[3] = 0x100;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = scale;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
-        aff[3];
-        aff[3] = 0xFF00;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = scale;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
-        aff[3];
-        aff[3] = 0x100;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = -scale;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
-        aff[3];
-        aff[3] = 0xFF00;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = -scale;
-        for (k = 0; k < 128; k++)
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
+            aff[0].affine = 0x100;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = scale;
+        }
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
+            aff[0].affine = 0xFF00;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = scale;
+        }
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
+            aff[0].affine = 0x100;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = -scale;
+        }
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
+            aff[0].affine = 0xFF00;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = -scale;
+        }
+        for (k = 127; k >= 0; k--)
         {
             mem_copy_fast(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
-            a1 = oam[1];
-            bits = a1 << 16;
+            a1.v = oam[1];
+            bits = a1.v << 16;
             half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
             a0 = oam[0];
             mode = a0 & 0x300;
@@ -369,8 +371,8 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
                 else
                 {
                     oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;
-                    size = a1 & 0x3000;
-                    oam[1] = (a1 & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
+                    size = a1.v & 0x3000;
+                    oam[1] = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
                 }
             }
             oam += 4;
@@ -378,48 +380,46 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     }
     else
     {
+        s32 k;
+        struct __attribute__((packed, aligned(2))) { u16 v; } a1;
+        u32 bits;
+        s32 dy;
+        s32 y;
+
         scale = step + 0x100;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
-        aff[3];
-        aff[3] = 0x100;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = scale;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
-        aff[3];
-        aff[3] = 0xFF00;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = scale;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
-        aff[3];
-        aff[3] = 0x100;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = -scale;
-        aff = (vu16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
-        aff[3];
-        aff[3] = 0xFF00;
-        aff[7];
-        aff[7] = 0;
-        aff[11];
-        aff[11] = 0;
-        aff[15];
-        aff[15] = -scale;
-        for (k = 0; k < 128; k++)
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
+            aff[0].affine = 0x100;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = scale;
+        }
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
+            aff[0].affine = 0xFF00;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = scale;
+        }
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
+            aff[0].affine = 0x100;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = -scale;
+        }
+        {
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
+            aff[0].affine = 0xFF00;
+            aff[1].affine = 0;
+            aff[2].affine = 0;
+            aff[3].affine = -scale;
+        }
+        for (k = 127; k >= 0; k--)
         {
             mem_copy_fast(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
-            a1 = oam[1];
-            bits = a1 << 16;
+            a1.v = oam[1];
+            bits = a1.v << 16;
             half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
             a0 = oam[0];
             mode = a0 & 0x300;
@@ -438,8 +438,8 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
                 else
                 {
                     oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;
-                    size = a1 & 0x3000;
-                    oam[1] = (a1 & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
+                    size = a1.v & 0x3000;
+                    oam[1] = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
                 }
             }
             oam += 4;
@@ -535,7 +535,7 @@ NONMATCH("asm/code_080E3870/place_layer_tile.s", void place_layer_tile(s32 x, s3
         src++;
     }
     *(u16 *)gSys |= 1 << (unsigned short)i;
-    ((s8 *)gUnk_03000F78)[i] = pal;
+    gUnk_03000F78[i] = pal;
 found:
     ctx = gModelCtx;
     oam = ctx->cursor;
@@ -672,10 +672,9 @@ s32 unknown_thumb_080e467c(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 end
     return 1;
 }
 
-NONMATCH("asm/code_080E3870/sub_080E4740.s", void sub_080E4740(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data))
+void sub_080E4740(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data)
 {
   s32 acc;
-  u32 new_var;
   s32 x;
   s32 len;
   u32 *line;
@@ -698,7 +697,6 @@ NONMATCH("asm/code_080E3870/sub_080E4740.s", void sub_080E4740(u32 *dst, s32 pit
   {
     goto draw_row;
   }
-  new_var = (u32) (gUnk_08000AF0 + 0x80);
   skip_run:
   if ((*(data++)) == 0xFF)
   {
@@ -740,11 +738,14 @@ NONMATCH("asm/code_080E3870/sub_080E4740.s", void sub_080E4740(u32 *dst, s32 pit
   {
     return;
   }
-  ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gUnk_03000F88) + ((((u32) (gUnk_08000AF0 + 0x1F8)) - new_var) & 0xFF)))(line, pitch, x, len, color, acc);
+  {
+    register u32 routine asm("r0");
+    register u32 blockStart asm("r1");
+    ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gUnk_03000F88) + ((routine = (u32)(gUnk_08000AF0 + 0x1F8)) - (blockStart = (u32)(gUnk_08000AF0 + 0x80)))))(line, pitch, x, len, color, acc);
+  }
   acc += len;
   goto draw_run;
 }
-END_NONMATCH
 
 /* Copies the rect fill routine (rect_fill_routine up to var_block_routine) from ROM into IWRAM at buf,
    rounded up to a word, and points gUnk_03000F8C (the RAM rect fill routine) at the copy. Returns the first
@@ -1059,14 +1060,16 @@ struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri
 }
 
 extern u32 gUnk_03000F90;
-u16 sub_080E5590(u32 tile, u32 extra);
-u32 sub_080E5B00(void);
+s32 sub_080E5590(u32 tile, u32 extra);
+s32 sub_080E5B00(struct MeshFace *face);
 extern u8 gUnk_030003CC[];
-NONMATCH("asm/code_080E3870/sub_080E4D98.s", u16 *sub_080E4D98(struct SpinMesh *mesh, u16 *oam, s32 n))
+NONMATCH("asm/code_080E3870/sub_080E4D98.s", struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n))
 {
     s32 pos[3];
     struct SpinMesh *p;
     s32 i;
+    u8 *sys = gSys;
+    u8 *mats = gUnk_030003CC;
 
     if (gUnk_03000F90 == 0)
         return oam;
@@ -1108,44 +1111,58 @@ NONMATCH("asm/code_080E3870/sub_080E4D98.s", u16 *sub_080E4D98(struct SpinMesh *
 
         {
             struct MeshFace *face;
+            s32 count = (s8)mesh->faceCount;
 
-            i = (s8)mesh->faceCount;
-            face = (struct MeshFace *)&verts[mesh->vertexCount] + i;
+            i = count;
+            face = (struct MeshFace *)&verts[mesh->vertexCount] + count;
             while (i-- > 0)
             {
                 s32 *a;
                 s32 *b;
                 s32 *c;
+                s32 x;
+                s32 y;
+                s32 bx;
+                s32 by;
+                s32 cx;
+                s32 cy;
                 s32 dx1;
                 s32 dy1;
                 s32 dx2;
                 s32 dy2;
                 s32 area;
-                s32 sx;
-                s32 sy;
                 s32 s;
                 s32 pa;
                 s32 pb;
                 s32 pc;
                 s32 pd;
-                u8 *aff;
-                u32 extra;
-                u16 pal;
+                u32 page;
+                u32 mat;
+                vu16 *cell;
+                s32 pal;
 
                 face--;
                 a = face->v[0];
                 b = face->v[1];
                 c = face->v[2];
-                dx1 = (b[0] - a[0]) / 2;
-                dy1 = (b[1] - a[1]) / 2;
-                dx2 = (c[0] - a[0]) / 2;
-                dy2 = (c[1] - a[1]) / 2;
-                area = (dx1 * dy2 - dx2 * dy1) / 256 * 32;
+                x = a[0];
+                y = a[1];
+                bx = b[0];
+                by = b[1];
+                cx = c[0];
+                cy = c[1];
+                dx1 = (bx - x) / 2;
+                dy1 = (by - y) / 2;
+                dx2 = (cx - x) / 2;
+                dy2 = (cy - y) / 2;
+                area = (dy2 * dx1 - dy1 * dx2) / 256 * 32;
                 if (area <= 0)
                     continue;
-                sx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((b[0] + c[0]) / 2 - face->mask * 0x100 + pos[0] - 0x100) * 0x100, pos[2]) + 0x78;
-                sy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((b[1] + c[1]) / 2 - face->mask * 0x100 + pos[1] - 0x100) * 0x100, pos[2]) + 0x50;
-                if (sx < -0x20 || sy < -0x20 || sx > 0x110 || sy > 0xC0)
+                x = (bx + cx) / 2 - face->mask * 256;
+                y = (by + cy) / 2 - face->mask * 256;
+                x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
+                y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
+                if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
                     continue;
                 s = face->mask * pos[2] / 16;
                 pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * dy2, area);
@@ -1163,28 +1180,33 @@ NONMATCH("asm/code_080E3870/sub_080E4D98.s", u16 *sub_080E4D98(struct SpinMesh *
                     continue;
                 if (pc < -0x7FFF)
                     continue;
-                pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * dx1, area);
+                pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx1 * s, area);
                 if (pd > 0x7FFF)
                     continue;
                 if (pd < -0x7FFF)
                     continue;
-                aff = gUnk_030003CC + ((u32)(gSys[0x888] << 28) >> 31) * 0x400 + n * 0x20;
-                *(u16 *)(aff + 6) = pa;
-                *(u16 *)(aff + 0xE) = pb;
-                *(u16 *)(aff + 0x16) = pc;
-                *(u16 *)(aff + 0x1E) = pd;
-                if (*(u32 *)mesh & 0x40000)
-                    extra = sub_080E5B00();
+                page = (((u32)sys[0x888] << 0x1C) >> 0x1F) << 10;
+                mat = (n << 5) + (u32)mats;
+                cell = (vu16 *)(page + mat);
+                cell[3];
+                cell[3] = pa;
+                cell[7];
+                cell[7] = pb;
+                cell[11];
+                cell[11] = pc;
+                cell[15];
+                cell[15] = pd;
+                if (((u8 *)mesh)[2] & 4)
+                    pal = sub_080E5590(face->unk4, sub_080E5B00(face));
                 else
-                    extra = 0;
-                pal = sub_080E5590(face->unk4, extra);
-                oam[0] = (sy & 0xFF) | 0x300;
-                oam[1] = (sx & 0x1FF) | (face->side << 14) | (n << 9);
+                    pal = sub_080E5590(face->unk4, 0);
+                oam->attr0 = (y & 0xFF) | 0x300;
+                oam->attr1 = (x & 0x1FF) | (face->side << 14) | (n << 9);
                 n++;
-                oam[2] = (pal << 12) | face->tile;
-                *(s32 *)(oam + 4) = (pos[2] + (a[2] + b[2] + c[2]) / 2) >> 8;
-                oam[3] = 0;
-                oam = *(u16 **)(oam + 8);
+                oam->attr2 = (pal << 12) | face->tile;
+                oam->key = (pos[2] + (a[2] + b[2] + c[2]) / 2) >> 8;
+                oam->attr3 = 0;
+                oam = oam->next;
             }
         }
     }

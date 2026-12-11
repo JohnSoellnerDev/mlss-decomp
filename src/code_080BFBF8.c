@@ -499,13 +499,15 @@ static inline s32 rand_span(s32 lo, s32 hi)
 
 /* Hero B follows the partner: the partner may join when it is low enough, hero B is placed on the
    partner's target and takes its pose, hero A gets its jitter, then the timer decides the next state. */
-NONMATCH("asm/code_080BFBF8/hero_b_follow_partner.s", void hero_b_follow_partner(struct HeroBody *body))
+void hero_b_follow_partner(struct HeroBody *body)
 {
     struct HeroBody *body_a = &gWorld->heroA->body;
     struct Hero *hero_b = gWorld->heroB;
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
-    u16 count;
+    s16 count;
+    s32 jitterX;
+    s32 jitterY;
     s32 limit;
 
     state_stack_advance_progress(body_b);
@@ -538,9 +540,8 @@ NONMATCH("asm/code_080BFBF8/hero_b_follow_partner.s", void hero_b_follow_partner
         sprite_set_action(body_a, 6, 0x2025, 0);
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
     }
-    count = body_a->timer;
-    count &= 0xFFF;
-    if (count <= 2)
+    count = body_a->timer & 0xFFF;
+    if ((u16)count <= 2)
     {
         body_a->randX = gHandOverJitterStart[count][0];
         body_a->randY = gHandOverJitterStart[body_a->timer & 0xFFF][1];
@@ -550,13 +551,15 @@ NONMATCH("asm/code_080BFBF8/hero_b_follow_partner.s", void hero_b_follow_partner
         const s8 *range = gHandOverDriftRange;
 
         if (range[0] < range[2])
-            body_a->randX = range[0] + rand_below(range[2] - range[0], mt19937_next());
+            jitterX = range[0] + rand_below(range[2] - range[0], mt19937_next());
         else
-            body_a->randX = range[2] + rand_below(range[0] - range[2], mt19937_next());
+            jitterX = range[2] + rand_below(range[0] - range[2], mt19937_next());
+        body_a->randX = jitterX;
         if (range[1] < range[3])
-            body_a->randY = range[1] + rand_below(range[3] - range[1], mt19937_next());
+            jitterY = range[1] + rand_below(range[3] - range[1], mt19937_next());
         else
-            body_a->randY = range[3] + rand_below(range[1] - range[3], mt19937_next());
+            jitterY = range[3] + rand_below(range[1] - range[3], mt19937_next());
+        body_a->randY = jitterY;
     }
     body_a->timer++;
     limit = gHandOverLimitTable[gWorld->byte2BF >> 6];
@@ -568,7 +571,6 @@ NONMATCH("asm/code_080BFBF8/hero_b_follow_partner.s", void hero_b_follow_partner
     else
         body->state = hero_b_step_and_release;
 }
-END_NONMATCH
 
 /* Steps hero B's motion. Once its step and progress reach wideHi / wideLo (14-bit fixed point), the
    partner link is released and hero B takes its pose; while still linked, the partner moves on as

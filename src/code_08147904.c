@@ -421,26 +421,24 @@ void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *nex
     nextFn[0] = (u32)enemy_run_return;
 }
 
-NONMATCH("asm/code_08147904/enemy_move_to_partner.s", void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out))
+void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Record *rec = ent->rec;
     struct Partner *partner;
     u8 idx;
-    u32 index;
     s32 pick;
     u16 speed;
     u8 zero = 0;
 
     if (find_active_entry(owner, &idx) != 0)
     {
-        index = idx;
+        partner = ((struct Partner **)((u8 *)owner + 0x28))[idx];
     }
     else
     {
-        index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
+        partner = ((struct Partner **)((u8 *)owner + 0x28))[(u32)(*(u8 *)&owner->flags208 << 30) >> 31];
     }
-    partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
     pick = rand_below(4, mt19937_next());
     speed = *(u16 *)((u8 *)rec + pick * 2 + 0x2E);
     start_move_to(ent, partner->posX, partner->posY, speed, zero);
@@ -448,7 +446,6 @@ NONMATCH("asm/code_08147904/enemy_move_to_partner.s", void enemy_move_to_partner
     *(s32 *)(ai + 0x188) = ent->posY;
     *out = (u32)enemy_step_wait;
 }
-END_NONMATCH
 
 /* Starts a guard: a random entry of the enemy's record sets unk1D4 from its byte 0x1E, the enemy
  * is marked in bit 4 of unk1D6, guard mode 1 is set in unk214, and the next handler is
@@ -620,15 +617,17 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     *out = (u32)enemy_timer_expire;
 }
 
-NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out))
+void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
-    struct Record *rec;
+    struct RecSensor rs;
     struct Partner *partner;
     u8 idx;
     u8 *slot;
     u32 index;
     s32 dy;
+    u16 wait;
+    u16 time;
     u8 blocked;
 
     slot = &idx;
@@ -655,10 +654,11 @@ NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struc
     {
         ent->unk18 = partner->unk18 + 0xA000;
     }
-    rec = *(struct Record **)(ai + 0x158);
-    (void)*(vu32 *)(ai + 0x15C);
-    ent->speed = *(vu16 *)((u8 *)rec + 0x30);
-    *(u16 *)(ai + 0x17A) = *(vu16 *)((u8 *)rec + 0x2E);
+    rs.rec = *(struct Record **)(ai + 0x158);
+    rs.sensor = *(void **)(ai + 0x15C);
+    ent->speed = *(u16 *)((u8 *)rs.rec + 0x30);
+    wait = *(u16 *)((u8 *)rs.rec + 0x2E);
+    *(u16 *)(ai + 0x17A) = wait;
     blocked = tile_blocks_move(owner, ent->posX, ent->posY, ent->posZ, ent->unk27A, 1, 0);
     if (blocked != 0)
     {
@@ -670,11 +670,11 @@ NONMATCH("asm/code_08147904/enemy_move_checked.s", void enemy_move_checked(struc
     ((struct Flags8 *)((u8 *)ent + 0x20C))->bit5 = 1;
     obj_set_sprite_link(ent, 1);
     ((struct Flags8 *)&ent->unk20F)->bit2 = 1;
-    *(u16 *)(ai + 0x17C) = *(vu16 *)((u8 *)rec + 0x32);
-    ent->unk23E = *(vu16 *)((u8 *)rec + 0x34);
+    time = *(u16 *)((u8 *)rs.rec + 0x32);
+    *(u16 *)(ai + 0x17C) = time;
+    ent->unk23E = *(u16 *)((u8 *)rs.rec + 0x34);
     out[0] = (u32)enemy_fall_decay;
 }
-END_NONMATCH
 
 /* Runs the enemy's state handler, then (unless it moved on to enemy_hop_start or enemy_fall_pos)
    makes it hover: its drawn height is its hover z above posZ plus a sine bob, the bob phase advances

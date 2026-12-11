@@ -331,7 +331,7 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
 }
 END_NONMATCH
 
-NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data))
+struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
 {
   u32 zero;
   u8 *track;
@@ -345,6 +345,7 @@ NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_op
   u16 *map;
   u8 *row8;
   vu16 *p;
+  u16 *q;
   s32 i;
   s32 channel;
   u32 lang;
@@ -353,7 +354,6 @@ NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_op
   u16 voiceId;
   u16 boxW;
   u16 tile;
-  s32 margin;
   s32 row;
   s32 x;
   task_insert(obj, prio, data);
@@ -429,8 +429,7 @@ NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_op
   zero = 0;
   cpu_fast_set(&zero, (void *) 0x06004000, 0x01000008);
   track = heap_alloc(0x100, 0, gTagTrack, 0);
-  channel = 0;
-  for (;;)
+  for (channel = 0; channel < 5; channel = next)
   {
     lang = gSys[0x8C0];
     voiceId = gLangVoiceId[(lang * 5) + channel];
@@ -455,25 +454,16 @@ NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_op
     while ((track_run(obj->unk30) << 16) != 0);
     row8 = ((u8 *) obj->unk28) + offset;
     tile = 0xE001;
-    row = 0;
-    margin = ((0x1E - ((s16) boxW)) / 2) * 2;
-    rowAdd = margin + 4;
-    for (; row < 16; row++)
+    for (row = 0; row < 16; row++)
     {
-      row8 += margin;
-      for (x = 0; x < ((s16) boxW); x++)
+      row8 += ((0x1E - (s16) boxW) / 2) * 2;
+      for (x = 0; x < (s16) boxW; x++)
       {
         *((u16 *) row8) = tile++;
         row8 += 2;
       }
-
+      rowAdd = ((0x1E - (s16) boxW) / 2) * 2 + 4;
       row8 += rowAdd;
-    }
-
-    channel = next;
-    if ((channel + 1) > (4 + 1))
-    {
-      break;
     }
   }
 
@@ -486,18 +476,18 @@ NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_op
   *p = 0x1C02;
   p++;
   *p = 0x1D01;
-  p = &gUnk_02000010;
-  *p = 0;
-  p++;
-  *p = 0;
-  p++;
-  *p = 0;
-  p++;
-  *p = 0;
-  p++;
-  *p = 0;
-  p++;
-  *p = 0;
+  q = &gUnk_02000010;
+  *q = 0;
+  q++;
+  *q = 0;
+  q++;
+  *q = 0;
+  q++;
+  *q = 0;
+  q++;
+  *q = 0;
+  q++;
+  *q = 0;
   textbox_place_rect(obj, gLangBoxSize[gSys[0x8C0] * 10], gLangBoxSize[(gSys[0x8C0] * 10) + 1]);
   p = &gUnk_02000050;
   *p = 0xBF;
@@ -506,7 +496,6 @@ NONMATCH("asm/code_0805335C/textbox_open_scene.s", struct TextboxObj *textbox_op
   *p = 0x3340;
   return obj;
 }
-END_NONMATCH
 
 /* Frees a textbox: its voice and buffers, the sound and display state it set up
  * (sys flags, the sys state byte and the DISPCNT shadow), then its task node. */
@@ -1237,12 +1226,12 @@ extern vu16 gUnk_02000018;
 extern vu16 gUnk_0200001C;
 void sub_0800063C(void);
 void *rom_table_entry(u32 idx, s32 *size);
-u32 save_slot_in_use(void);
+u8 save_slot_in_use(void);
 void refresh_hud_tiles(void *tiles);
 void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 u32 area_table_lookup_081240AC(u16 entry);
 void set_slot_target(u32 idx, u32 value, u32 mode);
-NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style))
+struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
     struct OverlayChoice *choice;
     struct OverlayObj *child;
@@ -1266,6 +1255,8 @@ NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(str
     void *text;
     u8 *lang;
     u8 *sys;
+    u16 *pal = &gUnk_02000080;
+    u32 zero;
 
     task_insert(obj, kind, tag);
     obj->vtable = gOverlayVtable;
@@ -1309,7 +1300,7 @@ NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(str
     {
         u32 n = (size / 4) & 0x1FFFFF;
 
-        cpu_fast_set(src, &gUnk_02000080, n);
+        cpu_fast_set(src, pal, n);
     }
     ((struct SysBlock *)gSys)->unk2 = 0xFFFF;
     gUnk_03000C84(gGameOverTextEnEs, gfx);
@@ -1329,6 +1320,7 @@ NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(str
     sprite_update_cd0(obj->cursor44);
     obj->cursor44->x = 0x20;
     obj->cursor44->y = obj->sel36 * 28 + 0x31;
+    zero = 0;
     for (i = obj->hasSave ? 0 : 2; i < 4; i++)
     {
         member = i < 2 ? (struct OverlayParty *)(obj->save40 + 0x1C) : (struct OverlayParty *)gParty;
@@ -1365,7 +1357,10 @@ NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(str
             s->flipH = flip;
         }
         obj->sprites48[i]->flipV = member->looks[i & 1].flipV;
-        obj->sprites48[i]->x = (i & 1) ? 0x94 : 0xBC;
+        do
+        {
+            obj->sprites48[i]->x = (i & 1) ? 0x94 : 0xBC;
+        } while (0);
         obj->sprites48[i]->y = 0x68;
         ((struct FlagBits *)&obj->sprites48[i]->flags12)->b4 = 1;
         {
@@ -1394,18 +1389,17 @@ NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(str
     obj->heap2C = heap_alloc2(0x14, 0, gTagBbwi, 1);
     obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
     obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
-    voice_setup_params(obj->heap2C, obj->tiles24, 0x10, 0x20, 0, 0, 1, 2, 5, 0);
+    voice_setup_params(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
     if (obj->hasSave)
     {
         voice_set_data_ptr(obj->heap2C, 0, 0x2B, (void *)(((const struct LangText *)(gText + 0x110DE4))->text[gSys[0x8C0]] + 2));
         do
         {
-            u8 *d;
+            struct VoiceTrack *voice = obj->heap2C;
+            u8 *d = voice->data;
 
-            tr = obj->heap2C;
-            d = tr->data;
             if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
-                tr->data = d + 3;
+                voice->data = d + 3;
         } while ((track_run(obj->heap2C) << 16) != 0);
     }
     voiceId = 0x45;
@@ -1414,10 +1408,21 @@ NONMATCH("asm/code_0805335C/overlay_init.s", struct OverlayObj *overlay_init(str
 next:
     voice_set_data_ptr(obj->heap2C, 0, voiceId, choice->text[*lang] + 2);
     do
-        more = overlay_voice_step(obj->heap2C);
-    while (more != 0);
-    if (choice->flagsA & 2)
-        goto done;
+    {
+        void *voice = obj->heap2C;
+        u8 *d = ((struct VoiceTrack *)voice)->data;
+        u8 c = d[0];
+
+        tr = voice;
+        if (c == 0xFF && d[1] == 0x0B && d[2] == 1)
+            tr->data = d + 3;
+        more = track_run(tr);
+    } while (more != 0);
+    do
+    {
+        if (choice->flagsA & 2)
+            goto done;
+    } while (0);
     choice++;
     voiceId += 0x1A;
     goto next;
@@ -1428,18 +1433,45 @@ done:
     if (obj->hasSave)
     {
         u8 *save = obj->save40;
+        u8 *bro = save + (((u32)save[0] << 28) >> 31) * 12;
 
-        text = (void *)area_table_lookup_081240AC(*(u16 *)(save + (((u32)save[0] << 28) >> 31) * 12 + 4));
+        text = (void *)area_table_lookup_081240AC(*(u16 *)(bro + 4));
         voice_set_data_ptr(obj->heap2C, 0, 0, text);
-        while (overlay_voice_step_all(obj->heap2C) != 0)
-            ;
+        do
+        {
+            void *voice = obj->heap2C;
+            u8 *d = ((struct VoiceTrack *)voice)->data;
+            u8 c = d[0];
+
+            tr = voice;
+            if (c == 0xFF)
+            {
+                if (d[1] == 0)
+                    tr->data = d + 2;
+                else if (d[1] == 0x0B && d[2] == 1)
+                    tr->data = d + 3;
+            }
+        } while ((u16)track_run(tr) != 0);
     }
     for (k = 0; k < obj->selMax38;)
     {
         text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].area);
         voice_set_data_ptr(obj->heap2C, 0, (u8)(++k << 4), text);
-        while (overlay_voice_step_all(obj->heap2C) != 0)
-            ;
+        do
+        {
+            void *voice = obj->heap2C;
+            u8 *d = ((struct VoiceTrack *)voice)->data;
+            u8 c = d[0];
+
+            tr = voice;
+            if (c == 0xFF)
+            {
+                if (d[1] == 0)
+                    tr->data = d + 2;
+                else if (d[1] == 0x0B && d[2] == 1)
+                    tr->data = d + 3;
+            }
+        } while ((u16)track_run(tr) != 0);
     }
     cpu_fast_set(obj->tiles24, (void *)0x06002000, 0x600);
     map = obj->heap20;
@@ -1449,8 +1481,9 @@ done:
     do
     {
         s32 nextRow = row + 1;
+        s32 col;
 
-        for (x = 0; x < 16; x++)
+        for (col = 0; col < 16; col++)
             *map++ = tile++;
         map += 16;
         row = nextRow;
@@ -1487,4 +1520,3 @@ done:
     *(u16 *)0x02000000 = 0x1C40;
     return obj;
 }
-END_NONMATCH

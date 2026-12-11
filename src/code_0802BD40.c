@@ -283,14 +283,12 @@ struct Bits20C
     u8 bit7 : 1;
 } __attribute__((packed));
 
-NONMATCH("asm/code_0802BD40/obj_follow_step.s", u32 obj_follow_step(struct FollowObj *obj))
+u32 obj_follow_step(struct FollowObj *obj)
 {
   u32 result;
   s32 dx;
   s32 dy;
   u32 wasHeld;
-  unsigned short new_var2;
-  struct FollowObj *new_var;
   u32 held;
   u8 *flags;
   s16 *limit;
@@ -310,9 +308,16 @@ NONMATCH("asm/code_0802BD40/obj_follow_step.s", u32 obj_follow_step(struct Follo
       flags = ((u8 *) obj) + 0x20A;
       held = *flags;
       wasHeld = (held >> 2) & 1;
-      held &= ~4;
-      *flags = held;
-      limit = &obj->unk240;
+      {
+        register u32 cleared asm("r0") = ~4;
+
+        cleared &= held;
+        *flags = cleared;
+      }
+      do
+      {
+        limit = &obj->unk240;
+      } while (0);
       if (dx > (*limit))
       {
         obj->partA->posX = obj->partB->posX + (*limit);
@@ -330,14 +335,12 @@ NONMATCH("asm/code_0802BD40/obj_follow_step.s", u32 obj_follow_step(struct Follo
       }
       if (dy < (-(*limit)))
       {
-        new_var2 = obj->partB->posY;
-        obj->partA->posY = new_var2 - (*limit);
+        obj->partA->posY = obj->partB->posY - (*limit);
         *flags |= 4;
       }
       if ((*flags) & 4)
       {
         pair_turn_and_sample(obj, 0);
-        ;
         if ((obj->partA->posX == ((struct FollowTarget *) obj->partA)->x) && (obj->partA->posY == ((struct FollowTarget *) obj->partA)->y))
         {
           if ((((obj->partA->unk14 == ((struct FollowTarget *) obj->partA)->h) && (obj->partA->unk18 == 0)) && (obj->partB->unk18 == 0)) && ((obj->partB->unk14 + 0x1000) >= obj->partA->unk14))
@@ -352,17 +355,18 @@ NONMATCH("asm/code_0802BD40/obj_follow_step.s", u32 obj_follow_step(struct Follo
             }
             if (ok)
             {
+              struct FollowObj *sub;
+
               set_sub_pair_mode(obj, 0, 1, 1);
-              partner = obj->partB;
-              partner->unk260 = obj->unk100;
-              partner->speed = obj->unk100;
+              sub = obj->partB;
+              sub->unk260 = obj->unk100;
+              sub->speed = obj->unk100;
               obj->partB->ptr294->unk20 = (obj->partB->unk239 = obj->flagsFB >> 3);
-              new_var = obj->partB;
               obj->partB->offX = (obj->partB->offY = 0);
               lead = obj->partA;
-              partner = new_var;
-              ((struct Bits20C *) partner)->bit7 = 1;
+              partner = obj->partB;
               ((struct Bits20C *) partner)->bit6 = 1;
+              ((struct Bits20C *) partner)->bit7 = 1;
               ((struct Bits20C *) lead)->bit6 = 1;
               ((struct Bits20C *) lead)->bit7 = 1;
             }
@@ -405,7 +409,6 @@ NONMATCH("asm/code_0802BD40/obj_follow_step.s", u32 obj_follow_step(struct Follo
   }
   return result;
 }
-END_NONMATCH
 
 /*
  * Points obj's lead part (partA) in direction dir (0-255, 8 sectors) and sets its move

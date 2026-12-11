@@ -572,7 +572,7 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
     s32 timer2;
     s32 speed;
     s32 over;
-    s32 t;
+    s32 quarter;
 
     for (i = 0; i < 6; i++) {
         struct Partner *p = gWorld->partners[i];
@@ -598,8 +598,7 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
         PAIR_TUNING->unk5470 = 3;
     else
         PAIR_TUNING->unk5470 = 2;
-    t = __divsi3(obj->data->rate << 8, obj->timer) * PAIR_TUNING->unk5470;
-    speed = t / 256;
+    speed = __divsi3(obj->data->rate << 8, obj->timer) * PAIR_TUNING->unk5470 / 256;
     PAIR_TUNING->unk5498 = 0;
     PAIR_TUNING->unk549C = 1;
     if (speed > 8) {
@@ -607,15 +606,20 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
         PAIR_TUNING->unk549C = 0;
     }
     if (speed <= 0) {
-        PAIR_TUNING->unk5498 = 1;
-        PAIR_TUNING->unk549C = 0;
+        *(s32 *)(gWorkBuf + 0x5498) = 1;
+        *(s32 *)(gWorkBuf + 0x549C) = 0;
     }
-    PAIR_TUNING->unk5474 = ((obj->data->rate << 8) / obj->timer + 0x100) / 256;
+    {
+        s32 *const ratio = (s32 *)(gWorkBuf + 0x5474);
+
+        *ratio = (__divsi3(obj->data->rate << 8, obj->timer) + 0x100) / 256;
+    }
     if (PAIR_TUNING->unk5474 > 4)
         PAIR_TUNING->unk5474 = 4;
     if (PAIR_TUNING->unk5474 <= 0)
         PAIR_TUNING->unk5474 = 1;
-    PAIR_TUNING->unk5478 = 16 - obj->data->unkF5 / 4;
+    quarter = obj->data->unkF5 / 4;
+    PAIR_TUNING->unk5478 = 16 - quarter;
     if (PAIR_TUNING->unk5478 < 4)
         PAIR_TUNING->unk5478 = 4;
     PAIR_TUNING->unk547C = 10 - (obj->rate - obj->data->unkF5);
@@ -623,7 +627,11 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
         PAIR_TUNING->unk547C = 4;
     if (PAIR_TUNING->unk547C > 14)
         PAIR_TUNING->unk547C = 14;
-    PAIR_TUNING->framesBase = (obj->data->unk108 << 8) / ((s16)obj->unk1E + obj->rate * 51 / 256) * 70 / 256 + 50;
+    {
+        s32 *const base = &PAIR_FRAMES_BASE;
+
+        *base = __divsi3(obj->data->unk108 << 8, (s16)obj->unk1E + obj->rate * 51 / 256) * 70 / 256 + 50;
+    }
     PAIR_TUNING->framesStep = obj->data->unk108 - (s16)obj->unk1E;
     if (PAIR_TUNING->framesStep < 4)
         PAIR_TUNING->framesStep = 4;
@@ -633,7 +641,7 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
     if (over < 0)
         over = 0;
     PAIR_TUNING->particleCount = obj->data->unkF5 / 2 + over * (obj->data->unkF5 * 25 + 0xC0) / 256;
-    if (PAIR_TUNING->particleCount > obj->data->unkF5)
+    if (obj->data->unkF5 < PAIR_TUNING->particleCount)
         PAIR_TUNING->particleCount = obj->data->unkF5;
     if (obj == heroA && (heroB->flags76 & 6) == 2) {
         heroB->state = start_random_handle;

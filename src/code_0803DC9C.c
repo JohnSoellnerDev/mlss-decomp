@@ -123,6 +123,13 @@ struct Word208Bits
     u8 rest : 5;
 } __attribute__((packed));
 
+/* PairSub+0x33C / +0x33D: bits 0-6 a signed index into PairObj.entries (-1: none). */
+struct EntryIndex7
+{
+    s8 idx : 7;
+    u8 rest : 1;
+} __attribute__((packed));
+
 /* A byte of flags, bit by bit. */
 struct ByteBits
 {
@@ -445,8 +452,14 @@ void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
 void build_gradient_table(void *obj);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void fill_block_word(void *obj, u32 value);
-void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
-void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
+/* The draw functions take a struct CullFlag; callers may also pass the flag byte itself. */
+union CullArg
+{
+    struct CullFlag flag;
+    u8 enabled;
+} __attribute__((packed, transparent_union));
+void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, union CullArg cull);
+void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, union CullArg cull);
 void obj_call_hook_14(void *obj);
 void anim_dma_upload(void *obj);
 void heap_free_b(void *p);
@@ -468,6 +481,7 @@ NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(s
     u8 idx;
     u8 swapped;
     struct CullFlag cull;
+    struct CullFlag cull2;
 
     cull.enabled = TRUE;
     switch (obj->gfxState)
@@ -617,22 +631,24 @@ NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(s
                 }
             } while (swapped);
             order = gUnk_03000D90;
-            for (cnt = 0; cnt < 26; cnt++)
-            {
-                idx = *order++;
-                face = gFaceTable[idx];
-                if (face[0] == 0)
-                    draw_triangle_checked(gUnk_03000D88,
-                                          gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
-                                          gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
-                                          gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1], 0xF, cull);
-                else
-                    draw_quad_face(gUnk_03000D88,
-                                   gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
-                                   gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
-                                   gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1],
-                                   gUnk_03000D8C[face[4]][0], gUnk_03000D8C[face[4]][1], 8, cull);
-            }
+            cnt = 0;
+        draw:
+            idx = *order++;
+            face = gFaceTable[idx];
+            cull2.enabled = TRUE;
+            if (face[0] == 0)
+                draw_triangle_checked(gUnk_03000D88,
+                                      gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
+                                      gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
+                                      gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1], 0xF, cull);
+            else
+                draw_quad_face(gUnk_03000D88,
+                               gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
+                               gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
+                               gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1],
+                               gUnk_03000D8C[face[4]][0], gUnk_03000D8C[face[4]][1], 8, cull2);
+            if (++cnt < 26)
+                goto draw;
             obj_call_hook_14(gUnk_03000D88);
             anim_dma_upload(gUnk_03000D88);
             gUnk_03000D9E = gSys.speed8C1;
@@ -738,14 +754,13 @@ void set_flag(u8 *flags, u32 a, u32 id, u32 value);
 void save_prev_position(void *obj);
 extern u8 *gParty;
 extern u8 *gUnk_03000FC0;
-NONMATCH("asm/code_0803DC9C/obj_update_entry.s", void obj_update_entry(u8 *task))
+void obj_update_entry(u8 *task)
 {
     u8 *obj;
     u8 **entries;
     u8 *subA;
     u8 *subB;
     u32 stopped;
-    u8 *ent;
     u8 *sub;
     u8 *p368;
     u8 *e;
@@ -754,7 +769,8 @@ NONMATCH("asm/code_0803DC9C/obj_update_entry.s", void obj_update_entry(u8 *task)
     u32 type;
     u32 hi;
     u32 mode;
-    u8 *kind;
+    u8 *unit;
+    u8 *ent;
     u32 n;
     u8 **blocks;
 
@@ -826,7 +842,7 @@ NONMATCH("asm/code_0803DC9C/obj_update_entry.s", void obj_update_entry(u8 *task)
             if (type > 1 && !obj_test_mode(obj, i))
                 goto clear;
             if (hi != 1 && *(s8 *)(sub + 0x344) == *(s8 *)(sub + 0x345)
-                && (slots[0] == e || *(u8 **)(obj + 0xEC) == e))
+                && (*(u8 **)(obj + 0xE8) == e || *(u8 **)(obj + 0xEC) == e))
                 goto clear;
             if (!(obj[0x2B8] & 0x10) && !(obj[0x209] & 0x20) && (hi == 1 || !(obj[0x20A] & 0x18)))
             {
@@ -856,160 +872,174 @@ NONMATCH("asm/code_0803DC9C/obj_update_entry.s", void obj_update_entry(u8 *task)
     }
     if ((u8)(obj[0x12A] - 1) > 1)
         goto tail;
-    sub = subA;
-    kind = *(u8 **)(sub + 0x368);
-    i = 0;
-    while (1)
     {
-        if ((sub[0x33C] & 0x7F) == 0x7F)
-            goto next2;
-        ent = entries[(s32)((u32)sub[0x33C] << 25) >> 25];
-        switch (((u32)ent[0x20E] << 26) >> 29)
-        {
-        case 0:
-            if (obj[0x208] & 8)
-                break;
-        case 1:
-            if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (sub[0x352] & 1)
-                && (((ent[0x20C] & 0xE) == 0
-                     && (((u32)sub[0x33C] << 25) != ((u32)sub[0x33D] << 25)
-                         || (*(s8 *)(sub + 0x342) != -1 && *(s8 *)(sub + 0x342) != (s8)sub[0x343])))
-                    || ((ent[0x20C] & 0xE) == 8
-                        && (((u32)sub[0x33C] << 25) != ((u32)sub[0x33D] << 25)
-                            || *(s8 *)(sub + 0x344) != *(s8 *)(sub + 0x345)))
-                    || (ent[0x20C] & 0xE) == 2
-                    || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                        && obj_test_mode(obj, i))))
-            {
-                apply_anim_state(obj, sub, ent);
-                i = 2;
-            }
-            break;
-        case 2:
-            if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (sub[0x352] & 2)
-                && (((ent[0x20C] & 0xE) == 0
-                     && (((u32)sub[0x33C] << 25) != ((u32)sub[0x33D] << 25)
-                         || (*(s8 *)(sub + 0x342) != -1 && *(s8 *)(sub + 0x342) != (s8)sub[0x343])))
-                    || ((ent[0x20C] & 0xE) == 8
-                        && (((u32)sub[0x33C] << 25) != ((u32)sub[0x33D] << 25)
-                            || *(s8 *)(sub + 0x344) != *(s8 *)(sub + 0x345)))
-                    || (ent[0x20C] & 0xE) == 2
-                    || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                        && obj_test_mode(obj, i))))
-            {
-                apply_anim_state(obj, sub, ent);
-                i = 2;
-            }
-            break;
-        case 7:
-            if ((*(u32 *)(ent + 0x33C) & 0x01FE0001) != 0x01FE0001)
-                break;
-            if (!(sub[0x352] & 4))
-                break;
-            if ((((u32)*(u16 *)(sub + 0x24) << 23) >> 30) & 1)
-                obj_clear_mask_if_timer(ent);
-            if (ent[0x33C] & 4)
-            {
-                if (*(s16 *)(ent + 0x340) <= 0)
-                    break;
-                if (!((((u32)*(u16 *)(sub + 0x24) << 23) >> 30) & 1))
-                    break;
-                if (ent[0x20F] & 2)
-                {
-                    u8 code = obj_apply_anim_code(ent, sub[0x54]);
+        u8 *kind;
 
-                    draw_desc_with_offset(obj, ent, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28, code, 0, (u8)1);
-                    obj_build_message(obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
-                                      (*(u32 *)(ent + 0x33C) << 15) >> 25,
-                                      *(s16 *)(*(u8 **)(ent + 0x294) + 2) < 0x40);
+        unit = subA;
+        kind = *(u8 **)(unit + 0x368);
+        i = 0;
+        while (1)
+        {
+            if (((struct EntryIndex7 *)(unit + 0x33C))->idx == -1)
+                goto next2;
+            ent = entries[((struct EntryIndex7 *)(unit + 0x33C))->idx];
+            switch (((u32)ent[0x20E] << 26) >> 29)
+            {
+            case 0:
+                if (obj[0x208] & 8)
+                    break;
+            case 1:
+                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 1)
+                    && (((ent[0x20C] & 0xE) == 0
+                         && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                             || (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343])))
+                        || ((ent[0x20C] & 0xE) == 8
+                            && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                                || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
+                        || (ent[0x20C] & 0xE) == 2
+                        || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
+                            && obj_test_mode(obj, i))))
+                {
+                    apply_anim_state(obj, unit, ent);
+                    i = 2;
                 }
+                break;
+            case 2:
+                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 2)
+                    && (((ent[0x20C] & 0xE) == 0
+                         && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                             || (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343])))
+                        || ((ent[0x20C] & 0xE) == 8
+                            && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                                || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
+                        || (ent[0x20C] & 0xE) == 2
+                        || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
+                            && obj_test_mode(obj, i))))
+                {
+                    apply_anim_state(obj, unit, ent);
+                    i = 2;
+                }
+                break;
+            case 7:
+                if ((*(u32 *)(ent + 0x33C) & 0x01FE0001) != 0x01FE0001)
+                    break;
+                if (!(unit[0x352] & 4))
+                    break;
+                if ((((u32)*(u16 *)(unit + 0x24) << 23) >> 30) & 1)
+                    obj_clear_mask_if_timer(ent);
+                if (ent[0x33C] & 4)
+                {
+                    if (*(s16 *)(ent + 0x340) <= 0)
+                        break;
+                    if (!((((u32)*(u16 *)(unit + 0x24) << 23) >> 30) & 1))
+                        break;
+                    if (ent[0x20F] & 2)
+                    {
+                        u8 code = obj_apply_anim_code(ent, unit[0x54]);
+
+                        draw_desc_with_offset(obj, ent, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28, code, 0, (u8)1);
+                        obj_build_message(obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
+                                          (*(u32 *)(ent + 0x33C) << 15) >> 25,
+                                          *(s16 *)(*(u8 **)(ent + 0x294) + 2) < 0x40);
+                    }
+                    else
+                    {
+                        u8 *tbl = *(u8 **)(ent + 0x338);
+
+                        ((void (*)(void *))*(u32 *)(tbl + 0x24))(ent + *(s16 *)(tbl + 0x20));
+                        set_slot_value(0x95, -1);
+                    }
+                }
+                else if ((((u32)*(u16 *)(unit + 0x24) << 23) >> 30) & 1)
+                {
+                    apply_anim_state(obj, unit, ent);
+                }
+                break;
+            case 3:
+                if (obj[0x12A] != 2)
+                    break;
+                if (!(unit[0x352] & 8))
+                {
+                    if (i != 0)
+                        break;
+                    if ((obj[0x246] & 0x1C) != 0x10)
+                        break;
+                    if (!((((u32)unit[0x350] << 26) >> 30) & 2))
+                        break;
+                }
+                if ((u8)(unit[0x342] + 1) > 1)
+                    break;
+                if ((((u32)unit[0x350] << 26) >> 30) & 2)
+                {
+                    if (i == 0 && (unit[0x35B] & 0x40))
+                        mode = 0;
+                    else if ((ent[0x33D] & 0xF0) == 0x10)
+                    {
+                        u8 *party = gParty;
+
+                        party += unit[0x54] * 0x3C;
+                        mode = party[0x35] == 1 ? 5 : 3;
+                    }
+                    else
+                        mode = 1;
+                }
+                else if ((u16)(*(u16 *)(unit + 4) - 8) <= 1)
+                    mode = 2;
                 else
                 {
-                    u8 *tbl = *(u8 **)(ent + 0x338);
+                    u32 f = obj[0x208];
 
-                    ((void (*)(void *))*(u32 *)(tbl + 0x24))(ent + *(s16 *)(tbl + 0x20));
-                    set_slot_value(0x95, -1);
+                    if (((f & 0x10) && unit[0x54] != ((f << 29) >> 31)) || (ent[0x33E] & 3) == 1)
+                        mode = 4;
+                    else
+                        mode = 0;
                 }
-            }
-            else if ((((u32)*(u16 *)(sub + 0x24) << 23) >> 30) & 1)
-            {
-                apply_anim_state(obj, sub, ent);
-            }
-            break;
-        case 3:
-            if (obj[0x12A] != 2)
-                break;
-            if (!(sub[0x352] & 8))
-            {
-                if (i != 0)
-                    break;
-                if ((obj[0x246] & 0x1C) != 0x10)
-                    break;
-                if (!((((u32)sub[0x350] << 26) >> 30) & 2))
-                    break;
-            }
-            if ((u8)(sub[0x342] + 1) > 1)
-                break;
-            if ((((u32)sub[0x350] << 26) >> 30) & 2)
-            {
-                if (i == 0 && (sub[0x35B] & 0x40))
-                    mode = 0;
-                else if ((ent[0x33D] & 0xF0) == 0x10)
-                    mode = gParty[sub[0x54] * 0x3C + 0x35] == 1 ? 5 : 3;
-                else
-                    mode = 1;
-            }
-            else if ((u16)(*(u16 *)(sub + 4) - 8) <= 1)
-                mode = 2;
-            else if ((((struct ByteBits *)(obj + 0x208))->b4 && sub[0x54] != ((struct ByteBits *)(obj + 0x208))->b2)
-                     || (ent[0x33E] & 3) == 1)
-                mode = 4;
-            else
-                mode = 0;
-            {
-                u8 flag = 0;
+                {
+                    u8 flag = 0;
+                    u32 f = obj[0x208];
 
-                if (!((struct ByteBits *)(obj + 0x208))->b4)
-                    flag = sub[0x54] != ((struct ByteBits *)(obj + 0x208))->b2;
-                obj_reset_sprites_and_state(obj, mode, sub, ent, flag);
+                    if (!(f & 0x10))
+                        flag = (u32)-(unit[0x54] ^ ((f << 29) >> 31)) >> 31;
+                    obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
+                }
+                *(u16 *)(*(u8 **)(obj + 0x200) + 0x244) = 0;
+                *(u16 *)(*(u8 **)(obj + 0x200) + 0x242) = 0;
+                if (*(u8 **)(obj + 0x204) != NULL)
+                {
+                    *(u16 *)(*(u8 **)(obj + 0x204) + 0x244) = 0;
+                    *(u16 *)(*(u8 **)(obj + 0x204) + 0x242) = 0;
+                }
+                unit[0x33C] |= 0x7F;
+                return;
+            case 5:
+                if (*(s8 *)(unit + 0x342) != 0)
+                    break;
+                if (test_flag_stage(obj) <= (*(u32 *)(ent + 0x22C) & 3))
+                    break;
+                ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
+                obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
+                ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 2;
+                obj_set_active(ent, 0);
+                set_flag(gUnk_03000FC0 + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
+                break;
+            case 4:
+                if (*(s8 *)(unit + 0x342) != 0)
+                    break;
+                ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
+                obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
+                ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 1;
+                obj_set_active(ent, 0);
+                break;
             }
-            *(u16 *)(*(u8 **)(obj + 0x200) + 0x244) = 0;
-            *(u16 *)(*(u8 **)(obj + 0x200) + 0x242) = 0;
-            if (*(u8 **)(obj + 0x204) != NULL)
+        next2:
+            i++;
+            if (i > 1)
+                break;
+            if (i == 1)
             {
-                *(u16 *)(*(u8 **)(obj + 0x204) + 0x244) = 0;
-                *(u16 *)(*(u8 **)(obj + 0x204) + 0x242) = 0;
+                unit = *(u8 **)(obj + 0x204);
+                kind = *(u8 **)(unit + 0x368);
             }
-            sub[0x33C] |= 0x7F;
-            return;
-        case 5:
-            if (*(s8 *)(sub + 0x342) != 0)
-                break;
-            if (test_flag_stage(obj) <= (*(u32 *)(ent + 0x22C) & 3))
-                break;
-            ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
-            obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
-            ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 2;
-            obj_set_active(ent, 0);
-            set_flag(gUnk_03000FC0 + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
-            break;
-        case 4:
-            if (*(s8 *)(sub + 0x342) != 0)
-                break;
-            ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
-            obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
-            ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 1;
-            obj_set_active(ent, 0);
-            break;
-        }
-    next2:
-        i++;
-        if (i > 1)
-            break;
-        if (i == 1)
-        {
-            sub = *(u8 **)(obj + 0x204);
-            kind = *(u8 **)(sub + 0x368);
         }
     }
 tail:
@@ -1028,4 +1058,3 @@ tail:
     for (i = 0; i < 8; i++)
         save_prev_position(blocks[i]);
 }
-END_NONMATCH

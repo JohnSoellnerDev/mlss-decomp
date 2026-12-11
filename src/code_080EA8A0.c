@@ -1895,7 +1895,7 @@ void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
     }
 }
 
-NONMATCH("asm/code_080EA8A0/step_effect_slot.s", u8 step_effect_slot(u8 *owner, u32 index, u8 *state))
+u8 step_effect_slot(u8 *owner, u32 index, u8 *state)
 {
     struct ScriptObj *slot = (struct ScriptObj *)state;
     struct EffectSlotState *st;
@@ -1982,14 +1982,19 @@ NONMATCH("asm/code_080EA8A0/step_effect_slot.s", u8 step_effect_slot(u8 *owner, 
     {
         struct EffectSlotState *after;
         u32 x;
+        s8 *flags;
+        s32 bit2;
+        s32 bit1;
 
         apply_key_filter(*(u8 **)(owner + 0x14), ks->keys[0]);
         after = (struct EffectSlotState *)gEffectState;
         x = after->keys[0] != 0;
-        after->slot0 = x;
-        after->keySet = x;
+        flags = (s8 *)after + 0x55A;
+        bit2 = x << 2;
+        *flags = (*flags & ~4) | bit2;
+        bit1 = x << 1;
+        *flags = (*flags & ~2) | bit1;
         ((struct EffectSlotState *)gEffectState)->mode = 0;
     }
     return 1;
 }
-END_NONMATCH

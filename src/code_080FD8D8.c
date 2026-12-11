@@ -1108,7 +1108,7 @@ void setup_status_panel(void);
 void set_status_entry(u32 value, void *dst, u32 flag);
 void hero_select_step(struct StateOwner *owner);
 extern u8 *gParty;
-NONMATCH("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(struct StateOwner *owner))
+void hero_select_begin(struct StateOwner *owner)
 {
   u8 *new_var;
   s32 hero;
@@ -1117,7 +1117,7 @@ NONMATCH("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(struct 
   hero = ~((struct Battler *) gWorld->cur)->slot;
   gWorld->unk342 = 0x80;
   {
-    u32 pick = gWorld->pick0[hero];
+    register u32 pick asm("r3") = gWorld->pick0[hero];
     s32 i;
     gWorld->sel[0] = 0x80;
     if (pick != 0xFF)
@@ -1134,7 +1134,7 @@ NONMATCH("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(struct 
     }
   }
   {
-    u32 pick = gWorld->pick1[hero];
+    register u32 pick asm("r3") = gWorld->pick1[hero];
     s32 i;
     gWorld->sel[1] = 0x80;
     if (pick != 0xFF)
@@ -1152,7 +1152,7 @@ NONMATCH("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(struct 
   }
   gWorld->tierBits = *((u32 *) ((new_var = gParty) - (-(hero * 0x3C))));
   {
-    u32 pick = gWorld->pick2[hero];
+    register u32 pick asm("r3") = gWorld->pick2[hero];
     s32 i;
     gWorld->sel[2] = 0x80;
     if (pick != 0xFF)
@@ -1203,4 +1203,3 @@ NONMATCH("asm/code_080FD8D8/hero_select_begin.s", void hero_select_begin(struct 
   ((struct ObjFlags7F *) gWorld->cur)->bit3 = 0;
   owner->callback = (u32) hero_select_step;
 }
-END_NONMATCH

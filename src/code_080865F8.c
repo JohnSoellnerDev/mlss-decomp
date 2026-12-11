@@ -613,6 +613,32 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 }
 
 void obj_arrive_check(struct Actor *obj);
+
+/* Sets the step (stepX/Y/Z) to the direction (dx, dy, dh) scaled to length 0x200. */
+static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s32 dy, s32 dh)
+{
+    s32 speed = 0x200;
+    s32 len;
+
+    dx /= 4;
+    dy /= 4;
+    dh /= 4;
+    if (dx == 0 && dy == 0 && dh == 0)
+    {
+        *stepX = 0;
+        *stepY = 0;
+        *stepZ = 0;
+    }
+    else
+    {
+        /* gMathRoutines starts with the integer square root */
+        len = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + dh * dh);
+        *stepX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dx, len);
+        *stepY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dy, len);
+        *stepZ = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dh, len);
+    }
+}
+
 NONMATCH("asm/code_080865F8/obj_track_target.s", void obj_track_target(struct Actor *obj))
 {
     struct Rec *rec = obj->data;

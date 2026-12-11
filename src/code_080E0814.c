@@ -201,7 +201,7 @@ void sub_080E48C0(struct ChainNode *nodes, s32 count);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void unknown_code_08084032(struct ChainSpr *obj, s32 x, s32 y);
 
-NONMATCH("asm/code_080E0814/unknown_thumb_080e0814.s", void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count))
+void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
 {
     struct ChainSpr *spr;
     s32 pos[3];
@@ -225,6 +225,9 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e0814.s", void unknown_thumb_080e08
     flags = 0;
     for (i = 0; i < count; i++)
     {
+        u32 bits = flags & 0x3FF;
+        u16 zero = 0;
+
         pos[0] = nodes[i].x / 256;
         pos[1] = nodes[i].y / 256;
         pos[2] = nodes[i].z / 256;
@@ -234,21 +237,20 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e0814.s", void unknown_thumb_080e08
         pal = 1;
         if (pos[0] >= -4 && pos[1] >= -4 && pos[0] <= 244 && pos[1] <= 164)
         {
-            spr->unk6 = 0;
+            spr->unk6 = zero;
             spr->unk8 = (pos[2] << 14) | 0x80000000;
-            spr->unk0 = 0;
-            spr->unk2 = 0;
-            spr->unk4 = 0;
+            spr->unk0 = zero;
+            spr->unk2 = zero;
+            spr->unk4 = zero;
             unknown_code_08084032(spr, pos[0], pos[1]);
-            spr->unk4 = (spr->unk4 & 0xFC00) | 4 | (flags & 0x3FF);
-            spr->unk4 = (spr->unk4 & 0x0FFF) | (pal << 12) | (flags & 0x3FF);
+            spr->unk4 = (spr->unk4 & 0xFC00) | 4 | bits;
+            spr->unk4 = (spr->unk4 & 0x0FFF) | (pal << 12) | bits;
             spr->unk4 = (spr->unk4 & 0xF3FF) | ((spr->unk8 >> 30) << 10);
             spr = spr->next;
         }
     }
     gModelCtx->freeSpr = spr;
 }
-END_NONMATCH
 
 struct DmaCtl0
 {
@@ -553,7 +555,7 @@ void rotate_point_list(s32 angle)
     }
 }
 
-NONMATCH("asm/code_080E0814/rasterize_outline_rows.s", void rasterize_outline_rows(s32 x, s32 y, s32 z))
+void rasterize_outline_rows(s32 x, s32 y, s32 z)
 {
     u8 *rows;
     struct RecXYZ *pts;
@@ -643,7 +645,6 @@ NONMATCH("asm/code_080E0814/rasterize_outline_rows.s", void rasterize_outline_ro
             while (--y1 != 0)
             {
                 err -= dx;
-                old = out[0];
                 while (err < 0)
                 {
                     x0 += step;
@@ -655,6 +656,7 @@ NONMATCH("asm/code_080E0814/rasterize_outline_rows.s", void rasterize_outline_ro
                     v = (u8)x0;
                 else
                     v = 0xF0;
+                old = out[0];
                 left = old;
                 if (left == 0xFF)
                     out[0] = v;
@@ -670,7 +672,6 @@ NONMATCH("asm/code_080E0814/rasterize_outline_rows.s", void rasterize_outline_ro
         }
     }
 }
-END_NONMATCH
 
 /* Moves a stream-driven object along its path. The stream holds triples (dx, dy, frames):
    when the frame count runs out, the next triple shifts the world's item offset by the change from
@@ -811,7 +812,10 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16
     s32 oz, uz, vz;
     s32 a, b, c, d, det;
     s32 pa, pb, pc, pd;
+    s32 x0;
     u32 slot;
+    u32 bank;
+    u32 off;
     struct OamAffineParams *affine;
 
     ox = -0x800;
@@ -824,11 +828,11 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16
     vz = 0;
 
     {
-        s32 t = ox;
+        s32 t, u;
 
-        ox = ox * (gCosineTable[rx & 0xFF] / 64) - t * (gSineTable[rx & 0xFF] / 64);
-        oy = t * (gCosineTable[rx & 0xFF] / 64);
-        oy += t * (gSineTable[rx & 0xFF] / 64);
+        ox = ox * (gCosineTable[rx & 0xFF] / 64) - (gSineTable[rx & 0xFF] / 64) * (t = ox);
+        u = t;
+        oy = u * (gCosineTable[rx & 0xFF] / 64) + t * (gSineTable[rx & 0xFF] / 64);
     }
     {
         s32 t = ux;
@@ -883,27 +887,28 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16
     }
 
     {
-        s32 t = ox;
+        s32 t = oz;
 
-        ox = t * (gCosineTable[rz & 0xFF] / 64) + oz * (gSineTable[rz & 0xFF] / 64);
-        oz = oz * (gCosineTable[rz & 0xFF] / 64) - t * (gSineTable[rz & 0xFF] / 64);
+        oz = t * (gCosineTable[rz & 0xFF] / 64) - ox * (gSineTable[rz & 0xFF] / 64);
+        ox = ox * (gCosineTable[rz & 0xFF] / 64) + t * (gSineTable[rz & 0xFF] / 64);
     }
     {
-        s32 t = ux;
+        s32 t = uz;
 
-        ux = t * (gCosineTable[rz & 0xFF] / 64) + uz * (gSineTable[rz & 0xFF] / 64);
-        uz = uz * (gCosineTable[rz & 0xFF] / 64) - t * (gSineTable[rz & 0xFF] / 64);
+        uz = t * (gCosineTable[rz & 0xFF] / 64) - ux * (gSineTable[rz & 0xFF] / 64);
+        ux = ux * (gCosineTable[rz & 0xFF] / 64) + t * (gSineTable[rz & 0xFF] / 64);
     }
     {
-        s32 t = vx;
+        s32 t = vz;
 
-        vx = t * (gCosineTable[rz & 0xFF] / 64) + vz * (gSineTable[rz & 0xFF] / 64);
-        vz = vz * (gCosineTable[rz & 0xFF] / 64) - t * (gSineTable[rz & 0xFF] / 64);
+        vz = t * (gCosineTable[rz & 0xFF] / 64) - vx * (gSineTable[rz & 0xFF] / 64);
+        vx = vx * (gCosineTable[rz & 0xFF] / 64) + t * (gSineTable[rz & 0xFF] / 64);
     }
 
-    a = (ux - ox) * scaleX / 256;
-    b = (uy - ox) * scaleY / 256;
-    c = (vx - ox) * scaleX / 256;
+    x0 = ox;
+    a = (ux - x0) * scaleX / 256;
+    b = (uy - x0) * scaleY / 256;
+    c = (vx - x0) * scaleX / 256;
     d = (vy - ox) * scaleY / 256;
     det = (a * d - b * c) / 256;
     pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(d << 12, det);
@@ -927,11 +932,15 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16
     if (pd < -0x7FFF)
         return;
     slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
-    affine = (struct OamAffineParams *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + ((slot << 5) + (u32)(gSys + 0x80)));
+    bank = ((u32)gSys[0x888] << 28) >> 31;
+    bank <<= 10;
+    off = (slot << 5) + (u32)(gSys + 0x80);
+    affine = (struct OamAffineParams *)(bank + off);
     affine->pa = pa;
     affine->pb = pb;
     affine->pc = pc;
     affine->pd = pd;
+    x0 = x0;
 }
 END_NONMATCH
 

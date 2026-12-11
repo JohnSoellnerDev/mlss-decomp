@@ -305,6 +305,8 @@ u32 dispatch_kind_handler();
 
 NONMATCH("asm/code_080EC304/obj_command_dispatch.s", u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args))
 {
+    u8 noOffset = 0;
+
     switch (thread->command)
     {
     case 0:
@@ -481,7 +483,7 @@ NONMATCH("asm/code_080EC304/obj_command_dispatch.s", u32 obj_command_dispatch(u8
     {
         struct SceneObjList *scene = *(struct SceneObjList **)(owner + 0x14);
 
-        draw_desc_with_offset(scene, scene->objs[args[0]], args[1], (u8)(args[2] != 0), args[3], (ByteArg)(u8)0);
+        draw_desc_with_offset(scene, scene->objs[args[0]], args[1], (u8)(args[2] != 0), args[3], noOffset);
         break;
     }
     case 85:
@@ -724,11 +726,12 @@ void reset_obj_params_a(u8 *dst, u8 *obj, u32 a, u32 b, u32 c, u32 d);
 void obj_finish_move_step(void *obj);
 void obj_stop_motion(void *obj);
 void obj_apply_state_a(void *obj);
-NONMATCH("asm/code_080EC304/effect_entry_step.s", u32 effect_entry_step(u8 *owner, u8 *ent, struct ScriptThread *rec, u32 *args, u8 cur))
+u32 effect_entry_step(u8 *owner, u8 *ent, struct ScriptThread *rec, u32 *args, u8 cur)
 {
     u8 *obj = *(u8 **)(*(u8 **)(owner + 0x14) + args[1] * 4 + 0x28);
     u8 *slot = obj + 0x58;
     u32 mode = 1;
+    u8 idle;
 
     if (ent != NULL)
         cur = ent[0x54] + 4;
@@ -762,7 +765,8 @@ NONMATCH("asm/code_080EC304/effect_entry_step.s", u32 effect_entry_step(u8 *owne
         break;
     case 4:
     case 5:
-        if ((s32)((1 ^ *(u16 *)(slot + 0xA0))) & 1)
+        idle = (*(u16 *)(slot + 0xA0) ^ 1) & 1;
+        if (idle)
         {
             if (*(u16 *)(slot + 0xA0) & 2)
                 obj_finish_move_step(obj);
@@ -778,7 +782,8 @@ NONMATCH("asm/code_080EC304/effect_entry_step.s", u32 effect_entry_step(u8 *owne
         break;
     case 6:
     case 7:
-        if ((s32)((1 ^ *(u16 *)(slot + 0xA0))) & 1)
+        idle = (*(u16 *)(slot + 0xA0) ^ 1) & 1;
+        if (idle)
         {
             if (*(u16 *)(slot + 0xA0) & 2)
                 obj_finish_move_step(obj);
@@ -794,7 +799,6 @@ NONMATCH("asm/code_080EC304/effect_entry_step.s", u32 effect_entry_step(u8 *owne
     }
     return !(rec->flags & 4);
 }
-END_NONMATCH
 
 struct FlagBit0
 {

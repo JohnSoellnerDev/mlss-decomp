@@ -436,7 +436,7 @@ void obj_update_sprites_e130(void *obj);
 void obj_update_y_limit(void *obj, void *tiles);
 void cam_scroll_anim(void *cam, u8 flag);
 void cam_follow_target(void *cam, struct StepPos *pos);
-NONMATCH("asm/code_0815B1DC/transition_scene_step.s", s32 transition_scene_step(struct GameVars *game))
+s32 transition_scene_step(struct GameVars *game)
 {
     s32 result;
     struct StepPos cam;
@@ -463,9 +463,14 @@ NONMATCH("asm/code_0815B1DC/transition_scene_step.s", s32 transition_scene_step(
     camera_follow_chars(game);
     {
         struct StepChar **hero = (struct StepChar **)&game->heroA;
+        u32 mode;
+        u32 follow;
 
         (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0);
-        if (((struct HalfBit0 *)&game->flags1CB4)->b0)
+        mode = game->flags1CB4;
+        follow = 1;
+        follow &= mode;
+        if (follow)
         {
             cam_scroll_anim(game->cam1CBC, ((struct GameModeBit6 *)&gGameMode)->bit6);
             if (((*hero)->flags ^ 1) & 1)
@@ -509,12 +514,19 @@ NONMATCH("asm/code_0815B1DC/transition_scene_step.s", s32 transition_scene_step(
             visible = 0;
         if (visible)
         {
-            s32 on = obj->flags2E & 1;
+            union { u8 v; } __attribute__((packed)) cur;
+            u8 bit;
+            register u32 one asm("r0");
+            s32 on;
 
+            cur.v = obj->flags2E;
+            bit = 1;
+            one = 1;
+            on = (u8)one & cur.v;
             flags = &obj->flags2E;
             if (!on)
             {
-                *flags |= 1;
+                *flags = bit | *flags;
                 obj->table->update((u8 *)obj + obj->table->off10, 0, 0, &game->scrollX, 3);
             }
         }
@@ -703,7 +715,6 @@ NONMATCH("asm/code_0815B1DC/transition_scene_step.s", s32 transition_scene_step(
         return 2;
     return 0;
 }
-END_NONMATCH
 
 /* Centres the scene's camera (BG1 scroll) between the two characters: 120 px left of and 140 px
    above their midpoint, kept within 0..(level width - 1) * 256 px horizontally (the level's

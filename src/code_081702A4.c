@@ -179,14 +179,14 @@ struct SlotPair
 
 NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
 {
+    u32 cur;
     u32 spawned;
     u8 *t;
-    u32 shift;
-    u32 order;
+    long shift;
+    s32 order;
     void **s;
     s32 col;
     u32 ofs;
-    u32 cur;
 
     spawned = 0;
     col = 1;
@@ -202,7 +202,7 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a
         {
             obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
             *(void **)(t + ofs) = *s;
-            *(u16 *)(*(u8 **)(t + ofs) + 0x50) = 6 - col;
+            (*(struct SlotObj **)(t + ofs))->flags50 = 6 - col;
             *s = (void *)cur;
             spawned++;
         }
@@ -210,7 +210,7 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a
         ofs += 4;
         s++;
     }
-    if (spawned != 0)
+    if ((unsigned short)spawned != 0)
     {
         obj_claim_slot_97(obj);
         obj->slotsA8[group] = (void *)8;
@@ -225,8 +225,15 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a
 }
 END_NONMATCH
 
+/* TRUE while col is still a column of the row (counting down to 0). */
+static inline u32 col_in_row(s32 col)
+{
+    if (col < 0)
+        return FALSE;
+    return TRUE;
+}
 
-NONMATCH("asm/code_081702A4/obj_setup_row_slots_b.s", void obj_setup_row_slots_b(struct SlotObj *obj, s32 group))
+void obj_setup_row_slots_b(struct SlotObj *obj, s32 group)
 {
     u32 spawned;
     u8 *t;
@@ -250,18 +257,22 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_b.s", void obj_setup_row_slots_b
     s = (void **)(b + 0x10);
     for (; col >= 0; col--)
     {
-        cur = *(u32 *)(t + ofs);
+        struct SlotObj **a = (struct SlotObj **)(t + ofs);
+        void **next;
+
+        cur = (u32)*a;
         if (cur == 0 && *s != 0)
         {
             obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
-            *(void **)(t + ofs) = *s;
-            *(u16 *)(*(u8 **)(t + ofs) + 0x50) = 4 - col;
+            *a = *s;
+            (*a)->flags50 = 4 - col;
             *s = (void *)cur;
             spawned++;
         }
         order -= 0x1000;
         ofs -= 4;
-        s--;
+        next = s - 1;
+        s = next;
     }
     if (spawned != 0)
     {
@@ -276,7 +287,6 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_b.s", void obj_setup_row_slots_b
         obj->flagsE8 &= 0xFF80;
     }
 }
-END_NONMATCH
 
 /* One row group of the slot board: every empty slot among its five pairs takes the object waiting
    behind it (its flags50 gets the group's limit), and the group's count and flagsE8 bits are updated. */
@@ -563,24 +573,23 @@ void hud_update_tiles(struct SlotObj *obj)
     draw_two_numbers(obj);
 }
 
+/* Copies a 4x2 tile block of the HUD map from src to dst. */
+static inline void hud_copy_block(u16 *src, u16 *dst)
+{
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
+    dst[0x20] = src[0x20];
+    dst[0x21] = src[0x21];
+    dst[0x22] = src[0x22];
+    dst[0x23] = src[0x23];
+}
 
-NONMATCH("asm/code_081702A4/obj_reset_hud_tiles.s", void obj_reset_hud_tiles(struct SlotObj *obj))
+void obj_reset_hud_tiles(struct SlotObj *obj)
 {
     obj->flagsE8 &= ~0x1000;
-    {
-        u16 *label = HUD_MAP_AT(0, 6);
-        u16 *dst;
-
-        dst = HUD_MAP_AT(3, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        dst[0x20] = label[0x20];
-        dst[0x21] = label[0x21];
-        dst[0x22] = label[0x22];
-        dst[0x23] = label[0x23];
-    }
+    hud_copy_block(HUD_MAP_AT(0, 6), HUD_MAP_AT(3, 0));
     {
         u16 *label = HUD_MAP_AT(0, 6);
         u16 *dst;
@@ -638,7 +647,6 @@ NONMATCH("asm/code_081702A4/obj_reset_hud_tiles.s", void obj_reset_hud_tiles(str
         *HUD_MAP_AT(16, 5) = label[0x23];
     }
 }
-END_NONMATCH
 
 /* Frame update of the slot puzzle's column cursor. Holding LEFT/RIGHT moves it to the column beside
    it (columns 0-5); holding A and pressing UP/DOWN shifts the whole column that way

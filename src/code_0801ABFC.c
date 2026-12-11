@@ -1173,7 +1173,7 @@ END_NONMATCH
 
 /* Clips the line (x0, y0)-(x1, y1) to the 240x160 screen (Cohen-Sutherland): the endpoints outside
    the screen move to where the line crosses an edge. Returns 1 if the clipped line is visible, else 0. */
-s32 clip_to_screen_rows(void *obj, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+u8 clip_to_screen_rows(void *obj, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
     u8 out0;
     u8 out1;

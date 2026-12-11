@@ -306,7 +306,7 @@ u8 test_flag(u8 *table, u8 *tableB, u16 id);
 extern u32 gUnk_03000FC0;
 extern u8 gUnk_03000BD4;
 extern struct SlotWorld *gWorld;
-extern u8 gGlyphIndexTable[];
+extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000280[];
 extern u8 *gMemRoutines;
@@ -814,6 +814,7 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
 {
     struct ShapeTask *task = (struct ShapeTask *)self;
     struct WipeVertex *verts;
+    s32 i;
 
     if (--task->framesLeft == -1)
     {
@@ -829,7 +830,6 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
     {
         s32 t;
         s32 scale;
-        s32 i;
 
         if (task->kind == 1)
             t = task->framesLeft;
@@ -838,14 +838,16 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
         scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 6, task->duration);
         if (task->kind == 0)
             t = -t;
+        i = 0;
         verts = WIPE_VERTS(task);
-        for (i = 0; i < task->vertexCount; i++)
+        for (; i < task->vertexCount; i++)
         {
-            s32 x, y, px, py;
+            s32 x, y, px, py, j;
             u8 angle = t * 3;
 
-            x = gShapeTable[i * 2];
-            y = gShapeTable[i * 2 + 1];
+            j = i * 2;
+            x = gShapeTable[j];
+            y = gShapeTable[j + 1];
             px = x;
             py = y;
             if (angle != 0)
@@ -944,17 +946,17 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
             r = -r;
         verts = WIPE_VERTS(task);
         ang = r / 8;
-        verts[0].x = gCosineTable[ang & 0xFF] / 64 * a - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
-        verts[0].y = gCosineTable[ang & 0xFF] / 64 * b + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
+        verts[0].x = a * (gCosineTable[ang & 0xFF] / 64) - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
+        verts[0].y = b * (gCosineTable[ang & 0xFF] / 64) + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
         a = -a;
-        verts[1].x = gCosineTable[ang & 0xFF] / 64 * a - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
-        verts[1].y = gCosineTable[ang & 0xFF] / 64 * b + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
+        verts[1].x = a * (gCosineTable[ang & 0xFF] / 64) - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
+        verts[1].y = b * (gCosineTable[ang & 0xFF] / 64) + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
         b = -b;
-        verts[2].x = gCosineTable[ang & 0xFF] / 64 * a - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
-        verts[2].y = gCosineTable[ang & 0xFF] / 64 * b + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
+        verts[2].x = a * (gCosineTable[ang & 0xFF] / 64) - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
+        verts[2].y = b * (gCosineTable[ang & 0xFF] / 64) + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
         a = -a;
-        verts[3].x = gCosineTable[ang & 0xFF] / 64 * a - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
-        verts[3].y = gCosineTable[ang & 0xFF] / 64 * b + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
+        verts[3].x = a * (gCosineTable[ang & 0xFF] / 64) - b * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_WIDTH / 2);
+        verts[3].y = b * (gCosineTable[ang & 0xFF] / 64) + a * (gSineTable[ang & 0xFF] / 64) + FX8(SCREEN_HEIGHT / 2);
         clip_edges_to_lines(verts, task->vertexCount);
         break;
     }
@@ -1017,7 +1019,6 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
     {
         s32 t;
         s16 *pts;
-        s32 i;
         struct WipeVertex *v;
 
         if (task->kind == 16)
@@ -1297,14 +1298,19 @@ void sprite_frame_update(void)
     }
 }
 
+extern u8 gSys[];
 NONMATCH("asm/code_08079F40/update_slot_sprites.s", void update_slot_sprites(void))
 {
+    u32 palBase = (u32)gUnk_02000280;
     u32 level;
     s32 i;
     struct SlotSprite *obj;
     u32 bit;
+    s32 mask;
     u8 *pal;
-    u16 flags;
+    struct SlotHero *hero;
+    void (*copy)(u8 *, u8 *, u32);
+    u32 idx;
 
     if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
     {
@@ -1333,35 +1339,46 @@ NONMATCH("asm/code_08079F40/update_slot_sprites.s", void update_slot_sprites(voi
             continue;
         }
         gWorld->slots[i] = NULL;
-        for (bit = 0; ((obj->palMask >> bit) & 1) == 0; bit++)
+        bit = 0;
+        mask = obj->palMask;
+        while (((mask >> bit) & 1) == 0)
         {
+            bit++;
         }
-        pal = gUnk_02000280 + (bit << 5);
-        if (gWorld->heroA->sprite != obj)
+        pal = (u8 *)((bit << 5) + palBase);
+        hero = gWorld->heroA;
+        if (hero->sprite != obj)
         {
-            flags = gWorld->heroB->unk11E;
-            if (flags & 2)
+            hero = gWorld->heroB;
+            if (hero->unk11E & 2)
             {
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gMapTable + gMapTable[((u16 *)gGlyphIndexTable)[(gUnk_03000BD4 & 6) ? 0x1A : 0x19]], pal, 0x20);
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[(gSys[0x888] & 6) ? 0x1A : 0x19];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
-            else if (flags & 1)
+            else if (hero->unk11E & 1)
             {
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gMapTable + gMapTable[((u16 *)gGlyphIndexTable)[(gUnk_03000BD4 & 6) ? 0x18 : 0x17]], pal, 0x20);
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[(gSys[0x888] & 6) ? 0x18 : 0x17];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
         }
         else
         {
-            flags = gWorld->heroA->unk11E;
-            if (flags & 2)
+            if (hero->unk11E & 2)
             {
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gMapTable + gMapTable[((u16 *)gGlyphIndexTable)[(gUnk_03000BD4 & 6) ? 0x16 : 0x15]], pal, 0x20);
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[(gSys[0x888] & 6) ? 0x16 : 0x15];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
-            else if (flags & 1)
+            else if (hero->unk11E & 1)
             {
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gMapTable + gMapTable[((u16 *)gGlyphIndexTable)[(gUnk_03000BD4 & 6) ? 0x14 : 0x13]], pal, 0x20);
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[(gSys[0x888] & 6) ? 0x14 : 0x13];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
             }
         }
-        if ((gUnk_03000BD4 & 6) == 0)
+        if ((gSys[0x888] & 6) == 0)
         {
             if (level == 1)
             {

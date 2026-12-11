@@ -40,6 +40,28 @@ struct SlotGroup
     u8 filler0[8];
     void *lists[5];
 };
+
+/* One scrolling layer of a WindowSlide (as in code_08118A0C.c). */
+struct SlideLayer
+{
+    u16 tile;
+    u16 x;
+    u16 y;
+    u8 dx;
+    u8 dy;
+    u8 on;
+    u8 unkD;
+    u8 fillerA[0x10 - 0xA];
+};
+
+/* The window's slide state at obj+0x88. */
+struct WindowSlide
+{
+    u8 filler0[0xC];
+    u8 state;
+    u8 fillerD[0x14 - 0xD];
+    struct SlideLayer layers[3];
+};
 void mem_copy_fast(void *dst, const void *src, u32 n);
 void obj_release_slots(void *slots);
 void sub_08115F54(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
@@ -50,16 +72,14 @@ void set_irq_callback(u32 kind, void *cb);
 extern u16 gUnk_02000040[];
 extern u16 gUnk_0200000C[];
 
-NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(u8 *obj))
+u32 obj_sprite_state_step(u8 *obj)
 {
   u8 *party;
   u8 *state;
-  u8 * volatile *sub;
+  struct WindowSlide *volatile *slide;
   u8 *sprite;
   u8 *form;
-  u16 *reg;
   vu16 *dma;
-  u8 flags;
   party = *((u8 **) (obj + 0x14));
   state = obj + 0x1BD;
   if ((*state) != 0)
@@ -67,7 +87,7 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
     if ((*state) == 2)
     {
       sub_08115F54(*((u32 *) (obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-      obj[0x156] = 1;
+      ((struct { u8 filler0[0x156]; u8 f[1]; } *) obj)->f[0] = 1;
       obj[0x14F] = 10;
       ((struct 
       {
@@ -88,22 +108,22 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
       }
       obj[0x154] = 1;
       set_slot_value(0x61, -1);
-      sub = (u8 * volatile *) (obj + 0x88);
-      (*sub)[0xC] = 3;
-      *((u16 *) ((*sub) + 0x14)) = *(obj + 0x1CA);
-      (*sub)[0x1C] = 1;
-      *((u16 *) ((*sub) + 0x18)) = 0xFF88;
-      (*sub)[0x1B] = 0xF;
-      *((u16 *) ((*sub) + 0x16)) = 0xFF60;
-      (*sub)[0x1A] = 0xF0;
-      (*sub)[0x1D] = 1;
-      *((u16 *) ((*sub) + 0x24)) = 0;
-      (*sub)[0x2C] = 1;
-      *((u16 *) ((*sub) + 0x26)) = 0xFF60;
-      (*sub)[0x2A] = 0xF0;
-      *((u16 *) ((*sub) + 0x28)) = 0;
-      (*sub)[0x2B] = 0;
-      (*sub)[0x2D] = 1;
+      slide = (struct WindowSlide *volatile *) (obj + 0x88);
+      (*slide)->state = 3;
+      (*slide)->layers[0].tile = *(u16 *)(obj + 0x1CA);
+      (*slide)->layers[0].on = 1;
+      (*slide)->layers[0].y = 0xFF88;
+      (*slide)->layers[0].dy = 0xF;
+      (*slide)->layers[0].x = 0xFF60;
+      (*slide)->layers[0].dx = 0xF0;
+      (*slide)->layers[0].unkD = 1;
+      (*slide)->layers[1].tile = 0;
+      (*slide)->layers[1].on = 1;
+      (*slide)->layers[1].x = 0xFF60;
+      (*slide)->layers[1].dx = 0xF0;
+      (*slide)->layers[1].y = 0;
+      (*slide)->layers[1].dy = 0;
+      (*slide)->layers[1].unkD = 1;
       obj[0x152] = 2;
       set_irq_callback(2, 0);
       dma = (vu16 *) 0x040000B0;
@@ -119,24 +139,26 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
       sprite = *((u8 **) (obj + 0x3C));
       if ((sprite[0x12] & 8) || ((sprite[0x23] == 0) && (((s8) sprite[0x20]) < 0)))
       {
-        *state = 0;
+        ((struct { u8 f[1]; } *) state)->f[0] = 0;
         form = obj + 0x1BC;
         *form ^= 1;
         obj_load_record(*((void **) (obj + 0x3C)), (*form) + 1, -1, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
-        reg = gUnk_0200000C;
-        *reg = ((((struct 
         {
-          u16 a;
-          u16 b;
-        } *) (obj + 0x1C8))[(*form) + 2].a >> 11) << 8) | 2;
-        reg--;
-        *reg = ((((struct 
-        {
-          u16 a;
-          u16 b;
-        } *) (obj + 0x1C8))[(*form) + 1].b >> 11) << 8) | 2;
-        obj[0x152] = 1;
+          register u16 *reg asm("r3") = gUnk_0200000C;
+          *reg = ((((struct 
+          {
+            u8 filler0[0x1C8];
+            u16 tbl[1];
+          } *) obj)->tbl[(*form) * 2 + 4] >> 11) << 8) | 2;
+          reg--;
+          *reg = ((((struct 
+          {
+            u8 filler0[0x1C8];
+            u16 tbl[1];
+          } *) obj)->tbl[(*form) * 2 + 3] >> 11) << 8) | 2;
+        }
+        ((struct { u8 filler0[0x152]; u8 f[1]; } *) obj)->f[0] = 1;
       }
     }
   }
@@ -151,7 +173,6 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
     {
       if (obj[0x1BC] == 0)
       {
-        ;
         if ((party[0x208] & 0x50) == 0)
         {
           if ((party[0x208] & 4) == 0)
@@ -167,7 +188,7 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
         {
           set_slot_value(0x19, -1);
         }
-        obj[0x1BD] = 1;
+        ((struct { u8 filler0[0x1BD]; u8 f[1]; } *) obj)->f[0] = 1;
         obj_load_record(*((void **) (obj + 0x3C)), 0, 0, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
         (*((u8 **) (obj + 0x3C)))[0x20] = 0x10;
@@ -180,10 +201,9 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
       }
       if (((*((u16 *) ((*((u8 **) (obj + 0x180))) + 2))) & 0x300) && (obj[0x1BC] == 1))
       {
-        flags = party[0x208];
-        if ((flags & 0x50) == 0)
+        if ((party[0x208] & 0x50) == 0)
         {
-          if ((flags & 4) == 0)
+          if ((party[0x208] & 4) == 0)
           {
             set_slot_value(6, -1);
           }
@@ -196,7 +216,7 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
         {
           set_slot_value(6, -1);
         }
-        obj[0x1BD] = 1;
+        ((struct { u8 filler0[0x1BD]; u8 f[1]; } *) obj)->f[0] = 1;
         obj_load_record(*((void **) (obj + 0x3C)), 0, 5, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
         (*((u8 **) (obj + 0x3C)))[0x20] = 0xF0;
@@ -211,32 +231,28 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_state_step.s", u32 obj_sprite_state_step(
   }
   return 0;
 }
-END_NONMATCH
 
 void obj_release_slots(void *slots);
 void sub_08115F54(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 void set_slot_value(u32 id, s32 value);
 void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
 void sprite_update_cd0(void *obj);
-NONMATCH("asm/code_0811C1E8/obj_sprite_refresh.s", void obj_sprite_refresh(u8 *obj))
+s32 obj_sprite_refresh(u8 *obj)
 {
-    u16 buttons;
+    u16 *keys;
     u16 pressed;
     u32 **slots;
     struct SlotGroup *group;
-    u8 *volatile *sub;
+    struct WindowSlide *volatile *slide;
     s32 i;
     u8 *form;
-    u16 zero16;
-    u8 zero8;
 
-    zero8 = 0;
-    buttons = *(u16 *)(*(u8 **)(obj + 0x180) + 2);
-    pressed = buttons & 2;
+    keys = *(u16 **)(obj + 0x180);
+    pressed = keys[1] & 2;
     if (pressed)
     {
         group = (struct SlotGroup *)(obj + 0x68);
-        sub = (u8 *volatile *)(obj + 0x88);
+        slide = (struct WindowSlide *volatile *)(obj + 0x88);
         slots = (u32 **)(obj + 0x4C);
         for (i = 0; i < 9; i++)
         {
@@ -257,41 +273,40 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_refresh.s", void obj_sprite_refresh(u8 *o
         obj[0x156] = 1;
         obj[0x14F] = 0xC;
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
-            *(u16 *)(obj + 0x17E) = 0x3F40;
+            ((struct { u8 filler0[0x17E]; u16 blend; } *)obj)->blend = 0x3F40;
         else
-            *(u16 *)(obj + 0x17E) = 0x3E40;
-        zero16 = 0;
-        obj[0x154] = 1;
+            ((struct { u8 filler0[0x17E]; u16 blend; } *)obj)->blend = 0x3E40;
+        ((struct { u8 filler0[0x154]; u8 f[1]; } *)obj)->f[0] = 1;
         set_slot_value(0x61, -1);
-        (*sub)[0xC] = 3;
-        *(u16 *)(*sub + 0x14) = *(u16 *)(obj + 0x1CA);
-        (*sub)[0x1C] = 1;
-        *(u16 *)(*sub + 0x18) = 0xFF88;
-        (*sub)[0x1B] = 0xF;
-        *(u16 *)(*sub + 0x16) = 0xA0;
-        (*sub)[0x1A] = 0x14;
-        (*sub)[0x1D] = 1;
-        *(u16 *)(*sub + 0x24) = zero16;
-        (*sub)[0x2C] = 1;
-        *(u16 *)(*sub + 0x26) = 0xA0;
-        (*sub)[0x2A] = 0x14;
-        *(u16 *)(*sub + 0x28) = zero16;
-        (*sub)[0x2B] = zero8;
-        (*sub)[0x2D] = 1;
+        (*slide)->state = 3;
+        (*slide)->layers[0].tile = *(u16 *)(obj + 0x1CA);
+        (*slide)->layers[0].on = 1;
+        (*slide)->layers[0].y = 0xFF88;
+        (*slide)->layers[0].dy = 0xF;
+        (*slide)->layers[0].x = 0xA0;
+        (*slide)->layers[0].dx = 0x14;
+        (*slide)->layers[0].unkD = 1;
+        (*slide)->layers[1].tile = 0;
+        (*slide)->layers[1].on = 1;
+        (*slide)->layers[1].x = 0xA0;
+        (*slide)->layers[1].dx = 0x14;
+        (*slide)->layers[1].y = 0;
+        (*slide)->layers[1].dy = 0;
+        (*slide)->layers[1].unkD = 1;
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
         {
-            *(u16 *)(*sub + 0x34) = zero16;
-            (*sub)[0x3C] = 1;
-            *(u16 *)(*sub + 0x36) = 0xA0;
-            (*sub)[0x3A] = 0x14;
-            *(u16 *)(*sub + 0x38) = zero16;
-            (*sub)[0x3B] = zero8;
-            (*sub)[0x3D] = 1;
+            (*slide)->layers[2].tile = 0;
+            (*slide)->layers[2].on = 1;
+            (*slide)->layers[2].x = 0xA0;
+            (*slide)->layers[2].dx = 0x14;
+            (*slide)->layers[2].y = 0;
+            (*slide)->layers[2].dy = 0;
+            (*slide)->layers[2].unkD = 1;
         }
         *(u16 *)(obj + 0x164) = 1;
         obj[0x167] = 0;
     }
-    else if (buttons & 1)
+    else if (keys[1] & 1)
     {
         form = obj + 0x1BE;
         if (*form != 0xFF)
@@ -303,7 +318,6 @@ NONMATCH("asm/code_0811C1E8/obj_sprite_refresh.s", void obj_sprite_refresh(u8 *o
         }
     }
 }
-END_NONMATCH
 
 /* An OAM sprite object (create_obj_de4), as in code_08128B60.c. */
 struct SpriteObj

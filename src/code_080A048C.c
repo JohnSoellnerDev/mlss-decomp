@@ -210,12 +210,11 @@ void place_targets(struct Body *body, s32 x, s32 y, s32 z, s32 flag);
 void set_motion_offsets(struct Body *body, u32 a);
 void schedule_pose_task(struct Body *body);
 
-NONMATCH("asm/code_080A048C/place_chain_nodes.s", void place_chain_nodes(struct Body *body))
+void place_chain_nodes(struct Body *body)
 {
     struct OrbitNode *node;
     struct Body *owner;
     struct Body *other;
-    struct Hero *hero;
     s32 progress;
     s32 dx;
     s32 dy;
@@ -223,11 +222,12 @@ NONMATCH("asm/code_080A048C/place_chain_nodes.s", void place_chain_nodes(struct 
     s32 len;
     s32 ofsX;
     s32 ofsY;
-    s32 i;
+    s32 stepX;
+    s32 step;
+    register s32 i asm("r5");
 
     node = (struct OrbitNode *)&body->nodes;
-    hero = (struct Hero *)body->data;
-    owner = &hero->body;
+    owner = &((struct Hero *)body->data)->body;
     other = owner->child;
     other->moveProgress += 6;
     if ((s16)other->moveProgress > 0x100)
@@ -236,47 +236,48 @@ NONMATCH("asm/code_080A048C/place_chain_nodes.s", void place_chain_nodes(struct 
 
     dx = other->x - owner->x;
     dy = other->y - owner->y;
-    dz = other->z - 0x2000;
-    dz -= owner->z;
+    dz = other->z - (owner->z + 0x2000);
     len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 0x24)
         len = 0x24;
-    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(progress * 36 * dx, len);
+    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * 36 * progress, len);
     ofsY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 0x2400, len) * 0x8C / 0x100;
-    dx -= ofsX;
-    i = 5;
-    while (i-- > 0)
+    i = 4;
+    stepX = dx - ofsX;
+    step = 4;
+    do
     {
-        node->unk4 = lerp_fifths(ofsX, dx, i) + owner->x;
-        node->unk8 = lerp_fifths(ofsY, dy - ofsY, i) + owner->y;
-        node->unkC = lerp_fifths(owner->z, dz, i) + 0x2000;
+        node->unk4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->x;
+        node->unk8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->y;
+        node->unkC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->z + 0x2000;
         node = node->next;
-    }
+        step--;
+    } while (--i >= 0);
 
     other = other->child;
     dx = other->x - owner->x;
     dy = other->y - owner->y;
-    dz = other->z - 0x2000;
-    dz -= owner->z;
+    dz = other->z - (owner->z + 0x2000);
     len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 0x24)
         len = 0x24;
-    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(progress * 36 * dx, len);
+    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * 36 * progress, len);
     ofsY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 0x2400, len) * 0x8C / 0x100;
-    dx -= ofsX;
-    body->child->x = lerp_fifths(ofsX, dx, 4) + owner->x;
-    body->child->y = lerp_fifths(ofsY, dy - ofsY, 4) + owner->y;
-    body->child->z = lerp_fifths(owner->z, dz, 4) + 0x2000;
-    i = 4;
-    while (i-- > 0)
+    body->child->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dx - ofsX) * 4, 5) + ofsX + owner->x;
+    body->child->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * 4, 5) + ofsY + owner->y;
+    body->child->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * 4, 5) + owner->z + 0x2000;
+    i = 3;
+    stepX = dx - ofsX;
+    step = 3;
+    do
     {
-        node->unk4 = lerp_fifths(ofsX, dx, i) + owner->x;
-        node->unk8 = lerp_fifths(ofsY, dy - ofsY, i) + owner->y;
-        node->unkC = lerp_fifths(owner->z, dz, i) + 0x2000;
+        node->unk4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->x;
+        node->unk8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->y;
+        node->unkC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->z + 0x2000;
         node = node->next;
-    }
+        step--;
+    } while (--i >= 0);
 }
-END_NONMATCH
 
 struct Body *obj_spawn_linked(struct Body *parent, u32 kind, u32 value);
 struct NodeList *sprite_node_take(void);
@@ -1106,7 +1107,7 @@ done:
     return r;
 }
 
-NONMATCH("asm/code_080A048C/hero_a_move_to_partner_step.s", void hero_a_move_to_partner_step(struct Body *body))
+void hero_a_move_to_partner_step(struct Body *body)
 {
     struct Hero *hero;
     struct Body *a;
@@ -1168,6 +1169,8 @@ after:
     }
     {
         s32 x = lo;
+        s32 dx;
+        s32 dy;
 
         if (x < 0)
             x = 0;
@@ -1175,13 +1178,10 @@ after:
             x = 0x7FFF;
         if (step_reached_at(a, x))
             set_cur_flags_both(0x40000000);
-    }
-    {
-        s32 dx = a->arcSpan;
-        s32 dy = a->arcRise;
-        s32 peak = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 14, dx);
-
-        if (step_reached_at(a, peak) && ((a->mode & 6) == 2 || (a->mode & 6) == 4))
+        dx = a->arcSpan;
+        dy = a->arcRise;
+        x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 14, dx);
+        if (step_reached_at(a, x) && ((a->mode & 6) == 2 || (a->mode & 6) == 4))
         {
             if (a->data->pose == -1)
                 sprite_set_action(a, 6, 0x2000, 0);
@@ -1216,7 +1216,6 @@ after:
     else
         body->state = (u32)hero_a_arm_full_step;
 }
-END_NONMATCH
 
 /* Once hero A's sprite is visible and hero A is in mode 2 or 4 (the mode bits 1-2),
    sets hero A's rate to full (0x4000), clears its progress and its active flag, then

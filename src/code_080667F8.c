@@ -655,33 +655,43 @@ void obj_index_wait_idle_action0(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_080667F8/obj_spawn_part_start.s", void obj_spawn_part_start(struct ActorObj *obj))
+void obj_spawn_part_start(struct ActorObj *obj)
 {
     struct ActorObj *child;
     struct ActorObj *a;
     struct ActorPart *bPart;
     struct ActorPart *part;
-    s32 *py;
     s32 dx;
     s32 dy;
     s32 dist;
     s32 duration;
     s32 half;
     s32 curve;
-    u32 idx;
+    u32 one;
 
     if (!(obj->pose->flags & 8))
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
     child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
-                      obj->posH / 0x100 + 0xC, ((u32)obj->pose->unk11 << 25) >> 31, 1);
-    ((struct ActorFlags78 *)&child->dir)->kind = 1;
-    ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
-    ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+                      obj->posH / 0x100 + 0xC, ((u32)obj->pose->unk11 << 25) >> 31, one = 1);
+    if (obj->child != NULL)
+    {
+        ((struct ActorFlags78 *)&child->dir)->kind = 1;
+        ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
+        ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    }
+    else
+    {
+        ((struct ActorFlags78 *)&child->dir)->kind = 1;
+        ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
+        ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    }
     child->handler68 = on_arrive;
-    child->link = obj->link;
-    child->owner = obj->owner;
+    do {
+        child->link = obj->link;
+        child->owner = obj->owner;
+    } while (0);
     obj_list_push_default(child);
     child->byte74 = obj->byte74;
     child->handler58 = obj_link_place_remove;
@@ -698,21 +708,19 @@ NONMATCH("asm/code_080667F8/obj_spawn_part_start.s", void obj_spawn_part_start(s
         if (part->slot < 0)
         {
             dx = part->targetX + 0x2800 - (child->dx << 8);
-            py = &part->targetY;
+            dy = part->targetY - (child->dy << 8);
         }
         else
         {
             dx = bPart->targetX + 0x2800 - (child->dx << 8);
-            py = &bPart->targetY;
+            dy = bPart->targetY - (child->dy << 8);
         }
     }
     else
     {
-        idx = obj->paramA0 & 1;
-        dx = gArcSpanX[idx] - (child->dx << 8);
-        py = &gArcSpanY[idx];
+        dx = gArcSpanX[obj->paramA0 & one] - (child->dx << 8);
+        dy = gArcSpanY[obj->paramA0 & one] - (child->dy << 8);
     }
-    dy = *py - (child->dy << 8);
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     duration = dist / 0x1CC;
     half = duration / 2;
@@ -729,4 +737,3 @@ NONMATCH("asm/code_080667F8/obj_spawn_part_start.s", void obj_spawn_part_start(s
     obj->state = obj_start_countdown_action9;
     set_slot_value(0x128, -1);
 }
-END_NONMATCH

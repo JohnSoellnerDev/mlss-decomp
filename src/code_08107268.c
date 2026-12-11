@@ -1592,7 +1592,7 @@ void marker_flag2_update(struct MarkerObj *obj)
     }
 }
 
-NONMATCH("asm/code_08107268/marker_cursor_update.s", void marker_cursor_update(struct MarkerObj *obj))
+void marker_cursor_update(struct MarkerObj *obj)
 {
     s16 sel = (s8)obj->subframe;
     struct MarkerLink *link;
@@ -1600,6 +1600,7 @@ NONMATCH("asm/code_08107268/marker_cursor_update.s", void marker_cursor_update(s
     if ((gWorld->figMode2C0 & 8) == 0 && (gWorld->word2B0 & 0x3F) == 0x20)
     {
         s32 mask = (obj->flags11E & 0xFC) >> 2;
+        u8 off;
 
         do
         {
@@ -1608,7 +1609,8 @@ NONMATCH("asm/code_08107268/marker_cursor_update.s", void marker_cursor_update(s
             {
                 sel = 0;
             }
-        } while (((mask >> sel) & 1) != 1);
+            off = ((mask >> sel) ^ 1) & 1;
+        } while (off != 0);
         obj->subframe = sel;
     }
     if (sel < 0)
@@ -1623,6 +1625,7 @@ NONMATCH("asm/code_08107268/marker_cursor_update.s", void marker_cursor_update(s
         struct MarkerNode *b = a->next;
         struct MarkerPose **cache;
         s32 bob;
+        s32 bx;
 
         pool->free = b->next;
         pool->used += 2;
@@ -1630,14 +1633,22 @@ NONMATCH("asm/code_08107268/marker_cursor_update.s", void marker_cursor_update(s
         a->unk6 = 0;
         a->x = ((s8)obj->data->unkC + link->y2 - 0xC) & 0xFF;
         a->y = (((s8)obj->data->unkB + link->unk0 - 8) & 0x1FF) | 0x4000;
-        a->tile = ((sel >> 1) * 4 + 0x89) | (sel > 3 ? 0xC800 : 0xB800);
+        {
+            register s32 tile asm("r0") = (sel >> 1) * 4 + 0x89;
+            s32 attr2;
+
+            attr2 = (sel > 3 ? 0xC800 : 0xB800) | tile;
+            a->tile = attr2;
+        }
         sel &= 1;
         bob = 0;
         if ((gWorld->word2B0 & 0x3F) < 0x20)
         {
             bob = 1;
         }
-        b->x = (((sel ? 2 : -2) * bob + (link->y2 + (s8)obj->data->unkC - 0xC)) & 0xFF) | 0x8000;
+        bx = link->y2 + (s8)obj->data->unkC - 0xC + (sel ? 2 : -2) * bob;
+        bx = (bx & 0xFF) | 0x8000;
+        b->x = bx;
         b->y = ((s8)obj->data->unkB + link->unk0 + 8) & 0x1FF;
         b->tile = (sel * 2 + 0x95) | 0xB800;
         cache = &obj->poseCache;
@@ -1654,7 +1665,6 @@ NONMATCH("asm/code_08107268/marker_cursor_update.s", void marker_cursor_update(s
         b->next->prev = b;
     }
 }
-END_NONMATCH
 
 /* Steps the marker's animation (gTable400Timer gives how long each frame lasts). While the
    linked unit is visible and not hidden, it takes a pair of OAM entries from the sprite

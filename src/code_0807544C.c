@@ -359,7 +359,7 @@ void slide_finish_then_fire(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_0807544C/place_steps_spawn_random_child.s", void place_steps_spawn_random_child(struct ActorObj *obj))
+void place_steps_spawn_random_child(struct ActorObj *obj)
 {
     struct ActorObj *child;
     u8 roll;
@@ -373,6 +373,8 @@ NONMATCH("asm/code_0807544C/place_steps_spawn_random_child.s", void place_steps_
     s32 sy;
     s32 y;
     s32 xStart;
+    s32 px;
+    s32 zero = 0;
 
     roll = (u32)mt19937_next() % 100;
     kind = 0;
@@ -437,14 +439,14 @@ NONMATCH("asm/code_0807544C/place_steps_spawn_random_child.s", void place_steps_
     child->state = slide_step_to_target;
     child->targetX = sx;
     child->targetY = sy;
-    child->phase = x0 / 0x100;
+    px = x0 / 0x100;
+    *(s16 *)((u8 *)child + 0xAE) = (zero = 0, px);
     child->linkB0 = y0 / 0x100;
     child->targetH = 0x200;
     child->timer = kind;
-    child->pose->unkC = child->paramA0 = 0;
+    child->pose->unkC = child->paramA0 = zero;
     child->pose->unk4 = child->pose->unk6 = child->paramA4 = 0x100;
 }
-END_NONMATCH
 
 /*
  * State of a child spawned by place_steps_spawn_random_child: it hops along a

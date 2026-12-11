@@ -398,13 +398,15 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
     u8 rest : 4;
   };
   s32 first;
+  struct EntEntity **slot;
   if (obj->listPStart != 0)
   {
-    struct EntEntity **slot = &obj->entries[obj->listPStart];
-    u32 remaining = obj->listPCount;
+    u32 remaining;
+    slot = &obj->entries[obj->listPStart];
+    remaining = obj->listPCount;
     while (remaining != 0)
     {
-      if ((obj->flags209 & 1) == 0)
+      if (!((struct Bits8 *) (&obj->flags209))->b0)
       {
         if ((obj->state246 & 0x1C) != 0xC)
         {
@@ -420,21 +422,12 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
         }
       }
       {
-        struct EntEntity *e = *slot;
+        struct EntEntity *e = *slot++;
         struct EntDesc *d = &e->info->desc;
         d->cb(((u8 *) e) + d->viewOff, &obj->entries[2], obj->entryCount - 2, 0);
       }
-      if (obj->listCStart)
-      {
-        remaining--;
-      }
-      else
-      {
-        remaining--;
-      }
+      remaining--;
     }
-
-    slot++;
   }
   if (obj->listAStart != 0)
   {
@@ -465,7 +458,6 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
       remaining--;
       slot++;
     }
-
   }
   if (obj->listCStart != 0)
   {
@@ -494,14 +486,12 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
       remaining--;
       slot++;
     }
-
   }
   if (obj->listB1Start != 0)
   {
     first = obj->listB1Start;
   }
-  else
-    if (obj->listB2Start != 0)
+  else if (obj->listB2Start != 0)
   {
     first = obj->listB2Start;
   }
@@ -511,8 +501,9 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
   }
   if (first > 0)
   {
-    struct EntEntity **slot = &obj->entries[first];
-    u32 remaining = obj->listB1Count + obj->listB2Count;
+    u32 remaining;
+    slot = &obj->entries[first];
+    remaining = obj->listB1Count + obj->listB2Count;
     while (remaining != 0)
     {
       struct EntEntity *e = *slot;
@@ -527,7 +518,6 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
       remaining--;
       slot++;
     }
-
   }
 }
 END_NONMATCH
@@ -783,7 +773,7 @@ u32 obj_sequence_step(struct Obj *obj)
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern u16 gUnk_03000D3C;
-NONMATCH("asm/code_08025650/obj_fill_sprite_entry.s", void obj_fill_sprite_entry(struct Obj *obj))
+void obj_fill_sprite_entry(struct Obj *obj)
 {
     u8 *base = (u8 *)gUnk_03000FFC + (((gUnk_03000D40 << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     struct SaveField *field = (struct SaveField *)(base + 4);
@@ -823,15 +813,17 @@ NONMATCH("asm/code_08025650/obj_fill_sprite_entry.s", void obj_fill_sprite_entry
     }
     else
     {
+        s32 dir;
+
         partner->room = obj->unk2DA;
-        partner->dir = obj->partnerDir;
+        dir = obj->partnerDir;
+        ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
         partner->x = obj->unk2DC / 0x100;
         partner->y = obj->unk2E0 / 0x100;
         partner->z = obj->unk2E4 / 0x100;
         partner->h = obj->unk2E8 / 0x100;
     }
 }
-END_NONMATCH
 
 /*
  * Looks for the map hit block that the descriptor's point (posX, posY, in pixels) is on, among the object's hit

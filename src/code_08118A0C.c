@@ -128,8 +128,7 @@ struct WindowObj
     u8 cursor189;
     u8 count18A;
     u8 a18B[3];
-    u8 a18E[2];
-    u8 b190;
+    u8 a18E[3];
     u8 menuCounts[3];  /* build_menu_list results; read as one word with b190 */
     u8 b194;
     u8 filler195[0x197 - 0x195];
@@ -156,8 +155,7 @@ struct WindowObj
     u8 b1BD;
     u8 b1BE;
     u8 area1BF[2];   /* area ids of the two map labels */
-    u8 b1C1;         /* label widths (b1C1, b1C2) */
-    u8 b1C2;
+    u8 labelWidth[2]; /* pixel width of each label, rounded up */
     u8 labelX1C3[2];
     u8 labelY1C5[2];
     u8 filler1C7;
@@ -166,8 +164,7 @@ struct WindowObj
     u8 filler20C[0x220 - 0x20C];
     void *p220;
     u8 filler224[0x258 - 0x224];
-    void *p258;
-    void *p25C;
+    void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
 };
 
 struct MenuHead
@@ -245,7 +242,9 @@ struct WindowSys
 {
     u8 filler0[0x2];
     u16 dirty2;
-    u8 filler4[0x7A - 0x4];
+    u8 filler4[0x78 - 0x4];
+    u16 keys78 : 10;
+    u16 filler78 : 6;
     u16 keys7A;
     u8 filler7C[0x884 - 0x7C];
     u32 unk884;
@@ -262,10 +261,13 @@ extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat r
 /* Zeroes `count` words, last first */
 static inline void clear_words(u32 *dst, s32 count)
 {
-    u32 *p;
+    register u32 *base asm("r4") = dst;
+    u32 *start = base;
+    u32 *p = start + count - 1;
 
-    for (p = dst + count - 1; p >= dst; p--)
-        *p = 0;
+    do
+        *p-- = 0;
+    while ((s32)p >= (s32)start);
 }
 
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
@@ -308,6 +310,12 @@ void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
+extern u16 gUnk_02000008;   /* BG0CNT shadow */
+extern u16 gUnk_0200000E;   /* BG3CNT shadow (BG2CNT just below it) */
+extern u16 gUnk_02000012;   /* BG0VOFS shadow */
+extern u16 gUnk_02000014[]; /* BG1HOFS.. scroll shadows */
+extern u16 gUnk_02000040;   /* WIN0H shadow */
+extern u16 gUnk_02000052;   /* BLDALPHA shadow */
 
 static inline u8 menu_cancel(u32 se)
 {
@@ -373,10 +381,10 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
         owner_destroy(obj->owner24, 3);
     run_pending_obj_callbacks();
     buf88 = (void **)&obj->p88;
-    if (obj->p25C != NULL)
-        heap_free_a(obj->p25C);
-    if (obj->p258 != NULL)
-        heap_free_a(obj->p258);
+            if (obj->labelGfx[1] != NULL)
+            heap_free_a(obj->labelGfx[1]);
+        if (obj->labelGfx[0] != NULL)
+            heap_free_a(obj->labelGfx[0]);
     if (obj->p158 != NULL)
         heap_free_a(obj->p158);
     if (*buf88 != NULL)
@@ -448,38 +456,34 @@ extern u8 gUnk_02000160[];
 NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct WindowObj *obj))
 {
     struct WindowParent *parent = (struct WindowParent *)obj->unk14;
+    s32 i;
     s32 size;
     u8 ids[16];
 
     switch (obj->state)
     {
     case 0:
-    {
-        s32 y;
-        s32 j;
-
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
         SET_FIELD(obj->p220, heap_alloc(0x800, 1, gTagMmsb, 1));
         SET_FIELD(obj->p144, heap_alloc(0x140, 1, gTagMrst, 1));
         gUnk_03000FE8 = gUnk_03000FE4 = obj->p144;
-        for (y = 0; y < 160; y++)
+        for (i = 0; i < 160; i++)
         {
-            u16 row = y;
-            u16 dy;
+            u16 dy = i;
             s32 halfWidth;
             u16 win;
 
-            if (row <= 46)
-                dy = 46 - row;
+            if (dy <= 46)
+                dy = 46 - dy;
             else
-                dy = row - 46;
+                dy = dy - 46;
             halfWidth = 0;
             if (dy < 30)
                 halfWidth = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(841 - dy * dy);
             win = 0;
             if (halfWidth < 40)
                 win = ((40 - halfWidth) << 8) | (40 + halfWidth);
-            gUnk_03000FE4[y] = win;
+            gUnk_03000FE4[i] = win;
         }
         gUnk_03000FE4 = gUnk_03000FE8;
         SET_FIELD(obj->p88, heap_alloc(0x40, 1, gTagMbgw, 1));
@@ -513,17 +517,16 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->menuCounts[1] = build_menu_list(obj->listA6, 1, 1);
         obj->menuCounts[2] = build_menu_list(obj->listDA, 1, 2);
         obj->b194 = 0;
-        obj->a18B[0] = 0;
-        obj->a18E[0] = 0;
-        obj->a18B[1] = 0;
-        obj->a18E[1] = 0;
-        obj->a18B[2] = 0;
-        obj->b190 = 0;
-        for (j = 0; j < 3; j++)
+        for (i = 0; i < 3; i++)
         {
-            if (obj->menuCounts[j] != 0)
+            obj->a18B[i] = 0;
+            obj->a18E[i] = 0;
+        }
+        for (i = 0; i < 3; i++)
+        {
+            if (obj->menuCounts[i] != 0)
             {
-                obj->b194 = j;
+                obj->b194 = i;
                 break;
             }
         }
@@ -566,18 +569,22 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
             {
                 for (n = 0; n < 2; n++)
                 {
-                    (&obj->b1C1)[n] = 0;
+                    obj->labelWidth[n] = 0;
                     if (n != 0)
                     {
-                        if (read_var(0x1BC8) == 0 || obj->area1BF[parent->side] == read_var(0x1BC8)
-                            || (obj->area1BF[parent->side] == 0x35 && read_var(0x1BC8) == 0x10))
+                        if (read_var(0x1BC8) == 0 || obj->area1BF[parent->side] == read_var(0x1BC8))
                         {
-                            (&obj->p258)[n] = NULL;
+                            obj->labelGfx[n] = NULL;
+                            break;
+                        }
+                        if (obj->area1BF[parent->side] == 0x35 && read_var(0x1BC8) == 0x10)
+                        {
+                            obj->labelGfx[n] = NULL;
                             break;
                         }
                         if (obj->area1BF[parent->side] == 2 && read_var(0x1BC8) == 3)
                         {
-                            (&obj->p258)[n] = NULL;
+                            obj->labelGfx[n] = NULL;
                             break;
                         }
                         text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
@@ -604,40 +611,40 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                                 continue;
                             c = *text++;
                         }
-                        (&obj->b1C1)[n] += ((((u32 *)fonts[font])[(c >> 3) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
+                        obj->labelWidth[n] += ((((u32 *)fonts[font])[(c >> 3) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
                     }
-                    if ((&obj->b1C1)[n] == 0)
+                    if (obj->labelWidth[n] == 0)
                     {
-                        (&obj->p258)[n] = NULL;
+                        obj->labelGfx[n] = NULL;
                     }
                     else
                     {
                         u32 dst;
 
-                        (&obj->b1C1)[n] = (((&obj->b1C1)[n] + 7) & ~7) + 8;
-                        (&obj->p258)[n] = heap_alloc((&obj->b1C1)[n] * 8 + 0x20, 1, gTagMmpp, 1);
-                        dst = ((u32)(&obj->p258)[n] + 0x1F) & ~0x1F;
+                        obj->labelWidth[n] = ((obj->labelWidth[n] + 7) & ~7) + 8;
+                        obj->labelGfx[n] = heap_alloc(obj->labelWidth[n] * 8 + 0x20, 1, gTagMmpp, 1);
+                        dst = ((u32)obj->labelGfx[n] + 0x1F) & ~0x1F;
                         if (n != 0)
                             text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
                         else
                             text = area_table_lookup_081240AC(parent->area124);
-                        draw_text_line((void *)dst, (&obj->b1C1)[n] >> 3, 0, 0, text, 2);
+                        draw_text_line((void *)dst, obj->labelWidth[n] >> 3, 0, 0, text, 2);
                     }
                 }
-                if (obj->p258 != NULL)
+                if (obj->labelGfx[0] != NULL)
                 {
                     obj->labelX1C3[0] = gLayoutTable[obj->area1BF[parent->side]].x;
-                    if (obj->labelX1C3[0] + obj->b1C1 > 0xEF)
-                        obj->labelX1C3[0] = 0xEF - obj->b1C1;
+                    if (obj->labelX1C3[0] + obj->labelWidth[0] > 0xEF)
+                        obj->labelX1C3[0] = 0xEF - obj->labelWidth[0];
                     obj->labelY1C5[0] = gLayoutTable[obj->area1BF[parent->side]].y + 4;
                     if (obj->labelY1C5[0] + 0x10 > 0x9F)
                         obj->labelY1C5[0] = gLayoutTable[obj->area1BF[parent->side]].y - 4;
                 }
-                if (obj->p25C != NULL)
+                if (obj->labelGfx[1] != NULL)
                 {
                     obj->labelX1C3[1] = gLayoutTable[read_var(0x1BC8)].x;
-                    if (obj->labelX1C3[1] + obj->b1C2 > 0xEF)
-                        obj->labelX1C3[1] = 0xEF - obj->b1C2;
+                    if (obj->labelX1C3[1] + obj->labelWidth[1] > 0xEF)
+                        obj->labelX1C3[1] = 0xEF - obj->labelWidth[1];
                     obj->labelY1C5[1] = gLayoutTable[read_var(0x1BC8)].y + 4;
                     if (obj->labelY1C5[1] + 0xC > 0x9F)
                         obj->labelY1C5[1] = gLayoutTable[read_var(0x1BC8)].y - 4;
@@ -663,8 +670,8 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         }
         else
         {
-            obj->p258 = NULL;
-            obj->p25C = NULL;
+            obj->labelGfx[0] = NULL;
+            obj->labelGfx[1] = NULL;
         }
         clear_words(obj->words4C, 2);
         obj->unk54 = 0;
@@ -677,7 +684,6 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->slideMax14A = 0;
         obj->state = 1;
         break;
-    }
     case 1:
         gUnk_03000C78 = NULL;
         gSys.unk884 = 0;
@@ -690,7 +696,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->state = 2;
         break;
     case 2:
-        cpu_set(obj->p174, (void *)0x06010400, (((u32)(obj->size16C / 4) << 9) >> 11) | 0x04000000);
+        cpu_set(obj->p174, (void *)0x06010400, ((obj->size16C / 4) & 0x1FFFFF) | 0x04000000);
         heap_free(obj->p174);
         obj->state = 3;
         break;
@@ -712,10 +718,10 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->p15C = owner_init_entry(obj->owner24, 0, 0xF, (void *)0x06008000, 0x4B00, obj->p220, 0, 0x7000, 0xF, 0);
         obj->byte152 = 3;
         screen_pending_redraw(obj);
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
-            obj->state = 6;
-        else
+        if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
             obj->state = 7;
+        else
+            obj->state = 6;
         break;
     }
     case 6:
@@ -733,7 +739,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->state = 8;
         break;
     case 8:
-        cpu_set(obj->p174, (void *)(obj->vram17C + 0x06000000), (((u32)(obj->size178 / 4) << 9) >> 11) | 0x04000000);
+        cpu_set(obj->p174, (void *)(obj->vram17C + 0x06000000), ((obj->size178 / 4) & 0x1FFFFF) | 0x04000000);
         heap_free(obj->p174);
         obj->vram17C += obj->size178;
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
@@ -742,7 +748,6 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         break;
     case 9:
     {
-        s32 i;
         s32 k;
 
         mem_copy_fast(ids, gWindowRowIds, 0x10);
@@ -759,7 +764,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         }
         for (i = 0; i <= 10; i++)
         {
-            obj->p1E0[i] = heap_alloc(0x800, 1, gTagMscr, 1);
+            SET_FIELD(obj->p1E0[i], heap_alloc(0x800, 1, gTagMscr, 1));
             if (i == 10)
             {
                 if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220))
@@ -775,31 +780,55 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         break;
     }
     case 10:
+    {
+        vu16 *scroll;
+
         if (!(gSys.options888 & 6))
             obj->p170 = rom_table_entry(0x13, &size);
         else
             obj->p170 = rom_table_entry(0x14, &size);
-        cpu_set(obj->p170, gUnk_02000080, (((u32)(size / 4) << 9) >> 11) | 0x04000000);
+        cpu_set(obj->p170, gUnk_02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
         gSys.dirty2 = 0xFFFF;
-        *(u16 *)(EWRAM_START + 0x12) = 0xE0;
-        *(u16 *)(EWRAM_START + 0x14) = ((u16 *)obj->p88)[0x10] = 0;
-        *(u16 *)(EWRAM_START + 0x16) = ((u16 *)obj->p88)[0x11] = 0;
-        *(u16 *)(EWRAM_START + 0x18) = ((u16 *)obj->p88)[0x8] = 0;
-        *(u16 *)(EWRAM_START + 0x1A) = ((u16 *)obj->p88)[0x9] = 0;
-        *(u16 *)(EWRAM_START + 0x1C) = ((u16 *)obj->p88)[0x0] = 0;
-        *(u16 *)(EWRAM_START + 0x1E) = ((u16 *)obj->p88)[0x1] = 0x60;
-        *(u16 *)(EWRAM_START + 0x08) = (obj->h1C8[2] >> 11) << 8;
-        REG_BUF_BG3CNT = ((obj->h1C8[0] >> 11) << 8) | 3;
-        REG_BUF_BG2CNT = ((obj->h1C8[1] >> 11) << 8) | 2;
+        gUnk_02000012 = 0xE0;
+        scroll = (vu16 *)gUnk_02000014;
+        *scroll = ((u16 *)obj->p88)[0x10] = 0;
+        scroll++;
+        *scroll = ((u16 *)obj->p88)[0x11] = 0;
+        scroll++;
+        *scroll = ((u16 *)obj->p88)[0x8] = 0;
+        scroll++;
+        *scroll = ((u16 *)obj->p88)[0x9] = 0;
+        scroll++;
+        *scroll = ((u16 *)obj->p88)[0x0] = 0;
+        scroll++;
+        *scroll = ((u16 *)obj->p88)[0x1] = 0x60;
+        gUnk_02000008 = (obj->h1C8[2] >> 11) << 8;
+        gUnk_0200000E = ((obj->h1C8[0] >> 11) << 8) | 3;
+        (&gUnk_0200000E)[-1] = ((obj->h1C8[1] >> 11) << 8) | 2;
         obj->blend17E = 0x3D40;
-        *(u16 *)(EWRAM_START + 0x40) = 0xF0;
-        *(u16 *)(EWRAM_START + 0x44) = 0x90A0;
-        REG_BUF_WININ = 0x3F;
-        REG_BUF_WINOUT = 0x1F00;
-        REG_BUF_BLDCNT = 0x1E41;
-        REG_BUF_BLDALPHA = (obj->b14E << 8) | obj->b14D;
+        {
+            register vu16 *win asm("r1") = (vu16 *)&gUnk_02000040;
+            register u16 v asm("r0");
+
+            v = 0xF0;
+            *win = v;
+            win += 2;
+            v = 0x90A0;
+            *win = v;
+            win += 2;
+            v = 0x3F;
+            *win = v;
+            win++;
+            v = 0x1F00;
+            *win = v;
+            win += 3;
+            v = 0x1E41;
+            *win = v;
+        }
+        gUnk_02000052 = (obj->b14E << 8) | obj->b14D;
         obj->state = 11;
         break;
+    }
     case 11:
         if (gUnk_03000C80 != 0)
             break;
@@ -824,7 +853,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         {
             set_slot_value(0x64, -1);
             start_sub_obj_display(obj);
-            obj->sprite38->b12 &= ~0x10;
+            *(s8 *)&obj->sprite38->b12 &= ~0x10;
             obj->b188 = 1;
         }
         obj->state = 15;
@@ -834,8 +863,16 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         {
             obj_release_slots(obj->sprite38);
             obj->b188 = 0;
-            REG_BUF_WININ = 0x1B;
-            REG_BUF_WINOUT = 0x1F;
+            {
+                register vu16 *win asm("r1") = (vu16 *)&gUnk_02000048;
+                register u16 v asm("r0");
+
+                v = 0x1B;
+                *win = v;
+                win++;
+                v = 0x1F;
+                *win = v;
+            }
             menu_transition_step(obj);
             obj->state = 16;
         }
@@ -875,14 +912,17 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         {
             if (obj->state14F == 2)
             {
+                vu16 *dmaRegs;
+
                 set_irq_callback(2, NULL);
-                *(vu16 *)0x040000BA &= 0xC5FF;
-                *(vu16 *)0x040000BA &= 0x7FFF;
-                *(vu16 *)0x040000BA;
+                dmaRegs = (vu16 *)0x040000B0;
+                dmaRegs[5] &= ~(0x3000 | 0x0800 | 0x0200);
+                dmaRegs[5] &= ~0x8000;
+                dmaRegs[5];
             }
             *(u16 *)gUnk_02000080 = 0;
             gSys.dirty2 = 1;
-            gSys.keys7A = (gSys.keys7A & ~0x3FF) | (obj->shadow184 & 0x3FF);
+            gSys.keys78 = obj->shadow184;
             obj->settings180[8] = obj->unk186;
             obj->settings180[9] = obj->unk187;
             if (obj != NULL)
@@ -1030,7 +1070,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
     }
     else if (menuKeys->pressed & 1)
     {
-        if (obj->cursor189 == 0 && (*(u32 *)&obj->b190 & 0xFFFFFF00)) /* any menu list non-empty */
+        if (obj->cursor189 == 0 && (*(u32 *)&obj->a18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
             sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
@@ -1155,10 +1195,10 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->state14F = 12;
             dma_copy_or_queue(obj->sub28->p70, (void *)0x06008000, 0x6000, 0x20, 0);
             dma_copy_or_queue(obj->sub28->p68, (void *)0x0600E000, 0x1800, 0x20, 0);
-            if (obj->p258 != NULL)
-                cpu_fast_set((void *)(((u32)obj->p258 + 0x1F) & ~0x1F), (void *)(0x06018000 - obj->b1C1 * 8), obj->b1C1 * 2);
-            if (obj->p25C != NULL)
-                cpu_fast_set((void *)(((u32)obj->p25C + 0x1F) & ~0x1F), (void *)(0x06018000 - obj->b1C1 * 8 - obj->b1C2 * 8), obj->b1C2 * 2);
+                if (obj->labelGfx[0] != NULL)
+        cpu_fast_set((void *)(((u32)obj->labelGfx[0] + 0x1F) & ~0x1F), (void *)(0x06018000 - obj->labelWidth[0] * 8), obj->labelWidth[0] * 2);
+    if (obj->labelGfx[1] != NULL)
+        cpu_fast_set((void *)(((u32)obj->labelGfx[1] + 0x1F) & ~0x1F), (void *)(0x06018000 - obj->labelWidth[0] * 8 - obj->labelWidth[1] * 8), obj->labelWidth[1] * 2);
             obj->blend17E = 0x3C40;
             obj->byte154 = 1;
             obj->p88->state = 1;

@@ -429,7 +429,7 @@ static inline u32 world_mode_other_keys(u32 key)
 }
 
 /* step_reached without the clamps, for a mark already in range. */
-static inline u32 step_reached_at(struct HeroBody *a, s32 x)
+static inline u8 step_reached_at(struct HeroBody *a, s32 x)
 {
     u32 r;
     s32 t;
@@ -569,7 +569,31 @@ done:
     return r;
 }
 
-NONMATCH("asm/code_080B55B8/hero_b_step_scaled_flags.s", void hero_b_step_scaled_flags(struct HeroBody *body))
+/* step_reached_max with an early exit: the label in front of the progress test keeps its
+   address from being derived from the step address. */
+static inline u32 step_reached_max_exit(struct HeroBody *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (a->step > x)
+    {
+        r = 0;
+        goto fail;
+    }
+    t = a->progress;
+    r = 1;
+    if (t >= x)
+        goto done;
+fail:
+    r = 0;
+done:
+    return r;
+}
+
+void hero_b_step_scaled_flags(struct HeroBody *body)
 {
     struct World *world = gWorld;
     struct Hero *hero_a = world->heroA;
@@ -595,9 +619,9 @@ NONMATCH("asm/code_080B55B8/hero_b_step_scaled_flags.s", void hero_b_step_scaled
                 ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
             }
         }
-        body_a->sprite->scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((unsigned short)z << 8, ofs_z);
+        body_a->sprite->scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(z << 8, ofs_z);
     }
-    if (step_reached_max(body_b, limit_a))
+    if (step_reached_max_exit(body_b, limit_a))
         set_cur_flags_both(0x40000000);
     if (step_reached_max(body_b, limit_b))
         set_cur_flags_both(0x40000000);
@@ -607,7 +631,6 @@ NONMATCH("asm/code_080B55B8/hero_b_step_scaled_flags.s", void hero_b_step_scaled
         body->state = hero_b_go_to_partner_height_2;
     }
 }
-END_NONMATCH
 
 /*
  * Once hero B's animation has finished: plays sound 0x2B and sends hero B on a
@@ -671,7 +694,7 @@ void hero_b_go_to_partner_height_2(struct HeroBody *body)
 }
 
 void hero_a_anim_by_pose(struct HeroBody *body);
-NONMATCH("asm/code_080B55B8/hero_b_arrive_59a8.s", void hero_b_arrive_59a8(struct HeroBody *body))
+void hero_b_arrive_59a8(struct HeroBody *body)
 {
     struct Hero *hero_a;
     struct HeroBody *a;
@@ -683,7 +706,6 @@ NONMATCH("asm/code_080B55B8/hero_b_arrive_59a8.s", void hero_b_arrive_59a8(struc
     s32 lead2;
     s32 end;
     u16 scale;
-    u32 hit;
 
     hero_a = gWorld->heroA;
     a = &hero_a->body;
@@ -732,8 +754,7 @@ NONMATCH("asm/code_080B55B8/hero_b_arrive_59a8.s", void hero_b_arrive_59a8(struc
         }
     }
 
-    hit = step_reached_at(b, arc_mark(b->arcDist, b->arcTotal));
-    if (hit && BODY_ON_FIELD(b))
+    if (step_reached_at(b, arc_mark(b->arcDist, b->arcTotal)) && BODY_ON_FIELD(b))
     {
         if (b->data->pose == -1)
             sprite_set_action(b, 6, 0x2000, 0);
@@ -856,9 +877,8 @@ after_zero:
         body->state = hero_b_step_done_6274;
     }
 }
-END_NONMATCH
 
-NONMATCH("asm/code_080B55B8/hero_b_step_done_6274.s", void hero_b_step_done_6274(struct HeroBody *body))
+void hero_b_step_done_6274(struct HeroBody *body)
 {
     s32 end;
     struct HeroBody *a;
@@ -872,10 +892,10 @@ NONMATCH("asm/code_080B55B8/hero_b_step_done_6274.s", void hero_b_step_done_6274
     a = &gWorld->heroA->body;
     b = &gWorld->heroB->body;
     partner = body->partner;
-    full = 0x4000;
+    end = 0x4000;
     step_motion(b);
 
-    if (step_reached_1(b, 0x4000))
+    if (step_reached_1(b, end))
     {
         set_slot_value(0x55, -1);
         if (BODY_ON_FIELD(b))
@@ -888,8 +908,8 @@ NONMATCH("asm/code_080B55B8/hero_b_step_done_6274.s", void hero_b_step_done_6274
     rate = (s16)b->rate;
     lead10 = rate * -10 + 0x4000;
     lead7 = rate * -7 + 0x4000;
-    end = 0x4000;
-    end += rate * 5;
+    full = 0x4000;
+    end = full + rate * 5;
 
     if (b->progress < end)
         ((struct HeroFlagBits *)&b->flags)->active = 0;
@@ -973,14 +993,13 @@ after_zero:
             {
                 cb = 0x040A1389;
                 ((struct HeroCcBits *)&b->cc)->low = 0;
-                b->scale = 0x100;
             }
             else
             {
                 cb = 0x040A1289;
                 ((struct HeroCcBits *)&b->cc)->low = 0;
-                b->scale = 0x100;
             }
+            b->scale = 0x100;
             link = resolve_contact_action(b, partner, 0, 0, cb);
             b->count++;
             if (!(cb & 0x10000) && link == 1)
@@ -1007,14 +1026,12 @@ after_zero:
     }
     if (BODY_ON_FIELD(a))
     {
-        struct HeroSpan *span;
-
         if (a->data->pose == -1)
             sprite_set_action(a, 0, 0x2002, 0);
         else
             sprite_set_action(a, 0, 0x204F, 0);
-        span = (struct HeroSpan *)&a->spanA;
-        ((struct HeroMirrorBits *)&a->sprite->mirror)->flip = span->a >= span->b;
+        ((struct HeroMirrorBits *)&a->sprite->mirror)->flip =
+            ((struct HeroSpan *)&a->spanA)->a >= ((struct HeroSpan *)&a->spanA)->b;
         ((struct HeroSpriteBits *)&a->sprite->flags)->mode = 0;
     }
     if (BODY_ON_FIELD(a))
@@ -1035,7 +1052,6 @@ after_zero:
         start_action_4(b);
     }
 }
-END_NONMATCH
 
 /*
  * Once hero A's animation has finished: spawns effect 0x2FAC at hero A and sends it (speed 0x600)

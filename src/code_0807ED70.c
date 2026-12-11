@@ -671,7 +671,6 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
     u8 counterIds[8];
     u8 thresholds[8];
     u8 indices[8];
-    struct PartyHero *party;
 
     if (!(gWorld->flags0B & 1))
         return 0;
@@ -722,53 +721,37 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
         switch (gWorld->modeA)
         {
         case 0:
-            if (indices[0] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party->open0 & 1)
-                break;
-            if (party->done0 & 1)
-                break;
-            if (thresholds[0] > count)
-                break;
-            party->open0 |= 1;
-            return indices[0];
+            if (indices[0] != 0 && !(((struct PartyHero *)gParty)->open0 & 1)
+                && !(((struct PartyHero *)gParty)->done0 & 1) && thresholds[0] <= count)
+            {
+                ((struct PartyHero *)gParty)->open0 |= 1;
+                return indices[0];
+            }
+            break;
         case 1:
-            if (indices[1] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party->open0 & 2)
-                break;
-            if (party->done0 & 2)
-                break;
-            if (thresholds[1] > count)
-                break;
-            party->open0 |= 2;
-            return indices[1];
+            if (indices[1] != 0 && !(((struct PartyHero *)gParty)->open0 & 2)
+                && !(((struct PartyHero *)gParty)->done0 & 2) && thresholds[1] <= count)
+            {
+                ((struct PartyHero *)gParty)->open0 |= 2;
+                return indices[1];
+            }
+            break;
         case 3:
-            if (indices[2] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party->open1 & 1)
-                break;
-            if (party->done1 & 1)
-                break;
-            if (thresholds[2] > count)
-                break;
-            party->open1 |= 1;
-            return indices[2];
+            if (indices[2] != 0 && !(((struct PartyHero *)gParty)->open1 & 1)
+                && !(((struct PartyHero *)gParty)->done1 & 1) && thresholds[2] <= count)
+            {
+                ((struct PartyHero *)gParty)->open1 |= 1;
+                return indices[2];
+            }
+            break;
         case 6:
-            if (indices[3] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party->open2 & 1)
-                break;
-            if (party->done2 & 1)
-                break;
-            if (thresholds[3] > count)
-                break;
-            party->open2 |= 1;
-            return indices[3];
+            if (indices[3] != 0 && !(((struct PartyHero *)gParty)->open2 & 1)
+                && !(((struct PartyHero *)gParty)->done2 & 1) && thresholds[3] <= count)
+            {
+                ((struct PartyHero *)gParty)->open2 |= 1;
+                return indices[3];
+            }
+            break;
         }
     }
     else
@@ -776,53 +759,37 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
         switch (gWorld->modeB)
         {
         case 0:
-            if (indices[4] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party[1].open0 & 1)
-                break;
-            if (party[1].done0 & 1)
-                break;
-            if (thresholds[4] > count)
-                break;
-            party[1].open0 |= 1;
-            return indices[4];
+            if (indices[4] != 0 && !(((struct PartyHero *)gParty)[1].open0 & 1)
+                && !(((struct PartyHero *)gParty)[1].done0 & 1) && thresholds[4] <= count)
+            {
+                ((struct PartyHero *)gParty)[1].open0 |= 1;
+                return indices[4];
+            }
+            break;
         case 3:
-            if (indices[5] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party[1].open1 & 1)
-                break;
-            if (party[1].done1 & 1)
-                break;
-            if (thresholds[5] > count)
-                break;
-            party[1].open1 |= 1;
-            return indices[5];
+            if (indices[5] != 0 && !(((struct PartyHero *)gParty)[1].open1 & 1)
+                && !(((struct PartyHero *)gParty)[1].done1 & 1) && thresholds[5] <= count)
+            {
+                ((struct PartyHero *)gParty)[1].open1 |= 1;
+                return indices[5];
+            }
+            break;
         case 4:
-            if (indices[6] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party[1].open1 & 2)
-                break;
-            if (party[1].done1 & 2)
-                break;
-            if (thresholds[6] > count)
-                break;
-            party[1].open1 |= 2;
-            return indices[6];
+            if (indices[6] != 0 && !(((struct PartyHero *)gParty)[1].open1 & 2)
+                && !(((struct PartyHero *)gParty)[1].done1 & 2) && thresholds[6] <= count)
+            {
+                ((struct PartyHero *)gParty)[1].open1 |= 2;
+                return indices[6];
+            }
+            break;
         case 6:
-            if (indices[7] == 0)
-                break;
-            party = (struct PartyHero *)gParty;
-            if (party[1].open2 & 1)
-                break;
-            if (party[1].done2 & 1)
-                break;
-            if (thresholds[7] > count)
-                break;
-            party[1].open2 |= 1;
-            return indices[7];
+            if (indices[7] != 0 && !(((struct PartyHero *)gParty)[1].open2 & 1)
+                && !(((struct PartyHero *)gParty)[1].done2 & 1) && thresholds[7] <= count)
+            {
+                ((struct PartyHero *)gParty)[1].open2 |= 1;
+                return indices[7];
+            }
+            break;
         }
     }
     return 0;

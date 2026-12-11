@@ -1002,7 +1002,7 @@ void obj_release_oam(void *oam);
 void motion_obj_step_motion(void *obj);
 void update_linked_pos(void *sub, void *entries, u8 a, u8 b);
 
-NONMATCH("asm/code_0803C438/step_pair_member.s", void step_pair_member(struct PairObj *obj, struct PairSub *sub))
+void step_pair_member(struct PairObj *obj, struct PairSub *sub)
 {
     u32 i;
     const struct RecPair *pair;
@@ -1034,14 +1034,16 @@ NONMATCH("asm/code_0803C438/step_pair_member.s", void step_pair_member(struct Pa
         }
         if (*obj->keysD0 & sub->frames->keys4)
             break;
-        if (sub->field355 > 0x3B)
+        if (sub->field355 <= 0x3B)
         {
-            sub->state = 0xB;
-            sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.thisOffset, 1);
-            ((struct CtlBits12 *)&sub->sprite->flags12)->mode = 1;
+            obj_enter_stage3_unlink(sub);
+            ((struct Bits352 *)&sub->partner388->flags351)->bit6 = 0;
             break;
         }
-        goto unlink;
+        sub->state = 0xB;
+        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.thisOffset, 1);
+        ((struct CtlBits12 *)&sub->sprite->flags12)->mode = 1;
+        break;
     case 11:
         if (!(sub->sprite->flags12 & 8))
             break;
@@ -1059,7 +1061,6 @@ NONMATCH("asm/code_0803C438/step_pair_member.s", void step_pair_member(struct Pa
             obj_load_record(sub->ctl36C, 6, 0, 0, 0);
         if (sub->field355 != 0 && --sub->field355 == 0)
         {
-        unlink:
             obj_enter_stage3_unlink(sub);
             ((struct Bits352 *)&sub->partner388->flags351)->bit6 = 0;
         }
@@ -1146,7 +1147,6 @@ NONMATCH("asm/code_0803C438/step_pair_member.s", void step_pair_member(struct Pa
         break;
     }
 }
-END_NONMATCH
 
 extern const u8 gPairSpriteCodeTable[];
 extern const u16 gPairSpriteIdTable[];

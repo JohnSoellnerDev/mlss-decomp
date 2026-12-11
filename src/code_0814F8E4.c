@@ -212,7 +212,7 @@ u32 depth_scale_a(s16 depth);
 u32 depth_scale_b(s16 depth);
 u32 depth_scale_c(s16 depth);
 
-NONMATCH("asm/code_0814F8E4/zone_entry_handler.s", void zone_entry_handler(struct Owner *parent, struct Obj *obj))
+void zone_entry_handler(struct Owner *parent, struct Obj *obj)
 {
     u16 *table;
     struct Sensor *sensor;
@@ -242,9 +242,10 @@ NONMATCH("asm/code_0814F8E4/zone_entry_handler.s", void zone_entry_handler(struc
         else
             pick = ((u32)parent->flags208 << 30) >> 31;
         entry = *(struct Obj **)((pick << 2) + (u32)parent + 0x28);
-        if ((sensor->h18 << 8) <= entry->z + entry->dz)
         {
-            if ((sensor->h1A << 8) >= entry->z + entry->dz)
+            register s32 lo asm("r0") = sensor->h18 << 8;
+
+            if (lo <= entry->z + entry->dz && (sensor->h1A << 8) >= entry->z + entry->dz)
             {
                 rnd = mt19937_next();
                 pick2 = rand_below(4, rnd);
@@ -283,7 +284,6 @@ NONMATCH("asm/code_0814F8E4/zone_entry_handler.s", void zone_entry_handler(struc
         }
     }
 }
-END_NONMATCH
 
 
 /*

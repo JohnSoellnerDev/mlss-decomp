@@ -740,10 +740,16 @@ void pair_turn_and_sample(struct SceneObj *pair, u32 leadB)
     }
 }
 
-NONMATCH("asm/code_0802D558/queue_sub_motion.s", void queue_sub_motion(struct SceneObj *obj))
+void queue_sub_motion(struct SceneObj *obj)
 {
     struct SubPart *mover;
     struct SubPart *other;
+    s32 dx;
+    s32 dy;
+    s32 stepX;
+    s32 stepY;
+    s32 x;
+    s32 y;
     s32 count;
 
     if (!(obj->flags208 & 0x10))
@@ -763,13 +769,8 @@ NONMATCH("asm/code_0802D558/queue_sub_motion.s", void queue_sub_motion(struct Sc
     if ((obj->flags20B & 8) || mover->targetX != mover->curX || mover->targetY != mover->curY
         || obj_compare_depth(mover, other) < 0)
     {
-        s32 dx = mover->targetX - mover->curX;
-        s32 dy = mover->targetY - mover->curY;
-        s32 stepX;
-        s32 stepY;
-        s32 x;
-        s32 y;
-
+        dx = mover->targetX - mover->curX;
+        dy = mover->targetY - mover->curY;
         if (dx <= 0)
         {
             stepX = 0;
@@ -817,7 +818,10 @@ NONMATCH("asm/code_0802D558/queue_sub_motion.s", void queue_sub_motion(struct Sc
                     stepY = 0;
             }
             obj->queue[((struct SubQueueBits *)mover)->index].x = x;
-            obj->queue[((struct SubQueueBits *)mover)->index].y = y;
+            do
+            {
+                obj->queue[((struct SubQueueBits *)mover)->index].y = y;
+            } while (0);
             ((struct SubQueueBits *)mover)->index++;
         }
         ((struct Bits8 *)&mover->flags359)->b4 = 1;
@@ -828,7 +832,6 @@ NONMATCH("asm/code_0802D558/queue_sub_motion.s", void queue_sub_motion(struct Sc
         ((struct Bits8 *)&mover->flags359)->b4 = 0;
     }
 }
-END_NONMATCH
 
 void contacts_obj_start_move(void *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z, s32 speedOrFrames);
 void pair_turn_and_sample(struct SceneObj *obj, u32 mode);
@@ -971,10 +974,10 @@ NONMATCH("asm/code_0802D558/set_sub_pair_mode.s", void set_sub_pair_mode(struct 
         pair_mode = obj->flags246 & 0x1C;
         if (pair_mode == 0x14 || pair_mode == 0x18 || pair_mode == 0x1C)
             pair_set_mode(obj, 0, 0);
-        ((struct Bits8 *)&obj->flags208)->b4 = 0;
-        ((struct Bits8 *)&obj->flags208)->b6 = a;
-        ((struct Bits8 *)&obj->flags208)->b7 = c;
-        ((struct Bits8 *)&obj->flags208)->b0 = 1;
+        ((struct PairFlagBits *)obj)->b4 = 0;
+        ((struct PairFlagBits *)obj)->b0 = 1;
+        ((struct PairFlagBits *)obj)->b6 = a;
+        ((struct PairFlagBits *)obj)->b7 = c;
         ((struct Bits8 *)&obj->flags20B)->b1 = b;
         {
             struct Bits8 *bits = (struct Bits8 *)&obj->subA->flags20C;
@@ -990,7 +993,7 @@ NONMATCH("asm/code_0802D558/set_sub_pair_mode.s", void set_sub_pair_mode(struct 
             bits->b7 = 0;
             bits->b6 = 0;
         }
-        obj->subB->unk294[0x20] = 0x10;
+        ((struct SubSprite294 *)obj->subB->unk294)->level20 = 0x10;
         obj->subB->frames->unk14 = obj->subB->frames->pos[0];
         obj->subB->frames->pos[0] = 0;
         advance_anim_frame(obj, obj->subB, 0, 0);

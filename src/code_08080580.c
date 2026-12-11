@@ -760,11 +760,10 @@ void task_frame_update(void);
 void task_wait_poll_flag(struct TaskNode *task);
 extern const u8 gSpriteInitTag[];
 extern const u8 gSpritePoolTag[];
-NONMATCH("asm/code_08080580/task_init_sprites.s", void task_init_sprites(struct TaskNode *task))
+void task_init_sprites(struct TaskNode *task)
 {
     u32 *slot;
     u8 **sprites;
-    u32 offset;
     s32 i;
 
     {
@@ -787,10 +786,21 @@ NONMATCH("asm/code_08080580/task_init_sprites.s", void task_init_sprites(struct 
     ((struct PoolNode1C *)(gWorkBuf + 0x1D00))[i].next = NULL;
 
     gWorld->list238 = gWorkBuf + 0x32E0;
-    offset = 0x32E0;
     for (i = 0; i < 15; i++)
-        ((struct PoolNode10 *)(gWorkBuf + offset))[i].next = &((struct PoolNode10 *)(gWorkBuf + 0x32E0))[i] + 1;
-    ((struct PoolNode10 *)(gWorkBuf + offset))[i].next = NULL;
+    {
+        u8 *buf = gWorkBuf;
+        u32 j = i * sizeof(struct PoolNode10);
+        u32 offset = 0x32E0;
+
+        *(struct PoolNode10 **)(buf + offset + j) = &((struct PoolNode10 *)(buf + 0x32E0))[i] + 1;
+    }
+    {
+        u8 *buf = gWorkBuf;
+        u32 j = i * sizeof(struct PoolNode10);
+        u32 offset = 0x32E0;
+
+        ((struct PoolNode10 *)(buf + offset + j))->next = NULL;
+    }
 
     gWorld->list240 = gWorkBuf + 0x24E0;
     for (i = 0; i < 127; i++)
@@ -813,7 +823,6 @@ NONMATCH("asm/code_08080580/task_init_sprites.s", void task_init_sprites(struct 
     clear_ewram_from_obj();
     task->fn = (void *)task_wait_poll_flag;
 }
-END_NONMATCH
 
 /*
  * Waits until poll_flag_bd0 reports ready. Then it resets the display and the OBJ BG VRAM, replaces the

@@ -396,21 +396,32 @@ s16 view_coord(struct TileObj *obj, s32 pos)
     return SURFACE_ROW(surface) * 8;
 }
 
-NONMATCH("asm/code_081612F0/scan_special_run.s", s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos))
+/* Scans the tilemap column at x down from row y >> 3 for the first ground tile (inlined copy of
+   scan_classify_rows_up). */
+static inline u32 scan_rows_from(struct TileObj *obj, u32 x, u32 y)
 {
-    s32 x = xpos >> 8;
-    s32 y = (ypos >> 8) - 0x18;
     s32 row;
     u32 result;
+    s16 col = (x >> 3) % obj->tileWidth;
+
+    for (row = y >> 3; row < TILEMAP_ROWS; row++)
+    {
+        u32 tile = obj->tiles808[(obj->tileWidth * row) + (x >> 3)];
+
+        result = classify_tile_code(obj, (u16)tile, row);
+        if (SURFACE_ROW(result) != TILEMAP_ROWS)
+            goto found;
+    }
+found:
+    return result;
+}
+
+s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos)
+{
+    s32 x = xpos >> 8;
     u32 surface;
 
-    for (row = (u32)y >> 3; row < TILEMAP_ROWS; row++)
-    {
-        result = classify_tile_code(obj, obj->tiles808[obj->tileWidth * row + ((u32)x >> 3)], row);
-        if ((s8)result != TILEMAP_ROWS)
-            break;
-    }
-    surface = result;
+    surface = scan_rows_from(obj, x, (ypos >> 8) - 0x18);
     switch (SURFACE_KIND(surface))
     {
     case SURFACE_SOLID:
@@ -456,7 +467,6 @@ NONMATCH("asm/code_081612F0/scan_special_run.s", s16 scan_special_run(struct Til
     }
     return SURFACE_ROW(surface) * 8;
 }
-END_NONMATCH
 
 /* Returns the slope step (0, +-0x10 or +-0x20) of the surface kind that the tile column at
    pos has in tiles80C (see enum SurfaceKind). */
@@ -513,10 +523,11 @@ void obj_build_tile_table(struct TileObj *obj)
     }
 }
 
-NONMATCH("asm/code_081612F0/scan_classify_rows_down.s", u32 scan_classify_rows_down(struct TileObj *obj, u32 x, u32 y))
+u32 scan_classify_rows_down(struct TileObj *obj, u32 x, u32 y)
 {
     s32 row;
     u32 result;
+    s16 col = (x >> 3) % obj->tileWidth;
 
     for (row = y >> 3; row > 0; row--)
     {
@@ -528,12 +539,13 @@ NONMATCH("asm/code_081612F0/scan_classify_rows_down.s", u32 scan_classify_rows_d
     }
     return result;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_081612F0/scan_classify_rows_up.s", u32 scan_classify_rows_up(struct TileObj *obj, u32 x, unsigned short y))
+u32 scan_classify_rows_up(struct TileObj *obj, u32 x, u32 y)
 {
   s32 row;
   u32 result;
+  s16 col = (x >> 3) % obj->tileWidth;
+
   for (row = y >> 3; row < TILEMAP_ROWS; row++)
   {
     u16 tile = obj->tiles808[(obj->tileWidth * row) + (x >> 3)];
@@ -546,7 +558,6 @@ NONMATCH("asm/code_081612F0/scan_classify_rows_up.s", u32 scan_classify_rows_up(
 
   return result;
 }
-END_NONMATCH
 
 /* Returns the surface entry (tiles80C) of the tile column at x (8 units per tile column; columns wrap
    at tileWidth). */

@@ -684,37 +684,36 @@ void obj_spawn_two_linked(struct SceneObj *obj, void *owner, s32 dx, s32 dy, s32
 
 NONMATCH("asm/code_0811229C/obj_set_motion_from_keys.s", void obj_set_motion_from_keys(struct SceneObj *obj, u32 speed, u32 b))
 {
-    s32 out1;
-    s32 out2;
+    struct
+    {
+        s32 out1;
+        s32 out2;
+        s16 *pos;
+    } clamp;
+    s32 x;
+    s32 y;
     u32 clamped;
     s32 spanX;
     s32 spanZ;
     s32 first;
     s32 lenSq;
     s32 len;
-    u32 result;
-    s16 *range;
 
-    range = (s16 *)&obj->unk88;
-    clamped = clamp_reflect_offsets(&out1, &out2, range[0] << 8, range[1] << 8, b << 8);
+    clamp.pos = (s16 *)&obj->unk88;
+    x = clamp.pos[0] << 8;
+    y = clamp.pos[1] << 8;
+    clamped = clamp_reflect_offsets(&clamp.out1, &clamp.out2, x, y, b << 8);
     obj->unk92 = clamped;
     b = (s16)clamped;
     spanX = (obj->unk84 >> 16) - (s16)obj->unk84;
-    spanZ = (obj->unk8C >> 16) - (s16)obj->unk8C;
-    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(out1 * ((out1 * ((s32)b - range[0])) / 0x40), out2 * (out2 / 0x40));
+    spanZ = obj->unk8C >> 16;
+    spanZ -= (s16)obj->unk8C;
+    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(clamp.out1 * ((clamp.out1 * ((s32)b - clamp.pos[0])) / 0x40), clamp.out2 * (clamp.out2 / 0x40));
     lenSq = spanX * spanX + first * first + spanZ * spanZ;
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq);
-    if (len != 0)
-    {
-        result = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((speed << 6) + len / 2, len);
-    }
-    else
-    {
-        result = 0x4000;
-    }
-    obj->stepX = result;
+    obj->stepX = len != 0 ? MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((speed << 6) + len / 2, len) : 0x4000;
     ((struct SceneFlag79Bits *)&obj->flags79)->bit5 = 0;
-    obj->unk94 = out1;
-    obj->orbitAngle = out2;
+    obj->unk94 = clamp.out1;
+    obj->orbitAngle = clamp.out2;
 }
 END_NONMATCH

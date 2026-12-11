@@ -1073,237 +1073,234 @@ u32 cmd_queue_push(u16 cmd)
 
 NONMATCH("asm/sound_0819B3C4/track_step.s", void track_step(struct SndTrack *tr, struct TrackClass *cls, u32 word))
 {
-  s32 ticks;
-  s32 acc;
-  volatile unsigned char new_var;
-  u32 cmd;
-  u32 arg;
-  if (tr->status & 0x80)
-  {
-    if (tr->status & 0x100)
-    {
-      lfo_pitch_step(tr, (struct LfoPitchOwner *) cls);
-    }
-    if ((*tr).status & 0x800)
-    {
-      lfo_vol_step(tr, (struct LfoVolOwner *) cls);
-    }
-  }
-  acc = tr->unk3 + tr->unk2;
-  ticks = 0;
-  while (acc > ((s32) word))
-  {
-    ticks++;
-    acc -= word;
-  }
+    s32 ticks;
+    s32 acc;
+    u32 cmd;
+    u32 arg;
 
-  tr->unk3 = acc;
-  if (ticks == 0)
-  {
-    return;
-  }
-  next_tick:
-  ticks -= tr->unkA;
-
-  if (ticks < 0)
-  {
-    tr->unkA = -ticks;
-    return;
-  }
-  if ((tr->status & 0xC0) == 0x80)
-  {
-    tr->status &= 0xFF3F;
-    cls->fn14(tr);
-    if (tr->status & 0x20)
+    if (tr->status & 0x80)
     {
-      tr->unkA = ((u8 *) tr->cmdTable)[tr->unk8++];
-      goto next_tick;
-    }
-  }
-  for (;;)
-  {
-    cmd = ((u8 *) tr->cmdTable)[tr->unk8++];
-    switch (cmd)
-    {
-      default:
-        arg = ((u8 *) tr->cmdTable)[tr->unk8++];
-        tr->key = arg;
-        tr->key = tr->key & 0x7F;
-        if (tr->status & 0x40)
-      {
-        cls->fn10(tr);
-        tr->status &= 0xFFBF;
-      }
-      else
-      {
-        if (tr->status & 0x800)
-        {
-          lfo_vol_clear_phase(tr);
-        }
         if (tr->status & 0x100)
         {
-          lfo_pitch_reset(tr);
+            lfo_pitch_step(tr, (struct LfoPitchOwner *)cls);
         }
-        cls->fn10(tr);
-        cls->fn0(tr);
-        tr->status |= 0x80;
-      }
-        if (cmd == 0)
-      {
-        tr->status |= 0x40;
-        if (arg & 0x80)
+        if (tr->status & 0x800)
         {
-          tr->unkA = ((u8 *) tr->cmdTable)[tr->unk8++];
-          goto next_tick;
+            lfo_vol_step(tr, (struct LfoVolOwner *)cls);
         }
-        break;
-      }
-        if (arg & 0x80)
-      {
-        tr->status |= 0x20;
-      }
-        tr->unkA = cmd;
-        goto next_tick;
-
-      case 0xE0:
-        tr->pitchDepth = ((u8 *) tr->cmdTable)[tr->unk8++];
-        tr->pitchReload = ((u8 *) tr->cmdTable)[tr->unk8++];
-        tr->pitchDelay = ((u8 *) tr->cmdTable)[tr->unk8++];
-        break;
-
-      case 0xE1:
-        tr->status |= 0x100;
-        break;
-
-      case 0xE2:
-        tr->status &= 0xFEFF;
-        break;
-
-      case 0xE3:
-        tr->volDepth = ((u8 *) tr->cmdTable)[tr->unk8++];
-        tr->volReload = ((u8 *) tr->cmdTable)[tr->unk8++];
-        tr->unk16 = ((u8 *) tr->cmdTable)[tr->unk8++];
-        break;
-
-      case 0xE4:
-        tr->status |= 0x800;
-        break;
-
-      case 0xE5:
-        tr->status &= 0xF7FF;
-        break;
-
-      case 0xF0:
-        tr->unkC = ((u8 *) tr->cmdTable)[tr->unk8++];
-        break;
-
-      case 0xF9:
-        tr->unk2 = ((u8 *) tr->cmdTable)[tr->unk8++];
-        break;
-
-      case 0xF1:
-        tr->unkD = ((u8 *) tr->cmdTable)[tr->unk8++];
-        cls->fn8(tr);
-        break;
-
-      case 0xF2:
-        tr->unkE = ((u8 *) tr->cmdTable)[tr->unk8++];
-        cls->fnC(tr);
-        break;
-
-      case 0xF3:
-        tr->fine = ((u8 *) tr->cmdTable)[tr->unk8++];
-        break;
-
-      case 0xF4:
-        tr->unkF = ((u8 *) tr->cmdTable)[tr->unk8++];
-        cls->fn10(tr);
-        break;
-
-      case 0xF5:
-        tr->bend = ((u8 *) tr->cmdTable)[tr->unk8++];
-        cls->fn10(tr);
-        break;
-        new_var = ((u8 *) tr->cmdTable)[tr->unk8++];
-
-      case 0xF6:
-        tr->unkA = ((u8 *) tr->cmdTable)[tr->unk8++];
-        goto next_tick;
-
-      case 0xF8:
-      {
-        u32 off = ((u8 *) tr->cmdTable)[tr->unk8++];
-        off |= ((u8 *) tr->cmdTable)[tr->unk8++] << 8;
-        tr->unk8 += off;
-        break;
-      }
-
-      case 0xE8:
-
-      case 0xE9:
-
-      case 0xEA:
-
-      case 0xEB:
-      {
-        s32 count = ((u8 *) tr->cmdTable)[tr->unk8++];
-        u32 off = new_var;
-        u8 *loop;
-        s32 n;
-        off |= (((u8 *) tr->cmdTable)[tr->unk8++] << 4) << 4;
-        loop = &tr->filler1C[cmd & 3];
-        n = (*loop) + 1;
-        *loop = n;
-        if (count < n)
-        {
-          tr->unk8 += off;
-        }
-        else
-        {
-          *loop = 0;
-        }
-        break;
-      }
-
-      case 0xEC:
-
-      case 0xED:
-
-      case 0xEE:
-
-      case 0xEF:
-      {
-        s32 count = ((u8 *) tr->cmdTable)[tr->unk8++];
-        u32 off = ((u8 *) tr->cmdTable)[tr->unk8++];
-        u8 *loop;
-        s32 n;
-        off |= ((u8 *) tr->cmdTable)[tr->unk8++] << 8;
-        loop = &tr->filler1C[cmd & 3];
-        n = (*loop) + 1;
-        *loop = n;
-        if (count >= n)
-        {
-          tr->unk8 += off;
-          *loop = 0;
-        }
-        break;
-      }
-
-      case 0xF7:
-        return;
-
-      case 0xFF:
-        if (tr->status & 0x80)
-      {
-        cls->fn14(tr);
-      }
-        tr->status = 0;
-        return;
-
     }
+    acc = tr->unk3 + tr->unk2;
+    ticks = 0;
+    while (acc > (s32)word)
+    {
+        ticks++;
+        acc -= word;
+    }
+    tr->unk3 = acc;
+    if (ticks == 0)
+    {
+        return;
+    }
+next_tick:
+    ticks -= tr->unkA;
+    if (ticks < 0)
+    {
+        tr->unkA = -ticks;
+    }
+    else
+    {
+        if ((tr->status & 0xC0) == 0x80)
+        {
+            tr->status &= 0xFF3F;
+            cls->fn14(tr);
+            if (tr->status & 0x20)
+            {
+                tr->unkA = ((u8 *)tr->cmdTable)[tr->unk8++];
+                goto next_tick;
+            }
+        }
+    next_cmd:
+        cmd = ((u8 *)tr->cmdTable)[tr->unk8++];
+        switch (cmd)
+        {
+        default:
+            arg = ((u8 *)tr->cmdTable)[tr->unk8++];
+            tr->key = arg;
+            tr->key = tr->key & 0x7F;
+            if (tr->status & 0x40)
+            {
+                cls->fn10(tr);
+                tr->status &= 0xFFBF;
+            }
+            else
+            {
+                if (tr->status & 0x800)
+                {
+                    lfo_vol_clear_phase(tr);
+                }
+                if (tr->status & 0x100)
+                {
+                    lfo_pitch_reset(tr);
+                }
+                cls->fn10(tr);
+                cls->fn0(tr);
+                tr->status |= 0x80;
+            }
+            if (cmd == 0)
+            {
+                tr->status |= 0x40;
+                if (arg & 0x80)
+                {
+                    tr->unkA = ((u8 *)tr->cmdTable)[tr->unk8++];
+                    goto next_tick;
+                }
+                break;
+            }
+            if (arg & 0x80)
+            {
+                tr->status |= 0x20;
+            }
+            tr->unkA = cmd;
+            goto next_tick;
 
-  }
+        case 0xE0:
+            tr->pitchDepth = ((u8 *)tr->cmdTable)[tr->unk8++];
+            tr->pitchReload = ((u8 *)tr->cmdTable)[tr->unk8++];
+            tr->pitchDelay = ((u8 *)tr->cmdTable)[tr->unk8++];
+            break;
 
+        case 0xE1:
+            tr->status |= 0x100;
+            break;
+
+        case 0xE2:
+            tr->status &= 0xFEFF;
+            break;
+
+        case 0xE3:
+            tr->volDepth = ((u8 *)tr->cmdTable)[tr->unk8++];
+            tr->volReload = ((u8 *)tr->cmdTable)[tr->unk8++];
+            tr->unk16 = ((u8 *)tr->cmdTable)[tr->unk8++];
+            break;
+
+        case 0xE4:
+            tr->status |= 0x800;
+            break;
+
+        case 0xE5:
+            tr->status &= 0xF7FF;
+            break;
+
+        case 0xF0:
+            tr->unkC = ((u8 *)tr->cmdTable)[tr->unk8++];
+            break;
+
+        case 0xF9:
+            tr->unk2 = ((u8 *)tr->cmdTable)[tr->unk8++];
+            break;
+
+        case 0xF1:
+            tr->unkD = ((u8 *)tr->cmdTable)[tr->unk8++];
+            cls->fn8(tr);
+            break;
+
+        case 0xF2:
+            tr->unkE = ((u8 *)tr->cmdTable)[tr->unk8++];
+            cls->fnC(tr);
+            break;
+
+        case 0xF3:
+            tr->fine = ((u8 *)tr->cmdTable)[tr->unk8++];
+            break;
+
+        case 0xF4:
+            tr->unkF = ((u8 *)tr->cmdTable)[tr->unk8++];
+            cls->fn10(tr);
+            break;
+
+        case 0xF5:
+            tr->bend = ((u8 *)tr->cmdTable)[tr->unk8++];
+            cls->fn10(tr);
+            break;
+
+        case 0xF6:
+            tr->unkA = ((u8 *)tr->cmdTable)[tr->unk8++];
+            goto next_tick;
+
+        case 0xF8:
+        {
+            u32 off = ((u8 *)tr->cmdTable)[tr->unk8++];
+            off |= ((u8 *)tr->cmdTable)[tr->unk8++] << 8;
+            tr->unk8 += off;
+            break;
+        }
+
+        case 0xE8:
+        case 0xE9:
+        case 0xEA:
+        case 0xEB:
+        {
+            s32 count = ((u8 *)tr->cmdTable)[tr->unk8++];
+            u32 off = ((u8 *)tr->cmdTable)[tr->unk8++];
+            u8 *loops;
+            u8 *loop;
+            s32 n;
+
+            off |= ((u8 *)tr->cmdTable)[tr->unk8++] << 8;
+            cmd &= 3;
+            loops = tr->filler1C;
+            loop = &loops[cmd];
+            n = *loop + 1;
+            *loop = n;
+            if (count < n)
+            {
+                tr->unk8 += off;
+            }
+            else
+            {
+                *loop = 0;
+            }
+            break;
+        }
+
+        case 0xEC:
+        case 0xED:
+        case 0xEE:
+        case 0xEF:
+        {
+            s32 count = ((u8 *)tr->cmdTable)[tr->unk8++];
+            u32 off = ((u8 *)tr->cmdTable)[tr->unk8++];
+            u8 *loops;
+            u8 *loop;
+            s32 n;
+
+            off |= ((u8 *)tr->cmdTable)[tr->unk8++] << 8;
+            cmd &= 3;
+            loops = tr->filler1C;
+            loop = &loops[cmd];
+            n = *loop + 1;
+            *loop = n;
+            if (count >= n)
+            {
+                tr->unk8 += off;
+                *loop = 0;
+            }
+            break;
+        }
+
+        case 0xF7:
+            return;
+
+        case 0xFF:
+            if (tr->status & 0x80)
+            {
+                cls->fn14(tr);
+            }
+            tr->status = 0;
+            return;
+        }
+        goto next_cmd;
+    }
 }
 END_NONMATCH
 
@@ -1332,19 +1329,21 @@ NONMATCH("asm/sound_0819B3C4/players_update.s", void players_update(void))
           bit <<= slot;
           if (used & bit)
           {
-            tr->status = status | 2;
+            register u32 v asm("r0") = 2;
+
+            v |= status;
+            tr->status = v;
             track_step(tr, (struct TrackClass *) gTrackClassDefault, sound_info()->playerWord[player]);
           }
           else
           {
             used |= bit;
             cls = gReleaseTable[slot];
-            if (status & 2)
+            if (2 & status)
             {
-              tr->status = status & 0xFFFD;
+              tr->status = 0xFFFD & status;
               cls->fn18(tr);
-              offset = 0x80;
-              if (offset & tr->status)
+              if (0x80 & tr->status)
               {
                 cls->fn0(tr);
               }

@@ -501,7 +501,7 @@ s32 rand_scaled(s32 lo, s32 hi);
 void obj_wait_children_done(void *obj);
 void obj_refresh_children(void *obj);
 void obj_counter_step(void *counter);
-NONMATCH("asm/code_0816AFFC/obj_run_substates.s", void obj_run_substates(u8 *obj))
+void obj_run_substates(u8 *obj)
 {
     s32 count;
     s32 bestKey;
@@ -617,8 +617,13 @@ NONMATCH("asm/code_0816AFFC/obj_run_substates.s", void obj_run_substates(u8 *obj
         t = *(u8 **)(obj + 0x20);
         *(u32 *)(t + 0x5C) = 0x10;
         *(u32 *)(t + 0x58) = 0;
-        *(s16 *)(*(u8 **)t + 0x6C) &= ~9;
-        *(s16 *)(((u8 **)t)[1] + 0x6C) &= ~9;
+        {
+            s16 *f = (s16 *)(*(u8 **)t + 0x6C);
+            s32 m = ~9;
+
+            *f &= m;
+            *(s16 *)(((u8 **)t)[1] + 0x6C) &= m;
+        }
         break;
     case 7:
         if (obj_flush_anim(*(void **)(obj + 0x38)) == 0 && obj_children_done(*(void **)(obj + 0x6C)))
@@ -631,8 +636,13 @@ NONMATCH("asm/code_0816AFFC/obj_run_substates.s", void obj_run_substates(u8 *obj
         t = *(u8 **)(obj + 0x20);
         *(u32 *)(t + 0x5C) = 0x10;
         *(u32 *)(t + 0x58) = 0;
-        *(s16 *)(*(u8 **)t + 0x6C) &= ~9;
-        *(s16 *)(((u8 **)t)[1] + 0x6C) &= ~9;
+        {
+            s16 *f = (s16 *)(*(u8 **)t + 0x6C);
+            s32 m = ~9;
+
+            *f &= m;
+            *(s16 *)(((u8 **)t)[1] + 0x6C) &= m;
+        }
         break;
     case 8:
         switch (obj_flush_anim(*(void **)(obj + 0x38)))
@@ -744,17 +754,21 @@ NONMATCH("asm/code_0816AFFC/obj_run_substates.s", void obj_run_substates(u8 *obj
     obj_refresh_children(*(void **)(obj + 0x6C));
     if (*(u32 *)(*(u8 **)(obj + 0x20) + 0x50) == 0)
     {
-        if (*(s16 *)(**(u8 ***)(obj + 0x20) + 0x6C) & 8)
+        u8 *a = **(u8 ***)(obj + 0x20);
+        u16 bit = 8;
+        s16 *f = (s16 *)(a + 0x6C);
+
+        if (*f & 8)
         {
-            *(s16 *)(**(u8 ***)(obj + 0x20) + 0x6C) &= ~8;
+            *f &= ~8;
             (*(s32 **)(obj + 0x3C))[2] += 0x1E;
         }
-        else if (*(s16 *)((*(u8 ***)(obj + 0x20))[1] + 0x6C) & 8)
+        else if (*(u16 *)((*(u8 ***)(obj + 0x20))[1] + 0x6C) & bit)
         {
             *(s16 *)((*(u8 ***)(obj + 0x20))[1] + 0x6C) &= ~8;
             (*(s32 **)(obj + 0x3C))[2] += 0x1E;
         }
-        obj_counter_step(*(void **)(obj + 0x3C));
+        obj_counter_step(*(void *volatile *)(obj + 0x3C));
     }
     else if (*(u32 *)(*(u8 **)(obj + 0x20) + 0x50) == 2)
     {
@@ -763,7 +777,6 @@ NONMATCH("asm/code_0816AFFC/obj_run_substates.s", void obj_run_substates(u8 *obj
     }
     update_obj_list();
 }
-END_NONMATCH
 
 struct ListElem
 {
@@ -1327,33 +1340,34 @@ struct DigitPanel
     struct DigitCounter counters[2];
 };
 
-NONMATCH("asm/code_0816AFFC/obj_create_group.s", u8 *obj_create_group(u8 *obj, void *list, u32 arg))
+struct DigitPanel *obj_create_group(struct DigitPanel *obj, void *list, u32 arg)
 {
     s32 i;
+    u8 **row;
     u8 **pa;
     u8 **pb;
 
-    pa = (u8 **)obj;
-    pb = (u8 **)(obj + 0xC);
-    for (i = 0; i < 3; i++, pa++, pb++)
+    for (i = 0; i < 3; i++)
     {
+        pa = &obj->digits[0][i];
         *pa = ((InitBigFn)obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
         list_insert(list, *pa);
         obj_create_sprite_10(*pa, 4, 0x5007, 0, 0x11, 3);
+        row = obj->digits[1];
+        pb = &row[i];
         *pb = ((InitBigFn)obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
         list_insert(list, *pb);
         obj_create_sprite_10(*pb, 4, 0x5007, 0, 0x11, 3);
-        *(s32 *)(*pa + 0x18) = (i << 12) + 0x4000;
-        *(s32 *)(*pa + 0x1C) = 0x1800;
-        *(s32 *)(*pb + 0x18) = (i << 12) + 0x9000;
-        *(s32 *)(*pb + 0x1C) = 0x1800;
+        *(s32 *)(obj->digits[0][i] + 0x18) = (i << 12) + 0x4000;
+        *(s32 *)(obj->digits[0][i] + 0x1C) = 0x1800;
+        *(s32 *)(obj->digits[1][i] + 0x18) = (i << 12) + 0x9000;
+        *(s32 *)(obj->digits[1][i] + 0x1C) = 0x1800;
     }
-    *(u32 *)(obj + 0x34) = arg;
-    obj_clear_class_flag50(obj);
-    obj_place_children((void *)obj, 1);
+    obj->counters[1].value = arg;
+    obj_clear_class_flag50((u8 *)obj);
+    obj_place_children(obj, 1);
     return obj;
 }
-END_NONMATCH
 
 /* Sets the two 3-digit counter panels to their values: the digits of counters[0] (digitsA) and counters[1] (digitsB),
  * hundreds first. flag != 0 shows them at once; otherwise each digit that has finished its animation steps on to the

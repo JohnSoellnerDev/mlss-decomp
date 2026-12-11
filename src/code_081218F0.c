@@ -380,7 +380,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
 }
 
 u16 arc_tan2(s16 y, s16 x);
-NONMATCH("asm/code_081218F0/tween_move_to.s", void tween_move_to(struct ScreenView *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, u16 speed))
+void tween_move_to(struct ScreenView *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, u16 speed)
 {
     s32 dx;
     s32 dy;
@@ -438,10 +438,12 @@ NONMATCH("asm/code_081218F0/tween_move_to.s", void tween_move_to(struct ScreenVi
         screen->tweens[index].unk36 = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000;
         screen->tweens[index].unk38 = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000);
     }
-    screen->tweens[index].frame = 0;
+    do
+    {
+        screen->tweens[index].frame = 0;
+    } while (0);
     ((struct TweenFlags *)&screen->tweens[index].flags3C)->mode = mode;
 }
-END_NONMATCH
 
 /*
  * Advances one of the screen's tweens by a frame. Mode 2 (interpolate) moves from start to end over
@@ -976,7 +978,7 @@ struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind)
     return window;
 }
 
-NONMATCH("asm/code_081218F0/draw_decimal_sprites.s", u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing))
+u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing)
 {
     u8 fl = flags;
     u16 left = x;
@@ -985,55 +987,70 @@ NONMATCH("asm/code_081218F0/draw_decimal_sprites.s", u32 draw_decimal_sprites(u3
     u16 count;
     u8 step;
     s32 i;
+    s32 pad;
+    s32 half;
+    u32 attr0;
 
     count = decimal_digits(value);
     if (spacing == -1)
         step = 8;
     else
         step = spacing;
-    for (i = 0; i < count; i++)
+    i = 0;
+    if (i < count)
     {
-        s32 place = 1;
-        struct DigitTileBases bases = gDigitTileBases;
-        u16 px = left + i * step;
-        s32 j;
-        u16 tile;
-        u32 pal;
-
-        if (w != count)
+        pad = (w - count) * step;
+        half = pad >> 1;
+        attr0 = 0x8000;
+        attr0 |= top;
+        do
         {
-            switch (fl & 0x18)
+            s32 place = 1;
+            struct DigitTileBases bases = gDigitTileBases;
+            u16 px = left + i * step;
+            s32 j;
+            u16 tile;
+            u32 pal;
+            u32 attr2;
+
+            if (w != count)
             {
-            case 0x10:
-                px += (w - count) * step;
-                break;
-            case 8:
-                px += ((w - count) * step) >> 1;
-                break;
+                switch (fl & 0x18)
+                {
+                case 0x10:
+                    px += pad;
+                    break;
+                case 8:
+                    px += half;
+                    break;
+                }
             }
-        }
-        for (j = 0; j < count - i - 1; j++)
-            place *= 10;
-        tile = bases.tile[fl & 3] + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * 2 + 0x20;
-        value -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * place;
-        if (palette != -1)
-            pal = (u8)palette;
-        else if (fl & 4)
-            pal = 4;
-        else
-        {
-            u8 bit = fl & 2;
+            for (j = 0; j < count - i - 1; j++)
+                place *= 10;
+            tile = bases.tile[fl & 3] + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * 2 + 0x20;
+            value -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * place;
+            if (palette != -1)
+                pal = (u8)palette;
+            else if (fl & 4)
+                pal = 4;
+            else
+            {
+                u8 bit = fl & 2;
 
-            pal = bit != 0;
-        }
-        ((u16 *)oam)[0] = top | 0x8000;
-        ((u16 *)oam)[1] = px;
-        ((u16 *)oam)[2] = (pal << 12) | 0x400 | tile;
-        oam += 8;
+                pal = bit != 0;
+            }
+            ((u16 *)oam)[0] = attr0;
+            ((u16 *)oam)[1] = px;
+            attr2 = pal << 12;
+            attr2 |= 0x400;
+            attr2 |= tile;
+            ((u16 *)oam)[2] = attr2;
+            oam += 8;
+            i++;
+        } while (i < count);
     }
     return oam;
 }
-END_NONMATCH
 
 /*
  * Draws a decimal number as one OAM sprite per digit, starting at (x, y) and 8 pixels apart. The
@@ -1216,29 +1233,28 @@ struct PartyState
 #define GEAR_STAT_HP_MAX 100
 #define GEAR_STAT_UNK22 103
 
-NONMATCH("asm/code_081218F0/draw_stat.s", u16 *draw_stat(u16 *oam, u8 member, u8 stat))
+u16 *draw_stat(u16 *oam, u8 member, u8 stat)
 {
     s32 x = (((stat - 100) & 2) >> 1) * 0x68;
 
     switch (stat)
     {
     case 100:
-        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x12), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].hpMax, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 103:
-        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x24), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].unk24, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 101:
-        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x18), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].bpMax, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 102:
-        oam = (u16 *)draw_decimal_sprites(8, *(u16 *)(gParty + member * 0x3C + 0x1C), (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].unk1C, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     }
-    oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+    oam = draw_sprite_inline_s(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
     return oam;
 }
-END_NONMATCH
 // Draws the stats screen's two numbers for one bro in a gear row: max HP and the unk22 stat, each
 // with the gear's bonus added, and an arrow up or down when it differs from the value in effect.
 // The row's markers come last. Skipped when the bro doesn't wear that gear, or when it is

@@ -880,10 +880,10 @@ static inline void grid_draw_cells(s32 x, s32 y, s32 w, s32 h, s32 tile)
     {
         for (j = 0; j < w; j++)
         {
-            map[(y + i) * 2 + 5][(x + j) * 2 + 8] = tl;
-            map[(y + i) * 2 + 5][(x + j) * 2 + 9] = tr;
-            map[(y + i) * 2 + 6][(x + j) * 2 + 8] = bl;
-            map[(y + i) * 2 + 6][(x + j) * 2 + 9] = br;
+            *(&map[0][(x + j) * 2 + 8] + ((y + i) * 2 + 5) * 32) = tl;
+            *(&map[0][(x + j) * 2 + 9] + ((y + i) * 2 + 5) * 32) = tr;
+            *(&map[0][(x + j) * 2 + 8] + ((y + i) * 2 + 6) * 32) = bl;
+            *(&map[0][(x + j) * 2 + 9] + ((y + i) * 2 + 6) * 32) = br;
         }
     }
 }
@@ -933,7 +933,6 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
     s32 result;
     s32 alive;
     u32 kind;
-    s32 n;
     s32 col;
     s32 lines;
     s32 colsCleared;
@@ -943,12 +942,17 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
     rowsCleared = 0;
     colsCleared = 0;
     lines = 0;
-    for (row = 0; row < 6; row++)
     {
-        for (col = 0; col < 6; col++)
+        s32 i;
+        s32 j;
+
+        for (i = 0; i < 6; i++)
         {
-            if (obj->slots[row][col] != NULL)
-                obj_script_step(obj->slots[row][col]);
+            for (j = 0; j < 6; j++)
+            {
+                if (obj->slots[i][j] != NULL)
+                    obj_script_step(obj->slots[i][j]);
+            }
         }
     }
 
@@ -983,12 +987,9 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
     {
         if (obj->unkC0[1] <= 5 && ++obj->unkC0[0] > 15)
         {
-            u8 *cell;
-
             row = obj->unkC0[1];
             col = obj->unkC0[2];
-            cell = &obj->grid[row][col];
-            if (*cell != 0)
+            if (obj->grid[row][col] != 0)
             {
                 struct Piece *child = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpawnChild, 0), 0);
 
@@ -998,7 +999,7 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
                 obj_setup_move(child, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0, (u8)0);
                 child->depth = 5 - col;
                 child->state = 1;
-                piece_set_value(child, *cell);
+                piece_set_value(child, obj->grid[row][col]);
                 obj->slots[row][col] = child;
                 obj_load_record(obj->sprite0->sprite, 6, 0, 0, 0);
                 obj->sprite0->sprite->mode2 = 1;
@@ -1167,12 +1168,12 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
             if (obj->slots[row][0] == NULL)
                 continue;
             kind = obj->slots[row][0]->kind;
-            for (n = 1; n < 6; n++)
+            for (col = 1; col < 6; col++)
             {
-                if (obj->slots[row][n] == NULL || obj->slots[row][n]->kind != kind)
+                if (obj->slots[row][col] == NULL || obj->slots[row][col]->kind != kind)
                     break;
             }
-            if (n == 6)
+            if (col == 6)
             {
                 for (col = 0; col < 6; col++)
                 {
@@ -1197,12 +1198,12 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
             if (obj->slots[0][col] == NULL)
                 continue;
             kind = obj->slots[0][col]->kind;
-            for (n = 1; n < 6; n++)
+            for (row = 1; row < 6; row++)
             {
-                if (obj->slots[n][col] == NULL || obj->slots[n][col]->kind != kind)
+                if (obj->slots[row][col] == NULL || obj->slots[row][col]->kind != kind)
                     break;
             }
-            if (n == 6)
+            if (row == 6)
             {
                 for (row = 0; row < 6; row++)
                 {

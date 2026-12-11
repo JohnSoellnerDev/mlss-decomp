@@ -158,61 +158,50 @@ static inline void fill_map_row(struct ObjWithState *obj, u16 y, u16 x, u8 xEnd)
         ((u16 *)obj->state->map)[(y << 5) + x] = obj->state->fillValue;
 }
 
-NONMATCH("asm/code_080E76A4/clear_active_slot_rects.s", void clear_active_slot_rects(struct ObjWithState *obj))
+void clear_active_slot_rects(struct ObjWithState *obj)
 {
     struct ObjState *st;
-    struct ObjState *cells;
+    struct ObjState *curState;
     u16 i;
     u8 inactive;
-    u8 colEnd;
     u16 col;
+    u16 row;
+    u8 colEnd;
     u8 rowEnd;
-    u16 x;
     u16 y;
     struct SlotRec *rec;
 
-    rec = (struct SlotRec *)obj->state;
-    for (i = 0; i < 5; i++, rec = (struct SlotRec *)((u8 *)rec + 0x4C))
+    for (i = 0, rec = (struct SlotRec *)obj->state; i < 5; i++, rec = (struct SlotRec *)((u8 *)rec + 0x4C))
     {
+        inactive = ((obj->state->slotMask >> i) ^ 1) & 1;
         st = obj->state;
-        inactive = ((st->slotMask >> i) ^ 1) & 1;
         if (inactive == 0)
         {
             col = (s16)rec->rect.x >> 3;
-            y = (s16)rec->rect.y >> 3;
+            row = (s16)rec->rect.y >> 3;
             colEnd = rec->rect.cols + col + 1;
-            rowEnd = rec->rect.rows + y + 1;
+            rowEnd = rec->rect.rows + row + 1;
             free_list_move(obj->head, (void *)(rec->unk2C - st->unk194));
             rec->unk2C = 0;
-            if (y < rowEnd)
-            {
-                cells = obj->state;
-                for (; y < rowEnd; y++)
-                {
-                    for (x = col; x < colEnd; x++)
-                    {
-                        ((u16 *)cells->map)[(y << 5) + x] = cells->fillValue;
-                    }
-                }
-            }
+            for (y = row; y < rowEnd; y++)
+                fill_map_row(obj, y, col, colEnd);
             rec->unk8 = 0;
             st = obj->state;
         }
     }
     st->unk1B4 = 0;
     st->slotMask = 0;
-    st = obj->state;
-    if (st->flags & 4)
+    curState = obj->state;
+    if (curState->flags & 4)
     {
         *(u16 *)0x02000000 ^= 0x2000;
-        *st->hofs = 0;
-        *st->vofs = 0;
-        st->prevY = 0;
-        st->prevX = 0;
-        ((struct FlagBits8 *)&st->flags)->bit2 = 0;
+        *curState->hofs = 0;
+        *curState->vofs = 0;
+        curState->prevY = 0;
+        curState->prevX = 0;
+        ((struct FlagBits8 *)&curState->flags)->bit2 = 0;
     }
 }
-END_NONMATCH
 
 /* Clears the map rectangle of an active slot: frees its heap block, blanks its cells, and clears
  * its bit in slotMask. When no slot is active any more, resets the scroll position if flag bit 2
@@ -676,12 +665,22 @@ static inline void box_dma_copy(vu32 *dma, u8 *src, u8 *dst)
     (void)dma[2];
 }
 
-NONMATCH("asm/code_080E76A4/draw_obj_dma_tiles.s", void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h))
+/* box_dma_copy as a macro: the source is stored before the destination is computed. */
+#define BOX_DMA_COPY(dma, src, dst)       \
+    {                                     \
+        (dma)[0] = (u32)(src);            \
+        (dma)[1] = (u32)(dst);            \
+        (dma)[2] = 0x84000008;            \
+        (void)(dma)[2];                   \
+    }
+
+void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
     u8 *buf;
     u32 wp1;
+    void (*fn)();
 
     src = *(u8 **)((u8 *)obj->state + 0x180);
     wp1 = (u8)(w + 1);
@@ -689,9 +688,14 @@ NONMATCH("asm/code_080E76A4/draw_obj_dma_tiles.s", void draw_obj_dma_tiles(struc
     dma = (vu32 *)REG_ADDR_DMA3SAD;
 
     box_dma_copy(dma, src + 0xC0, buf);
-    box_dma_copy(dma, src + 0xE0, buf + 0x20);
-    box_dma_copy(dma, src + 0x40, buf + 0x40);
-    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 4), wp1, 3);
+    BOX_DMA_COPY(dma, src + 0xE0, buf + 0x20);
+    BOX_DMA_COPY(dma, src + 0x40, buf + 0x40);
+    fn = (void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy));
+    {
+        u32 left = ((u32)x << 16) >> 16;
+
+        fn(target, buf, left, (u16)(((s32)((u32)y << 16) >> 16) + 4), wp1, 3);
+    }
 
     box_dma_copy(dma, src + 0x40, buf);
     box_dma_copy(dma, src + 0x100, buf + 0x20);
@@ -703,24 +707,23 @@ NONMATCH("asm/code_080E76A4/draw_obj_dma_tiles.s", void draw_obj_dma_tiles(struc
     box_dma_copy(dma, src + 0x140, buf);
     box_dma_copy(dma, src + 0x160, buf + 0x20);
     box_dma_copy(dma, src + 0x60, buf + 0x40);
-    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16) - 4), wp1, 3);
+    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
 
     box_dma_copy(dma, src + 0x60, buf);
     box_dma_copy(dma, src + 0x180, buf + 0x20);
     box_dma_copy(dma, src + 0x1A0, buf + 0x40);
-    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)((w - 3) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16) - 4), wp1, 3);
+    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)((w - 3) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
 
-    ((void (*)())(gUnk_03000FB4 + ((u32)tile_column_copy - (u32)tile_shift_copy)))(target, buf, 0x18, (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16) - 4), wp1, (u16)(w - 5));
+    ((void (*)())(gUnk_03000FB4 + ((u32)tile_column_copy - (u32)tile_shift_copy)))(target, buf, 0x18, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, (u16)(w - 5));
 
     box_dma_copy(dma, src + 0x80, buf);
     ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
 
     box_dma_copy(dma, src + 0xA0, buf);
-    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, (u16)((w - 1) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
+    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
 
     heap_free(buf);
 }
-END_NONMATCH
 
 extern u8 *gUnk_03000FB4;
 extern u8 tile_shift_copy[];
@@ -728,21 +731,13 @@ extern u8 tile_shift_upload[];
 extern u8 tile_shift_merge[];
 extern u8 tile_shift_copy_wide[];
 
-/* box_dma_copy as a macro: the source is stored before the destination is computed. */
-#define BOX_DMA_COPY(dma, src, dst)       \
-    {                                     \
-        (dma)[0] = (u32)(src);            \
-        (dma)[1] = (u32)(dst);            \
-        (dma)[2] = 0x84000008;            \
-        (void)(dma)[2];                   \
-    }
 extern const u8 gHeapTagTiles[];
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void heap_free(void *p);
 
 
 
-NONMATCH("asm/code_080E76A4/upload_box_frame.s", void upload_box_frame(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h))
+void upload_box_frame(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
@@ -759,7 +754,12 @@ NONMATCH("asm/code_080E76A4/upload_box_frame.s", void upload_box_frame(struct Ob
     BOX_DMA_COPY(dma, src + 0x320, buf);
     BOX_DMA_COPY(dma, src + 0x340, buf + 0x20);
     BOX_DMA_COPY(dma, src + 0x1C0, buf + 0x40);
-    ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 3);
+    {
+        void (*upload)() = (void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy));
+        u32 left = ((u32)x << 16) >> 16;
+
+        upload(target, buf, left, ((u32)y << 16) >> 16, wp1, 3);
+    }
 
     BOX_DMA_COPY(dma, src + 0x300, buf);
     ((void (*)())gUnk_03000FB4)(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1);
@@ -810,24 +810,23 @@ NONMATCH("asm/code_080E76A4/upload_box_frame.s", void upload_box_frame(struct Ob
 
     heap_free(buf);
 }
-END_NONMATCH
 
 extern u8 tile_column_copy[];
 extern u8 tile_shift_column[];
-NONMATCH("asm/code_080E76A4/dma_tile_upload.s", void dma_tile_upload(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h))
+void dma_tile_upload(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
     u8 *buf;
     u32 wp1;
 
-    dma = (vu32 *)REG_ADDR_DMA3SAD;
     src = *(u8 **)((u8 *)obj->state + 0x180);
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
+    dma = (vu32 *)REG_ADDR_DMA3SAD;
 
     box_dma_copy(dma, src + 0x480, buf);
-    box_dma_copy(dma, src + 0x4A0, buf + 0x20);
+    BOX_DMA_COPY(dma, src + 0x4A0, buf + 0x20);
     ((void (*)())(gUnk_03000FB4 + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
 
     box_dma_copy(dma, src + 0x4A0, buf);
@@ -854,7 +853,6 @@ NONMATCH("asm/code_080E76A4/dma_tile_upload.s", void dma_tile_upload(struct ObjW
 
     heap_free(buf);
 }
-END_NONMATCH
 
 /*
  * Sets up a sprite record's OAM bits and offsets from its flags word (SpriteRec.flags): placing

@@ -437,11 +437,32 @@ void update_sprite_list(void)
     }
 }
 
+/* gParty: two 0x3C-byte member records. */
+struct PartyMember
+{
+    u8 filler0[0x28];
+    u16 unk28;
+    u8 filler2A[0x3C - 0x2A];
+};
+
+struct Party
+{
+    struct PartyMember members[2];
+};
+
 extern u8 *gParty;
 extern u8 gPartTemplates[];
 extern u16 gPartSetupA[];
 extern u16 gPartSetupB[];
 extern u8 gLevelExpTable[];
+
+/* One 12-byte row of gLevelExpTable. */
+struct LevelExpRow
+{
+    u8 unk0[4];
+    u8 exp;
+    u8 unk5[7];
+};
 
 /* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
 struct PartSlot
@@ -525,7 +546,7 @@ struct PartSlotBits80
 {
     u8 low : 5;
     u8 top : 3;
-};
+} __attribute__((packed));
 
 struct PartSlotBits110
 {
@@ -586,11 +607,21 @@ struct PartKindBits
     u16 rest : 7;
 } __attribute__((packed, aligned(2)));
 
+/* The part object (gWorld->obj) halfwords place_part_in_slot resets. */
+struct PartObjScale
+{
+    u8 filler0[4];
+    u16 scaleX;
+    u16 scaleY;
+    u8 filler8[0xE - 0x8];
+    u16 unkE;
+};
+
 /* The halfword holding PartKindBits, read and written whole. */
 struct PartKindWord
 {
     u16 value;
-};
+} __attribute__((packed, aligned(2)));
 
 /* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
 struct PartRec
@@ -616,7 +647,7 @@ struct PartRec
     u8 unk7D;
     u8 state;
     u8 filler7F;
-    u8 unk80;
+    struct PartSlotBits80 unk80;
     u8 unk81;
     u8 filler82[0x98 - 0x82];
     u16 unk98;
@@ -703,22 +734,23 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
     struct PartRec *h;
     u8 *entry;
     u16 *setup;
-    u8 *obj;
     u8 *entrySp;
-    u32 kind;
-    u32 pick;
     s16 sum;
     s32 i;
     u16 setupH;
-    void *hook;
-    void *arg0;
     struct PartObjBits1F bits;
 
     h = (struct PartRec *)gWorld->slots[slot];
     ((struct PartWorldState *)gWorld)->obj = h->obj4;
     ((struct PartWorldState *)gWorld)->unkF6 = h->unkF6;
     ((struct PartWorldState *)gWorld)->unkFC = h->unkFC;
-    ((struct PartWorldState *)gWorld)->flags122.kind = h->u120.half.hi.kind;
+    {
+        struct PartKindWord src = *(struct PartKindWord *)&h->u120.half.hi;
+        struct PartKindWord *dst = (struct PartKindWord *)&((struct PartWorldState *)gWorld)->flags122;
+        s32 kindBits = src.value & 0x180;
+
+        dst->value = ((s16)dst->value & ~0x180) | kindBits;
+    }
     anim_copy_state(h, ((struct PartWorldState *)gWorld)->anim);
     release_object((struct SpriteEntry *)h);
     task_list_remove(h);
@@ -728,19 +760,15 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
     h->slot = slot;
     h->flags110.bit6 = s4;
     h->mode = mode;
-    h->posX = a2 << 8;
-    h->targetX = a2 << 8;
-    h->homeX = a2 << 8;
-    h->posY = a3 << 8;
-    h->targetY = a3 << 8;
-    h->homeY = a3 << 8;
-    h->posZ = s0 << 8;
-    h->targetZ = s0 << 8;
-    h->homeZ = s0 << 8;
+    h->homeX = h->targetX = h->posX = a2 << 8;
+    h->homeY = h->targetY = h->posY = a3 << 8;
+    h->homeZ = h->targetZ = h->posZ = s0 << 8;
     h->unk98 = 0x100;
 
     if (mode < 0)
     {
+        u8 *obj;
+
         if (mode == -2)
         {
             entry = gParty + 0x3C;
@@ -754,6 +782,9 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
         obj = ((struct PartWorldState *)gWorld)->obj;
         if (*(u16 *)(entry + 0xE) != 0)
         {
+            u32 kind;
+            u32 pick;
+
             h->link8 = gWorld->list78;
             gWorld->list78 = (struct PoolObj *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
@@ -776,11 +807,11 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
             bits.b = 0;
             bits.c = 0;
             *(struct PartObjBits1F *)&obj[0x1F] = bits;
-            *(u16 *)(obj + 0xE) = 0;
+            ((struct PartObjScale *)obj)->unkE = 0;
         }
         ((struct PartFlagBits *)&obj[0x11])->bit6 = h->flags110.bit6;
-        *(u16 *)(obj + 6) = 0x100;
-        *(u16 *)(obj + 4) = 0x100;
+        ((struct PartObjScale *)obj)->scaleY = 0x100;
+        ((struct PartObjScale *)obj)->scaleX = 0x100;
         h->unkF5 = entry[0x30];
         h->unkF6 = *(u16 *)(entry + 0xE);
         h->unkF8 = *(u16 *)(entry + 0x12);
@@ -790,7 +821,7 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
         h->unk108 = *(u16 *)(entry + 0x28);
         h->unkFC = *(u16 *)(entry + 0x14);
         h->unkFE = *(u16 *)(entry + 0x18);
-        ((struct PartSlotBits80 *)&h->unk80)->top = 1;
+        *(u8 *)&h->unk80 = (*(u8 *)&h->unk80 & 0x1F) | 0x20;
         h->setup = (u8 *)setup;
         h->unkE8 = 0;
         h->obj10 = obj;
@@ -799,16 +830,16 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
         h->unk12D = entry[0x38] + 1;
         if (h != NULL && h->kind == 0x19)
         {
-            s32 acc;
+            s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 51 : 0;
+            s32 acc = first;
             s32 val;
             u32 base;
 
-            acc = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 51 : 0;
             if (gParty[0x8B] != 0xFF)
                 acc += gParty[0x8B] * 51;
             if (gParty[0x8C] != 0xFF)
                 acc += gParty[0x8C] * 0x4C;
-            base = *(u16 *)(gParty + ~h->mode * 60 + 0x28);
+            base = ((struct Party *)gParty)->members[~h->mode].unk28;
             if (gParty[0x8D] != 0xFF)
                 val = acc + gParty[0x8D] * 0x66;
             else
@@ -818,7 +849,7 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
                 h->unk108 = 999;
         }
         if (h->unk12D == 0x1D)
-            gWorld->unkD |= 1;
+            ((struct Bit0Byte *)&gWorld->unkD)->bit0 = 1;
     }
     else
     {
@@ -839,19 +870,23 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
 
         sum = 0;
         for (i = (s8)h->unkF5 - 1; i >= 0; i--)
-            sum += gLevelExpTable[12 * i + 4] + gLevelExpTable[0x4A8 + 12 * i];
+            sum += ((struct LevelExpRow *)gLevelExpTable)[i].exp + gLevelExpTable[0x4A8 + 12 * i];
         h->unk108 = sum / 2;
         if (entrySp[7] != 0)
-            ((struct PartSlotBits80 *)&h->unk80)->top = entrySp[7] - 1;
+            h->unk80.top = entrySp[7] - 1;
         else
-            h->unk81 |= 1;
+            ((struct Bit0Byte *)&h->unk81)->bit0 = 1;
         h->setup = entrySp;
         h->unkE8 = *(u32 *)(entry + 0x20);
-        h->copy = gWorkBuf + slot * 0x2C + 0x33E0;
+        h->copy = (u8 *)((struct PartTemplate *)(gWorkBuf + 0x33E0) + slot);
         ((struct PartTemplate *)(gWorkBuf + 0x33E0))[slot] = ((struct PartTemplate *)gPartTemplates)[mode];
         setupH = *(u16 *)h->setup;
         if (setupH != 0)
         {
+            u8 *obj;
+            u32 kind;
+            u32 pick;
+
             obj = ((struct PartWorldState *)gWorld)->obj;
             obj_setup_load(obj, setupH);
             obj_load_record(obj, 0, -1, 0, 0);
@@ -864,23 +899,15 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
             bits.c = 2;
             *(struct PartObjBits1F *)&obj[0x1F] = bits;
             ((struct PartFlagBits *)&obj[0x11])->bit6 = h->flags110.bit6;
-            *(u16 *)(obj + 6) = 0x100;
-            *(u16 *)(obj + 4) = 0x100;
+            ((struct PartObjScale *)obj)->scaleY = 0x100;
+            ((struct PartObjScale *)obj)->scaleX = 0x100;
             h->obj10 = obj;
         }
-        if ((gWorld->unkA & 3) != 0)
+        if ((gWorld->unkA & 3) != 0 && *(void **)(entry + 0x10) != NULL)
         {
-            hook = *(void **)(entry + 0x10);
-            if (hook != NULL)
-            {
-                arg0 = h;
-                do
-                {
-                    ((void (*)(void *, void *, u32))hook)(arg0, 0, 0);
-                    hook = h->hook;
-                    arg0 = &h->link8;
-                } while (h->hook != 0);
-            }
+            ((void (*)(void *))*(void **)(entry + 0x10))(h);
+            while (h->hook != NULL)
+                ((void (*)(void *))h->hook)(&h->link8);
         }
     }
 

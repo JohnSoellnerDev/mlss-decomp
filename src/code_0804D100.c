@@ -183,6 +183,17 @@ struct ContactBits
     u8 linked : 1;
 };
 
+/* Inlined copy of obj_shift_state_slots (code_0804EA7C.c) for a TileObj's unk368 slots. */
+static inline void tile_obj_shift_slots(struct TileObj *obj)
+{
+    if (((struct ContactSprite *)obj->unk368)->unk13 != -1)
+    {
+        ((struct ContactSprite *)obj->unk368)->unk0 = ((struct ContactSprite *)obj->unk368)->unk1;
+        ((struct ContactSprite *)obj->unk368)->unk10[(obj->unk352 >> 7) ^ 1] = ((struct ContactSprite *)obj->unk368)->unk13;
+        ((struct ContactSprite *)obj->unk368)->unk13 = -1;
+    }
+}
+
 /* TileObj.unk1 (resolve_obj_overlap): its facing in bits 3-5; with bit 7 set it is pushed
    back out of the solid objects it runs into. */
 struct ObjFlags1
@@ -206,8 +217,8 @@ struct OwnerContact
 struct HitBits2
 {
     u8 filler0[2];
-    u8 hit : 4;
-    u8 hi4 : 4;
+    u32 hit : 4;
+    u32 hi4 : 4;
 } __attribute__((packed));
 
 /* resolve_obj_overlap: TileObj.unk24 bits 3-6, the sides the object was hit from. */
@@ -221,8 +232,8 @@ struct PushBits24
 /* TileObj.unk350: bits 0-3 the sides hit, bit 6 set once a hit is recorded. */
 struct HitBits350
 {
-    u8 hit : 4;
-    u8 hi4 : 4;
+    u32 hit : 4;
+    u32 hi4 : 4;
 } __attribute__((packed));
 
 /* A map cell as tile_query returns it, read as one word (heights in 1/16 tiles). */
@@ -337,7 +348,7 @@ u32 obj_tile_corners_check(struct TileObj *obj)
     return 0;
 }
 
-NONMATCH("asm/code_0804D100/snap_to_tile_edge.s", s32 snap_to_tile_edge(struct TileObj *obj))
+s32 snap_to_tile_edge(struct TileObj *obj)
 {
     s32 outA;
     s32 outB;
@@ -352,14 +363,14 @@ NONMATCH("asm/code_0804D100/snap_to_tile_edge.s", s32 snap_to_tile_edge(struct T
     s32 posX;
     s32 snapX;
     u32 w;
-    u32 move;
+    union { u8 raw; struct { u8 lo : 3; u8 dir : 4; u8 hi : 1; } __attribute__((packed)) bits; } __attribute__((packed)) move;
     u32 nibble;
     u32 bit;
     u32 left;
     u8 dirs;
 
-    move = obj->unk25;
-    if ((0x78 & obj->unk25) == 0)
+    move.raw = obj->unk25;
+    if (move.bits.dir == 0)
         return -1;
     if ((0x78 & obj->unk4C) != 0)
         return -1;
@@ -368,8 +379,8 @@ NONMATCH("asm/code_0804D100/snap_to_tile_edge.s", s32 snap_to_tile_edge(struct T
 
     bit = 1;
     left = 4;
-    dirs = ((move << 25) >> 28) & bit;
-    nibble = (move << 25) >> 28;
+    dirs = (((u32)move.raw << 25) >> 28) & bit;
+    nibble = ((u32)move.raw << 25) >> 28;
     while (1)
     {
         bit = (bit << 25) >> 24;
@@ -479,7 +490,6 @@ NONMATCH("asm/code_0804D100/snap_to_tile_edge.s", s32 snap_to_tile_edge(struct T
     obj->unkC = (obj->unkC - 0x100) & 0xFFFFFE00;
     return 6;
 }
-END_NONMATCH
 
 /* TileObj.unk350 as u32 bit fields: bits 0-3 the sides hit (see HitBits350). */
 struct HitBits350W
@@ -664,7 +674,6 @@ extern const u8 gProbeOffsets083a2488[];
 NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileObj *obj, u32 mode))
 {
     const s16 *rows;
-    const u8 *offsets;
     s32 zHi;
     s32 zLo;
     s32 outA;
@@ -672,7 +681,8 @@ NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileO
     s32 outC;
     u32 i;
     struct ProbeTile *tile;
-    u8 *flags;
+    s32 x;
+    s32 y;
 
     if (mode != 1
         && !((obj->flags35B & 8) && obj->unk294[0x23] > 2 && obj->unk294[0x23] <= 4)
@@ -722,21 +732,21 @@ NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileO
     }
     zHi += obj->unk14;
     zLo += obj->unk14;
-    flags = &obj->unk20D;
-    offsets = gProbeOffsets083a2488;
-    for (i = 0; i <= 8; offsets += 2, i++)
+    for (i = 0; i <= 8; i++)
     {
-        tile = (struct ProbeTile *)tile_query(obj->layer290, obj->unkC + rows[offsets[0]], obj->unk10 + rows[offsets[1]],
-                                              &outA, &outB, &outC, (u8)1, (u8)(((*flags) >> 3) & 1));
+        x = obj->unkC + rows[gProbeOffsets083a2488[i * 2]];
+        y = obj->unk10 + rows[gProbeOffsets083a2488[i * 2 + 1]];
+        tile = (struct ProbeTile *)tile_query(obj->layer290, x, y,
+                                              &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D >> 3) & 1));
         if (zLo <= outA)
         {
-            if (mode != 0 || (*(u8 *)tile & TILE_KIND_MASK) != 0x40 || ((tile->unk29 ^ 1) & 1))
+            if (mode != 0 || (*(u8 *)tile & TILE_KIND_MASK) != 0x40 || !(tile->unk29 & 1))
                 return 1;
         }
         else
         {
             if (outB >= 0 && zLo <= outC && zHi > outB
-                && (!(tile->high & (((u32)*flags << 28) >> 31)) || tile->floor + tile->height + tile->top != 0)
+                && (!(tile->high & (((u32)obj->unk20D << 28) >> 31)) || tile->floor + tile->height + tile->top != 0)
                 && (mode != 0 || (*(u32 *)tile & 0x40000078) != 0x40000040))
                 return 1;
         }
@@ -745,11 +755,10 @@ NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileO
 }
 END_NONMATCH
 
-NONMATCH("asm/code_0804D100/obj_scan_contacts.s", void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count))
+void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count)
 {
     struct TileObj *other;
     struct TileObj *found;
-    struct TileObj **entry;
     s32 left;
     s32 bottom;
     s32 i;
@@ -767,10 +776,9 @@ NONMATCH("asm/code_0804D100/obj_scan_contacts.s", void obj_scan_contacts(struct 
     left = obj->unkC - (obj->unk272 >> 1);
     bottom = obj->unk10 + obj->unk270;
     found = NULL;
-    entry = list;
-    for (i = 0; i < count; i++)
+    for (i = 0; i < count; i++, list++)
     {
-        other = *entry++;
+        other = *list;
         depth = 0;
         while (1)
         {
@@ -826,16 +834,10 @@ NONMATCH("asm/code_0804D100/obj_scan_contacts.s", void obj_scan_contacts(struct 
                 break;
         }
     }
-    if (((struct ContactSprite *)obj->unk368)->unk13 != -1)
-    {
-        ((struct ContactSprite *)obj->unk368)->unk0 = ((struct ContactSprite *)obj->unk368)->unk1;
-        ((struct ContactSprite *)obj->unk368)->unk10[(obj->unk352 >> 7) ^ 1] = ((struct ContactSprite *)obj->unk368)->unk13;
-        ((struct ContactSprite *)obj->unk368)->unk13 = -1;
-    }
+    tile_obj_shift_slots(obj);
     if (found != NULL && !(found->unk20D & 4))
         ((struct ContactSprite *)obj->unk368)->lo7_16 |= 1;
 }
-END_NONMATCH
 
 // Gives the object its sprite. Without TILE_OBJ_HAS_SPRITE it gets an empty one. Otherwise the sprite
 // for its kind (unk0 bits 3-5) is created with palette 0x1004 in slot 12, shows the frame for its
@@ -1015,13 +1017,13 @@ void obj_advance_step(struct TileObj *obj, void *list, u32 count)
     }
 }
 
-NONMATCH("asm/code_0804D100/update_footprint_level.s", void update_footprint_level(struct TileObj *obj))
+void update_footprint_level(struct TileObj *obj)
 {
     s32 x;
     s32 y;
     s32 i;
     s32 x1;
-    s32 top;
+    s32 end;
     s32 level;
     s32 low;
     u32 lv;
@@ -1049,13 +1051,13 @@ NONMATCH("asm/code_0804D100/update_footprint_level.s", void update_footprint_lev
                 {
                     level = lv;
                     x = i;
+                    if (tile[3] & 0x10)
+                        break;
                 }
             }
-            if (tile[3] & 0x10)
-                break;
         }
         y = obj->unkC / 0x1000;
-        top = (obj->unkC - obj->unk14) / 0x1000;
+        end = (obj->unkC - obj->unk14) / 0x1000 - 1;
         do
         {
             y--;
@@ -1063,11 +1065,12 @@ NONMATCH("asm/code_0804D100/update_footprint_level.s", void update_footprint_lev
             low = (*(u32 *)tile << 6) >> 30;
             if (level > low)
                 level = low;
-        } while (y > top - 1);
+            if (y <= end)
+                break;
+        } while (1);
     }
-    obj->unk44[0x1F] = (obj->unk44[0x1F] & ~3) | level;
+    ((struct SpriteFlags1F *)obj->unk44)->lo2 = level;
 }
-END_NONMATCH
 
 /* Returns the first 11-byte entry of the table whose box contains the object's point (only for
  * objects of kind 0x60), or 0 if none does. A zero-height entry only matches when the object
@@ -1148,6 +1151,7 @@ NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(str
   s32 z;
   s32 i;
   s32 depth;
+  s32 oy2;
   u16 w;
   u16 d;
   u16 h;
@@ -1169,170 +1173,161 @@ NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(str
   left = obj->unk8 - (((struct AttachedObjBox *) obj)->unk38 >> 1);
   top = obj->unkC;
   z = obj->unk10 + obj->unk14;
-  for (i = (!(other->unk216 & 0x20)) * 0; i < count; i++, list++)
+  for (i = 0; i < count; i++, list++)
   {
     other = *list;
     depth = 0;
-    while (1)
+  again:
+    if (((((struct TileObj *) obj->unk48)->unk54 != other->unk54) && (other->unk20C & 1)) && (!(other->unk216 & 0x20)))
     {
-      if (((((struct TileObj *) obj->unk48)->unk54 != other->unk54) && (other->unk20C & 1)) && (!(other->unk216 & 0x20)))
+      w = other->unk272;
+      d = other->unk276;
+      h = other->unk274;
+      myD = ((struct AttachedObjBox *) obj)->unk3C;
+      myH = ((struct AttachedObjBox *) obj)->unk3A;
+      lo = w >> 1;
+      lo = other->unkC - lo;
+      myW = ((struct AttachedObjBox *) obj)->unk38;
+      if (lo < left)
       {
-        w = other->unk272;
-        d = other->unk276;
-        h = other->unk274;
-        myD = ((struct AttachedObjBox *) obj)->unk3C;
-        myH = ((struct AttachedObjBox *) obj)->unk3A;
-        lo = other->unkC - (w >> 1);
-        myW = ((struct AttachedObjBox *) obj)->unk38;
-        if (lo < left)
+        hi = lo + w;
+        lo = left;
+      }
+      else
+      {
+        hi = left + myW;
+      }
+      if ((hi - lo) > 0)
+      {
+        oy = other->unk10;
+        oy2 = oy;
+        if (oy > top)
         {
-          hi = lo + w;
-          lo = left;
+          dy = top - (oy - d);
         }
         else
         {
-          hi = left + myW;
+          dy = oy - (top - myD);
         }
-        if ((hi - lo) > 0)
+        if (dy > 0)
         {
-          oy = other->unk10;
-          if (oy > top)
+          lo = other->unk14 + other->unk18;
+          if (lo <= z)
           {
-            dy = top - (oy - d);
+            hi = lo + h;
+            lo = z;
           }
           else
           {
-            dy = oy - (top - myD);
+            hi = z + myH;
           }
-          if (dy > 0)
+          if ((hi - lo) > 0)
           {
-            lo = other->unk14 + other->unk18;
-            if (lo <= z)
+            oSx = other->unk34;
+            sy = obj->unk1C - (myD / 2);
+            oSy = other->unk38 - (d >> 1);
+            sx = obj->unk18;
+            if ((sx == oSx) && (sy == oSy))
             {
-              hi = lo + h;
-              lo = z;
+              dir = ((struct ObjFlags1 *) obj)->facing;
+              if (dir < 2)
+              {
+                hit = 1;
+                push = 4;
+              }
+              else if (dir < 3)
+              {
+                hit = 8;
+                push = 2;
+              }
+              else if (dir < 6)
+              {
+                hit = 4;
+                push = 1;
+              }
+              else if (dir < 7)
+              {
+                hit = 2;
+                push = 8;
+              }
+              else
+              {
+                hit = 1;
+                push = 4;
+              }
             }
             else
             {
-              hi = z + myH;
-            }
-            if ((hi - lo) > 0)
-            {
-              oSx = other->unk34;
-              sy = obj->unk1C - (myD / 2);
-              oSy = other->unk38 - (d >> 1);
-              sx = obj->unk18;
-              if ((sx == oSx) && (sy == oSy))
+              half = (myD + d) >> 1;
+              if ((sy < (oSy + half)) && (sy > (oSy - half)))
               {
-                dir = ((struct ObjFlags1 *) obj)->facing;
-                if (dir < 2)
-                {
-                  hit = 1;
-                  push = 4;
-                }
-                else
-                  if (dir < 3)
-                {
-                  hit = 8;
-                  push = 2;
-                }
-                else
-                  if (dir < 6)
-                {
-                  hit = 4;
-                  push = 1;
-                }
-                else
-                  if (dir < 7)
+                if (sx < other->unkC)
                 {
                   hit = 2;
                   push = 8;
+                  if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                  {
+                    obj->unk8 = other->unkC - ((myW + other->unk272) >> 1);
+                  }
                 }
                 else
                 {
-                  hit = 1;
-                  push = 4;
+                  hit = 8;
+                  push = 2;
+                  if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                  {
+                    obj->unk8 = other->unkC + ((myW + other->unk272) >> 1);
+                  }
+                }
+              }
+              else if (sy > (oy2 - (myD / 2)))
+              {
+                hit = 1;
+                push = 4;
+                if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                {
+                  obj->unkC = oy + ((struct AttachedObjBox *) obj)->unk3C;
                 }
               }
               else
               {
-                half = (myD + d) >> 1;
-                if ((sy < (oSy + half)) && (sy > (oSy - half)))
+                hit = 4;
+                push = 1;
+                if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                 {
-                  if (sx < other->unkC)
-                  {
-                    hit = 2;
-                    push = 8;
-                    if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
-                    {
-                      obj->unk8 = myW;
-                      obj->unk8 = other->unkC - ((obj->unk8 + other->unk272) >> 1);
-                    }
-                  }
-                  else
-                  {
-                    hit = 8;
-                    push = 2;
-                    if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
-                    {
-                      obj->unk8 = other->unkC + ((myW + other->unk272) >> 1);
-                    }
-                  }
-                }
-                else
-                  if (sy > (other->unk10 - (myD / 2)))
-                {
-                  hit = 1;
-                  push = 4;
-                  if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
-                  {
-                    obj->unkC = oy + ((struct AttachedObjBox *) obj)->unk3C;
-                  }
-                }
-                else
-                {
-                  hit = 4;
-                  push = 1;
-                  if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
-                  {
-                    obj->unkC = oy - other->unk276;
-                  }
+                  obj->unkC = oy - other->unk276;
                 }
               }
-              if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
-              {
-                ((struct HitBits2 *) obj)->hit |= hit;
-                ((struct PushBits24 *) (&other->unk24))->push |= push;
-              }
-              if (((((struct TileObj *) obj->unk48)->unk350 & 0xF) == 0) || (!(((struct TileObj *) obj->unk48)->unk350 & 0x40)))
-              {
-                ((struct TileObj *) obj->unk48)->unk350 |= 0x40;
-                ((struct OwnerContact *) obj->unk48)->id = other->unk54;
-                ((struct OwnerContact *) obj->unk48)->linked = depth;
-                ((struct HitBits350 *) (&((struct TileObj *) obj->unk48)->unk350))->hit |= hit;
-                ((struct TileObj *) obj->unk48)->unk342 = (((u32) obj->unk0) << 26) >> 29;
-              }
+            }
+            if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+            {
+              ((struct HitBits2 *) obj)->hit |= hit;
+              ((struct PushBits24 *) (&other->unk24))->push |= push;
+            }
+            if (((((struct TileObj *) obj->unk48)->unk350 & 0xF) == 0) || (!(((struct TileObj *) obj->unk48)->unk350 & 0x40)))
+            {
+              ((struct TileObj *) obj->unk48)->unk350 |= 0x40;
+              ((struct OwnerContact *) obj->unk48)->id = other->unk54;
+              ((struct OwnerContact *) obj->unk48)->linked = depth;
+              ((struct HitBits350 *) (&((struct TileObj *) obj->unk48)->unk350))->hit |= hit;
+              ((struct TileObj *) obj->unk48)->unk342 = (((u32) obj->unk0) << 26) >> 29;
             }
           }
         }
       }
-      if ((other->unk20E & 0x38) != 0x18)
-      {
-        break;
-      }
+    }
+    if ((other->unk20E & 0x38) == 0x18)
+    {
       next = other->unk344;
-      if ((next == NULL) || (!(next->unk20C & 1)))
+      if ((next != NULL) && (next->unk20C & 1))
       {
-        break;
-      }
-      other = next;
-      if ((++depth) > 1)
-      {
-        break;
+        other = next;
+        if ((++depth) <= 1)
+        {
+          goto again;
+        }
       }
     }
-
   }
-
 }
 END_NONMATCH

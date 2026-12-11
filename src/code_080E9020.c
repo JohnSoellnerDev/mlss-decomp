@@ -429,8 +429,9 @@ void text_stream_step(struct TextStream *st, u32 advance)
     }
 }
 
-NONMATCH("asm/code_080E9020/format_decimal.s", void *format_decimal(void *dst, u16 width, s32 value))
+void *format_decimal(void *dst, u16 width, s32 value)
 {
+    s16 pad = width;
     u8 *p = dst;
     u32 negLater = FALSE;
     u32 started;
@@ -438,12 +439,10 @@ NONMATCH("asm/code_080E9020/format_decimal.s", void *format_decimal(void *dst, u
     u16 first;
     u16 digit;
     u32 pow;
-    s16 pad;
 
-    pad = width;
     if (value < 0)
     {
-        if (width != 0)
+        if (pad != 0)
         {
             negLater = TRUE;
         }
@@ -496,7 +495,6 @@ NONMATCH("asm/code_080E9020/format_decimal.s", void *format_decimal(void *dst, u
     }
     return dst;
 }
-END_NONMATCH
 
 extern u32 gDecPowers[];
 

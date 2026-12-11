@@ -84,6 +84,21 @@ static inline u32 low_bit_clear(s32 v)
     return clear;
 }
 
+/* The lowest bit of v's low byte is clear. */
+static inline u32 low_byte_bit_clear(s32 v)
+{
+    return ((u8)v ^ 1) & 1;
+}
+
+/* Sign-extends the low 6 bits of v (a part's signed x/y offset). */
+static inline s32 sext6(s32 v)
+{
+    v &= 0x3F;
+    if (v & 0x20)
+        v |= 0xFFFFFFC0;
+    return v;
+}
+
 static inline s32 round_asr8(s32 v)
 {
     if (v < 0) {
@@ -109,7 +124,8 @@ struct OamPart6 {
     u8 byte5;
 };
 
-NONMATCH("asm/code_0801EED0/draw_parts_rec6.s", u32 draw_parts_rec6(struct OamNode *node, struct RecObj *obj, u32 **stream, s32 count, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr))
+u32 draw_parts_rec6(struct OamNode *node, struct RecObj *obj,
+                    u32 **stream, s32 count, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr)
 {
     struct FlipBits { u8 lo2 : 2; u8 b23 : 2; u8 b4 : 1; u8 rest : 3; } __attribute__((packed));
     struct Prio4 { u8 p0 : 2; u8 p1 : 2; u8 p2 : 2; u8 p3 : 2; } __attribute__((packed));
@@ -161,10 +177,10 @@ NONMATCH("asm/code_0801EED0/draw_parts_rec6.s", u32 draw_parts_rec6(struct OamNo
 
     if (index < count) {
         do {
-            u32 flags1;
+            union { u8 v; } __attribute__((packed)) f1;
             sub = part->flags1 & 3;
             affine = 3;
-            flags1 = part->flags1;
+            f1.v = part->flags1;
             if (mode != 3) {
                 affine = mode;
                 if (sub != 0) {
@@ -172,7 +188,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_rec6.s", u32 draw_parts_rec6(struct OamNo
                 }
             }
             {
-                const u8 *sz = gOamSizeTable + (((flags1 >> 6) << 3) + (((u32)part->byte3 >> 6) << 1));
+                const u8 *sz = gOamSizeTable + ((((u32)f1.v >> 6) << 3) + (((u32)part->byte3 >> 6) << 1));
                 w = sz[0];
                 h = sz[1];
             }
@@ -266,15 +282,14 @@ NONMATCH("asm/code_0801EED0/draw_parts_rec6.s", u32 draw_parts_rec6(struct OamNo
                 oam = node;
                 {
                     s32 a0;
-                    u32 f1;
                     if (((struct FlipBits *)&obj->flip)->b23 != 0) {
                         a0 = ((struct FlipBits *)&obj->flip)->b23 << 10;
-                        f1 = part->flags1;
+                        f1.v = part->flags1;
                     } else {
-                        f1 = part->flags1;
-                        a0 = (f1 & 0xC) << 8;
+                        f1.v = part->flags1;
+                        a0 = (f1.v & 0xC) << 8;
                     }
-                    a0 |= (((f1 & 0xF0) | affine) << 8) | (((struct FlipBits *)&obj->flip)->b4 << 12);
+                    a0 |= (((f1.v & 0xF0) | affine) << 8) | (((struct FlipBits *)&obj->flip)->b4 << 12);
                     a0 |= dy & 0xFF;
                     oam->attr0 = a0;
                 }
@@ -320,7 +335,6 @@ NONMATCH("asm/code_0801EED0/draw_parts_rec6.s", u32 draw_parts_rec6(struct OamNo
     *stream = (u32 *)part;
     return (u32)node;
 }
-END_NONMATCH
 
 
 struct OamPart5 {
@@ -757,8 +771,11 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal.s", u32 draw_parts_one_pal(struct
     do
     {
       flags = part->flags;
-      w = gOamSizeTable[(((u32) flags) >> 4) * 2];
-      h = gOamSizeTable[((((u32) flags) >> 4) * 2) + 1];
+      {
+        const u8 *sz = gOamSizeTable + (((u32) flags >> 4) << 1);
+        w = sz[0];
+        h = sz[1];
+      }
       dx = part->dx;
       dy = part->dy;
       {
@@ -896,31 +913,27 @@ struct OamPart3 {
     u8 tile;
 };
 
-NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_rec3(struct OamNode *nodeIn, struct RecObj *obj, u32 **streamIn, s32 countIn, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr))
+u32 draw_parts_one_pal_rec3(struct OamNode *node, struct RecObj *obj, u32 **streamIn, s32 count, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr)
 {
-  struct OamNode *node;
-  s32 count;
   s32 pal;
   s32 mode;
   s32 prio;
   struct OamPart3 *part;
   s32 index;
-  int new_var;
-  s32 b1;
   s32 b0;
+  s32 b1;
   s32 b2;
   s32 w;
   s32 h;
   s32 x;
   s32 y;
-  s32 flip;
   s32 angle;
-  node = nodeIn;
-  count = countIn;
+  s32 offMask;
+  s32 offSign;
   pal = 0;
   {
     s32 mask = obj->palMask;
-    while (low_bit_clear(mask))
+    while (low_byte_bit_clear(mask))
     {
       pal++;
       mask >>= 1;
@@ -929,7 +942,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
   }
   pal = pal << 12;
   angle = obj->angleS;
-  if ((((((angle != 0) && ((obj->flags29 & 0x80) == 0)) || (obj->scaleX > 0x100)) || (obj->scaleY > 0x100)) || ((obj->pa - 1) >= 0x100)) || (obj->pd > 0x100))
+  if ((angle != 0 && (obj->flags29 & 0x80) == 0) || obj->scaleX > 0x100 || obj->scaleY > 0x100 || obj->pa > 0x100 || obj->pd > 0x100)
   {
     mode = 3;
   }
@@ -943,6 +956,8 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
   }
   prio = (((u32) obj->priority) << 30) >> 20;
   part = (struct OamPart3 *) (*streamIn);
+  offMask = 0x3F;
+  offSign = 0x20;
   index = 0;
   if (index < count)
   {
@@ -956,29 +971,25 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
         w = sz[0];
         h = sz[1];
       }
-      x = b0 & 0x3F;
-      if ((x & 0x20) != 0)
+      x = b0 & offMask;
+      if ((x & offSign) != 0)
       {
         x |= 0xFFFFFFC0;
       }
-      y = b1 & 0x3F;
-      if ((y & 0x20) != 0)
+      y = b1 & offMask;
+      if ((y & offSign) != 0)
       {
         y |= 0xFFFFFFC0;
       }
+      if (obj->scaleX != 0x100)
       {
-        s32 sx = obj->scaleX;
-        if (sx != 0x100)
-        {
-          w <<= 8;
-          x *= sx;
-          x -= (w - ((w * sx) / 0x100)) / 2;
-          x /= 0x100;
-          w /= 0x100;
-        }
+        w <<= 8;
+        x *= obj->scaleX;
+        x -= (w - ((w * obj->scaleX) / 0x100)) / 2;
+        x /= 0x100;
+        w /= 0x100;
       }
-      flip = obj->flip;
-      if ((flip & 0x40) != 0)
+      if ((obj->flip & 0x40) != 0)
       {
         x = (-x) - w;
       }
@@ -990,7 +1001,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
         y /= 0x100;
         h /= 0x100;
       }
-      if ((flip & 0x80) != 0)
+      if ((obj->flip & 0x80) != 0)
       {
         y = (-y) - h;
       }
@@ -1025,36 +1036,36 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
       y += obj->y;
       if ((((x >= (-w)) && (x <= 0xEF)) && (y >= (-h))) && (y <= 0x9F))
       {
+        struct OamNode *oam;
         s32 key = (prio << 20) | (obj->group << 14);
         u32 slotKey;
         key = key | ((*ctr) << 7);
         key = key | index;
-        nodeIn->key = key;
+        node->key = key;
         (*ctr)++;
-        slotKey = (((u32) b2) >> 7) ^ (((struct RecFlip *) (&obj->flip))->hflip | (((struct RecFlip *) (&obj->flip))->vflip << 1));
+        slotKey = (((u32) b2) >> 7) ^ (((((u32) obj->flip) << 25) >> 31) | ((obj->flip >> 7) << 1));
         if (mode != 0)
         {
           if (slotTable[slotKey] == (-1))
           {
             slotTable[slotKey] = (u8) slotNext;
             slotNext++;
-            ((struct RecCtrl *) (&obj->ctrlLo))->slots = ((((u32) (*((u16 *) (&obj->ctrlLo)))) << 22) >> 28) + 1;
+            ((struct RecObjCtrl *) obj)->slots++;
           }
         }
-        nodeIn->attr3 = 0;
-        new_var = 0xC0;
-        nodeIn->attr0 = ((((*((u16 *) (&obj->ctrlLo))) & 0x3C00) | ((b0 & new_var) << 8)) | (mode << 8)) | (y & 0xFF);
+        node->attr3 = 0;
+        oam = node;
+        oam->attr0 = ((((*((u16 *) (&obj->ctrlLo))) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
         if (mode != 0)
         {
-          s32 v = ((b1 & 0xC0) << 8) | (((s32) slotTable[slotKey]) << 9);
-          nodeIn->attr1 = v | (x & 0x1FF);
+          node->attr1 = ((b1 & 0xC0) << 8) | (((s32) slotTable[slotKey]) << 9) | (x & 0x1FF);
         }
         else
         {
-          nodeIn->attr1 = (((b1 & 0xC0) << 8) | (slotKey << 12)) | (x & 0x1FF);
+          node->attr1 = (((b1 & 0xC0) << 8) | (slotKey << 12)) | (x & 0x1FF);
         }
         {
-          unsigned char tile;
+          s32 tile;
           if (!tilePtr)
           {
             tile = b2 & 0x7F;
@@ -1063,7 +1074,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
           {
             tile = *tilePtr;
           }
-          nodeIn->attr2 = (pal | prio) | (((*((u16 *) (&obj->tileBase))) >> 5) + tile);
+          oam->attr2 = (pal | prio) | (((*((u16 *) (&obj->tileBase))) >> 5) + tile);
           node = node->next;
         }
       }
@@ -1079,34 +1090,34 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3.s", u32 draw_parts_one_pal_r
   *streamIn = (u32 *) part;
   return (u32) node;
 }
-END_NONMATCH
 
 
-NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct RecObj *obj, u32 **streamIn, s32 countIn, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr))
+u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct RecObj *obj, u32 **streamIn, s32 countIn, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr)
 {
   u32 **stream;
-  volatile unsigned int count;
+  s32 count;
   s32 pal;
   s32 mode;
   s32 prio;
   struct OamPart3 *part;
   s32 index;
-  s32 b0;
+  unsigned char b0;
   unsigned char b1;
-  s32 b2;
+  unsigned char b2;
   s32 w;
   s32 h;
   s32 x;
   s32 y;
-  s32 flip;
   s32 angle;
+  s32 offMask;
+  s32 offSign;
   nodeIn = nodeIn;
   stream = streamIn;
   count = countIn;
   pal = 0;
   {
     s32 mask = obj->palMask;
-    while (low_bit_clear(mask))
+    while (low_byte_bit_clear(mask))
     {
       pal++;
       mask >>= 1;
@@ -1129,6 +1140,8 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one
   }
   prio = (((u32) obj->priority) << 30) >> 20;
   part = (struct OamPart3 *) (*stream);
+  offMask = 0x3F;
+  offSign = 0x20;
   index = 0;
   if (index < count)
   {
@@ -1142,30 +1155,25 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one
         w = sz[0];
         h = sz[1];
       }
-      x = b0 & 0x3F;
-      if ((x & 0x20) != 0)
+      x = b0 & offMask;
+      if ((x & offSign) != 0)
       {
         x |= 0xFFFFFFC0;
       }
-      y = b1 & 0x3F;
-      if ((y & 0x20) != 0)
+      y = b1 & offMask;
+      if ((y & offSign) != 0)
       {
         y |= 0xFFFFFFC0;
       }
+      if (obj->scaleX != 0x100)
       {
-        s32 sx = obj->scaleX;
-        if (sx != 0x100)
-        {
-          w <<= 8;
-          x *= sx;
-          x -= (w - ((w * sx) / 0x100)) / 2;
-          x /= 0x100;
-          w /= 0x100;
-        }
+        w <<= 8;
+        x *= obj->scaleX;
+        x -= (w - w * obj->scaleX / 256) / 2;
+        x /= 256;
+        w /= 256;
       }
-      obj->flags29 = obj->flags29;
-      flip = obj->flip;
-      if ((flip & 0x40) != 0)
+      if (obj->flip & 0x40)
       {
         x = (-x) - w;
       }
@@ -1177,19 +1185,22 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one
         y /= 0x100;
         h /= 0x100;
       }
-      if ((flip & ((0, 0x80))) != 0)
+      if (obj->flip & 0x80)
       {
         y = (-y) - h;
       }
-      if ((*((u16 *) (&obj->angleS))) != 0)
       {
-        s32 hw = w / 2;
-        s32 hh = h / 2;
-        s32 ang = ((*((u16 *) (&obj->angleS))) >> 8) & 0xFF;
-        s32 cx = x + hw;
-        s32 cy = y + hh;
-        x = (((cx * gCosineTable[ang]) + (cy * gSineTable[ang])) / 0x4000) - hw;
-        y = ((((-cx) * gSineTable[ang]) + (cy * gCosineTable[ang])) / 0x4000) - hh;
+        s16 ang = obj->angleS;
+        if (ang != 0)
+        {
+          s32 hw = w / 2;
+          s32 hh = h / 2;
+          u32 angleIdx = (u16)ang >> 8;
+          s32 cx = x + hw;
+          s32 cy = y + hh;
+          x = (cx * gCosineTable[angleIdx] + cy * gSineTable[angleIdx]) / 0x4000 - hw;
+          y = (-cx * gSineTable[angleIdx] + cy * gCosineTable[angleIdx]) / 0x4000 - hh;
+        }
       }
       if ((*((u32 *) (&obj->pa))) != 0x01000100)
       {
@@ -1212,34 +1223,33 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one
       y += obj->y;
       if ((((x >= (-w)) && (x <= 0xEF)) && (y >= (-h))) && (y <= 0x9F))
       {
+        struct OamNode *oam;
         s32 key = (prio << 20) | (obj->group << 14);
         u32 slotKey;
         key = key | ((*ctr) << 7);
         key = key | index;
         nodeIn->key = key;
         (*ctr)++;
-        flip = obj->flip;
-        slotKey = ((((u32) flip) << 25) >> 31) | ((((u32) flip) >> 7) << 1);
+        slotKey = ((struct RecObjCtrl *)obj)->hflip | (((struct RecObjCtrl *)obj)->vflip << 1);
         if (mode != 0)
         {
           if (slotTable[slotKey] == (-1))
           {
             slotTable[slotKey] = (u8) slotNext;
             slotNext++;
-            ((struct RecCtrl *) (&obj->ctrlLo))->slots = ((((u32) (*((u16 *) (&obj->ctrlLo)))) << 22) >> 28) + 1;
+            ((struct RecObjCtrl *)obj)->slots++;
           }
         }
         nodeIn->attr3 = 0;
-        nodeIn->attr0 = ((((*((u16 *) (&obj->ctrlLo))) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
+        oam = nodeIn;
+        oam->attr0 = ((((*((u16 *) (&obj->ctrlLo))) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
         if (mode != 0)
         {
-          s32 v = ((b1 & 0xC0) << 8) | (((s32) slotTable[slotKey]) << 9);
-          nodeIn->attr1 = v | (x & 0x1FF);
+          nodeIn->attr1 = ((b1 & 0xC0) << 8) | (((s32) slotTable[slotKey]) << 9) | (x & 0x1FF);
         }
         else
         {
-          index = b1 & 0xC0;
-          nodeIn->attr1 = ((index << 8) | (slotKey << 12)) | (x & 0x1FF);
+          nodeIn->attr1 = ((b1 & 0xC0) << 8) | (slotKey << 12) | (x & 0x1FF);
         }
         {
           s32 tile = b2;
@@ -1247,7 +1257,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one
           {
             tile = *tilePtr;
           }
-          nodeIn->attr2 = (pal | prio) | (((*((u16 *) (&obj->tileBase))) >> 5) + tile);
+          oam->attr2 = (pal | prio) | (((*((u16 *) (&obj->tileBase))) >> 5) + tile);
           nodeIn = nodeIn->next;
         }
       }
@@ -1263,4 +1273,3 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal_rec3_plain.s", u32 draw_parts_one
   *stream = (u32 *) part;
   return (u32) nodeIn;
 }
-END_NONMATCH

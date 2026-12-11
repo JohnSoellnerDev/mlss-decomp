@@ -701,21 +701,18 @@ extern const u8 gObjScript08215346[];
 extern const u8 gObjScript08215352[];
 NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *tag))
 {
+    s32 i;
+    s32 bx;
+    s32 bz;
     u32 slots;
     struct GridObj *task;
     u16 *reg;
     u8 *sys;
-    struct GridObj *a;
     s32 ax;
     s32 az;
-    s32 bx;
-    s32 bz;
-    s32 *pts;
     s32 *p;
-    void *cam;
-    void *list;
-    s32 i;
     s32 level;
+    u8 hasExtra;
 
     task_insert(obj, prio, tag);
     obj->cls = (const struct RopeJumpClass *)gClassEaf8;
@@ -752,6 +749,7 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
     clear_gate_flags();
     vram_load_packed(gBuildingArchitectureTiles, (void *)0x06000000);
     vram_load_packed(gUnknownNoiseTiles, (void *)0x06007000);
+    hasExtra = 0;
     if ((gSys[0x888] & 6) == 2)
         vram_load_packed(gUnidentifiedDitherStrip082151f9, gUnk_02000080);
     else
@@ -765,7 +763,7 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
         winPrio = 0x6E;
         *(u16 *)((u8 *)window + 0xA2) = winPrio;
     }
-    obj->unk44 = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, (u8)0);
+    obj->unk44 = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, hasExtra);
     tilemap_write_entry(obj->unk44, 1, 4, 4, 4);
     tilemap_write_entry(obj->unk44, 2, 0x10, 6, 0);
     tilemap_write_entry(obj->unk44, 3, 0x1F, 0x1A, 0);
@@ -852,22 +850,34 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
     }
     p = (s32 *)rope_path_init(heap_alloc2(0x238, 0, gHeapTagPath, 0), 0x20, 0xE8, 0x600);
     obj->path40 = (struct GridObj *)p;
-    a = obj->unk28;
-    ax = (s32)a->unk18;
-    az = (s32)a->unk20;
+    ax = (s32)obj->unk28->unk18;
+    az = (s32)obj->unk28->unk20;
     bx = (s32)obj->unk2C->unk18;
     bz = (s32)obj->unk2C->unk20;
     i = 0;
-    cam = obj->unk3C;
-    list = obj->unk1C;
-    pts = p;
-    for (; i < 15; i++, p += 3)
     {
-        p[0] = (bx - ax) * i / 14 + ax;
-        pts[i * 3 + 1] = a->unk1C + (u32)a->anchor3C - 0x800;
-        p[2] = (bz - az) * i / 14 + az;
+        s32 *pts;
+        void *list;
+        void *cam;
+        struct GridObj *a;
+
+        cam = obj->unk3C;
+        list = obj->unk1C;
+        pts = p;
+        a = obj->unk28;
+        for (; i < 15; i++)
+        {
+            s32 *py;
+            u32 y;
+
+            p[i * 3] = (bx - ax) * i / 14 + ax;
+            y = a->unk1C + (u32)a->anchor3C;
+            py = pts + 1;
+            py[i * 3] = y - 0x800;
+            p[i * 3 + 2] = (bz - az) * i / 14 + az;
+        }
+        obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
     }
-    obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
     reg = gUnk_02000080;
     *reg = 0;
     sys = gSys;

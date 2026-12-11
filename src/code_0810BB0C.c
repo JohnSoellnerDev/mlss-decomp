@@ -192,7 +192,15 @@ u32 vcount_store(u32 *p);
 void copy_gauge_tiles(void *obj);
 void fill_slot(void *slot, u32 idx, u32 v);
 void draw_obj_display(void *obj);
-extern u8 gItemTable[];
+/* A gItemTable row (16 bytes): its kind, and at +0xC its names per language. */
+struct ItemRow
+{
+    u8 kind;
+    u8 filler1[0x0C - 0x01];
+    u32 **names;
+};
+
+extern const struct ItemRow gItemTable[];
 extern u32 *gTextLangTable[];
 extern u8 *gParty;
 extern u8 gSlotTableX[];
@@ -265,6 +273,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
     s32 item;
     u32 frame;
     u32 vslot;
+    const u8 *itemTable = (const u8 *)gItemTable;
 
     kind = obj->flags & 0xF;
     bank = gWorld->tileBank;
@@ -355,7 +364,6 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
             u32 marked;
             s32 slot;
             u32 y;
-            u32 table;
 
             heroValue = ((struct ItemCounts *)gParty)->count[item];
             pal = 3;
@@ -373,7 +381,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                 {
                     continue;
                 }
-                switch (gItemTable[frame])
+                switch (itemTable[frame])
                 {
                 case 1:
                     if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->unkF8)
@@ -440,9 +448,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                 pal = 3;
             }
             y = (u16)(row * 0xB + 1);
-            table = (u32)gItemTable;
-            table += 0xC;
-            draw_text(bank, 0xF, 8, y, **(u32 **)(*(u32 *)(table + frame) + gSys.lang * 4), pal);
+            draw_text(bank, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
             vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, 0);
             break;
         }
@@ -539,7 +545,7 @@ void draw_obj_display(void *obj)
 
             if (idx >= gWorld->count2)
                 idx -= gWorld->count2;
-            entry = gItemTable + gWorld->items2[idx] * 16;
+            entry = (u8 *)gItemTable + gWorld->items2[idx] * 16;
             itemKind = entry[2];
             *oam++ = (y + 0x21) & 0xFF;
             *oam++ = 0x6E;
@@ -819,9 +825,9 @@ static inline void draw_digits_49(u32 value, u32 x, s32 y)
 }
 
 /* Bit `bit` of `mask` is clear. */
-static inline u32 bit_clear(s32 mask, s32 bit)
+static inline u8 bit_clear(s32 mask, s32 bit)
 {
-    return (mask & (1 << bit)) == 0;
+    return ((mask >> bit) & 1) == 0;
 }
 
 /* Draws the 8x8 icon sprite (tile 0x6F, palette pal) at x, y. */
@@ -839,21 +845,24 @@ static inline void draw_icon_6f(u32 x, s32 y, s32 pal)
     gSys.oamPtr = (u16 *)oam;
 }
 
-NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct Obj *obj))
+NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct Obj *obj_))
 {
+    register struct Obj *obj asm("r6") = obj_;
     struct Fig *fig = (struct Fig *)obj->unk8;
     s32 pal;
     s32 x;
     s32 y;
     s32 numX;
-    s32 numY;
+    s32 nx;
     u16 *oam;
     u16 bits;
+    u32 timer;
     s16 *bpMax;
 
-    pal = 12;
     if (fig->unkEC == -1)
         pal = 11;
+    else
+        pal = 12;
     x = (s16)obj->unk12;
     y = (s16)obj->unk14;
     if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B & 0x80))
@@ -868,43 +877,49 @@ NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct 
             draw_digits_49(to_bcd(*max), x + 0x14, y - 6);
     }
     bpMax = (s16 *)&fig->unkFC;
-    numX = x + 0x28;
-    numY = y + 6;
     if (fig->unk100 != fig->unkFC)
     {
-        u32 hi = to_bcd(fig->unk100);
-        u32 lo = to_bcd(*bpMax);
+        u32 hi;
+        u32 lo;
 
+        numX = x + 0x28;
+        hi = to_bcd(fig->unk100);
+        lo = to_bcd(*bpMax);
         if (fig->unkFC < 100)
         {
+            nx = numX;
             if (fig->unkFC < 10)
-                numX = x + 0x20;
+                nx = x + 0x20;
         }
         else
         {
-            numX = x + 0x30;
+            nx = x + 0x30;
         }
-        battle_display_draw_number(hi, lo, numX, numY, (s16)obj->unk10);
+        battle_display_draw_number(hi, lo, nx, y + 6, (s16)obj->unk10);
     }
     else
     {
-        u32 bcd = to_bcd(*bpMax);
+        u32 bcd;
 
+        numX = x + 0x28;
+        bcd = to_bcd(*bpMax);
         if (fig->unkFC < 100)
         {
+            nx = numX;
             if (fig->unkFC < 10)
-                numX = x + 0x20;
+                nx = x + 0x20;
         }
         else
         {
-            numX = x + 0x30;
+            nx = x + 0x30;
         }
-        draw_digits_49(bcd, numX, numY);
+        draw_digits_49(bcd, nx, y + 6);
     }
+    timer = obj->unk10;
     if ((s16)obj->unk10 > 0)
     {
-        obj->unk10 -= 6;
-        if ((s16)obj->unk10 <= 0)
+        obj->unk10 = timer - 6;
+        if ((s16)(timer - 6) <= 0)
         {
             fig->unkFA = fig->unkF6;
             fig->unk100 = fig->unkFC;
@@ -922,31 +937,38 @@ NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct 
     if (bits != 0)
     {
         u16 idx;
+        s32 sel;
 
         if ((gWorld->unk2B0 & 0x3F) == 0x20)
         {
-            s32 mask = bits >> 2;
-
             do
             {
-                obj->unk18++;
-                if ((s16)obj->unk18 > 5)
+                u32 next = obj->unk18 + 1;
+
+                obj->unk18 = next;
+                if ((s16)next > 5)
                     obj->unk18 = 0;
-            } while (bit_clear(mask, (s16)obj->unk18));
+            } while (bit_clear(bits >> 2, (s16)obj->unk18));
         }
         idx = obj->unk18;
-        if ((s16)obj->unk18 >= 0)
+        sel = (s16)obj->unk18;
+        if (sel >= 0)
         {
-            u16 *p = oam++;
-            s32 bob = (gWorld->unk2B0 & 0x3F) < 0x20;
+            u16 *p = oam;
+            s32 bob = 0;
+            s32 frame;
 
-            *p = ((y - 8 + (((s16)obj->unk18 & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
+            oam++;
+            if ((gWorld->unk2B0 & 0x3F) < 0x20)
+                bob = 1;
+            *p = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
             *oam++ = (x + 0x27) & 0x1FF;
-            *oam = (((s16)idx & 1) * 2 + 0x95) | 0xC000;
+            frame = (s16)idx;
+            *oam = ((frame & 1) * 2 + 0x95) | 0xC000;
             oam += 2;
             *oam++ = (y - 8) & 0xFF;
             *oam++ = ((x + 0x19) & 0x1FF) | 0x4000;
-            *oam = (((s16)idx / 2) * 4 + 0x89) | ((s16)idx > 3 ? 0xC000 : 0xB000);
+            *oam = ((frame / 2) * 4 + 0x89) | (frame <= 3 ? 0xB000 : 0xC000);
             oam += 2;
         }
     }
@@ -961,7 +983,7 @@ NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct 
 }
 END_NONMATCH
 
-NONMATCH("asm/code_0810BB0C/draw_counter_display.s", void draw_counter_display(struct Obj *obj))
+void draw_counter_display(struct Obj *obj)
 {
     struct Fig *fig = (struct Fig *)obj->unk8;
     s32 pal;
@@ -971,6 +993,7 @@ NONMATCH("asm/code_0810BB0C/draw_counter_display.s", void draw_counter_display(s
     s32 max;
     s32 shown;
     s32 numX;
+    s32 base;
     u32 bcd;
     s16 *oam;
 
@@ -1015,9 +1038,10 @@ NONMATCH("asm/code_0810BB0C/draw_counter_display.s", void draw_counter_display(s
     }
 
     bcd = to_bcd(max);
-    numX = x + 0x29;
+    base = x + 0x29;
     if (max < 100)
     {
+        numX = base;
         if (max < 10)
             numX = x + 0x21;
     }
@@ -1047,17 +1071,14 @@ NONMATCH("asm/code_0810BB0C/draw_counter_display.s", void draw_counter_display(s
 
     if (!(gWorld->flags0B & 0x80))
     {
-        y &= 0xFF;
-        oam[0] = y | 0x4000;
-        x &= 0x1FF;
-        oam[1] = x | 0xC000;
+        oam[0] = (y & 0xFF) | 0x4000;
+        oam[1] = (x & 0x1FF) | 0xC000;
         oam += 2;
         oam[0] = (pal << 12) | 0x6F;
         oam += 2;
         gSys.oamPtr = (u16 *)oam;
     }
 }
-END_NONMATCH
 
 /* Slides a status panel up one step per frame while the world is in a slide mode (the low two
    bits of modeByte are 2 or 3), drawing its values. It stops at y 0x88 and then draws

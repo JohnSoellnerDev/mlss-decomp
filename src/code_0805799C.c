@@ -140,7 +140,7 @@ u32 eeprom_save_slots(void *rec, u32 mode);
 extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
-void scroll_map_slot(struct TrackObj *obj, u32 slot, s16 a, s16 b);
+void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b);
 void redraw_metatile_column(struct TrackObj *obj, u16 slot, s16 col, s16 row);
 void redraw_metatile_row(struct TrackObj *obj, u16 slot, s16 col, s16 row);
 void redraw_map_row(struct TrackObj *obj, u16 slot, s16 col, s16 row, s16 dstCol, s16 dstRow);
@@ -230,43 +230,39 @@ struct MapLoaderObj
     u8 layer3Flag599;
 };
 
-NONMATCH("asm/code_0805799C/oam_draw_unit_markers.s", void oam_draw_unit_markers(struct DigitsObj *obj))
+void oam_draw_unit_markers(struct DigitsObj *obj)
 {
-  int new_var;
   u8 *parent = obj->parent;
   u8 *sys;
   u32 oam;
-  u8 **unitp;
+  struct ObjLists *lists;
   struct OamNode *node;
   s32 i;
   s32 j;
-  s32 y;
+  s16 top;
+  s16 bottom;
   obj_list_pass_0a8c();
   sys = gSys;
   oam = *((u32 *) (sys + 0x880));
+  lists = &gUnk_0203FFB8;
   if (((u8) ((*((u8 **) (parent + 0xDC)))[0x21] - 3)) <= 2)
   {
-    unitp = (u8 **) (parent + 0xDC);
-    node = gUnk_0203FFB8.oamCur;
-    y = gUnitMarkerTopY[(*unitp)[0x22] - 10] - 0x22;
+    node = lists->oamCur;
+    top = gUnitMarkerTopY[(*(u8 **) (parent + 0xDC))[0x22] - 10];
     for (i = 0; i < 6; i++)
     {
-      node->attr1 = (j = (i * 7) + 0x2B);
-      node->attr0 = y;
+      node->attr0 = top - 0x22;
+      node->attr1 = (i * 7) + 0x2B;
       node->attr2 = (obj->digits[i] + 0x2C) | 0x2400;
-      if (node != 0)
-      {
-      }
       node->attr3 = 0;
       node->key = 0x40000000;
       node = node->next;
     }
 
-    new_var = gUnitMarkerBottomY[(*unitp)[0x22] - 10] - 0x15;
-    y = new_var;
+    bottom = gUnitMarkerBottomY[(*(u8 **) (parent + 0xDC))[0x22] - 10];
     for (j = 0; j < 2; j++)
     {
-      node->attr0 = y;
+      node->attr0 = bottom - 0x15;
       node->attr1 = (j * 7) + 0x40;
       node->attr2 = (obj->smallDigits[j] + 0x2C) | 0x2400;
       node->attr3 = 0;
@@ -274,7 +270,7 @@ NONMATCH("asm/code_0805799C/oam_draw_unit_markers.s", void oam_draw_unit_markers
       node = node->next;
     }
 
-    gUnk_0203FFB8.oamCur = node;
+    lists->oamCur = node;
   }
   gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
   oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
@@ -282,7 +278,6 @@ NONMATCH("asm/code_0805799C/oam_draw_unit_markers.s", void oam_draw_unit_markers
   sys = gSys;
   *((u32 *) (sys + i)) = oam;
 }
-END_NONMATCH
 
 /* Starts a digits task (struct DigitsObj, priority kind) showing `value` as 6 decimal digits and
    `small` as 2, most significant digit first; higher digits are dropped. The map scene fills one
@@ -461,7 +456,7 @@ extern const u8 gMapObjBufA8Tag[];
 extern const u8 gMapObjBuf9cTag[];
 extern const u8 gMapObjBufA0Tag[];
 void map_obj_draw_load_map_state(void *obj, u16 cfg);
-NONMATCH("asm/code_0805799C/map_obj_start.s", struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 selector, u16 x, u16 y, void *extra))
+struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 selector, u16 x, u16 y, void *extra)
 {
   void **buf94;
   void **buf98;
@@ -471,7 +466,6 @@ NONMATCH("asm/code_0805799C/map_obj_start.s", struct MapLayers *map_obj_start(st
   void **bufA4;
   u32 zero;
   s16 i;
-  u16 ofs;
   u8 layerOrder;
   u16 bg1Priority;
   u16 bg2Priority;
@@ -519,12 +513,19 @@ NONMATCH("asm/code_0805799C/map_obj_start.s", struct MapLayers *map_obj_start(st
   {
     obj->baseX[1] = (((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x70) >> 3) >> 1) * 480;
   }
-  ofs = ((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs;
-  obj->baseY[1] = ((ofs & 8) ? (-(ofs & 7)) : (ofs & 7)) * 320;
+  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 8)
+  {
+    obj->baseY[1] = (-(((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 7)) * 320;
+  }
+  else
+  {
+    obj->baseY[1] = (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 7) * 320;
+  }
   obj->layerFlags[1] = 0;
   if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x3000) == 0x1000)
   {
-    obj->layerFlags[1] = (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 7) | 0x80;
+    u8 follow = 0x80;
+    obj->layerFlags[1] = follow | (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 7);
   }
   if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x400)
   {
@@ -538,12 +539,19 @@ NONMATCH("asm/code_0805799C/map_obj_start.s", struct MapLayers *map_obj_start(st
   {
     obj->baseX[0] = ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x7000) >> 12) * 480;
   }
-  ofs = ((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs;
-  obj->baseY[0] = ((ofs & 0x800) ? (-((ofs & 0x700) >> 8)) : ((ofs & 0x700) >> 8)) * 320;
+  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x800)
+  {
+    obj->baseY[0] = (-((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x700) >> 8)) * 320;
+  }
+  else
+  {
+    obj->baseY[0] = ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x700) >> 8) * 320;
+  }
   obj->layerFlags[0] = 0;
   if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0xC000) == 0x4000)
   {
-    obj->layerFlags[0] = ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x38) >> 3) | 0x80;
+    u8 follow = 0x80;
+    obj->layerFlags[0] = follow | ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x38) >> 3);
   }
   if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x800)
   {
@@ -560,7 +568,7 @@ NONMATCH("asm/code_0805799C/map_obj_start.s", struct MapLayers *map_obj_start(st
       break;
     case 0x100:
       obj->scaleX[0] = 1;
-      obj->scaleY[0] = 1;
+      obj->scaleY[0 & 0xFFFFFFFF] = 1;
       obj->rate[0] = 1;
       break;
     case 0x200:
@@ -683,7 +691,6 @@ NONMATCH("asm/code_0805799C/map_obj_start.s", struct MapLayers *map_obj_start(st
   obj->flag578 = 0;
   return obj;
 }
-END_NONMATCH
 
 
 /* Releases a map object: resets its class, stops its line scroll if one runs, cancels its
@@ -1004,7 +1011,7 @@ void offset_obj_pos_by_mode(struct TrackObj *obj, u8 layer, s16 dx, s16 dy)
     }
 }
 
-NONMATCH("asm/code_0805799C/obj_slots_update.s", void obj_slots_update(struct TrackObj *obj))
+void obj_slots_update(struct TrackObj *obj)
 {
   s16 i;
   s16 pos;
@@ -1046,14 +1053,13 @@ NONMATCH("asm/code_0805799C/obj_slots_update.s", void obj_slots_update(struct Tr
     }
   }
 
-  obj->stepA[1] = 0;
   obj->deltaX = 0;
+  obj->stepA[1] = 0;
   obj->stepA[0] = 0;
   obj->deltaY = 0;
   obj->stepB[1] = 0;
   obj->stepB[0] = 0;
 }
-END_NONMATCH
 
 /* Moves each layer of a track object's scroll. A layer with a layout advances its wave
  * (when its flags say it waves) and clears its step; a layer without one snaps its
@@ -1118,11 +1124,10 @@ void calc_obj_scaled_pos(struct TrackObj *obj)
     }
 }
 
-NONMATCH("asm/code_0805799C/load_map_layout.s", void load_map_layout(u8 *obj))
+void load_map_layout(u8 *obj)
 {
     struct MapLayers *m = (struct MapLayers *)obj;
     const u8 *layouts = gLayouts;
-    u16 y;
     u16 layer;
     const u16 *entry;
     const u8 *layout;
@@ -1142,6 +1147,8 @@ NONMATCH("asm/code_0805799C/load_map_layout.s", void load_map_layout(u8 *obj))
         entry = (const u16 *)(gColumnTable + (((2 - layer) << 1) + (m->selector << 3)));
         if (*entry != 0xFFFF)
         {
+            u16 y;
+
             layout = layouts + ((const u32 *)gLayouts)[*entry];
             w = layout[0] * 15;
             if ((w & 3) == 0)
@@ -1185,12 +1192,11 @@ NONMATCH("asm/code_0805799C/load_map_layout.s", void load_map_layout(u8 *obj))
         }
     }
 }
-END_NONMATCH
 
 struct MetatileMapObj;
 void draw_metatile_2x2(struct MetatileMapObj *map, u16 layer, s16 col, s16 row, u32 tileArg);
 
-NONMATCH("asm/code_0805799C/redraw_map_columns.s", void redraw_map_columns(struct MapLayers *obj))
+void redraw_map_columns(struct MapLayers *obj)
 {
   u16 layer;
   u16 stride;
@@ -1276,7 +1282,7 @@ NONMATCH("asm/code_0805799C/redraw_map_columns.s", void redraw_map_columns(struc
       {
         for (x = 0; x < ncols; x++)
         {
-          draw_metatile_2x2((struct MetatileMapObj *) obj, layer, x + col0, row0 + y, obj->tilemap[(((layer << 11) + ((y + row0) * stride)) + x) + col0]);
+          draw_metatile_2x2((struct MetatileMapObj *) obj, layer, x + col0, y + row0, obj->tilemap[(y + row0) * stride + (layer << 11) + x + col0]);
         }
 
       }
@@ -1285,7 +1291,6 @@ NONMATCH("asm/code_0805799C/redraw_map_columns.s", void redraw_map_columns(struc
   }
 
 }
-END_NONMATCH
 
 /* Copies the current map's tile layers into the map object's buffer (unkA8): layer 1 and layer 2 (0x800 entries
  * each), then layer 3 (0x400 entries) when the area has a layer 3 variant. The layer sets come from the area entry. */
@@ -1371,11 +1376,9 @@ void draw_metatile_2x2(struct MetatileMapObj *map, u16 layer, s16 col, s16 row, 
     map->bgBuf[bottom + 1] = metatiles[tile][3];
 }
 
-NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct TrackObj *obj, u32 slot, s16 a, s16 b))
+NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b))
 {
-  u16 idx = slot;
-  s16 dx = a;
-  s16 dy = b;
+  u8 wrap = obj->flags[slot] & 0x40;
   s16 oldRow;
   s16 oldDstCol;
   s16 oldCol;
@@ -1386,42 +1389,39 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
   s16 newRow;
   s16 i;
   s16 n;
-  u8 wrap;
-  s16 *pos;
-  wrap = obj->flags[idx] & 0x40;
   if (!wrap)
   {
-    oldCol = ((s16) obj->posA[idx]) >> 4;
-    oldRow = ((s16) obj->posB[idx]) >> 4;
-    obj->posA[idx] = ((s16) obj->posA[idx]) + dx;
-    obj->posB[idx] = ((s16) obj->posB[idx]) + dy;
-    if (((s16) obj->posA[idx]) < 0)
+    oldCol = ((s16) obj->posA[slot]) >> 4;
+    oldRow = ((s16) obj->posB[slot]) >> 4;
+    obj->posA[slot] = ((s16) obj->posA[slot]) + a;
+    obj->posB[slot] = ((s16) obj->posB[slot]) + b;
+    if (((s16) obj->posA[slot]) < 0)
     {
-      obj->posA[idx] = 0;
+      obj->posA[slot] = 0;
     }
     else
-      if (((s16) obj->posA[idx]) > (obj->widthPx[idx] - 0xF0))
+      if (((s16) obj->posA[slot]) > (obj->widthPx[slot] - 0xF0))
     {
-      obj->posA[idx] = obj->widthPx[idx] - 0xF0;
+      obj->posA[slot] = obj->widthPx[slot] - 0xF0;
     }
-    if (((s16) obj->posB[idx]) < 0)
+    if (((s16) obj->posB[slot]) < 0)
     {
-      obj->posB[idx] = 0;
+      obj->posB[slot] = 0;
     }
     else
-      if (((s16) obj->posB[idx]) > (obj->heightPx[idx] - 0xA0))
+      if (((s16) obj->posB[slot]) > (obj->heightPx[slot] - 0xA0))
     {
-      obj->posB[idx] = obj->heightPx[idx] - 0xA0;
+      obj->posB[slot] = obj->heightPx[slot] - 0xA0;
     }
-    newCol = ((s16) obj->posA[idx]) >> 4;
-    newRow = ((s16) obj->posB[idx]) >> 4;
+    newCol = ((s16) obj->posA[slot]) >> 4;
+    newRow = ((s16) obj->posB[slot]) >> 4;
     if (newCol > oldCol)
     {
       for (i = oldCol + 1; i <= newCol; i++)
       {
-        if (i < (obj->mapCols[idx] - 16))
+        if (i < (obj->mapCols[slot] - 16))
         {
-          redraw_metatile_column(obj, idx, i + 16, newRow - 1);
+          redraw_metatile_column(obj, slot, i + 16, newRow - 1);
         }
       }
 
@@ -1433,7 +1433,7 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
       {
         if (i > 0)
         {
-          redraw_metatile_column(obj, idx, i - 1, newRow - 1);
+          redraw_metatile_column(obj, slot, i - 1, newRow - 1);
         }
       }
 
@@ -1442,9 +1442,9 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
     {
       for (i = oldRow + 1; i <= newRow; i++)
       {
-        if (i < (obj->mapRows[idx] - 11))
+        if (i < (obj->mapRows[slot] - 11))
         {
-          redraw_metatile_row(obj, idx, newCol - 1, i + 11);
+          redraw_metatile_row(obj, slot, newCol - 1, i + 11);
         }
       }
 
@@ -1456,79 +1456,79 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
       {
         if (i > 0)
         {
-          redraw_metatile_row(obj, idx, newCol - 1, i - 1);
+          redraw_metatile_row(obj, slot, newCol - 1, i - 1);
         }
       }
 
     }
-    obj->dstA[idx] = obj->posA[idx];
-    obj->dstB[idx] = obj->posB[idx];
+    obj->dstA[slot] = obj->posA[slot];
+    obj->dstB[slot] = obj->posB[slot];
   }
   else
   {
-    oldDstCol = ((s16) obj->dstA[idx]) >> 4;
-    oldDstRow = ((s16) obj->dstB[idx]) >> 4;
-    obj->dstA[idx] = ((s16) obj->dstA[idx]) + dx;
-    obj->dstB[idx] = ((s16) obj->dstB[idx]) + dy;
-    newDstCol = ((s16) obj->dstA[idx]) >> 4;
-    newDstRow = ((s16) obj->dstB[idx]) >> 4;
-    oldCol = ((s16) obj->posA[idx]) >> 4;
-    oldRow = ((s16) obj->posB[idx]) >> 4;
-    obj->posA[idx] = ((s16) obj->posA[idx]) + dx;
-    obj->posB[idx] = ((s16) obj->posB[idx]) + dy;
-    if (((s16) obj->posA[idx]) < 0)
+    oldDstCol = ((s16) obj->dstA[slot]) >> 4;
+    oldDstRow = ((s16) obj->dstB[slot]) >> 4;
+    obj->dstA[slot] = ((s16) obj->dstA[slot]) + a;
+    obj->dstB[slot] = ((s16) obj->dstB[slot]) + b;
+    newDstCol = ((s16) obj->dstA[slot]) >> 4;
+    newDstRow = ((s16) obj->dstB[slot]) >> 4;
+    oldCol = ((s16) obj->posA[slot]) >> 4;
+    oldRow = ((s16) obj->posB[slot]) >> 4;
+    obj->posA[slot] = ((s16) obj->posA[slot]) + a;
+    obj->posB[slot] = ((s16) obj->posB[slot]) + b;
+    if (((s16) obj->posA[slot]) < 0)
     {
-      obj->posA[idx] += obj->widthPx[idx];
+      obj->posA[slot] += obj->widthPx[slot];
     }
     else
-      if (((s16) obj->posA[idx]) >= obj->widthPx[idx])
+      if (((s16) obj->posA[slot]) >= obj->widthPx[slot])
     {
-      obj->posA[idx] -= obj->widthPx[idx];
+      obj->posA[slot] -= obj->widthPx[slot];
     }
-    if (((s16) obj->posB[idx]) < 0)
+    if (((s16) obj->posB[slot]) < 0)
     {
-      obj->posB[idx] += obj->heightPx[idx];
+      obj->posB[slot] += obj->heightPx[slot];
     }
     else
-      if (((s16) obj->posB[idx]) >= obj->heightPx[idx])
+      if (((s16) obj->posB[slot]) >= obj->heightPx[slot])
     {
-      obj->posB[idx] -= obj->heightPx[idx];
+      obj->posB[slot] -= obj->heightPx[slot];
     }
-    newCol = ((s16) obj->posA[idx]) >> 4;
-    newRow = ((s16) obj->posB[idx]) >> 4;
-    if ((dx > 0) && (newDstCol != oldDstCol))
+    newCol = ((s16) obj->posA[slot]) >> 4;
+    newRow = ((s16) obj->posB[slot]) >> 4;
+    if ((a > 0) && (newDstCol != oldDstCol))
     {
-      for (i = 0; i < ((dx / 16) + 1); i++)
+      for (i = 0; i < ((a / 16) + 1); i++)
       {
-        redraw_map_column(obj, idx, ((oldCol + 16) + i) % obj->mapCols[idx], newRow - 1, (oldDstCol + 16) + i, newDstRow - 1);
+        redraw_map_column(obj, slot, ((oldCol + 16) + i) % obj->mapCols[slot], newRow - 1, (oldDstCol + 16) + i, newDstRow - 1);
       }
 
     }
     else
-      if ((dx < 0) && (newDstCol != oldDstCol))
+      if ((a < 0) && (newDstCol != oldDstCol))
     {
-      n = -dx;
+      n = -a;
       for (i = 0; i < ((n / 16) + 1); i++)
       {
-        redraw_map_column(obj, idx, ((oldCol - 1) - i) % obj->mapCols[idx], newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
+        redraw_map_column(obj, slot, ((oldCol - 1) - i) % obj->mapCols[slot], newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
       }
 
     }
-    if ((dy > 0) && (newDstRow != oldDstRow))
+    if ((b > 0) && (newDstRow != oldDstRow))
     {
-      for (i = 0; i < ((dy / 16) + 1); i++)
+      for (i = 0; i < ((b / 16) + 1); i++)
       {
-        redraw_map_row(obj, idx, newCol - 1, ((oldRow + 11) + i) % obj->mapRows[idx], newDstCol - 1, (oldDstRow + i) + 11);
+        redraw_map_row(obj, slot, newCol - 1, ((oldRow + 11) + i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow + i) + 11);
       }
 
     }
     else
-      if ((dy < 0) && (newDstRow != oldDstRow))
+      if ((b < 0) && (newDstRow != oldDstRow))
     {
-      n = -dy;
+      n = -b;
       for (i = 0; i < ((n / 16) + 1); i++)
       {
-        redraw_map_row(obj, idx, newCol - 1, ((oldRow - 1) - i) % obj->mapRows[idx], newDstCol - 1, (oldDstRow - i) - 1);
+        redraw_map_row(obj, slot, newCol - 1, ((oldRow - 1) - i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow - i) - 1);
       }
 
     }

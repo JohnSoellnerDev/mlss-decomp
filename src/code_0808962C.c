@@ -313,14 +313,13 @@ void set_target_from_records(struct ActorObj *obj)
     obj->state = start_motion_by_owner_slot;
 }
 
-NONMATCH("asm/code_0808962C/spawn_child_with_offsets.s", void spawn_child_with_offsets(struct ActorObj *obj))
+void spawn_child_with_offsets(struct ActorObj *obj)
 {
     struct ActorObj *owner;
     struct ActorObj *child;
     struct ActorPart *ownerPart;
     s32 spriteType;
-    s32 ownerSlot;
-    s32 neg;
+    s32 val;
     s32 tileX;
     s32 tileY;
     s32 tileH;
@@ -333,21 +332,26 @@ NONMATCH("asm/code_0808962C/spawn_child_with_offsets.s", void spawn_child_with_o
     {
         if (obj->part->slot == 0x10)
         {
-            ownerSlot = obj->owner->part->slot;
+            s32 neg;
+
+            val = obj->owner->part->slot;
             neg = -1;
             spriteType = 0x4060;
+            if (val == neg)
+                spriteType--;
         }
         else
         {
-            ownerSlot = obj->owner->part->slot;
+            s32 neg;
+
+            val = obj->owner->part->slot;
             neg = -1;
             spriteType = 0x4063;
+            if (val == neg)
+                spriteType--;
         }
-        if (ownerSlot == neg)
-        {
-            spriteType--;
-        }
-        child = obj_spawn(obj->part, spriteType, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
+        val = spriteType;
+        child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0xD, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -383,7 +387,6 @@ NONMATCH("asm/code_0808962C/spawn_child_with_offsets.s", void spawn_child_with_o
         obj->handler68 = 0;
     }
 }
-END_NONMATCH
 
 /* State of the child spawned by spawn_child_with_offsets: each frame its distance (dx, 24.8)
  * changes by dy, and it is placed that far from its base along the line from its part's base

@@ -259,34 +259,15 @@ extern const s8 gWallSnapCommandTable[];
 
 NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls(struct Obj *obj))
 {
-    s32 hA;
-    s32 hB;
-    s32 hC;
-    s32 prevLeft;
-    s32 prevRight;
-    s32 prevTop;
-    s32 prevBottom;
-    s32 prevZLo;
-    s32 prevZHi;
-    s32 left;
-    s32 right;
-    s32 top;
-    s32 bottom;
-    s32 zLo;
-    s32 zHi;
-    s32 dir;
-    s32 pass;
+    s32 hA,hB,hC;
+    s32 prevLeft,prevRight,prevTop,prevBottom,prevZLo,prevZHi;
+    s32 left,right,top,bottom,zLo,zHi,dir,pass;
     const s8 *cmd;
-    s32 mask;
-    s32 x;
-    s32 y;
+    s32 mask,x,y;
     u8 *tile;
     s32 c;
-    u8 b1;
-
-    b1 = obj->unk1;
-    if (!(b1 & 0x80))
-        return ((struct Nibbles *)&obj->flags2)->hi;
+    u8 b1 = obj->unk1;
+    if (!(b1 & 0x80)) return ((struct Nibbles *)&obj->flags2)->hi;
     prevLeft = obj->unk18 - obj->unk32 / 2;
     prevRight = prevLeft + obj->unk32;
     prevTop = obj->unk1C - (obj->unk36 - 0x100);
@@ -300,105 +281,64 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
     zLo = obj->unk10 + obj->unk14;
     zHi = zLo + obj->unk34;
     dir = ((u32)b1 << 26) >> 29;
-    for (pass = 0; pass < 2; pass++)
-    {
+    for (pass = 0; pass < 2; pass++) {
         cmd = &gWallSnapCommandTable[dir * 4];
-        do
-        {
+        do {
             x = obj->unk8;
             y = obj->unkC;
             mask = 0;
             c = *cmd++;
-            if (c > 3 && (pass == 0 || ((struct Nibbles *)&obj->flags2)->hi != 0))
-                break;
-            switch (c)
-            {
-            case 0:
-            {
-                s32 tx = prevLeft / 0x1000;
-                s32 ty = prevTop / 0x1000 - pass;
-                s32 txEnd = (prevRight - 0x100) / 0x1000;
-
-                for (; tx <= txEnd; tx++)
-                {
-                    s32 cellLeft;
-                    s32 cellRight;
-                    s32 cellBottom;
-                    s32 flag;
-
-                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && ((ty + 1) << 12) > top)
-                    {
-                        y = ((ty + 1) << 12) + (obj->unk36 - 0x100);
+            if (c > 3 && (pass == 0 || ((struct Nibbles *)&obj->flags2)->hi != 0)) break;
+            switch (c) {
+            case 0: {
+                s32 tx = prevLeft / 4096, ty = prevTop / 4096 - pass, end = (prevRight - 256) / 4096;
+                for (; tx <= end; tx++) {
+                    s32 l,r,b,flag;
+                    struct Nibbles shape;
+                    tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (pass && hA > (s32)obj->unk20 && hA > zLo && ((ty+1)<<12) > top) {
+                        y = ((ty+1)<<12) + (obj->unk36 - 256);
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
                         break;
                     }
-                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
-                        continue;
-                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
-                        || hC <= (s32)obj->unk20)
-                        continue;
-                    cellLeft = tx << 12;
-                    cellRight = (tx + 1) << 12;
-                    cellBottom = (ty + 1) << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 0xE && tx == prevLeft / 0x1000)
-                    {
-                        s32 cellTop;
-                        s32 dx;
-                        s32 dy;
-
-                        if (cellBottom - top - (left - cellLeft) <= 0)
-                            continue;
-                        cellTop = cellBottom - 0x1000;
-                        dx = left - cellLeft;
-                        dy = top - cellTop;
-                        x = dx + (0x1000 - dx - dy) / 2 + cellLeft + (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (dy + (0x1000 - dy - dx) / 2 + cellTop + (obj->unk36 - 0x100)) & 0xFFFFFF00;
+                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7) continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34) || hC <= (s32)obj->unk20) continue;
+                    l = tx << 12;
+                    r = (tx+1)<<12;
+                    b = (ty+1)<<12;
+                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 14 && tx == prevLeft / 4096) {
+                        s32 t,dx,dy;
+                        if (b-top-(left-l)<=0) continue;
+                        t = b-4096;
+                        dx = left-l;
+                        dy = top-t;
+                        x = dx + (4096-dx-dy)/2 + l + (obj->unk32>>1);
+                        x &= ~255;
+                        y = (dy + (4096-dy-dx)/2 + t + (obj->unk36-256)) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
-                    }
-                    else if (((struct Nibbles *)&tile[2])->lo == 0xC && tx == txEnd)
-                    {
-                        s32 cellTop;
-                        s32 rr;
-                        s32 dy;
-
-                        if (cellBottom - top - (cellRight - right) <= 0)
-                            continue;
-                        cellTop = cellBottom - 0x1000;
-                        rr = right - cellLeft;
-                        dy = top - cellTop;
-                        x = dy + (rr - dy) / 2 + cellLeft - (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (rr + (dy - rr) / 2 + cellTop + (obj->unk36 - 0x100)) & 0xFFFFFF00;
+                    } else if (shape.lo == 12 && tx == end) {
+                        s32 t,rr,dy;
+                        if (b-top-(r-right)<=0) continue;
+                        t = b-4096;
+                        rr = right-l;
+                        dy = top-t;
+                        x = dy + (rr-dy)/2 + l - (obj->unk32>>1);
+                        x &= ~255;
+                        y = (rr + (dy-rr)/2 + t + (obj->unk36-256)) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
-                    }
-                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
-                    {
+                    } else if ((tile[0]&120)!=48 && (tile[0]&120)!=56) {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
-                        {
-                        case 8:
-                            cellBottom -= 0x800;
-                            break;
-                        case 10:
-                            cellLeft += 0x800;
-                            break;
-                        case 11:
-                            cellRight -= 0x800;
-                            flag = 1;
-                        case 9:
-                        default:
-                            if (!flag)
-                                continue;
+                        switch ((*(u32 *)tile << 12) >> 28) {
+                        case 8: b -= 2048; break;
+                        case 10: l += 2048; break;
+                        case 11: r -= 2048; flag = 1;
+                        case 9: default: if (!flag) continue;
                         }
-                        if (((cellLeft < prevRight && cellRight > left) || (cellRight > prevLeft && cellLeft < right))
-                            && cellBottom <= prevTop && cellBottom > top)
-                        {
-                            y = cellBottom + (obj->unk36 - 0x100);
+                        if (((l<prevRight && r>left) || (r>prevLeft && l<right)) && b<=prevTop && b>top) {
+                            y = b + (obj->unk36-256);
                             mask |= 2;
                             ((struct Nibbles *)&obj->flags2)->hi |= 1;
                         }
@@ -406,88 +346,50 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 }
                 break;
             }
-            case 1:
-            {
-                s32 tx = prevLeft / 0x1000;
-                s32 ty = (prevBottom - 0x100) / 0x1000 + pass;
-                s32 txEnd = (prevRight - 0x100) / 0x1000;
-
-                for (; tx <= txEnd; tx++)
-                {
-                    s32 cellLeft;
-                    s32 cellRight;
-                    s32 cellTop;
-                    s32 flag;
-
-                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && (ty << 12) < bottom)
-                    {
-                        y = (ty << 12) - 0x100;
+            case 1: {
+                s32 tx = prevLeft / 4096, ty = (prevBottom-256)/4096 + pass, end = (prevRight-256)/4096;
+                for (; tx <= end; tx++) {
+                    s32 l,r,t,flag;
+                    struct Nibbles shape;
+                    tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (pass && hA > (s32)obj->unk20 && hA > zLo && (ty<<12) < bottom) {
+                        y = (ty<<12)-256;
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
                         break;
                     }
-                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
-                        continue;
-                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
-                        || hC <= (s32)obj->unk20)
-                        continue;
-                    cellLeft = tx << 12;
-                    cellRight = (tx + 1) << 12;
-                    cellTop = ty << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 0xF && tx == prevLeft / 0x1000)
-                    {
-                        s32 a;
-                        s32 d;
-
-                        a = bottom - cellTop;
-                        d = left - cellLeft;
-                        if (a - d <= 0)
-                            continue;
-                        x = a + (d - a) / 2 + cellLeft + (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (d + (a - d) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7) continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34) || hC <= (s32)obj->unk20) continue;
+                    l = tx<<12;
+                    r = (tx+1)<<12;
+                    t = ty<<12;
+                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 15 && tx == prevLeft / 4096) {
+                        s32 a = bottom-t, d = left-l;
+                        if (a-d<=0) continue;
+                        x = a + (d-a)/2 + l + (obj->unk32>>1);
+                        x &= ~255;
+                        y = (d + (a-d)/2 + t - 256) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
-                    }
-                    else if (((struct Nibbles *)&tile[2])->lo == 0xD && tx == txEnd)
-                    {
-                        s32 a;
-                        s32 g;
-
-                        a = bottom - cellTop;
-                        if (a - (cellRight - right) <= 0)
-                            continue;
-                        g = right - cellLeft;
-                        x = g + (0x1000 - g - a) / 2 + cellLeft - (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (a + (0x1000 - a - g) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                    } else if (shape.lo == 13 && tx == end) {
+                        s32 a = bottom-t,g;
+                        if (a-(r-right)<=0) continue;
+                        g = right-l;
+                        x = g + (4096-g-a)/2 + l - (obj->unk32>>1);
+                        x &= ~255;
+                        y = (a + (4096-a-g)/2 + t - 256) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
-                    }
-                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
-                    {
+                    } else if ((tile[0]&120)!=48 && (tile[0]&120)!=56) {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
-                        {
-                        case 9:
-                            cellTop += 0x800;
-                            break;
-                        case 10:
-                            cellLeft += 0x800;
-                            break;
-                        case 11:
-                            cellRight -= 0x800;
-                            flag = 1;
-                        case 8:
-                        default:
-                            if (!flag)
-                                continue;
+                        switch ((*(u32 *)tile << 12) >> 28) {
+                        case 9: t += 2048; break;
+                        case 10: l += 2048; break;
+                        case 11: r -= 2048; flag = 1;
+                        case 8: default: if (!flag) continue;
                         }
-                        if (((cellLeft < prevRight && cellRight > left) || (cellRight > prevLeft && cellLeft < right))
-                            && cellTop >= prevBottom && cellTop < bottom)
-                        {
-                            y = cellTop - 0x100;
+                        if (((l<prevRight && r>left) || (r>prevLeft && l<right)) && t>=prevBottom && t<bottom) {
+                            y = t-256;
                             mask |= 2;
                             ((struct Nibbles *)&obj->flags2)->hi |= 4;
                         }
@@ -495,93 +397,56 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 }
                 break;
             }
-            case 2:
-            {
-                s32 tx = prevLeft / 0x1000 - pass;
-                s32 ty = prevTop / 0x1000;
-                s32 tyEnd = (prevBottom - 0x100) / 0x1000;
-
-                for (; ty <= tyEnd; ty++)
-                {
-                    s32 cellTop;
-                    s32 cellBottom;
-                    s32 cellRight;
-                    s32 flag;
-
-                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && ((tx + 1) << 12) > left)
-                    {
-                        x = ((tx + 1) << 12) + (obj->unk32 >> 1);
+            case 2: {
+                s32 tx = prevLeft/4096-pass, ty = prevTop/4096, end = (prevBottom-256)/4096;
+                for (; ty <= end; ty++) {
+                    s32 t,b,r,flag;
+                    struct Nibbles shape;
+                    tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (pass && hA > (s32)obj->unk20 && hA > zLo && ((tx+1)<<12)>left) {
+                        x = ((tx+1)<<12)+(obj->unk32>>1);
                         mask |= 1;
                         ((struct Nibbles *)&obj->flags2)->hi |= 8;
                         break;
                     }
-                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
-                        continue;
-                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
-                        || hC <= (s32)obj->unk20)
-                        continue;
-                    cellTop = ty << 12;
-                    cellBottom = (ty + 1) << 12;
-                    cellRight = (tx + 1) << 12;
-                    if ((tile[2] & 0xF) == 0xE && ty == prevTop / 0x1000)
-                    {
-                        s32 cellLeft;
-                        s32 dx;
-                        s32 dy;
-
-                        if (cellRight - left - (top - cellTop) <= 0)
-                            continue;
-                        cellLeft = cellRight - 0x1000;
-                        dx = left - cellLeft;
-                        dy = top - cellTop;
-                        x = dx + (0x1000 - dx - dy) / 2 + (obj->unk32 >> 1) + cellLeft;
-                        x &= 0xFFFFFF00;
-                        y = dy + (0x1000 - dy - dx) / 2 + (obj->unk36 - 0x100) + cellTop;
-                        y &= 0xFFFFFF00;
+                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7) continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34) || hC <= (s32)obj->unk20) continue;
+                    t = ty<<12;
+                    b = (ty+1)<<12;
+                    r = (tx+1)<<12;
+                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 14 && ty == prevTop / 4096) {
+                        s32 l,dx,dy;
+                        if (r-left-(top-t)<=0) continue;
+                        l = r-4096;
+                        dx = left-l;
+                        dy = top-t;
+                        x = dx + (4096-dx-dy)/2 + (obj->unk32>>1) + l;
+                        x &= ~255;
+                        y = dy + (4096-dy-dx)/2 + (obj->unk36-256) + t;
+                        y &= ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 8;
-                    }
-                    else if ((tile[2] & 0xF) == 0xF && ty == tyEnd)
-                    {
-                        s32 cellLeft;
-                        s32 dx;
-                        s32 a;
-
-                        if (cellRight - left - (cellBottom - bottom) <= 0)
-                            continue;
-                        cellLeft = cellRight - 0x1000;
-                        dx = left - cellLeft;
-                        a = bottom - cellTop;
-                        x = a + (dx - a) / 2 + cellLeft + (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (dx + (a - dx) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                    } else if (shape.lo == 15 && ty == end) {
+                        s32 l,dx,a;
+                        if (r-left-(b-bottom)<=0) continue;
+                        l = r-4096;
+                        dx = left-l;
+                        a = bottom-t;
+                        x = a + (dx-a)/2 + l + (obj->unk32>>1);
+                        x &= ~255;
+                        y = (dx + (a-dx)/2 + t - 256) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 8;
-                    }
-                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
-                    {
+                    } else if ((tile[0]&120)!=48 && (tile[0]&120)!=56) {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
-                        {
-                        case 8:
-                            cellBottom -= 0x800;
-                            break;
-                        case 9:
-                            cellTop += 0x800;
-                            break;
-                        case 11:
-                            cellRight -= 0x800;
-                            flag = 1;
-                        case 10:
-                        default:
-                            if (!flag)
-                                continue;
+                        switch ((*(u32 *)tile << 12) >> 28) {
+                        case 8: b -= 2048; break;
+                        case 9: t += 2048; break;
+                        case 11: r -= 2048; flag = 1;
+                        case 10: default: if (!flag) continue;
                         }
-                        if (((cellTop < prevBottom && cellBottom > top) || (cellBottom > prevTop && cellTop < bottom))
-                            && cellRight <= prevLeft && cellRight > left)
-                        {
-                            x = cellRight + (obj->unk32 >> 1);
+                        if (((t<prevBottom && b>top) || (b>prevTop && t<bottom)) && r<=prevLeft && r>left) {
+                            x = r+(obj->unk32>>1);
                             mask |= 1;
                             ((struct Nibbles *)&obj->flags2)->hi |= 8;
                         }
@@ -589,87 +454,50 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 }
                 break;
             }
-            case 3:
-            {
-                s32 tx = (prevRight - 0x100) / 0x1000 + pass;
-                s32 ty = prevTop / 0x1000;
-                s32 tyEnd = (prevBottom - 0x100) / 0x1000;
-
-                for (; ty <= tyEnd; ty++)
-                {
-                    s32 cellTop;
-                    s32 cellBottom;
-                    s32 cellLeft;
-                    s32 flag;
-
-                    tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass != 0 && hA > (s32)obj->unk20 && hA > zLo && (tx << 12) < right)
-                    {
-                        x = (tx << 12) - (obj->unk32 >> 1);
+            case 3: {
+                s32 tx = (prevRight-256)/4096+pass, ty = prevTop/4096, end = (prevBottom-256)/4096;
+                for (; ty <= end; ty++) {
+                    s32 t,b,l,flag;
+                    struct Nibbles shape;
+                    tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (pass && hA > (s32)obj->unk20 && hA > zLo && (tx<<12)<right) {
+                        x = (tx<<12)-(obj->unk32>>1);
                         mask |= 1;
                         ((struct Nibbles *)&obj->flags2)->hi |= 2;
                         break;
                     }
-                    if (pass == 0 && ((*(u32 *)tile << 12) >> 28) <= 7)
-                        continue;
-                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34)
-                        || hC <= (s32)obj->unk20)
-                        continue;
-                    cellTop = ty << 12;
-                    cellBottom = (ty + 1) << 12;
-                    cellLeft = tx << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 0xC && ty == prevTop / 0x1000)
-                    {
-                        s32 rr;
-                        s32 dy;
-
-                        rr = right - cellLeft;
-                        dy = top - cellTop;
-                        if (rr - dy <= 0)
-                            continue;
-                        x = dy + (rr - dy) / 2 + cellLeft - (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (rr + (dy - rr) / 2 + cellTop + (obj->unk36 - 0x100)) & 0xFFFFFF00;
+                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7) continue;
+                    if (hB < 0 || hB >= zHi || hC <= zLo || hB >= (s32)(obj->unk20 + obj->unk24 + obj->unk34) || hC <= (s32)obj->unk20) continue;
+                    t = ty<<12;
+                    b = (ty+1)<<12;
+                    l = tx<<12;
+                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 12 && ty == prevTop / 4096) {
+                        s32 rr = right-l, dy = top-t;
+                        if (rr-dy<=0) continue;
+                        x = dy + (rr-dy)/2 + l - (obj->unk32>>1);
+                        x &= ~255;
+                        y = (rr + (dy-rr)/2 + t + (obj->unk36-256)) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 2;
-                    }
-                    else if (((struct Nibbles *)&tile[2])->lo == 0xD && ty == tyEnd)
-                    {
-                        s32 rr;
-                        s32 a;
-
-                        rr = right - cellLeft;
-                        if (rr - (cellBottom - bottom) <= 0)
-                            continue;
-                        a = bottom - cellTop;
-                        x = rr + (0x1000 - rr - a) / 2 + cellLeft - (obj->unk32 >> 1);
-                        x &= 0xFFFFFF00;
-                        y = (a + (0x1000 - a - rr) / 2 + cellTop - 0x100) & 0xFFFFFF00;
+                    } else if (shape.lo == 13 && ty == end) {
+                        s32 rr = right-l,a;
+                        if (rr-(b-bottom)<=0) continue;
+                        a = bottom-t;
+                        x = rr + (4096-rr-a)/2 + l - (obj->unk32>>1);
+                        x &= ~255;
+                        y = (a + (4096-a-rr)/2 + t - 256) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 2;
-                    }
-                    else if ((tile[0] & 0x78) != 0x30 && (tile[0] & 0x78) != 0x38)
-                    {
+                    } else if ((tile[0]&120)!=48 && (tile[0]&120)!=56) {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
-                        {
-                        case 8:
-                            cellBottom -= 0x800;
-                            break;
-                        case 9:
-                            cellTop += 0x800;
-                            break;
-                        case 10:
-                            cellLeft += 0x800;
-                            flag = 1;
-                        default:
-                            if (!flag)
-                                continue;
+                        switch ((*(u32 *)tile << 12) >> 28) {
+                        case 8: b -= 2048; break;
+                        case 9: t += 2048; break;
+                        case 10: l += 2048; flag = 1;
+                        default: if (!flag) continue;
                         }
-                        if (((cellTop < prevBottom && cellBottom > top) || (cellBottom > prevTop && cellTop < bottom))
-                            && cellLeft >= prevRight && cellLeft < right)
-                        {
-                            x = cellLeft - (obj->unk32 >> 1);
+                        if (((t<prevBottom && b>top) || (b>prevTop && t<bottom)) && l>=prevRight && l<right) {
+                            x = l-(obj->unk32>>1);
                             mask |= 1;
                             ((struct Nibbles *)&obj->flags2)->hi |= 2;
                         }
@@ -677,100 +505,64 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 }
                 break;
             }
-            case 4:
-            {
-                s32 cx = prevLeft / 0x1000;
-                s32 tx = cx - 1;
-                s32 cy = prevTop / 0x1000;
-                s32 ty = cy - 1;
-
-                if ((cx << 12) > left && (cy << 12) > top)
-                {
-                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (hA > (s32)obj->unk20 && hA > zLo)
-                    {
-                        y = (cy << 12) + (obj->unk36 - 0x100);
+            case 4: {
+                s32 cx=prevLeft/4096,tx=cx-1,cy=prevTop/4096,ty=cy-1;
+                if ((cx<<12)>left && (cy<<12)>top) {
+                    ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (hA>(s32)obj->unk20 && hA>zLo) {
+                        y=(cy<<12)+(obj->unk36-256);
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
-                    }
-                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
-                        && hB < zHi && hC > zLo && ((ty + 1) << 12) > top)
-                    {
-                        y = ((ty + 1) << 12) + (obj->unk36 - 0x100);
+                    } else if (hB>=0 && hB<(s32)(obj->unk20+obj->unk24+obj->unk34) && hC>(s32)obj->unk20 && hB<zHi && hC>zLo && ((ty+1)<<12)>top) {
+                        y=((ty+1)<<12)+(obj->unk36-256);
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
                     }
                 }
                 break;
             }
-            case 5:
-            {
-                s32 tx = (prevRight - 0x100) / 0x1000 + 1;
-                s32 cy = prevTop / 0x1000;
-                s32 ty = cy - 1;
-
-                if ((tx << 12) < right && (cy << 12) > top)
-                {
-                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (hA > (s32)obj->unk20 && hA > zLo)
-                    {
-                        y = (cy << 12) + (obj->unk36 - 0x100);
+            case 5: {
+                s32 tx=(prevRight-256)/4096+1,cy=prevTop/4096,ty=cy-1;
+                if ((tx<<12)<right && (cy<<12)>top) {
+                    ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (hA>(s32)obj->unk20 && hA>zLo) {
+                        y=(cy<<12)+(obj->unk36-256);
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
-                    }
-                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
-                        && hB < zHi && hC > zLo && ((ty + 1) << 12) > top)
-                    {
-                        y = ((ty + 1) << 12) + (obj->unk36 - 0x100);
+                    } else if (hB>=0 && hB<(s32)(obj->unk20+obj->unk24+obj->unk34) && hC>(s32)obj->unk20 && hB<zHi && hC>zLo && ((ty+1)<<12)>top) {
+                        y=((ty+1)<<12)+(obj->unk36-256);
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
                     }
                 }
                 break;
             }
-            case 6:
-            {
-                s32 cx = prevLeft / 0x1000;
-                s32 tx = cx - 1;
-                s32 ty = (prevBottom - 0x100) / 0x1000 + 1;
-
-                if ((cx << 12) > left && (ty << 12) < bottom)
-                {
-                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (hA > (s32)obj->unk20 && hA > zLo)
-                    {
-                        y = (ty << 12) - 0x100;
+            case 6: {
+                s32 cx=prevLeft/4096,tx=cx-1,ty=(prevBottom-256)/4096+1;
+                if ((cx<<12)>left && (ty<<12)<bottom) {
+                    ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (hA>(s32)obj->unk20 && hA>zLo) {
+                        y=(ty<<12)-256;
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
-                    }
-                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
-                        && hB < zHi && hC > zLo && (ty << 12) < bottom)
-                    {
-                        y = (ty << 12) - 0x100;
+                    } else if (hB>=0 && hB<(s32)(obj->unk20+obj->unk24+obj->unk34) && hC>(s32)obj->unk20 && hB<zHi && hC>zLo && (ty<<12)<bottom) {
+                        y=(ty<<12)-256;
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
                     }
                 }
                 break;
             }
-            case 7:
-            {
-                s32 tx = (prevRight - 0x100) / 0x1000 + 1;
-                s32 ty = (prevBottom - 0x100) / 0x1000 + 1;
-
-                if ((tx << 12) < right && (ty << 12) < bottom)
-                {
-                    ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (hA > (s32)obj->unk20 && hA > zLo)
-                    {
-                        y = (ty << 12) - 0x100;
+            case 7: {
+                s32 tx=(prevRight-256)/4096+1,ty=(prevBottom-256)/4096+1;
+                if ((tx<<12)<right && (ty<<12)<bottom) {
+                    ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
+                    if (hA>(s32)obj->unk20 && hA>zLo) {
+                        y=(ty<<12)-256;
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
-                    }
-                    else if (hB >= 0 && hB < (s32)(obj->unk20 + obj->unk24 + obj->unk34) && hC > (s32)obj->unk20
-                        && hB < zHi && hC > zLo && (ty << 12) < bottom)
-                    {
-                        y = (ty << 12) - 0x100;
+                    } else if (hB>=0 && hB<(s32)(obj->unk20+obj->unk24+obj->unk34) && hC>(s32)obj->unk20 && hB<zHi && hC>zLo && (ty<<12)<bottom) {
+                        y=(ty<<12)-256;
                         mask |= 2;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
                     }
@@ -778,16 +570,14 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 break;
             }
             }
-            if (mask & 1)
-            {
+            if (mask & 1) {
                 obj->unk8 = x;
                 left = x - obj->unk32 / 2;
                 right = left + obj->unk32;
             }
-            if (mask & 2)
-            {
+            if (mask & 2) {
                 obj->unkC = y;
-                top = y - (obj->unk36 - 0x100);
+                top = y - (obj->unk36 - 256);
                 bottom = top + obj->unk36;
             }
         } while (*cmd != -1);

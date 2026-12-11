@@ -1698,7 +1698,7 @@ void owner_step(struct Owner *owner)
 void entity_camera_offset(struct ObjList *list, u32 idx, s32 *x, s32 *y);
 u32 lang_table_pair(struct TextEntry *entry, u32 arg);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
-NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg))
+void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
 {
   u16 sx16;
   u32 attr;
@@ -1709,9 +1709,9 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
   u32 mode;
   s32 d;
   s32 w;
-  s32 fix16;
   s32 lim;
   s32 tail;
+  s32 len;
   sx16 = x;
   attr = 9;
   idx = (((u32) ((u8 *) owner->list)[0x208]) << 29) >> 31;
@@ -1759,8 +1759,8 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
       sx16 = (((u32) (sx16 << 16)) + 0x180000) >> 16;
     }
   }
-  attr |= (mode << 8) & 0x300;
-  if ((attr & 0x300) == 0x200)
+  attr |= (u16) ((mode << 8) & 0x300);
+  if ((u16) (attr & 0x300) == 0x200)
   {
     y -= 0x3D;
   }
@@ -1810,11 +1810,11 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
   {
     x = ((s16) sx16) - ((w << 3) + 8);
   }
-  fix16 = sx16 << 16;
-  lim = fix16 >> 16;
+  lim = (s16) sx16;
   if (lim <= 0x17)
   {
-    if ((attr & 0xC0) == 0xC0)
+    register u32 side asm("r1") = 0xC0;
+    if ((attr & side) == 0xC0)
     {
       sx16 = lim + 0x30;
     }
@@ -1824,8 +1824,7 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
     }
     x = 0;
     attr = (attr & 0xFF7F) | 0x40;
-    fix16 = sx16 << 16;
-    tail = ((fix16 >> 16) - (w << 1)) - 0x18;
+    tail = (((s16) sx16) - (w << 1)) - 0x18;
     if (x < tail)
     {
       x = tail;
@@ -1834,7 +1833,8 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
   else
     if (lim > 0xD7)
   {
-    if ((attr & 0xC0) == 0x40)
+    register u32 side asm("r1") = 0xC0;
+    if ((attr & side) == 0x40)
     {
       sx16 = lim - 0x30;
     }
@@ -1844,8 +1844,7 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
     }
     x = 0xD0 - (w << 3);
     attr |= 0xC0;
-    tail = (cy = ((s16) sx16) - 0x18);
-    fix16 = sx16 << 16;
+    tail = ((s16) sx16) - 0x18;
     if (x > tail)
     {
       x = tail;
@@ -1860,11 +1859,10 @@ NONMATCH("asm/code_080F8900/unknown_thumb_080f98d8.s", void unknown_thumb_080f98
   {
     x = 0xD0 - (w << 3);
   }
-  lim = (fix16 >> 16) - x;
+  len = ((s16) sx16) - x;
   attr = (u16) (attr - 0x100);
-  draw_text_prim(owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) lim, attr, 0, arg);
+  draw_text_prim(owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, arg);
 }
-END_NONMATCH
 
 extern u8 *gCurObj;
 extern const u8 gOwnerEntryTag[];

@@ -1524,16 +1524,24 @@ NONMATCH("asm/code_081599D8/transition_scene_init.s", struct GameVars *transitio
     transition_task_create(&((struct HblankFxState *)game)->unk1EA4, game);
     gUnk_03001020 = (u8 *)game;
 
-    *(vu16 *)0x02000050 = 0xDF;
-    REG_BLDCNT = *(vu16 *)0x02000050;
-    *(vu16 *)0x02000054 = 0x1F;
-    *(vu16 *)0x04000054 = *(vu16 *)0x02000054;
-    *(vu16 *)0x04000000 = *(vu16 *)0x02000000 & 0xFBFF;
-    *(vu16 *)0x02000000 |= 0x1B40;
-    *(vu16 *)0x02000008 = 0x1E03;
-    *(vu16 *)0x0200000A = 0x1400;
-    *(vu16 *)0x0200000C = 0x5201;
-    *(vu16 *)0x0200000E = 0x1102;
+    {
+        vu16 *p = (vu16 *)gUnk_02000050;
+        *p = 0xDF;
+        REG_BLDCNT = *p;
+        p += 2;
+        *p = 0x1F;
+        *(vu16 *)0x04000054 = *p;
+        *(vu16 *)0x04000000 = p[-0x2A] & 0xFBFF;
+        p[-0x2A] |= 0x1B40;
+        p = (vu16 *)gUnk_02000008;
+        *p = 0x1E03;
+        p++;
+        *p = 0x1400;
+        p++;
+        *p = 0x5201;
+        p++;
+        *p = 0x1102;
+    }
 
     src = gUnk_08002D2C + 0x81F4;
     buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
@@ -1544,19 +1552,19 @@ NONMATCH("asm/code_081599D8/transition_scene_init.s", struct GameVars *transitio
         heap_free_a(buf);
     }
     cpu_fast_set(gScenePaletteA, gUnk_02000080, 0x80);
-    *(u16 *)gUnk_02000080 = 0;
-    for (i = 0; i <= 0x7F; i += 2)
+    *(u16 *)gUnk_02000080 = zero;
+    for (i = 0; i < 0x80; i++)
     {
-        gUnk_02000080[i] = palette_scale2(gUnk_02000080[i]);
-        gUnk_02000082[i] = palette_scale2(gUnk_02000082[i]);
+        u16 *c = &gUnk_02000080[i];
+        *c = palette_scale2(*c);
     }
 
     cpu_fast_set(gSceneTilemap, (void *)0x06009000, 0x400);
     gSys.unk02 |= 0xFF;
-    for (i = 0; i <= 0x3F; i += 2)
+    for (i = 0; i < 0x40; i++)
     {
-        ((struct HblankFxState *)game)->unk1CC4[i] = palette_half(gScenePaletteA[i]);
-        ((struct HblankFxState *)game)->unk1CC4[i + 1] = palette_half(gScenePaletteA[i + 1]);
+        const u16 *c = &gScenePaletteA[i];
+        ((struct HblankFxState *)game)->unk1CC4[i] = palette_half(*c);
     }
     transition_cam_create(&((struct HblankFxState *)game)->unk1CBC);
     ((struct SysPalBank *)&gSys)->bit5 = 1;

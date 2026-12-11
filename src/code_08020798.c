@@ -572,7 +572,7 @@ void unlink_d54(struct ObjNode *obj)
 }
 
 
-NONMATCH("asm/code_08020798/create_obj_de4.s", struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, u32 frames, s32 size, s32 index2))
+struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
 {
     struct ObjListHead *list;
     struct ObjNode *obj;
@@ -636,7 +636,10 @@ NONMATCH("asm/code_08020798/create_obj_de4.s", struct ObjNode *create_obj_de4(u3
         if (frames == -1)
         {
             if (withSize == 1)
-                frames = (rec[3] >> 1) + 1;
+            {
+                frames = rec[3] >> 1;
+                frames++;
+            }
             else
                 frames = tiles;
         }
@@ -698,7 +701,6 @@ NONMATCH("asm/code_08020798/create_obj_de4.s", struct ObjNode *create_obj_de4(u3
     list->count++;
     return obj;
 }
-END_NONMATCH
 
 // Gives an object the sprite of table entry `index` in `bank` (an index above 0xFFF names its
 // own bank): frees the object's old blocks, looks up the entry's record, graphics data, palette
@@ -974,7 +976,7 @@ extern u8 gUnk_02000280[];
 void cpu_set(const void *src, void *dst, u32 ctl);
 NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot))
 {
-    struct ObjListHead *list;
+    register struct ObjListHead *list asm("r1");
     u16 freeMask;
     u16 found;
     u32 first;
@@ -982,6 +984,7 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
     s32 count;
     u8 *src;
     s32 n;
+    u16 *slots;
 
     list = &gUnk_0203FFB8;
     freeMask = 0;
@@ -992,17 +995,20 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
         index &= 0xFFF;
     }
     first = list->unk04;
+    slots = gUnk_0203FFC4;
     for (i = first; i < 16; i++)
     {
-        if (gUnk_0203FFC4[i] != OBJ_SLOT_FREE)
+        u16 *entry = &slots[i];
+
+        if (*entry != OBJ_SLOT_FREE)
         {
             if (slot == -1)
             {
                 if (shared == 0)
                 {
-                    u16 busy = gUnk_0203FFC4[i] & 0x8000;
-                    u32 kind = OBJ_SLOT_KIND(gUnk_0203FFC4[i]);
-                    u32 id = OBJ_SLOT_ID(gUnk_0203FFC4[i]);
+                    u16 busy = *entry & 0x8000;
+                    u32 kind = OBJ_SLOT_KIND(*entry);
+                    u32 id = OBJ_SLOT_ID(*entry);
 
                     if (bank == kind && index == id && busy == 0)
                         found |= 1 << i;
@@ -1020,7 +1026,7 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
         {
             u8 *sys = gSys;
 
-            if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(list->mode & 4))
+            if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(gUnk_0203FFB8.mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
             else
                 src = (u8 *)gPartListsA[bank][index];
@@ -1031,21 +1037,20 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
         {
             u32 key = (shared << 15) | (flag << 14) | (bank << 10) | index;
 
-            while (slot_taken(freeMask, slot))
+            while (((freeMask >> slot) ^ 1) & 1)
             {
                 slot++;
                 if (slot == 16)
                     goto full;
             }
             found |= 1 << slot;
-            gUnk_0203FFC4[slot] = key;
+            slots[slot] = key;
             if (noCopy == 0)
             {
-                cpu_set(src, gUnk_02000280 + slot * 32, 0x10);
+                cpu_set(src + n * 0x20, gUnk_02000280 + slot * 32, 0x10);
                 *(u16 *)gSys |= 1 << slot;
             }
             slot++;
-            src += 0x20;
         }
         *(u16 *)outMask = found;
         return 0;

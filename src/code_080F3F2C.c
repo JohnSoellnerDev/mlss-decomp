@@ -1196,7 +1196,7 @@ extern struct SysPal gSys;
 extern u8 gUnk_02000280[];
 extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
-NONMATCH("asm/code_080F3F2C/cmd_slot_copy_tile.s", u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd))
+u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
 {
     struct Entry *entry;
     s32 idx;
@@ -1205,12 +1205,11 @@ NONMATCH("asm/code_080F3F2C/cmd_slot_copy_tile.s", u32 cmd_slot_copy_tile(struct
     u16 archiveEntry;
     u8 *src;
     void (*copy)(u8 *, u8 *, u32);
-    volatile u32 *picture;
-    u32 pic;
+    u32 *args = (u32 *)cmd;
 
-    if (cmd->unk0 == 0x3F)
-        cmd->unk0 = ((struct ScriptSlotNibbles *)dst)->ownSlot;
-    idx = cmd->unk0;
+    if (args[0] == 0x3F)
+        args[0] = ((struct ScriptSlotNibbles *)dst)->ownSlot;
+    idx = args[0];
     if (idx <= 7)
         entry = WORLD_SLOT_ENTRY(idx);
     else
@@ -1220,16 +1219,14 @@ NONMATCH("asm/code_080F3F2C/cmd_slot_copy_tile.s", u32 cmd_slot_copy_tile(struct
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
     palette += idx;
+    args++;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    picture = &cmd->unk4;
-    pic = *picture;
-    archiveEntry = gTileHalfTable[(gSys.unk888 & 6) != 0 ? pic + 1 : pic];
+    archiveEntry = gTileHalfTable[*args + ((gSys.unk888 & 6) != 0)];
     src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
     copy(src, gUnk_02000280 + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;
     return 1;
 }
-END_NONMATCH
 
 /* Script command: stores the distance in pixels between the battle objects in slots cmd->unk8 and
  * cmd->unkC into script variable *(s16 *)cmd (see cmd_set_var_from_source). Only mode 0

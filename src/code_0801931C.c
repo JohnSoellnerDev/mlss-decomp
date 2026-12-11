@@ -493,9 +493,9 @@ NONMATCH("asm/code_0801931C/sound_dma_reset.s", void sound_dma_reset(void))
     REG_TM0CNT_H &= 0xFF7F;
     REG_SOUNDCNT_H = 0x88;
     REG_DMA1CNT = (REG_DMA1CNT & 0x41800000) | 0x84400004;
-    REG_DMA1CNT &= 0x7FFFFFFF;
+    REG_DMA1CNT &= ~0x80000000u;
     REG_DMA2CNT = (REG_DMA2CNT & 0x41800000) | 0x84400004;
-    REG_DMA2CNT &= 0x7FFFFFFF;
+    REG_DMA2CNT &= ~0x80000000u;
 }
 END_NONMATCH
 
@@ -1415,10 +1415,11 @@ void serial_link_disable(void)
 
 u32 serial_check_packet(u8 kind);
 u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet);
-NONMATCH("asm/code_0801931C/serial_irq_handler.s", void serial_irq_handler(void))
+void serial_irq_handler(void)
 {
     u32 mine;
     u32 other;
+    u32 last;
     u32 zero;
     u16 send;
 
@@ -1429,19 +1430,21 @@ NONMATCH("asm/code_0801931C/serial_irq_handler.s", void serial_irq_handler(void)
     {
     case 1:
         other = REG_SIODATA32;
-        mine = (other << (((struct SerialHandshake *)gUnk_03000D30)->side * 16)) >> 16;
+        do
+        {
+            mine = (other << (((struct SerialHandshake *)gUnk_03000D30)->side * 16)) >> 16;
+        } while (0);
         other = (other << ((1 - ((struct SerialHandshake *)gUnk_03000D30)->side) * 16)) >> 16;
         if (((struct SerialHandshake *)gUnk_03000D30)->reply == 0)
         {
-            if (mine == ((struct SerialHandshake *)gUnk_03000D30)->sendB)
+            last = ((struct SerialHandshake *)gUnk_03000D30)->sendB;
+            if (mine == (u16)last)
             {
                 if (((struct SerialHandshake *)gUnk_03000D30)->count <= 3)
                 {
-                    if (mine == (u16)~((struct SerialHandshake *)gUnk_03000D30)->sendA)
-                    {
-                        if (other == (u16)~((struct SerialHandshake *)gUnk_03000D30)->sendB)
-                            ((struct SerialHandshake *)gUnk_03000D30)->count++;
-                    }
+                    if (mine == (u16)~((struct SerialHandshake *)gUnk_03000D30)->sendA
+                        && other == (u16)~last)
+                        ((struct SerialHandshake *)gUnk_03000D30)->count++;
                 }
                 else
                 {
@@ -1530,7 +1533,6 @@ NONMATCH("asm/code_0801931C/serial_irq_handler.s", void serial_irq_handler(void)
     REG_SIOCNT |= SIO_START;
     REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
 }
-END_NONMATCH
 
 u8 serial_rx_error(void);
 /* Checks the packet just received in link phase `phase` (2-4). It must pass serial_rx_error and

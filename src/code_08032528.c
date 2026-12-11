@@ -20,6 +20,21 @@ struct PairVtbl
     void (*frame)(void *self);
 };
 
+/* One routine of a sub object's table: the offset of its argument, then the routine. */
+struct PairVtSlot
+{
+    s16 offset;
+    u16 filler2;
+    void (*fn)(void *self);
+};
+
+/* bits 5-7, read as a byte */
+struct Hi3BitsP
+{
+    u8 lo5 : 5;
+    u8 hi3 : 3;
+} __attribute__((packed));
+
 struct PairSub
 {
     u8 filler0;
@@ -229,6 +244,15 @@ struct Cell24Bits
     u8 filler0[0x24];
     u8 lo3 : 3;
     u8 rest : 5;
+};
+
+/* bit 1 of the sub object byte +0x26 */
+struct Type26Bits
+{
+    u8 filler0[0x26];
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 rest : 6;
 };
 
 /* bits 1-2 */
@@ -549,7 +573,7 @@ void update_facing_bits(void *sub);
 s32 obj_compare_depth(void *a, void *b);
 void pair_turn_and_sample(void *obj, u32 a);
 void obj_init_motion(void *sub, u32 id, u32 a, s32 b);
-NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct PairObj *obj))
+void pair_frame4_step(struct PairObj *obj)
 {
     u32 pad;
 
@@ -612,8 +636,8 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
         }
         if ((s16)obj->subB->state4 == 0x29)
         {
-            obj->subA->velX242 = obj->subA->jump23E * gTileCodeOffsets[obj->field258 * 2] / 256;
-            obj->subA->velY244 = obj->subA->jump23E * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
+            obj->subA->velX242 = (s16)obj->subA->jump23E * gTileCodeOffsets[obj->field258 * 2] / 256;
+            obj->subA->velY244 = (s16)obj->subA->jump23E * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
             child_forward_obj_step_motion(obj->subA, obj->entries);
         }
         break;
@@ -630,7 +654,12 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
 
     pair_call_entry_routine(obj, obj->subA);
     obj_advance_motion(obj->subA);
-    obj->subA->vtbl->frame((u8 *)obj->subA + obj->subA->vtbl->frameOffset);
+    {
+        struct PairSub *sub = obj->subA;
+        struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->frameOffset;
+
+        entry->fn((u8 *)sub + entry->offset);
+    }
     if ((s16)obj->subA->state4 != 0x22)
         update_linked_pos(obj->subA, obj->entries, 0, 0);
 
@@ -653,7 +682,7 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
                 }
             }
         }
-        ((struct Bit1Bits *)&obj->subB->type26)->bit1 = ((struct Bit1Bits *)&obj->subA->type26)->bit1;
+        ((struct Type26Bits *)obj->subB)->bit1 = ((struct Type26Bits *)obj->subA)->bit1;
         obj->subB->dir2 = obj->subA->dir2;
         ((struct Cell24Bits *)obj->subB)->lo3 = ((struct Cell24Bits *)obj->subA)->lo3;
         obj->subB->posX = obj->subA->posX;
@@ -667,7 +696,12 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
     {
         pair_call_entry_routine(obj, obj->subB);
         obj_advance_motion(obj->subB);
-        obj->subB->vtbl->frame((u8 *)obj->subB + obj->subB->vtbl->frameOffset);
+        {
+            struct PairSub *sub = obj->subB;
+            struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->frameOffset;
+
+            entry->fn((u8 *)sub + entry->offset);
+        }
         update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
 
@@ -678,7 +712,7 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
         {
             struct PairSub *sub = obj->subB;
 
-            if ((((struct Sub24Bits *)&sub->cell24)->f7 & 1) || (((struct Sub24Bits *)&sub->cell24)->f15 & 1))
+            if (((((u32)*(u16 *)&sub->cell24) << 23) >> 30) & 1 || ((*(u32 *)&sub->cell24 << 15) >> 30) & 1)
             {
                 u16 frames;
 
@@ -787,8 +821,8 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
         obj->subA->baseZ24C = obj->subA->posZ;
         obj->subA->baseZB250 = obj->subA->posZB;
         obj->subA->jump23E = 0x200 >> (((u32)obj->flagFB << 29) >> 31);
-        obj->subA->shadow274 += obj->subB->shadow274 - 0x800;
-        obj->subA->shadow27A += obj->subB->shadow27A - 0x800;
+        obj->subA->shadow274 = obj->subA->shadow274 + obj->subB->shadow274 - 0x800;
+        obj->subA->shadow27A = obj->subA->shadow27A + obj->subB->shadow27A - 0x800;
         {
             struct PairSub *subB = obj->subB;
 
@@ -827,6 +861,7 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
         struct PairSub *sub;
         s32 x;
         s32 y;
+        s32 baseY;
         s32 vy;
         u32 dir;
 
@@ -837,25 +872,22 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
         {
             struct PairSub *subB = obj->subB;
 
-            ((struct Cell24Bits *)obj->subA)->lo3 = ((struct PairState246Bits *)obj)->hi3;
-            ((struct Cell24Bits *)subB)->lo3 = ((struct PairState246Bits *)obj)->hi3;
+            ((struct Cell24Bits *)subB)->lo3 = ((struct Cell24Bits *)obj->subA)->lo3 = ((struct Hi3BitsP *)&obj->state246)->hi3;
         }
         {
             struct PairSub *subB = obj->subB;
 
-            obj->subA->dir2 = ((struct PairState246Bits *)obj)->hi3 << 5;
-            subB->dir2 = ((struct PairState246Bits *)obj)->hi3 << 5;
+            subB->dir2 = obj->subA->dir2 = ((struct Hi3BitsP *)&obj->state246)->hi3 << 5;
         }
         update_facing_bits(obj->subA);
         sub = obj->subB;
-        dir = ((struct Cell24Bits *)sub)->lo3 ^ 4;
-        x = sub->posX / 0x100 + gDirVectors[dir * 2] / 16;
+        x = sub->posX / 0x100 + gDirVectors[(dir = ((struct Cell24Bits *)sub)->lo3, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
-        y = sub->posY / 0x100;
+        baseY = sub->posY / 0x100;
         if (obj->subA->flags353 & 0x30)
-            y += vy / 32;
+            y = baseY + vy / 32;
         else
-            y += vy / 16;
+            y = baseY + vy / 16;
         motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagFB << 29) >> 31), obj->move100);
         contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, (obj->flagFB & PAIR_SLOW_JUMP) ? 0xE : 8);
         sub_bits20c(obj->subB)->mode = 1;
@@ -865,10 +897,8 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
             ((struct Bit3Bits *)&obj->subA->flags353)->bit3 = 1;
             ((struct Bit3Bits *)&subB->flags353)->bit3 = 1;
         }
-        obj->subB->velY244 = 0;
-        obj->subB->velX242 = 0;
-        obj->subA->velY244 = 0;
-        obj->subA->velX242 = 0;
+        obj->subB->velX242 = obj->subB->velY244 = 0;
+        obj->subA->velX242 = obj->subA->velY244 = 0;
         obj->subA->shadow274 = obj->subA->shadow274 - obj->subB->shadow274 + 0x800;
         obj->subA->shadow27A = obj->subA->shadow27A - obj->subB->shadow27A + 0x800;
         obj->subA->dir2 = obj->subA->cell24 << 5;
@@ -901,6 +931,7 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
     case 0x26:
     {
         u8 turn;
+        u32 zero;
 
         if (!(obj->state246 & 2) && obj_compare_depth(obj->subB, obj->subA))
         {
@@ -911,17 +942,27 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
             obj->subB->posZB -= obj->subB->posZ;
             obj_finish_move_step(obj->subB);
             obj->subB->layer238 = obj->subB->layer354;
-            obj->state246 |= 2;
+            ((struct Bit1Bits *)&obj->state246)->bit1 = 1;
         }
         if (obj->subB->path25C != -1)
             break;
         turn = 0;
         if ((s16)obj->subB->state4 == 0x26)
             turn = 1;
-        *obj->subB->frames = *obj->subA->frames = 0;
-        obj->subB->state4 = obj->subA->state4 = 0;
-        ((struct Bit3Bits *)&obj->subB->flags358)->bit3 = ((struct Bit3Bits *)&obj->subA->flags358)->bit3 = 0;
-        ((struct Bit6Bits *)&obj->subB->flags351)->bit6 = ((struct Bit6Bits *)&obj->subA->flags351)->bit6 = 0;
+        *obj->subB->frames = *obj->subA->frames = zero = 0;
+        obj->subB->state4 = obj->subA->state4 = zero;
+        {
+            struct PairSub *subB = obj->subB;
+
+            ((struct Bit3Bits *)&obj->subA->flags358)->bit3 = 0;
+            ((struct Bit3Bits *)&subB->flags358)->bit3 = 0;
+        }
+        {
+            struct PairSub *subB = obj->subB;
+
+            ((struct Bit6Bits *)&obj->subA->flags351)->bit6 = 0;
+            ((struct Bit6Bits *)&subB->flags351)->bit6 = 0;
+        }
         ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 3;
         obj_finish_move_step(obj->subB);
         obj->subB->dir2 = obj->subB->cell24 << 5;
@@ -1000,15 +1041,19 @@ NONMATCH("asm/code_08032528/pair_frame4_step.s", void pair_frame4_step(struct Pa
             break;
         if (--obj->timer26E != 0)
             break;
-        if (obj->speed25A == 0x80)
+        switch (obj->speed25A)
+        {
+        case 0x80:
             obj->speed25A = 0x100;
-        else if (obj->speed25A == 0x100)
+            break;
+        case 0x100:
             obj->speed25A = 0x200;
+            break;
+        }
         obj->timer26E = 8;
         break;
     }
 }
-END_NONMATCH
 
 /*
  * A and B start state 0x3B: both step their animation, take frame 6 and state 0x3B; B gets object

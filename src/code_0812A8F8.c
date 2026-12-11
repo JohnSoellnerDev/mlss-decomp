@@ -170,7 +170,7 @@ struct WinSprite
     u8 bit4 : 1;
     u8 hi3 : 3;
     u8 filler13[0x2C - 0x13];
-    vs16 unk2C;
+    s16 unk2C;
 };
 
 struct StatusView
@@ -329,6 +329,13 @@ static inline s32 track_more(const u8 *p)
     return p[0] != 0 || p[-1] == 0xFF;
 }
 
+/* Adds one to *lines when the track's byte at p ends a line. */
+static inline void track_add_line(const u8 *p, s32 *lines)
+{
+    if (p[0] == 0 && p[-1] == 0xFF)
+        (*lines)++;
+}
+
 /* The VRAM offset of the view's tile blocks (owner24 -> +0x28 -> +4 -> +0x194). */
 #define VIEW_VRAM_BASE(view) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(view)->owner24 + 0x28) + 4) + 0x194))
 
@@ -408,7 +415,7 @@ void *member_panel_draw(struct StatusView *view, void *oam)
 
 
 extern u16 gStatusBE;
-NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struct StatusView *view))
+void status_view_redraw(struct StatusView *view)
 {
     u32 mode = view->unk67;
 
@@ -424,10 +431,11 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
             if (view->unkBA == 0xFFFF)
             {
                 u32 i;
+                u8 *p;
 
                 voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
                 voice_set_data_ptr(view->voice, 0, 0xB, tbl[7]);
-                for (i = 0; TRACK_MORE(tbl[7], i); i++)
+                for (i = 0; p = (u8 *)tbl[7] + i, p[0] != 0 || p[-1] == 0xFF; i++)
                     track_run(view->voice);
             }
             else if (view->flagsAE & 0x80)
@@ -435,10 +443,11 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
                 if (view->unkB3 == 2 && view->unkA4 == 0)
                 {
                     u32 i;
+                    u8 *p;
 
                     voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
                     voice_set_data_ptr(view->voice, 0, 0xB, tbl[6]);
-                    for (i = 0; TRACK_MORE(tbl[6], i); i++)
+                    for (i = 0; p = (u8 *)tbl[6] + i, p[0] != 0 || p[-1] == 0xFF; i++)
                         track_run(view->voice);
                 }
                 else
@@ -472,8 +481,8 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
                 u32 i;
 
                 voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr(view->voice, 0, 0xB, tbl[(u8)((view->unkAD & 0x7F) + 3)]);
-                for (i = 0; TRACK_MORE(tbl[(u8)((view->unkAD & 0x7F) + 3)], i); i++)
+                voice_set_data_ptr(view->voice, 0, 0xB, *(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)));
+                for (i = 0; TRACK_MORE(*(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)), i); i++)
                     track_run(view->voice);
                 draw_text(view->bufA, 0xB, 0, 0x32, tbl[8], 5);
                 draw_text(view->bufA, 0xB, 0, 0x3F, tbl[9], 5);
@@ -487,8 +496,12 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
                 {
                     u32 i;
 
-                    for (i = 0; TRACK_MORE(tbl[0], i); i++)
+                    for (i = 0; ; i++)
                     {
+                        u8 *p;
+
+                        if (!TRACK_MORE(tbl[0], i))
+                            break;
                         if (TRACK_LINE_END(tbl[0], i))
                             lines++;
                         track_run(view->voice);
@@ -499,8 +512,12 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
                 {
                     u32 j;
 
-                    for (j = 0; TRACK_MORE(tbl[1], j); j++)
+                    for (j = 0; ; j++)
                     {
+                        u8 *p;
+
+                        if (!TRACK_MORE(tbl[1], j))
+                            break;
                         if (TRACK_LINE_END(tbl[1], j))
                             lines++;
                         track_run(view->voice2);
@@ -511,8 +528,12 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
                 {
                     u32 k;
 
-                    for (k = 0; TRACK_MORE(tbl[2], k); k++)
+                    for (k = 0; ; k++)
                     {
+                        u8 *p;
+
+                        if (!TRACK_MORE(tbl[2], k))
+                            break;
                         if (TRACK_LINE_END(tbl[2], k))
                             lines++;
                         track_run(view->voice3);
@@ -583,11 +604,10 @@ NONMATCH("asm/code_0812A8F8/status_view_redraw.s", void status_view_redraw(struc
     }
     MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(view->map, (void *)0x0600D000, 0x800);
 }
-END_NONMATCH
 
-NONMATCH("asm/code_0812A8F8/window_state_update.s", void window_state_update(struct StatusView *view))
+void window_state_update(struct StatusView *view)
 {
-  s32 new_var2[2];
+  s32 pos;
   switch (view->stateB8)
   {
     case 1:
@@ -686,10 +706,11 @@ NONMATCH("asm/code_0812A8F8/window_state_update.s", void window_state_update(str
       view->spr40->y = 0x88;
       view->spr40->bit4 = 0;
       break;
-      new_var2[0] = view->flagsB0;
 
     case 6:
-      (void) *(volatile s16 *) &view->spr40->unk2C;
+      pos = view->spr40->unk2C;
+      if (pos < 0)
+        pos = 0;
       if (view->flagsB0 & 2)
     {
       if ((view->unkB6 + 0x20) < ((s16) view->spr40->x))
@@ -706,7 +727,7 @@ NONMATCH("asm/code_0812A8F8/window_state_update.s", void window_state_update(str
       }
     }
     else
-      if (new_var2[0] & 4)
+      if (view->flagsB0 & 4)
     {
       if (((s16) view->spr40->x) > 0x20)
       {
@@ -771,7 +792,6 @@ NONMATCH("asm/code_0812A8F8/window_state_update.s", void window_state_update(str
   }
 
 }
-END_NONMATCH
 
 /* Per-frame draw of the status screen once its view is past state 4: redraws the view when
  * unk67 asks for it and, unless gSys flags888 bit 4 holds drawing back, draws the two values
@@ -1340,11 +1360,12 @@ NONMATCH("asm/code_0812A8F8/menu_screen_state_step.s", void menu_screen_state_st
         cpu_set(obj->data98, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
         {
             u8 *sys = gSys;
+            s32 all = 0xFFFF;
 
-            *(vu16 *)(sys + 2) = 0xFFFF;
+            *(u16 *)(sys + 2) = all;
         }
         {
-            vu16 *ofs = &gUnk_02000012;
+            register vu16 *ofs asm("r2") = &gUnk_02000012;
 
             *ofs = gUnk_02000014 = 0;
             ofs += 2;
@@ -1430,8 +1451,8 @@ NONMATCH("asm/code_0812A8F8/menu_screen_state_step.s", void menu_screen_state_st
                 obj->modeBB = 2;
                 party = gParty;
                 item = obj->unk40[obj->cursorC4 & 0x7F] & 0x7F;
-                owned = party + 0x8A;
-                owned += item;
+                party += 0x8A;
+                owned = party + item;
                 if (*owned == 0xFF)
                     *owned = obj->amountC2;
                 else

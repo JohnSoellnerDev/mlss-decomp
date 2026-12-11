@@ -100,6 +100,12 @@ struct Flags78Bits
     u8 kind : 3;
 };
 
+struct Flags79Bit0
+{
+    u8 bit0 : 1;
+    u8 unk1 : 7;
+};
+
 struct SceneWorld
 {
     u8 filler0[0x70];
@@ -170,7 +176,13 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     struct ActorObj *e;
     struct ActorObj *f;
     struct SpriteNode **link;
+    struct SpriteNode *node;
     s32 i;
+    s32 j;
+    s32 *cScale;
+    s32 *cParamA0;
+    s32 *cParamA4;
+    s32 *cCount;
 
     if (!(obj->pose->flags & 8))
         return;
@@ -183,14 +195,14 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
                   ((u32)obj->pose->unk11 << 25) >> 31, 1);
     obj->child = a;
     a->byte74 = obj->byte74;
-    a->flags |= 1;
+    ((struct Flags79Bit0 *)&a->flags)->bit0 = 1;
     a->state = 0;
 
     b = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posH / 0x100 + 0x28,
                   ((u32)obj->pose->unk11 << 25) >> 31, 1);
     a->child = b;
     b->byte74 = obj->byte74;
-    b->flags |= 1;
+    ((struct Flags79Bit0 *)&b->flags)->bit0 = 1;
     b->state = 0;
 
     c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posH / 0x100 + 0x24,
@@ -207,17 +219,18 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     c->byte74 = obj->byte74;
     c->mode |= 6;
     c->owner = obj->owner;
+    link = &c->nodes;
     c->node = sprite_node_take();
     c->node->pose = c->pose;
-    c->node->head = &c->nodes;
-    link = &c->nodes;
+    c->node->head = link;
     for (i = 0; i < 11; i++)
     {
-        *link = sprite_node_alloc(c->posX, c->posY, c->posH);
-        link = &(*link)->next;
+        node = sprite_node_alloc(c->posX, c->posY, c->posH);
+        *link = node;
+        link = &node->next;
         gUnk_03000E80[i] = 0;
     }
-    *link = 0;
+    node->next = 0;
     c->state = 0;
     c->timer = 0;
 
@@ -233,19 +246,24 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     d->variant = 0;
     d->unkB2 = 0;
     d->byte74 = obj->byte74;
-    d->mode |= 6;
+    d->mode = d->mode | 6;
     d->owner = obj->owner;
+    link = &d->nodes;
     d->node = sprite_node_take();
     d->node->pose = d->pose;
-    d->node->head = &d->nodes;
-    link = &d->nodes;
-    for (i = 0; i < 11; i++)
+    d->node->head = link;
+    cScale = &c->scale;
+    cParamA0 = &c->paramA0;
+    cParamA4 = &c->paramA4;
+    cCount = &c->count;
+    for (j = 0; j < 11; j++)
     {
-        *link = sprite_node_alloc(d->posX, d->posY, d->posH);
-        link = &(*link)->next;
-        gUnk_03000E98[i] = 0;
+        node = sprite_node_alloc(d->posX, d->posY, d->posH);
+        *link = node;
+        link = &node->next;
+        gUnk_03000E98[j] = 0;
     }
-    *link = 0;
+    node->next = 0;
     d->state = 0;
     d->timer = 0;
     obj->timer = 0;
@@ -274,43 +292,43 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     {
     case 0:
         d->scale = 0x4000;
-        c->scale = 0xB600;
+        *cScale = 0xB600;
         d->paramA0 = 0x7C;
-        c->paramA0 = 0x7C;
+        *cParamA0 = 0x7C;
         d->paramA4 = 0x84;
-        c->paramA4 = 0xA0;
+        *cParamA4 = 0xA0;
         d->count = 0xCC;
-        c->count = 0x1E;
+        *cCount = 0x1E;
         break;
     case 1:
         d->scale = 0x5000;
-        c->scale = 0x8E00;
+        *cScale = 0x8E00;
         d->paramA0 = 0x3C;
-        c->paramA0 = 0x3C;
+        *cParamA0 = 0x3C;
         d->paramA4 = 0x61;
-        c->paramA4 = 0x61;
+        *cParamA4 = 0x61;
         d->count = 0x81;
-        c->count = 0x81;
+        *cCount = 0x81;
         break;
     case 2:
         d->scale = 0x6E00;
-        c->scale = 0x6E00;
+        *cScale = 0x6E00;
         d->paramA0 = 0x3C;
-        c->paramA0 = 0x3C;
+        *cParamA0 = 0x3C;
         d->paramA4 = 0x61;
-        c->paramA4 = 0x61;
+        *cParamA4 = 0x61;
         d->count = 0x81;
-        c->count = 0x81;
+        *cCount = 0x81;
         break;
     default:
         d->scale = 0x6E00;
-        c->scale = 0x6E00;
+        *cScale = 0x6E00;
         d->paramA0 = 0x3C;
-        c->paramA0 = 0x3C;
+        *cParamA0 = 0x3C;
         d->paramA4 = 0x61;
-        c->paramA4 = 0x61;
+        *cParamA4 = 0x61;
         d->count = 0x81;
-        c->count = 0x81;
+        *cCount = 0x81;
         break;
     }
     obj->targetX = 0x1E;

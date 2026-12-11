@@ -211,7 +211,7 @@ void enemy_update_landing(void);
 void enemy_move_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
 void enemy_hop_to_partner(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
 void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
+void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
 extern u8 *gMathRoutines;
 void wander_to_edge(void *obj, u32 a, s32 b);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
@@ -665,7 +665,7 @@ void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateO
     }
 }
 
-NONMATCH("asm/code_08149500/enemy_hop_to_partner.s", void enemy_hop_to_partner(struct Owner *owner, struct Enemy *ent, u32 *stateOut))
+void enemy_hop_to_partner(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 *ai;
     u8 *params;
@@ -706,7 +706,7 @@ NONMATCH("asm/code_08149500/enemy_hop_to_partner.s", void enemy_hop_to_partner(s
         bro = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
     else
         bro = *(struct Partner **)((u8 *)owner + ((((u32)owner->unk208) << 30) >> 31) * 4 + 0x28);
-    start_move_to_3d(ent, dx, dy, z, speed, (ByteArg)(u8)1);
+    start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord(ent, 0, 2);
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     ((struct Mode3 *)&ent->unk24)->mode = 0;
@@ -715,7 +715,6 @@ NONMATCH("asm/code_08149500/enemy_hop_to_partner.s", void enemy_hop_to_partner(s
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
     *stateOut = (u32)enemy_move_axis;
 }
-END_NONMATCH
 
 /*
  * Enemy state: like enemy_fall_landing_step, but the fall speed comes from the record
@@ -903,7 +902,7 @@ void fall_landing_pick_1d8(struct Owner *owner, struct Enemy *ent, u32 *stateOut
     }
 }
 
-NONMATCH("asm/code_08149500/enemy_seek_partner_axis.s", void enemy_seek_partner_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut))
+void enemy_seek_partner_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
@@ -931,19 +930,21 @@ NONMATCH("asm/code_08149500/enemy_seek_partner_axis.s", void enemy_seek_partner_
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
         scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
-        dx = (dx / scale) * 160;
-        dy = (dy / scale) * 160;
+        dx = ((dx / scale) * 5) << 5;
+        dy = ((dy / scale) * 5) << 5;
         zTarget = partner->posZ + partner->unk18 + 0x2000;
         start_move_2d(ent, dx, dy, 0x28, one);
         start_axis_move(ent, zTarget, 0x28, 1);
-        ((struct Mode3 *)&ent->unk214)->mode = 4;
-        ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
-        ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
-        ((struct Flags8 *)&ent->unk1D8)->bit2 = 1;
+        do
+        {
+            ((struct Mode3 *)&ent->unk214)->mode = 4;
+            ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
+            ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
+            ((struct Flags8 *)&ent->unk1D8)->bit2 = 1;
+        } while (0);
         *stateOut = (u32)advance_and_step_z_alt;
     }
 }
-END_NONMATCH
 /* Sensor check for one enemy: its facing size is set from the flags, and while the owner has an
    active party member in its sensor box, bit 1 of the enemy's AI block (ai + 0x180) is set. The bit is
    cleared once both of the owner's unk200 partners are idle. Then the enemy's state handler (ai + 0x148)
@@ -1023,16 +1024,17 @@ void enemy_start_fall_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     *stateOut = (u32)fall_landing;
 }
 
-NONMATCH("asm/code_08149500/enemy_seek_partner_axis_alt.s", void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut))
+void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     s32 wanderDist = 0x200;
+    s32 height = 0x6C00;
     u8 one = 1;
     u8 idx;
 
     if (find_active_entry(owner, &idx) == 0)
     {
         wander_to_edge(ent, 0x40, wanderDist);
-        start_axis_move(ent, 0x6C00, 0, 1);
+        start_axis_move(ent, height, 0, 1);
         ((struct Mode3 *)&ent->unk214)->mode = 4;
         ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
         ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
@@ -1041,8 +1043,8 @@ NONMATCH("asm/code_08149500/enemy_seek_partner_axis_alt.s", void enemy_seek_part
     else
     {
         struct Partner *partner;
-        s32 dy;
         s32 dx;
+        s32 dy;
         s32 scale;
         s32 zTarget;
 
@@ -1055,14 +1057,16 @@ NONMATCH("asm/code_08149500/enemy_seek_partner_axis_alt.s", void enemy_seek_part
         zTarget = partner->posZ + partner->unk18 + 0x2000;
         start_move_2d(ent, dx, dy, 0x28, one);
         start_axis_move(ent, zTarget, 0x28, 1);
-        ((struct Mode3 *)&ent->unk214)->mode = 4;
-        ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
-        ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
-        ((struct Flags8 *)&ent->unk1D8)->bit2 = 1;
+        do
+        {
+            ((struct Mode3 *)&ent->unk214)->mode = 4;
+            ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
+            ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
+            ((struct Flags8 *)&ent->unk1D8)->bit2 = 1;
+        } while (0);
         *stateOut = (u32)advance_and_step_z;
     }
 }
-END_NONMATCH
 
 /* Returns whether the active party member is within the enemy's reach: needs unk1D8 bit 0 (a member
  * is in its zone, set_box_flag_1d8) and bit 1, then checks the member against a box around the

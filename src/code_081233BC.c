@@ -137,6 +137,14 @@ struct SaveFile
     struct SaveSlot slots[3];
 };
 
+/* SaveFile.unk7 as bits. */
+struct SaveBadFlags
+{
+    u8 header : 1;          /* the header (magic) was bad */
+    u8 slots : 3;           /* bit n: slot n was bad */
+    u8 rest : 4;
+};
+
 extern struct SysRam gSys;
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
@@ -678,10 +686,10 @@ void eeprom_save_slots(u8 *hdr, u32 n);
 u16 eeprom_store_blocks(u16 first, u16 size);
 NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
 {
+  vu16 savedIe;
   u8 spare[4];
   u32 zero;
   struct SaveFile *save;
-  vu16 savedIe;
   u8 *p;
   u8 *hdr;
   s32 i;
@@ -779,15 +787,18 @@ NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
   }
   else
   {
+    u8 bad = save->unk7;
     u8 *opts = (u8 *) (&save->opts);
-    if (save->unk7 != 0)
+    if (bad != 0)
     {
       for (i = 0; i < 3; i++)
       {
-        zero = 0;
         if ((save->unk7 >> (i + 1)) & 1)
         {
+          u32 clear = 0;
+
           save->valid &= ~(1 << i);
+          zero = clear;
           cpu_set(&zero, &save->slots[i], 0x050001BE);
         }
       }
@@ -821,21 +832,34 @@ NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
 }
 END_NONMATCH
 
+/* Stops both song slots and the sound DMAs, saving their song ids in dst[0..1];
+ * returns which slots were playing (bit 0, bit 1). */
+static inline u8 stop_song_slots(u8 *dst)
+{
+    u8 flags = 0;
+    if ((u8)slot_bit_test(0) == 1)
+        flags = 1;
+    dst[0] = gSys.songSlot[0];
+    slot_reset(0);
+    if ((u8)slot_bit_test(1) == 1)
+        flags |= 2;
+    dst[1] = gSys.songSlot[1];
+    slot_reset(1);
+    sound_dma_reset();
+    return flags;
+}
+
 NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_off(u32 mode, u32 unused, u8 *out))
 {
     struct SaveFile *save;
     vu16 savedIe;
-    struct
-    {
-        u8 flags;
-        u8 pad[3];
-    } songs;
-    u8 flags;
+    u8 songs;
     s32 i;
     s32 attempt;
     s32 wc;
     s32 vc;
     s32 n;
+    s32 blocks;
     u32 blk;
     u8 *ptr;
     u16 res;
@@ -844,17 +868,7 @@ NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
-    flags = 0;
-    if ((u8)slot_bit_test(0) == 1)
-        flags = 1;
-    out[0] = gSys.songSlot[0];
-    slot_reset(0);
-    if ((u8)slot_bit_test(1) == 1)
-        flags |= 2;
-    out[1] = gSys.songSlot[1];
-    slot_reset(1);
-    sound_dma_reset();
-    songs.flags = flags;
+    songs = stop_song_slots(out);
     save->magic[0] = 'M';
     save->magic[1] = 'A';
     save->magic[2] = 'L';
@@ -902,11 +916,11 @@ retry_header:
 header_done:
     if (attempt == 5)
     {
-        if (*(u32 *)&songs != 0)
+        if (songs != 0)
         {
-            if (*(u32 *)&songs & 1)
+            if (songs & 1)
                 slot_set_mode(0, 0xFF, 0x1E);
-            if (*(u32 *)&songs & 2)
+            if (songs & 2)
                 slot_set_mode(1, 0xFF, 0x1E);
         }
         REG_IE = savedIe;
@@ -914,22 +928,21 @@ header_done:
     }
     blk = CUR_SAVE_SLOT * 223 + 2;
     attempt = 0;
-    wc = 0xDF;
-    vc = 0xDF;
-    res = 0;
-retry_slot:
-    for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
-        ptr += 8;
-    if (res == 0)
+    blocks = 0xDF;
+    while (attempt < 5)
     {
-        for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+        res = 0;
+        for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, vc = 0xDF; i < blocks && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
-            goto slot_done;
+        {
+            for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+                ptr += 8;
+            if (res == 0)
+                break;
+        }
+        attempt++;
     }
-    if (++attempt < 5)
-        goto retry_slot;
-slot_done:
     REG_IE = savedIe;
     if (attempt == 5)
         return 0;

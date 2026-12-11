@@ -370,7 +370,9 @@ NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
   SYSCTL->keyTimer = 0;
   if ((*((u8 **) (gSys + 0x8C8))) == NULL)
   {
-    *((u8 **) (gSys + 0x8C8)) = heap_alloc(((u32) gSineTable) - ((u32) iwram_sqrt), 0, gHeapTags + 0x10, 0);
+    /* start of the math block (iwram_sqrt) taken from iwram_div: the original names it
+       through a second symbol, so the literal pool holds it twice */
+    *((u8 **) (gSys + 0x8C8)) = heap_alloc(((u32) gSineTable) - ((u32) (iwram_div - 0x10C)), 0, gHeapTags + 0x10, 0);
   }
   math_routines_init(*((u8 **) (gSys + 0x8C8)));
   if ((*((u8 **) (gSys + 0x8CC))) == NULL)
@@ -395,8 +397,8 @@ NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
   load_rom_table();
   REG_IME = 0;
   gUnk_02000004 |= 8;
-  REG_IF |= 1;
   REG_IE |= 1;
+  REG_IF |= 1;
   REG_IME = 1;
   *((vu16 *) gUnk_02000080) = 0x7FFF;
   SYS_AREA->palMask = 0xFFFFFFFF;
@@ -624,7 +626,7 @@ void flush_palette_blocks(void)
     SYS_AREA->objPalDirty = 0;
 }
 
-NONMATCH("asm/code_08017A00/dma_copy_or_queue.s", u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags))
+u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
 {
     if (flags == 2)
     {
@@ -664,6 +666,8 @@ NONMATCH("asm/code_08017A00/dma_copy_or_queue.s", u32 dma_copy_or_queue(const vo
     {
         struct DmaQueueEntry *e;
         u32 i;
+        u32 is32;
+        u32 ctl;
 
         REG_IME = 0;
         e = SYS_AREA->dmaQueue;
@@ -676,18 +680,33 @@ NONMATCH("asm/code_08017A00/dma_copy_or_queue.s", u32 dma_copy_or_queue(const vo
             }
             else
             {
-                SYS_AREA->dmaCount++;
+                do
+                {
+                    SYS_AREA->dmaCount++;
+                } while (0);
             }
             e->unk0 = (u32)src;
             e->dst = (u32)dst;
             e->len = len;
             e->queued = 0;
-            e->is32 = unit == 0x20;
+            is32 = unit == 0x20;
+            e->is32 = is32;
             e->flag21 = flags;
             if (unit == 0x20)
-                e->unkC = 0x84000000 | (len >> 2);
+            {
+                u32 count = len;
+
+                count >>= 2;
+                ctl = 0x84000000 | count;
+            }
             else
-                e->unkC = 0x80000000 | (len >> 1);
+            {
+                u32 count = len;
+
+                count >>= 1;
+                ctl = 0x80000000 | count;
+            }
+            e->unkC = ctl;
             REG_IME = 1;
             return 1;
         }
@@ -696,11 +715,10 @@ NONMATCH("asm/code_08017A00/dma_copy_or_queue.s", u32 dma_copy_or_queue(const vo
     }
     return 1;
 }
-END_NONMATCH
 
-NONMATCH("asm/code_08017A00/dma_fill_or_queue.s", u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags))
+u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
 {
-    u16 fill;
+    vu16 fill;
 
     if (flags == 2)
     {
@@ -711,7 +729,7 @@ NONMATCH("asm/code_08017A00/dma_fill_or_queue.s", u32 dma_fill_or_queue(u32 valu
         else if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
         {
             fill = value;
-            cpu_set(&fill, dst, 0x01000000 | ((len / 2) & 0x1FFFFF));
+            cpu_set((void *)&fill, dst, 0x01000000 | ((len / 2) & 0x1FFFFF));
         }
         else
         {
@@ -729,9 +747,8 @@ NONMATCH("asm/code_08017A00/dma_fill_or_queue.s", u32 dma_fill_or_queue(u32 valu
     {
         struct DmaQueueEntry *e;
         u32 i;
+        u32 is32;
         u32 ctl;
-        u32 words;
-        u32 halves;
 
         REG_IME = 0;
         e = SYS_AREA->dmaQueue;
@@ -750,19 +767,22 @@ NONMATCH("asm/code_08017A00/dma_fill_or_queue.s", u32 dma_fill_or_queue(u32 valu
             e->dst = (u32)dst;
             e->len = len;
             e->queued = 1;
-            e->is32 = unit == 0x20;
+            is32 = unit == 0x20;
+            e->is32 = is32;
             e->flag21 = flags;
-            words = len >> 2;
-            halves = len >> 1;
             if (unit == 0x20)
             {
-                ctl = 0x85000000;
-                ctl |= words;
+                u32 count = len;
+
+                count >>= 2;
+                ctl = 0x85000000 | count;
             }
             else
             {
-                ctl = 0x81000000;
-                ctl |= halves;
+                u32 count = len;
+
+                count >>= 1;
+                ctl = 0x81000000 | count;
             }
             e->unkC = ctl;
             REG_IME = 1;
@@ -773,23 +793,33 @@ NONMATCH("asm/code_08017A00/dma_fill_or_queue.s", u32 dma_fill_or_queue(u32 valu
     }
     return 1;
 }
-END_NONMATCH
 
 void sound_bias_off(void);
 void sound_bias_on(void);
-NONMATCH("asm/code_08017A00/dma_cancel_request.s", u32 dma_cancel_request(u32 dst))
+u32 dma_cancel_request(u32 dst)
 {
     s32 i;
+    s32 j;
 
     for (i = 0; i < SYS_AREA->dmaCount; i++)
     {
         if (SYS_AREA->dmaQueue[i].dst == dst)
         {
+            struct DmaQueueEntry *q;
+
             REG_IME = 0;
-            for (; i < SYS_AREA->dmaCount - 1; i++)
-                SYS_AREA->dmaQueue[i] = SYS_AREA->dmaQueue[i + 1];
-            SYS_AREA->dmaQueue[i].unk0 = 0;
-            SYS_AREA->dmaQueue[i].dst = 0;
+            for (j = i + 1; i < SYS_AREA->dmaCount - 1; i++, j++)
+            {
+                q = SYS_AREA->dmaQueue;
+                q[i] = q[j];
+            }
+            {
+                u32 zero = 0;
+
+                q = SYS_AREA->dmaQueue;
+                q[i].unk0 = zero;
+                q[i].dst = zero;
+            }
             SYS_AREA->dmaCount--;
             REG_IME = 1;
             return 1;
@@ -797,14 +827,12 @@ NONMATCH("asm/code_08017A00/dma_cancel_request.s", u32 dma_cancel_request(u32 ds
     }
     return 0;
 }
-END_NONMATCH
-NONMATCH("asm/code_08017A00/dma_queue_drain.s", void dma_queue_drain(void))
+void dma_queue_drain(void)
 {
     struct DmaQueueEntry *e;
     struct DmaQueueEntry *f;
     s32 i;
     s32 j;
-    s32 count;
     u16 fill;
 
     if (!(SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY))
@@ -880,20 +908,17 @@ NONMATCH("asm/code_08017A00/dma_queue_drain.s", void dma_queue_drain(void))
         {
             j = i;
             f = e;
-            if (j < SYS_AREA->dmaCount)
+            while (j < SYS_AREA->dmaCount)
             {
-                for (;;)
+                j++;
+                f++;
+                if (j >= SYS_AREA->dmaCount)
+                    goto next;
+                if (f->dst != 0)
                 {
-                    j++;
-                    f++;
-                    if (j >= SYS_AREA->dmaCount)
-                        goto next;
-                    if (f->dst != 0)
-                    {
-                        *e = *f;
-                        f->dst = 0;
-                        goto next;
-                    }
+                    *e = *f;
+                    f->dst = 0;
+                    goto next;
                 }
             }
         next:
@@ -901,16 +926,20 @@ NONMATCH("asm/code_08017A00/dma_queue_drain.s", void dma_queue_drain(void))
                 break;
         }
     }
-    count = 0;
-    e = SYS_AREA->dmaQueue;
-    while (e->dst != 0)
     {
-        count++;
-        e++;
+        struct DmaQueueEntry *p;
+        s32 count;
+
+        count = 0;
+        p = SYS_AREA->dmaQueue;
+        while (p->dst != 0)
+        {
+            p++;
+            count++;
+        }
+        SYS_AREA->dmaCount = count;
     }
-    SYS_AREA->dmaCount = count;
 }
-END_NONMATCH
 
 /* Copies the shadow of the LCD I/O registers at EWRAM_START back to REG_BASE, register by register in
    address order (halfwords where a register is 16-bit, words otherwise). */
@@ -1178,41 +1207,52 @@ void set_irq_callback(u32 kind, void *handler)
     REG_IME = 1;
 }
 
-NONMATCH("asm/code_08017A00/init_heaps.s", void init_heaps(void))
+void init_heaps(void)
 {
     u32 fill;
     struct HeapBlock *heap;
+    struct HeapBlock *heap2;
     u32 *top;
     u32 start;
+    u32 t1;
+    u32 t2;
+    u32 t3;
     u8 tag0;
     u8 tag1;
     u8 tag2;
     u8 tag3;
+    register u32 zero asm("r9");
 
-    fill = 0;
+    zero = 0;
+    fill = zero;
     heap = (struct HeapBlock *)end;
     top = (u32 *)&gRomBootWords[1];
     start = (u32)heap + 0x200;
     cpu_set(&fill, heap, (((*top - start) << 9) >> 11) | 0x05000000);
-    heap->prev = NULL;
-    heap->next = NULL;
+    heap->prev = (struct HeapBlock *)zero;
+    heap->next = (struct HeapBlock *)zero;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
     heap->tag[0] = tag0 = HEAP_FREE_TAG[0];
-    heap->tag[1] = tag1 = HEAP_FREE_TAG[1];
-    heap->tag[2] = tag2 = HEAP_FREE_TAG[2];
-    heap->tag[3] = tag3 = HEAP_FREE_TAG[3];
-    fill = 0;
-    heap = (struct HeapBlock *)gUnk_02000C80;
-    cpu_set(&fill, heap, 0x0500FCDE);
-    heap->prev = NULL;
-    heap->next = NULL;
-    heap->size = 0x3F378 | HEAP_BLOCK_FREE;
+    t1 = HEAP_FREE_TAG[1];
+    heap->tag[1] = t1;
+    tag1 = t1;
+    t2 = HEAP_FREE_TAG[2];
+    heap->tag[2] = t2;
+    tag2 = t2;
+    t3 = HEAP_FREE_TAG[3];
+    heap->tag[3] = t3;
+    tag3 = t3;
+    fill = zero;
+    heap2 = (struct HeapBlock *)gUnk_02000C80;
+    cpu_set(&fill, heap2, 0x0500FCDE);
+    heap2->prev = (struct HeapBlock *)zero;
+    heap2->next = (struct HeapBlock *)zero;
+    heap2->size = 0x3F378 | HEAP_BLOCK_FREE;
     gUnk_02000C8C[0] = tag0;
     gUnk_02000C8C[1] = tag1;
     gUnk_02000C8C[2] = tag2;
     gUnk_02000C8C[3] = tag3;
 }
-END_NONMATCH
 
 /* Frees a heap block: marks it free and tags it, then merges it with a free block after it and with one before it, so the pool keeps no two free blocks side by side. */
 void heap_free(void *p)

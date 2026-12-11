@@ -176,7 +176,7 @@ void enemy_wait_spot_owner(struct Owner *owner, struct Enemy *ent);
 void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out);
 void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out);
 void start_wander_b(void);
-extern const u8 gUnk_02000001[];
+extern u8 gUnk_02000001[];
 void enemy_body_contact(struct Owner *owner, struct Enemy *ent, u32 *state_out);
 void enemy_timer_step(struct Owner *owner, struct Enemy *ent);
 void enemy_run_body_handler(void);
@@ -586,11 +586,11 @@ void enemy_wait_timer(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
 }
 
-NONMATCH("asm/code_081442FC/enemy_approach_bro.s", void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out))
+void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 {
-  u8 *ai = ((u8 *) ent) + 0x58;
-  u8 *hit = (u8 *) ent->rec;
-  struct Enemy *body = ent->body;
+  u8 *ai;
+  u8 *hit;
+  struct Enemy *body;
   u8 idx;
   u8 active;
   struct Partner *bro;
@@ -598,6 +598,9 @@ NONMATCH("asm/code_081442FC/enemy_approach_bro.s", void enemy_approach_bro(struc
   s32 dy;
   s32 ax;
   s32 ay;
+  do { ai = ((u8 *) ent) + 0x58; } while (0);
+  hit = (u8 *) ent->rec;
+  body = ent->body;
   ((struct Flags8 *) (&ent->unk20D))->bit2 = 0;
   obj_set_or_add_pos(body, ent->posX, ent->posY, (ent->unk14 + ent->unk18) + 0x1800, 1, 0);
   if (probe_body_hit(owner, body, body->posX, body->posY, body->unk14 + body->unk18, 1, 0) != 0)
@@ -638,7 +641,6 @@ NONMATCH("asm/code_081442FC/enemy_approach_bro.s", void enemy_approach_bro(struc
   ent->sprite->unk20 = *((u8 *) ((hit + (*((u16 *) (ai + 0x178)))) + 0x2A));
   *state_out = (u32) enemy_ready_check;
 }
-END_NONMATCH
 
 /* One step of a chasing enemy: it aims for the point mirrored through the active partner (so it
    closes in on the partner from the far side), picks the sprite animation from the larger axis
@@ -726,14 +728,13 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     *state_out = (u32)enemy_move_body;
 }
 
-NONMATCH("asm/code_081442FC/enemy_move_body.s", void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out))
+void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *rec = (u8 *)ent->rec;
     struct Enemy *body = ent->body;
     u8 hit;
     u8 i;
-    u32 *flags;
 
     if ((ent->sprite->flags12 & 8) != 0)
     {
@@ -769,27 +770,30 @@ NONMATCH("asm/code_081442FC/enemy_move_body.s", void enemy_move_body(struct Owne
             }
         }
     }
-    flags = (u32 *)&body->unk20C;
-    if ((*flags & 0x02000001) == 0
-        || (*(u32 *)((u8 *)body + 0x24) & 0x1F800) != 0
-        || (body->unk216 & 0x20) != 0
-        || (*((u8 *)body + 0x25) & 2) != 0
-        || (*((u8 *)body + 0x4C) & 0x78) != 0
-        || hit != 0)
     {
-        u8 wait;
+        u32 flags20C = *(u32 *)&body->unk20C;
+        register u32 mask asm("r1") = (u32)gUnk_02000001;
 
-        ((struct Flags8 *)&ent->unk20D)->bit2 = 1;
-        obj_set_sprite_link(body, 0);
-        obj_set_active(body, 0);
-        wait = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x3E);
-        *(u16 *)(ai + 0x17A) = wait;
-        *state_out = (u32)tick_store;
-        state_out[3] = (u32)start_wander_b;
-        state_out[1] = (u32)enemy_start_move;
+        if ((flags20C & mask) == 0
+            || (*(u32 *)((u8 *)body + 0x24) & 0x1F800) != 0
+            || (body->unk216 & 0x20) != 0
+            || (*((u8 *)body + 0x25) & 2) != 0
+            || (*((u8 *)body + 0x4C) & 0x78) != 0
+            || hit != 0)
+        {
+            u8 wait;
+
+            ((struct Flags8 *)&ent->unk20D)->bit2 = 1;
+            obj_set_sprite_link(body, 0);
+            obj_set_active(body, 0);
+            wait = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x3E);
+            *(u16 *)(ai + 0x17A) = wait;
+            *state_out = (u32)tick_store;
+            state_out[3] = (u32)start_wander_b;
+            state_out[1] = (u32)enemy_start_move;
+        }
     }
 }
-END_NONMATCH
 
 /* Idle enemies in sprite mode 0 start chasing once the sprite's counter (unk2A) has reached its
  * limit (unk20). Otherwise the state stays as it is. */
@@ -1149,7 +1153,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
     }
 }
 
-NONMATCH("asm/code_081442FC/enemy_timer_step.s", void enemy_timer_step(struct Owner *owner, struct Enemy *ent))
+void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
 {
     struct Enemy *body = ent->body;
     u8 *ai = (u8 *)ent + 0x58;
@@ -1184,8 +1188,9 @@ NONMATCH("asm/code_081442FC/enemy_timer_step.s", void enemy_timer_step(struct Ow
     ((struct Flags8 *)&ent->unk20D)->bit2 = 0;
     dir = gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8];
     {
-        u8 cell = (u8)dir & 1;
-        obj_set_cell_coord(body, cell + 0xC, 0);
+        u8 cell = dir;
+
+        obj_set_cell_coord(body, (cell & 1) + 0xC, 0);
     }
     flags_obj_set_mode(body, 0xC);
     set_half_23e(body, offset);
@@ -1193,16 +1198,12 @@ NONMATCH("asm/code_081442FC/enemy_timer_step.s", void enemy_timer_step(struct Ow
     obj_set_sprite_link(body, 1);
     ((struct Mode3 *)&body->unk214)->mode = 1;
     ((struct Flags8 *)&body->unk210)->bit3 = 0;
-    {
-        int bits = body->unk20D;
-        bits = bits & ~0x08;
-        bits = bits & ~0x20;
-        bits = bits & ~0x40;
-        body->unk20D = bits;
-    }
+    ((struct Flags8 *)&body->unk20D)->bit3 = 0;
+    ((struct Flags8 *)&body->unk20D)->bit5 = 0;
+    ((struct Flags8 *)&body->unk20D)->bit6 = 0;
     *(u32 *)((u8 *)body + 0x20C) &= ~(7 << 15);
     ((struct SpriteMode12 *)&body->sprite->flags12)->mode = 1;
-    body->sprite->flags12 |= 0x10;
+    ((struct Flags8 *)&body->sprite->flags12)->bit4 = 1;
     x = ent->posX;
     y = ent->posY;
     z = ent->unk14 + ent->unk18 + 0x400;
@@ -1227,7 +1228,6 @@ NONMATCH("asm/code_081442FC/enemy_timer_step.s", void enemy_timer_step(struct Ow
     *(void **)(ai + 0x140) = *(void **)(ai + 0x144);
     body->unk1A0[0] = enemy_body_contact;
 }
-END_NONMATCH
 
 /* AI state: if the enemy's body is not moving (body flag 0x20C bit 0 clear) there is no next
    state. If the body hits something it is unlinked and stopped and the enemy waits

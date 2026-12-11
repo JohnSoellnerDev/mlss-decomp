@@ -221,6 +221,15 @@ void obj_step_children(struct ChildObj *obj);
 void obj_script_step(void *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *part, s32 pos, s32 a, s32 b, s32 c, ByteArg d);
+// Some calls build obj_setup_slot's byte flag straight in its stack slot (slot address first,
+// then the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
+#define OBJ_SETUP_SLOT_FLAG ((void (*)(void *, s32, s32, s32, s32, SlotFlagArg))obj_setup_slot)
 u32 obj_is_done(void *obj);
 u32 get_flag_bit(u32 id);
 void win_draw_text(void *spr, u32 image, s32 x, s32 y, u32 flag);
@@ -639,10 +648,8 @@ NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseOb
     s32 dist;
     s32 lenSq;
     s32 dot;
-    s32 t;
     s32 cross;
     s32 points;
-    s32 qx;
     s32 (*divFn)(s32, s32);
 
     nx = ball->x + ball->vx;
@@ -669,21 +676,23 @@ NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseOb
         else
         {
             divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-            cross = dy * px - dx * py;
-            dist = divFn(cross < 0 ? -cross : cross, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq));
+            cross = px * dy - py * dx;
+            if (cross < 0)
+                cross = -cross;
+            dist = divFn(cross, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq));
         }
         if (dist < ball->radius)
         {
-            qx = nx - ((struct ChaseLine *)line)->x1;
+            px = nx - ((struct ChaseLine *)line)->x1;
             py = ny - ((struct ChaseLine *)line)->y1;
-            t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * qx + dy * py, lenSq >> 8);
-            qx = ((dx * t) >> 8) - qx;
-            py = ((dy * t) >> 8) - py;
-            ball->x = nx + qx - qx * ball->radius / dist;
+            dot = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * px + dy * py, lenSq >> 8);
+            px = ((dx * dot) >> 8) - px;
+            py = ((dy * dot) >> 8) - py;
+            ball->x = nx + px - px * ball->radius / dist;
             ball->y = ny + py - py * ball->radius / dist;
-            t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dx * ball->vx + dy * ball->vy) << 4, lenSq >> 8);
-            ball->vx += ((((dx * t) >> 12) - ball->vx) * 3) >> 1;
-            ball->vy += ((((dy * t) >> 12) - ball->vy) * 3) >> 1;
+            dot = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dx * ball->vx + dy * ball->vy) << 4, lenSq >> 8);
+            ball->vx += ((((dx * dot) >> 12) - ball->vx) * 3) >> 1;
+            ball->vy += ((((dy * dot) >> 12) - ball->vy) * 3) >> 1;
         }
         else
         {
@@ -807,14 +816,31 @@ extern const u8 gHeapTagPair[];
 extern const u8 gHeapTagSceneBlock[];
 extern const u8 gHeapTagSpriteA[];
 extern const u8 gHeapTagSpriteB[];
-NONMATCH("asm/code_0816CA84/obj_scene_init.s", struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data))
+
+/* copies a 4x2 block of language-dependent tiles (tile column x, row y of the map at 0x06006800)
+ * to entry dstOff of the same map */
+static inline void copy_lang_tiles(u32 x, u32 y, u32 dstOff)
 {
-  int new_var;
+  u16 *map = (u16 *) 0x06006800;
+  u16 *src = (u16 *) (y * 64 + (x * 2 + (u32) map));
+
+  map += dstOff;
+  map[0] = src[0];
+  map[1] = src[1];
+  map[2] = src[2];
+  map[3] = src[3];
+  map[32] = src[32];
+  map[33] = src[33];
+  map[34] = src[34];
+  map[35] = src[35];
+}
+
+struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
+{
   s32 best;
   u32 zero;
   u32 slots;
   s32 i;
-  u16 *new_var3;
   s32 off;
   void *list;
   struct SpawnAnim *anim;
@@ -822,7 +848,6 @@ NONMATCH("asm/code_0816CA84/obj_scene_init.s", struct StageObj *obj_scene_init(s
   u32 *task;
   u16 *reg;
   u16 winPrio;
-  int new_var2;
   task_insert(obj, prio, data);
   obj->cls = (struct StageClass *) gStageClass;
   timer_init_default(&obj->timer4C);
@@ -859,70 +884,15 @@ NONMATCH("asm/code_0816CA84/obj_scene_init.s", struct StageObj *obj_scene_init(s
   off = 0x888;
   if (((*(((u8 *) (&gSys)) + off)) & 6) == 2)
   {
-    vram_load_packed(gUnidentifiedDitherStrip08219e45, gUnk_02000080);
+    vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = gUnk_02000080);
   }
   else
   {
-    vram_load_packed(gUnidentifiedDitherStrip08219d34, gUnk_02000080);
+    vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = gUnk_02000080);
   }
-  {
-    u32 x = gTileSetSourceByLang[sys_lang()][0];
-    u32 y = gTileSetSourceByLang[sys_lang()][1];
-    u16 *src = (((u16 *) 0x06006800) + (y * 32)) + x;
-    u16 *dst = ((u16 *) 0x06006800) + 0x6D;
-    if (obj)
-    {
-      dst[0] = src[0];
-      dst[1] = src[1];
-      dst[2] = src[2];
-      dst[3] = src[3];
-      dst[32] = src[32];
-      dst[33] = src[33];
-      dst[34] = src[34];
-      dst[35] = src[35];
-    }
-    else
-    {
-      dst[0] = src[0];
-      dst[1] = src[1];
-      dst[2] = src[2];
-      dst[3] = src[3];
-      dst[32] = src[32];
-      dst[33] = src[33];
-      dst[34] = src[34];
-      dst[35] = src[35];
-    }
-  }
-  {
-    u32 x = gTileSetSourceByLang[sys_lang()][2];
-    u32 y = gTileSetSourceByLang[sys_lang()][3];
-    u16 *src = (((u16 *) 0x06006800) + (y * 32)) + x;
-    u16 *dst = (new_var3 = (u16 *) 0x06006800) + 0x12;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    dst[32] = src[32];
-    dst[33] = src[33];
-    dst[34] = src[34];
-    new_var = 35;
-    dst[new_var] = src[35];
-  }
-  new_var2 = 0x06006800;
-  {
-    u32 x = gTileSetSourceByLang[sys_lang()][4];
-    u32 y = gTileSetSourceByLang[sys_lang()][5];
-    u16 *src = (((u16 *) 0x06006800) + (y * 32)) + x;
-    u16 *dst = ((u16 *) new_var2) + 0x8;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
-    dst[32] = src[32];
-    dst[33] = src[33];
-    dst[34] = src[34];
-    dst[new_var] = src[new_var];
-  }
+  copy_lang_tiles(gTileSetSourceByLang[sys_lang()][0], gTileSetSourceByLang[sys_lang()][1], 0x6D);
+  copy_lang_tiles(gTileSetSourceByLang[sys_lang()][2], gTileSetSourceByLang[sys_lang()][3], 0x12);
+  copy_lang_tiles(gTileSetSourceByLang[sys_lang()][4], gTileSetSourceByLang[sys_lang()][5], 0x8);
   lookup_or_alloc_13b4(4, 0x5007, -1, 1);
   lookup_or_alloc_14b8(4, 0x5007, -1, 1);
   find_or_alloc_obj_slots(4, 0x5007, 0, 0, 0, &slots, -1);
@@ -981,7 +951,6 @@ NONMATCH("asm/code_0816CA84/obj_scene_init.s", struct StageObj *obj_scene_init(s
   } *) (&gSys))->unk2 = 0xFFFF;
   return obj;
 }
-END_NONMATCH
 
 /*
  * Per-frame update of the stack minigame: runs the current stage (see enum StackGameStage), then
@@ -1142,7 +1111,7 @@ place:
     obj_place_children(obj->placed38, 0);
 }
 
-NONMATCH("asm/code_0816CA84/obj_step_stage2.s", void obj_step_stage2(struct StageObj *obj))
+void obj_step_stage2(struct StageObj *obj)
 {
     struct ChildPart *bounce;
     u32 r;
@@ -1207,7 +1176,7 @@ NONMATCH("asm/code_0816CA84/obj_step_stage2.s", void obj_step_stage2(struct Stag
         if (obj->part34->unk84 > 0x23FF)
         {
             obj_load_record(obj->target->rec, 0xA, 0, 0, 0);
-            obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)(obj->substate));
+            OBJ_SETUP_SLOT_FLAG(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             obj->substate = 2;
         }
         break;
@@ -1248,7 +1217,7 @@ NONMATCH("asm/code_0816CA84/obj_step_stage2.s", void obj_step_stage2(struct Stag
         {
             obj_release_and_flush(obj->sprite, 0);
             obj_load_record(obj->target->rec, 0xA, 0, 0, r);
-            obj_setup_slot(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
+            OBJ_SETUP_SLOT_FLAG(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             obj->substate = 5;
         }
         break;
@@ -1306,7 +1275,6 @@ NONMATCH("asm/code_0816CA84/obj_step_stage2.s", void obj_step_stage2(struct Stag
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
-END_NONMATCH
 
 extern const u8 gHeapTagPuff[];
 extern const u8 gParticleClass[];

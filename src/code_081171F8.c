@@ -689,14 +689,15 @@ NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 m
     {
         u8 *lists[3] = { gParty + 0x8A, gParty + 0xB2, gParty + 0xAA };
         u8 *end = out + counts[mode];
-        const u8 *item;
 
-        for (i = 0, item = gItemTable; i < counts[mode]; i++, item += 0x10)
+        for (i = 0; i < counts[mode]; i++)
         {
+            struct ItemRec *items = (struct ItemRec *)gItemTable;
+
             if (mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
                           : (lists[mode][i] != 0 && lists[mode][i] != 0xFF))
             {
-                if (mode != 0 || (item[4] & mask))
+                if (mode != 0 || (items[i].filler2[2] & mask))
                 {
                     count++;
                     if (out != NULL)
@@ -747,6 +748,7 @@ NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
 {
     u8 **party = &gParty;
     struct PartyHero *heroes;
+    struct PartyHero *luigiSide;
     s32 marioPercent;
     s32 luigiScaled;
     s32 luigiPercent;
@@ -763,18 +765,15 @@ NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
     marioHp = heroes[PARTY_MARIO].hp;
     if (marioHp == 0 && (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].bpMax))
         return 0xFF;
+    luigiSide = (struct PartyHero *)*party;
+    if (luigiSide[PARTY_LUIGI].hp == 0)
     {
-        struct PartyHero *luigiSide = (struct PartyHero *)*party;
-
-        if (luigiSide[PARTY_LUIGI].hp == 0)
-        {
-            if (marioBp == marioBpMax)
-                return 0xFF;
-            return PARTY_MARIO;
-        }
-        if (luigiSide[PARTY_LUIGI].bp == luigiSide[PARTY_LUIGI].bpMax)
-            return PARTY_MARIO;
+        if (marioBp == marioBpMax)
+            return 0xFF;
+        return PARTY_MARIO;
     }
+    if (luigiSide[PARTY_LUIGI].bp == luigiSide[PARTY_LUIGI].bpMax)
+        return PARTY_MARIO;
     if (marioHp == 0 || marioBp == marioBpMax)
         return PARTY_LUIGI;
     marioPercent = heroes[PARTY_MARIO].bp * 100;
@@ -856,7 +855,10 @@ NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
     case 3:
         for (i = 0; i < 2; i++)
         {
-            if (((struct PartyHero *)gParty)[i].hp == 0)
+            struct PartyHero *hero = (struct PartyHero *)gParty;
+
+            hero += i;
+            if (hero->hp == 0)
             {
                 result = i;
                 break;
@@ -953,13 +955,13 @@ NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
     {
         s32 stat = 0;
 
-        for (which = 0; which < 2; which++)
+        for (which = 0; which <= 1; which++)
         {
-            struct PartyHero *hero = (struct PartyHero *)gParty + which;
+            struct PartyHero *hero = &((struct PartyHero *)gParty)[which];
             u16 stats[6] = { hero->hpMaxBase, hero->defBase, hero->stacheBase,
                              hero->bpMaxBase, hero->powBase, hero->speedBase };
 
-            for (stat = 0; stat < 6; stat++)
+            for (stat = 0; stat <= 5; stat++)
                 if (stats[stat] != 999)
                     break;
             if (stat != 6)

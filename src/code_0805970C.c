@@ -243,12 +243,13 @@ void redraw_metatile_column(struct MetatileMapObj *obj, u16 slot, u16 col, u16 r
 
 }
 
-NONMATCH("asm/code_0805970C/redraw_map_row.s", void redraw_map_row(struct MapLayers *obj, u16 slot, u16 col, u16 row, u16 dstCol, u16 dstRow))
+void redraw_map_row(struct MapLayers *obj, u16 slot, u16 col, u16 row, u16 dstCol, u16 dstRow)
 {
     u16 stride;
     u16 i;
     u16 n;
     const u8 *cols;
+    u16 y;
 
     ((u8 *)obj)[0x579] = 1;
     cols = gColumnTable;
@@ -258,10 +259,14 @@ NONMATCH("asm/code_0805970C/redraw_map_row.s", void redraw_map_row(struct MapLay
     if ((s16)row < 0)
     {
         n = obj->mapRows[slot];
-        row = n + row;
+        y = n + row;
     }
-    else if ((s16)row >= obj->mapRows[slot])
-        row -= obj->mapRows[slot];
+    else
+    {
+        if ((s16)row >= obj->mapRows[slot])
+            row -= obj->mapRows[slot];
+        y = row;
+    }
     if ((s16)col < 0)
     {
         n = obj->mapCols[slot];
@@ -271,11 +276,12 @@ NONMATCH("asm/code_0805970C/redraw_map_row.s", void redraw_map_row(struct MapLay
         col -= obj->mapCols[slot];
     for (i = 0; i < 18; i++)
     {
+        s32 dy = dstRow << 16;
+        s32 off = stride * (s16)y;
         s16 x = (s16)(i + col) % obj->mapCols[slot];
-        draw_metatile_2x2((u8 *)obj, slot, (s16)(i + dstCol), (s16)dstRow, obj->metatileMap[(slot << 11) + stride * (s16)row + x]);
+        draw_metatile_2x2((u8 *)obj, slot, (s16)(i + dstCol), dy >> 16, obj->metatileMap[(slot << 11) + off + x]);
     }
 }
-END_NONMATCH
 
 void draw_metatile_2x2(u8 *obj, u32 layer, s32 col, s32 row, u16 tile);
 /* Redraws one 2-tile-wide column of a scrolling layer's metatile map, 13 metatiles tall, at screen column dstCol

@@ -592,7 +592,7 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 set_slot_value(((s16 *)obj->unk44)[obj->unk48++], -1);
                 break;
             }
-            break;
+            continue;
         case 1:
             return 1;
         case 2:
@@ -603,7 +603,7 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 obj->unk40 = 0;
                 if (obj->jumpFlags & BIGOBJ_JUMP_RISING)
                     obj->unk1C += obj->jumpPeak;
-                break;
+                continue;
             }
             tween_groups_obj_step_move(obj);
             return 0;
@@ -616,7 +616,7 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 obj->unk40 = 0;
                 if ((obj->jumpFlags & (BIGOBJ_JUMP_RISING | BIGOBJ_JUMP_ACTIVE)) == (BIGOBJ_JUMP_RISING | BIGOBJ_JUMP_ACTIVE))
                     obj->unk1C += obj->jumpPeak;
-                break;
+                continue;
             }
             if (obj->jumpFlags & 1)
             {
@@ -683,7 +683,7 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
             if ((s16)++obj->jumpFrame > (s16)obj->jumpLength)
             {
                 obj->unk40 = 0;
-                break;
+                continue;
             }
             {
                 register s32 to asm("r10") = (s16)obj->unk4E;
@@ -698,7 +698,7 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 if (t > n)
                     t = n;
                 a = tween_term2(0, to, n, t);
-                angle = a + tween_term3(0, to, n, t);
+                angle = tween_term3(0, to, n, t) + a;
             }
             sin = gSineTable[angle & 0xFF] / 64;
             cos = gCosineTable[angle & 0xFF] / 64;
@@ -710,13 +710,13 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
             if ((s16)++obj->jumpFrame > (s16)obj->jumpLength)
             {
                 obj->unk40 = 0;
-                break;
+                continue;
             }
             return 0;
         case 7:
             /* wait until the flags in jumpLength are clear (next is then 0) */
             if ((next = (s16)(gUnk_0300102C & obj->jumpLength)) != 0)
-                return 0;
+                break;
             goto set_state;
         case 8:
             if (((struct SpriteBits12 *)((u8 *)obj->unk10 + 0x12))->bit4)
@@ -724,14 +724,17 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 if ((s16)++obj->jumpFrame >= (s16)obj->jumpLength)
                 {
                     obj->unk40 = 0;
-                    break;
+                    continue;
                 }
                 obj_load_record((void *)obj->unk10, *((u8 *)obj->unk10 + 0x21), -1, 0, 0);
                 sprite_update_cd0((void *)obj->unk10);
                 ((struct SpriteMode12 *)((u8 *)obj->unk10 + 0x12))->mode = 1;
             }
             return 0;
+        default:
+            continue;
         }
+        return 0;
     }
 }
 END_NONMATCH
@@ -821,40 +824,45 @@ void tween_groups_obj_step_move(struct BigObj *obj)
     obj->unk3C = obj->jumpPeak - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((fromTop * fromTop) << 16, obj->jumpCurve);
 }
 
-NONMATCH("asm/code_08162C68/create_obj_group_5005.s", u32 *create_obj_group_5005(u32 *table))
+u32 *create_obj_group_5005(u32 *table)
 {
-  u8 i;
+  s32 i;
+  s32 n;
+  s32 *counter;
   u32 *entry;
   u8 **new_var3;
   s32 slot;
-  int new_var;
+  s32 zero;
   struct BigObj *obj;
   u8 *new_var2;
   *table = 0;
   lookup_or_alloc_13b4(4, 0x5005, -1, 1);
   lookup_or_alloc_14b8(4, 0x5005, -1, 1);
   find_or_alloc_obj_slots(4, 0x5005, 0, 0, 0, &slot, -1);
-  for (i = 0; i < 3; i++)
+  counter = &i;
+  n = 0;
+  zero = 0;
+  do
   {
-    new_var = 0;
+    i = n;
     new_var3 = &new_var2;
     new_var2 = ((u8 *) table) + 4;
-    new_var = 1;
     entry = &((u32 *) (*new_var3))[i];
     obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5005Tag, 0), 0);
     *entry = (u32) obj;
-    obj->unk10 = (u32) create_obj_de4(4, 0x5005, 1, -1, -1, -new_var, -1);
-    obj_load_record((void *) obj->unk10, 0, -1, 0, new_var);
+    obj->unk10 = (u32) create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+    obj_load_record((void *) obj->unk10, 0, -1, 0, zero);
     sprite_update_cd0((void *) obj->unk10);
     *((u8 *) (obj->unk10 + 0x1F)) = 0;
-    *((u16 *) (obj->unk10 + 0xE)) = new_var;
-    obj->unk14 = new_var;
+    *((u16 *) (obj->unk10 + 0xE)) = zero;
+    obj->unk14 = zero;
     obj_release_slots((void *) ((struct BigObj *) (*entry))->unk10);
+    n = i + 1;
   }
+  while (n <= 2);
 
   return table;
 }
-END_NONMATCH
 
 struct PairChild
 {
@@ -931,7 +939,7 @@ struct SpriteAttr1F
 
 static inline void restart_slot_from_table(struct PairChild **slot, u32 *classes, s32 offset)
 {
-    set_pair_child_table(*slot, *(u8 **)(offset + (u8 *)classes));
+    set_pair_child_table(*slot, *(u8 **)(offset + (u32)classes));
     obj_script_step((struct BigObj *)*slot);
     set_pair_child_table(*slot, gObjScript082139ee);
 }
@@ -981,34 +989,39 @@ u32 *create_obj_group_5001(u32 *table)
   return table;
 }
 
-NONMATCH("asm/code_08162C68/init_obj_table_classes.s", void init_obj_table_classes(u32 *table))
+void init_obj_table_classes(u32 *table)
 {
-    s32 row;
+    s32 row = 0;
+    u32 base = (u32)(table + 1);
     s32 next;
-    struct PairChild **slot;
-    struct PairChild **base;
-    s32 off;
-    u32 *entries;
 
-    row = 0;
-    entries = (u32 *)((u8 *)table + 4);
-    do
+    while (1)
     {
+        s32 twice = row << 1;
+        s32 off;
+        s32 ofs;
+        struct PairChild **entry;
+        struct PairChild **first;
         register u32 *classes asm("r6");
 
         next = row + 1;
-        off = row * 12;
-        slot = (struct PairChild **)((u8 *)entries + off);
-        base = slot;
+        off = (twice + row) << 2;
+        entry = (struct PairChild **)(off + base);
+        first = entry;
         classes = gObjGroup5001Classes;
-        restart_slot_from_table(slot, classes, off);
-        slot++;
-        restart_slot_from_table(slot, classes, off + 4);
-        restart_slot_from_table(base + 2, classes, off + 8);
+        restart_slot_from_table(entry, classes, off);
+        entry++;
+        ofs = off + 4;
+        restart_slot_from_table(entry, classes, ofs);
+        ofs = off + 8;
+        restart_slot_from_table(first + 2, classes, ofs);
         row = next;
-    } while (row <= 1);
+        if (row > 1)
+        {
+            break;
+        }
+    }
 }
-END_NONMATCH
 extern u8 gTweenGroup500bTag[];
 void obj_refresh_children(struct BigObj *obj);
 
@@ -1099,9 +1112,9 @@ void obj_init_children_classes(struct BigObj **children, u8 flagged)
     }
 }
 
-NONMATCH("asm/code_08162C68/obj_tween_step.s", u32 obj_tween_step(struct TweenObj *obj))
+u32 obj_tween_step(struct TweenObj *obj)
 {
-    s32 a;
+    s32 a[2];
 
     switch (obj->unk24)
     {
@@ -1125,8 +1138,8 @@ NONMATCH("asm/code_08162C68/obj_tween_step.s", u32 obj_tween_step(struct TweenOb
                 t = 0;
             if (t > n)
                 t = n;
-            a = tween_term2(from, to, n, t);
-            obj->unk0 = a + tween_term3(from, to, n, t) + from;
+            a[0] = tween_term2(from, to, n, t);
+            obj->unk0 = a[0] + tween_term3(from, to, n, t) + from;
         }
         {
             s32 from = obj->unk14;
@@ -1140,8 +1153,8 @@ NONMATCH("asm/code_08162C68/obj_tween_step.s", u32 obj_tween_step(struct TweenOb
                 t = 0;
             if (t > n)
                 t = n;
-            a = tween_term2(from, to, n, t);
-            obj->unk4 = a + tween_term3(from, to, n, t) + from;
+            a[1] = tween_term2(from, to, n, t);
+            obj->unk4 = a[1] + tween_term3(from, to, n, t) + from;
         }
         break;
     case 2:
@@ -1154,11 +1167,13 @@ NONMATCH("asm/code_08162C68/obj_tween_step.s", u32 obj_tween_step(struct TweenOb
         obj->unk4 = tween_lerp(obj->unk14, obj->unkC, obj->unk28, obj->unk2C);
         break;
     }
-    obj->unk18 = obj->unk0 >> 8;
-    obj->unk1C = obj->unk4 >> 8;
+    do
+    {
+        obj->unk18 = obj->unk0 >> 8;
+        obj->unk1C = obj->unk4 >> 8;
+    } while (0);
     return 0;
 }
-END_NONMATCH
 
 /* Returns the save-block word that holds save flag `flagId` (0x000-0x1B5F): the flag words sit at
  * gUnk_03000FC0 + 0x20, 32 flags each. */

@@ -78,6 +78,14 @@ struct PartFlagBits
     u8 rest33D : 5;
 };
 
+/* PartObj.unk54 as bits at its own offset (low 5 bits: the scene index) */
+struct PartBits54
+{
+    u8 filler0[0x54];
+    u8 idx : 5;
+    u8 rest : 3;
+};
+
 /* SceneObj's flags2A8 / flags2A9 as bits at their own offsets */
 struct SceneFlagBits2A8
 {
@@ -298,6 +306,23 @@ struct SceneFlagBits2B1
     u8 field2_2B1 : 2;
     u8 bit4_2B1 : 1;
     u8 hi_2B1 : 3;
+};
+
+/* SceneObj.flags208 as bits at their own offset (bit 2: which bro leads) */
+struct SceneFlagBits208
+{
+    u8 filler0[0x208];
+    u8 lo2_208 : 2;
+    u8 lead_208 : 1;
+    u8 hi_208 : 5;
+};
+
+/* BattlePart byte 0x298 as bits at their own offset */
+struct BattlePartBits298
+{
+    u8 filler0[0x298];
+    u8 saved : 1;
+    u8 rest : 7;
 };
 
 /* the sprite of a party member in the scene (BattlePart.sprite294) */
@@ -981,6 +1006,7 @@ NONMATCH("asm/code_08026EA8/obj_reset_sprites_and_state.s", void obj_reset_sprit
     u8 f = flag.value;
     s32 i;
     u32 bit5;
+    u32 idx;
 
     sound_stop_all();
     refresh_bg_layer(obj->sub31C);
@@ -993,7 +1019,8 @@ NONMATCH("asm/code_08026EA8/obj_reset_sprites_and_state.s", void obj_reset_sprit
     obj->byte10A = 0;
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;
     ((struct Bits2A9 *)&obj->flags2A9)->field2 = mode;
-    ((struct SceneFlagBits2A8 *)obj)->idx = other->unk54;
+    idx = other->unk54;
+    ((struct SceneFlagBits2A8 *)obj)->idx = idx;
     ((struct SceneFlagBits2A8 *)obj)->bit5 = (lead->flags33C & 0x80) != 0;
     bit5 = lead->unk54;
     ((struct Bits2A9 *)&obj->flags2A9)->bit5 = bit5;
@@ -1058,12 +1085,7 @@ NONMATCH("asm/code_08026EA8/obj_start_battle.s", void obj_start_battle(struct Sc
     serial_link_disable();
     obj->byte2B0 = ((u32)obj->flags2A9 << 27) >> 29;
     if (obj->flags208 & 0x10)
-    {
-        s8 *flags = (s8 *)&obj->flags2B1;
-        u32 bit = obj->flags208 & 4;
-
-        *flags = (*flags & ~0xC) | bit;
-    }
+        ((struct SceneFlagBits2B1 *)obj)->field2_2B1 = ((struct SceneFlagBits208 *)obj)->lead_208;
     else if (obj->flags208 & 0x40)
         ((struct Bits2B1 *)&obj->flags2B1)->field2 = 0;
     else
@@ -1112,6 +1134,25 @@ NONMATCH("asm/code_08026EA8/obj_start_battle.s", void obj_start_battle(struct Sc
 END_NONMATCH
 
 void pair_set_mode(void *list, u32 mode, u32 flag);
+
+/* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
+static inline void obj_destroy_children(struct SceneObj *obj)
+{
+    s32 i;
+
+    for (i = 0; i < obj->childCount; i++)
+    {
+        struct ChildEntity *child = obj->entities[i];
+
+        if (child != NULL)
+        {
+            struct EntityClass *cls = child->cls;
+
+            cls->destroy((u8 *)child + cls->destroyThisAdj, 3);
+        }
+    }
+}
+
 void obj_reinit(struct SceneObj *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
 extern const u16 gSpriteKeyTable[];
 /* Places the entity's sprite from its sprite record (sub0E4): a tile position in 1/4096 units
@@ -1180,11 +1221,21 @@ void draw_entity_sprite(struct SceneObj *obj)
 
 void heap_free_b(void *p);
 void text_window_close(void);
-NONMATCH("asm/code_08026EA8/obj_reinit.s", void obj_reinit(struct SceneObj *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f))
+void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
+    struct SceneObj *obj;
+    u16 id;
+    u16 flag;
+    u8 dir;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 zero;
+    s32 w;
+    u8 v;
+    ByteArg f;
 {
     u32 keep = f.value;
     s32 i;
-    u8 *count;
 
     reset_pair_slots(obj);
     serial_link_disable();
@@ -1203,19 +1254,7 @@ NONMATCH("asm/code_08026EA8/obj_reinit.s", void obj_reinit(struct SceneObj *obj,
             obj->unk2E8 = ((struct Entity *)obj->sub204)->unk18;
         }
     }
-    count = &obj->childCount;
-    i = 0;
-    for (; i < *count; i++)
-    {
-        struct ChildEntity *child = obj->entities[i];
-
-        if (child != NULL)
-        {
-            struct EntityClass *cls = child->cls;
-
-            cls->destroy((u8 *)child + cls->destroyThisAdj, 3);
-        }
-    }
+    obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
         heap_free_b(obj->sub0A8[i]);
     if (obj->sub310 != NULL)
@@ -1275,7 +1314,6 @@ NONMATCH("asm/code_08026EA8/obj_reinit.s", void obj_reinit(struct SceneObj *obj,
     ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
     obj->state = 0;
 }
-END_NONMATCH
 
 // Leaves the scene after a defeat: tears down its parts if bit 4 of flags12D asks for it, then
 // opens the Game Over screen (overlay_init) when var 0x1BE5 holds its kind. Otherwise it frees the
@@ -1433,7 +1471,7 @@ void update_entity_render(struct SceneObj *obj)
 void camera_update(struct SceneObj *obj, s32 mode);
 void clamp_camera_to_map(void *map, s32 x, s32 y);
 void obj_set_scroll_target(void *map, u16 x, u16 y);
-NONMATCH("asm/code_08026EA8/camera_track_entity.s", void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap))
+void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
 {
   struct Entity *ent;
   s32 oldX;
@@ -1469,12 +1507,20 @@ NONMATCH("asm/code_08026EA8/camera_track_entity.s", void camera_track_entity(str
     }
     else
     {
-      newX = obj->half27A;
+      do
+      {
+        newX = obj->half27A;
+      } while (0);
       if ((((s16) oldX) != ((s16) obj->half27A)) || (((s16) oldY) != ((s16) obj->half27C)))
       {
-        dx = ((s16) oldX) - newX;
-        oldX = ((s16) oldY) - obj->half27C;
-        dy = oldX;
+        s32 d = ((s16) oldX) - newX;
+        s32 newY;
+        s32 e;
+
+        dx = d;
+        newY = obj->half27C;
+        e = ((s16) oldY) - newY;
+        dy = e;
         if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
         {
           obj_set_scroll_target(obj->sub304, obj->half27A, obj->half27C);
@@ -1505,4 +1551,3 @@ NONMATCH("asm/code_08026EA8/camera_track_entity.s", void camera_track_entity(str
   obj->half27E = obj->half27A + obj->half12E;
   obj->half280 = obj->half27C + obj->half130;
 }
-END_NONMATCH

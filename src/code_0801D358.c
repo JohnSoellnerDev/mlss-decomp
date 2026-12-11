@@ -14,7 +14,7 @@ struct CullFlag
     u8 enabled;
 } __attribute__((packed));
 
-s32 clip_to_screen_rows(void *ctx, s16 *x0, s16 *y0, s16 *x1, s16 *y1);
+u8 clip_to_screen_rows(void *ctx, s16 *x0, s16 *y0, s16 *x1, s16 *y1);
 
 /* Sets pixel (x, y) of the 4bpp 256-pixel-wide bitmap at *obj to `color`. */
 static inline void plot_pixel(u8 **obj, s16 x, s16 y, s16 color)
@@ -681,7 +681,7 @@ struct RecObjBits
 };
 
 
-NONMATCH("asm/code_0801D358/obj_load_record.s", void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg))
+void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg)
 {
     u8 *tab = obj->tab38;
     u8 *base;
@@ -695,7 +695,6 @@ NONMATCH("asm/code_0801D358/obj_load_record.s", void obj_load_record(struct RecO
     s32 step;
     u8 *p23;
     s8 *p20;
-    u8 *p29;
 
     base = tab - (tab[0] | (tab[1] << 8));
     w = tab[4] | (tab[5] << 8);
@@ -720,18 +719,17 @@ NONMATCH("asm/code_0801D358/obj_load_record.s", void obj_load_record(struct RecO
         p20 = &obj->step20;
         if (src != NULL && *src != 1)
             decode_e400(src, tab);
-        src = obj->data50;
-        p29 = &obj->flags29;
-        if (src != NULL)
+        if (obj->data50 != NULL)
         {
-            if (*obj->ptr48 == 1 && ((*p29 & 0x20) || gUnk_03000C78 != (u32)sub_0800063C))
+            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnk_03000C78 != (u32)sub_0800063C))
             {
+                s32 size;
                 s32 n;
                 s32 d;
 
-                len = ((struct RecObjBits *)obj)->len28 << 5;
-                n = read_varlen_plus1(src);
-                d = len - n;
+                size = ((struct RecObjBits *)obj)->len28 << 5;
+                n = read_varlen_plus1(obj->data50);
+                d = size - n;
                 if (d > 0)
                 {
                     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->buf4C + n, d);
@@ -753,7 +751,6 @@ NONMATCH("asm/code_0801D358/obj_load_record.s", void obj_load_record(struct RecO
         obj->cell23 = cell;
         p23 = &obj->cell23;
         p20 = &obj->step20;
-        p29 = &obj->flags29;
     }
     first = rec[0];
     if (first == 0)
@@ -779,9 +776,8 @@ NONMATCH("asm/code_0801D358/obj_load_record.s", void obj_load_record(struct RecO
     obj->travelled2C = 0;
     obj->table3C = rec;
     obj->result40 = (s32)(base + (base[obj->frame22 * 2 + 1] | (base[obj->frame22 * 2 + 2] << 8)));
-    *p29 |= 0x40;
+    obj->flags29 |= 0x40;
 }
-END_NONMATCH
 
 void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 extern const u8 gKindTag[];

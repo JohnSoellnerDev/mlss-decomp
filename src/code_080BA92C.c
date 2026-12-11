@@ -1192,27 +1192,39 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     }
 }
 
-NONMATCH("asm/code_080BA92C/hero_a_jump_step_bc114.s", void hero_a_jump_step_bc114(struct HeroBody *body))
+/* frames_slow or frames_full, by the world's slow-timing flag. */
+static inline void frames_by_speed(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
+{
+    if ((gWorld->layerFlags & WORLD_SLOW_TIMING) != 0)
+        frames_slow(a, b, partner);
+    else
+        frames_full(a, b, partner);
+}
+
+void hero_a_jump_step_bc114(struct HeroBody *body)
 {
   struct HeroBody *heroA;
   struct HeroBody *heroB;
   struct HeroBody *partner;
+  s32 promptStart;
   s32 windowStart;
   s32 hitFrom;
-  s32 promptStart;
-  volatile long rate;
   u16 windowEnd;
+  u16 landing;
   heroA = &gWorld->heroA->body;
   heroB = &gWorld->heroB->body;
   partner = body->partner;
   promptStart = STEP_LANDING;
   windowStart = STEP_LANDING;
   step_motion(heroA);
-  rate = heroA->rate;
-  promptStart -= ((rate << 3) + rate) << 1;
-  windowStart += rate * (((-12) & 0xFFFFFFFF) & 0xFFFFFFFF);
+  {
+    s16 rate = heroA->rate;
+    promptStart -= ((rate << 3) + rate) << 1;
+    windowStart += rate * -12;
+  }
   hitFrom = windowStart;
   windowEnd = STEP_LANDING;
+  landing = STEP_LANDING;
   if (heroA->progress < windowEnd)
   {
     ((struct HeroFlagBits *) (&heroA->flags))->active = 0;
@@ -1223,14 +1235,7 @@ NONMATCH("asm/code_080BA92C/hero_a_jump_step_bc114.s", void hero_a_jump_step_bc1
   }
   if (step_reached(heroA, promptStart))
   {
-    if ((gWorld->layerFlags & WORLD_SLOW_TIMING) != 0)
-    {
-      frames_slow(heroA, heroB, partner);
-    }
-    else
-    {
-      frames_full(heroA, heroB, partner);
-    }
+    frames_by_speed(heroA, heroB, partner);
     sprite_objects_draw_obj_tiles(0x4C, 0xC);
   }
   if (step_in_window(heroA, windowStart, windowEnd))
@@ -1246,7 +1251,7 @@ NONMATCH("asm/code_080BA92C/hero_a_jump_step_bc114.s", void hero_a_jump_step_bc1
   {
     goto judged;
   }
-  if (step_reached(heroA, windowEnd))
+  if (step_reached(heroA, landing))
   {
     world_mode_or1();
     heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
@@ -1262,7 +1267,7 @@ NONMATCH("asm/code_080BA92C/hero_a_jump_step_bc114.s", void hero_a_jump_step_bc1
     obj_free_parts(heroA);
     goto judged;
   }
-  if (heroA->progress > windowEnd)
+  if (heroA->progress > landing)
   {
     goto judged;
   }
@@ -1293,7 +1298,7 @@ NONMATCH("asm/code_080BA92C/hero_a_jump_step_bc114.s", void hero_a_jump_step_bc1
   judged:
   {
     s32 result = TIMING_RESULT(heroA->timer);
-    if (((result != TIMING_PENDING) && step_in_window(heroA, hitFrom, windowEnd)) && (result == TIMING_HIT))
+    if (((result != TIMING_PENDING) && step_in_window(heroA, hitFrom, landing)) && (result == TIMING_HIT))
     {
       if (HERO_MODE_ACTIVE(heroA->mode))
       {
@@ -1325,4 +1330,3 @@ NONMATCH("asm/code_080BA92C/hero_a_jump_step_bc114.s", void hero_a_jump_step_bc1
   }
   body->state = hero_a_z_cross_link_fx;
 }
-END_NONMATCH

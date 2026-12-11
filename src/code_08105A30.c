@@ -468,7 +468,6 @@ void state_draw_pose_digits(struct Owner *owner)
         owner->state = state_build_hero_sprites;
     }
 }
-
 /* Battle state that builds the hero's orbiting sprites: copies the picture for the hero (the party's
  * or a non-party one) into the map source, spawns the orbit root (0x7003) at the point of gWorld->obj24C,
  * and links 12 sprite nodes to it, the others spaced evenly on a circle 0x30 pixels out. Then it
@@ -544,8 +543,7 @@ NONMATCH("asm/code_08105A30/state_orbit_sprites.s", void state_orbit_sprites(str
 
     chain = gWorld->orbit378;
     chain->scale += 6;
-    node = &chain->head;
-    for (i = 0, radius = &chain->scale, scale = &chain->scale; i < 12; i++)
+    for (node = &chain->head, i = 0, radius = &chain->scale, scale = radius; i < 12; i++)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
         centerX = ((s32)(obj_last_x(gWorld->obj24C) << 16) >> 8) + 0x7800;
@@ -843,34 +841,33 @@ void symbol_add(s32 icon, s32 amount)
 
 extern const u8 gRowTable[];
 extern u8 gItemTable[];
-NONMATCH("asm/code_08105A30/oam_add_status_icons.s", void oam_add_status_icons(void))
+void oam_add_status_icons(void)
 {
     u8 *sys;
+    u8 *sys2;
     u16 *dst;
     s32 i;
     s32 count;
     u32 icon;
-    u16 entry;
 
     sys = gSys;
     dst = *(u16 **)(sys + 0x880);
     count = gWorld->statusCount;
-    for (i = 0; i < count; i++)
+    for (i = 0, sys2 = gSys; i < count; i++)
     {
-        entry = *(u16 *)(gWorkBuf + WORK_STATUS_ICONS + i * 2);
-        switch (entry >> 7)
+        switch (((struct Work *)gWorkBuf)->statusIcons[i] >> 7)
         {
         case 1:
             icon = 0xC;
             break;
         case 2:
-            icon = ((const struct RowEntry *)gRowTable)[entry & 0x7F].icon + 0xC;
+            icon = ((const struct RowEntry *)gRowTable)[((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F].icon + 0xC;
             break;
         case 3:
-            icon = (entry & 0x7F) + 8;
+            icon = (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F) + 8;
             break;
         case 4:
-            icon = ((struct ItemEntry *)gItemTable)[entry & 0x7F].icon;
+            icon = ((struct ItemEntry *)gItemTable)[((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F].icon;
             break;
         }
         *dst++ = (i * 11 + 0x32) & 0xFF;
@@ -878,9 +875,8 @@ NONMATCH("asm/code_08105A30/oam_add_status_icons.s", void oam_add_status_icons(v
         *dst = (icon + 0xA8) | (((icon == 5 || icon == 7 || icon == 8 || icon == 9) + 0xB) << 12);
         dst += 2;
     }
-    *(u16 **)(sys + 0x880) = dst;
+    *(u16 **)(sys2 + 0x880) = dst;
 }
-END_NONMATCH
 
 /* Marker sequence, first step: once the timer runs out and no state is busy, hero hero33F takes
  * action 0 (sprite 0x2067 or 0x2038), a new marker sprite 0x8004 appears at that hero's aim point

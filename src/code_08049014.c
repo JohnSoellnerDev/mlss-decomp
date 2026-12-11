@@ -835,12 +835,10 @@ extern u8 gUnk_02001000[];
 NONMATCH("asm/code_08049014/sync_levels_with_list.s", void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count))
 {
     s32 i;
-    u32 mask;
 
     if (obj->flags216 & 0x20)
         return;
-    mask = (u32)gUnk_02001000;
-    if ((*(u32 *)&obj->flags20C & mask) != mask)
+    if ((*(u32 *)&obj->flags20C & 0x02001000) != 0x02001000)
         return;
     for (i = 0; i < count; i++, list++)
     {
@@ -853,7 +851,7 @@ NONMATCH("asm/code_08049014/sync_levels_with_list.s", void sync_levels_with_list
             continue;
         if (other->flags216 & 0x20)
             continue;
-        if ((*(u32 *)&other->flags20C & mask) != mask)
+        if ((*(u32 *)&other->flags20C & 0x02001000) != 0x02001000)
             continue;
         x = obj->unk6;
         halfW = obj->width282 >> 1;
@@ -891,25 +889,25 @@ NONMATCH("asm/code_08049014/sync_levels_with_list.s", void sync_levels_with_list
                 && SPRITE_LEVELS(other->sub)->hi > SPRITE_LEVELS(obj->sub)->hi)
             {
                 SPRITE_LEVELS(other->sub)->hi = SPRITE_LEVELS(obj->sub)->hi;
-                other->flags217 |= 1;
+                ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((s16)other->sub->posY - other->depth283 < (s16)obj->sub->posY - 0x10
                 && SPRITE_LEVELS(other->sub)->lo > SPRITE_LEVELS(obj->sub)->lo)
             {
                 SPRITE_LEVELS(other->sub)->lo = SPRITE_LEVELS(obj->sub)->lo;
-                other->flags217 |= 1;
+                ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((s16)other->sub->posY - 0x10 > (s16)obj->sub->posY
                 && SPRITE_LEVELS(other->sub)->lo > SPRITE_LEVELS(obj->sub)->hi)
             {
                 SPRITE_LEVELS(other->sub)->lo = SPRITE_LEVELS(obj->sub)->hi;
-                other->flags217 |= 1;
+                ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((s16)other->sub->posY < (s16)obj->sub->posY
                 && SPRITE_LEVELS(other->sub)->hi > SPRITE_LEVELS(obj->sub)->lo)
             {
                 SPRITE_LEVELS(other->sub)->hi = SPRITE_LEVELS(obj->sub)->lo;
-                other->flags217 |= 1;
+                ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((*(u32 *)&other->bits214 & 0x1E000) == (*(u32 *)&obj->bits214 & 0x1E000)
                 && other->sub->unkE >= obj->sub->unkE)
@@ -991,7 +989,7 @@ u8 *find_table_entry(struct UnitObj *obj, u8 *boxTable)
 }
 
 
-NONMATCH("asm/code_08049014/find_zone_offset.s", struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY, ByteArg groundedArg, ByteArg useDirArg))
+struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY, ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
@@ -1006,6 +1004,7 @@ NONMATCH("asm/code_08049014/find_zone_offset.s", struct ZoneEntry *find_zone_off
     s32 z;
     const u8 *dir;
     u32 k;
+    s32 j;
     u32 w;
 
     if (grounded && obj->unk18 != 0)
@@ -1049,7 +1048,6 @@ NONMATCH("asm/code_08049014/find_zone_offset.s", struct ZoneEntry *find_zone_off
         y1 = y0;
         break;
     case 2:
-    case 8:
         x0 = x1;
         y0 = y1;
         break;
@@ -1062,6 +1060,10 @@ NONMATCH("asm/code_08049014/find_zone_offset.s", struct ZoneEntry *find_zone_off
         break;
     case 5:
         x1 = x0;
+        break;
+    case 8:
+        x0 = x1;
+        y0 = y1;
         break;
     case 10:
         x0 = x1;
@@ -1083,11 +1085,14 @@ NONMATCH("asm/code_08049014/find_zone_offset.s", struct ZoneEntry *find_zone_off
             if (useDir)
             {
                 k = e->dir;
-                if (dir[0] == k || dir[1] == k || dir[2] == k)
+                for (j = 0; j < 3; j++)
                 {
-                    *outX = obj->x - (e->x0 << 12);
-                    *outY = obj->y - (e->y0 << 12);
-                    return e;
+                    if (dir[j] == k)
+                    {
+                        *outX = obj->x - (e->x0 << 12);
+                        *outY = obj->y - (e->y0 << 12);
+                        return e;
+                    }
                 }
             }
             else
@@ -1098,11 +1103,12 @@ NONMATCH("asm/code_08049014/find_zone_offset.s", struct ZoneEntry *find_zone_off
             }
         }
         if (e->flagsA & 2)
-            return NULL;
+            goto not_found;
         e++;
     }
+not_found:
+    return NULL;
 }
-END_NONMATCH
 
 /*
  * Resets the unit's link and animation fields, then looks up the 6-bit code
@@ -1144,14 +1150,12 @@ void obj_reset_anim_code(struct UnitObj *unit)
 }
 
 
-NONMATCH("asm/code_08049014/obj_resolve_entry_contacts.s", void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 count, u8 flag))
+void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 count, u8 flag)
 {
     s32 left;
     s32 top;
     s32 z;
     u16 best;
-    s32 n;
-    struct UnitObj *e;
 
     if (!(obj->flags20C & 1))
         return;
@@ -1167,346 +1171,351 @@ NONMATCH("asm/code_08049014/obj_resolve_entry_contacts.s", void obj_resolve_entr
     best = (obj->link238 != -1)
         ? obj->unk14 + obj->unk18 - (list[obj->link238]->unk14 + list[obj->link238]->unk18)
         : 0;
-    n = (obj->flags20D & 1) ? count : 2;
-    for (; n != 0; n--, list++)
     {
-        e = *list;
-        if (obj->variant54 != e->variant54 && (flag == 0 || (e->flags210 & 0x20)))
+        s32 n;
+        struct UnitObj *e;
+
+        n = (obj->flags20D & 1) ? count : 2;
+        for (; n != 0; n--, list++)
         {
-            s32 hops;
-            u32 push;
-            u32 pushed;
-            struct UnitObj *next;
-
-            hops = 0;
-            while (1)
+            e = *list;
+            if (obj->variant54 != e->variant54 && (flag == 0 || (e->flags210 & 0x20)))
             {
-                if (!(e->flags20C & 1))
-                    goto skip;
-                if ((e->flags216 & 0x20) && e->variant54 != obj->unk29)
-                    goto skip;
-                if (e->unk29 == obj->variant54)
-                    goto skip;
-                if (!(e->flags20E & 0x38))
-                {
-                    push = ((struct PushBits *)&obj->flags20C)->pushable & ((struct PushBits *)&e->flags20C)->pushes;
-                    pushed = ((struct PushBits *)&e->flags20C)->pushable & ((struct PushBits *)&obj->flags20C)->pushes;
-                }
-                else
-                {
-                    push = ((struct PushBits20D *)&obj->flags20D)->pushable & ((struct PushBits *)&e->flags20C)->pushes;
-                    pushed = ((struct PushBits *)&e->flags20C)->pushable & ((struct PushBits20D *)&obj->flags20D)->pushes;
-                }
-                if (push)
-                {
-                    s32 ew, eh, eyo, ow, oh, oyo;
-                    s32 ex, ey, ez, ox, oy, oz;
-                    s32 dx, dy, dz;
+                s32 hops;
+                u32 push;
+                u32 pushed;
+                struct UnitObj *next;
 
-                    ew = e->width272;
-                    ex = e->x - (e->width272 >> 1);
-                    ow = obj->width272;
-                    ox = left;
-                    if (ex < ox)
-                        dx = ex + ew - ox;
-                    else
-                        dx = ow + ox - ex;
-                    if (dx <= 0)
+                hops = 0;
+                while (1)
+                {
+                    if (!(e->flags20C & 1))
                         goto skip;
-                    eyo = e->unk270;
-                    eh = e->unk276;
-                    ey = e->y + eyo;
-                    oyo = obj->unk270;
-                    oh = obj->unk276;
-                    oy = top + oyo;
-                    if (ey > oy)
-                        dy = oy - (ey - eh);
-                    else
-                        dy = ey - (oy - oh);
-                    if (dy <= 0)
+                    if ((e->flags216 & 0x20) && e->variant54 != obj->unk29)
                         goto skip;
-                    oz = z;
-                    ez = obj_box_bottom(e);
-                    if (ez <= oz)
+                    if (e->unk29 == obj->variant54)
+                        goto skip;
+                    if (!(e->flags20E & 0x38))
                     {
-                        dz = ez + e->unk274 - oz;
-                        if (dz <= 0 && ez + e->unk274 >= obj->unk14
-                            && (obj->link238 == -1 || -dz < (s16)best))
-                        {
-                            best = -dz;
-                            obj->link238 = e->variant54;
-                        }
+                        push = ((struct PushBits *)&obj->flags20C)->pushable & ((struct PushBits *)&e->flags20C)->pushes;
+                        pushed = ((struct PushBits *)&e->flags20C)->pushable & ((struct PushBits *)&obj->flags20C)->pushes;
                     }
                     else
                     {
-                        dz = oz + obj->unk274 - ez;
+                        push = ((struct PushBits20D *)&obj->flags20D)->pushable & ((struct PushBits *)&e->flags20C)->pushes;
+                        pushed = ((struct PushBits *)&e->flags20C)->pushable & ((struct PushBits20D *)&obj->flags20D)->pushes;
                     }
-                    if (dz >= 0)
+                    if (push)
                     {
-                        s32 side, eside, vert, evert, kind;
-                        s32 sx, esx, sy, esy;
-                        u32 dir;
+                        s32 ew, eh, eyo, ow, oh, oyo;
+                        s32 ex, ey, ez, ox, oy, oz;
+                        s32 dx, dy, dz;
 
-                        side = 0;
-                        eside = 0;
-                        vert = 0;
-                        evert = 0;
-                        if (obj->unk29 == e->variant54)
+                        ew = e->width272;
+                        ex = e->x - (e->width272 >> 1);
+                        ow = obj->width272;
+                        ox = left;
+                        if (ex < ox)
+                            dx = ex + ew - ox;
+                        else
+                            dx = ow + ox - ex;
+                        if (dx <= 0)
+                            goto skip;
+                        eyo = e->unk270;
+                        eh = e->unk276;
+                        ey = e->y + eyo;
+                        oyo = obj->unk270;
+                        oh = obj->unk276;
+                        oy = top + oyo;
+                        if (ey > oy)
+                            dy = oy - (ey - eh);
+                        else
+                            dy = ey - (oy - oh);
+                        if (dy <= 0)
+                            goto skip;
+                        oz = z;
+                        ez = obj_box_bottom(e);
+                        if (ez <= oz)
                         {
-                            vert = 2;
-                            evert = 1;
-                        }
-                        else if (obj->unk3C + obj->unk40 + obj->unk274 <= ez)
-                        {
-                            vert = 1;
-                            evert = 2;
-                        }
-                        else if (obj->unk3C + obj->unk40 >= ez + e->unk274)
-                        {
-                            vert = 2;
-                            evert = 1;
-                        }
-                        if ((e->flags20E & 0x80) && vert == 2)
-                        {
-                            if (obj->unk29 != e->variant54)
-                                obj->unk18 = (obj->unk18 + dz) & ~0xFF;
-                            obj->link238 = e->variant54;
-                            obj->unk1 = e->variant54;
-                            best = 0;
-                            if (obj->flags2B5 & 8)
-                                obj_stop_motion(obj);
-                            else if (obj->counter25C >= 0)
-                                obj_reset_move_state(obj);
-                        }
-                        else if (vert == 1)
-                        {
-                            if ((obj->unk4C & 0x180) != 0x80 && e->unk29 != obj->variant54)
+                            dz = ez + e->unk274 - oz;
+                            if (dz <= 0 && ez + e->unk274 >= obj->unk14
+                                && (obj->link238 == -1 || -dz < (s16)best))
                             {
-                                obj->unk18 -= dz;
-                                if (obj->counter25C >= 0 && obj->unk258 > 0)
-                                    obj->unk258 = -obj->unk258;
+                                best = -dz;
+                                obj->link238 = e->variant54;
                             }
                         }
                         else
                         {
-                            kind = 0;
-                            if (!(e->flags20E & 0x80))
+                            dz = oz + obj->unk274 - ez;
+                        }
+                        if (dz >= 0)
+                        {
+                            s32 side, eside, vert, evert, kind;
+                            s32 sx, esx, sy, esy;
+                            u32 dir;
+
+                            side = 0;
+                            eside = 0;
+                            vert = 0;
+                            evert = 0;
+                            if (obj->unk29 == e->variant54)
                             {
-                                if (ez <= oz && obj->unk40 > 0)
-                                {
-                                    ew = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->unk274);
-                                    ex = e->x - ew / 2;
-                                    eh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->unk274);
-                                    eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz, e->unk274);
-                                    ey = e->y + eyo;
-                                    kind = 1;
-                                }
-                                else if (vert == 0 && oz <= ez && e->unk40 > 0)
-                                {
-                                    ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz, obj->unk274);
-                                    ox = obj->x - ow / 2;
-                                    oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz, obj->unk274);
-                                    oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz, obj->unk274);
-                                    oy = obj->y + oyo;
-                                    kind = 2;
-                                }
-                                if (kind != 0)
-                                {
-                                    if (ex < ox)
-                                        dx = ex + ew - ox;
-                                    else
-                                        dx = ow + ox - ex;
-                                    if (dx <= 0)
-                                        goto skip;
-                                    if (ey > oy)
-                                        dy = oy - (ey - eh);
-                                    else
-                                        dy = ey - (oy - oh);
-                                    if (dy <= 0)
-                                        goto skip;
-                                }
+                                vert = 2;
+                                evert = 1;
                             }
-                            sx = obj->unk34;
-                            esx = e->unk34;
-                            sy = obj->unk38;
-                            esy = e->unk38;
-                            if (sx == esx && sy == esy)
+                            else if (obj->unk3C + obj->unk40 + obj->unk274 <= ez)
                             {
-                                dir = ((struct SideBits24 *)&obj->flags24)->dir;
-                                if (dir < 2)
+                                vert = 1;
+                                evert = 2;
+                            }
+                            else if (obj->unk3C + obj->unk40 >= ez + e->unk274)
+                            {
+                                vert = 2;
+                                evert = 1;
+                            }
+                            if ((e->flags20E & 0x80) && vert == 2)
+                            {
+                                if (obj->unk29 != e->variant54)
+                                    obj->unk18 = (obj->unk18 + dz) & ~0xFF;
+                                obj->link238 = e->variant54;
+                                obj->unk1 = e->variant54;
+                                best = 0;
+                                if (obj->flags2B5 & 8)
+                                    obj_stop_motion(obj);
+                                else if (obj->counter25C >= 0)
+                                    obj_reset_move_state(obj);
+                            }
+                            else if (vert == 1)
+                            {
+                                if ((obj->unk4C & 0x180) != 0x80 && e->unk29 != obj->variant54)
                                 {
-                                    side = 1;
-                                    eside = 4;
-                                }
-                                else if (dir < 3)
-                                {
-                                    side = 8;
-                                    eside = 2;
-                                }
-                                else if (dir < 6)
-                                {
-                                    side = 4;
-                                    eside = 1;
-                                }
-                                else if (dir < 7)
-                                {
-                                    side = 2;
-                                    eside = 8;
-                                }
-                                else
-                                {
-                                    side = 1;
-                                    eside = 4;
+                                    obj->unk18 -= dz;
+                                    if (obj->counter25C >= 0 && obj->unk258 > 0)
+                                        obj->unk258 = -obj->unk258;
                                 }
                             }
                             else
                             {
-                                s32 oh2 = oh;
-                                s32 eh2 = eh;
-                                s32 oyo2 = oyo;
-                                s32 eyo2 = eyo;
-
-                                if (kind == 1)
+                                kind = 0;
+                                if (!(e->flags20E & 0x80))
                                 {
-                                    s32 ob = obj->unk3C + obj->unk40;
-                                    s32 eb = e->unk3C + e->unk40;
-                                    s32 d = eb + e->unk274 - ob;
-
-                                    eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk276 * d, e->unk274);
-                                    eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk270 * d, e->unk274);
+                                    if (ez <= oz && obj->unk40 > 0)
+                                    {
+                                        ew = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->unk274);
+                                        ex = e->x - ew / 2;
+                                        eh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->unk274);
+                                        eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz, e->unk274);
+                                        ey = e->y + eyo;
+                                        kind = 1;
+                                    }
+                                    else if (vert == 0 && oz <= ez && e->unk40 > 0)
+                                    {
+                                        ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz, obj->unk274);
+                                        ox = obj->x - ow / 2;
+                                        oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz, obj->unk274);
+                                        oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz, obj->unk274);
+                                        oy = obj->y + oyo;
+                                        kind = 2;
+                                    }
+                                    if (kind != 0)
+                                    {
+                                        if (ex < ox)
+                                            dx = ex + ew - ox;
+                                        else
+                                            dx = ow + ox - ex;
+                                        if (dx <= 0)
+                                            goto skip;
+                                        if (ey > oy)
+                                            dy = oy - (ey - eh);
+                                        else
+                                            dy = ey - (oy - oh);
+                                        if (dy <= 0)
+                                            goto skip;
+                                    }
                                 }
-                                else if (kind == 2)
+                                sx = obj->unk34;
+                                esx = e->unk34;
+                                sy = obj->unk38;
+                                esy = e->unk38;
+                                if (sx == esx && sy == esy)
                                 {
-                                    s32 ob = obj->unk3C + obj->unk40;
-                                    s32 eb = e->unk3C + e->unk40;
-                                    s32 d = ob + obj->unk274 - eb;
-
-                                    oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk276 * d, obj->unk274);
-                                    oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk270 * d, obj->unk274);
-                                }
-                                if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
-                                {
-                                    if (obj->unk34 < e->unk34)
+                                    dir = ((struct SideBits24 *)&obj->flags24)->dir;
+                                    if (dir < 2)
+                                    {
+                                        side = 1;
+                                        eside = 4;
+                                    }
+                                    else if (dir < 3)
+                                    {
+                                        side = 8;
+                                        eside = 2;
+                                    }
+                                    else if (dir < 6)
+                                    {
+                                        side = 4;
+                                        eside = 1;
+                                    }
+                                    else if (dir < 7)
                                     {
                                         side = 2;
                                         eside = 8;
                                     }
                                     else
                                     {
-                                        side = 8;
-                                        eside = 2;
+                                        side = 1;
+                                        eside = 4;
                                     }
-                                }
-                                else if (obj->unk38 > e->unk38)
-                                {
-                                    side = 1;
-                                    eside = 4;
                                 }
                                 else
                                 {
-                                    side = 4;
-                                    eside = 1;
-                                }
-                            }
-                            if (side == 8)
-                            {
-                                if (obj->x < obj->unk34 || (kind == 1 && obj->unk40 > 0))
-                                {
-                                    s32 lim, pos;
+                                    s32 oh2 = oh;
+                                    s32 eh2 = eh;
+                                    s32 oyo2 = oyo;
+                                    s32 eyo2 = eyo;
 
-                                    if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                        lim = e->x + ((e->width272 + obj->width272) >> 1);
-                                    else
-                                        lim = obj->unk34;
-                                    pos = e->x + (ew + ow) / 2;
-                                    if (pos > lim)
-                                        pos = lim;
-                                    if (pos > obj->x)
-                                        obj->x = pos;
-                                }
-                            }
-                            else if (side == 2)
-                            {
-                                if (obj->x > obj->unk34 || (kind == 1 && obj->unk40 > 0))
-                                {
-                                    s32 lim, pos;
+                                    if (kind == 1)
+                                    {
+                                        s32 ob = obj->unk3C + obj->unk40;
+                                        s32 eb = e->unk3C + e->unk40;
+                                        s32 d = eb + e->unk274 - ob;
 
-                                    if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                        lim = e->x - ((e->width272 + obj->width272) >> 1);
-                                    else
-                                        lim = obj->unk34;
-                                    pos = e->x - (ew + ow) / 2;
-                                    if (pos < lim)
-                                        pos = lim;
-                                    if (pos < obj->x)
-                                        obj->x = pos;
-                                }
-                            }
-                            else if (side == 1)
-                            {
-                                if (obj->y < obj->unk38 || (kind == 1 && obj->unk40 > 0))
-                                {
-                                    s32 lim, pos;
+                                        eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk276 * d, e->unk274);
+                                        eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk270 * d, e->unk274);
+                                    }
+                                    else if (kind == 2)
+                                    {
+                                        s32 ob = obj->unk3C + obj->unk40;
+                                        s32 eb = e->unk3C + e->unk40;
+                                        s32 d = ob + obj->unk274 - eb;
 
-                                    if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                        lim = e->y + (e->unk270 + obj->unk276 - obj->unk270);
+                                        oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk276 * d, obj->unk274);
+                                        oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk270 * d, obj->unk274);
+                                    }
+                                    if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
+                                    {
+                                        if (obj->unk34 < e->unk34)
+                                        {
+                                            side = 2;
+                                            eside = 8;
+                                        }
+                                        else
+                                        {
+                                            side = 8;
+                                            eside = 2;
+                                        }
+                                    }
+                                    else if (obj->unk38 > e->unk38)
+                                    {
+                                        side = 1;
+                                        eside = 4;
+                                    }
                                     else
-                                        lim = obj->unk38;
-                                    pos = e->y + (eyo + oh - oyo);
-                                    if (pos > lim)
-                                        pos = lim;
-                                    if (pos > obj->y)
-                                        obj->y = pos;
+                                    {
+                                        side = 4;
+                                        eside = 1;
+                                    }
                                 }
-                            }
-                            else
-                            {
-                                if (obj->y > obj->unk38 || (kind == 1 && obj->unk40 > 0))
+                                if (side == 8)
                                 {
-                                    s32 lim, pos;
+                                    if (obj->x < obj->unk34 || (kind == 1 && obj->unk40 > 0))
+                                    {
+                                        s32 lim, pos;
 
-                                    if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                        lim = e->y + (e->unk270 - e->unk276 - obj->unk270);
-                                    else
-                                        lim = obj->unk38;
-                                    pos = e->y + (eyo - eh - oyo);
-                                    if (pos < lim)
-                                        pos = lim;
-                                    if (pos < obj->y)
-                                        obj->y = pos;
+                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->x + ((e->width272 + obj->width272) >> 1);
+                                        else
+                                            lim = obj->unk34;
+                                        pos = e->x + (ew + ow) / 2;
+                                        if (pos > lim)
+                                            pos = lim;
+                                        if (pos > obj->x)
+                                            obj->x = pos;
+                                    }
+                                }
+                                else if (side == 2)
+                                {
+                                    if (obj->x > obj->unk34 || (kind == 1 && obj->unk40 > 0))
+                                    {
+                                        s32 lim, pos;
+
+                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->x - ((e->width272 + obj->width272) >> 1);
+                                        else
+                                            lim = obj->unk34;
+                                        pos = e->x - (ew + ow) / 2;
+                                        if (pos < lim)
+                                            pos = lim;
+                                        if (pos < obj->x)
+                                            obj->x = pos;
+                                    }
+                                }
+                                else if (side == 1)
+                                {
+                                    if (obj->y < obj->unk38 || (kind == 1 && obj->unk40 > 0))
+                                    {
+                                        s32 lim, pos;
+
+                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->y + (e->unk270 + obj->unk276 - obj->unk270);
+                                        else
+                                            lim = obj->unk38;
+                                        pos = e->y + (eyo + oh - oyo);
+                                        if (pos > lim)
+                                            pos = lim;
+                                        if (pos > obj->y)
+                                            obj->y = pos;
+                                    }
+                                }
+                                else
+                                {
+                                    if (obj->y > obj->unk38 || (kind == 1 && obj->unk40 > 0))
+                                    {
+                                        s32 lim, pos;
+
+                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->y + (e->unk270 - e->unk276 - obj->unk270);
+                                        else
+                                            lim = obj->unk38;
+                                        pos = e->y + (eyo - eh - oyo);
+                                        if (pos < lim)
+                                            pos = lim;
+                                        if (pos < obj->y)
+                                            obj->y = pos;
+                                    }
                                 }
                             }
-                        }
-                        if (push)
-                        {
-                            ((struct SideBits24 *)&obj->flags24)->side |= side;
-                            ((struct VertBits24 *)&obj->flags24)->vert |= vert;
-                            if (obj->unk0 == -1)
-                                obj->unk0 = e->variant54;
-                            if (!(e->flags20E & 0x38))
-                                ((struct TouchBits25 *)&obj->flags25)->touched = 1;
-                            else
-                                ((struct TouchBits25 *)&obj->flags25)->touchedObj = 1;
-                        }
-                        if (pushed)
-                        {
-                            ((struct SideBits24 *)&e->flags24)->side |= eside;
-                            ((struct VertBits24 *)&e->flags24)->vert |= evert;
-                            if (obj->unk0 == -1)
-                                obj->unk0 = e->variant54;
-                            ((struct TouchBits25 *)&e->flags25)->touched = 1;
+                            if (push)
+                            {
+                                ((struct SideBits24 *)&obj->flags24)->side |= side;
+                                ((struct VertBits24 *)&obj->flags24)->vert |= vert;
+                                if (obj->unk0 == -1)
+                                    obj->unk0 = e->variant54;
+                                if (!(e->flags20E & 0x38))
+                                    ((struct TouchBits25 *)&obj->flags25)->touched = 1;
+                                else
+                                    ((struct TouchBits25 *)&obj->flags25)->touchedObj = 1;
+                            }
+                            if (pushed)
+                            {
+                                ((struct SideBits24 *)&e->flags24)->side |= eside;
+                                ((struct VertBits24 *)&e->flags24)->vert |= evert;
+                                if (obj->unk0 == -1)
+                                    obj->unk0 = e->variant54;
+                                ((struct TouchBits25 *)&e->flags25)->touched = 1;
+                            }
                         }
                     }
+                skip:
+                    if ((e->flags20E & 0x38) != 0x18)
+                        break;
+                    next = ((struct ContactLink *)e)->next;
+                    if (next == NULL || !(next->flags20C & 1))
+                        break;
+                    e = next;
+                    if (++hops > 1)
+                        break;
                 }
-            skip:
-                if ((e->flags20E & 0x38) != 0x18)
-                    break;
-                next = ((struct ContactLink *)e)->next;
-                if (next == NULL || !(next->flags20C & 1))
-                    break;
-                e = next;
-                if (++hops > 1)
-                    break;
             }
         }
     }
@@ -1516,4 +1525,3 @@ NONMATCH("asm/code_08049014/obj_resolve_entry_contacts.s", void obj_resolve_entr
         obj_stop_motion(obj);
     }
 }
-END_NONMATCH

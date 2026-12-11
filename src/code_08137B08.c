@@ -656,12 +656,12 @@ NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(s
     y = obj->posY / 0x100;
     margin = center->posY;
     c = margin / 0x100;
-    top = c - *(s16 *)((u8 *)route + 0x38);
-    bottom = *(s16 *)((u8 *)route + 0x3A) + c;
+    top = c - ((struct EnemyArea *)route)->top;
+    bottom = ((struct EnemyArea *)route)->bottom + c;
     seed = center->posX;
     c = seed / 0x100;
-    left = c - *(s16 *)((u8 *)route + 0x3C);
-    right = *(s16 *)((u8 *)route + 0x3E) + c;
+    left = c - ((struct EnemyArea *)route)->left;
+    right = ((struct EnemyArea *)route)->right + c;
     seed = mt19937_next();
     len = obj->unk130[rand_below(2, seed)];
     margin = (*((u8 *)obj + 0x136) & 1) * (s16)len;
@@ -1264,7 +1264,7 @@ void obj_move_interp(struct Enemy *obj)
     }
 }
 
-NONMATCH("asm/code_08137B08/obj_approach_step.s", void obj_approach_step(struct Enemy *obj))
+void obj_approach_step(struct Enemy *obj)
 {
     s32 dx;
     s32 dy;
@@ -1280,8 +1280,8 @@ NONMATCH("asm/code_08137B08/obj_approach_step.s", void obj_approach_step(struct 
         {
             routines = &gMathRoutines;
             len = ((s32 (*)(s32))*routines)(dx * dx + dy * dy);
-            obj->posX += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(obj->unk2D8 * dx, len);
-            obj->posY += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(obj->unk2D8 * dy, len);
+            obj->posX += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(dx * obj->unk2D8, len);
+            obj->posY += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(dy * obj->unk2D8, len);
         }
         obj->unk2D8 -= obj->unk248;
         if (obj->unk2D8 <= 0)
@@ -1295,7 +1295,6 @@ NONMATCH("asm/code_08137B08/obj_approach_step.s", void obj_approach_step(struct 
         }
     }
 }
-END_NONMATCH
 
 /*
  * One frame of an accelerating move (as started by obj_start_move_zero_anchor), skipped while

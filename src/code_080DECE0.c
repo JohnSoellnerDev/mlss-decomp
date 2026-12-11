@@ -1079,14 +1079,18 @@ void obj_pose_active_arrive_idle(struct ActorObj *obj)
     }
 }
 
-NONMATCH("asm/code_080DECE0/fx_obj_spawn.s", void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u32 flag, u32 count, u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words))
+void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u32 flag,
+                  u32 count, u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words)
 {
     struct FxSpawnList *task;
     struct ActorObj *spawned;
     u32 keyId = key;
     u32 *out;
     register u32 total;
-    u32 *p;
+    register u32 *p asm("r2");
+    u32 *q;
+    s32 angle;
+    s32 sine;
 
     task = task_create_list_44(next);
     task->baseX = a;
@@ -1109,22 +1113,27 @@ NONMATCH("asm/code_080DECE0/fx_obj_spawn.s", void fx_obj_spawn(u32 a, u32 b, u32
             words--;
         } while (words != -1);
     }
-    if ((short)flag == 0)
+    if (flag == 0)
     {
         count = count - 1;
         if (count != -1)
         {
             do
             {
-                *(p = out++) = gCosineTable[MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(count << 8, total) & 0xFF] / 0x40;
-                *out++ = 0;
-                *(p = out++) = gSineTable[MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(count << 8, total) & 0xFF] / 0x40;
+                *(q = out++) = gCosineTable[MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(count << 8, total) & 0xFF] / 0x40;
+                *(q = out++) = 0;
+                angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(count << 8, total);
+                p = out;
+                sine = gSineTable[angle & 0xFF];
+                out = p + 1;
+                if (sine < 0)
+                    sine += 0x3F;
+                *p = sine >> 6;
                 count = count - 1;
             } while (count != -1);
         }
     }
 }
-END_NONMATCH
 
 extern void (*const gEffectRoutineTable[])();
 extern const s16 gUnk_083910F0[];
@@ -1778,14 +1787,22 @@ void step_particle(struct Particle *obj, s16 *params)
     obj->timer = (u16)obj->timer - 1;
 }
 
-NONMATCH("asm/code_080DECE0/orbit_point.s", void orbit_point(struct Particle *obj))
+/* Rotates the pair (*a, *b) by the table angle; cos/sin are scaled down to 1.0 = 0x100. */
+static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
+{
+    s32 t = *a;
+
+    *a = ((t * (gCosineTable[angle] / 64)) - (*b * (gSineTable[angle] / 64))) / 256;
+    *b = ((*b * (gCosineTable[angle] / 64)) + (t * (gSineTable[angle] / 64))) / 256;
+}
+
+void orbit_point(struct Particle *obj)
 {
   s32 radius;
   s32 angle;
   s32 x;
   s32 y;
   s32 z;
-  s32 t;
   radius = obj->x;
   angle = obj->dh;
   radius = (radius * 254) / 256;
@@ -1793,19 +1810,15 @@ NONMATCH("asm/code_080DECE0/orbit_point.s", void orbit_point(struct Particle *ob
   x = radius * (gCosineTable[angle & 0xFF] / 64);
   y = radius * (gSineTable[angle & 0xFF] / 64);
   z = 0;
-  t = y;
-  y = ((t * (gCosineTable[20] / 64)) - (z * (gSineTable[20] / 64))) / 256;
-  z = ((t * (gSineTable[20] / 64)) + (z * (gCosineTable[20] / 64))) / 256;
-  t = z;
-  z = ((t * (gCosineTable[20] / 64)) - (x * (gSineTable[20] / 64))) / 256;
-  x = (obj->posX = ((x * (gCosineTable[20] / 64)) + (t * (gSineTable[20] / 64))) / 256);
+  rotate_pair(&y, &z, 20);
+  rotate_pair(&z, &x, 20);
+  obj->posX = x;
   obj->posH = y;
   obj->posY = z;
   obj->x = radius;
   obj->dh = angle;
   obj->timer--;
 }
-END_NONMATCH
 
 /* Shows frame obj->rec of a picture-archive animation on a sprite: queues the 0x100 bytes of tiles
  * of archive entry rec->index to OBJ VRAM 0x06016800 and copies the entry after it (the one after

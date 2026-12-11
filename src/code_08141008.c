@@ -556,10 +556,13 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = ent->rec;
     u8 *sensor = ent->sensor;
-    u8 idx;
     struct Actor *target;
     struct Actor *cand;
-    s16 box[8];
+    struct
+    {
+        s16 box[8];
+        u8 idx;
+    } loc;
     u8 k;
     u8 j;
     u8 limit;
@@ -577,19 +580,19 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
 
     if (ent->sprite->unk2C <= 0x5F)
         return;
-    if (find_active_entry(owner, &idx) != 0)
-        target = *(struct Actor **)((u8 *)owner + idx * 4 + 0x28);
+    if (find_active_entry(owner, &loc.idx) != 0)
+        target = *(struct Actor **)((u8 *)owner + loc.idx * 4 + 0x28);
     else
         target = *(struct Actor **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
-    obj_box_to_stack(box, ent, 0x11, (u16)(ai->index + 0x22));
-    if (boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
+    obj_box_to_stack(loc.box, ent, 0x11, (u16)(ai->index + 0x22));
+    if (boxes_overlap(loc.box, ent, target, 0x7FFF, 0x7FFF) == 0)
         return;
     for (k = 0; k < sensor[1]; k++)
     {
-        obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
-        if (point_in_box(box, target, 0x7FFF, 0))
+        obj_box_to_stack(loc.box, ent, 0x22, k * 8 + 2);
+        if (point_in_box(loc.box, target, 0x7FFF, 0))
             return;
-        if (point_in_box(box, ent, 0x7FFF, 0))
+        if (point_in_box(loc.box, ent, 0x7FFF, 0))
             return;
     }
     ai->timer = 0;
@@ -662,16 +665,16 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
         y = target->posY + dy;
         for (j = 0; j < sensor[1]; j++)
         {
-            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
-            if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
+            obj_box_to_stack(loc.box, ent, 0x22, j * 8 + 2);
+            if (x >= loc.box[0] * 0x100 && x <= loc.box[1] * 0x100 && y >= loc.box[3] * 0x100 && y <= loc.box[2] * 0x100)
                 return;
         }
         x = target->posX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 2);
         y = target->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 2);
         for (j = 0; j < sensor[1]; j++)
         {
-            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
-            if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
+            obj_box_to_stack(loc.box, ent, 0x22, j * 8 + 2);
+            if (x >= loc.box[0] * 0x100 && x <= loc.box[1] * 0x100 && y >= loc.box[3] * 0x100 && y <= loc.box[2] * 0x100)
                 return;
         }
 
@@ -684,8 +687,12 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
         ((struct Byte56 *)&cand->flags20D)->bit5 = 0;
         obj_set_or_add_pos(cand, ent->posX, ent->posY + 0x200, ent->posZ + ent->dz + 0x1000, 1, 0);
         start_z_move(cand, cand->posZ + cand->dz + 0x180, 0xA0, 0, 0);
-        ai->timer = k;
-        start_move_to(cand, target->posX + dx, target->posY + dy, 0x180, (u8)0);
+        {
+            s32 speed = 0x180;
+
+            ai->timer = k;
+            start_move_to(cand, target->posX + dx, target->posY + dy, speed, (u8)0);
+        }
         ((struct Byte56 *)&cand->flags20C)->bit5 = 1;
         ((struct Byte56 *)&cand->flags20C)->bit7 = 1;
         ((struct Byte56 *)&cand->flags20C)->bit6 = 1;

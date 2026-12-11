@@ -335,10 +335,12 @@ NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct 
     if (obj == (struct SpriteObj *)((u8 *)obj->ring + 8)) {
         state = obj->mode & 6;
         if (state == 2) {
-            if (obj->ring->anim == -1) {
+            s16 anim = ((struct SpriteNode *)((u8 *)obj - 8))->anim;
+
+            if (anim == -1) {
                 altA = 0x2029;
                 altB = 0x2028;
-            } else if (obj->ring->anim == -2) {
+            } else if (anim == -2) {
                 altA = 0x2058;
                 altB = 0x2057;
             }
@@ -668,14 +670,14 @@ void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 p
     }
 }
 
-NONMATCH("asm/code_080835B0/find_frame_entry.s", s32 find_frame_entry(struct FrameObj *obj, s32 index))
+s32 find_frame_entry(struct FrameObj *obj, s32 index)
 {
     struct FramePose *pose;
     const s8 *row;
-    s32 offset;
     s32 sx;
     s32 sy;
-    s32 state;
+    s32 anim;
+    s16 state;
 
     if (obj->flags76 & 0x40)
         return -1;
@@ -686,12 +688,14 @@ NONMATCH("asm/code_080835B0/find_frame_entry.s", s32 find_frame_entry(struct Fra
         return -1;
     if ((pose->mode1E & 0xF) == 1)
     {
+        s32 offset;
+
         state = *(s16 *)(obj->data + 0xEC);
         if (state == -1)
-            offset = 0;
+            anim = 0;
         if (state == -2)
-            offset = 0x4D;
-        offset = gAnimIndexMode1[offset];
+            anim = 0x4D;
+        offset = gAnimIndexMode1[anim];
         if (offset < 0)
             return -1;
         row = gRowsMode1 + offset + index * 9;
@@ -716,6 +720,8 @@ NONMATCH("asm/code_080835B0/find_frame_entry.s", s32 find_frame_entry(struct Fra
     }
     else if ((pose->mode1E & 0xF) == 3)
     {
+        s32 offset;
+
         offset = gAnimIndexMode3[pose->anim];
         if (offset < 0)
             return -1;
@@ -741,7 +747,6 @@ NONMATCH("asm/code_080835B0/find_frame_entry.s", s32 find_frame_entry(struct Fra
     }
     return -1;
 }
-END_NONMATCH
 
 void menu_entry_refresh(void *menu, u32 idx, u32 zero);
 extern u8 gUnk_02000280[];
@@ -759,7 +764,7 @@ NONMATCH("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(v
         while (gModelCtx->palSlots[i] != 0xFFFF)
         {
             i -= 1;
-            if (gModelCtx->palSlots[i] == 0xFFFF || (short)i == 0)
+            if (gModelCtx->palSlots[i] == 0xFFFF || i == 0)
                 break;
         }
         if (i >= 1 && i <= 12)
@@ -768,10 +773,8 @@ NONMATCH("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(v
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gUnk_02000280 + i * 0x20, 0x20);
             ((struct SysBase *)gSys)->unk0 |= 1 << i;
             for (obj = gModelCtx->head; obj != NULL; obj = obj->next)
-            {
                 if (!(obj->flags12 & 0x20) && (obj->unk14 & 0x2000))
                     obj->unk14 = (obj->unk14 & 0xDFFF) | (1 << i);
-            }
             for (i = 0; i < 8; i++)
             {
                 table = *(u8 **)(gWorld + 0x248);
@@ -784,7 +787,7 @@ NONMATCH("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(v
             }
         }
         gModelCtx->unk26 = gModelCtx->unk24;
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gUnk_02000420, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gUnk_02000280 + 13 * 0x20, 0x20);
         ((struct SysBase *)gSys)->unk0 |= 0x2000;
     }
 }

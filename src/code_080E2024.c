@@ -90,6 +90,15 @@ struct CellObj
     u16 unk28;
 };
 
+/* A shadow OAM entry (gSys + 0x80, bank picked by gSys[0x888] bit 3); attr3 holds one affine parameter. */
+struct CellOamEntry
+{
+    u16 attr0;
+    u16 attr1;
+    u32 attr2 : 16;
+    u32 affine : 16;
+};
+
 extern const u8 gUnk_083910F0[];
 extern const u16 gDeltaTable[];
 extern const u8 gCellVtable[];
@@ -488,18 +497,19 @@ static inline void model_add_vertex(s32 **verts, s32 *v, s32 *count)
 #include "model_vertex.h"
 #include "model_oam.h"
 
-NONMATCH("asm/code_080E2024/unknown_thumb_080e237c.s", struct ViewModel *unknown_thumb_080e237c(struct ViewModel *model, struct ModelEntryB *tris, s32 count, u32 unkC, u32 unkE, u32 unkF))
+struct ViewModel *unknown_thumb_080e237c(struct ViewModel *model, struct ModelEntryB *tris, s32 count, u32 unkC, u32 unkE, u32 unkF)
 {
     s32 *verts[32];
     s32 n;
     s32 i;
+    s32 j;
 
     n = 0;
     for (i = 0; i < count; i++)
     {
-        model_add_vertex(verts, &n, tris[i].p0);
-        model_add_vertex(verts, &n, tris[i].p1);
-        model_add_vertex(verts, &n, tris[i].p2);
+        model_add_vertex(verts, tris[i].p0, &n);
+        model_add_vertex(verts, tris[i].p1, &n);
+        model_add_vertex(verts, tris[i].p2, &n);
     }
     model->tableA = heap_alloc_raw(1, n << 4, gTagObj3A);
     model->tableB = heap_alloc_raw(1, count << 4, gTagObj3A);
@@ -521,18 +531,17 @@ NONMATCH("asm/code_080E2024/unknown_thumb_080e237c.s", struct ViewModel *unknown
     model->unk38 = 0xA000;
     model->unk3C = 0x10;
     model->unk3D = 0xF0;
-    for (i = 0; i < n; i++)
-        model->tableA[i].src = verts[i];
-    for (i = 0; i < count; i++)
+    for (j = 0; j < n; j++)
+        model->tableA[j].src = verts[j];
+    for (j = 0; j < count; j++)
     {
-        model->tableB[i].p0 = (s32 *)&model->tableA[model_find_vertex(verts, tris[i].p0)];
-        model->tableB[i].p1 = (s32 *)&model->tableA[model_find_vertex(verts, tris[i].p1)];
-        model->tableB[i].p2 = (s32 *)&model->tableA[model_find_vertex(verts, tris[i].p2)];
-        model->tableB[i].tile = tris->tile;
+        model->tableB[j].p0 = (s32 *)&model->tableA[model_find_vertex(verts, tris[j].p0)];
+        model->tableB[j].p1 = (s32 *)&model->tableA[model_find_vertex(verts, tris[j].p1)];
+        model->tableB[j].p2 = (s32 *)&model->tableA[model_find_vertex(verts, tris[j].p2)];
+        model->tableB[j].tile = tris->tile;
     }
     return model;
 }
-END_NONMATCH
 
 /* Projects the model's faces to the screen: rotates and scales the entry table, then for each face that faces the camera writes its affine inverse into the affine slot, lights it, and emits one OAM entry. *slotCounter counts the faces emitted so far. */
 void sub_080E2598(struct ViewModel *model, u32 *slotCounter)
@@ -794,7 +803,7 @@ struct SpinModel *sub_080E2BE0(struct SpinModel *model, struct ModelEntryB *tris
 
 #include "model_oam.h"
 
-NONMATCH("asm/code_080E2024/sub_080E2DE8.s", void sub_080E2DE8(struct SpinModel *arg, u32 *arg1))
+void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
 {
     struct OamOut *out;
     s32 i;
@@ -821,7 +830,10 @@ NONMATCH("asm/code_080E2024/sub_080E2DE8.s", void sub_080E2DE8(struct SpinModel 
     s32 pc;
     s32 pd;
     u32 page;
+    u32 mat;
     vu16 *cell;
+    u8 *sys = gSys;
+    u8 *mats = gUnk_030003CC;
     s32 pos[3];
 
     out = *(struct OamOut **)(gModelCtx + 0x38);
@@ -911,8 +923,9 @@ NONMATCH("asm/code_080E2024/sub_080E2DE8.s", void sub_080E2DE8(struct SpinModel 
             continue;
         if (pd < -0x7FFF)
             continue;
-        page = (((u32)gSys[0x888] << 0x1C) >> 0x1F) << 10;
-        cell = (vu16 *)(page + (u32)(gUnk_030003CC + (rotIndex << 5)));
+        page = (((u32)sys[0x888] << 0x1C) >> 0x1F) << 10;
+        mat = (rotIndex << 5) + (u32)mats;
+        cell = (vu16 *)(page + mat);
         cell[3];
         cell[3] = pa;
         cell[7];
@@ -934,7 +947,6 @@ NONMATCH("asm/code_080E2024/sub_080E2DE8.s", void sub_080E2DE8(struct SpinModel 
     *(u16 *)gSys |= 1 << arg->b8;
     *(struct OamOut **)(gModelCtx + 0x38) = out;
 }
-END_NONMATCH
 
 /* Frees the buffers at unk4 and unkC; flags bit 0 also frees obj itself. */
 void sub_080E3294(struct OwnerObj *obj, u32 flags)
@@ -962,6 +974,9 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
     register s32 cellH;
     s32 mask;
     s32 k;
+    s32 c;
+    s32 b;
+    s32 i;
 
     sys = gSys;
     frame = obj->unk20;
@@ -983,50 +998,42 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
     {
         register s32 t = frame * speed + k * step - (step << 5);
 
-        if ((short)t <= 0)
+        if (t <= 0)
         {
-            vu16 *cell = (vu16 *)(&sys[(k << 5) + 0x80] + ((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10));
+            volatile struct CellOamEntry *cell = (volatile struct CellOamEntry *)(((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10) + (u32)&sys[(k << 5) + 0x80]);
             s32 pa;
             s32 pd;
 
             pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, cellW);
-            cell[3];
-            cell[3] = pa;
-            cell[7] = 0;
-            cell[7];
-            cell[11];
-            cell[11] = 0;
+            cell[0].affine = pa;
+            cell[1].affine = 0;
+            cell[2].affine = 0;
             pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, cellH);
-            cell[15];
-            cell[15] = pd;
+            cell[3].affine = pd;
             mask |= 1 << k;
         }
         else if (t <= 0x3F)
         {
-            vu16 *cell;
-            s32 c, p, q, a, b, cc, d;
+            volatile struct CellOamEntry *cell;
+            s32 q, a, cc, d, det;
 
             c = gCosineTable[t & 0xFF] / 0x40;
-            p = c + 0x100;
-            a = (cellW * p) / 2;
+            i = c + 0x100;
+            a = (cellW * i) / 2;
             q = c - 0x100;
             cc = (q * cellH) / 2;
             d = (cellW * q) / 2;
-            b = (p * cellH) / 2;
-            c = (a * b - cc * d) / 0x100;
-            b = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((b * 31) << 8, c);
-            d = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((d * -31) << 8, c);
-            cc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((cc * -31) << 8, c);
-            a = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((a * 31) << 8, c);
-            cell = (vu16 *)(&sys[(k << 5) + 0x80] + ((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10));
-            cell[3];
-            cell[3] = b;
-            cell[7];
-            cell[7] = d;
-            cell[11];
-            cell[11] = cc;
-            cell[15];
-            cell[15] = a;
+            b = (i * cellH) / 2;
+            det = (a * b - cc * d) / 0x100;
+            b = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((b * 31) << 8, det);
+            d = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((d * -31) << 8, det);
+            cc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((cc * -31) << 8, det);
+            a = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((a * 31) << 8, det);
+            cell = (volatile struct CellOamEntry *)(((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10) + (u32)&sys[(k << 5) + 0x80]);
+            cell[0].affine = b;
+            cell[1].affine = d;
+            cell[2].affine = cc;
+            cell[3].affine = a;
             mask |= 1 << k;
         }
     }
@@ -1044,37 +1051,34 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
     }
     else
     {
-        u16 *dst;
         register u32 attr2;
         s32 yacc;
-        s32 x;
         s32 n;
-        s32 i;
         s32 j;
         u32 attr1;
 
-        dst = *(u16 **)(sys + 0x880);
+        b = *(s32 *)(sys + 0x880);
         attr2 = palette << 12;
         attr2 |= base;
         for (i = 0, yacc = (cellH - 0x20) / 2; i < rows; i++, yacc += cellH)
         {
             yacc &= 0xFF;
-            for (j = 0, x = (cellW - 0x20) / 2; j < cols; j++, x += cellW)
+            for (j = 0, c = (cellW - 0x20) / 2; j < cols; j++, c += cellW)
             {
-                n = 0x1F - i - j;
+                n = 0x1F - (i + j);
                 if ((1 << n) & mask)
                 {
-                    x &= 0x1FF;
-                    dst[0] = (short)yacc | 0x100;
-                    attr1 = x | 0xFFFF8000;
+                    c &= 0x1FF;
+                    ((u16 *)b)[0] = (short)yacc | 0x100;
+                    attr1 = c | 0xFFFF8000;
                     attr1 |= n << 9;
-                    dst[1] = attr1;
-                    dst[2] = attr2;
-                    dst += 4;
+                    ((u16 *)b)[1] = attr1;
+                    ((u16 *)b)[2] = attr2;
+                    b += 8;
                 }
             }
         }
-        *(u16 **)(sys + 0x880) = dst;
+        *(s32 *)(sys + 0x880) = b;
     }
 }
 END_NONMATCH

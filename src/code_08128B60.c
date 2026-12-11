@@ -165,6 +165,19 @@ static inline u16 save_area_entry(u8 *image)
     return file->slots[bits >> 30].areas[file->slots[bits >> 30].area].entry;
 }
 
+/* Byte i of language track n. */
+static inline const u8 *track_at(u8 **tracks, s32 n, s32 i)
+{
+    return tracks[n] + i;
+}
+
+/* Moves *y down a row when the track's byte at p ends a line. */
+static inline void track_line_down(const u8 *p, u8 *y)
+{
+    if (p[0] == 0 && p[-1] == 0xFF)
+        *y += 13;
+}
+
 struct MenuChild
 {
     u8 filler0[0x14];
@@ -409,7 +422,7 @@ extern const u8 gSaveMenuGfxTag[];
 extern const u8 gSaveMenuOwnerTag[];
 extern const u8 gTileBlockKeys[];
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
-void save_slot_info(void *dst, u32 slot);
+void save_slot_info(void *dst, u8 slot);
 void *owner_create(void *owner, u32 prio, const u8 *tag);
 u32 owner_init_entry(void *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u32 gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
 void status_view_redraw(struct SaveMenu *obj);
@@ -438,6 +451,7 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
     case 0:
     {
         u8 **tracks;
+        u8 **tables;
         u32 **fonts;
         u8 *text;
         s32 code;
@@ -458,22 +472,27 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
         else
         {
             fonts = (u32 **)table_085213b8(3);
-            if (((struct SaveFile *)obj->saveFile)->slots[(gUnk_03000D40 << 28) >> 30].index == 0xFF)
             {
-                u8 **tables = gLangTracksB[gSys[0x8C0]];
+                struct SaveFile *file = (struct SaveFile *)obj->saveFile;
+                register u32 raw asm("r0") = gUnk_03000D40;
+                register u32 bits asm("r3") = raw << 28;
 
-                obj->unkB0 = 1;
-                ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk70, 0x1C);
-                obj->unk82 = 0xFFFF;
-                text = tables[10];
-            }
-            else
-            {
-                obj->unkB0 = 0;
-                save_slot_info(obj->unk70, (gUnk_03000D40 << 28) >> 30);
-                if (obj->unk82 == 0x113)
-                    obj->unkAF |= 1;
-                text = (u8 *)area_table_lookup_081240AC(obj->unk82);
+                if (file->slots[bits >> 30].index == 0xFF)
+                {
+                    tables = gLangTracksB[gSys[0x8C0]];
+                    obj->unkB0 = 1;
+                    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk70, 0x1C);
+                    obj->unk82 = 0xFFFF;
+                    text = tables[10];
+                }
+                else
+                {
+                    obj->unkB0 = 0;
+                    save_slot_info(obj->unk70, bits >> 30);
+                    if (obj->unk82 == 0x113)
+                        obj->unkAF |= 1;
+                    text = (u8 *)area_table_lookup_081240AC(obj->unk82);
+                }
             }
             obj->unkB4 = 0;
             if (text != NULL)
@@ -497,7 +516,10 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
                     }
                     if (font == 0 && code == ' ')
                     {
-                        obj->unkB4 += 2;
+                        do
+                        {
+                            obj->unkB4 += 2;
+                        } while (0);
                     }
                     else
                     {
@@ -527,13 +549,13 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
         obj->unkC8 = heap_alloc(0x800, 1, gSaveMenuTextTag, 1);
         obj->rowY[0] = 0x2E;
         obj->rowY[1] = 0x3B;
-        for (i = 0; tracks[0][i] != 0 || tracks[0][i - 1] == 0xFF; i++)
+        for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)
         {
             if (tracks[0][i] == 0 && tracks[0][i - 1] == 0xFF)
                 obj->rowY[1] += 13;
         }
         obj->rowY[2] = obj->rowY[1] + 13;
-        for (i = 0; tracks[1][i] != 0 || tracks[1][i - 1] == 0xFF; i++)
+        for (i = 0; track_at(tracks, 1, i)[0] != 0 || track_at(tracks, 1, i)[-1] == 0xFF; i++)
         {
             if (tracks[1][i] == 0 && tracks[1][i - 1] == 0xFF)
                 obj->rowY[2] += 13;
@@ -631,15 +653,22 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
     case 9:
     {
         s32 len;
-        u8 *sys = gSys;
 
-        if ((sys[0x888] & 6) == 0)
-            obj->unk94 = (const u8 *)rom_table_entry(0x2B, (u32 *)&len);
-        else
-            obj->unk94 = (const u8 *)rom_table_entry(0x2C, (u32 *)&len);
-        cpu_set(obj->unk94, &gUnk_02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
-        sys = gSys;
-        *(u16 *)(sys + 2) = 0xFFFF;
+        {
+            u8 *sys = gSys;
+
+            if ((sys[0x888] & 6) == 0)
+                obj->unk94 = (const u8 *)rom_table_entry(0x2B, (u32 *)&len);
+            else
+                obj->unk94 = (const u8 *)rom_table_entry(0x2C, (u32 *)&len);
+        }
+        cpu_set(obj->unk94, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
+        {
+            u8 *sys = gSys;
+            s32 all = 0xFFFF;
+
+            *(u16 *)(sys + 2) = all;
+        }
         {
             vu16 *ofs = &gUnk_02000012;
 
@@ -725,6 +754,7 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
         if (obj->unkA4 == 0)
         {
             u8 *sys;
+            s32 i;
 
             if (obj->unkB7 != 1)
                 break;
@@ -782,16 +812,11 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
             ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
             ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[0])->b4 = 0;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[0])->b1_2 = 1;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[1])->b4 = 0;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[1])->b1_2 = 1;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[2])->b4 = 0;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[2])->b1_2 = 1;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[3])->b4 = 0;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[3])->b1_2 = 1;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[4])->b4 = 0;
-            ((struct SaveMenuSpriteFlags *)obj->unk48[4])->b1_2 = 1;
+            for (i = 0; i < 5; i++)
+            {
+                ((struct SaveMenuSpriteFlags *)obj->unk48[i])->b4 = 0;
+                ((struct SaveMenuSpriteFlags *)obj->unk48[i])->b1_2 = 1;
+            }
         }
         else if (obj->unkA4 == 0xFF)
         {

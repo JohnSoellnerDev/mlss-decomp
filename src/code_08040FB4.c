@@ -80,7 +80,9 @@ struct ContactObj
     u8 filler214[0x216 - 0x214];
     u8 flags216;
     u8 flags217;        /* bit 0: recompute the cell levels even when not moving */
-    u8 filler218[0x230 - 0x218];
+    u8 filler218[0x224 - 0x218];
+    u8 *hitTile224;     /* the map cell obj_step_toward_goal was last stopped by */
+    u8 filler228[0x230 - 0x228];
     s32 cellX230;       /* the position obj_update_cell_levels reads the cell at (unused when < 0) */
     s32 cellY234;
     u8 touchGroup238;
@@ -140,6 +142,16 @@ struct ContactBits
 
 #define CONTACT_BITS(obj) ((struct ContactBits *)(obj))
 
+/* ContactObj.moveBits25: the sides obj_step_toward_goal found blocked (1, 2, 4, 8). */
+struct MoveBits25
+{
+    u8 lo3 : 3;
+    u8 sides : 4;
+    u8 b7 : 1;
+};
+
+#define MOVE_BITS(obj) ((struct MoveBits25 *)&(obj)->moveBits25)
+
 /* The height of the object's base: posZ, plus posZB when it is raised or sinking below a target that is too */
 static inline s32 contact_base_z(struct ContactObj *obj)
 {
@@ -173,7 +185,7 @@ struct Bit0Byte
 };
 extern u8 gUnk_02001000[];
 
-NONMATCH("asm/code_08040FB4/obj_update_cell_levels.s", void obj_update_cell_levels(struct ContactObj *obj))
+void obj_update_cell_levels(struct ContactObj *obj)
 {
     u16 w;
     s32 d;
@@ -258,16 +270,16 @@ NONMATCH("asm/code_08040FB4/obj_update_cell_levels.s", void obj_update_cell_leve
             }
         }
         obj->prio23C = hi;
-        i = obj->posY / 0x1000;
+        y = obj->posY / 0x1000;
         end = (obj->posY - obj->posZB) / 0x1000 - 1;
         for (;;)
         {
-            i--;
-            tile = (u8 *)tile_ptr_at(obj->layer290, x, i);
+            y--;
+            tile = (u8 *)tile_ptr_at(obj->layer290, x, y);
             v = (*(u32 *)tile << 6) >> 30;
             if (lo > v)
                 lo = v;
-            if (i <= end)
+            if (y <= end)
                 break;
             if (hi > v)
                 hi = v;
@@ -279,7 +291,6 @@ NONMATCH("asm/code_08040FB4/obj_update_cell_levels.s", void obj_update_cell_leve
         obj->prio23C = obj->shape294->prio1F_2;
     ((struct Bit0Byte *)&obj->flags217)->bit0 = 0;
 }
-END_NONMATCH
 
 /*
  * Writes the OAM entry of an object's status icon (its icon23D kind: 1-3 for a height band, 4-6 for the
@@ -583,7 +594,6 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
       s32 ov;
       s32 ovZ;
       s32 tgtX;
-      s32 tgtY;
       s32 otherTgtX;
       s32 otherTgtY;
       s32 objPart;
@@ -709,12 +719,13 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
       }
       else
       {
-        tgtY = obj->tgtY;
-        otherTgtY = other->tgtY;
+        s32 y = obj->tgtY;
+        s32 oy = other->tgtY;
         tgtX = obj->tgtX;
         otherTgtX = other->tgtX;
-        objLeft = objPart;
-        if ((tgtX == otherTgtX) && (tgtY == otherTgtY))
+        ovZ = y;
+        otherTgtY = oy;
+        if ((tgtX == otherTgtX) && (ovZ == otherTgtY))
         {
           dir = CONTACT_BITS(obj)->dir;
           if (dir <= 1)
@@ -748,9 +759,8 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
         }
         else
         {
-          objY = tgtY + objPart;
-          ovZ = otherTgtY + otherPart;
-          if (((objY - objH) < (otherTgtY + otherPart)) && (objY > (ovZ - otherH)))
+          objY = y + objPart;
+          if (((objY - objH) < (oy += otherPart)) && (objY > (oy - otherH)))
           {
             if (tgtX < otherTgtX)
             {
@@ -764,7 +774,7 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
             }
           }
           else
-            if (tgtY > otherTgtY)
+            if (ovZ > otherTgtY)
           {
             side = 1;
             sideOther = 4;
@@ -809,12 +819,12 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
         else
           if (side == 1)
         {
-          if (obj->posY < tgtY)
+          if (obj->posY < ovZ)
           {
-            v = other->posY + ((objH + otherPart) - objLeft);
-            if (v > tgtY)
+            v = other->posY + ((objH + otherPart) - objPart);
+            if (v > ovZ)
             {
-              v = tgtY;
+              v = ovZ;
             }
             if (v > obj->posY)
             {
@@ -823,12 +833,12 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
           }
         }
         else
-          if (obj->posY > tgtY)
+          if (obj->posY > ovZ)
         {
           v = other->posY + ((otherPart - otherH) - objPart);
-          if (v < obj->tgtY)
+          if (v < ovZ)
           {
-            v = tgtY;
+            v = ovZ;
           }
           if (v < obj->posY)
           {
@@ -880,20 +890,1210 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
 }
 END_NONMATCH
 
+u32 arc_tan2(s32 x, s32 y);
+
+/* one map cell as tile_query and tile_ptr_at return it */
+struct Tile
+{
+    u16 kindA : 3;
+    u16 shape : 4;
+    u16 unk7 : 9;
+    u16 kindC : 4;
+    u16 unk20 : 9;
+    u16 mode : 2;
+    u16 unk31 : 1;
+};
+
+/* ContactObj.flags26 */
+struct GroundBits
+{
+    u8 bit0 : 1;
+    u8 onTile : 1;
+    u8 side : 2;
+    u8 art : 2;
+    u8 hi : 2;
+};
+
+#define GROUND_BITS(obj) ((struct GroundBits *)&(obj)->flags26)
+
+void *obj_probe_tile_heights(struct ContactObj *obj, s32 x, s32 y, s32 *h0, s32 *h1, s32 *h2);
+extern const s8 gDirStepLists[][4];
 NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(struct ContactObj *obj))
 {
-    u32 moved = 0;
+    s32 hBase;
+    s32 hLow;
+    s32 hHigh;
+    s32 dir;
+    s32 tgtLeft;
+    s32 tgtRight;
+    s32 tgtFront;
+    s32 tgtBack;
+    s32 tgtTop;
+    s32 curLeft;
+    s32 curRight;
+    s32 curFront;
+    s32 curBack;
+    s32 curBase;
+    s32 curTop;
+    u32 w;
+    u32 halfW;
+    u32 h;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 tx;
+    s32 ty;
+    s32 idx;
+    u32 climb;
+    register s32 i asm("r8");
 
-    if (obj->posX != obj->tgtX)
+    if (!(obj->flags20C & 1))
+        goto done;
+    if (obj->flags216 & 0x20)
+        goto done;
+    if (!(obj->flags20D & 8))
+        goto done;
+    x = obj->posX;
+    tx = obj->tgtX;
+    y = obj->posY;
+    ty = obj->tgtY;
+    if (x == tx && y == ty)
+        goto done;
+    if (y == ty && x == tx)
+        dir = -1;
+    else
+        dir = (u16)arc_tan2((s16)(ty - y), (s16)(x - tx));
+    if (dir == -1)
+        goto done;
+
+    w = obj->box2W278;
+    halfW = w >> 1;
+    tgtLeft = obj->tgtX - halfW;
+    tgtRight = tgtLeft + w;
+    tgtFront = obj->tgtY - (obj->box2D27C - 0x100);
+    tgtBack = obj->tgtY + 0x100;
+    z = obj->tgtZ;
+    climb = obj->flags20D & 0x20;
+    h = obj->box2H27A;
+    tgtTop = z + obj->tgtZB + h;
+    curLeft = obj->posX - halfW;
+    curRight = curLeft + w;
+    curFront = obj->posY - (obj->box2D27C - 0x100);
+    curBack = curFront + obj->box2D27C;
+    curBase = obj->posZ;
+    if (!climb)
+        curBase += obj->posZB;
+    curTop = curBase + h;
+    obj->hitTile224 = NULL;
+    idx = dir >> 13;
+    if (dir & 0x3FFF)
+        idx |= 1;
+    dir = idx;
+
     {
-        obj->posX += (obj->posX < obj->tgtX) ? 0x100 : -0x100;
-        moved = 1;
-    }
-    if (obj->posY != obj->tgtY)
+    s32 pass;
+    const s8 *list;
+    s32 newX;
+    register s32 newY asm("r10");
+    u32 flags;
+    s32 step;
+
+    for (pass = 0; pass < 2; pass++)
     {
-        obj->posY += (obj->posY < obj->tgtY) ? 0x100 : -0x100;
-        moved = 1;
+        list = gDirStepLists[dir];
+        for (;;)
+        {
+            newX = obj->posX;
+            newY = obj->posY;
+            flags = 0;
+            step = *list++;
+            if (step > 3 && (pass == 0 || MOVE_BITS(obj)->sides))
+                break;
+            switch (step)
+            {
+            case 0:
+            {
+                s32 row;
+                s32 end;
+                struct Tile *tile;
+                s32 sub;
+                s32 x0;
+                s32 x1;
+                s32 y0;
+                s32 y1;
+                s32 a;
+                s32 b;
+                s32 ok;
+
+                i = tgtLeft / 0x1000;
+                row = tgtFront / 0x1000 - pass;
+                end = (tgtRight - 1) / 0x1000;
+                for (; i <= end; i++)
+                {
+                    tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                    if (pass != 0)
+                    {
+                        sub = 0;
+                        if (tile->kindA > 3u)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hBase += 0x400;
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                            else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                            {
+                                if (tile->kindA == 4)
+                                    hBase += obj->posX & 0xF00;
+                                else if (tile->kindA == 5)
+                                    hBase += 0x1000 - (obj->posX & 0xF00);
+                            }
+                            else
+                                sub = obj->box2W278 >> 1;
+                        }
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                        {
+                            y1 = (row + 1) << 12;
+                            if (y1 > curFront)
+                            {
+                                newY = y1 + (obj->box2D27C - 0x100);
+                                flags |= 2;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 1;
+                                break;
+                            }
+                        }
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (pass != 0)
+                        {
+                            if (tile->kindC >= 4 && tile->kindC <= 6)
+                            {
+                                if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                    hHigh += 0x400;
+                                else if (tile->mode & GROUND_BITS(obj)->art)
+                                    sub = 0x1000;
+                                else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                {
+                                    if (tile->kindC == 4)
+                                        hHigh += obj->posX & 0xF00;
+                                    else if (tile->kindC == 5)
+                                        hHigh += 0x1000 - (obj->posX & 0xF00);
+                                }
+                                else
+                                    sub = obj->box2W278 >> 1;
+                            }
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
+                        if ((pass != 0 || tile->kindC > 7)
+                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
+                                 && hHigh - sub > obj->tgtZ)
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                        {
+                            x0 = i << 12;
+                            x1 = (i + 1) << 12;
+                            y1 = (row + 1) << 12;
+                            if (tile->kindC == 14 && i == tgtLeft / 0x1000)
+                            {
+                                if (y1 - curFront - (curLeft - x0) > 0)
+                                {
+                                    a = curLeft - x0;
+                                    y0 = y1 - 0x1000;
+                                    b = curFront - y0;
+                                    newX = a + (0x1000 - b - a) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - a - b) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 1;
+                                }
+                            }
+                            else if (tile->kindC == 12 && i == end)
+                            {
+                                if (y1 - curFront - (x1 - curRight) > 0)
+                                {
+                                    y0 = y1 - 0x1000;
+                                    a = curRight - x0;
+                                    b = curFront - y0;
+                                    newX = b + (a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 1;
+                                }
+                            }
+                            else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
+                            {
+                                ok = pass;
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    y1 -= 0x800;
+                                    ok = 1;
+                                    break;
+                                case 9:
+                                    break;
+                                case 10:
+                                    x0 += 0x800;
+                                    ok = 1;
+                                    break;
+                                case 11:
+                                    x1 -= 0x800;
+                                    ok = 1;
+                                    break;
+                                }
+                                if (ok && ((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
+                                    && y1 <= tgtFront && y1 > curFront)
+                                {
+                                    newY = y1 + (obj->box2D27C - 0x100);
+                                    flags |= 2;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 1;
+                                }
+                            }
+                        }
+                    }
+                    if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
+                        && !((obj->flags210 & 1) && (tile->mode & GROUND_BITS(obj)->art)))
+                    {
+                        if (hLow == -1 || hHigh != obj->tgtZ)
+                        {
+                            y1 = (row + 1) << 12;
+                            if (y1 > curFront)
+                            {
+                                newY = y1 + (obj->box2D27C - 0x100);
+                                flags |= 2;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 1;
+                                break;
+                            }
+                        }
+                        else if (obj->flags210 & 0x40)
+                        {
+                            x0 = i << 12;
+                            x1 = (i + 1) << 12;
+                            y1 = (row + 1) << 12;
+                            if (tile->kindC == 13 && i == tgtLeft / 0x1000)
+                            {
+                                if (y1 - curFront - (curLeft - x0) > 0)
+                                {
+                                    a = curLeft - x0;
+                                    y0 = y1 - 0x1000;
+                                    b = curFront - y0;
+                                    newX = a + (0x1000 - b - a) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - a - b) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 1;
+                                }
+                            }
+                            else if (tile->kindC == 15 && i == end)
+                            {
+                                if (y1 - curFront - (x1 - curRight) > 0)
+                                {
+                                    y0 = y1 - 0x1000;
+                                    a = curRight - x0;
+                                    b = curFront - y0;
+                                    newX = b + (a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 1;
+                                }
+                            }
+                            else
+                            {
+                                switch ((u32)tile->kindC)
+                                {
+                                case 9:
+                                    y1 -= 0x800;
+                                    break;
+                                case 10:
+                                    x1 -= 0x800;
+                                    break;
+                                case 11:
+                                    x0 += 0x800;
+                                    break;
+                                default:
+                                    continue;
+                                }
+                                if (((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
+                                    && y1 <= tgtFront && y1 > curFront)
+                                {
+                                    newY = y1 + (obj->box2D27C - 0x100);
+                                    flags |= 2;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            case 1:
+            {
+                s32 row;
+                s32 end;
+                struct Tile *tile;
+                s32 sub;
+                s32 x0;
+                s32 x1;
+                s32 y0;
+                s32 a;
+                s32 b;
+                s32 ok;
+
+                i = tgtLeft / 0x1000;
+                row = (tgtBack - 1) / 0x1000 + pass;
+                end = (tgtRight - 1) / 0x1000;
+                for (; i <= end; i++)
+                {
+                    tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                    if (pass != 0)
+                    {
+                        sub = 0;
+                        if (tile->kindA > 3u)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hBase += 0x400;
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                            else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                            {
+                                if (tile->kindA == 4)
+                                    hBase += obj->posX & 0xF00;
+                                else if (tile->kindA == 5)
+                                    hBase += 0x1000 - (obj->posX & 0xF00);
+                            }
+                            else
+                                sub = obj->box2W278 >> 1;
+                        }
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                        {
+                            y0 = row << 12;
+                            if (y0 < curBack)
+                            {
+                                newY = y0 - 0x100;
+                                flags |= 2;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 4;
+                                break;
+                            }
+                        }
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (pass != 0)
+                        {
+                            if (tile->kindC >= 4 && tile->kindC <= 6)
+                            {
+                                if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                    hHigh += 0x400;
+                                else if (tile->mode & GROUND_BITS(obj)->art)
+                                    sub = 0x1000;
+                                else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                {
+                                    if (tile->kindC == 4)
+                                        hHigh += obj->posX & 0xF00;
+                                    else if (tile->kindC == 5)
+                                        hHigh += 0x1000 - (obj->posX & 0xF00);
+                                }
+                                else
+                                    sub = obj->box2W278 >> 1;
+                            }
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
+                        if ((pass != 0 || tile->kindC > 7)
+                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
+                                 && hHigh - sub > obj->tgtZ)
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                        {
+                            x0 = i << 12;
+                            x1 = (i + 1) << 12;
+                            y0 = row << 12;
+                            if (tile->kindC == 15 && i == tgtLeft / 0x1000)
+                            {
+                                if ((curBack - y0) - (curLeft - x0) > 0)
+                                {
+                                    a = curBack - y0;
+                                    b = curLeft - x0;
+                                    newX = a + (b - a) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 4;
+                                }
+                            }
+                            else if (tile->kindC == 13 && i == end)
+                            {
+                                if ((curBack - y0) - (x1 - curRight) > 0)
+                                {
+                                    a = curBack - y0;
+                                    b = curRight - x0;
+                                    newX = b + (0x1000 - a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 4;
+                                }
+                            }
+                            else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
+                            {
+                                ok = pass;
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    break;
+                                case 9:
+                                    y0 += 0x800;
+                                    ok = 1;
+                                    break;
+                                case 10:
+                                    x0 += 0x800;
+                                    ok = 1;
+                                    break;
+                                case 11:
+                                    x1 -= 0x800;
+                                    ok = 1;
+                                    break;
+                                }
+                                if (ok && ((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
+                                    && y0 >= tgtBack && y0 < curBack)
+                                {
+                                    newY = y0 - 0x100;
+                                    flags |= 2;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 4;
+                                }
+                            }
+                        }
+                    }
+                    if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
+                        && !((obj->flags210 & 1) && (tile->mode & GROUND_BITS(obj)->art)))
+                    {
+                        if (hLow == -1 || hHigh != obj->tgtZ)
+                        {
+                            y0 = row << 12;
+                            if (y0 < curBack)
+                            {
+                                newY = y0 - 0x100;
+                                flags |= 2;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 4;
+                                break;
+                            }
+                        }
+                        else if (obj->flags210 & 0x40)
+                        {
+                            x0 = i << 12;
+                            x1 = (i + 1) << 12;
+                            y0 = row << 12;
+                            if (tile->kindC == 12 && i == tgtLeft / 0x1000)
+                            {
+                                if ((curBack - y0) - (curLeft - x0) > 0)
+                                {
+                                    a = curBack - y0;
+                                    b = curLeft - x0;
+                                    newX = a + (b - a) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 4;
+                                }
+                            }
+                            else if (tile->kindC == 14 && i == end)
+                            {
+                                if ((curBack - y0) - (x1 - curRight) > 0)
+                                {
+                                    a = curBack - y0;
+                                    b = curRight - x0;
+                                    newX = b + (0x1000 - a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 4;
+                                }
+                            }
+                            else
+                            {
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    y0 += 0x800;
+                                    break;
+                                case 10:
+                                    x1 -= 0x800;
+                                    break;
+                                case 11:
+                                    x0 += 0x800;
+                                    break;
+                                default:
+                                    continue;
+                                }
+                                if (((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
+                                    && y0 >= tgtBack && y0 < curBack)
+                                {
+                                    newY = y0 - 0x100;
+                                    flags |= 2;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 4;
+                                }
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            case 2:
+            {
+                s32 col;
+                s32 end;
+                struct Tile *tile;
+                s32 sub;
+                s32 x0;
+                s32 x1;
+                s32 y0;
+                s32 y1;
+                s32 a;
+                s32 b;
+                s32 ok;
+
+                col = tgtLeft / 0x1000 - pass;
+                i = tgtFront / 0x1000;
+                end = (tgtBack - 1) / 0x1000;
+                for (; i <= end; i++)
+                {
+                    tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                    if (pass != 0)
+                    {
+                        sub = 0;
+                        if (tile->kindA > 3u)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hBase += 0x400;
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                            else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & 0xFFFFFF00))
+                            {
+                                if (tile->kindA == 6)
+                                    hBase += 0x1000 - (obj->posY & 0xF00);
+                                else if (tile->kindA == 4)
+                                    hBase += 0x1000;
+                            }
+                            else
+                                sub = obj->box2D27C;
+                        }
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                        {
+                            x1 = (col + 1) << 12;
+                            if (x1 > curLeft)
+                            {
+                                newX = x1 + (obj->box2W278 >> 1);
+                                flags |= 1;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 8;
+                                break;
+                            }
+                        }
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (pass != 0)
+                        {
+                            if (tile->kindC >= 4 && tile->kindC <= 6)
+                            {
+                                if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                    hHigh += 0x400;
+                                else if (tile->mode & GROUND_BITS(obj)->art)
+                                    sub = 0x1000;
+                                else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & 0xFFFFFF00))
+                                {
+                                    if (tile->kindC == 6)
+                                        hHigh += 0x1000 - (obj->posY & 0xF00);
+                                    else if (tile->kindC == 4)
+                                        hHigh += 0x1000;
+                                }
+                                else
+                                    sub = obj->box2D27C;
+                            }
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
+                        if ((pass != 0 || tile->kindC > 7)
+                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
+                                 && hHigh - sub > obj->tgtZ)
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                        {
+                            y0 = i << 12;
+                            y1 = (i + 1) << 12;
+                            x1 = (col + 1) << 12;
+                            if (tile->kindC == 14 && i == tgtFront / 0x1000)
+                            {
+                                if ((x1 - curLeft) - (curFront - y0) > 0)
+                                {
+                                    a = curFront - y0;
+                                    x0 = x1 - 0x1000;
+                                    b = curLeft - x0;
+                                    newX = b + (0x1000 - a - b) / 2 + (obj->box2W278 >> 1) + x0;
+                                    newY = a + (0x1000 - b - a) / 2 + (obj->box2D27C - 0x100) + y0;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 8;
+                                }
+                            }
+                            else if (tile->kindC == 15 && i == end)
+                            {
+                                if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                {
+                                    x0 = x1 - 0x1000;
+                                    b = curLeft - x0;
+                                    a = curBack - y0;
+                                    newX = a + (b - a) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 8;
+                                }
+                            }
+                            else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
+                            {
+                                ok = pass;
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    y1 -= 0x800;
+                                    ok = 1;
+                                    break;
+                                case 9:
+                                    y0 += 0x800;
+                                    ok = 1;
+                                    break;
+                                case 10:
+                                    break;
+                                case 11:
+                                    x1 -= 0x800;
+                                    ok = 1;
+                                    break;
+                                }
+                                if (ok && ((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
+                                    && x1 <= tgtLeft && x1 > curLeft)
+                                {
+                                    newX = x1 + (obj->box2W278 >> 1);
+                                    flags |= 1;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 8;
+                                }
+                            }
+                        }
+                    }
+                    if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
+                        && !((obj->flags210 & 1) && (tile->mode & GROUND_BITS(obj)->art)))
+                    {
+                        if (hLow == -1 || hHigh != obj->tgtZ)
+                        {
+                            x1 = (col + 1) << 12;
+                            if (x1 > curLeft)
+                            {
+                                newX = x1 + (obj->box2W278 >> 1);
+                                flags |= 1;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 8;
+                                break;
+                            }
+                        }
+                        else if (obj->flags210 & 0x40)
+                        {
+                            y0 = i << 12;
+                            y1 = (i + 1) << 12;
+                            x1 = (col + 1) << 12;
+                            if (tile->kindC == 13 && i == tgtFront / 0x1000)
+                            {
+                                if ((x1 - curLeft) - (curFront - y0) > 0)
+                                {
+                                    a = curFront - y0;
+                                    x0 = x1 - 0x1000;
+                                    b = curLeft - x0;
+                                    newX = b + (0x1000 - a - b) / 2 + (obj->box2W278 >> 1) + x0;
+                                    newY = a + (0x1000 - b - a) / 2 + (obj->box2D27C - 0x100) + y0;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 8;
+                                }
+                            }
+                            else if (tile->kindC == 12 && i == end)
+                            {
+                                if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                {
+                                    x0 = x1 - 0x1000;
+                                    b = curLeft - x0;
+                                    a = curBack - y0;
+                                    newX = a + (b - a) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (a - b) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 8;
+                                }
+                            }
+                            else
+                            {
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    y0 += 0x800;
+                                    break;
+                                case 9:
+                                    y1 -= 0x800;
+                                    break;
+                                case 10:
+                                    x1 -= 0x800;
+                                    break;
+                                default:
+                                    continue;
+                                }
+                                if (((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
+                                    && x1 <= tgtLeft && x1 > curLeft)
+                                {
+                                    newX = x1 + (obj->box2W278 >> 1);
+                                    flags |= 1;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 8;
+                                }
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            case 3:
+            {
+                s32 col;
+                s32 end;
+                struct Tile *tile;
+                s32 sub;
+                s32 x0;
+                s32 y0;
+                s32 y1;
+                s32 a;
+                s32 b;
+                s32 ok;
+
+                col = (tgtRight - 1) / 0x1000 + pass;
+                i = tgtFront / 0x1000;
+                end = (tgtBack - 1) / 0x1000;
+                for (; i <= end; i++)
+                {
+                    tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                    if (pass != 0)
+                    {
+                        sub = 0;
+                        if (tile->kindA > 3u)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hBase += 0x400;
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                            else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & 0xFFFFFF00))
+                            {
+                                if (tile->kindA == 6)
+                                    hBase += 0x1000 - (obj->posY & 0xF00);
+                                else if (tile->kindA == 5)
+                                    hBase += 0x1000;
+                            }
+                            else
+                                sub = obj->box2D27C;
+                        }
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                        {
+                            x0 = col << 12;
+                            if (x0 < curRight)
+                            {
+                                newX = x0 - (obj->box2W278 >> 1);
+                                flags |= 1;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 2;
+                                break;
+                            }
+                        }
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (pass != 0)
+                        {
+                            if (tile->kindC >= 4 && tile->kindC <= 6)
+                            {
+                                if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                    hHigh += 0x400;
+                                else if (tile->mode & GROUND_BITS(obj)->art)
+                                    sub = 0x1000;
+                                else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & 0xFFFFFF00))
+                                {
+                                    if (tile->kindC == 6)
+                                        hHigh += 0x1000 - (obj->posY & 0xF00);
+                                    else if (tile->kindC == 5)
+                                        hHigh += 0x1000;
+                                }
+                                else
+                                    sub = obj->box2D27C;
+                            }
+                            else if (tile->mode & GROUND_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
+                        if ((pass != 0 || tile->kindC > 7)
+                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
+                                 && hHigh - sub > obj->tgtZ)
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                        {
+                            y0 = i << 12;
+                            y1 = (i + 1) << 12;
+                            x0 = col << 12;
+                            if (tile->kindC == 12 && i == tgtFront / 0x1000)
+                            {
+                                if ((curRight - x0) - (curFront - y0) > 0)
+                                {
+                                    a = curRight - x0;
+                                    b = curFront - y0;
+                                    newX = b + (a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 2;
+                                }
+                            }
+                            else if (tile->kindC == 13 && i == end)
+                            {
+                                if ((curRight - x0) - (y1 - curBack) > 0)
+                                {
+                                    a = curRight - x0;
+                                    b = curBack - y0;
+                                    newX = a + (0x1000 - b - a) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 2;
+                                }
+                            }
+                            else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
+                            {
+                                ok = pass;
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    y1 -= 0x800;
+                                    ok = 1;
+                                    break;
+                                case 9:
+                                    y0 += 0x800;
+                                    ok = 1;
+                                    break;
+                                case 10:
+                                    x0 += 0x800;
+                                    ok = 1;
+                                    break;
+                                case 11:
+                                    break;
+                                }
+                                if (ok && ((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
+                                    && x0 >= tgtRight && x0 < curRight)
+                                {
+                                    newX = x0 - (obj->box2W278 >> 1);
+                                    flags |= 1;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 2;
+                                }
+                            }
+                        }
+                    }
+                    if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
+                        && !((obj->flags210 & 1) && (tile->mode & GROUND_BITS(obj)->art)))
+                    {
+                        if (hLow == -1 || hHigh != obj->tgtZ)
+                        {
+                            x0 = col << 12;
+                            if (x0 < curRight)
+                            {
+                                newX = x0 - (obj->box2W278 >> 1);
+                                flags |= 1;
+                                obj->hitTile224 = (u8 *)tile;
+                                MOVE_BITS(obj)->sides |= 2;
+                                break;
+                            }
+                        }
+                        else if (obj->flags210 & 0x40)
+                        {
+                            y0 = i << 12;
+                            y1 = (i + 1) << 12;
+                            x0 = col << 12;
+                            if (tile->kindC == 15 && i == tgtFront / 0x1000)
+                            {
+                                if ((curRight - x0) - (curFront - y0) > 0)
+                                {
+                                    a = curRight - x0;
+                                    b = curFront - y0;
+                                    newX = b + (a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 2;
+                                }
+                            }
+                            else if (tile->kindC == 14 && i == end)
+                            {
+                                if ((curRight - x0) - (y1 - curBack) > 0)
+                                {
+                                    a = curRight - x0;
+                                    b = curBack - y0;
+                                    newX = a + (0x1000 - b - a) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                    flags = 3;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 2;
+                                }
+                            }
+                            else
+                            {
+                                switch ((u32)tile->kindC)
+                                {
+                                case 8:
+                                    y0 += 0x800;
+                                    break;
+                                case 9:
+                                    y1 -= 0x800;
+                                    break;
+                                case 11:
+                                    x0 += 0x800;
+                                    break;
+                                default:
+                                    continue;
+                                }
+                                if (((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
+                                    && x0 >= tgtRight && x0 < curRight)
+                                {
+                                    newX = x0 - (obj->box2W278 >> 1);
+                                    flags |= 1;
+                                    obj->hitTile224 = (u8 *)tile;
+                                    MOVE_BITS(obj)->sides |= 2;
+                                }
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            case 4:
+            {
+                s32 cx;
+                s32 cy;
+                struct Tile *tile;
+                s32 sub;
+
+                cx = tgtLeft / 0x1000 - 1;
+                cy = tgtFront / 0x1000 - 1;
+                if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
+                {
+                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    sub = 0;
+                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                        hBase += 0x400;
+                    else if (tile->mode & GROUND_BITS(obj)->art)
+                        sub = 0x1000;
+                    if (hBase - sub > obj->tgtZ && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
+                    {
+                        newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
+                        flags |= 2;
+                        obj->hitTile224 = (u8 *)tile;
+                        MOVE_BITS(obj)->sides |= 1;
+                        break;
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (tile->kindC >= 4 && tile->kindC <= 6 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hHigh += 0x400;
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
+                            && hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
+                        {
+                            newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
+                            flags |= 2;
+                            obj->hitTile224 = (u8 *)tile;
+                            MOVE_BITS(obj)->sides |= 1;
+                        }
+                    }
+                }
+                break;
+            }
+            case 5:
+            {
+                s32 cx;
+                s32 cy;
+                struct Tile *tile;
+                s32 sub;
+
+                cx = (tgtRight - 0x100) / 0x1000 + 1;
+                cy = tgtFront / 0x1000 - 1;
+                if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
+                {
+                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    sub = 0;
+                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                        hBase += 0x400;
+                    else if (tile->mode & GROUND_BITS(obj)->art)
+                        sub = 0x1000;
+                    if (hBase - sub > obj->tgtZ && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
+                    {
+                        newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
+                        flags |= 2;
+                        obj->hitTile224 = (u8 *)tile;
+                        MOVE_BITS(obj)->sides |= 1;
+                        break;
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (tile->kindC >= 4 && tile->kindC <= 6 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hHigh += 0x400;
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
+                            && hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
+                        {
+                            newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
+                            flags |= 2;
+                            obj->hitTile224 = (u8 *)tile;
+                            MOVE_BITS(obj)->sides |= 1;
+                        }
+                    }
+                }
+                break;
+            }
+            case 6:
+            {
+                s32 cx;
+                s32 cy;
+                struct Tile *tile;
+                s32 sub;
+
+                cx = tgtLeft / 0x1000 - 1;
+                cy = (tgtBack - 0x100) / 0x1000 + 1;
+                if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
+                {
+                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    sub = 0;
+                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                        hBase += 0x400;
+                    else if (tile->mode & GROUND_BITS(obj)->art)
+                        sub = 0x1000;
+                    if (hBase - sub > obj->tgtZ && hBase - sub > curBase && (cy << 12) < curBack)
+                    {
+                        newY = (cy << 12) - 0x100;
+                        flags |= 2;
+                        obj->hitTile224 = (u8 *)tile;
+                        MOVE_BITS(obj)->sides |= 4;
+                        break;
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (tile->kindC >= 4 && tile->kindC <= 6 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hHigh += 0x400;
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
+                            && hHigh - sub > curBase && (cy << 12) < curBack)
+                        {
+                            newY = (cy << 12) - 0x100;
+                            flags |= 2;
+                            obj->hitTile224 = (u8 *)tile;
+                            MOVE_BITS(obj)->sides |= 4;
+                        }
+                    }
+                }
+                break;
+            }
+            case 7:
+            {
+                s32 cx;
+                s32 cy;
+                struct Tile *tile;
+                s32 sub;
+
+                cx = (tgtRight - 0x100) / 0x1000 + 1;
+                cy = (tgtBack - 0x100) / 0x1000 + 1;
+                if ((cx << 12) < curRight && (cy << 12) < curBack)
+                {
+                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    sub = 0;
+                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                        hBase += 0x400;
+                    else if (tile->mode & GROUND_BITS(obj)->art)
+                        sub = 0x1000;
+                    if (hBase - sub > obj->tgtZ && hBase - sub > curBase && (cy << 12) < curBack)
+                    {
+                        newY = (cy << 12) - 0x100;
+                        flags |= 2;
+                        obj->hitTile224 = (u8 *)tile;
+                        MOVE_BITS(obj)->sides |= 4;
+                        break;
+                    }
+                    if (obj->flags210 & 0x40)
+                    {
+                        sub = 0;
+                        if (tile->kindC >= 4 && tile->kindC <= 6 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hHigh += 0x400;
+                        else if (tile->mode & GROUND_BITS(obj)->art)
+                            sub = 0x1000;
+                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
+                            && hHigh - sub > curBase && (cy << 12) < curBack)
+                        {
+                            newY = (cy << 12) - 0x100;
+                            flags |= 2;
+                            obj->hitTile224 = (u8 *)tile;
+                            MOVE_BITS(obj)->sides |= 4;
+                        }
+                    }
+                }
+                break;
+            }
+            }
+            if (flags & 1)
+            {
+                obj->posX = newX;
+                curLeft = newX - (obj->box2W278 >> 1);
+                curRight = curLeft + obj->box2W278;
+            }
+            if (flags & 2)
+            {
+                obj->posY = newY;
+                curFront = newY - (obj->box2D27C - 0x100);
+                curBack = curFront + obj->box2D27C;
+            }
+            if (*list == -1)
+                break;
+        }
     }
-    return moved;
+    }
+    if (MOVE_BITS(obj)->sides && (obj->moveFlags2B5 & 7) && (obj->axisFlags2B6 & 0x80))
+        obj_finish_move_step(obj);
+done:
+    return MOVE_BITS(obj)->sides;
 }
 END_NONMATCH

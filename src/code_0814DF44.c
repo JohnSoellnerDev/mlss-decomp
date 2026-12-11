@@ -361,7 +361,7 @@ void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot)
     }
 }
 
-NONMATCH("asm/code_0814DF44/ai_choose_move_target.s", void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot))
+void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
     s16 *tbl = obj->tbl;
@@ -371,6 +371,9 @@ NONMATCH("asm/code_0814DF44/ai_choose_move_target.s", void ai_choose_move_target
     u32 seed;
     s32 dx;
     s32 dy;
+    ByteArg zero1 = { 0 };
+    ByteArg zero2 = { 0 };
+    ByteArg zero3 = { 0 };
 
     if ((owner->entries[0]->flags20C & 1) == 0 || (owner->entries[1]->flags20C & 1) == 0)
     {
@@ -400,7 +403,7 @@ NONMATCH("asm/code_0814DF44/ai_choose_move_target.s", void ai_choose_move_target
     seed = mt19937_next();
     if (rand_below(1001, seed) <= chance * 10)
     {
-        start_move_to(obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], (u8)0);
+        start_move_to(obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], zero1);
     }
     else
     {
@@ -411,16 +414,15 @@ NONMATCH("asm/code_0814DF44/ai_choose_move_target.s", void ai_choose_move_target
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            start_move_to(obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], (u8)0);
+            start_move_to(obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], zero2);
         else
-            start_move_to(obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], (u8)0);
+            start_move_to(obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], zero3);
     }
     ai->homeX = obj->x;
     ai->homeY = obj->y;
     ai_set_anim_by_mode(obj, 1);
     *slot = (u32)ai_move_or_return;
 }
-END_NONMATCH
 
 void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode);
 void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot);
@@ -1346,13 +1348,13 @@ void zone_target_check(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
 u32 distance_xy(struct CompanionObj *a, struct CompanionObj *b);
 void start_move_to_3d(struct CompanionObj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
 u8 step_pos_xyz(struct CompanionObj *obj);
-NONMATCH("asm/code_0814DF44/zone_move_handler.s", void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot))
+void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
     struct Sensor *sensor = obj->sensor;
     struct CompanionObj *target;
     s16 box[8];
-    register s32 dx asm("r6");
+    s32 dx;
     s32 dy;
     s32 adx;
     s32 ady;
@@ -1381,7 +1383,7 @@ NONMATCH("asm/code_0814DF44/zone_move_handler.s", void zone_move_handler(struct 
         obj_halt(obj, 1);
         return;
     }
-    dx = (s32)target->x - (s32)obj->x;
+    dx = target->x - obj->x;
     dy = target->y - obj->y;
     adx = dx;
     if (dx < 0)
@@ -1418,9 +1420,14 @@ NONMATCH("asm/code_0814DF44/zone_move_handler.s", void zone_move_handler(struct 
         return;
     }
     {
-        s32 vx = target->x - obj->x;
-        s32 vy = target->y - obj->y;
+        s32 vx;
+        s32 vy;
 
+        do
+        {
+            vx = target->x - obj->x;
+            vy = target->y - obj->y;
+        } while (0);
         if (vx | vy)
             obj->angle = ((u32)(u16)angle_of_vector16(vx, vy) + 0x10) >> 8;
         else
@@ -1441,4 +1448,3 @@ NONMATCH("asm/code_0814DF44/zone_move_handler.s", void zone_move_handler(struct 
     step_pos_xyz(obj);
     ai->timer17C++;
 }
-END_NONMATCH

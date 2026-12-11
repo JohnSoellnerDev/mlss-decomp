@@ -172,10 +172,10 @@ struct SaveFile
 /* gUnk_03000D40: save/session state bits. */
 struct SaveCtl
 {
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 slot : 2;
-    u8 rest : 4;
+    u32 bit0 : 1;
+    u32 bit1 : 1;
+    u32 slot : 2;
+    u32 rest : 28;
 };
 
 extern u8 gSys[];
@@ -534,7 +534,7 @@ u32 eeprom_save_slots(u8 *buf, u8 keepSound)
 }
 
 void cpu_set(const void *src, void *dst, u32 ctl);
-NONMATCH("asm/code_08124F38/save_game_flush_dma_off.s", u32 save_game_flush_dma_off(u32 mode, u8 fill))
+u32 save_game_flush_dma_off(u32 mode, u8 fill)
 {
     vu16 savedIe;
     vu16 savedDispstat;
@@ -623,10 +623,14 @@ NONMATCH("asm/code_08124F38/save_game_flush_dma_off.s", u32 save_game_flush_dma_
     REG_IME = 0;
     REG_IE = savedIe;
     REG_IF = savedIe;
-    REG_IME = 1;
-    return tries != 5;
+    {
+        register u32 ret asm("r0") = 1;
+        REG_IME = ret;
+        if (tries == 5)
+            ret = 0;
+        return ret;
+    }
 }
-END_NONMATCH
 
 // Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save
 // area to its last block, then reads each block back and checks it. Runs with interrupts off:
@@ -1024,9 +1028,15 @@ struct KeyState
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
 
+extern u16 gUnk_02000008;
+extern u16 gUnk_0200000C;
+extern u16 gUnk_02000012;
+extern u16 gUnk_02000018;
+extern u16 gUnk_0200001E;
 NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct ScreenObj *obj))
 {
-    u8 *sys;
+    s32 i;
+    u8 result;
 
     switch (obj->state)
     {
@@ -1046,6 +1056,9 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         obj->state = 1;
         break;
     case 1:
+    {
+        u8 *sys;
+
         gUnk_03000C78 = 0;
         sys = gSys;
         *(u32 *)(sys + 0x884) = 0;
@@ -1055,6 +1068,7 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         gUnk_03000C84(obj->dataC8, obj->bufCC);
         obj->state = 2;
         break;
+    }
     case 2:
         refresh_hud_tiles(obj->bufCC);
         cpu_set(obj->bufCC, (void *)0x06010400, (obj->sizeD0 / 4 & 0x1FFFFF) | 0x04000000);
@@ -1072,14 +1086,24 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
             obj->state = 6;
         break;
     case 6:
+    {
+        u8 *sys;
+        vu16 *ofs;
+
         obj->vramD8 = 0;
-        *(u16 *)0x02000012 = 0;
-        *(u16 *)0x02000010 = 0;
-        *(u16 *)0x02000014 = 0;
-        *(u16 *)0x02000016 = 0;
-        *(vu16 *)0x02000018 = *(vu16 *)0x0200001A = 0;
-        *(u16 *)0x0200001E = 0;
-        *(u16 *)0x0200001C = 0;
+        ofs = &gUnk_02000012;
+        *ofs = 0;
+        ofs -= 1;
+        *ofs = 0;
+        ofs += 2;
+        *ofs = 0;
+        ofs += 1;
+        *ofs = 0;
+        *(vu16 *)&gUnk_02000018 = *(ofs += 2) = 0;
+        ofs = &gUnk_0200001E;
+        *ofs = 0;
+        ofs -= 1;
+        *ofs = 0;
         obj->dataC8 = rom_table_entry(0x25, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
@@ -1091,6 +1115,7 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
         obj->state = 8;
         break;
+    }
     case 8:
         obj->dataC8 = rom_table_entry(0x2F, 0);
         obj->vramDA = obj->vramD8;
@@ -1117,44 +1142,60 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         obj->state = 9;
         break;
     case 9:
+    {
+        u8 *sys;
+        vu16 *bg;
+
         sys = gSys;
         if ((sys[0x888] & 6) == 0)
             obj->dataC8 = rom_table_entry(0x2B, &obj->sizeD4);
         else
             obj->dataC8 = rom_table_entry(0x2C, &obj->sizeD4);
         cpu_set(obj->dataC8, (void *)0x02000080, (obj->sizeD4 / 4 & 0x1FFFFF) | 0x04000000);
-        sys = gSys;
-        *(u16 *)(sys + 2) = 0xFFFF;
-        *(u16 *)0x02000008 = 0x1A08;
-        REG_BUF_BG3CNT = ((obj->vramDA >> 11) & 0x1F) << 8 | 2;
-        REG_BUF_BG2CNT = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
+        {
+            u8 *sys2 = gSys;
+            s32 all = 0xFFFF;
+
+            *(u16 *)(sys2 + 2) = all;
+        }
+        bg = &gUnk_02000008;
+        *bg = 0x1A08;
+        bg += 3;
+        *bg = ((obj->vramDA >> 11) & 0x1F) << 8 | 2;
+        gUnk_0200000C = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
         if (!(obj->slotsUsedF1 & 1))
             obj->dispcntE6 = 0x1D40;
         else if (obj->unkF3 & 1)
         {
-            REG_BUF_BG2CNT = ((obj->vramDE >> 11) & 0x1F) << 8 | 2;
+            gUnk_0200000C = ((obj->vramDE >> 11) & 0x1F) << 8 | 2;
             obj->dispcntE6 = 0x1D40;
         }
         else
             obj->dispcntE6 = 0x1940;
         obj->state = 5;
         break;
+    }
     case 5:
+    {
+        void **owner;
+
         if (obj->busyF2 == 0)
         {
             text_window_open();
             obj->busyF2 = 1;
             break;
         }
-        obj->auxObj160 = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, gSaveScreenOwnerTag);
-        ((struct ScreenObj *)obj->auxObj160)->unk14 = obj;
+        owner = &obj->auxObj160;
+        *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, gSaveScreenOwnerTag);
+        ((struct ScreenObj *)*owner)->unk14 = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x20);
-        obj->entry60 = owner_init_entry(obj->auxObj160, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->heapBlock54, 0, 0x7000, 0xF, 1);
+        obj->entry60 = owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->heapBlock54, 0, 0x7000, 0xF, 1);
         obj->unkEE = 3;
         obj_redraw_box(obj);
         obj->busyF2 = 0;
         obj->state = 10;
         break;
+    }
     case 10:
         if (gUnk_03000C80 != 0)
             break;
@@ -1172,14 +1213,12 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         obj->state = 13;
         break;
     case 13:
-    {
-        u8 result;
-
         if (obj->modeF0 != 0)
         {
             if (obj->timerEC == 0)
             {
-                sys = gSys;
+                u8 *sys = gSys;
+
                 ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
             }
             if (++obj->timerEC > 0x14)
@@ -1195,20 +1234,18 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         else if (result == 2)
             obj->state = 0x13;
         break;
-    }
     case 14:
-    {
-        s32 i;
-
         if (obj->timerEC == 0xFFFF)
         {
             obj->blockE8 = eeprom_store_blocks(obj->blockE8, 8);
             if (obj->blockE8 == 0xFFFF)
             {
+                u8 *sys;
+
                 if (obj->modeF0 == 3)
                 {
-                    release_obj_131c(obj->slotSprites20[obj->slotFA * 2]);
-                    release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + 1]);
+                    for (i = 0; i < 2; i++)
+                        release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
                 }
                 if (obj->modeF0 == 2)
                 {
@@ -1238,8 +1275,10 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
                 break;
             if (obj->modeF0 == 3)
             {
-                release_obj_131c(obj->slotSprites20[obj->slotFA * 2]);
-                release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + 1]);
+                u8 *sys;
+
+                for (i = 0; i < 2; i++)
+                    release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
                 ((struct SaveCtl *)&gUnk_03000D40)->slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
@@ -1249,7 +1288,7 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
                 update_entry_flags(obj);
-                REG_BUF_BG2CNT = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
+                gUnk_0200000C = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
                 obj->dispcntE6 = 0x1D40;
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
@@ -1261,6 +1300,8 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
             }
             else if (obj->modeF0 == 2)
             {
+                u8 *sys;
+
                 cpu_set(&obj->rows100[obj->slotFA], &obj->rows100[obj->order154[obj->unkFB - 1]], 0x04000007);
                 for (i = 0; i < 2; i++)
                 {
@@ -1322,10 +1363,12 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         }
         if (++obj->timerEC > 0x2A)
         {
+            u8 *sys;
+
             if (obj->modeF0 == 3)
             {
                 obj->timerEC |= 0xFFFF;
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->slotFA;
+                ((struct SaveCtl *)&gUnk_03000D40)->slot = (u8)obj->slotFA;
                 save_slot(1);
                 obj->blockE8 = 0;
                 sound_dma_reset();
@@ -1344,10 +1387,11 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 0;
         }
         break;
-    }
     case 15:
         if (obj->modeF0 == 0)
         {
+            u8 *sys;
+
             obj->modeF0 = 1;
             sys = gSys;
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
@@ -1378,6 +1422,8 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
     {
         u32 zero;
         vu32 *dma;
+        u8 *sys;
+        s32 dirty;
 
         if (child_busy(obj))
             break;
@@ -1386,7 +1432,8 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
         gUnk_02000080 = 0;
         sys = gSys;
-        *(u16 *)(sys + 2) = 1;
+        dirty = 1;
+        *(u16 *)(sys + 2) = dirty;
         obj->settings50[KEY_REPEAT_DELAY] = obj->unkF7;
         obj->settings50[KEY_REPEAT_RATE] = obj->unkF8;
         text_window_close();

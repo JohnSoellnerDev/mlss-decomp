@@ -49,7 +49,8 @@ struct SubBits28
 struct Flags216Bits
 {
     u8 filler0[0x216];
-    u8 lo2 : 2;
+    u8 bit0 : 1;
+    u8 bit1 : 1;
     u8 dirMode : 2;
     u8 allDirsDrawn : 1;
     u8 bit5 : 1;
@@ -344,7 +345,7 @@ struct OamListHead
     u32 head3C;
 };
 
-NONMATCH("asm/code_0803F510/obj_update_oam.s", void obj_update_oam(u8 *ent))
+void obj_update_oam(u8 *ent)
 {
     u8 *obj;
     u32 oam;
@@ -353,7 +354,6 @@ NONMATCH("asm/code_0803F510/obj_update_oam.s", void obj_update_oam(u8 *ent))
     u8 *node;
     u8 *rideA;
     u8 *rideB;
-    u32 state;
     u32 kind;
     u32 row;
     u8 *carrier;
@@ -392,47 +392,51 @@ NONMATCH("asm/code_0803F510/obj_update_oam.s", void obj_update_oam(u8 *ent))
     carrier = 0;
     rideA = *(u8 **)(obj + 0x200);
     rideB = *(u8 **)(obj + 0x204);
-    if (*(u16 *)(rideA + 0x218) == 0x1025 || *(u16 *)(rideA + 0x218) == 0x1029
-        || *(u16 *)(rideA + 0x218) == 0x103F)
+    if (*(u16 *)(rideA + 0x218) == 0x1025 || *(u16 *)(rideA + 0x218) == 0x1029)
+        carrier = rideA;
+    else if (*(u16 *)(rideA + 0x218) == 0x103F)
         carrier = rideA;
     else if (*(u16 *)(rideB + 0x218) == 0x1025 || *(u16 *)(rideB + 0x218) == 0x103F)
         carrier = rideB;
     if (carrier)
     {
-        state = *(u16 *)(carrier + 4);
-        if ((u16)(state - 8) <= 1 || (u16)(state - 0x59) <= 6 || (u16)(state - 0x3B) <= 1
-            || (u16)(state - 0x80) <= 3 || (u16)(state - 0x88) <= 3)
+        if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x59) <= 6
+            || (u16)(*(u16 *)(carrier + 4) - 0x3B) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x80) <= 3
+            || (u16)(*(u16 *)(carrier + 4) - 0x88) <= 3)
         {
             kind = ((struct ObjKind24 *)carrier)->kind;
             if (kind > 1)
             {
-                if ((short)kind <= 6)
+                if ((u16)kind <= 6)
                 {
                     u8 *sub = *(u8 **)(carrier + 0x294);
 
                     if (sub[0x21] > 4 || sub[0x23] > 4)
                     {
-                        if ((u16)(state - 8) <= 1)
+                        if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1)
                         {
+                            s32 off = (s32)((u32)carrier[0x33C] << 25) >> 23;
                             u8 *list = obj + 0x28;
 
-                            target = *(u8 **)(list + ((s32)((u32)carrier[0x33C] << 25) >> 23));
+                            target = *(u8 **)(list + off);
                         }
                         else
                         {
                             target = rideA;
                         }
-                        if (state == 8)
+                        if (*(u16 *)(carrier + 4) == 8)
                         {
-                            row = 8;
                             if (*(u16 *)(carrier + 0x218) == 0x1029)
                                 row = 0x18;
+                            else
+                                row = 8;
                         }
                         else
                         {
-                            row = 0;
                             if (*(u16 *)(carrier + 0x218) == 0x1029)
                                 row = 0x10;
+                            else
+                                row = 0;
                         }
                         node = *(u8 **)(*(u8 **)(carrier + 0x294) + 0x34);
                         for (n = gCarrierTrackStepTable[row + ((struct ObjKind24 *)carrier)->kind]; n != 0; n--)
@@ -445,10 +449,11 @@ NONMATCH("asm/code_0803F510/obj_update_oam.s", void obj_update_oam(u8 *ent))
     }
     {
         register struct OamListHead *head asm("r10") = (struct OamListHead *)gUnk_0203FFB8;
-        u32 list = head->list38;
+        register u32 list asm("r5") = head->list38;
         u8 **slot = (u8 **)(obj + 0x28);
+        s32 j;
 
-        for (i = 0; i < obj[0x10B]; i++, slot++)
+        for (j = 0; j < obj[0x10B]; j++, slot++)
         {
             u8 *child = *slot;
 
@@ -465,7 +470,6 @@ NONMATCH("asm/code_0803F510/obj_update_oam.s", void obj_update_oam(u8 *ent))
     oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(((struct OamListHead *)gUnk_0203FFB8)->head3C, oam);
     ((struct SysKeysOam *)gSys)->oamCur = oam;
 }
-END_NONMATCH
 
 /* One map cell as tile_ptr_at returns it. The heights are in 1/16 tiles (<< 11, << 1 more when
    `doubled`); a slope (8-15) blocks part of the cell. */
@@ -603,7 +607,7 @@ u32 build_sprite_oam(u8 *ent, u32 oam, u32 part_index, u32 flip)
     return oam;
 }
 
-NONMATCH("asm/code_0803F510/tile_query.s", struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg))
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg)
 {
     struct MapTile *tile;
     long adjust = adjustArg.value;
@@ -613,7 +617,7 @@ NONMATCH("asm/code_0803F510/tile_query.s", struct MapTile *tile_query(u8 *world,
     *outA = (tile->floor << 11) << tile->doubled;
     if (tile->top != 0 || (tile->high & flag))
     {
-        s32 blocked = FALSE;
+        bool32 blocked = FALSE;
         s32 lx = x & 0xFFF;
         s32 ly = y & 0xFFF;
 
@@ -628,7 +632,7 @@ NONMATCH("asm/code_0803F510/tile_query.s", struct MapTile *tile_query(u8 *world,
                 blocked = TRUE;
             break;
         case 10:
-            if (0x7FF >= (unsigned short)lx)
+            if (lx <= 0x7FF)
                 blocked = TRUE;
             break;
         case 11:
@@ -654,16 +658,22 @@ NONMATCH("asm/code_0803F510/tile_query.s", struct MapTile *tile_query(u8 *world,
         }
         if (blocked)
         {
-            *outB = -1;
+            do {
+                *outB = -1;
+            } while (0);
             *outC = -1;
         }
         else
         {
+            s32 c;
             *outB = *outA + ((tile->height << 11) << tile->doubled);
             if (!(tile->high & flag))
-                *outC = *outB + ((tile->top << 11) << tile->doubled);
+                c = *outB + ((tile->top << 11) << tile->doubled);
             else
-                *outC = 0x7FFFFFFF;
+                c = 0x7FFFFFFF;
+            do {
+                *outC = c;
+            } while (0);
         }
     }
     else
@@ -700,7 +710,6 @@ NONMATCH("asm/code_0803F510/tile_query.s", struct MapTile *tile_query(u8 *world,
     }
     return tile;
 }
-END_NONMATCH
 
 /* Turns frame `frame` (group * directions + direction) of sprite entry `index` in `bank` into the
    record to load and whether to draw it flipped. Entry word bits 29-30 give how many directions the
@@ -1047,7 +1056,7 @@ u32 read_varlen_plus1(const void *src);
 void obj_load_part_shape(struct FieldObj *obj);
 struct FieldSub *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
 
-NONMATCH("asm/code_0803F510/obj_create_sub.s", void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table))
+void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
     struct FieldSub *sub;
     u32 special;
@@ -1058,25 +1067,26 @@ NONMATCH("asm/code_0803F510/obj_create_sub.s", void obj_create_sub(struct FieldO
     u8 attr;
     u32 kind;
     u16 bits;
+    u32 flags;
 
     obj->ids2A8 = ids;
     obj->extras2AC = extras;
     obj->table334 = table;
     if (((struct SubSpriteSave *)obj)->valid)
     {
-        sub = create_obj_de4(0, obj->id218, (obj->flags216 >> 1) & 1, -1, -1, -1, obj->extra21E);
+        sub = create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
         obj->spriteId = find_entry_code(table, obj->id218);
     }
     else if (obj->unk222 != 0xFF)
     {
         obj->id218 = ids[obj->unk222];
         obj->extra21E = extras[obj->unk223];
-        sub = create_obj_de4(0, obj->id218, (obj->flags216 >> 1) & 1, -1, -1, -1, obj->extra21E);
+        sub = create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
         obj->spriteId = find_entry_code(table, obj->id218);
     }
     else
     {
-        sub = create_obj_de4(0, 0x8006, (obj->flags216 >> 1) & 1, -1, -1, -1, -1);
+        sub = create_obj_de4(0, 0x8006, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, -1);
         obj->id218 = 0x8006;
         obj->extra21E = (((sub->unk1E >> 4) + 1) << 12) | sub->unk1C;
     }
@@ -1157,7 +1167,6 @@ NONMATCH("asm/code_0803F510/obj_create_sub.s", void obj_create_sub(struct FieldO
         ((struct ByteBits *)&obj->flags212)->bit5 = 1;
     }
 }
-END_NONMATCH
 
 /* Sets flags216 bit 7 when the object's sprite id is one of the default sprites (0x1001, 0x1002,
  * 0x1028), then reloads the object's sub-sprite with that id, flags216 bit 1 and its extra value. */
@@ -1212,7 +1221,7 @@ NONMATCH("asm/code_0803F510/obj_refresh_anim_state.s", void obj_refresh_anim_sta
     {
         s32 width = read_varlen_plus1(*(void **)(obj->sub->gfx48 + 4)) >> 5;
 
-        if (width > (s32)((struct SubBits28 *)obj->sub)->width)
+        if (width > ((struct SubBits28 *)obj->sub)->width)
             ((struct SubBits28 *)obj->sub)->width = width;
     }
     ((struct SubBits11 *)obj->sub)->bit6 = flip;

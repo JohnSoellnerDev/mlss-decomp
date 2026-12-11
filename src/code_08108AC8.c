@@ -450,7 +450,7 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
 
 
 extern s8 gAnimPhaseBasePct[];
-NONMATCH("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct AnimObj *obj, s32 value))
+s32 anim_bit100_step(struct AnimObj *obj, s32 value)
 {
     u8 *party;
     u8 *entry;
@@ -463,6 +463,7 @@ NONMATCH("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct Ani
     s32 chance;
     s32 limit;
     u32 result;
+    s16 *stat;
 
     if (obj->bits & ANIM_STATUS_BIT100)
     {
@@ -487,8 +488,10 @@ NONMATCH("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct Ani
         {
             penalty = 0x1E;
         }
-        divisor = *(s16 *)((u8 *)world->active + 0x108);
-        rate = (obj->unk108 << 8) / divisor;
+        stat = &((struct AnimObj *)world->active)->unk108;
+        divisor = *stat;
+        stat = &obj->unk108;
+        rate = (*stat << 8) / divisor;
         chance = 100 - value;
         chance = (rate * chance) / 0x100;
         limit = penalty / 3;
@@ -534,7 +537,6 @@ NONMATCH("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct Ani
             }
             else
             {
-                obj->flags += 0;
                 chance = value - limit;
                 if (chance < rand_below(100, mt19937_next()))
                 {
@@ -561,4 +563,3 @@ NONMATCH("asm/code_08108AC8/anim_bit100_step.s", s32 anim_bit100_step(struct Ani
     obj->bits = (obj->bits & (~(ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))) | ANIM_STATUS_BIT100;
     return 1;
 }
-END_NONMATCH

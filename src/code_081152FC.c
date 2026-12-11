@@ -651,7 +651,7 @@ struct SysFlags888View
     u8 flags888;
 };
 
-NONMATCH("asm/code_081152FC/sprite_alloc.s", u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr))
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr)
 {
   struct TableEntry *walk = obj->entries2C;
   int new_var;
@@ -723,15 +723,18 @@ NONMATCH("asm/code_081152FC/sprite_alloc.s", u8 sprite_alloc(struct MenuTable *o
   cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
   {
     struct TableEntry *e = SLOT_PTR(obj, slot);
-    if ((((struct TableBits0Packed *) (&e->byte0))->mid3 & 6) != 0)
+    u32 mid = ((struct TableBits0Packed *) (&e->byte0))->mid3;
+    register u32 test asm("r0") = 6;
+    test &= mid;
+    if (test != 0)
     {
       struct TableEntry *e2;
+      u32 bits;
       e->buf10 = heap_alloc(0x20, 0, gSpriteBufTagSecond, 0);
       e2 = SLOT_PTR(obj, slot);
       new_var = 0x20;
-      if ((((u32) (e2->byte2 << 28)) == ((u32) (e2->byte1 << 28))) || ((e2->byte0 & 4) != 0))
+      if ((((u32) (e2->byte2 << 28)) == ((u32) (e2->byte1 << 28))) || (((bits = SLOT_AT(obj, slot).byte0) & 4) != 0))
       {
-        struct TableEntry *e3;
         if ((((struct SysFlags888View *) gSys)->flags888 & 6) == 0)
         {
           cpu_set(recTable[idx] + 0xC, e2->buf10, 0x04000008);
@@ -740,9 +743,9 @@ NONMATCH("asm/code_081152FC/sprite_alloc.s", u8 sprite_alloc(struct MenuTable *o
         {
           cpu_set(recTable[idx] + 0x2C, e2->buf10, 0x04000008);
         }
-        e3 = SLOT_PTR(obj, slot);
-        if (((struct TableNibPacked *) (&e3->byte1))->hi4 == ((struct TableNibPacked *) (&e3->byte2))->lo4)
+        if (((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->hi4 == ((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte2))->lo4)
         {
+          struct TableEntry *e3 = &SLOT_AT(obj, slot);
           e3->buf14 = heap_alloc(new_var, 0, gSpriteBufTagThird, 0);
           if ((((struct SysFlags888View *) gSys)->flags888 & 6) == 0)
           {
@@ -755,13 +758,13 @@ NONMATCH("asm/code_081152FC/sprite_alloc.s", u8 sprite_alloc(struct MenuTable *o
         }
         else
         {
-          e3->buf14 = 0;
+          SLOT_AT(obj, slot).buf14 = 0;
         }
       }
       else
       {
         struct TableEntry *e3;
-        obj->u4C = (((struct TableBits0Packed *) (&e2->byte0))->bit2 << 8) + (((struct TableNibPacked *) (&e2->byte2))->lo4 << 4);
+        obj->u4C = ((((u32) (bits << 29)) >> 31) << 8) + (((struct TableNibPacked *) (&e2->byte2))->lo4 << 4);
         cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
         e3 = SLOT_PTR(obj, slot);
         if (((e3->byte1 & 0xF0) != 0xF0) && (((struct TableNibPacked *) (&e3->byte1))->hi4 != ((struct TableNibPacked *) (&e3->byte1))->lo4))
@@ -777,17 +780,13 @@ NONMATCH("asm/code_081152FC/sprite_alloc.s", u8 sprite_alloc(struct MenuTable *o
       }
     }
   }
+  obj->flags28 |= (1 << ((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->lo4) << (((struct TableBits0Packed *) (&SLOT_AT(obj, slot).byte0))->bit2 << 4);
+  if (((SLOT_AT(obj, slot).byte0 & 0x38) == 0) && (SLOT_AT(obj, slot).byte5 != 0))
   {
-    struct TableEntry *e = SLOT_PTR(obj, slot);
-    obj->flags28 |= (1 << ((struct TableNibPacked *) (&e->byte1))->lo4) << (((struct TableBits0Packed *) (&e->byte0))->bit2 << 4);
-    if (((e->byte0 & 0x38) == 0) && (e->byte5 != 0))
-    {
-      e->unk8 = 0xFFFF;
-    }
+    SLOT_AT(obj, slot).unk8 = 0xFFFF;
   }
   return slot;
 }
-END_NONMATCH
 
 static inline struct TableEntry *menu_entry_at(struct MenuTable *obj, u32 offset)
 {
@@ -994,9 +993,9 @@ u32 find_entry_code(u32 unused, u32 key)
 void heap_free_b(void *p);
 NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct MenuTable *obj))
 {
-    u32 release;
     struct TableEntry *e;
     s32 i;
+    s32 release;
     u16 colors[2];
 
     release = 0;
@@ -1011,6 +1010,9 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
         obj->u4C = (ENTRY_BITS0_R(e)->bit2 << 8) + (ENTRY_NIB_R(e, byte1)->lo4 << 4);
         switch (ENTRY_BITS0_R(e)->mid3) {
         case 0:
+        {
+            s32 rem;
+
             if (e->unk8 == 0xFFFF) {
                 e->unk8 = ENTRY_NIB_R(e, byte1)->hi4 + 1;
                 break;
@@ -1019,20 +1021,22 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                 colors[0] = e->byte5;
             else
                 colors[0] = e->used3;
-            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk6, colors[0]) != 0)
+            rem = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(e->unk6, colors[0]);
+            if (rem != 0)
                 break;
             ((void (*)(void *, void *, u32, u32, u32, u32))obj->unk58)(PAL_ROW(obj, obj->buf1C), e->tiles0C,
                 ENTRY_NIB_R(e, byte1)->hi4, ENTRY_NIB_R(e, byte2)->lo4, 0x10, e->unk8);
             e->unk8++;
             if (ENTRY_NIB_R(e, byte2)->lo4 < e->unk8)
                 e->unk8 = ENTRY_NIB_R(e, byte1)->hi4;
-            e->unk6 = 0;
+            e->unk6 = rem;
             cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
                 gSys[1] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             break;
+        }
         case 1:
             if (e->unk8 == 0xFFFF) {
                 e->unk8 = ENTRY_NIB_R(e, byte1)->hi4 + 1;
@@ -1166,10 +1170,10 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                 if (e->buf14 == NULL) {
                     e->unk8 = 0;
                 } else if (ENTRY_BITS0_R(e)->mid3 == 3) {
-                    if (e->unk6 == 0xFFFF)
-                        release = 1;
-                    else
+                    if (e->unk6 != 0xFFFF)
                         e->unk8 |= 0xFFFF;
+                    else
+                        release = 1;
                 }
             }
             break;

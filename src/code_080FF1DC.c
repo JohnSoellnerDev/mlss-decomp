@@ -532,7 +532,7 @@ void hero_select_cursor(struct MenuOwner *owner)
     }
 }
 
-NONMATCH("asm/code_080FF1DC/hero_select_pick_step.s", void hero_select_pick_step(struct MenuOwner *owner))
+void hero_select_pick_step(struct MenuOwner *owner)
 {
     struct Fig *active;
     s32 cursor;
@@ -545,6 +545,7 @@ NONMATCH("asm/code_080FF1DC/hero_select_pick_step.s", void hero_select_pick_step
     u8 kind;
     u16 cost;
     s32 need;
+    s32 up;
 
     active = gWorld->active;
     hero_select_input();
@@ -571,8 +572,9 @@ NONMATCH("asm/code_080FF1DC/hero_select_pick_step.s", void hero_select_pick_step
 
     cursor = gWorld->cursor344 & 0x7F;
     last = gWorld->count340 - 1;
+    up = ((struct SysKeys *)gSys)->keysRepeat & 0x40;
     row = (struct StatusRow *)gSys;
-    if (((struct SysKeys *)row)->keysRepeat & 0x40)
+    if (up)
     {
         if (last != 0)
             set_slot_value(0x5F, -1);
@@ -649,57 +651,57 @@ NONMATCH("asm/code_080FF1DC/hero_select_pick_step.s", void hero_select_pick_step
         return;
 
     need = level <= 1 ? row->cost10 : row->cost11;
-    if (need <= active->spFC
-        && !(((active->h11E >> 12) >> (sel > 2 ? (sel <= 5 ? 1 : 2) : 0)) & 1))
+    if (need <= active->spFC)
     {
-        if ((u8)pick_target_by_input(active, 2) != 0)
-        {
-            struct Fig *best;
-            struct Fig *obj;
-            u8 *sys;
-            s32 i;
-            u32 ***tab;
+        u16 bits = active->h11E >> 12;
 
-            best = 0;
-            i = 0;
-            sys = gSys;
-            for (; i < 8; i++)
+        if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : ((u8)bits ^ 1) & 1)
+        {
+            if ((u8)pick_target_by_input(active, 2) != 0)
             {
-                obj = gWorld->list[i];
-                if ((obj->ctrl7E & 6) != 4)
-                    continue;
-                if (obj->flags110 & FIG_UNTARGETABLE)
-                    continue;
-                if (gWorld->cursor352 == obj->slotF4)
+                struct Fig *best;
+                struct Fig *obj;
+                s32 i;
+                u32 ***tab;
+
+                best = 0;
+                i = 0;
+                row = (struct StatusRow *)gSys;
+                for (; i < 8; i++)
                 {
+                    obj = gWorld->list[i];
+                    if ((obj->ctrl7E & 6) != 4)
+                        continue;
+                    if (obj->flags110 & FIG_UNTARGETABLE)
+                        continue;
+                    if (gWorld->cursor352 == obj->slotF4)
+                    {
+                        best = obj;
+                        break;
+                    }
+                    if (best != 0 && obj->x40 / 0x100 + obj->sub->unk4 >= best->x40 / 0x100 + best->sub->unk4)
+                        continue;
                     best = obj;
-                    break;
                 }
-                if (best != 0 && obj->x40 / 0x100 + obj->sub->unk4 >= best->x40 / 0x100 + best->sub->unk4)
-                    continue;
-                best = obj;
+                gWorld->target1BC = (u8 *)best + 8;
+                active->target34 = (u8 *)best + 8;
+                tab = (u32 ***)best->tableF0;
+                show_slot4_text_centered(*(*tab)[((u8 *)row)[0x8C0]]);
+                clear_world_effect();
+                refresh_world_object(best, 0xD);
+                status_anim_start();
+                set_status_entry(1, 0, 0);
+                set_world_mode_byte(5);
+                ((struct FigRowBits *)&active->flags110)->row = sel + 3;
+                gWorld->mode2BD = 2;
+                owner->state = hero_marker_create;
             }
-            gWorld->target1BC = (u8 *)best + 8;
-            active->target34 = (u8 *)best + 8;
-            tab = (u32 ***)best->tableF0;
-            show_slot4_text_centered(*(*tab)[sys[0x8C0]]);
-            clear_world_effect();
-            refresh_world_object(best, 0xD);
-            status_anim_start();
-            set_status_entry(1, 0, 0);
-            set_world_mode_byte(5);
-            ((struct FigRowBits *)&active->flags110)->row = sel + 3;
-            gWorld->mode2BD = 2;
-            owner->state = hero_marker_create;
+            set_slot_value(0x77, -1);
+            return;
         }
-        set_slot_value(0x77, -1);
     }
-    else
-    {
-        set_slot_value(0x47, -1);
-    }
+    set_slot_value(0x47, -1);
 }
-END_NONMATCH
 
 extern struct ItemData gItemTable[];
 extern u32 *gStatusTextTable[];
@@ -1021,7 +1023,7 @@ void hero_select_frame(struct MenuOwner *owner)
     }
 }
 
-NONMATCH("asm/code_080FF1DC/hero_marker_sync.s", void hero_marker_sync(void))
+void hero_marker_sync(void)
 {
     struct Fig *active = gWorld->active;
     u8 *target = active->target34;
@@ -1053,11 +1055,10 @@ NONMATCH("asm/code_080FF1DC/hero_marker_sync.s", void hero_marker_sync(void))
         do
         {
             struct Fig *fig = *figSlot;
+            register u32 ctrl asm("r2") = fig->ctrl7E;
 
-            if (FIG_SIDE(fig) == side && !(fig->flags110 & FIG_UNTARGETABLE) && (u8 *)fig + 8 != target)
+            if (((ctrl << 29) >> 30) == side && !(fig->flags110 & FIG_UNTARGETABLE) && (u8 *)fig + 8 != target)
             {
-                u8 ctrl = fig->ctrl7E;
-
                 if ((ctrl & 6) == 4)
                 {
                     m->x = fig->x40 + (fig->sub->unk4 << 8);
@@ -1097,7 +1098,6 @@ NONMATCH("asm/code_080FF1DC/hero_marker_sync.s", void hero_marker_sync(void))
     for (; m != NULL; m = m->link)
         m->x = 0x80000000;
 }
-END_NONMATCH
 
 /* Builds the target markers once the hero has none (marker80): a marker sprite (0x7001, frame 0x16)
    in gWorld->node364 with one sprite node per figure on side (mode2BD & 0x7F) that can be targeted,
@@ -1202,7 +1202,7 @@ void sprite_refresh_display(void);
 void state_stop_menu_obj(struct MenuOwner *owner);
 void state_active_obj_release(struct MenuOwner *owner);
 void state_free_saved_list(struct MenuOwner *owner);
-NONMATCH("asm/code_080FF1DC/state_hero_menu_plain.s", void state_hero_menu_plain(struct MenuOwner *owner))
+void state_hero_menu_plain(struct MenuOwner *owner)
 {
     struct Fig *fig;
     u8 *target;
@@ -1269,11 +1269,13 @@ NONMATCH("asm/code_080FF1DC/state_hero_menu_plain.s", void state_hero_menu_plain
         {
             u32 sel = gWorld->sel348;
             s16 mask = 3 << (sel * 2);
-            u32 *party;
+            u8 *base;
+            struct PartyHero *party;
 
             gWorld->pick34A[1][idx] = sel;
-            party = (u32 *)((struct PartyHero *)gParty + idx);
-            *party = (*party & ~mask) | (gWorld->levels318 & mask);
+            base = gParty;
+            party = (struct PartyHero *)base + idx;
+            party->levels0 = (party->levels0 & ~mask) | (gWorld->levels318 & mask);
             gWorld->cmdA2C8[idx][1] = gWorld->cmd2C2[0][1];
             gWorld->cmdB2CE[idx][1] = gWorld->cmd2C2[1][1];
             switch (gWorld->b2BF >> 6)
@@ -1361,16 +1363,11 @@ NONMATCH("asm/code_080FF1DC/state_hero_menu_plain.s", void state_hero_menu_plain
             gWorld->slot350[idx] = ((struct HeroRef *)target)->owner28->slotF4;
         if (gWorld->mode346 == 2)
         {
-            *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_stop_menu_obj;
+            ((struct WorkBufSaved *)gWorkBuf)->saved = state_stop_menu_obj;
             owner->state = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 ((struct ByteBits *)((u8 *)gWorld->list[i] + 0x122))->b6 = 0;
             ((struct ByteBits *)&gWorld->b2C0)->b3 = 1;
-            state_status_release(gWorld->panel310);
-            release_marker_object();
-            spawn_linked_children();
-            spawn_timer_child();
-            sprite_refresh_display();
         }
         else
         {
@@ -1380,12 +1377,12 @@ NONMATCH("asm/code_080FF1DC/state_hero_menu_plain.s", void state_hero_menu_plain
             for (i = 0; i < 8; i++)
                 ((struct ByteBits *)((u8 *)gWorld->list[i] + 0x122))->b6 = 0;
             ((struct ByteBits *)&gWorld->b2C0)->b3 = 1;
-            state_status_release(gWorld->panel310);
-            release_marker_object();
-            spawn_linked_children();
-            spawn_timer_child();
-            sprite_refresh_display();
         }
+        state_status_release(gWorld->panel310);
+        release_marker_object();
+        spawn_linked_children();
+        spawn_timer_child();
+        sprite_refresh_display();
         return;
     }
 
@@ -1449,4 +1446,3 @@ NONMATCH("asm/code_080FF1DC/state_hero_menu_plain.s", void state_hero_menu_plain
         setup_status_panel();
     set_slot_value(0x61, -1);
 }
-END_NONMATCH

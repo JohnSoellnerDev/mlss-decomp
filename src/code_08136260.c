@@ -217,11 +217,11 @@ static inline void vec3_clear(struct Vec3 *v)
     v->z = 0;
 }
 
-// Copies a face's vertex index and returns it (t3d_load_nodes).
-static inline u32 t3d_copy_index(u16 *dst, const volatile u16 *src)
+// Copies a face's vertex index and returns it re-read as int (t3d_load_nodes).
+static inline s32 t3d_copy_index2(u16 *dst, const vu16 *src)
 {
     *dst = *src;
-    return *src & 0xFFFF;
+    return *src;
 }
 
 static inline struct Vec3 *vec3_xform_copy(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
@@ -427,7 +427,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern const u8 gHeapTagT3dv[];
 extern const u8 gHeapTagT3dp[];
-NONMATCH("asm/code_08136260/t3d_load_nodes.s", void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u32 *faces))
+void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces)
 {
     s32 i;
     struct T3dVertex *v;
@@ -450,9 +450,9 @@ NONMATCH("asm/code_08136260/t3d_load_nodes.s", void t3d_load_nodes(struct T3dF *
     f->unkD4 = heap_alloc_raw(1, nVerts * sizeof(struct T3dVertex), gHeapTagT3dv);
     for (i = 0; i < f->unkD0; i++)
     {
-        f->unkD4[i].pos.x = ((s32 *)*verts)[0];
-        f->unkD4[i].pos.y = ((s32 *)*verts)[1];
-        f->unkD4[i].pos.z = ((s32 *)*verts++)[2];
+        f->unkD4[i].pos.x = ((s32 *)verts[i])[0];
+        f->unkD4[i].pos.y = ((s32 *)verts[i])[1];
+        f->unkD4[i].pos.z = ((s32 *)verts[i])[2];
         vec3_clear(&f->unkD4[i].unk14);
         f->unkD4[i].faceCount = 0;
     }
@@ -460,10 +460,10 @@ NONMATCH("asm/code_08136260/t3d_load_nodes.s", void t3d_load_nodes(struct T3dF *
     f->unkDC = heap_alloc_raw(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
     for (i = 0; i < f->unkD8; i++)
     {
-        f->unkDC[i].unkA = ((u16 *)*faces)[3];
-        a = t3d_copy_index(&f->unkDC[i].idx[0], &((u16 *)*faces)[0]);
-        b = t3d_copy_index(&f->unkDC[i].idx[1], &((u16 *)*faces)[1]);
-        c = t3d_copy_index(&f->unkDC[i].idx[2], &((u16 *)*faces++)[2]);
+        f->unkDC[i].unkA = faces[i][3];
+        a = t3d_copy_index2(&f->unkDC[i].idx[0], &faces[i][0]) & 0xFFFF;
+        b = t3d_copy_index2(&f->unkDC[i].idx[1], &faces[i][1]) & 0xFFFF;
+        c = t3d_copy_index2(&f->unkDC[i].idx[2], &faces[i][2]) & 0xFFFF;
         v = f->unkD4;
         e1x = v[b].pos.x - v[a].pos.x;
         e1y = v[b].pos.y - v[a].pos.y;
@@ -505,10 +505,9 @@ NONMATCH("asm/code_08136260/t3d_load_nodes.s", void t3d_load_nodes(struct T3dF *
         }
     }
 }
-END_NONMATCH
 
 void mem_copy_fast(void *dst, void *src, u32 len);
-NONMATCH("asm/code_08136260/t3d_node_update.s", void t3d_node_update(struct T3dNode *node, struct Mat4 *m))
+void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 {
     struct Vec3 p;
     union {
@@ -522,6 +521,8 @@ NONMATCH("asm/code_08136260/t3d_node_update.s", void t3d_node_update(struct T3dN
     struct Vec3 *v;
     s32 i;
     struct T3dNode *child;
+    s32 *count;
+    s32 n;
 
     p.cb10 = gAppearCallback10Class;
     vec3_zero(&p);
@@ -564,19 +565,25 @@ NONMATCH("asm/code_08136260/t3d_node_update.s", void t3d_node_update(struct T3dN
         node->vertices[i].screenX = p.x * scale + 120;
         node->vertices[i].screenY = 80 - p.y * scale;
     }
-    for (i = 0, child = node->child4; i < node->faceCount; i++) {
-        u16 a = node->faces[i].idx[0];
-        u16 b = node->faces[i].idx[1];
-        u16 c = node->faces[i].idx[2];
+    i = 0;
+    n = node->faceCount;
+    count = &node->faceCount;
+    child = node->child4;
+    if (i < n) {
+        do {
+            u16 a = node->faces[i].idx[0];
+            u16 b = node->faces[i].idx[1];
+            u16 c = node->faces[i].idx[2];
 
-        node->faces[i].flags = 0;
-        if (node->vertices[a].pos.z < 0 || node->vertices[b].pos.z < 0 || node->vertices[c].pos.z < 0)
-            node->faces[i].flags |= 0x10;
-        else if ((node->vertices[a].screenX - node->vertices[b].screenX) * (node->vertices[c].screenY - node->vertices[a].screenY)
-                 - (node->vertices[a].screenY - node->vertices[b].screenY) * (node->vertices[c].screenX - node->vertices[a].screenX) > 0)
-            node->faces[i].flags |= 0x10;
-        else
-            node->faces[i].depth = (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
+            node->faces[i].flags = 0;
+            if (node->vertices[a].pos.z < 0 || node->vertices[b].pos.z < 0 || node->vertices[c].pos.z < 0)
+                node->faces[i].flags |= 0x10;
+            else if ((node->vertices[a].screenX - node->vertices[b].screenX) * (node->vertices[c].screenY - node->vertices[a].screenY)
+                     - (node->vertices[a].screenY - node->vertices[b].screenY) * (node->vertices[c].screenX - node->vertices[a].screenX) > 0)
+                node->faces[i].flags |= 0x10;
+            else
+                node->faces[i].depth = (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
+        } while (++i < *count);
     }
     if (child != NULL)
         t3d_node_update(child, &node->world);
@@ -584,4 +591,3 @@ NONMATCH("asm/code_08136260/t3d_node_update.s", void t3d_node_update(struct T3dN
         t3d_node_update(node->child8, &node->world);
     p.cb10 = gAppearCallback10Class;
 }
-END_NONMATCH

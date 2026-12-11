@@ -847,17 +847,21 @@ extern u8 gTextWidthTable[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
 extern u8 gSys[];
+
+struct SysDisplay
+{
+    u16 unk0;
+    u16 dispcnt;
+};
 u32 text_run_layout(u8 *obj, void *dataPtr, u32 mode);
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-NONMATCH("asm/code_080EF3BC/show_text_window.s", void show_text_window(u32 unused, u16 y, u8 *text, u16 width))
+void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
     u16 lines = *(u16 *)gTextWidthTable;
     s32 x;
     const u8 *pal;
-    u32 zero;
-    u16 flags;
 
     if (width == 0)
     {
@@ -886,12 +890,9 @@ NONMATCH("asm/code_080EF3BC/show_text_window.s", void show_text_window(u32 unuse
         pal += 0x20;
     }
     cpu_fast_set(pal, gUnk_02000260, 8);
-    flags = *(u16 *)(gSys + 2);
-    zero = 0;
-    *(u16 *)(gSys + 2) = flags | 0x8000;
-    draw_text_box(gUnk_03000FCC, 4, x, top, width, lines, zero, 0x803, zero, text - 2);
+    ((struct SysDisplay *)gSys)->dispcnt |= 0x8000;
+    draw_text_box(gUnk_03000FCC, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
-END_NONMATCH
 
 u32 slot_countdown(u8 *pool, u32 idx);
 
