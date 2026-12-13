@@ -1431,45 +1431,43 @@ static inline void *spawn_5008(void)
     return create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
 }
 
+/* Clears the score display and creates its sprites: the three digit sprites (record
+   SCORE_DIGIT_RECORD, i.e. digit 0) at x 0xD8, 0xE0, 0xE8 and y 0x10, and the marker (record 0x26)
+   parked off screen. Not matching: the byte clears of unk1A..unk1D take a second zero register
+   (the halfword zero of the unk18 store) instead of the shared one. */
 NONMATCH("asm/code_0815CA80/sprite_group4_init.s", struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g))
 {
-  int new_var;
-  u32 zero;
-  u16 k;
-  zero = 0;
-  g->unk18 = zero;
-  g->child8 = NULL;
-  g->child4 = NULL;
-  g->child0 = NULL;
-  g->unk1A = zero;
-  g->unk1B = zero;
-  g->unk1C = (double) zero;
-  g->unk1D = zero;
-  g->unk10 = 0xE800;
-  g->unk14 = 0x1400;
-  g->child0 = spawn_5008();
-  obj_load_record(g->child0, SCORE_DIGIT_RECORD, -1, 0, zero);
-  sprite_update_cd0(g->child0);
-  g->child0->unk0 = 0xD8;
-  g->child0->unk2 = (k = 0x10);
-  g->child4 = spawn_5008();
-  new_var = zero;
-  obj_load_record(g->child4, SCORE_DIGIT_RECORD, -1, 0, new_var);
-  sprite_update_cd0(g->child4);
-  g->child4->unk0 = 0xE0;
-  g->child4->unk2 = k;
-  g->child8 = spawn_5008();
-  obj_load_record(g->child8, SCORE_DIGIT_RECORD, -1, 0, new_var);
-  sprite_update_cd0(g->child8);
-  g->child8->unk0 = 0xE8;
-  new_var = 4;
-  g->child8->unk2 = k;
-  g->childC = create_obj_de4(new_var, 0x5008, 0, -1, -1, -1, -1);
-  obj_load_record(g->childC, 0x26, -1, 0, new_var);
-  sprite_update_cd0(g->childC);
-  g->childC->unk0 = SPRITE_OFFSCREEN;
-  g->childC->unk2 = SPRITE_OFFSCREEN;
-  return g;
+    g->unk18 = 0;
+    g->child8 = NULL;
+    g->child4 = NULL;
+    g->child0 = NULL;
+    g->unk1A = 0;
+    g->unk1B = 0;
+    g->unk1C = 0;
+    g->unk1D = 0;
+    g->unk10 = 0xE800;
+    g->unk14 = 0x1400;
+    g->child0 = spawn_5008();
+    obj_load_record(g->child0, SCORE_DIGIT_RECORD, -1, 0, 0);
+    sprite_update_cd0(g->child0);
+    g->child0->unk0 = 0xD8;
+    g->child0->unk2 = 0x10;
+    g->child4 = spawn_5008();
+    obj_load_record(g->child4, SCORE_DIGIT_RECORD, -1, 0, 0);
+    sprite_update_cd0(g->child4);
+    g->child4->unk0 = 0xE0;
+    g->child4->unk2 = 0x10;
+    g->child8 = spawn_5008();
+    obj_load_record(g->child8, SCORE_DIGIT_RECORD, -1, 0, 0);
+    sprite_update_cd0(g->child8);
+    g->child8->unk0 = 0xE8;
+    g->child8->unk2 = 0x10;
+    g->childC = spawn_5008();
+    obj_load_record(g->childC, 0x26, -1, 0, 0);
+    sprite_update_cd0(g->childC);
+    g->childC->unk0 = SPRITE_OFFSCREEN;
+    g->childC->unk2 = SPRITE_OFFSCREEN;
+    return g;
 }
 END_NONMATCH
 

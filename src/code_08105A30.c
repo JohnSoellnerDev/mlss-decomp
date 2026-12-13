@@ -531,11 +531,12 @@ void state_build_hero_sprites(struct Owner *owner)
 void obj_release(void *obj);
 s32 obj_last_x(void *obj);
 
-NONMATCH("asm/code_08105A30/state_orbit_sprites.s", void state_orbit_sprites(struct Owner *owner))
+/* Spreads the chain's twelve nodes on a circle around the focus object; the radius grows by 6
+   per call, and at 160 the chain is released and the owner waits 0x28 frames. */
+void state_orbit_sprites(struct Owner *owner)
 {
     struct OrbitRoot *chain;
     struct OrbitNode *node;
-    s32 *radius;
     s32 *scale;
     s32 i;
     u32 angle;
@@ -543,15 +544,16 @@ NONMATCH("asm/code_08105A30/state_orbit_sprites.s", void state_orbit_sprites(str
 
     chain = gWorld->orbit378;
     chain->scale += 6;
-    for (node = &chain->head, i = 0, radius = &chain->scale, scale = radius; i < 12; i++)
+    for (node = &chain->head, i = 0; i < 12; i++)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
+        scale = &chain->scale;
         centerX = ((s32)(obj_last_x(gWorld->obj24C) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
         node->y = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
         node = node->next;
     }
-    if (*radius > 159)
+    if (chain->scale > 159)
     {
         obj_release(chain);
         gWorld->orbit378 = 0;
@@ -559,7 +561,6 @@ NONMATCH("asm/code_08105A30/state_orbit_sprites.s", void state_orbit_sprites(str
         owner->state = 0;
     }
 }
-END_NONMATCH
 
 void set_cur_flags_pending(u32 flags);
 void state_menu_open_wait(struct Owner *owner);

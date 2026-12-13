@@ -621,6 +621,10 @@ void obj_random_facing_target(struct Enemy *obj)
 }
 
 
+/* Picks a random move for obj that keeps it inside the area around center: a length from unk130, a
+   direction among the sides that still have room, and a speed and palette from unk100/unk108.
+   Not matching: the target reloads the spilled route pointer from the stack for each of the four
+   area reads (no reload inheritance), and the center->posY division uses other registers. */
 NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center))
 {
     struct Fields58

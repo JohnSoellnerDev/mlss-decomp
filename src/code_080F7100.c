@@ -679,6 +679,12 @@ u32 world_frame_index_b(void)
     return -1;
 }
 
+/* Adds the signed amount to the count of reward id: id >> 7 picks the table in gParty (1: 0xBA,
+   2: 0xF2, 3: 0xAA, 6: 0x12A; 4 goes to change_item_count, 5 does nothing) and id & 0x7F the slot,
+   where 0xFF counts as 0. A count that would drop below 0 is cleared and 0 returned.
+   Not matching: the target returns change_item_count's result without narrowing it, and keeps its
+   own "return 0" block for case 5, which here is cross-jumped into the identical tail of the
+   negative branch (with a u32 return type the first part matches, the second stays). */
 NONMATCH("asm/code_080F7100/apply_slot_reward.s", u8 apply_slot_reward(u16 id, u16 amount))
 {
     u8 *addr;

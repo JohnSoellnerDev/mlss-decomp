@@ -671,7 +671,7 @@ u32 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 c
 
 extern const s16 gProbeRows[][8][6];
 extern const u8 gProbeOffsets083a2488[];
-NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileObj *obj, u32 mode))
+u32 probe_obj_cells(struct TileObj *obj, u32 mode)
 {
     const s16 *rows;
     s32 zHi;
@@ -740,7 +740,9 @@ NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileO
                                               &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D >> 3) & 1));
         if (zLo <= outA)
         {
-            if (mode != 0 || (*(u8 *)tile & TILE_KIND_MASK) != 0x40 || !(tile->unk29 & 1))
+            /* Byte-wide "flip then mask" test of unk29 bit 0: its 1 shares one hoisted register with
+               the byte arguments of tile_query above. */
+            if (mode != 0 || (*(u8 *)tile & TILE_KIND_MASK) != 0x40 || ((u8)(tile->unk29 ^ 1) & 1))
                 return 1;
         }
         else
@@ -753,7 +755,6 @@ NONMATCH("asm/code_0804D100/probe_obj_cells.s", u32 probe_obj_cells(struct TileO
     }
     return 0;
 }
-END_NONMATCH
 
 void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count)
 {

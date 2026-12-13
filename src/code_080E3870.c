@@ -96,6 +96,12 @@ struct ShadowOamEntry
     u32 affine : 16;
 };
 
+/* A halfword of an OAM entry copied as a whole (e.g. attr1). */
+struct OamHalf
+{
+    u16 v;
+} __attribute__((packed, aligned(2)));
+
 extern struct WorldRef *gWorld;
 extern u8 gSys[];
 extern u8 *gMemRoutines;
@@ -221,7 +227,11 @@ void apply_bg_scroll_shadows(void)
     REG_BG3VOFS = gUnk_0200001E;
 }
 
-NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTask *task))
+/* Per-frame task of the zoom spin: advances the angle by the speed and ends the effect once it passes
+ * frame 63 (or 0 going backwards). Otherwise flips the scroll table half, fills its 160 scanlines (each
+ * BG either waved by the flag bits in unk16 or a plain 0x1000 - line gradient), sets the four affine
+ * groups to the new scale and moves the sprites of the OAM bank to match. */
+void zoom_spin_task(struct SpinTask *task)
 {
     u8 halfSizes[12];
     s32 flags;
@@ -234,7 +244,6 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     s32 rows;
     s32 step;
     s32 step2;
-    s32 i;
     u32 *dst;
     u8 **workBuf;
     u32 h0;
@@ -249,7 +258,6 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     u32 vofs;
     u16 *oamBase;
     u16 *oam;
-    u16 scale;
     u32 a0;
     u16 size;
     s32 half;
@@ -283,30 +291,31 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     v1 = gUnk_02000016;
     v2 = gUnk_0200001A;
     v3 = gUnk_0200001E;
-    for (i = 0; i < rows; i++)
+    /* The line counter reuses the task variable: the task is not needed any more. */
+    for (task = 0; (s32)task < rows; task = (struct SpinTask *)((s32)task + 1))
     {
-        t = ((i - top) * step) / 0x100 - top;
-        vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - i;
+        t = (((s32)task - top) * step) / 0x100 - top;
+        vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
         dst[0] = (vofs << 16) | h0;
-        vofs = (flags & 2) ? (t + v1) & 0xFFFF : 0x1000 - i;
+        vofs = (flags & 2) ? (t + v1) & 0xFFFF : 0x1000 - (s32)task;
         dst[1] = (vofs << 16) | h1;
-        vofs = (flags & 4) ? (t + v2) & 0xFFFF : 0x1000 - i;
+        vofs = (flags & 4) ? (t + v2) & 0xFFFF : 0x1000 - (s32)task;
         dst[2] = (vofs << 16) | h2;
-        vofs = (flags & 8) ? (t + v3) & 0xFFFF : 0x1000 - i;
+        vofs = (flags & 8) ? (t + v3) & 0xFFFF : 0x1000 - (s32)task;
         dst[3] = (vofs << 16) | h3;
         dst += 4;
     }
     step2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sinv) - 0x100;
-    for (; i < 160; i++)
+    for (; (s32)task < 160; task = (struct SpinTask *)((s32)task + 1))
     {
-        t = ((i - rows) * step2) / 0x100 - rows;
-        vofs = (flags2 & 1) ? (t + v0) & 0xFFFF : 0x1000 - i;
+        t = (((s32)task - rows) * step2) / 0x100 - rows;
+        vofs = (flags2 & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
         dst[0] = (vofs << 16) | h0;
-        vofs = (flags2 & 2) ? (t + v1) & 0xFFFF : 0x1000 - i;
+        vofs = (flags2 & 2) ? (t + v1) & 0xFFFF : 0x1000 - (s32)task;
         dst[1] = (vofs << 16) | h1;
-        vofs = (flags2 & 4) ? (t + v2) & 0xFFFF : 0x1000 - i;
+        vofs = (flags2 & 4) ? (t + v2) & 0xFFFF : 0x1000 - (s32)task;
         dst[2] = (vofs << 16) | h2;
-        vofs = (flags2 & 8) ? (t + v3) & 0xFFFF : 0x1000 - i;
+        vofs = (flags2 & 8) ? (t + v3) & 0xFFFF : 0x1000 - (s32)task;
         dst[3] = (vofs << 16) | h3;
         dst += 4;
     }
@@ -315,7 +324,9 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     if (speed > 0)
     {
         s32 k;
-        struct __attribute__((packed, aligned(2))) { u16 v; } a1;
+        u16 scale;
+        u16 oldY; /* old Y of the sprite, not used */
+        struct OamHalf a1;
         u32 bits;
         s32 dy;
         s32 y;
@@ -352,7 +363,7 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
         for (k = 127; k >= 0; k--)
         {
             memcpy(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
-            a1.v = oam[1];
+            a1 = *(struct OamHalf *)&oam[1]; /* attr1, kept as a halfword */
             bits = a1.v << 16;
             half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
             a0 = oam[0];
@@ -361,6 +372,7 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
             {
                 if (mode == 0x300)
                     half <<= 1;
+                oldY = a0 & 0xFF;
                 dy = 0x50 - ((a0 & 0xFF) + half);
                 y = ((cosv + 0x100) * 0x50) / 0x100 - (dy * sinv) / 0x100 - half;
                 if (mode != 0)
@@ -382,7 +394,9 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
     else
     {
         s32 k;
-        struct __attribute__((packed, aligned(2))) { u16 v; } a1;
+        u16 scale;
+        u16 oldY; /* old Y of the sprite, not used */
+        struct OamHalf a1;
         u32 bits;
         s32 dy;
         s32 y;
@@ -419,7 +433,7 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
         for (k = 127; k >= 0; k--)
         {
             memcpy(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
-            a1.v = oam[1];
+            a1 = *(struct OamHalf *)&oam[1]; /* attr1, kept as a halfword */
             bits = a1.v << 16;
             half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
             a0 = oam[0];
@@ -428,6 +442,7 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
             {
                 if (mode == 0x300)
                     half <<= 1;
+                oldY = a0 & 0xFF;
                 dy = 0x50 - ((a0 & 0xFF) + half);
                 y = ((0x100 - sinv) * 0x50) / 0x100 - (dy * cosv) / 0x100 - half;
                 if (mode != 0)
@@ -447,7 +462,6 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
         }
     }
 }
-END_NONMATCH
 
 /* Starts a zoom spin in direction dir (sub_080E3870), then rewrites the task's layer flags (unk16)
  * with the opposite pair: 0x34 for a negative dir, 0x43 otherwise. */
@@ -467,7 +481,13 @@ void sub_080E40FC(void)
     queue_display_entry(2, gShadowShapes083a16c8, (void *)0x06004000, -1, 0, 0);
 }
 
-NONMATCH("asm/code_080E3870/place_layer_tile.s", void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot))
+/* Places one background tile of a layer as an object at (x, y, z): the position is moved by the
+ * camera, the layer's scroll is added and the result is rounded to tiles. The two map entries
+ * there are read from VRAM and their tile graphics are copied to object VRAM at slot. The palette
+ * bank of the first entry gets a slot in the slot table at 0x03000F78; when it has none yet, a
+ * free slot is taken and the bank's colors are brightened into the object palette shadow. Then an
+ * object entry is written into the current record. */
+void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
 {
     u16 bgcnt;
     s32 col;
@@ -476,34 +496,34 @@ NONMATCH("asm/code_080E3870/place_layer_tile.s", void place_layer_tile(s32 x, s3
     u8 *objTiles;
     u8 *chars;
     u16 *map;
-    u32 tile0;
+    u16 tile0;
     u16 tile1;
     u32 pal;
     s32 i;
-    s32 n;
-    u32 *dst;
-    u32 *src;
-    u32 add;
-    u32 fix;
     struct PendingCtx *ctx;
     struct OamRec *oam;
 
     offset_three_words(gWorld->camera, &x, &y, &z, 0);
-    bgcnt = *(gUnk_02000008 + layer);
+    /* BG control and scroll shadows, written as plain EWRAM addresses. */
+    bgcnt = ((u16 *)0x02000008)[layer];
     {
-        s32 scrollX = (&gUnk_02000010)[layer * 2] + 4;
+        s32 scrollX = ((u16 *)0x02000010)[layer * 2] + 4;
+        s32 px = x + scrollX;
 
-        col = (x + scrollX) / 8;
+        /* Rounds toward zero like a division by 8. */
+        if (px < 0)
+            px += 7;
+        col = px >> 3;
     }
     {
-        s32 scrollY = (&gUnk_02000012)[layer * 2] + 4;
+        s32 scrollY = ((u16 *)0x02000012)[layer * 2] + 4;
 
         row = (y + scrollY) / 8;
     }
     idx = col & 0x1F;
     if ((bgcnt & 0x4000) && (col & 0x3F) > 0x1F)
         idx += 0x400;
-    idx += (((bgcnt & (unsigned short)0x8000) ? 0x3F : 0x1F) & row) << 5;
+    idx += (((bgcnt & 0x8000) ? 0x3F : 0x1F) & row) << 5;
     map = (u16 *)(VRAM + (((bgcnt >> 8) & 0x1F) << 11));
     tile0 = map[idx];
     tile1 = map[idx + 1];
@@ -517,38 +537,51 @@ NONMATCH("asm/code_080E3870/place_layer_tile.s", void place_layer_tile(s32 x, s3
         if (((s8 *)gUnk_03000F78)[i] == pal)
             goto found;
     }
-    for (i = 15; ((s8 *)gUnk_03000F78)[i] != -1; i--)
-        ;
-    ((struct PendingCtx *)gModelCtx)->pending[i] = 0x1FFF;
-    add = 0x04430443;
-    fix = 0x3DEF3DEF;
-    dst = (u32 *)(gUnk_02000280 + (i << 5));
-    src = (u32 *)(gUnk_02000080 + (pal << 5));
-    for (n = 0; n < 8; n++)
+    /* No slot holds this bank: take the highest free slot (owner byte -1) and blend the bank's
+     * palette row into it. */
     {
-        u32 c = *src;
-        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
+        s32 n;
+        u32 dofs;
+        u32 add;
+        u32 fix;
+        u32 *dst;
+        u32 *src;
 
-        carry = (carry + fix) ^ fix;
-        c += add;
-        *dst = ((u32)c - carry) | carry;
-        dst++;
-        src++;
+        for (i = 15; ((s8 *)gUnk_03000F78)[i] != -1; i--)
+            ;
+        ((struct PendingCtx *)gModelCtx)->pending[i] = 0x1FFF;
+        dofs = i << 5;
+        add = 0x04430443;
+        /* The base is set before fix and the row offset added afterwards. */
+        dst = (u32 *)0x02000280;
+        fix = 0x3DEF3DEF;
+        dst = (u32 *)((u8 *)dst + dofs);
+        src = (u32 *)(0x02000080 + (pal << 5));
+        for (n = 0; n < 8; n++)
+        {
+            u32 c = *src;
+            int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
+
+            carry = (carry + fix) ^ fix;
+            c += add;
+            *dst = ((u32)c - carry) | carry;
+            dst++;
+            src++;
+        }
+        *(u16 *)gSys |= 1 << i;
+        gUnk_03000F78[i] = pal;
     }
-    *(u16 *)gSys |= 1 << (unsigned short)i;
-    gUnk_03000F78[i] = pal;
 found:
     ctx = gModelCtx;
     oam = ctx->cursor;
     oam->attr0 = (y & 0xFF) | 0x4000;
-    oam->attr1 = (x & 0x1FF) | (((u32)tile0 & 0xC00) << 2);
+    oam->attr1 = (x & 0x1FF) | ((tile0 & 0xC00) << 2);
     oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
     oam->key = 0x8FFFFFFF;
     oam->attr3 = 0;
     ctx->count2 += 2;
     ((struct PendingCtx *)gModelCtx)->cursor = oam->next;
 }
-END_NONMATCH
 
 /* Marks each of the 16 OBJ palettes in gUnk_03000F78: 0xFF (-1) if its owner is 0xFFFF (free) or
  * 0x1FFF (lent to place_layer_tile), 0xFE (-2) if something else uses it. */
@@ -1060,11 +1093,31 @@ struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri
     return mesh;
 }
 
-extern u32 gUnk_03000F90;
+/* The shading setup made by sub_080E53D4 (0x60 bytes). */
+struct LightCtx
+{
+    u8 unk0;
+    u8 unk1;
+    s8 min;     /* shade for a face turned away from the light */
+    s8 max;     /* shade for a face turned toward it */
+    s32 x;      /* light position */
+    s32 y;
+    s32 z;
+    u8 rest[0x50];
+};
+
+extern struct LightCtx *gUnk_03000F90;
+extern const u8 gTagOb3l[];
 s32 sub_080E5590(u32 tile, u32 extra);
-s32 sub_080E5B00(struct MeshFace *face);
+s32 sub_080E5420(struct MeshFace *face);
 extern u8 gUnk_030003CC[];
-NONMATCH("asm/code_080E3870/sub_080E4D98.s", struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n))
+/* Draws a chain of meshes as affine objects. Each mesh position is moved through its chain of
+ * transforms; meshes too near or too far are skipped. The vertices are rotated from their source
+ * positions. The faces are walked back to front, and back faces are dropped by the sign of their
+ * screen-space area. Each remaining face is projected to the screen, its 2x2 matrix is written to
+ * affine slot n of the OAM shadow, and an object entry with a depth key is added. With bit 2 of the
+ * mesh flags set, the palette is shaded by the face normal. */
+struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
 {
     s32 pos[3];
     struct SpinMesh *p;
@@ -1198,7 +1251,7 @@ NONMATCH("asm/code_080E3870/sub_080E4D98.s", struct OamRec *sub_080E4D98(struct 
                 cell[15];
                 cell[15] = pd;
                 if (((u8 *)mesh)[2] & 4)
-                    pal = sub_080E5590(face->unk4, sub_080E5B00(face));
+                    pal = sub_080E5590(face->unk4, sub_080E5420(face));
                 else
                     pal = sub_080E5590(face->unk4, 0);
                 oam->attr0 = (y & 0xFF) | 0x300;
@@ -1213,4 +1266,55 @@ NONMATCH("asm/code_080E3870/sub_080E4D98.s", struct OamRec *sub_080E4D98(struct 
     }
     return oam;
 }
-END_NONMATCH
+
+/* Returns the shading setup, allocating and clearing it on first use (shade range -16..16). */
+struct LightCtx *sub_080E53D4(void)
+{
+    if (gUnk_03000F90 == NULL)
+    {
+        gUnk_03000F90 = heap_alloc_raw(1, 0x60, gTagOb3l);
+        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gUnk_03000F90, 0x60);
+        gUnk_03000F90->min = -0x10;
+        gUnk_03000F90->max = 0x10;
+        gUnk_03000F90->unk0 = 0;
+        gUnk_03000F90->unk1 = 0x10;
+    }
+    return gUnk_03000F90;
+}
+
+/* Shade of a face: the cosine between its normal (cross product of two edges) and the direction
+ * from the light to the screen center, mapped linearly onto min..max. */
+s32 sub_080E5420(struct MeshFace *face)
+{
+    s32 *a = face->v[0];
+    s32 *b = face->v[1];
+    s32 *c = face->v[2];
+    s32 ux = (b[0] - a[0]) / 128;
+    s32 uy = (b[1] - a[1]) / 128;
+    s32 uz = (b[2] - a[2]) / 128;
+    s32 vx = (c[0] - a[0]) / 128;
+    s32 vy = (c[1] - a[1]) / 128;
+    s32 vz = (c[2] - a[2]) / 128;
+    s32 nx = (uy * vz - vy * uz) / 2;
+    s32 ny = (uz * vx - ux * vz) / 2;
+    s32 nz = (ux * vy - vx * uy) / 2;
+    s32 lx = (0x7800 - gUnk_03000F90->x) / 128;
+    s32 ly = (0x5000 - gUnk_03000F90->y) / 128;
+    s32 lz = -gUnk_03000F90->z / 128;
+    s32 len;
+    s32 lo;
+    s32 d;
+    s32 dot;
+    s32 hi;
+
+    /* Product of both squared lengths, multiplied in place. */
+    len = (nx * nx + ny * ny + nz * nz) / 256;
+    len *= (lx * lx + ly * ly + lz * lz) / 256;
+    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(len);
+    /* The dot product is computed before the division routine's address. */
+    dot = nx * lx + ny * ly + nz * lz;
+    d = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dot, len);
+    lo = gUnk_03000F90->min;
+    hi = gUnk_03000F90->max;
+    return (d + 256) * (hi - lo) / 512 + lo;
+}

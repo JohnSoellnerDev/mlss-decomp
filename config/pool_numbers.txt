@@ -20,3 +20,11 @@
 08116870  menu_table_update: palette shadow 0x02000080 written as a number
 08116AF4  menu_table_update: palette shadow 0x02000080 written as a number
 08116EC4  menu_table_update: palette shadow 0x02000080 written as a number
+0811F4F8  bg_layer_step: 0x02000008 written as a number
+0811F708  menu_transition_step: 0x0200000E written as a number
+0811F924  menu_transition_step: 0x0200000E written as a number
+080E41B4  place_layer_tile: BGxCNT shadow 0x02000008 written as a number
+080E41B8  place_layer_tile: BGxHOFS shadow 0x02000010 written as a number
+080E41BC  place_layer_tile: BGxVOFS shadow 0x02000012 written as a number
+080E445C  place_layer_tile: OBJ palette shadow 0x02000280 written as a number
+080E4460  place_layer_tile: palette shadow 0x02000080 written as a number

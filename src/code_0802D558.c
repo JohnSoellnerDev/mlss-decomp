@@ -965,19 +965,24 @@ u32 anchor_tile_matches(struct SceneObj *obj, u32 mode)
     return 0;
 }
 
+/* NONMATCH: only the registers of the flag byte differ: the target keeps the byte in r0 (the first AND
+   takes the mask's register), here it stays in r1 (the loaded byte's register). */
 NONMATCH("asm/code_0802D558/set_sub_pair_mode.s", void set_sub_pair_mode(struct SceneObj *obj, u8 a, u8 b, u8 c))
 {
     u32 pair_mode;
+    u32 v;
 
     if (obj->flags208 & 0x10)
     {
         pair_mode = obj->flags246 & 0x1C;
         if (pair_mode == 0x14 || pair_mode == 0x18 || pair_mode == 0x1C)
             pair_set_mode(obj, 0, 0);
-        ((struct PairFlagBits *)obj)->b4 = 0;
-        ((struct PairFlagBits *)obj)->b0 = 1;
-        ((struct PairFlagBits *)obj)->b6 = a;
-        ((struct PairFlagBits *)obj)->b7 = c;
+        /* Rebuild the flag byte in a word: clear bit 4, put a's low bit in bit 6, c in bit 7, set bit 0. */
+        v = obj->flags208 & ~0x10;
+        v = ((a & 1) << 6) | (v & ~0x40);
+        v = (c << 7) | (v & 0x7F);
+        v |= 1;
+        *(u8 *)&obj->flags208 = v;
         ((struct Bits8 *)&obj->flags20B)->b1 = b;
         {
             struct Bits8 *bits = (struct Bits8 *)&obj->subA->flags20C;

@@ -682,6 +682,8 @@ void obj_spawn_two_linked(struct SceneObj *obj, void *owner, s32 dx, s32 dy, s32
 }
 
 
+/* NONMATCH: registers only: spanZ is built as asrs r4/subs r4,r4 (target asrs r1/subs r4,r1), and
+   the reload of clamp.pos[0] uses r0/r2 where the target uses r2/r1. */
 NONMATCH("asm/code_0811229C/obj_set_motion_from_keys.s", void obj_set_motion_from_keys(struct SceneObj *obj, u32 speed, u32 b))
 {
     struct
@@ -708,7 +710,7 @@ NONMATCH("asm/code_0811229C/obj_set_motion_from_keys.s", void obj_set_motion_fro
     spanX = (obj->unk84 >> 16) - (s16)obj->unk84;
     spanZ = obj->unk8C >> 16;
     spanZ -= (s16)obj->unk8C;
-    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(clamp.out1 * ((clamp.out1 * ((s32)b - clamp.pos[0])) / 0x40), clamp.out2 * (clamp.out2 / 0x40));
+    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((clamp.out1 * ((s32)b - clamp.pos[0])) / 0x40) * clamp.out1, clamp.out2 * (clamp.out2 / 0x40));
     lenSq = spanX * spanX + first * first + spanZ * spanZ;
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq);
     obj->stepX = len != 0 ? MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((speed << 6) + len / 2, len) : 0x4000;

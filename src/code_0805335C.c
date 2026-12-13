@@ -211,6 +211,9 @@ extern const u8 gOamStyleBytes[];
 extern const u16 gOamTextHalves[];
 extern const u16 gOamArrowHalves[];
 extern u8 gUnk_03000BD4;
+/* NONMATCH: in the mark loop the hoisted constants land in other registers: the target keeps
+   gOamTextHalves in ip, 6 in r10 and 0x4000 in r8 and reloads 0xC00 at each use; here 0xC00 keeps
+   r8 (0x4000 ip, gOamTextHalves r10) and 6 is reloaded instead. */
 NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct TextboxObj *task))
 {
   struct TextboxObj *box;
@@ -218,7 +221,6 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
   u8 x;
   s32 i;
   u32 bit;
-  u32 attr;
   box = task->unk14;
   oam = ((struct 
   {
@@ -280,12 +282,11 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
       }
       else
       {
-        bit = ((u8) ((((s32) ((((u32) box->unk3C) << 25) >> 29)) >> i) ^ 1)) & 1;
+        bit = ((u8) ((((struct TextboxFlags *) &box->unk3C)->marks >> i) ^ 1)) & 1;
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x8098;
-      attr = ((bit & 0xFFu) << 12) | 0xC00;
-      oam[2] = attr | gOamTextHalves[(((u32) box->unk3C) << 28) >> 29];
+      oam[2] = (u16) ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style];
       oam += 4;
       if (((gUnk_03000BD4 & 6) == 2) || (i != 1))
       {
@@ -293,8 +294,7 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x80B0;
-      attr = (bit << 12) | 0xC00;
-      oam[2] = attr | (gOamTextHalves[(((u32) box->unk3C) << 28) >> 29] + 8);
+      oam[2] = (u16) ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8);
       oam += 4;
     }
 
@@ -316,11 +316,11 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
     oam += 4;
     oam[0] = 0x4000;
     oam[1] = 0x8010;
-    oam[2] = gOamArrowHalves[(((u32) box->unk3C) << 28) >> 29] | 0x1C00;
+    oam[2] = gOamArrowHalves[((struct TextboxFlags *) &box->unk3C)->style] | 0x1C00;
     oam += 4;
     oam[0] = 0x4000;
     oam[1] = 0x8030;
-    oam[2] = (gOamArrowHalves[(((u32) (*box).unk3C) << 28) >> 29] + 8) | 0x1C00;
+    oam[2] = (gOamArrowHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8) | 0x1C00;
     oam += 4;
   }
   ((struct 

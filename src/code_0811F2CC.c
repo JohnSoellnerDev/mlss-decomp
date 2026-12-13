@@ -122,7 +122,7 @@ u32 obj_slide_step(struct MenuScreen *obj)
  * without a target, counts it up past step), state 2 switches the layer on (or off again once it
  * is back at 0) and writes its BGxCNT, state 3 runs the position back to 0 by stepBack. Returns 1
  * when the layer came to rest (state 0). */
-NONMATCH("asm/code_0811F2CC/bg_layer_step.s", u32 bg_layer_step(struct MenuScreen *screen, struct BgLayer *layer, u8 bg))
+u32 bg_layer_step(struct MenuScreen *screen, struct BgLayer *layer, u8 bg)
 {
     u32 result = 0;
 
@@ -170,7 +170,7 @@ NONMATCH("asm/code_0811F2CC/bg_layer_step.s", u32 bg_layer_step(struct MenuScree
             *disp |= 0x100 << bg;
             layer->on = 1;
         }
-        (&gUnk_02000008)[bg] = ((layer->charBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
+        ((u16 *)0x02000008)[bg] = ((layer->charBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
         break;
     }
     case 3:
@@ -189,7 +189,6 @@ NONMATCH("asm/code_0811F2CC/bg_layer_step.s", u32 bg_layer_step(struct MenuScree
     }
     return result;
 }
-END_NONMATCH
 
 /* WIN0V follows the BG2 layer: it opens from the top while the layer is above its rest
  * position and from the bottom while it is below. */
@@ -206,12 +205,10 @@ static inline void win0v_follow_layer(struct MenuScreen *obj)
 
 /* The transition state machine of a menu screen (state transState): slides the slider and the
  * BG1/BG2 layers in or out, opens the windows and sets up the background registers, then copies
- * the layers' scroll values and the screen's DISPCNT into the shadows.
- * Not matching yet: in states 1 and 2/3, cnt and the zero for transActive swap r3 and r4. */
-NONMATCH("asm/code_0811F2CC/menu_transition_step.s", void menu_transition_step(struct MenuScreen *obj))
+ * the layers' scroll values and the screen's DISPCNT into the shadows. */
+void menu_transition_step(struct MenuScreen *obj)
 {
     u32 slide;
-    vu16 *cnt;
     vu16 *win;
     vu16 *ofs;
 
@@ -260,12 +257,9 @@ NONMATCH("asm/code_0811F2CC/menu_transition_step.s", void menu_transition_step(s
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        cnt = (vu16 *)&gUnk_0200000E;
-        *cnt = ((obj->bg3Base >> 11) << 8) | 3;
-        cnt--;
-        *cnt = ((obj->layers[1].charBase >> 11) << 8) | 2;
-        cnt--;
-        *cnt = ((obj->layers[2].charBase >> 11) << 8) | 2;
+        *(vu16 *)0x0200000E = ((obj->bg3Base >> 11) << 8) | 3;
+        *(vu16 *)0x0200000C = ((obj->layers[1].charBase >> 11) << 8) | 2;
+        *(vu16 *)0x0200000A = ((obj->layers[2].charBase >> 11) << 8) | 2;
         obj->dispcnt = 0x1F40;
         obj->transActive = 0;
         break;
@@ -349,12 +343,9 @@ NONMATCH("asm/code_0811F2CC/menu_transition_step.s", void menu_transition_step(s
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        cnt = (vu16 *)&gUnk_0200000E;
-        *cnt = ((obj->bg3Base >> 11) << 8) | 3;
-        cnt--;
-        *cnt = ((obj->layers[1].charBase >> 11) << 8) | 2;
-        cnt--;
-        *cnt = ((obj->layers[2].charBase >> 11) << 8) | 2;
+        *(vu16 *)0x0200000E = ((obj->bg3Base >> 11) << 8) | 3;
+        *(vu16 *)0x0200000C = ((obj->layers[1].charBase >> 11) << 8) | 2;
+        *(vu16 *)0x0200000A = ((obj->layers[2].charBase >> 11) << 8) | 2;
         obj->dispcnt = 0x7F40;
         obj->transActive = 0;
         break;
@@ -415,14 +406,14 @@ NONMATCH("asm/code_0811F2CC/menu_transition_step.s", void menu_transition_step(s
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
     {
         ofs = (vu16 *)&gUnk_02000010;
-        *ofs = obj->layers[3].x & 0xFF;
+        *ofs = (u8)(u16)obj->layers[3].x;
         ofs++;
-        *ofs = obj->layers[3].pos & 0xFF;
+        *ofs = (u8)(u16)obj->layers[3].pos;
     }
     ofs = (vu16 *)&gUnk_02000014;
-    *ofs = obj->layers[2].x & 0xFF;
+    *ofs = (u8)(u16)obj->layers[2].x;
     ofs++;
-    *ofs = obj->layers[2].pos & 0xFF;
+    *ofs = (u8)(u16)obj->layers[2].pos;
     ofs++;
     *ofs = (u8)obj->layers[1].x;
     ofs++;
@@ -434,6 +425,5 @@ NONMATCH("asm/code_0811F2CC/menu_transition_step.s", void menu_transition_step(s
     ofs -= 15;
     *ofs = obj->dispcnt;
 }
-END_NONMATCH
 
 ASM_FUNC("asm/code_0811F2CC/screen_pending_redraw.s", void screen_pending_redraw(void))

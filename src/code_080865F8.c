@@ -639,6 +639,11 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
     }
 }
 
+/* Sets the actor's step (offX/offY/offZ) to length 0x200 toward its record's target. Without a step
+   it stops walking and returns to savedState; otherwise it picks the walk animation for slots -1 and
+   -2, faces the step's direction and continues in obj_arrive_check. Not matching: the target spills
+   targetX to the stack (a 20-byte frame instead of 16) and sets up the two -1 arguments of
+   sprite_set_action as r1 = -1, r2 = r1 instead of the other way round. */
 NONMATCH("asm/code_080865F8/obj_track_target.s", void obj_track_target(struct Actor *obj))
 {
     struct Rec *rec = obj->data;

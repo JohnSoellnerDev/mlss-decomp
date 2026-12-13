@@ -177,6 +177,8 @@ struct SlotPair
     void *b;
 };
 
+/* NONMATCH: the target copies the slot pointer into r4 at loop entry (s in r4, cur in r5, plus an
+   earlier mov r8, r0 in the prologue); here s stays in r5 and cur in r4. */
 NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
 {
     u32 cur;
@@ -210,7 +212,7 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a
         ofs += 4;
         s++;
     }
-    if ((unsigned short)spawned != 0)
+    if (spawned != 0)
     {
         obj_claim_slot_97(obj);
         obj->slotsA8[group] = (void *)8;

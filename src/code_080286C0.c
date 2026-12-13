@@ -289,14 +289,6 @@ struct Lo3Bits
     else                                                  \
         (anim)->state = (s)
 
-/* Gives the unit the pair's base speed (SceneObj.half100). */
-static inline void unit_reset_speed(struct SceneObj *obj, struct SubObjA *sub)
-{
-    sub->half240 = obj->half100;
-    sub->half23E = obj->half100;
-    sub->half260 = obj->half100;
-}
-
 static inline void unit_set_speed(struct SubObjA *sub, s32 speed)
 {
     sub->half240 = speed;
@@ -1333,15 +1325,16 @@ void obj_set_id(struct SubObjA *sub, u32 id);
 void follow_anchor(struct SceneObj *obj, u32 mode);
 void advance_anim_frame(struct SceneObj *obj, struct SubObjA *sub, u32 a, u32 b);
 void pair_turn_and_sample(struct SceneObj *obj, u32 mode);
-NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag))
+void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
 {
     struct SubObjA *unit0;
     struct SubObjA *unit1;
-    s32 speed;
     u32 slots;
+    u32 b4;
 
     ((struct Mode246Bits *)&obj->mode246)->mode = mode;
-    ((struct PairBits8 *)&obj->flags208)->b0 = ((struct PairBits8 *)&obj->flags208)->b4 ^ 1;
+    b4 = ((struct PairBits8 *)&obj->flags208)->b4;
+    ((struct PairBits8 *)&obj->flags208)->b0 = b4 ^ 1;
     ((struct PairBits8 *)&obj->flags20B)->b7 = 0;
     ((struct PairBits8 *)&obj->flags209)->b5 = 0;
     ((struct PairBits8 *)&obj->subA->flags352)->b6 = 0;
@@ -1372,7 +1365,12 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
             obj->subB->unk40 = obj->subA->unk40;
         }
         SUB_ANIM_SET_STATE(obj->subA->anim368, 0);
-        unit_reset_speed(obj, obj->subA);
+        {
+            struct SubObjA *sub = obj->subA;
+            sub->half240 = obj->half100;
+            sub->half23E = obj->half100;
+            sub->half260 = obj->half100;
+        }
         ((struct PairBits8 *)&obj->subA->flags358)->b3 = 0;
         ((struct PairBits8 *)&obj->subA->flags351)->b6 = 0;
         ((struct PairBits8 *)&obj->subA->flags210)->b1 = 1;
@@ -1429,17 +1427,19 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
         ((struct PairBits8 *)&obj->subB->flags35B)->b6 = 0;
         ((struct PairBits8 *)&obj->subB->flags351)->b7 = 0;
         if (obj->flags208 & 0x10)
-            unit_reset_speed(obj, obj->subB);
+        {
+            struct SubObjA *sub = obj->subB;
+            sub->half240 = obj->half100;
+            sub->half23E = obj->half100;
+            sub->half260 = obj->half100;
+        }
         break;
     case 1:
         if (unit0->flags35A & 4)
             obj_update_stage3_id(unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
         SUB_ANIM_SET_STATE(unit0->anim368, 5);
-        speed = 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-        unit0->half240 = speed;
-        unit0->half23E = speed;
-        unit0->half260 = speed;
+        unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 0;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 1;
         obj_set_id(unit0, 0x102E);
@@ -1456,20 +1456,14 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
         ((struct PairBits8 *)&unit1->flags351)->b7 = 0;
         if (obj->flags208 & 0x10)
         {
-            speed = 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-            unit1->half240 = speed;
-            unit1->half23E = speed;
-            unit1->half260 = speed;
+            unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     case 2:
         if (unit0->flags35A & 4)
             obj_update_stage3_id(unit0);
         SUB_ANIM_SET_STATE(unit0->anim368, 0xB);
-        speed = 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-        unit0->half240 = speed;
-        unit0->half23E = speed;
-        unit0->half260 = speed;
+        unit_set_speed(unit0, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 1;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 0;
         obj_set_id(unit0, 0x1028);
@@ -1479,20 +1473,14 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
         ((struct PairBits8 *)&unit1->flags351)->b7 = 0;
         if (obj->flags208 & 0x10)
         {
-            speed = 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-            unit1->half240 = speed;
-            unit1->half23E = speed;
-            unit1->half260 = speed;
+            unit_set_speed(unit1, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     case 3:
         if (unit1->flags35A & 4)
             obj_update_stage3_id(unit1);
         SUB_ANIM_SET_STATE(unit1->anim368, 6);
-        speed = 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-        unit1->half240 = speed;
-        unit1->half23E = speed;
-        unit1->half260 = speed;
+        unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         obj_set_id(unit1, 0x1043);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 1;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 0;
@@ -1518,20 +1506,14 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 0;
         if (obj->flags208 & 0x10)
         {
-            speed = 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-            unit0->half240 = speed;
-            unit0->half23E = speed;
-            unit0->half260 = speed;
+            unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     case 4:
         if (unit1->flags35A & 4)
             obj_update_stage3_id(unit1);
         SUB_ANIM_SET_STATE(unit1->anim368, 9);
-        speed = 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-        unit1->half240 = speed;
-        unit1->half23E = speed;
-        unit1->half260 = speed;
+        unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 0;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 1;
         ((struct PairBits8 *)&unit1->flags351)->b7 = 1;
@@ -1553,10 +1535,7 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 0;
         if (obj->flags208 & 0x10)
         {
-            speed = 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2;
-            unit0->half240 = speed;
-            unit0->half23E = speed;
-            unit0->half260 = speed;
+            unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     }
@@ -1574,4 +1553,3 @@ NONMATCH("asm/code_080286C0/pair_set_mode.s", void pair_set_mode(struct SceneObj
     advance_anim_frame(obj, obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
     pair_turn_and_sample(obj, 0);
 }
-END_NONMATCH

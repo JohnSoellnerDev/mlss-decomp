@@ -452,19 +452,20 @@ void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
 void build_gradient_table(void *obj);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void fill_block_word(void *obj, u32 value);
-/* The draw functions take a struct CullFlag; callers may also pass the flag byte itself. */
-union CullArg
-{
-    struct CullFlag flag;
-    u8 enabled;
-} __attribute__((packed, transparent_union));
-void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, union CullArg cull);
-void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, union CullArg cull);
+void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
+void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
 void obj_call_hook_14(void *obj);
 void anim_dma_upload(void *obj);
 void heap_free_b(void *p);
 void obj_dma_cancel_and_free(void *obj, u32 flags);
 
+/* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
+ * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
+ * faces every frame until the scale passes 0xEF, and finally frees the buffers again.
+ * Not matching yet: the triangle's cull byte is stored as `add r4,sp,#16; movs r6,#1` instead of
+ * `add r5,sp,#16; movs r4,#1`. Its flag is a constant that reload puts back in, not a local set
+ * after the address like the quad's; this also moves the first reload of the quad block from r6
+ * to r1. A second flag set at the loop top gets merged with the quad's by CSE. */
 NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(struct PairObj *obj))
 {
     s32 n;

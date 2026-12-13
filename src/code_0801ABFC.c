@@ -677,6 +677,10 @@ void vec4_normalize(s32 *v)
     }
 }
 
+/* Rotates the vector v[0..2] by angle around the axis v[3..5] (as q * v * q^-1 with the quaternion
+   q built from the sine and cosine of half the angle), then scales each component by the halfwords
+   at v + 24, 26, 28 / 0x10000. Not matching: global allocation swaps the two high registers, v is
+   in ip instead of r8 and t2 in r8 instead of ip. */
 NONMATCH("asm/code_0801ABFC/rotate_vec.s", void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ))
 {
     s32 val;
