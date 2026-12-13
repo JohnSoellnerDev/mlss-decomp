@@ -90,10 +90,10 @@ struct PartBits54
 struct SceneFlagBits2A8
 {
     u8 filler0[0x2A8];
-    u8 idx : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
+    u16 idx : 5;
+    u16 bit5 : 1;
+    u16 bit6 : 1;
+    u16 bit7 : 1;
     u8 bit0_2A9 : 1;
     u8 bit1_2A9 : 1;
     u8 field2_2A9 : 3;
@@ -368,14 +368,14 @@ struct BattlePart
     u16 half218;
     u8 filler21A[0x294 - 0x21A];
     struct BattleSprite *sprite294;
-    u8 saved : 1; /* bits 1-7 of 0x298, 0x299 and 0x29B-0x2A5 hold saved sprite state */
-    u8 bit1_298 : 1;
-    u8 field2_298 : 2;
-    u8 field4_298 : 2;
-    u8 field6_298 : 2;
-    u8 bit0_299 : 1;
-    u8 bit1_299 : 1;
-    u8 rest299 : 6;
+    u16 saved : 1; /* bits 1-7 of 0x298, 0x299 and 0x29B-0x2A5 hold saved sprite state */
+    u16 bit1_298 : 1;
+    u16 field2_298 : 2;
+    u16 field4_298 : 2;
+    u16 field6_298 : 2;
+    u16 bit0_299 : 1;
+    u16 bit1_299 : 1;
+    u16 rest299 : 6;
     u8 filler29A;
     u8 byte29B;
     u8 byte29C;
@@ -1000,13 +1000,19 @@ void unlink_d54(struct SpriteEntry *sprite);
 void set_slot_value(u32 id, s32 value);
 void set_sub_pair_action(struct SceneObj *obj, u32 unused, u32 flag);
 extern const u16 gSlotValueByMode[];
-NONMATCH("asm/code_08026EA8/obj_reset_sprites_and_state.s", void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag))
+
+/* Sets bits 6 and 7 of a flags2A9 byte to bit 0 of v. */
+static inline void set_flags2a9_bits67(u8 *flags, u32 v)
+{
+    ((struct Bits2A9 *)flags)->bit7 = ((struct Bits2A9 *)flags)->bit6 = v;
+}
+
+void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag)
 {
     struct EntrySlot *entry;
     u8 f = flag.value;
     s32 i;
     u32 bit5;
-    u32 idx;
 
     sound_stop_all();
     refresh_bg_layer(obj->sub31C);
@@ -1019,8 +1025,7 @@ NONMATCH("asm/code_08026EA8/obj_reset_sprites_and_state.s", void obj_reset_sprit
     obj->byte10A = 0;
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;
     ((struct Bits2A9 *)&obj->flags2A9)->field2 = mode;
-    idx = other->unk54;
-    ((struct SceneFlagBits2A8 *)obj)->idx = idx;
+    ((struct SceneFlagBits2A8 *)obj)->idx = other->unk54;
     ((struct SceneFlagBits2A8 *)obj)->bit5 = (lead->flags33C & 0x80) != 0;
     bit5 = lead->unk54;
     ((struct Bits2A9 *)&obj->flags2A9)->bit5 = bit5;
@@ -1044,15 +1049,9 @@ NONMATCH("asm/code_08026EA8/obj_reset_sprites_and_state.s", void obj_reset_sprit
     }
     obj->half2AA = other->unk22C & 0x3FF;
     set_slot_value(gSlotValueByMode[(((u32)obj->flags2A9 << 27) >> 29) * 2 + lead->unk54], -1);
-    {
-        u32 bit = f & 1;
-
-        ((struct Bits2A9 *)&obj->flags2A9)->bit6 = bit;
-        ((struct Bits2A9 *)&obj->flags2A9)->bit7 = bit;
-    }
+    set_flags2a9_bits67(&obj->flags2A9, f);
     set_sub_pair_action(obj, 0, 1);
 }
-END_NONMATCH
 
 static inline void set_flags2a8_bit5(u8 *flags, u32 v)
 {
@@ -1077,7 +1076,7 @@ void obj_set_draw_attrs(struct SceneObj *obj, u16 id, u8 index, u8 bit5, u32 fie
     ((struct Bits2A8 *)&obj->flags2A8)->bit6 = 1;
 }
 
-NONMATCH("asm/code_08026EA8/obj_start_battle.s", void obj_start_battle(struct SceneObj *obj))
+void obj_start_battle(struct SceneObj *obj)
 {
     struct BattlePart *part;
     s32 i;
@@ -1131,7 +1130,6 @@ NONMATCH("asm/code_08026EA8/obj_start_battle.s", void obj_start_battle(struct Sc
         gUnk_03000C78 = (u32)sub_0800063C;
     effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, gTagBtl, &obj->half2AC);
 }
-END_NONMATCH
 
 void pair_set_mode(void *list, u32 mode, u32 flag);
 

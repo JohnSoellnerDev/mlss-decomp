@@ -551,18 +551,21 @@ static inline u8 facing_offset(struct Actor *obj, s32 *dx, s32 *dy, s32 stepX, s
     return 0xFF;
 }
 
-NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void **out))
+/* Looks up the owner's active entry (find_active_entry); its index goes to *idx. */
+static inline u8 active_entry(struct Owner *owner, u8 *idx)
+{
+    return find_active_entry(owner, idx);
+}
+
+void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = ent->rec;
     u8 *sensor = ent->sensor;
     struct Actor *target;
     struct Actor *cand;
-    struct
-    {
-        s16 box[8];
-        u8 idx;
-    } loc;
+    s16 box[8];
+    u8 idx;
     u8 k;
     u8 j;
     u8 limit;
@@ -577,22 +580,23 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
     s32 hB;
     s32 hC;
     u8 *tile;
+    s32 rise = 0x180;
 
     if (ent->sprite->unk2C <= 0x5F)
         return;
-    if (find_active_entry(owner, &loc.idx) != 0)
-        target = *(struct Actor **)((u8 *)owner + loc.idx * 4 + 0x28);
+    if (active_entry(owner, &idx) != 0)
+        target = *(struct Actor **)((u8 *)owner + idx * 4 + 0x28);
     else
         target = *(struct Actor **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
-    obj_box_to_stack(loc.box, ent, 0x11, (u16)(ai->index + 0x22));
-    if (boxes_overlap(loc.box, ent, target, 0x7FFF, 0x7FFF) == 0)
+    obj_box_to_stack(box, ent, 0x11, (u16)(ai->index + 0x22));
+    if (boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
         return;
     for (k = 0; k < sensor[1]; k++)
     {
-        obj_box_to_stack(loc.box, ent, 0x22, k * 8 + 2);
-        if (point_in_box(loc.box, target, 0x7FFF, 0))
+        obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
+        if (point_in_box(box, target, 0x7FFF, 0))
             return;
-        if (point_in_box(loc.box, ent, 0x7FFF, 0))
+        if (point_in_box(box, ent, 0x7FFF, 0))
             return;
     }
     ai->timer = 0;
@@ -665,16 +669,16 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
         y = target->posY + dy;
         for (j = 0; j < sensor[1]; j++)
         {
-            obj_box_to_stack(loc.box, ent, 0x22, j * 8 + 2);
-            if (x >= loc.box[0] * 0x100 && x <= loc.box[1] * 0x100 && y >= loc.box[3] * 0x100 && y <= loc.box[2] * 0x100)
+            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
                 return;
         }
         x = target->posX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 2);
         y = target->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 2);
         for (j = 0; j < sensor[1]; j++)
         {
-            obj_box_to_stack(loc.box, ent, 0x22, j * 8 + 2);
-            if (x >= loc.box[0] * 0x100 && x <= loc.box[1] * 0x100 && y >= loc.box[3] * 0x100 && y <= loc.box[2] * 0x100)
+            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
                 return;
         }
 
@@ -686,11 +690,11 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
         ((struct ByteLo2 *)&cand->flags20E)->bit2 = 1;
         ((struct Byte56 *)&cand->flags20D)->bit5 = 0;
         obj_set_or_add_pos(cand, ent->posX, ent->posY + 0x200, ent->posZ + ent->dz + 0x1000, 1, 0);
-        start_z_move(cand, cand->posZ + cand->dz + 0x180, 0xA0, 0, 0);
+        start_z_move(cand, cand->posZ + cand->dz + rise, 0xA0, 0, 0);
+        ai->timer = k;
         {
             s32 speed = 0x180;
 
-            ai->timer = k;
             start_move_to(cand, target->posX + dx, target->posY + dy, speed, (u8)0);
         }
         ((struct Byte56 *)&cand->flags20C)->bit5 = 1;
@@ -712,7 +716,6 @@ NONMATCH("asm/code_08141008/enemy_switch_to_free_partner.s", void enemy_switch_t
     ai->timerB = ((u8 *)rec)[ai->index + 0x16];
     *out = enemy_timer_then_cell;
 }
-END_NONMATCH
 
 /* Moves the bro the enemy bumped (owner's entry group + timer) by its velocity. While its push count (unk2DE)
  * runs, a step that would carry it from outside into one of the enemy's sensor boxes is undone and the push

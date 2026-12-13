@@ -14,3 +14,9 @@
 08056FFC  map_scene_update: BG2 affine shadow 0x02000020 written as a number
 080571F0  map_scene_update: BLDY shadow 0x02000054 written as a number
 08057724  map_scene_update: BLDCNT shadow 0x02000050 written as a number
+0811630C  menu_table_update: palette shadow 0x02000080 written as a number
+0811641C  menu_table_update: palette shadow 0x02000080 written as a number
+081165B0  menu_table_update: palette shadow 0x02000080 written as a number
+08116870  menu_table_update: palette shadow 0x02000080 written as a number
+08116AF4  menu_table_update: palette shadow 0x02000080 written as a number
+08116EC4  menu_table_update: palette shadow 0x02000080 written as a number

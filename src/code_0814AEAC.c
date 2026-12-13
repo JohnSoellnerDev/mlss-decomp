@@ -730,6 +730,10 @@ void sidestep_drift(struct Obj *parent, struct Obj *obj)
     }
 }
 
+/* Not matching yet: the original computes t as (zScale << 1) + 0x200 and loads a fresh 0x200 for
+ * it. Written that way here, CSE reuses the 0x200 register left by the zspeed/speed2 stores and the
+ * whole phase 0 block changes, so this version keeps (zScale + 0x100) * 2 (4 instructions in a
+ * different order). */
 NONMATCH("asm/code_0814AEAC/hop_fall.s", void hop_fall(struct Obj *parent, struct Obj *obj))
 {
     s32 t;

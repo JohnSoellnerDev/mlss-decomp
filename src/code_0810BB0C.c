@@ -261,6 +261,9 @@ static inline void *world_slot4(void)
     return gWorld->slot4Tiles;
 }
 
+/* Not matching yet: the register allocation differs. kind and frame trade r8/r9, the case 2 palette
+ * goes to the stack instead of ip, and item << 4 is held in a second register instead of reusing
+ * frame (frame 0x34 instead of 0x2c). */
 NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_rows(struct EffRow *obj))
 {
     void *bank;
@@ -827,7 +830,7 @@ static inline void draw_digits_49(u32 value, u32 x, s32 y)
 /* Bit `bit` of `mask` is clear. */
 static inline u8 bit_clear(s32 mask, s32 bit)
 {
-    return ((mask >> bit) & 1) == 0;
+    return ((mask >> bit) ^ 1) & 1;
 }
 
 /* Draws the 8x8 icon sprite (tile 0x6F, palette pal) at x, y. */
@@ -845,9 +848,8 @@ static inline void draw_icon_6f(u32 x, s32 y, s32 pal)
     gSys.oamPtr = (u16 *)oam;
 }
 
-NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct Obj *obj_))
+void draw_panel_values(struct Obj *obj)
 {
-    register struct Obj *obj asm("r6") = obj_;
     struct Fig *fig = (struct Fig *)obj->unk8;
     s32 pal;
     s32 x;
@@ -957,18 +959,22 @@ NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct 
             u16 *p = oam;
             s32 bob = 0;
             s32 frame;
+            u32 bobAttr;
+            u32 tileAttr;
 
             oam++;
             if ((gWorld->unk2B0 & 0x3F) < 0x20)
                 bob = 1;
-            *p = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
+            bobAttr = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
+            *p = bobAttr;
             *oam++ = (x + 0x27) & 0x1FF;
             frame = (s16)idx;
             *oam = ((frame & 1) * 2 + 0x95) | 0xC000;
             oam += 2;
             *oam++ = (y - 8) & 0xFF;
             *oam++ = ((x + 0x19) & 0x1FF) | 0x4000;
-            *oam = ((frame / 2) * 4 + 0x89) | (frame <= 3 ? 0xB000 : 0xC000);
+            tileAttr = ((frame / 2) * 4 + 0x89) | (frame <= 3 ? 0xB000 : 0xC000);
+            *oam = tileAttr;
             oam += 2;
         }
     }
@@ -981,7 +987,6 @@ NONMATCH("asm/code_0810BB0C/draw_panel_values.s", void draw_panel_values(struct 
     *oam = (pal << 12) | 0x6F;
     gSys.oamPtr = oam + 2;
 }
-END_NONMATCH
 
 void draw_counter_display(struct Obj *obj)
 {

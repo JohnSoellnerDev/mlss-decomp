@@ -631,7 +631,11 @@ u32 pair_begin(struct HeroBody *body)
     return 1;
 }
 
-NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struct HeroBody *body))
+/* For each hero body whose mode bits 1-2 are 2: places its targets from its data (X, Y, height
+ * divided by 0x100), starts the motion at 0x200, picks action 0x2002 or 0x204F by the data slot,
+ * faces it along its span and clears the sprite mode, then hands it to enter_finish_rebuild. The
+ * calling body resumes with hold_roll_handle. */
+void pair_place_targets(struct HeroBody *body)
 {
     struct Hero *hero_a;
     struct HeroBody *body_a;
@@ -639,26 +643,27 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
     s16 *span;
     u8 *mode_a;
 
-    hero_a = gWorld->heroA;
-    body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    /* Hero A: the setup and its mode check, then the pose and finish steps, are each grouped in a
+     * do-while(0) block; hero A is skipped unless its mode bits 1-2 are 2. */
     do
     {
+        hero_a = gWorld->heroA;
+        body_a = &hero_a->body;
+        body_b = &gWorld->heroB->body;
         mode_a = &hero_a->body.mode;
         if ((*mode_a & 6) != 2)
-            break;
-        place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100, body_a->data->targetH / 0x100, -1);
-        set_motion_start(body_a, 0x200);
+            goto hero_b;
+    } while (0);
+    place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100, body_a->data->targetH / 0x100, -1);
+    set_motion_start(body_a, 0x200);
+    do
+    {
         if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
         {
             if (body_a->data->slot == -1)
-            {
                 sprite_set_action(body_a, 0, 0x2002, 0);
-            }
             else
-            {
                 sprite_set_action(body_a, 0, 0x204F, 0);
-            }
             ((struct SpriteMirrorBits *)&body_a->sprite->mirror)->flip = (span = &body_a->span.a)[0] >= span[1];
             ((struct SpriteModeBits *)&body_a->sprite->flags)->mode = 0;
         }
@@ -668,6 +673,7 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
             enter_finish_rebuild(body_a);
         }
     } while (0);
+hero_b:
     if ((body_b->mode & 6) == 2)
     {
         place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100, body_b->data->targetH / 0x100, -1);
@@ -693,7 +699,6 @@ NONMATCH("asm/code_0809583C/pair_place_targets.s", void pair_place_targets(struc
     }
     body->resume = hold_roll_handle;
 }
-END_NONMATCH
 
 /* Runs when a hero's held move resumes. For mode bits 1-2 equal to HERO_MODE_ON_FIELD or 4, it sets
  * the handle to 0x4000 / 8, restarts the phase at 0 and clears the motion-active bit (flags79 bit 5),

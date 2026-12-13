@@ -680,6 +680,10 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u16 gMenuListModeCounts[];
+/* Not matching yet: the first loop pass already strength-reduces the item pointer here, so the
+ * unrolled loop gets no split copy of it (the original walks r1 in the first iteration, then copies it
+ * to r3 and reads [r3, #4] / [r3, #0x14]). The pointer ends up in ip, and `end` is pushed to the
+ * stack (frame 0x28 instead of 0x24). */
 NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 mask, u8 mode))
 {
     u8 count = 0;
@@ -745,6 +749,8 @@ u32 text_block_state(void)
 }
 
 
+/* Not matching yet: one instruction differs. Where the original copies the party pointer
+ * (adds r1, r3, #0), this version loads gParty again (mov r0, r8; ldr r1, [r0]). */
 NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
 {
     u8 **party = &gParty;
@@ -791,6 +797,9 @@ END_NONMATCH
 
 u32 text_block_state(void);
 u32 text_block_busy(void);
+/* Not matching yet: only case 10 differs. The original sets stat to 0 once at the start of the case,
+ * keeps it in r5 and reuses that zero to store `which`, with the stats buffer address in r4. Here
+ * stat is set to 0 again after the first memcpy, so stat and the address trade r4/r5 (2 bytes more). */
 NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
 {
     u8 *item = gItemTable + (id << 4);

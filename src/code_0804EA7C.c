@@ -244,7 +244,8 @@ struct SlotFlag
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
-/* Obj.flags2: low nibble kept, high nibble = the sides (1, 2, 4, 8) obj_snap_to_tile_walls pushed it off. */
+/* Obj.flags2: low nibble kept, high nibble = the sides (1, 2, 4, 8) obj_snap_to_tile_walls pushed it off.
+ * Byte 2 of a map cell: low nibble = the cell's shape (12-15 are the slopes). */
 struct Nibbles
 {
     u8 lo : 4;
@@ -257,14 +258,13 @@ u8 *cell_offsets(struct Obj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
 /* Per facing (4 bytes each): the sides to test, -1-terminated; 4-7 are the corners. */
 extern const s8 gWallSnapCommandTable[];
 
-NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls(struct Obj *obj))
+u8 obj_snap_to_tile_walls(struct Obj *obj)
 {
     s32 hA,hB,hC;
     s32 prevLeft,prevRight,prevTop,prevBottom,prevZLo,prevZHi;
     s32 left,right,top,bottom,zLo,zHi,dir,pass;
     const s8 *cmd;
     s32 mask,x,y;
-    u8 *tile;
     s32 c;
     u8 b1 = obj->unk1;
     if (!(b1 & 0x80)) return ((struct Nibbles *)&obj->flags2)->hi;
@@ -294,7 +294,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 s32 tx = prevLeft / 4096, ty = prevTop / 4096 - pass, end = (prevRight - 256) / 4096;
                 for (; tx <= end; tx++) {
                     s32 l,r,b,flag;
-                    struct Nibbles shape;
+                    u8 *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
                     if (pass && hA > (s32)obj->unk20 && hA > zLo && ((ty+1)<<12) > top) {
                         y = ((ty+1)<<12) + (obj->unk36 - 256);
@@ -307,7 +307,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                     l = tx << 12;
                     r = (tx+1)<<12;
                     b = (ty+1)<<12;
-                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 14 && tx == prevLeft / 4096) {
+                    if (((struct Nibbles *)&tile[2])->lo == 14 && tx == prevLeft / 4096) {
                         s32 t,dx,dy;
                         if (b-top-(left-l)<=0) continue;
                         t = b-4096;
@@ -318,7 +318,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                         y = (dy + (4096-dy-dx)/2 + t + (obj->unk36-256)) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 1;
-                    } else if (shape.lo == 12 && tx == end) {
+                    } else if (((struct Nibbles *)&tile[2])->lo == 12 && tx == end) {
                         s32 t,rr,dy;
                         if (b-top-(r-right)<=0) continue;
                         t = b-4096;
@@ -350,7 +350,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 s32 tx = prevLeft / 4096, ty = (prevBottom-256)/4096 + pass, end = (prevRight-256)/4096;
                 for (; tx <= end; tx++) {
                     s32 l,r,t,flag;
-                    struct Nibbles shape;
+                    u8 *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
                     if (pass && hA > (s32)obj->unk20 && hA > zLo && (ty<<12) < bottom) {
                         y = (ty<<12)-256;
@@ -363,7 +363,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                     l = tx<<12;
                     r = (tx+1)<<12;
                     t = ty<<12;
-                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 15 && tx == prevLeft / 4096) {
+                    if (((struct Nibbles *)&tile[2])->lo == 15 && tx == prevLeft / 4096) {
                         s32 a = bottom-t, d = left-l;
                         if (a-d<=0) continue;
                         x = a + (d-a)/2 + l + (obj->unk32>>1);
@@ -371,7 +371,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                         y = (d + (a-d)/2 + t - 256) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 4;
-                    } else if (shape.lo == 13 && tx == end) {
+                    } else if (((struct Nibbles *)&tile[2])->lo == 13 && tx == end) {
                         s32 a = bottom-t,g;
                         if (a-(r-right)<=0) continue;
                         g = right-l;
@@ -401,7 +401,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 s32 tx = prevLeft/4096-pass, ty = prevTop/4096, end = (prevBottom-256)/4096;
                 for (; ty <= end; ty++) {
                     s32 t,b,r,flag;
-                    struct Nibbles shape;
+                    u8 *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
                     if (pass && hA > (s32)obj->unk20 && hA > zLo && ((tx+1)<<12)>left) {
                         x = ((tx+1)<<12)+(obj->unk32>>1);
@@ -414,7 +414,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                     t = ty<<12;
                     b = (ty+1)<<12;
                     r = (tx+1)<<12;
-                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 14 && ty == prevTop / 4096) {
+                    if (((struct Nibbles *)&tile[2])->lo == 14 && ty == prevTop / 4096) {
                         s32 l,dx,dy;
                         if (r-left-(top-t)<=0) continue;
                         l = r-4096;
@@ -426,7 +426,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                         y &= ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 8;
-                    } else if (shape.lo == 15 && ty == end) {
+                    } else if (((struct Nibbles *)&tile[2])->lo == 15 && ty == end) {
                         s32 l,dx,a;
                         if (r-left-(b-bottom)<=0) continue;
                         l = r-4096;
@@ -458,7 +458,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                 s32 tx = (prevRight-256)/4096+pass, ty = prevTop/4096, end = (prevBottom-256)/4096;
                 for (; ty <= end; ty++) {
                     s32 t,b,l,flag;
-                    struct Nibbles shape;
+                    u8 *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj,tx,ty,&hA,&hB,&hC);
                     if (pass && hA > (s32)obj->unk20 && hA > zLo && (tx<<12)<right) {
                         x = (tx<<12)-(obj->unk32>>1);
@@ -471,7 +471,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                     t = ty<<12;
                     b = (ty+1)<<12;
                     l = tx<<12;
-                    if ((shape = *(struct Nibbles *)&tile[2]).lo == 12 && ty == prevTop / 4096) {
+                    if (((struct Nibbles *)&tile[2])->lo == 12 && ty == prevTop / 4096) {
                         s32 rr = right-l, dy = top-t;
                         if (rr-dy<=0) continue;
                         x = dy + (rr-dy)/2 + l - (obj->unk32>>1);
@@ -479,7 +479,7 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
                         y = (rr + (dy-rr)/2 + t + (obj->unk36-256)) & ~255;
                         mask = 3;
                         ((struct Nibbles *)&obj->flags2)->hi |= 2;
-                    } else if (shape.lo == 13 && ty == end) {
+                    } else if (((struct Nibbles *)&tile[2])->lo == 13 && ty == end) {
                         s32 rr = right-l,a;
                         if (rr-(b-bottom)<=0) continue;
                         a = bottom-t;
@@ -584,7 +584,6 @@ NONMATCH("asm/code_0804EA7C/obj_snap_to_tile_walls.s", u8 obj_snap_to_tile_walls
     }
     return ((struct Nibbles *)&obj->flags2)->hi;
 }
-END_NONMATCH
 
 /*
  * Settles an object after it moved from its previous position (unk18..unk24) to its new one (unk8..unk14) across

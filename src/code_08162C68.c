@@ -453,6 +453,10 @@ done:
         obj_set_anim_from_offset(obj);
 }
 
+/* Not matching yet, register allocation only: in the eased blocks of states 3/4 the original spills n
+ * and uses from r8 / to r5 in the middle block; case 6 keeps the command pointer in r8; the case
+ * 5/0x18 flag byte is stored address-first; state 5 loads iwram_sqrt before iwram_div, with the
+ * offset in r9 and `to` in r10. */
 NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigObj *obj))
 {
     s16 cmd;
@@ -460,7 +464,9 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
     s32 angle;
     s32 sin;
     s32 cos;
-    s32 z;
+    /* frame count and first term, shared by the three eased blocks of states 3/4 */
+    s32 n;
+    s32 a;
 
     if (obj->unk44 == 0)
         return 1;
@@ -529,9 +535,10 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 goto set_state;
             case 6:
             {
+                u16 i = obj->unk48;
                 s16 *args = (s16 *)obj->unk44;
 
-                vec3_set((s32 *)&obj->unk24, args[obj->unk48] * 256, 0, args[obj->unk48 + 1] * 256);
+                vec3_set((s32 *)&obj->unk24, args[i] * 256, 0, args[i + 1] * 256);
                 triple_sub((struct Triple *)&obj->unk30, (struct Triple *)&obj->unk18, (struct Triple *)&obj->unk24);
                 obj->unk4E = args[obj->unk48 + 2];
             }
@@ -621,12 +628,14 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
             if (obj->jumpFlags & 1)
             {
                 {
-                    s32 from = obj->unk30;
-                    s32 to = obj->unk24;
-                    s32 n = (s16)obj->jumpLength;
-                    register s32 t asm("r5") = (s16)obj->jumpFrame;
-                    register s32 a asm("r10");
+                    s32 from;
+                    s32 to;
+                    s32 t;
 
+                    from = obj->unk30;
+                    to = obj->unk24;
+                    n = (s16)obj->jumpLength;
+                    t = (s16)obj->jumpFrame;
                     if (n <= 0)
                         n = 1;
                     if (t < 0)
@@ -634,15 +643,17 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                     if (t > n)
                         t = n;
                     a = tween_term2(from, to, n, t);
-                    obj->unk18 = a + tween_term3(from, to, n, t) + from;
+                    obj->unk18 = tween_term3(from, to, n, t) + a + from;
                 }
                 {
-                    register s32 from asm("r8") = obj->unk34;
-                    register s32 to asm("r5") = obj->unk28;
-                    s32 n = (s16)obj->jumpLength;
-                    s32 t = (s16)obj->jumpFrame;
-                    register s32 a asm("r9");
+                    s32 from;
+                    s32 to;
+                    s32 t;
 
+                    from = obj->unk34;
+                    to = obj->unk28;
+                    n = (s16)obj->jumpLength;
+                    t = (s16)obj->jumpFrame;
                     if (n <= 0)
                         n = 1;
                     if (t < 0)
@@ -650,15 +661,17 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                     if (t > n)
                         t = n;
                     a = tween_term2(from, to, n, t);
-                    obj->unk1C = a + tween_term3(from, to, n, t) + from;
+                    obj->unk1C = tween_term3(from, to, n, t) + a + from;
                 }
                 {
-                    s32 from = obj->unk38;
-                    s32 to = obj->unk2C;
-                    s32 n = (s16)obj->jumpLength;
-                    register s32 t asm("r5") = (s16)obj->jumpFrame;
-                    register s32 a asm("r10");
+                    s32 from;
+                    s32 to;
+                    s32 t;
 
+                    from = obj->unk38;
+                    to = obj->unk2C;
+                    n = (s16)obj->jumpLength;
+                    t = (s16)obj->jumpFrame;
                     if (n <= 0)
                         n = 1;
                     if (t < 0)
@@ -666,16 +679,15 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                     if (t > n)
                         t = n;
                     a = tween_term2(from, to, n, t);
-                    z = a + tween_term3(from, to, n, t) + from;
+                    obj->unk20 = tween_term3(from, to, n, t) + a + from;
                 }
             }
             else
             {
                 obj->unk18 = tween_lerp(obj->unk30, obj->unk24, (s16)obj->jumpLength, (s16)obj->jumpFrame);
                 obj->unk1C = tween_lerp(obj->unk34, obj->unk28, (s16)obj->jumpLength, (s16)obj->jumpFrame);
-                z = tween_lerp(obj->unk38, obj->unk2C, (s16)obj->jumpLength, (s16)obj->jumpFrame);
+                obj->unk20 = tween_lerp(obj->unk38, obj->unk2C, (s16)obj->jumpLength, (s16)obj->jumpFrame);
             }
-            obj->unk20 = z;
             if (obj->jumpFlags & BIGOBJ_JUMP_ACTIVE)
                 tween_groups_obj_step_move(obj);
             return 0;
@@ -686,10 +698,10 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 continue;
             }
             {
-                register s32 to asm("r10") = (s16)obj->unk4E;
+                s32 to = (s16)obj->unk4E;
                 s32 n = (s16)obj->jumpLength;
                 s32 t = (s16)obj->jumpFrame;
-                register s32 a asm("r8");
+                s32 a;
 
                 if (n <= 0)
                     n = 1;

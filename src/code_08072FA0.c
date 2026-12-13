@@ -453,6 +453,9 @@ void slide_step_with_pose(struct ActorObj *obj)
     }
 }
 
+/* Not matching yet: two instructions are in a different order. The original sets `none` (-1 in r7)
+ * before it stores the new timer; here that set comes after the store. `zero` already lands before
+ * the store because it takes the 0 from the timer store's read-modify-write. */
 NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorObj *obj))
 {
     struct ActorPart *part;

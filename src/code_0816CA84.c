@@ -631,12 +631,9 @@ struct ChaseLine
 
 void obj_list_unlink(void *list, void *obj);
 
-/* A ball at x with this radius is off the screen to the left or right */
-static inline u32 chase_off_side(s32 x, s32 radius)
-{
-    return x + radius < 0 || x - radius > 0xF000;
-}
-
+/* Not matching yet: one instruction is missing. In the off-screen test of cases 1 and 2 the original
+ * copies the radius to a second register (`adds r1, r2, #0`) and uses the copy for x + radius and
+ * x - radius. Here the copy is merged away, so everything after it is shifted by 2 bytes. */
 NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *right))
 {
     s32 nx;

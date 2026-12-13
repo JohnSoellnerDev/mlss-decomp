@@ -1091,6 +1091,15 @@ struct WorldContact
     u16 unk2D6;
 };
 
+/* A partner's strength (s16 at +0x108) as 8.8 fixed point. */
+static inline s32 strength_8_8(struct PartnerState *p)
+{
+    return *(s16 *)((u8 *)p + 0x108) << 8;
+}
+
+/* Remaining difference: register choice only. The two strength reads get their address in r0
+   instead of r4, and the first action weight is shifted into the total's register (r4) and
+   copied to r5 instead of the other way round. */
 NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags))
 {
     struct BounceFields
@@ -1267,10 +1276,13 @@ strength:
     case 0x2000000:
         if ((*(u16 *)((u8 *)target->unk28 + 0x122) & 0x180) == 0)
         {
-            code = (u32)(actionData[0x28] << 27) >> 27;
-            val = code;
-            code += (u32)(actionData[0x2A] << 27) >> 27;
-            if (val <= (s32)rand_below(code, mt19937_next()))
+            s32 first;
+            s32 total;
+
+            total = (u32)(actionData[0x28] << 27) >> 27;
+            first = total;
+            total += (u32)(actionData[0x2A] << 27) >> 27;
+            if (first <= (s32)rand_below(total, mt19937_next()))
             {
                 *(s16 *)((u8 *)target->unk28 + 0x122) = (*(s16 *)((u8 *)target->unk28 + 0x122) & ~0x180) | 0x100;
                 act = *(u16 *)(actionData + 0x28);
@@ -1331,8 +1343,8 @@ strength:
 
             val = (s8)((u8 *)aPart)[0xF5] << 8;
             tgtF58 = (s8)((u8 *)tPart)[0xF5] << 8;
-            tgt108 = *(s16 *)((u8 *)tPart + 0x108) << 8;
-            kval = *(s16 *)((u8 *)aPart + 0x108) << 8;
+            tgt108 = strength_8_8(tPart);
+            kval = strength_8_8(aPart);
             if (tgtF58 == 0x6300)
             {
                 cap = 0;
@@ -1458,17 +1470,13 @@ l_e9ea:
         }
     }
 
-    if ((tPart->unk111 & 2) != 0)
+    if ((tPart->unk111 & 2) == 0 && tPart->unkF6 == 0)
     {
-        return 0;
+        obj_stop(own);
+        tPart->unk11E = 0;
+        return -1;
     }
-    if (tPart->unkF6 != 0)
-    {
-        return 0;
-    }
-    obj_stop(own);
-    tPart->unk11E = 0;
-    return -1;
+    return 0;
 }
 END_NONMATCH
 

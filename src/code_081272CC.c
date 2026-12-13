@@ -163,7 +163,8 @@ static inline struct Bits29 *bits29(void *p)
     return (struct Bits29 *)&((struct SpriteObj *)p)->unk29;
 }
 
-extern const struct Quad gSetupTable[];
+extern const struct Quad gSetupTable;
+extern const struct Quad gSetupTableB;
 extern u8 gSys[];
 extern u32 gUnk_03000FFC;
 extern const u8 gSaveScreenChildClass[];
@@ -574,7 +575,7 @@ u32 obj_anim_step(struct AnimObj *obj)
     return 0;
 }
 
-NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list(struct SpriteListObj *obj))
+void obj_build_sprite_list(struct SpriteListObj *obj)
 {
     struct Quad tableA;
     struct Quad tableB;
@@ -582,8 +583,8 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
     s32 k;
     s32 zero;
 
-    tableA = gSetupTable[0];
-    tableB = *(const struct Quad *)((u32)gSetupTable + sizeof(struct Quad));
+    tableA = gSetupTable;
+    tableB = gSetupTableB;
     flag = &obj->unkF2;
     if (*flag == 0)
     {
@@ -688,7 +689,6 @@ NONMATCH("asm/code_081272CC/obj_build_sprite_list.s", void obj_build_sprite_list
         obj->unkEC = zero;
     }
 }
-END_NONMATCH
 
 u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
 {

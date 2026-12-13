@@ -959,19 +959,22 @@ void sub_080E3294(struct OwnerObj *obj, u32 flags)
     }
 }
 
+/* Remaining difference: register allocation only. In the rotation part the cosine value gets r2
+   instead of r4, and in the draw loop the cosine, cell count and loop counter sit in r2/r4/r1
+   instead of r4/r1/r2, which also moves the attribute/0x880 reloads to other registers. */
 NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellObj *obj))
 {
     u8 *sys;
     s32 frame;
     s32 base;
-    register unsigned long palette;
+    unsigned long palette;
     s32 cols;
     long rows;
     unsigned long speed;
     s32 step;
     u8 grid;
     s32 cellW;
-    register s32 cellH;
+    s32 cellH;
     s32 mask;
     s32 k;
     s32 c;
@@ -996,7 +999,7 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
     }
     for (k = 0x21 - (cols + rows); k <= 0x1F; k++)
     {
-        register s32 t = frame * speed + k * step - (step << 5);
+        s32 t = frame * speed + k * step - (step << 5);
 
         if (t <= 0)
         {
@@ -1051,7 +1054,7 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
     }
     else
     {
-        register u32 attr2;
+        u32 attr2;
         s32 yacc;
         s32 n;
         s32 j;

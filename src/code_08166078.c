@@ -699,7 +699,7 @@ extern const u8 gObjScript08215306[];
 extern const u8 gObjScript08215318[];
 extern const u8 gObjScript08215346[];
 extern const u8 gObjScript08215352[];
-NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *tag))
+struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *tag)
 {
     s32 i;
     s32 bx;
@@ -707,12 +707,10 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
     u32 slots;
     struct GridObj *task;
     u16 *reg;
-    u8 *sys;
     s32 ax;
     s32 az;
     s32 *p;
     s32 level;
-    u8 hasExtra;
 
     task_insert(obj, prio, tag);
     obj->cls = (const struct RopeJumpClass *)gClassEaf8;
@@ -749,7 +747,6 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
     clear_gate_flags();
     vram_load_packed(gBuildingArchitectureTiles, (void *)0x06000000);
     vram_load_packed(gUnknownNoiseTiles, (void *)0x06007000);
-    hasExtra = 0;
     if ((gSys[0x888] & 6) == 2)
         vram_load_packed(gUnidentifiedDitherStrip082151f9, gUnk_02000080);
     else
@@ -761,9 +758,11 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
 
         obj->win48 = window;
         winPrio = 0x6E;
+        // the window's sound id is cleared, then set
+        *(u16 *)((u8 *)window + 0xA2) = 0;
         *(u16 *)((u8 *)window + 0xA2) = winPrio;
     }
-    obj->unk44 = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, hasExtra);
+    obj->unk44 = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, (u8)0);
     tilemap_write_entry(obj->unk44, 1, 4, 4, 4);
     tilemap_write_entry(obj->unk44, 2, 0x10, 6, 0);
     tilemap_write_entry(obj->unk44, 3, 0x1F, 0x1A, 0);
@@ -869,22 +868,23 @@ NONMATCH("asm/code_08166078/scene_init_kind2.s", struct Phase4Obj *scene_init_ki
         {
             s32 *py;
             u32 y;
+            s32 off;
 
             p[i * 3] = (bx - ax) * i / 14 + ax;
             y = a->unk1C + (u32)a->anchor3C;
+            // the y word of point i: +4, then the point's byte offset
             py = pts + 1;
-            py[i * 3] = y - 0x800;
+            off = i * 12;
+            *(s32 *)((u8 *)py + off) = y - 0x800;
             p[i * 3 + 2] = (bz - az) * i / 14 + az;
         }
         obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
     }
-    reg = gUnk_02000080;
-    *reg = 0;
-    sys = gSys;
-    ((struct { u16 unk0; u16 unk2; } *)sys)->unk2 = 0xFFFF;
+    gUnk_02000080[0] = 0;
+    reg = (u16 *)gSys;
+    ((struct { u16 unk0; u16 unk2; } *)reg)->unk2 = 0xFFFF;
     return obj;
 }
-END_NONMATCH
 
 /* Destructor of the jump-rope minigame: saves the levels cleared to var 0x1CDE (and sets tween
  * flag 0x1F4 after more than one), destroys and frees every child object, the windows and the

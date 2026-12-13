@@ -233,6 +233,8 @@ struct TableNibPacked
 #define ENTRY_NIB_R(e, field) ((struct TableNibPacked *)&(e)->field)
 /* palette row obj->u4C of a 0x200-byte palette buffer */
 #define PAL_ROW(obj, base) ((u16 *)(base) + (obj)->u4C)
+/* the palette shadow (gUnk_02000080: BG rows, then OBJ rows) as a plain address */
+#define PAL_SHADOW 0x02000080
 
 extern const struct EntryRef *const gEntryLookup0[];
 extern const struct EntryRef *const gEntryLookup1[];
@@ -991,7 +993,7 @@ u32 find_entry_code(u32 unused, u32 key)
 }
 
 void heap_free_b(void *p);
-NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct MenuTable *obj))
+void menu_table_update(struct MenuTable *obj)
 {
     struct TableEntry *e;
     s32 i;
@@ -1030,7 +1032,7 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
             if (ENTRY_NIB_R(e, byte2)->lo4 < e->unk8)
                 e->unk8 = ENTRY_NIB_R(e, byte1)->hi4;
             e->unk6 = rem;
-            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -1056,7 +1058,7 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                 e->byte18 = 0xFF;
             e->unk8 += *(s8 *)&e->byte18;
             e->unk6 = 0;
-            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -1093,7 +1095,7 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                         PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
                 }
-                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else
@@ -1152,9 +1154,9 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                 break;
             }
             if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                PAL_ROW(obj, PAL_SHADOW)[ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
             if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                PAL_ROW(obj, PAL_SHADOW)[ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -1210,7 +1212,7 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                         PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
                 }
-                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, gUnk_02000080), 0x04000008);
+                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else
@@ -1277,9 +1279,9 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
                     break;
                 }
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                    PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                    PAL_ROW(obj, PAL_SHADOW)[ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                    PAL_ROW(obj, gUnk_02000080)[ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                    PAL_ROW(obj, PAL_SHADOW)[ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys[0] |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else
@@ -1397,4 +1399,3 @@ NONMATCH("asm/code_081152FC/menu_table_update.s", void menu_table_update(struct 
         }
     }
 }
-END_NONMATCH

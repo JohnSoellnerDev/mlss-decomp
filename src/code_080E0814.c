@@ -799,6 +799,8 @@ void frame_copy_fade_clear(void)
     dma_fill_or_queue(0, (void *)0x0600F000, 0x800, 0x20, 0);
 }
 
+/* Not matching yet: the register allocation differs throughout, and the code before the literal
+ * pool is 4 bytes longer, so every pool load offset moves by 4. */
 NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16b8(void))
 {
     s32 rx;

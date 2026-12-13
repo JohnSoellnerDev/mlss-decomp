@@ -776,6 +776,11 @@ void set_motion_start(struct Actor *obj, u32 speed)
     ((struct FlagsBits *)&obj->flags)->rebuild = 0;
 }
 
+/* Clamps the height offsets with clamp_reflect_offsets and stores the new height step, then starts the
+ * motion at `value` over the X/Y distance plus a height term built from the clamped offsets.
+ * Not matching: register allocation only. The target keeps dy in r4, step in r5, obj in r6 and the
+ * height-step pointer / gMathRoutines in r7 (and reloads the target-height pointer from the stack
+ * through r1/r2); this version gives step r4, obj r5, the pointers r6 and dy r7. */
 NONMATCH("asm/code_08087E1C/set_motion_offsets.s", void set_motion_offsets(struct Actor *obj, u32 value))
 {
     struct
@@ -789,7 +794,7 @@ NONMATCH("asm/code_08087E1C/set_motion_offsets.s", void set_motion_offsets(struc
     u32 clamped;
     s32 step;
     s32 dx;
-    register s32 dy asm("r4");
+    s32 dy;
     s32 sum;
     s32 root;
 

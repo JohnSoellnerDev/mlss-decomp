@@ -666,6 +666,12 @@ extern u8 *gUnk_03000FC0;
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 u32 inc_counter(u16 id);
 
+/* Bumps the hero counter for the current mode and returns the hero index of that mode once its
+   counter has reached the threshold (flag 0x22F set, index nonzero, open and done bits clear),
+   marking it open; 0 otherwise.
+   NONMATCH: register allocation only. The original keeps the gWorld address in r6 and count in r7,
+   here count takes r6 (it is allocated before the case temporaries) and the last case's pointer
+   ends up in ip instead of r6. */
 NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
 {
     s32 count;
