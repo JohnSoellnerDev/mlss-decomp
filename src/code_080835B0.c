@@ -750,7 +750,7 @@ s32 find_frame_entry(struct FrameObj *obj, s32 index)
 
 void menu_entry_refresh(void *menu, u32 idx, u32 zero);
 extern u8 gUnk_02000280[];
-NONMATCH("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(void))
+void refresh_sprite_state(void)
 {
     s32 i;
     struct PartObj *obj;
@@ -791,7 +791,6 @@ NONMATCH("asm/code_080835B0/refresh_sprite_state.s", void refresh_sprite_state(v
         ((struct SysBase *)gSys)->unk0 |= 0x2000;
     }
 }
-END_NONMATCH
 
 /* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf + 0x3C90) into
    gUnk_02000420, clears the pending palette key (unk26) and sets the refresh bit in gWorld[0xC], which

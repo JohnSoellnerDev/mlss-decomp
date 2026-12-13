@@ -1299,7 +1299,7 @@ void sprite_frame_update(void)
 }
 
 extern u8 gSys[];
-NONMATCH("asm/code_08079F40/update_slot_sprites.s", void update_slot_sprites(void))
+void update_slot_sprites(void)
 {
     u32 palBase = (u32)gUnk_02000280;
     u32 level;
@@ -1410,4 +1410,3 @@ NONMATCH("asm/code_08079F40/update_slot_sprites.s", void update_slot_sprites(voi
         }
     }
 }
-END_NONMATCH

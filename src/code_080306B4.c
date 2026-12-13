@@ -49,7 +49,9 @@ struct PairSub
     u8 filler23C[0x23E - 0x23C];
     u16 move23E;
     u16 move240;
-    u8 filler242[0x260 - 0x242];
+    u16 ofsX242;
+    u16 ofsY244;
+    u8 filler246[0x260 - 0x246];
     u16 move260;
     u8 filler262[0x294 - 0x262];
     struct PairSpr *sprite;
@@ -232,7 +234,7 @@ u32 obj_compare_depth(void *a, void *b);
 void pair_turn_and_sample(void *obj, u32 a);
 extern const s8 gHopCurveHeights[];
 extern const s16 gDirVectors[];
-NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struct PairObj *obj))
+void pair_b_state_10_1c(struct PairObj *obj)
 {
     s32 h;
     u16 frames;
@@ -378,11 +380,13 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
         {
             if ((u8)(((u8 *)obj)[0x250] - 4) <= 0x11)
             {
-                s32 zero;
+                struct PairSpr *sprite;
+                u16 zero;
 
                 *(s32 *)((u8 *)obj->subB + 0x18) = *(s32 *)((u8 *)obj->subA + 0x18) + 0x1C00;
+                sprite = obj->subA->sprite;
                 zero = 0;
-                *(u16 *)((u8 *)obj->subA->sprite + 6) = 0x100;
+                sprite->unk6 = 0x100;
                 ((u8 *)obj->subA)[0x23B] = zero;
                 {
                     struct PairSub *b = obj->subB;
@@ -405,7 +409,7 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
                 }
                 *(u16 *)((u8 *)obj->subA + 0x274) = *(u16 *)((u8 *)obj->subA + 0x274) + *(u16 *)((u8 *)obj->subB + 0x274) - 0x800;
                 *(u16 *)((u8 *)obj->subA + 0x27A) = *(u16 *)((u8 *)obj->subA + 0x27A) + *(u16 *)((u8 *)obj->subB + 0x27A) - 0x800;
-                *(u16 *)((u8 *)obj->subA->sprite + 4) = 0x100;
+                obj->subA->sprite->unk4 = 0x100;
                 {
                     struct PairSub *b = obj->subB;
                     obj->subA->state4 = 0x19;
@@ -510,15 +514,16 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
             ((struct Bits352 *)&b->flags351)->bit6 = 1;
         }
         {
-            s32 zero;
+            struct PairSub *b = obj->subB;
 
-            {
-                struct PairSub *b = obj->subB;
+            b->ofsY244 = 0;
+            b->ofsX242 = 0;
+        }
+        {
+            struct PairSub *a = obj->subA;
 
-                *(u16 *)((u8 *)b + 0x244) = zero = 0;
-                *(u16 *)((u8 *)b + 0x242) = zero;
-            }
-            *(u16 *)((u8 *)obj->subA + 0x244) = *(u16 *)((u8 *)obj->subA + 0x242) = zero;
+            a->ofsY244 = 0;
+            a->ofsX242 = 0;
         }
         obj->subA->move23E = obj->move100;
         motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
@@ -600,7 +605,6 @@ NONMATCH("asm/code_080306B4/pair_b_state_10_1c.s", void pair_b_state_10_1c(struc
         break;
     }
 }
-END_NONMATCH
 
 /*
  * A and B start state 0x2E (B jumps onto A): the pair keeps B's pixel spot, B jumps 32 pixels plus

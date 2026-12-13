@@ -6,3 +6,5 @@
 08129624  save_menu_step: cpu_set destination 0x02000080 written as a number
 0812C218  menu_screen_state_step: cpu_set destination 0x02000080 written as a number
 08165550  window_obj_setup: 0x02000080 written as a number
+08126774  save_screen_task: cpu_set destination 0x02000080 written as a number
+0811BA24  char_menu_cursor_step: WIN0H shadow 0x02000040 written as a number

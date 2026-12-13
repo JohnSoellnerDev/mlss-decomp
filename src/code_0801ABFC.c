@@ -1138,7 +1138,7 @@ extern u8 sprite_hook_c[];
 #define SERIAL_ROUTINE_B_END (sprite_hook_c + 0x9C)
 /* Sets up an animation's graphics: the 0xA000-byte bitmap buffer (its second half is copied to VRAM at
    vramOfs), a 0x280-byte buffer, and RAM copies of the two serial routines (tableA, tableB). Returns obj. */
-NONMATCH("asm/code_0801ABFC/anim_load_gfx.s", struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c))
+struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c)
 {
     void *buf;
 
@@ -1169,7 +1169,6 @@ NONMATCH("asm/code_0801ABFC/anim_load_gfx.s", struct AnimGfx *anim_load_gfx(stru
     dma_copy_or_queue(obj->gfxHalf, (void *)(vramOfs + 0x06000000), 0x5000, 0x20, 0);
     return obj;
 }
-END_NONMATCH
 
 /* Clips the line (x0, y0)-(x1, y1) to the 240x160 screen (Cohen-Sutherland): the endpoints outside
    the screen move to where the line crosses an edge. Returns 1 if the clipped line is visible, else 0. */

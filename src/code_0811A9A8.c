@@ -183,7 +183,6 @@ extern const struct ItemEntry gItemTable[];
 extern const struct SymbolEntry gSymbolTable[];
 extern const struct IconPair gIconPtrs;
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C */
-extern vu16 gUnk_02000040; /* WIN0H shadow */
 extern u16 gUnk_0200000A;  /* BG1CNT shadow */
 extern u16 gUnk_0200000C;  /* BG2CNT shadow */
 
@@ -195,7 +194,7 @@ void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
 void sprite_update_cd0(void *spr);
 void obj_release_slots(void *obj);
 void init_anim_record(void *rec, void *points, u16 count, s16 speed);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
+u32 test_flag(u8 *table, u8 *tableB, u16 id);
 u32 mt19937_next(void);
 void mem_copy_fast(void *dst, const void *src, u32 n);
 u8 build_menu_list(u8 *out, u8 mask, u8 mode);
@@ -204,54 +203,45 @@ u32 text_slot_status(u8 id);
 void setup_obj_10bc(void *obj, u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 
 /* Reads one of the game flags of the save block */
-static inline u8 menu_flag(u16 id)
-{
-    return test_flag(gUnk_03000FC0 + 0x38C, 0, id);
-}
+#define menu_flag(id) test_flag(gUnk_03000FC0 + 0x38C, 0, id)
 
 /* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
-static inline void place_category(struct WindowObj *obj, u8 *selp)
-{
-    u8 has222 = menu_flag(0x222);
-    u8 has220 = menu_flag(0x220);
-    u8 step222 = menu_flag(0x222);
-
-    obj->sprite30->y = 0x2C - (has222 << 3) - (has220 << 4) + *selp * (0x20 - (step222 << 3));
-}
+#define place_category(obj) \
+    ((obj)->sprite30->y = 0x2C - ((u8)menu_flag(0x220) << 4) - ((u8)menu_flag(0x222) << 3) + (obj)->sel19E * (0x20 - ((u8)menu_flag(0x222) << 3)))
 
 /* The record of the bro with the given index in gParty */
 #define PARTY_STATS(i) ((struct PartyStats *)(gParty + (i) * 0x3C))
 
 /* After the entries of the current place were collected again: clamps the chosen entry and the
  * cursor row to the new count (oldCount is the count before). */
-static inline void reel_fix_counts(struct WindowObj *obj, u32 oldCount)
-{
-    u8 place = obj->place194;
-    u8 count = obj->count191[place];
-
-    if (count == 0)
-    {
-        obj->symbol18B[place] &= 0x7F;
-        obj_release_slots(obj->sprite30);
+#define REEL_FIX_COUNTS(obj, oldCount)                                                          \
+    {                                                                                           \
+        u8 place_ = (obj)->place194;                                                            \
+                                                                                                \
+        if ((obj)->count191[place_] == 0)                                                       \
+        {                                                                                       \
+            (obj)->symbol18B[place_] &= 0x7F;                                                   \
+            obj_release_slots((obj)->sprite30);                                                 \
+        }                                                                                       \
+        else if ((oldCount) == 7 && (obj)->count191[place_] == 6)                               \
+        {                                                                                       \
+            (obj)->symbol18B[place_] = 0;                                                       \
+            (obj)->row18E[(obj)->place194] = 0;                                                 \
+        }                                                                                       \
+        else                                                                                    \
+        {                                                                                       \
+            (obj)->symbol18B[(obj)->place194] &= 0x7F;                                          \
+            place_ = (obj)->place194;                                                           \
+            if ((obj)->count191[place_] - 1 < (obj)->symbol18B[place_])                         \
+            {                                                                                   \
+                (obj)->symbol18B[place_] = (obj)->count191[place_] - 1;                         \
+                place_ = (obj)->place194;                                                       \
+                if ((obj)->count191[place_] - 1 <= 5                                            \
+                    && (obj)->symbol18B[place_] < (obj)->row18E[place_])                        \
+                    (obj)->row18E[place_] = (obj)->symbol18B[place_];                           \
+            }                                                                                   \
+        }                                                                                       \
     }
-    else if (oldCount == 7 && count == 6)
-    {
-        obj->symbol18B[place] = 0;
-        obj->row18E[obj->place194] = 0;
-    }
-    else
-    {
-        obj->symbol18B[obj->place194] &= 0x7F;
-        place = obj->place194;
-        if (obj->count191[place] - 1 < obj->symbol18B[place])
-        {
-            obj->symbol18B[place] = obj->count191[place] - 1;
-            place = obj->place194;
-            if (obj->count191[place] - 1 <= 5 && obj->symbol18B[place] < obj->row18E[place])
-                obj->row18E[place] = obj->symbol18B[place];
-        }
-    }
-}
 
 /* Puts the marker on the cursor row of the current place */
 static inline void reel_place_marker(struct WindowObj *obj)
@@ -260,19 +250,16 @@ static inline void reel_place_marker(struct WindowObj *obj)
     obj->sprite30->y = obj->row18E[obj->place194] * 11 + 12;
 }
 
-/* BG2 of the place 0: the second tile block for the entry kinds 4 to 9 */
-static inline void reel_set_bg(struct WindowObj *obj, u32 second)
-{
-    if (second)
-        gUnk_0200000C = ((((s32)(obj->tile17C + 0x800) >> 11) & 0x1F) << 8) | 2;
-    else
-        gUnk_0200000C = ((obj->tile17C >> 11) << 8) | 2;
-}
-
 /* The kind of the entry chosen in the current place */
 static inline u8 reel_item_kind(struct WindowObj *obj)
 {
     return gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].kind;
+}
+
+/* BG2 control value of place 0 for the entry kinds 4 to 9, which use the second tile block */
+static inline u16 reel_bg_scroll(struct WindowObj *obj)
+{
+    return ((((s32)(obj->tile17C + 0x800) >> 11) & 0x1F) << 8) | 2;
 }
 
 /* After the entry of a place changed: redraws its marker, background or icon */
@@ -285,7 +272,10 @@ static inline void reel_entry_changed(struct WindowObj *obj, u32 oldSprite)
     place = obj->place194;
     if (place == 0)
     {
-        reel_set_bg(obj, (u8)(reel_item_kind(obj) - 4) <= 5);
+        if ((u8)(reel_item_kind(obj) - 4) <= 5)
+            gUnk_0200000C = reel_bg_scroll(obj);
+        else
+            gUnk_0200000C = ((obj->tile17C >> 11) << 8) | 2;
     }
     else if (place == 1)
     {
@@ -305,24 +295,41 @@ static inline void reel_entry_changed(struct WindowObj *obj, u32 oldSprite)
     obj->mode198 = 0;
 }
 
+/* After L or R switched the place: shows its marker, icon and background */
+static inline void reel_place_changed(struct WindowObj *obj)
+{
+    u8 kind;
+
+    if (obj->count191[obj->place194] == 0)
+        obj_release_slots(obj->sprite30);
+    else
+        sprite_update_cd0(obj->sprite30);
+    if (obj->place194 == 1)
+        sprite_update_cd0(obj->icon40);
+    else if (obj->place194 == 0 && (kind = reel_item_kind(obj)) > 3 && kind <= 9)
+        gUnk_0200000C = reel_bg_scroll(obj);
+    else
+        gUnk_0200000C = ((obj->tile17C >> 11) << 8) | 2;
+    set_slot_value(0x5F, -1);
+    reel_place_marker(obj);
+    obj->redraw152 = 1;
+    obj->redraw153 = 1;
+    obj->mode198 = 0;
+}
+
 /* State 1 of the character menu: the reel of the three places (entry, row and count each). Mode 0
  * rolls a random stat every sixth frame; mode 2 waits 60 frames, then uses the chosen entry and
  * collects the entries again. Then the keys move the cursor, choose entries and targets, switch
- * places with L and R, or close the menu with B. */
-NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct WindowObj *obj))
+ * places with L and R, or close the menu with B (returns 2 then, otherwise 0). */
+NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct WindowObj *obj))
 {
     struct MenuParent *parent;
     struct IconPair icons;
     u16 stats[6];
     u16 tmp[6];
     u8 mode;
-    u8 oldCount;
     u8 place;
-    u8 *symp;
-    u8 sym;
-    u8 *markp;
     u16 pressed;
-    u32 oldSprite;
     u32 savedHp;
     u32 result;
 
@@ -331,28 +338,28 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
     mode = obj->mode198;
     if (mode == 0)
     {
-        obj->timer19B++;
-        if ((u8)(obj->timer19B % 6) == 0)
+        if ((u8)(++obj->timer19B % 6) == 0)
         {
             obj->pickPrev19A = obj->pick199;
             obj->pick199 = mt19937_next() % 6;
             if (obj->pick199 == obj->pickPrev19A)
             {
-                obj->pick199++;
-                if (obj->pick199 > 5)
+                if (++obj->pick199 > 5)
                     obj->pick199 = mode;
             }
         }
     }
     else if (mode == 2)
     {
+        u8 oldCount;
+
         if (++obj->timer19B <= 60)
-            return;
+            goto end;
         oldCount = obj->count191[obj->place194];
         text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], obj->mark196, obj->pick199);
         obj->mark196 = 0;
         obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
-        reel_fix_counts(obj, oldCount);
+        REEL_FIX_COUNTS(obj, oldCount);
         obj_load_record(obj->sprite30, 0, 0, 0, 0);
         if (obj->count191[obj->place194] != 0)
             sprite_update_cd0(obj->sprite30);
@@ -362,7 +369,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
         obj->redraw153 = 1;
         obj->mode198 = 1;
         obj->timer19B = 0;
-        return;
+        goto end;
     }
 
     /* the icon sprite of place 1 is set up again once the redraw is done */
@@ -373,60 +380,57 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
         obj_load_record(obj->icon40, gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].record, -1, 0, done);
         sprite_update_cd0(obj->icon40);
         obj->rebuild197 = done;
-        return;
+        goto end;
     }
 
-    place = obj->place194;
-    symp = &obj->symbol18B[place];
-    sym = *symp;
-    if (sym & 0x80)
+    if (obj->symbol18B[obj->place194] & 0x80)
     {
         /* an entry is chosen: R and L pick the target, A uses it, B takes the choice back */
-        markp = &obj->mark196;
-        if ((obj->keys180->pressed & 0x20) && *markp != 0xFD)
+        if ((obj->keys180->pressed & 0x20) && obj->mark196 != 0xFD)
         {
-            if (*markp == 1)
-                return;
-            *markp = 1;
+            if (obj->mark196 == 1)
+                goto end;
+            obj->mark196 = 1;
             set_slot_value(0x5F, -1);
-            goto show_target;
+            obj->sprite30->x = icons.image[obj->mark196];
+            obj->sprite30->y = 0x5D;
+            goto end;
         }
-        if ((obj->keys180->pressed & 0x10) && *markp != 0xFD)
+        if ((obj->keys180->pressed & 0x10) && obj->mark196 != 0xFD)
         {
-            if (*markp == 0)
-                return;
-            *markp = 0;
+            if (obj->mark196 == 0)
+                goto end;
+            obj->mark196 = 0;
             set_slot_value(0x5F, -1);
-            goto show_target;
+            obj->sprite30->x = icons.image[obj->mark196];
+            obj->sprite30->y = 0x5D;
+            goto end;
         }
         pressed = obj->keys180->pressed & 1;
         if (pressed)
         {
-            u8 entry;
-
-            tmp[0] = PARTY_STATS(*markp)->stat10;
-            tmp[1] = PARTY_STATS(*markp)->stat1E;
-            tmp[2] = PARTY_STATS(*markp)->stat26;
-            tmp[3] = PARTY_STATS(*markp)->stat16;
-            tmp[4] = PARTY_STATS(*markp)->stat1A;
-            tmp[5] = PARTY_STATS(*markp)->stat22;
+            tmp[0] = PARTY_STATS(obj->mark196)->stat10;
+            tmp[1] = PARTY_STATS(obj->mark196)->stat1E;
+            tmp[2] = PARTY_STATS(obj->mark196)->stat26;
+            tmp[3] = PARTY_STATS(obj->mark196)->stat16;
+            tmp[4] = PARTY_STATS(obj->mark196)->stat1A;
+            tmp[5] = PARTY_STATS(obj->mark196)->stat22;
             mem_copy_fast(stats, tmp, sizeof(stats));
             result = 0;
-            entry = obj->list8C[obj->symbol18B[obj->place194] & 0x7F];
-            if (gItemTable[entry].kind == 0xA)
+            if (gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].kind == 0xA)
             {
                 /* the reel: stop at a stat that is not maxed out yet */
-                if (!parent->sameArea && parent->side == *markp)
+                if (!parent->sameArea && (s8)parent->side == obj->mark196)
                 {
                     obj->pick199 = 0xFF;
                 }
                 else
                 {
                     s32 tries;
-                    u32 limit = 0x3E6;
+
                     for (tries = 0; tries < 6; tries++)
                     {
-                        if (stats[obj->pick199] <= limit)
+                        if (stats[obj->pick199] <= 0x3E6)
                         {
                             obj->mode198 = 1;
                             break;
@@ -438,44 +442,61 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
                         obj->pick199 = 0xFF;
                 }
                 if (obj->pick199 == 0xFF)
-                    goto refuse;
+                {
+                    set_slot_value(0x50, -1);
+                    goto end;
+                }
                 set_slot_value(0x67, -1);
                 obj_release_slots(obj->sprite30);
                 obj->mode198 = 2;
                 obj->timer19B = 0;
-                return;
+                goto end;
             }
 
             obj->pick199 = 0xFF;
             if (!parent->sameArea)
             {
-                if (parent->side == *markp
+                if ((s8)parent->side == obj->mark196
                     && text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], parent->side, obj->pick199) == 1)
                     result = 1;
             }
             else
             {
                 u8 *item = &obj->list8C[obj->symbol18B[obj->place194] & 0x7F];
-                if (text_slot_set(*item, *markp, obj->pick199) == 1)
+
+                if ((u8)(*item - 4) <= 3)
+                {
+                    if (text_slot_set(*item, obj->mark196, obj->pick199) == 1)
+                        result = 1;
+                }
+                else if (text_slot_set(*item, obj->mark196, obj->pick199) == 1)
+                {
                     result = 1;
+                }
             }
             if (!result)
-                goto refuse;
+            {
+                set_slot_value(0x50, -1);
+                goto end;
+            }
 
             /* the entry was used: collect the entries again */
-            oldCount = obj->count191[obj->place194];
-            obj->mark196 = 0;
-            obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
-            reel_fix_counts(obj, oldCount);
+            {
+                u8 oldCount = obj->count191[obj->place194];
+
+                obj->mark196 = 0;
+                obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
+                REEL_FIX_COUNTS(obj, oldCount);
+            }
             obj_load_record(obj->sprite30, 0, 0, 0, 0);
             reel_place_marker(obj);
             set_slot_value(0x67, -1);
             obj->redraw152 = 1;
             obj->redraw153 = 1;
-            return;
+            goto end;
         }
         if (!(obj->keys180->pressed & 2))
-            return;
+            goto end;
         obj->symbol18B[obj->place194] &= 0x7F;
         obj->mark196 = pressed;
         set_slot_value(0x61, -1);
@@ -483,59 +504,57 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
         reel_place_marker(obj);
         obj->redraw152 = 1;
         obj->redraw153 = 1;
-        return;
+        goto end;
     }
 
     /* up: the previous entry of the place */
-    if ((obj->keys180->repeat & 0x40) && obj->count191[place] != 0)
+    if ((obj->keys180->repeat & 0x40) && obj->count191[obj->place194] != 0)
     {
-        u8 count = obj->count191[place];
-        u8 p;
-        oldSprite = 0;
-        if (place == 1)
-            oldSprite = gSymbolTable[obj->kindA6[*symp]].sprite;
-        if (sym == 0)
-            *symp = count - 1;
+        u8 count = obj->count191[obj->place194];
+        u32 oldSprite;
+
+        if (obj->place194 == 1)
+            oldSprite = gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].sprite;
+        if (obj->symbol18B[obj->place194] == 0)
+            obj->symbol18B[obj->place194] = count - 1;
         else
-            *symp = sym - 1;
-        p = obj->place194;
-        if (obj->count191[p] <= 6 && obj->symbol18B[p] == obj->count191[p] - 1)
-            obj->row18E[p] = obj->symbol18B[p];
+            obj->symbol18B[obj->place194] = obj->symbol18B[obj->place194] - 1;
+        place = obj->place194;
+        if (obj->count191[place] <= 6 && obj->symbol18B[place] == obj->count191[place] - 1)
+            obj->row18E[place] = obj->symbol18B[place];
         else if (obj->row18E[obj->place194] != 0)
             obj->row18E[obj->place194]--;
         if (obj->count191[obj->place194] != 1)
             set_slot_value(0x5F, -1);
         reel_entry_changed(obj, oldSprite);
-        return;
+        goto end;
     }
 
     /* down: the next entry of the place */
-    if ((obj->keys180->repeat & 0x80) && obj->count191[place] != 0)
+    if ((obj->keys180->repeat & 0x80) && obj->count191[obj->place194] != 0)
     {
-        u8 p;
-        if (place == 1)
-            oldSprite = gSymbolTable[obj->kindA6[obj->symbol18B[place]]].sprite;
-        symp = &obj->symbol18B[place];
-        if (*symp == obj->count191[place] - 1)
-            *symp = 0;
+        u32 oldSprite;
+
+        if (obj->place194 == 1)
+            oldSprite = gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].sprite;
+        if (obj->symbol18B[obj->place194] == obj->count191[obj->place194] - 1)
+            obj->symbol18B[obj->place194] = 0;
         else
-            *symp = *symp + 1;
-        p = obj->place194;
-        if (obj->count191[p] <= 6 && obj->symbol18B[p] == 0)
-            obj->row18E[p] = obj->symbol18B[p];
+            obj->symbol18B[obj->place194]++;
+        place = obj->place194;
+        if (obj->count191[place] <= 6 && obj->symbol18B[place] == 0)
+            obj->row18E[place] = obj->symbol18B[place];
         else if (obj->row18E[obj->place194] != 5)
             obj->row18E[obj->place194]++;
         if (obj->count191[obj->place194] != 1)
             set_slot_value(0x5F, -1);
         reel_entry_changed(obj, oldSprite);
-        return;
+        goto end;
     }
 
     /* A on place 0: choose the entry and find out whom it can be used on */
     if ((obj->keys180->pressed & 1) && (place = obj->place194) == 0)
     {
-        u8 status;
-
         savedHp = 0;
         if (!parent->sameArea)
         {
@@ -543,21 +562,22 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
             savedHp = other->hp;
             other->hp = place;
         }
-        status = text_slot_status(obj->list8C[obj->symbol18B[obj->place194]]);
-        markp = &obj->mark196;
-        *markp = status;
+        obj->mark196 = text_slot_status(obj->list8C[obj->symbol18B[obj->place194]]);
         if (!(gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].flags4 & 1))
-            *markp = status | 0xFF;
+            obj->mark196 |= 0xFF;
         if (PARTY_STATS(parent->side ^ 1)->hp == 0)
             PARTY_STATS(parent->side ^ 1)->hp = savedHp;
-        if (*markp == 0xFF)
-            goto refuse;
-        if (*markp == 0xFD)
+        if (obj->mark196 == 0xFF)
+        {
+            set_slot_value(0x50, -1);
+            goto end;
+        }
+        if (obj->mark196 == 0xFD)
         {
             if (!parent->sameArea)
             {
-                *markp = parent->side;
-                obj->sprite30->x = icons.image[*markp];
+                obj->mark196 = parent->side;
+                obj->sprite30->x = icons.image[obj->mark196];
                 obj->sprite30->y = 0x5D;
             }
             else
@@ -570,14 +590,16 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
             set_slot_value(0x60, -1);
             obj->redraw152 = 1;
             obj->redraw153 = 1;
-            return;
+            goto end;
         }
         obj->symbol18B[obj->place194] |= 0x80;
         set_slot_value(0x60, -1);
         obj->redraw152 = 1;
         obj->redraw153 = 1;
         obj->mode198 = place;
-        goto show_target;
+        obj->sprite30->x = icons.image[obj->mark196];
+        obj->sprite30->y = 0x5D;
+        goto end;
     }
 
     /* B: close the menu */
@@ -611,11 +633,11 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
         obj->unk164 = 1;
         obj->unk167 = 0;
         obj->mode198 = 0;
-        return;
+        return 2;
     }
 
     /* L and R: the previous or next place */
-    if (pressed & 0x200)
+    if ((u16)(pressed & 0x200))
     {
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -623,76 +645,45 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", void menu_reel_state1(struct Wi
             obj->place194 = 2;
         else
             obj->place194--;
+        reel_place_changed(obj);
+        goto end;
     }
-    else
+    if (pressed & 0x100)
     {
-        if (!(pressed & 0x100))
-            return;
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
         if (obj->place194 == 2)
             obj->place194 = 0;
         else
             obj->place194++;
+        reel_place_changed(obj);
     }
-    if (obj->count191[obj->place194] == 0)
-        obj_release_slots(obj->sprite30);
-    else
-        sprite_update_cd0(obj->sprite30);
-    place = obj->place194;
-    if (place == 1)
-    {
-        sprite_update_cd0(obj->icon40);
-    }
-    else
-    {
-        u8 kind;
-        reel_set_bg(obj, place == 0 && (kind = reel_item_kind(obj)) > 3 && kind <= 9);
-    }
-    set_slot_value(0x5F, -1);
-    reel_place_marker(obj);
-    obj->redraw152 = 1;
-    obj->redraw153 = 1;
-    obj->mode198 = 0;
-    return;
-
-show_target:
-    obj->sprite30->x = icons.image[*markp];
-    obj->sprite30->y = 0x5D;
-    return;
-
-refuse:
-    set_slot_value(0x50, -1);
+end:
+    return 0;
 }
 END_NONMATCH
 
 /* One frame of the character menu cursor. Mode 0 browses the categories and their cells, mode 1
  * flips the page side once the page sprite is idle, mode 2 opens the menu. */
-NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(struct WindowObj *obj))
+u8 char_menu_cursor_step(struct WindowObj *obj)
 {
     struct MenuParent *parent;
-    u8 *modep;
     u8 *tables[3];
     u8 mode;
 
     parent = obj->parent14;
-    modep = &obj->mode1A0;
-    mode = *modep;
+    mode = obj->mode1A0;
     if (mode != 0)
     {
         if (mode == 2)
         {
-            vu16 *win;
             sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 8;
             obj->blend17E = 0x3E40;
-            win = &gUnk_02000040;
-            *win = 0xF0;
-            win += 4;
-            *win = 0x19;
-            win++;
-            *win = 0x1F;
+            *(u16 *)0x02000040 = 0xF0; /* WIN0H shadow */
+            *(u16 *)0x02000048 = 0x19; /* WININ shadow */
+            *(u16 *)0x0200004A = 0x1F; /* WINOUT shadow */
             obj->byte154 = 1;
             set_slot_value(0x61, -1);
             obj->slide88->state = 3;
@@ -720,14 +711,14 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
             }
             obj->unk164 = 1;
             obj->unk167 = 0;
-            *modep = 0;
+            obj->mode1A0 = 0;
         }
         else
         {
             struct PageSprite *page = obj->page3C;
             if ((page->flags12 & 8) || (page->b23 == 0 && page->b20 < 0))
             {
-                *modep = 0;
+                obj->mode1A0 = 0;
                 obj->side19F ^= 1;
                 obj_load_record(obj->page3C, obj->side19F + 1, -1, 0, 0);
                 sprite_update_cd0(obj->page3C);
@@ -739,26 +730,22 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
     }
     else
     {
-        u8 *selp = &obj->sel19E;
-        s32 k80 = 0x80;
-        u8 sel = *selp;
-        u8 entered = k80 & sel;
-        struct MenuKeys *keys;
-        u16 pressed;
+        u8 entered = obj->sel19E & 0x80;
 
         if (entered)
         {
-            keys = obj->keys180;
-            pressed = keys->pressed;
-            if (pressed & 1)
+            if (obj->keys180->pressed & 1)
             {
                 u8 cat;
                 tables[0] = obj->textDE;
                 tables[1] = obj->text10C;
                 tables[2] = obj->text138;
-                if ((parent->sameArea || parent->side == obj->side19F)
-                    && (cat = obj->sel19E & 0x7F,
-                        char_menu_cell(cat, tables[cat][obj->row1A4], obj->side19F, 1)))
+                if (!parent->sameArea && (s8)parent->side != obj->side19F)
+                {
+                    set_slot_value(0x50, -1);
+                }
+                else if (cat = obj->sel19E & 0x7F,
+                         char_menu_cell(cat, tables[cat][obj->row1A4], obj->side19F, 1))
                 {
                     obj->b1A6 = 1;
                     obj->anim1B0[0] = 0x64;
@@ -777,20 +764,20 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
                     set_slot_value(0x50, -1);
                 }
             }
-            else if ((u16)(pressed & 2))
+            else if ((u16)(obj->keys180->pressed & 2))
             {
-                *selp = sel & 0x7F;
+                obj->sel19E = obj->sel19E & 0x7F;
                 gUnk_0200000A = ((obj->attr1C8[6] >> 11) << 8) | 2;
-                place_category(obj, selp);
+                place_category(obj);
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
                 set_slot_value(0x61, -1);
             }
-            else if (keys->repeat & 0x40)
+            else if (obj->keys180->repeat & 0x40)
             {
                 u8 row = obj->row1A4;
                 u8 count;
-                if (row == obj->counts1A1[sel & 0x7F] - 1)
+                if (row == obj->counts1A1[obj->sel19E & 0x7F] - 1)
                     obj->row1A4 = 0;
                 else
                     obj->row1A4 = row + 1;
@@ -804,15 +791,13 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
             }
-            else if (k80 & keys->repeat)
+            else if (obj->keys180->repeat & 0x80)
             {
-                u8 row = obj->row1A4;
-                u8 *count;
-                if (row == 0)
-                    row = obj->counts1A1[sel & 0x7F];
-                obj->row1A4 = row - 1;
-                count = &obj->counts1A1[obj->sel19E & 0x7F];
-                if (*count <= 6 && obj->row1A4 == *count - 1)
+                if (obj->row1A4 == 0)
+                    obj->row1A4 = obj->counts1A1[obj->sel19E & 0x7F] - 1;
+                else
+                    obj->row1A4--;
+                if (obj->counts1A1[obj->sel19E & 0x7F] <= 6 && obj->row1A4 == obj->counts1A1[obj->sel19E & 0x7F] - 1)
                     obj->column1A5 = 0;
                 else if (obj->column1A5 != 5)
                     obj->column1A5++;
@@ -824,67 +809,65 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
         }
         else
         {
-            keys = obj->keys180;
-            pressed = keys->pressed;
-            if (pressed & 1)
+            if (obj->keys180->pressed & 1)
             {
-                obj->row1A4 = obj->counts1A1[*selp] - 1;
+                obj->row1A4 = obj->counts1A1[obj->sel19E] - 1;
                 obj->column1A5 = 0;
-                *selp |= 0x80;
+                obj->sel19E |= 0x80;
                 obj->sprite30->y = obj->column1A5 * 11 + 0x1C;
                 gUnk_0200000A = ((obj->attr1C8[5] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
                 set_slot_value(0x5F, -1);
             }
-            else if (pressed & 2)
+            else if (obj->keys180->pressed & 2)
             {
-                *modep = 2;
+                obj->mode1A0 = 2;
                 obj_release_slots(obj->page3C);
             }
             else
             {
-                u8 before;
-                if ((u16)(keys->repeat & 0x40))
+                if ((u16)(obj->keys180->repeat & 0x40))
                 {
-                    before = *selp;
-                    if (menu_flag(0x220))
+                    u8 before = obj->sel19E;
+                    if ((u8)menu_flag(0x220))
                     {
-                        if (menu_flag(0x222))
+                        if ((u8)menu_flag(0x222))
                         {
-                            if (*selp == 0)
+                            if (obj->sel19E == 0)
                             {
-                                *selp = 2;
+                                obj->sel19E = 2;
                                 goto back_done;
                             }
                         }
-                        else if (*selp == 0)
+                        else if (obj->sel19E == 0)
                         {
-                            *selp = 1;
+                            obj->sel19E = 1;
                             goto back_done;
                         }
                         obj->sel19E--;
                     }
                 back_done:
-                    selp = &obj->sel19E;
-                    if (before == *selp)
-                        goto tail;
-                    set_slot_value(0x5F, -1);
-                }
-                else
-                {
-                    if (!(k80 & keys->repeat))
-                        goto tail;
-                    before = *selp;
-                    if (menu_flag(0x220))
+                    if (before != obj->sel19E)
                     {
-                        if (menu_flag(0x222) && *selp == 2)
+                        set_slot_value(0x5F, -1);
+                        obj->redraw152 = 1;
+                        obj->redraw153 = 1;
+                        place_category(obj);
+                    }
+                }
+                else if (obj->keys180->repeat & 0x80)
+                {
+                    u8 before = obj->sel19E;
+                    if ((u8)menu_flag(0x220))
+                    {
+                        if ((u8)menu_flag(0x222) && obj->sel19E == 2)
                         {
-                            *selp = 0;
+                            obj->sel19E = 0;
                             obj->redraw152 = 1;
                             obj->redraw153 = 1;
                         }
-                        else if (!menu_flag(0x222) && obj->sel19E == 1)
+                        else if (!(u8)menu_flag(0x222) && obj->sel19E == 1)
                         {
                             obj->sel19E = 0;
                             obj->redraw152 = 1;
@@ -897,17 +880,16 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
                             obj->redraw153 = 1;
                         }
                     }
-                    selp = &obj->sel19E;
-                    if (before == *selp)
-                        goto tail;
-                    set_slot_value(0x5F, -1);
+                    if (before != obj->sel19E)
+                    {
+                        set_slot_value(0x5F, -1);
+                        obj->redraw152 = 1;
+                        obj->redraw153 = 1;
+                        place_category(obj);
+                    }
                 }
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
-                place_category(obj, selp);
             }
         }
-    tail:
         if (obj->keys180->pressed & 0x300)
         {
             if (obj->side19F == 1)
@@ -952,4 +934,3 @@ NONMATCH("asm/code_0811A9A8/char_menu_cursor_step.s", u8 char_menu_cursor_step(s
     }
     return 0;
 }
-END_NONMATCH

@@ -169,13 +169,13 @@ struct SaveFile
     struct SaveSlot slots[3];
 };
 
-/* gUnk_03000D40: save/session state bits. */
+/* gUnk_03000D40: save/session state bits (its low halfword; slot is the selected save file). */
 struct SaveCtl
 {
-    u32 bit0 : 1;
-    u32 bit1 : 1;
-    u32 slot : 2;
-    u32 rest : 28;
+    u16 bit0 : 1;
+    u16 bit1 : 1;
+    u16 slot : 2;
+    u16 rest : 12;
 };
 
 extern u8 gSys[];
@@ -1033,7 +1033,7 @@ extern u16 gUnk_0200000C;
 extern u16 gUnk_02000012;
 extern u16 gUnk_02000018;
 extern u16 gUnk_0200001E;
-NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct ScreenObj *obj))
+void save_screen_task(struct ScreenObj *obj)
 {
     s32 i;
     u8 result;
@@ -1368,7 +1368,7 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
             if (obj->modeF0 == 3)
             {
                 obj->timerEC |= 0xFFFF;
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = (u8)obj->slotFA;
+                ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->slotFA;
                 save_slot(1);
                 obj->blockE8 = 0;
                 sound_dma_reset();
@@ -1475,4 +1475,3 @@ NONMATCH("asm/code_08124F38/save_screen_task.s", void save_screen_task(struct Sc
     }
     }
 }
-END_NONMATCH

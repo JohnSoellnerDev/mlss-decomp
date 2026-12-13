@@ -560,7 +560,7 @@ void cpu_set(const void *src, void *dst, u32 ctl);
  * third hook) into one heap block, then fills the sprite-command handler table: for each ROM
  * handler bit set in mask it loads a fresh copy in the heap, otherwise it uses the ROM default.
  * mask is kept in gUnk_03000D70 for the teardown. */
-NONMATCH("asm/code_0801D358/setup_sprite_buffers.s", void setup_sprite_buffers(u8 mask))
+void setup_sprite_buffers(u8 mask)
 {
     u32 zeroWord;
     s32 i;
@@ -594,7 +594,6 @@ NONMATCH("asm/code_0801D358/setup_sprite_buffers.s", void setup_sprite_buffers(u
     }
     gUnk_03000D70 = mask;
 }
-END_NONMATCH
 
 /* A sprite animation object as obj_load_record sets it up from its record table (tab38: a header,
    then the offset of each record). */

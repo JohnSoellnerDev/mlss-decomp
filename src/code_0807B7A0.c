@@ -464,77 +464,6 @@ struct LevelExpRow
     u8 unk5[7];
 };
 
-/* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
-struct PartSlot
-{
-    u8 filler0[0x04];
-    void *obj4;
-    void *link8; /* listed in gWorld->list78 through this field */
-    u8 filler0C[0x10 - 0x0C];
-    u8 *obj10;
-    u8 filler14[0x18 - 0x14];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler24[0x30 - 0x24];
-    struct PartSlot *self;
-    u8 filler34[0x40 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler4C[0x54 - 0x4C];
-    void *hook;
-    u8 filler58[0x7D - 0x58];
-    u8 unk7D;
-    u8 state;
-    u8 filler7F;
-    u8 unk80;
-    u8 unk81;
-    u8 filler82[0x98 - 0x82];
-    u16 unk98;
-    u8 filler9A[0xCB - 0x9A];
-    u8 ofsX;
-    u8 ofsY;
-    u8 ofsZ;
-    u8 fillerCE[0xD8 - 0xCE];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    u8 *setup;
-    u32 unkE8;
-    s16 mode;
-    u8 fillerEE[0xF0 - 0xEE];
-    u8 *copy;
-    u8 slot;
-    u8 unkF5;
-    u16 unkF6;
-    u16 unkF8;
-    u8 fillerFA[0xFC - 0xFA];
-    u16 unkFC;
-    u16 unkFE;
-    u8 filler100[0x102 - 0x100];
-    u16 unk102;
-    u16 unk104;
-    u16 unk106;
-    u16 unk108;
-    u16 unk10A;
-    u16 unk10C;
-    u8 filler10E[0x110 - 0x10E];
-    u8 flags110;
-    u8 filler111[0x11C - 0x111];
-    u16 unk11C;
-    u8 filler11E[0x120 - 0x11E];
-    union
-    {
-        u32 word;
-        u16 half[2];
-    } u120;
-    u8 filler124[0x12B - 0x124];
-    u8 unk12B;
-    u8 kind;
-    u8 unk12D;
-};
-
 struct PartSlotBits7E
 {
     u8 bit0 : 1;
@@ -547,20 +476,6 @@ struct PartSlotBits80
     u8 low : 5;
     u8 top : 3;
 } __attribute__((packed));
-
-struct PartSlotBits110
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
-struct PartBits122
-{
-    u16 low : 7;
-    u16 kind : 2;
-    u16 rest : 7;
-};
 
 /* The part object's byte 0x1F: three 2-bit fields. */
 struct PartObjBits1F
@@ -575,22 +490,6 @@ struct PartObjBits1F
 struct PartTemplate
 {
     u32 words[11];
-};
-
-/* gWorld fields place_part_in_slot keeps a slot's object and state in while it rebuilds it. */
-struct PartWorld
-{
-    u8 filler0[0x88];
-    u8 anim[4];
-    u8 *obj;
-    u8 filler90[0x17E - 0x90];
-    u16 unkF6;
-    u8 filler180[0x184 - 0x180];
-    u16 unkFC;
-    u8 filler186[0x198 - 0x186];
-    u8 flags110;
-    u8 filler199[0x1AA - 0x199];
-    u16 flags122;
 };
 
 struct PartFlagBits
@@ -714,10 +613,26 @@ struct PartWorldState
     struct PartKindBits flags122;
 };
 
-/* Copies bits 7-8 (0x180) of src into *dst. */
-static inline void part_copy_bits_180(s16 *dst, u16 src)
+/* A slot of kind 0x19 sets unk108 to its party member's base value plus a bonus from the party
+ * bytes 0x8A-0x8D (0xFF = none, weights 51, 51, 76 and 102 per 256), capped at 999. */
+static inline void part_add_bonus(struct PartRec *h)
 {
-    *dst = (src & 0x180) | (*dst & ~0x180);
+    if (h != NULL && h->kind == 0x19)
+    {
+        s32 acc = ((gParty[0x8A] != 0xFF) ? gParty[0x8A] * 51 : 0)
+                + ((gParty[0x8B] != 0xFF) ? gParty[0x8B] * 51 : 0)
+                + ((gParty[0x8C] != 0xFF) ? gParty[0x8C] * 0x4C : 0);
+        s32 val;
+        u32 base = ((struct Party *)gParty)->members[~h->mode].unk28;
+
+        if (gParty[0x8D] != 0xFF)
+            val = acc + gParty[0x8D] * 0x66;
+        else
+            val = acc;
+        h->unk108 = base + val / 256;
+        if ((s16)h->unk108 > 999)
+            h->unk108 = 999;
+    }
 }
 
 void anim_copy_state(void *a, void *b);
@@ -729,7 +644,7 @@ u32 rand_below(u32 n, u32 rnd);
 void anim_chance_start(void *a, u32 b);
 void anim_bit400_step(void *a, u32 b);
 
-NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep))
+u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
     struct PartRec *h;
     u8 *entry;
@@ -828,26 +743,7 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
         h->unk12B = entry[0x35] + 1;
         h->kind = entry[0x37] + 1;
         h->unk12D = entry[0x38] + 1;
-        if (h != NULL && h->kind == 0x19)
-        {
-            s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 51 : 0;
-            s32 acc = first;
-            s32 val;
-            u32 base;
-
-            if (gParty[0x8B] != 0xFF)
-                acc += gParty[0x8B] * 51;
-            if (gParty[0x8C] != 0xFF)
-                acc += gParty[0x8C] * 0x4C;
-            base = ((struct Party *)gParty)->members[~h->mode].unk28;
-            if (gParty[0x8D] != 0xFF)
-                val = acc + gParty[0x8D] * 0x66;
-            else
-                val = acc;
-            h->unk108 = base + val / 256;
-            if ((s16)h->unk108 > 999)
-                h->unk108 = 999;
-        }
+        part_add_bonus(h);
         if (h->unk12D == 0x1D)
             ((struct Bit0Byte *)&gWorld->unkD)->bit0 = 1;
     }
@@ -959,7 +855,6 @@ NONMATCH("asm/code_0807B7A0/place_part_in_slot.s", u32 place_part_in_slot(s32 sl
     }
     return (u32)h;
 }
-END_NONMATCH
 
 /* Releases a sprite entry: drops its count in gWorld, unlinks the child chain from its
  * link, updates the shared state word and marks the entry released (mode 3, kind 0). */

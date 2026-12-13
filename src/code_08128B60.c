@@ -442,7 +442,7 @@ void sub_0812B658(struct SaveMenu *obj, u32 a);
 void dma_stop_and_reset(void);
 void sub_0800063C(void);
 void set_flags_2_3(void *p);
-NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMenu *obj))
+void save_menu_step(struct SaveMenu *obj)
 {
     void *state = obj->unk14;
 
@@ -551,13 +551,13 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
         obj->rowY[1] = 0x3B;
         for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)
         {
-            if (tracks[0][i] == 0 && tracks[0][i - 1] == 0xFF)
+            if (track_at(tracks, 0, i)[0] == 0 && track_at(tracks, 0, i)[-1] == 0xFF)
                 obj->rowY[1] += 13;
         }
         obj->rowY[2] = obj->rowY[1] + 13;
         for (i = 0; track_at(tracks, 1, i)[0] != 0 || track_at(tracks, 1, i)[-1] == 0xFF; i++)
         {
-            if (tracks[1][i] == 0 && tracks[1][i - 1] == 0xFF)
+            if (track_at(tracks, 1, i)[0] == 0 && track_at(tracks, 1, i)[-1] == 0xFF)
                 obj->rowY[2] += 13;
         }
         obj->state = 1;
@@ -922,7 +922,6 @@ NONMATCH("asm/code_08128B60/save_menu_step.s", void save_menu_step(struct SaveMe
     }
     }
 }
-END_NONMATCH
 
 void set_slot_value(u32 id, s32 value);
 u32 table_085213b8(u32 index);

@@ -56,7 +56,13 @@ struct PairPart
     u8 filler27[0x54 - 0x27];
     u8 broIndex; /* which bro this part is (0 or 1) */
     u8 filler55[0x20D - 0x55];
-    u8 flags20D;
+    struct
+    {
+        u32 lo5 : 5;
+        u32 b5 : 1;
+        u32 b6 : 1;
+        u32 b7 : 1;
+    } __attribute__((packed)) flags20D;
     u8 filler20E[0x212 - 0x20E];
     u8 flags212;
     u8 filler213;
@@ -84,7 +90,16 @@ struct PairPart
     u8 filler354[0x358 - 0x354];
     u8 flags358;
     u8 filler359;
-    u8 flags35A;
+    union
+    {
+        u8 raw;
+        struct
+        {
+            u32 b0 : 1;
+            u32 b1 : 1;
+            u32 rest : 6;
+        } __attribute__((packed)) bits;
+    } __attribute__((packed)) flags35A;
     u8 filler35B[0x368 - 0x35B];
     u8 *frames;
     struct PairSprite *rec;
@@ -316,8 +331,11 @@ static inline void pair_mark_link(struct PairObj *obj, struct PairPart *sub)
 
         if (!(bits->lo4 & (mask = 1 << idx)))
         {
+            u32 lo;
+
             layer3_entries_by_attr(obj->layer304, idx);
-            bits->lo4 = mask | bits->lo4;
+            lo = bits->lo4;
+            bits->lo4 = lo | mask;
             set_slot_value(0x53, -1);
         }
     }
@@ -327,7 +345,7 @@ static inline void pair_mark_link(struct PairObj *obj, struct PairPart *sub)
    take the move offset of the tile they stand on, step, run their frame routines and stay linked;
    B's state then decides the next step. When the move ends (settle != 0) both parts get their
    speed, ids and flags back; settle == 1 also starts B moving onto A. */
-NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct PairObj *obj))
+void pair_state_7a_7f(struct PairObj *obj)
 {
     s32 settle;
 
@@ -481,10 +499,12 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
         case 0x7D:
             if (a->entry25C >= 0)
             {
+                struct PairPart *a2;
+
                 a->state4 = 0x7C;
-                a = *slotA;
-                a->ofsY244 = settle;
-                a->ofsX242 = settle;
+                a2 = *slotA;
+                a2->ofsY244 = settle;
+                a2->ofsX242 = settle;
             }
             break;
         }
@@ -504,10 +524,12 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
         case 0x7D:
             if (b->entry25C >= 0)
             {
+                struct PairPart *b2;
+
                 b->state4 = 0x7C;
-                b = *slotB;
-                b->ofsY244 = 0;
-                b->ofsX242 = 0;
+                b2 = *slotB;
+                b2->ofsY244 = 0;
+                b2->ofsX242 = 0;
             }
             break;
         }
@@ -552,10 +574,10 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
                 break;
             }
             {
-                struct PairPart **slotB = &obj->subB;
                 u16 *tile = obj->tileD0;
+                struct PairPart **slotB = &obj->subB;
 
-                if (((u16 *)(*slotB)->frames)[2] & *tile)
+                if (*tile & ((u16 *)(*slotB)->frames)[2])
                     break;
                 if (obj->timer26E <= 0x3B)
                 {
@@ -622,8 +644,8 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
             obj_set_id(*slotA, 0x1035);
             obj_set_id(*slotB, 0x104C);
             obj->timer26E = 0xF0;
-            ((struct Bits8 *)&(*slotB)->flags35A)->b1 = obj_tile_corners_check(*slotB);
-            ((struct Bits8 *)&(*slotB)->flags20D)->b5 = ((struct Bits8P *)&(*slotB)->flags35A)->b1;
+            (*slotB)->flags35A.bits.b1 = obj_tile_corners_check(*slotB);
+            (*slotB)->flags20D.b5 = (*slotB)->flags35A.bits.b1;
             entry = &obj->entries[2];
             for (i = 0; i < obj->entryCount10B - 2; i++, entry++)
             {
@@ -647,16 +669,19 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
                 || obj_test_mode(obj, 3))
                 reset_slot_50(obj);
 
-            slotA = &obj->subA;
-            if ((*slotA)->entry25C >= 0)
             {
-                (*slotA)->state4 = 0x7C;
-            }
-            else if (obj->subB->entry25C >= 0)
-            {
-                pair_turn_and_sample(obj, 1);
-                (*slotA)->state4 = 0x7D;
-                ((struct Bits8 *)&obj->flags208)->b5 = 1;
+                struct PairPart **slotA1 = &obj->subA;
+
+                if ((*slotA1)->entry25C >= 0)
+                {
+                    (*slotA1)->state4 = 0x7C;
+                }
+                else if (obj->subB->entry25C >= 0)
+                {
+                    pair_turn_and_sample(obj, 1);
+                    (*slotA1)->state4 = 0x7D;
+                    ((struct Bits8 *)&obj->flags208)->b5 = 1;
+                }
             }
             if (obj->subB->entry25C >= 0)
             {
@@ -668,8 +693,9 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
 
                 if ((*slotA2)->entry25C >= 0)
                 {
-                    slotB = &obj->subB;
-                    if (obj_tile_corners_check(*slotB))
+                    struct PairPart **slotB1 = &obj->subB;
+
+                    if (obj_tile_corners_check(*slotB1))
                     {
                         obj->subB->posX = obj->subA->posX;
                         obj->subB->posY = obj->subA->posY;
@@ -677,7 +703,7 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
                         obj->subB->posZB = obj->subA->posZB;
                     }
                     pair_turn_and_sample(obj, 0);
-                    (*slotB)->state4 = 0x7D;
+                    (*slotB1)->state4 = 0x7D;
                     ((struct Bits8 *)&obj->flags208)->b5 = 1;
                 }
             }
@@ -685,12 +711,12 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
             slotB = &obj->subB;
             if ((*slotB)->posZB == 0)
                 ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
-            if ((*slotB)->flags35A & 2)
+            if ((*slotB)->flags35A.raw & 2)
             {
-                ((struct Bits8 *)&(*slotB)->flags35A)->b1 = obj_tile_corners_check(*slotB);
-                ((struct Bits8 *)&(*slotB)->flags20D)->b5 = ((struct Bits8P *)&(*slotB)->flags35A)->b1;
+                (*slotB)->flags35A.bits.b1 = obj_tile_corners_check(*slotB);
+                (*slotB)->flags20D.b5 = (*slotB)->flags35A.bits.b1;
             }
-            if ((*slotB)->flags35A & 1)
+            if ((*slotB)->flags35A.raw & 1)
             {
                 void **entry = &obj->entries[2];
                 s32 i;
@@ -736,14 +762,8 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
         {
             struct PairPart **slotB = &obj->subB;
 
-            if ((overlaps_entry_lists(obj, *slotB) || ((*slotB)->posZB != 0 && (*slotB)->unk1 == -1))
-                && obj_flags_2b5_07_set(*slotB))
-            {
-                advance_obj_motion(*slotB, obj->entries);
-                obj_advance_motion(*slotB);
-                update_linked_pos(*slotB, obj->entries, 0, 0);
-            }
-            else
+            if (!((overlaps_entry_lists(obj, *slotB) || ((*slotB)->posZB != 0 && (*slotB)->unk1 == -1))
+                && obj_flags_2b5_07_set(*slotB)))
             {
                 struct PairPart **slotB2 = &obj->subB;
 
@@ -755,6 +775,12 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
                 obj_finish_move_step(*slotB2);
                 settle = 2;
             }
+            else
+            {
+                advance_obj_motion(*slotB, obj->entries);
+                obj_advance_motion(*slotB);
+                update_linked_pos(*slotB, obj->entries, 0, 0);
+            }
             break;
         }
         }
@@ -763,22 +789,19 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
     if (settle != 0)
     {
         struct PairPart **slotB = &obj->subB;
+        struct PairPart *b0 = *slotB;
         struct PairPart **slotA = &obj->subA;
+        struct PairPart *a0 = *slotA;
         u16 *move = (u16 *)&obj->move100;
         u8 zero8;
         u16 zero16;
 
-        {
-            struct PairPart *b = *slotB;
-            struct PairPart *a = *slotA;
-
-            zero8 = 0;
-            zero16 = 0;
-            a->speed23E = *move;
-            b->speed23E = *move;
-            a->speed260 = *move;
-            b->speed260 = *move;
-        }
+        a0->speed23E = *move;
+        b0->speed23E = *move;
+        a0->speed260 = *move;
+        b0->speed260 = *move;
+        zero8 = 0;
+        zero16 = 0;
         (*slotB)->byte2 = (*slotB)->cell24 << 5;
         (*slotA)->byte2 = (*slotA)->cell24 << 5;
         ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
@@ -846,7 +869,6 @@ NONMATCH("asm/code_08038154/pair_state_7a_7f.s", void pair_state_7a_7f(struct Pa
         }
     }
 }
-END_NONMATCH
 
 /* Starts the pair's state 0x88 (bro 0 in front) or 0x80: both parts show frame 0x0F or 0x0E and
    get the busy flags, B gets its id (0x1025 or 0x103F) and jumps onto A, slot 0x3C is set and
@@ -921,7 +943,7 @@ void sub_0803908C(struct PairObj *obj)
    four states A's sprite is scaled from a ramp table while timer26E counts up to 48. Then B lifts
    onto A, waits, rises, settles on A and both bros get their ids; A jumps off and B follows
    until the pair stops. delay272 counts down and sets slot 0xD6 when it runs out. */
-NONMATCH("asm/code_08038154/pair_b_state_80_8f.s", void pair_b_state_80_8f(struct PairObj *obj))
+void pair_b_state_80_8f(struct PairObj *obj)
 {
     u16 state = obj->subB->state4;
 
@@ -934,6 +956,7 @@ NONMATCH("asm/code_08038154/pair_b_state_80_8f.s", void pair_b_state_80_8f(struc
         s32 divisor;
         struct PairSprite *spr;
         s32 t;
+        s32 rampEnd = 0x30;
 
         table = gRampTableGroupNonzero;
         if (group == 0)
@@ -947,7 +970,7 @@ NONMATCH("asm/code_08038154/pair_b_state_80_8f.s", void pair_b_state_80_8f(struc
         a = *slotA;
         a->field23B = a->sprite->half6 > 0xFF ? 0 : -1;
         t = obj->timer26E;
-        if (t < 0x30)
+        if (t < rampEnd)
             obj->timer26E++;
     }
 
@@ -1022,22 +1045,20 @@ NONMATCH("asm/code_08038154/pair_b_state_80_8f.s", void pair_b_state_80_8f(struc
             motion_obj_step_motion(b);
             if (!(obj->flags209 & 0x40))
             {
-                struct PairPart *mover = *slotB;
-                s32 z = mover->posZ;
+                s32 z = obj->subB->posZ;
                 s32 topA;
 
-                if (z + mover->posZB < (topA = obj->subA->posZ + obj->subA->posZB))
+                if (z + obj->subB->posZB < (topA = obj->subA->posZ + obj->subA->posZB))
                 {
-                    mover->posZB = topA - z;
-                    (*slotB)->entry25C = -1;
+                    obj->subB->posZB = topA - z;
+                    obj->subB->entry25C = -1;
                 }
             }
         }
         else if (b->sprite->kind23 == 0)
         {
             ((struct Lo3Bits *)st)->lo3 = 0;
-            b = *slotB;
-            obj_set_id(b, b->broIndex == 0 ? 0x1001 : 0x1002);
+            obj_set_id(*slotB, (*slotB)->broIndex == 0 ? 0x1001 : 0x1002);
             ((struct Bits8 *)&(*slotB)->flags212)->b6 = 0;
             obj_init_motion(*slotB, 0, -1, -1);
             (*slotB)->baseZ24C = obj->subA->posZ;
@@ -1058,16 +1079,19 @@ NONMATCH("asm/code_08038154/pair_b_state_80_8f.s", void pair_b_state_80_8f(struc
         (*slotA)->field23B = 0;
         ((struct Lo3Bits *)&(*slotB2)->state214)->lo3 = 3;
         ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 3;
-        b = *slotB2;
-        if (b->broIndex == 0)
         {
-            obj_set_id(b, 0x1001);
-            obj_set_id(*slotA, 0x1002);
-        }
-        else
-        {
-            obj_set_id(b, 0x1002);
-            obj_set_id(*slotA, 0x1001);
+            struct PairPart *mover = *slotB2;
+
+            if (mover->broIndex == 0)
+            {
+                obj_set_id(mover, 0x1001);
+                obj_set_id(*slotA, 0x1002);
+            }
+            else
+            {
+                obj_set_id(mover, 0x1002);
+                obj_set_id(*slotA, 0x1001);
+            }
         }
         obj->timer26E = 8;
         break;
@@ -1210,4 +1234,3 @@ NONMATCH("asm/code_08038154/pair_b_state_80_8f.s", void pair_b_state_80_8f(struc
     if (--obj->delay272 == 0)
         set_slot_value(0xD6, -1);
 }
-END_NONMATCH

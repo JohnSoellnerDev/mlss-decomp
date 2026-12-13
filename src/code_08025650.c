@@ -383,7 +383,7 @@ void obj_set_motion_params(void *item, u32 a, u32 b, u32 c, u32 d);
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 u32 set_low3_bits(void *h, u32 idx);
 
-NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(struct EntObj *obj))
+void obj_update_entities(struct EntObj *obj)
 {
   struct Lo3Bits
   {
@@ -418,7 +418,9 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
         {
           struct EntEntity *e = *slot;
           struct EntDesc *d = &e->info->desc;
-          d->cb(((u8 *) e) + d->viewOff, &obj->entries[((struct Bits8 *) (&obj->flags208))->b2 ^ 1], 1, 0);
+          u8 *view = ((u8 *) e) + d->viewOff;
+          u32 sel = ((struct Bits8 *) (&obj->flags208))->b2;
+          d->cb(view, &obj->entries[sel ^ 1], 1, 0);
         }
       }
       {
@@ -520,7 +522,6 @@ NONMATCH("asm/code_08025650/obj_update_entities.s", void obj_update_entities(str
     }
   }
 }
-END_NONMATCH
 
 void obj_advance_motion(void *sub);
 void obj_update_state(void *obj);

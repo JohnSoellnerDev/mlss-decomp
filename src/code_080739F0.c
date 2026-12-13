@@ -167,7 +167,7 @@ struct SpriteNode *sprite_node_take(void);
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 
 void rotate_duo_step(struct ActorObj *obj);
-NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct ActorObj *obj))
+void spawn_orbit_chain(struct ActorObj *obj)
 {
     struct ActorObj *a;
     struct ActorObj *b;
@@ -183,6 +183,7 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     s32 *cParamA0;
     s32 *cParamA4;
     s32 *cCount;
+    struct ModeBits { u8 b0 : 1; u8 mode : 2; u8 rest : 5; };
 
     if (!(obj->pose->flags & 8))
         return;
@@ -217,7 +218,7 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     c->variant = 0;
     c->unkB2 = 0;
     c->byte74 = obj->byte74;
-    c->mode |= 6;
+    ((struct ModeBits *)&c->mode)->mode = 3;
     c->owner = obj->owner;
     link = &c->nodes;
     c->node = sprite_node_take();
@@ -246,7 +247,7 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     d->variant = 0;
     d->unkB2 = 0;
     d->byte74 = obj->byte74;
-    d->mode = d->mode | 6;
+    ((struct ModeBits *)&d->mode)->mode = 3;
     d->owner = obj->owner;
     link = &d->nodes;
     d->node = sprite_node_take();
@@ -334,7 +335,6 @@ NONMATCH("asm/code_080739F0/spawn_orbit_chain.s", void spawn_orbit_chain(struct 
     obj->targetX = 0x1E;
     set_slot_value(0x5E, -1);
 }
-END_NONMATCH
 
 void chain_then_wait_counters(struct ActorObj *obj);
 /* One step of the rotating duo: two arms (obj->child->child->child and its child) orbit on the sine and

@@ -979,12 +979,8 @@ NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct Men
     u8 *carried[2];
     u16 tile;
     u16 rowTile;
-    s32 listRow;
     u16 tailTile;
     u32 carriedCount;
-    s32 idx;
-    s32 row;
-    u8 role;
     s32 i;
 
     if (obj->modeBB == 1)
@@ -1106,6 +1102,10 @@ NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct Men
 rows:
     if (obj->flagsBD == 0)
     {
+        s32 idx;
+        s32 row;
+        u8 role;
+
         idx = (obj->cursorC4 & 0x7F) - obj->rowC5;
         if (idx < 0)
             idx = obj->countA8 + (obj->cursorC4 & 0x7F) - obj->rowC5;
@@ -1169,6 +1169,10 @@ rows:
     {
         if (obj->unkC0 & 0x80)
         {
+            s32 idx;
+            s32 listRow;
+            u8 role;
+
             idx = (obj->cursorC4 & 0x7F) - obj->rowC5;
             if (idx < 0)
                 idx = obj->countA8 + (obj->cursorC4 & 0x7F) - obj->rowC5;
@@ -1233,6 +1237,9 @@ rows:
     }
     else
     {
+        s32 idx;
+        s32 row;
+
         idx = (obj->cursorC4 & 0x7F) - obj->rowC5;
         if (idx < 0)
             idx = obj->countA8 + (obj->cursorC4 & 0x7F) - obj->rowC5;

@@ -1142,7 +1142,7 @@ u8 *find_entry_containing(struct TileObj *obj, u8 *table)
     return 0;
 }
 
-NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count))
+void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
 {
   struct TileObj *other;
   struct TileObj *next;
@@ -1183,11 +1183,11 @@ NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(str
       w = other->unk272;
       d = other->unk276;
       h = other->unk274;
+      myW = ((struct AttachedObjBox *) obj)->unk38;
       myD = ((struct AttachedObjBox *) obj)->unk3C;
       myH = ((struct AttachedObjBox *) obj)->unk3A;
       lo = w >> 1;
       lo = other->unkC - lo;
-      myW = ((struct AttachedObjBox *) obj)->unk38;
       if (lo < left)
       {
         hi = lo + w;
@@ -1267,7 +1267,7 @@ NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(str
                   push = 8;
                   if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                   {
-                    obj->unk8 = other->unkC - ((myW + other->unk272) >> 1);
+                    obj->unk8 = other->unkC - ((((struct AttachedObjBox *) obj)->unk38 + other->unk272) >> 1);
                   }
                 }
                 else
@@ -1276,7 +1276,7 @@ NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(str
                   push = 2;
                   if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                   {
-                    obj->unk8 = other->unkC + ((myW + other->unk272) >> 1);
+                    obj->unk8 = other->unkC + ((((struct AttachedObjBox *) obj)->unk38 + other->unk272) >> 1);
                   }
                 }
               }
@@ -1330,4 +1330,3 @@ NONMATCH("asm/code_0804D100/resolve_obj_overlap.s", void resolve_obj_overlap(str
     }
   }
 }
-END_NONMATCH
