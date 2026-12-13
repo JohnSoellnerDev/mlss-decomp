@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -196,7 +197,7 @@ void obj_release_slots(void *obj);
 void init_anim_record(void *rec, void *points, u16 count, s16 speed);
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
 u32 mt19937_next(void);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u8 build_menu_list(u8 *out, u8 mask, u8 mode);
 u32 text_slot_set(u8 id, u8 target, u8 stat);
 u32 text_slot_status(u8 id);
@@ -415,7 +416,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
             tmp[3] = PARTY_STATS(obj->mark196)->stat16;
             tmp[4] = PARTY_STATS(obj->mark196)->stat1A;
             tmp[5] = PARTY_STATS(obj->mark196)->stat22;
-            mem_copy_fast(stats, tmp, sizeof(stats));
+            memcpy(stats, tmp, sizeof(stats));
             result = 0;
             if (gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].kind == 0xA)
             {

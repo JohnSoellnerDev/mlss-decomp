@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 
 struct SlotObj
@@ -154,7 +155,7 @@ void *format_decimal(void *dst, u16 width, s32 value);
 char *text_copy_entry(char *dst, u16 idx);
 void voice_setup_params(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
 void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
-void mem_copy_fast(void *dst, void *src, u32 len);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run();
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, u32 *out, s32 slot);
@@ -840,7 +841,7 @@ u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
     voice_setup_params(&voice[0], 0, 0x20, 0, 0, 0, 0, 6, 1,
                        ((struct TextObj *)state->unk4)->unk1B7 >> 5);
     voice_set_data_ptr(&voice[0], 0, 0, data);
-    mem_copy_fast(&voice[1], &voice[0], 0x14);
+    memcpy(&voice[1], &voice[0], 0x14);
     return layout_text_run(voice[1], mode);
 }
 

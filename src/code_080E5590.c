@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -1152,7 +1153,7 @@ void emit_oam_entry(struct TextHolder *holder, struct TextSlot *slot, u16 index)
 u32 track_run(struct TextPrinter *printer);
 void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot *slot);
 void text_mode_update(struct TextHolder *holder, u32 sound, u32 mode);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
 u8 *text_copy_entry(u8 *dst, u16 idx);
 u8 *format_decimal(u8 *dst, u16 width, s32 value);
@@ -1402,7 +1403,7 @@ u16 text_layer_step(struct TextHolder *holder)
         case 11:
             c = *printer->text++;
             tmp = (s16)slot->y % 8;
-            mem_copy_fast(&copy, printer, 0x14);
+            memcpy(&copy, printer, 0x14);
             w = layout_text_run(copy, 0) & 0xFFFF;
             switch (c)
             {

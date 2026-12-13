@@ -7607,7 +7607,7 @@
 081DD8DC free thumb
 081DD8F0 malloc_extend_top thumb
 081DDA4C _malloc_r thumb
-081DDE0C mem_copy_fast thumb
+081DDE0C memcpy thumb
 081DDE6C memset thumb
 081DDEC0 __malloc_lock thumb
 081DDEC4 __malloc_unlock thumb

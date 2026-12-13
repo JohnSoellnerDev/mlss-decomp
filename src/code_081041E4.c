@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -240,7 +241,7 @@ void draw_digits_c0_p11(s32 a, s32 b, s32 c, s32 d);
 struct Sprite *spawn_obj_by_id(s32 id, u32 a, u32 b, u32 c);
 void sprite_entry_update(void *obj);
 extern const u8 gStatTable[];
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
@@ -857,7 +858,7 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
     valueA = ((u16 *)tblA)[pose];
     row = ((u16 *)tblB)[pose];
     adjusted = 0;
-    mem_copy_fast(table, gStatTable, sizeof(table));
+    memcpy(table, gStatTable, sizeof(table));
 
     if (hero == 0)
     {

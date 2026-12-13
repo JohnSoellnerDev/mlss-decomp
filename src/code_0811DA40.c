@@ -1,7 +1,8 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 
 u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* A row of gItemTable (16 bytes per item): its kind, its icon and the amount it adds to a stat. */
 struct ItemRow
@@ -155,7 +156,7 @@ static inline void init_tile_bases(u16 *tileBases)
 
     bases[0] = gUnk_03000FF8[4] != 0 ? 0x270 : 0x110;
     bases[1] = gUnk_03000FF8[0xC] != 0 ? 0x270 : 0x110;
-    mem_copy_fast(tileBases, bases, sizeof(bases));
+    memcpy(tileBases, bases, sizeof(bases));
 }
 
 /* The two bros' portrait palettes (7 instead of 6 when the bro's flag is set). */
@@ -165,7 +166,7 @@ static inline void init_palettes(u8 *palettes)
 
     pals[0] = gUnk_03000FF8[4] != 0 ? 7 : 6;
     pals[1] = gUnk_03000FF8[0xC] != 0 ? 7 : 6;
-    mem_copy_fast(palettes, pals, sizeof(pals));
+    memcpy(palettes, pals, sizeof(pals));
 }
 
 /* Draws the list window's cursor column and the two bros below it: the icons of the slot under the
@@ -241,8 +242,8 @@ NONMATCH("asm/code_0811DA40/draw_cursor_row.s", u32 draw_cursor_row(struct ListW
             max[3] = bro->maxBpBase;
             max[4] = bro->pow;
             max[5] = bro->speed;
-            mem_copy_fast(cur, max, sizeof(cur));
-            mem_copy_fast(max, gMaxValueTable, sizeof(max));
+            memcpy(cur, max, sizeof(cur));
+            memcpy(max, gMaxValueTable, sizeof(max));
             if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind > 3
                 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind <= 9)
             {
@@ -293,7 +294,7 @@ u32 obj_draw_list(struct ListWindow *obj, u32 oam)
 
     for (i = 0; i < 2; i++)
     {
-        mem_copy_fast(tiles, gListRowTileTable, sizeof(tiles));
+        memcpy(tiles, gListRowTileTable, sizeof(tiles));
         if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind > 3
             && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind <= 9)
         {
@@ -339,7 +340,7 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
     worn[0] = gParty->bros[obj->member].gear[1];
     worn[1] = gParty->bros[obj->member].gear[0];
     worn[2] = gParty->bros[obj->member].gear[2];
-    mem_copy_fast(sel, worn, sizeof(sel));
+    memcpy(sel, worn, sizeof(sel));
     lists[0] = obj->gear;
     lists[1] = obj->gearC;
     lists[2] = obj->gear8;

@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 #include "ram_routines.h"
@@ -421,7 +422,7 @@ struct WindowChild *owner_create(void *obj, u32 a, const void *tag);
 void *owner_init_entry(void *owner, u32 a, u32 b, void *vram, u32 c, void *buf, u32 d, u32 e, u32 f, u32 g);
 void screen_pending_redraw(struct WindowObj *obj);
 struct WindowGfx *obj_init_task_and_buffers(void *obj, u32 a, const void *tag, u32 b, u32 c);
-void mem_copy_fast(void *dst, const void *src, u32 size);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void begin_state_mode(void *owner, void *script);
 void start_sub_obj_display(struct WindowObj *obj);
 void obj_release_slots(void *sprite);
@@ -750,7 +751,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
     {
         s32 k;
 
-        mem_copy_fast(ids, gWindowRowIds, 0x10);
+        memcpy(ids, gWindowRowIds, 0x10);
         k = 0;
         for (i = 0; i <= 2; i++)
         {

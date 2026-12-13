@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -176,7 +177,7 @@ s32 vec3_length(struct Vec3 *v)
     return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z);
 }
 
-void mem_copy_fast(void *dst, void *src, u32 len);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
@@ -189,7 +190,7 @@ static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, st
     tmp.x = x;
     tmp.y = y;
     tmp.z = z;
-    mem_copy_fast(&tmp, &tmp, sizeof(tmp));
+    memcpy(&tmp, &tmp, sizeof(tmp));
     dst->x = tmp.x;
     dst->y = tmp.y;
     dst->z = tmp.z;

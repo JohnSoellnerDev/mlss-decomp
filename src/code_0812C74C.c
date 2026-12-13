@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -179,7 +180,7 @@ u32 draw_sprite(u32 oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 
 u32 draw_decimal_sprites(u8 flags, u32 value, u32 oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void menu_cursor_update(struct MenuObj *obj);
 
 /* The shop's sell list: items, then gRowTable rows, then gRowTableC rows. Without the amount
@@ -1354,7 +1355,7 @@ stats:
 
                 wornTmp[0] = gParty->bros[obj->unkC1].gear32;
                 wornTmp[1] = gParty->bros[obj->unkC1].gearC31;
-                mem_copy_fast(worn, wornTmp, sizeof(worn));
+                memcpy(worn, wornTmp, sizeof(worn));
                 kind = obj->unkC0 & 0x7F;
                 if (kind == 0)
                 {

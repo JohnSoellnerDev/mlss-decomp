@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -135,7 +136,7 @@ void copy_scroll_and_start_dma(void);
 void zoom_spin_task(struct SpinTask *task);
 struct SpinTask *sub_080E3870(s32 n);
 extern const u8 gSpriteHalfSizes[];
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
  * VBlank-chained IRQ callback so the per-scanline scroll runs, and creates the zoom_spin_task that drives it. */
@@ -350,7 +351,7 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
         }
         for (k = 127; k >= 0; k--)
         {
-            mem_copy_fast(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
+            memcpy(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
             a1.v = oam[1];
             bits = a1.v << 16;
             half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
@@ -417,7 +418,7 @@ NONMATCH("asm/code_080E3870/zoom_spin_task.s", void zoom_spin_task(struct SpinTa
         }
         for (k = 127; k >= 0; k--)
         {
-            mem_copy_fast(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
+            memcpy(halfSizes, gSpriteHalfSizes, sizeof(halfSizes));
             a1.v = oam[1];
             bits = a1.v << 16;
             half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
@@ -851,7 +852,7 @@ struct SpinMesh
 extern const u8 gTagObj3C[];
 extern const u8 gLowBitMasks4[];
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the
    new count. */
@@ -1043,7 +1044,7 @@ struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri
     for (j = 0; j < vertCount; j++)
         vtx[j].src = verts[j];
     faces = (struct MeshFace *)&vtx[vertCount];
-    mem_copy_fast(masks, gLowBitMasks4, sizeof(masks));
+    memcpy(masks, gLowBitMasks4, sizeof(masks));
     for (j = 0; j < count; j++)
     {
         struct MeshFaceDef *def = tris[j].def;

@@ -1,4 +1,4 @@
-/* agbcc: -funroll-loops */
+/* agbcc: -funroll-loops -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -72,7 +72,7 @@ struct TextWidth
 #define TEXT_LEVELS(p) ((struct TextLevels *)&(p)->levels)
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u32 track_scan(struct TextPrinter printer);
 u32 load_table_03001070(u32 *p, u32 i);
 
@@ -243,7 +243,7 @@ u32 track_run(struct TextPrinter *printer)
         u32 measure;
 
         TEXT_FLAGS(printer)->bit5 = 1;
-        mem_copy_fast(&copy, printer, 0x14);
+        memcpy(&copy, printer, 0x14);
         measure = ((u32 (*)(struct TextPrinter))track_scan)(copy);
         printer->y += measure + ((struct { s8 lo : 4; s8 hi : 4; } *)&printer->unk10)->hi;
         switch ((u32)TEXT_FLAGS(printer)->align)
@@ -349,7 +349,7 @@ void track_command(struct TextPrinter *printer, u32 noScan)
                 u32 measure;
 
                 // Measure the rest of the line on a copy; its width in pixels is the upper half.
-                mem_copy_fast(&copy, printer, 0x14);
+                memcpy(&copy, printer, 0x14);
                 measure = ((u32 (*)(struct TextPrinter))track_scan)(copy);
                 if (TEXT_FLAGS(printer)->align != arg - 4)
                 {
@@ -493,7 +493,7 @@ u32 track_voice_step(struct TextPrinter printer)
     {
         struct TextPrinter copy;
 
-        mem_copy_fast(&copy, &printer, 0x14);
+        memcpy(&copy, &printer, 0x14);
         printer.y -= track_scan(copy);
     }
     else

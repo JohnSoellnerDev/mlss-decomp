@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -176,7 +177,7 @@ u32 eeprom_verify(u16 idx, void *data);
 void recalc_char_stats(u8 idx);
 void set_sys24_request(u32 value);
 extern const u8 gTimeTemplate[];
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
  * next one, unless the sprite is entirely above the screen (y negative and below its height
@@ -185,7 +186,7 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
 {
     u8 heights[3][4];
 
-    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gTimeTemplate, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
     oam[0] = (y & 0xFF) | (shape << 14 | mode << 10);
@@ -299,7 +300,7 @@ void refresh_hud_tiles(u32 ctx)
 }
 
 extern const u8 gTimeTemplate[];
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
    sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
    (sprite heights, indexed by shape and size). */
@@ -310,7 +311,7 @@ u16 *draw_sprite(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u
     u16 attrX;
     u8 flip;
 
-    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gTimeTemplate, sizeof(heights));
     if ((s16)y < 0 && (s16)y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;

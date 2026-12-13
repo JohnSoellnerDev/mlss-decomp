@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -272,7 +273,7 @@ extern struct MenuStrings *gLangTblB[];
 extern struct MenuStrings *gLangTblC[];
 extern struct MenuStrings *gLangTblD[];
 extern const struct MenuTileInfo gTileInfoTbl[];
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void free_list_move(void *head, void *block);

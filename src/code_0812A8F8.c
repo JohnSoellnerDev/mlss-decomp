@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -1084,7 +1085,7 @@ void menu_sprites_init(struct MenuObj *obj);
 void *owner_create(void *owner, u32 prio, const u8 *tag);
 u32 owner_init_entry(void *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u32 gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
 void menu_redraw_step(struct MenuObj *obj);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void sub_081302FC(struct MenuObj *obj);
 u8 sub_081302BC(struct MenuObj *obj);
 void sub_081302D4(struct MenuObj *obj);
@@ -1329,7 +1330,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         {
             u8 ids[9];
 
-            mem_copy_fast(ids, gMenuRowIds + 1, 9);
+            memcpy(ids, gMenuRowIds + 1, 9);
             for (i = 0; i < 9; i++)
             {
                 obj->data98 = rom_table_entry(ids[i], 0);
@@ -1497,7 +1498,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 u8 *p;
                 s32 k;
 
-                mem_copy_fast(counts, gMenuListCounts, 2);
+                memcpy(counts, gMenuListCounts, 2);
                 owned[0] = gParty + 0xF2;
                 owned[1] = gParty + 0xBA;
                 slots[0] = gParty + 0x172;

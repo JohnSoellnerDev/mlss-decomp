@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -426,7 +427,7 @@ void save_slot_info(void *dst, u8 slot);
 void *owner_create(void *owner, u32 prio, const u8 *tag);
 u32 owner_init_entry(void *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u32 gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
 void status_view_redraw(struct SaveMenu *obj);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void init_obj_09a8(u16 a, u8 b, u8 c, u8 d);
 void refresh_hud_tiles(void *tiles);
 void screen_setup_sprites(struct SaveMenu *obj);
@@ -628,7 +629,7 @@ void save_menu_step(struct SaveMenu *obj)
         u8 keys[2];
         s32 i;
 
-        mem_copy_fast(keys, gTileBlockKeys + 1, 2);
+        memcpy(keys, gTileBlockKeys + 1, 2);
         for (i = 0; i < 2; i++)
         {
             obj->unk94 = (const u8 *)rom_table_entry(keys[i], 0);

@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -208,7 +209,7 @@ static inline void t3d_node_set_world(struct T3dNode *node, struct Mat4 *parent)
     mat4_copy_words(&node->world, &out);
 }
 
-void mem_copy_fast(void *dst, void *src, u32 len);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 static inline void vec3_clear(struct Vec3 *v)
 {
@@ -286,7 +287,7 @@ static inline void vec3_xform_store(struct Vec3 *dst, struct Vec3 *v, struct Mat
     ret.cb10 = gAppearCallback10Class;
     vec3_copy(&ret, &tmp);
     tmp.cb10 = gAppearCallback10Class;
-    mem_copy_fast(&ret, &ret, sizeof(ret));
+    memcpy(&ret, &ret, sizeof(ret));
     dst->x = ret.x;
     dst->y = ret.y;
     dst->z = ret.z;
@@ -506,7 +507,7 @@ void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *con
     }
 }
 
-void mem_copy_fast(void *dst, void *src, u32 len);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 {
     struct Vec3 p;
@@ -558,7 +559,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
         vec3_set_class(&t.v.ret);
         vec3_copy(&t.v.ret, &t.v.tmp);
         vec3_set_class(&t.v.tmp);
-        mem_copy_fast(&t.v.ret, &t.v.ret, sizeof(t.v.ret));
+        memcpy(&t.v.ret, &t.v.ret, sizeof(t.v.ret));
         vec3_assign(&p, &t.v.ret);
         vec3_set_class(&t.v.ret);
         scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, p.z);

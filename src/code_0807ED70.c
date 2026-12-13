@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -130,7 +131,7 @@ extern u8 *gWorkBuf;
 extern u8 *gMemRoutines;
 extern u16 gSys;
 extern u8 *gParty;
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 
 void sub_08115F54(void *display, u32 kind, u32 x, u32 y, u32 a, u32 b, u32 c, u32 d);
 void sub_08117380(void *display);
@@ -578,10 +579,10 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
     part = gWorld->partsByUnit[body->data[0xF4]];
     if (art == 6 && (part->flags12 & 0x20) == 0)
         return;
-    mem_copy_fast(unitByArt, gPartUnitByArt, 8);
-    mem_copy_fast(slotByArt, gSlotIdByArt, 0x10);
-    mem_copy_fast(limitByArt, gPoseXLimitByArt, 8);
-    mem_copy_fast(poseKeys, gPoseKeyRows, 0x50);
+    memcpy(unitByArt, gPartUnitByArt, 8);
+    memcpy(slotByArt, gSlotIdByArt, 0x10);
+    memcpy(limitByArt, gPoseXLimitByArt, 8);
+    memcpy(poseKeys, gPoseKeyRows, 0x50);
     z = body->z / 0x100 - y + 0x40;
     x += body->x / 0x100;
     y = body->y / 0x100 + 0x40;
@@ -674,9 +675,9 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
 
     if (!(gWorld->flags0B & 1))
         return 0;
-    mem_copy_fast(counterIds, gHeroCounterTable, 8);
-    mem_copy_fast(thresholds, gHeroThresholdTable, 8);
-    mem_copy_fast(indices, gHeroIndexTable, 8);
+    memcpy(counterIds, gHeroCounterTable, 8);
+    memcpy(thresholds, gHeroThresholdTable, 8);
+    memcpy(indices, gHeroIndexTable, 8);
     count = 0;
     if (*(s16 *)((u8 *)gWorld->hero7C + 0xEC) == -1)
     {

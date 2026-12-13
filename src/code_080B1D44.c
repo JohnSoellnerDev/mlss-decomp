@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -908,7 +909,7 @@ extern const u8 gAttachPhaseTable[];
 extern const struct HeroItemRow gItemTable[];
 extern const struct HeroTextRow gRowTable[];
 extern const struct HeroTextRow gRowTableC[];
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);
 void apply_slot_reward(u32 value, u32 count);
@@ -941,7 +942,7 @@ void hero_pair_attach_2dac(struct HeroBody *body)
     {
         body_a->pressCount++;
         body_a->pressMask ^= A_BUTTON | B_BUTTON;
-        mem_copy_fast(phase, gAttachPhaseTable, 3);
+        memcpy(phase, gAttachPhaseTable, 3);
         if ((partner->data->dropState & 0x180) == 0
             && MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->phaseByte >> 6] * 8, weight_total + 4) < (s32)body_a->pressCount)
         {

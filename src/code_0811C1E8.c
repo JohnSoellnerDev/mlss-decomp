@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -62,7 +63,7 @@ struct WindowSlide
     u8 fillerD[0x14 - 0xD];
     struct SlideLayer layers[3];
 };
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 void obj_release_slots(void *slots);
 void sub_08115F54(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 void set_slot_value(u32 id, s32 value);
@@ -792,7 +793,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 }
 
 /* Party overview screen: the play time (hours:minutes:seconds from the frame counter, or 99:59 once it is too big), the three party members' HP, BP and portraits, and the list of stored items, all as OAM sprites. Returns the next free OAM index. */
-NONMATCH("asm/code_0811C1E8/draw_party_overview.s", u32 draw_party_overview(u8 *screen, u32 oam))
+u32 draw_party_overview(u8 *screen, u32 oam)
 {
     u16 tiles[2] = { gUnk_03000FF8[4] ? 0x270 : 0x110, gUnk_03000FF8[0xC] ? 0x270 : 0x110 };
     u8 pals[2] = { gUnk_03000FF8[4] ? 7 : 6, gUnk_03000FF8[0xC] ? 7 : 6 };
@@ -866,4 +867,3 @@ NONMATCH("asm/code_0811C1E8/draw_party_overview.s", u32 draw_party_overview(u8 *
     }
     return oam;
 }
-END_NONMATCH

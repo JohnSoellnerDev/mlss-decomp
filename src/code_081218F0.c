@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -275,7 +276,7 @@ extern u32 (*gUnk_03000D4C)();
 void menu_transition_step(struct ScreenView *screen);
 void screen_pending_redraw(struct ScreenView *screen);
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u8 gTimeTemplate[];
 
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
@@ -288,7 +289,7 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, u16 y, u8 mode, u8 shape,
     u16 attrX;
     u8 flip;
 
-    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gTimeTemplate, sizeof(heights));
     if ((s16)y < 0 && (s16)y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
@@ -306,7 +307,7 @@ static inline u16 *draw_sprite_inline_s(u16 *oam, s16 x, s16 y, u8 mode, u8 shap
 {
     u8 heights[3][4];
 
-    mem_copy_fast(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gTimeTemplate, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
     oam[0] = (y & 0xFF) | (shape << 14 | mode << 10);
@@ -346,7 +347,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
     u32 step;
     register u32 phase asm("r0");
 
-    mem_copy_fast(wave, gWindowWaveTable, 0x14);
+    memcpy(wave, gWindowWaveTable, 0x14);
     scroll_y = 0xE0;
     frame = screen->waveSrc + 0x23;
     win0v = (wave[*frame] << 8) | 0xA0;
@@ -591,7 +592,7 @@ void screen_view_update(struct ViewOwner *owner)
     u32 flag220;
     u32 flag222b;
 
-    mem_copy_fast(langTiles, gScreenLangTileTable, 0xA);
+    memcpy(langTiles, gScreenLangTileTable, 0xA);
     screen = owner->screen;
     oam = SYS_VIEW->oam880;
     if (screen->state <= 4)

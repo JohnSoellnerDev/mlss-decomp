@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -677,7 +678,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     return drop | packed;
 }
 
-void mem_copy_fast(void *dst, const void *src, u32 n);
+void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u16 gMenuListModeCounts[];
 NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 mask, u8 mode))
 {
@@ -685,7 +686,7 @@ NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 m
     u16 counts[3];
     s32 i;
 
-    mem_copy_fast(counts, gMenuListModeCounts, sizeof(counts));
+    memcpy(counts, gMenuListModeCounts, sizeof(counts));
     {
         u8 *lists[3] = { gParty + 0x8A, gParty + 0xB2, gParty + 0xAA };
         u8 *end = out + counts[mode];
@@ -1240,7 +1241,7 @@ u32 text_slot_set(u8 id, u8 target, u8 stat)
 
 void recalc_char_stats(u8 bro);
 /* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
-NONMATCH("asm/code_081171F8/char_menu_cell.s", u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly))
+u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
     u8 *slots[3] = { gParty + member * 0x3C + 0x32, gParty + member * 0x3C + 0x31, gParty + member * 0x3C + 0x33 };
     u8 otherGear[3] = { BRO(member ^ 1).gear[1], BRO(member ^ 1).gear[0], BRO(member ^ 1).gear[2] };
@@ -1287,14 +1288,13 @@ NONMATCH("asm/code_081171F8/char_menu_cell.s", u8 char_menu_cell(u8 slotKind, u8
     }
     return 1;
 }
-END_NONMATCH
 
 extern const u8 gCharMenuEntryCounts[];
 /* Lists the gear of one kind (0-2) that a gear menu offers, into out (up to the list's entry
  * count, padded with 0xFF). Items that are not owned are left out. With skipWorn set, the gear
  * the brothers are wearing (Mario's and Luigi's, by the owned state) is left out too. Returns
  * how many items are offered; out may be NULL to count only. */
-NONMATCH("asm/code_081171F8/char_menu_list.s", u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn))
+u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;
     u8 marioGear[3] = { gParty[0x32], gParty[0x31], gParty[0x33] };
@@ -1305,7 +1305,7 @@ NONMATCH("asm/code_081171F8/char_menu_list.s", u8 char_menu_list(u8 kind, u8 *ou
     u8 *end;
     s32 i;
 
-    mem_copy_fast(entryCounts, gCharMenuEntryCounts, sizeof(entryCounts));
+    memcpy(entryCounts, gCharMenuEntryCounts, sizeof(entryCounts));
     end = out + entryCounts[kind];
     for (i = 0; i < entryCounts[kind]; i++)
     {
@@ -1333,7 +1333,6 @@ NONMATCH("asm/code_081171F8/char_menu_list.s", u8 char_menu_list(u8 kind, u8 *ou
         *out++ = 0xFF;
     return count;
 }
-END_NONMATCH
 
 #define BRO_RECORD_SIZE 0x3C // one bro's record in gParty
 

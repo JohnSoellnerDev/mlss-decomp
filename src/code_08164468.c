@@ -1,3 +1,4 @@
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
 
@@ -1793,7 +1794,7 @@ extern void frame_9slice_tiles_routine(void);
 u32 track_run(void *track);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-void mem_copy_fast(void *dst, void *src, u32 len);
+void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run();
 
 /* One frame of a text window: prints the next character (all of them up to the next stop once
@@ -1908,7 +1909,7 @@ u32 obj_dialog_step(struct DialogObj *win)
 
                     c = *win->text;
                     win->text++;
-                    mem_copy_fast(&run, (u8 *)win + 8, 0x14);
+                    memcpy(&run, (u8 *)win + 8, 0x14);
                     width = layout_text_run(run, 0) & 0xFFFF;
                     x = 0;
                     switch (c)
