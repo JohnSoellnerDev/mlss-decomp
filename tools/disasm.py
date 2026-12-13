@@ -55,6 +55,7 @@ class Func:
         self.labels = set()   # branch / pool / table targets inside the function
         self.calls = set()
         self.inner_bl = set()  # bl targets inside the function
+        self.known_jt = set()  # jump table words found in earlier analysis passes
         self.unreached = set()
         self.end = sym.addr
         self.warnings = []
@@ -97,11 +98,14 @@ class Disassembler:
         f = Func(sym, limit or self.next_symbol(sym.addr))
         if sym.size:
             f.limit = min(f.limit, sym.addr + sym.size)
-        for _ in range(2):  # second pass: pool words found in pass 1 stop linear decoding
+        # later passes: pool words and jump tables found before stop linear decoding (also behind
+        # a far-jump bl, see _effects)
+        for _ in range(3):
             f.insns.clear(); f.jt.clear(); f.labels.clear(); f.calls.clear(); f.inner_bl.clear()
-            pool_before = set(f.pool)
+            pool_before, jt_before = set(f.pool), set(f.known_jt)
             self._walk(f, [f.addr])
-            if f.pool == pool_before:
+            f.known_jt |= set(f.jt)
+            if f.pool == pool_before and f.known_jt == jt_before:
                 break
         covered = [a + i.size for a, i in f.insns.items()] + [a + 4 for a in f.pool] + [a + 4 for a in f.jt]
         f.end = max(covered) if covered else f.addr
@@ -172,7 +176,12 @@ class Disassembler:
                     # of a function that has no symbol yet: follow both ways
                     f.labels.add(t); work.append(t)
                     f.inner_bl.add(t)
-                    return False
+                    # a far jump does not come back: a pool or jump table (maybe behind the two
+                    # zero bytes that align it) right after it ends the straight-line code
+                    nxt = insn.address + 4
+                    data = f.pool | f.known_jt | set(f.jt)
+                    return nxt in data or (f.thumb and nxt % 4 == 2 and self.u16(nxt) == 0
+                                           and nxt + 2 in data)
                 f.calls.add(t)
                 return False
             if f.addr <= t < f.limit:

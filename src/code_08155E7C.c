@@ -632,7 +632,7 @@ static inline void ddf_cam_to_char(struct DdfGame *game)
     obj_place_on_screen(game->cam, rel);
 }
 
-NONMATCH("asm/code_08155E7C/obj_step_ddf00.s", s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game))
+s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
 {
     struct DdfChar *ch;
     struct DdfCounter *counter;
@@ -1204,4 +1204,3 @@ NONMATCH("asm/code_08155E7C/obj_step_ddf00.s", s32 obj_step_ddf00(struct TransDf
     transition_scene_update((u8 *)game);
     return 1;
 }
-END_NONMATCH

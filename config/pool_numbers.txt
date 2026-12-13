@@ -1,3 +1,8 @@
 # Pool words (ROM address) that the disassembler writes as numbers although a symbol has that value:
 # the original source used a plain address there (tools/disasm.py, load_numeric_pool).
 08171798  scene_build_hud: display control shadow 0x02000008 written as a number
+08049E84  sync_levels_with_list: 0x02001000 written as a number
+08055D84  scene_create: 0x02000080 written as a number
+08129624  save_menu_step: cpu_set destination 0x02000080 written as a number
+0812C218  menu_screen_state_step: cpu_set destination 0x02000080 written as a number
+08165550  window_obj_setup: 0x02000080 written as a number

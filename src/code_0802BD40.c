@@ -798,7 +798,7 @@ void motion_obj_set_move_target(void *obj, u32 height, s32 gravity, s32 speed);
 void update_linked_pos(void *sub, void *entries, u8 a, u8 b);
 void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub);
 
-NONMATCH("asm/code_0802BD40/update_sub_state.s", void update_sub_state(struct FollowObj *obj, struct FollowObj *sub))
+void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
 {
     switch (sub->rate4)
     {
@@ -1096,7 +1096,6 @@ NONMATCH("asm/code_0802BD40/update_sub_state.s", void update_sub_state(struct Fo
         break;
     }
 }
-END_NONMATCH
 
 /* Puts one part of the pair (sub) back to its idle state: unlinks its aux control (aux36C), clears
  * its animation state and flags, ends its partner's (ptr388) action, restores its speed from the

@@ -832,7 +832,7 @@ void obj_set_slot_value(struct UnitObj *unit, u32 value)
 }
 
 extern u8 gUnk_02001000[];
-NONMATCH("asm/code_08049014/sync_levels_with_list.s", void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count))
+void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count)
 {
     s32 i;
 
@@ -915,7 +915,6 @@ NONMATCH("asm/code_08049014/sync_levels_with_list.s", void sync_levels_with_list
         }
     }
 }
-END_NONMATCH
 
 /* Finds the first hit box in boxTable (11-byte entries) that the unit obj
    stands inside, in pixels. Boxes whose flags & 3 is 0 widen by the unit's

@@ -582,7 +582,7 @@ extern const u8 gScenePalette[];
 void sub_0800063C(void);
 u32 lookup_or_alloc_13b4(u32 a, u32 id, s32 b, u32 c);
 
-NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struct SceneObj *obj, u8 prio))
+struct SceneObj *scene_create(struct SceneObj *obj, u8 prio)
 {
     u8 *child;
     u8 *block;
@@ -668,7 +668,6 @@ NONMATCH("asm/code_080554E4/scene_create.s", struct SceneObj *scene_create(struc
     }
     return obj;
 }
-END_NONMATCH
 
 void set_slot_value(u32 id, s32 value);
 void setup_obj_10bc(void *obj, u32 bank, u32 index, u32 one, s32 a, s32 b, s32 c, s32 d);

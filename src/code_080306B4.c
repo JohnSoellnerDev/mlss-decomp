@@ -801,7 +801,7 @@ extern const u16 gStepTable2e3a[];
 void obj_release_oam(void *oam);
 u8 overlaps_entry_lists(void *obj, void *sub);
 void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-NONMATCH("asm/code_080306B4/pair_state_2e_3a.s", void pair_state_2e_3a(struct PairObj *obj))
+void pair_state_2e_3a(struct PairObj *obj)
 {
     s32 h;
 
@@ -1226,4 +1226,3 @@ NONMATCH("asm/code_080306B4/pair_state_2e_3a.s", void pair_state_2e_3a(struct Pa
         break;
     }
 }
-END_NONMATCH

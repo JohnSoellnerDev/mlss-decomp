@@ -297,7 +297,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 
 void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out);
 u32 enemy_edge_limit_check(u32 r0, struct Enemy *ent, s32 a2, s32 a3, s32 z);
-NONMATCH("asm/code_0813F77C/enemy_hop_land_next.s", void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out))
+void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     s32 h0;
     s32 h1;
@@ -642,7 +642,6 @@ NONMATCH("asm/code_0813F77C/enemy_hop_land_next.s", void enemy_hop_land_next(str
     out[0] = (EnemyFn)enemy_hop_prepare_fall;
     out[1] = (EnemyFn)enemy_hop_fall_to_tile;
 }
-END_NONMATCH
 
 // Starts the enemy's fall after a hop: movement mode 1 with its falling cell (the movement cell
 // + 4), the falling flag (0x33E bit 3), the record's sprite value for its index (rec + 0x44), a

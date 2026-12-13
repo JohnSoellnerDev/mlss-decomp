@@ -1304,7 +1304,7 @@ void set_03001074(void *fn);
 void lookup_or_alloc_13b4(u32 a, u32 b, s32 c, u32 d);
 void lookup_or_alloc_14b8(u32 a, u32 b, s32 c, u32 d);
 void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
-NONMATCH("asm/code_08164468/window_obj_setup.s", s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette))
+s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
 {
     u32 zero;
     s32 i;
@@ -1421,7 +1421,6 @@ NONMATCH("asm/code_08164468/window_obj_setup.s", s32 *window_obj_setup(s32 *win,
     ((struct Sprite *)win[1])->unkE = -1;
     return win;
 }
-END_NONMATCH
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 /*

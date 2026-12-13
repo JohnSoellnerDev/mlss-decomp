@@ -1107,7 +1107,7 @@ extern vu16 gUnk_02000014;
 extern vu16 gUnk_02000018;
 extern vu16 gUnk_0200001C;
 extern vu16 gUnk_0200001E;
-NONMATCH("asm/code_0812A8F8/menu_screen_state_step.s", void menu_screen_state_step(struct MenuObj *obj))
+void menu_screen_state_step(struct MenuObj *obj)
 {
     switch (obj->state0)
     {
@@ -1595,4 +1595,3 @@ NONMATCH("asm/code_0812A8F8/menu_screen_state_step.s", void menu_screen_state_st
     }
     }
 }
-END_NONMATCH

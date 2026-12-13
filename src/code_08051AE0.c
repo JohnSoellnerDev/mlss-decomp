@@ -714,7 +714,7 @@ static inline void tb_teardown(struct TextBox *tb, u32 scene_arg, u16 *bldcnt)
     scene_start_task(scene, 8, gTagSceneObj, scene_arg);
 }
 
-NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct TextBox *tb))
+void textbox_task_step(struct TextBox *tb)
 {
     s8 anim;
 
@@ -1099,7 +1099,6 @@ NONMATCH("asm/code_08051AE0/textbox_task_step.s", void textbox_task_step(struct 
     }
     update_obj_list();
 }
-END_NONMATCH
 
 u32 save_to_eeprom(void);
 /* Copies the option bits of a text box (its BoxOpts at unk3C) into the system settings

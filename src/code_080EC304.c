@@ -303,7 +303,7 @@ u32 set_state_slot();
 u32 clear_effect_bit_54a();
 u32 dispatch_kind_handler();
 
-NONMATCH("asm/code_080EC304/obj_command_dispatch.s", u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args))
+u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args)
 {
     u8 noOffset = 0;
 
@@ -720,7 +720,6 @@ NONMATCH("asm/code_080EC304/obj_command_dispatch.s", u32 obj_command_dispatch(u8
     }
     return 1;
 }
-END_NONMATCH
 
 void reset_obj_params_a(u8 *dst, u8 *obj, u32 a, u32 b, u32 c, u32 d);
 void obj_finish_move_step(void *obj);
