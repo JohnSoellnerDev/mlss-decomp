@@ -783,7 +783,6 @@ NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects
     u8 *curThread;
     u8 *thread;
     u8 *owner;
-    u32 flags;
     u32 cmd[13];
     u32 done;
 
@@ -793,41 +792,27 @@ NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects
     thread = gEffectState;
     do
     {
-        flags = *(u16 *)(thread + 0xA0);
+        if (*(u16 *)(thread + 0xA0) & SCRIPT_THREAD_WAIT_OWNER)
         {
-            register u32 waitOwner asm("r7") = SCRIPT_THREAD_WAIT_OWNER;
-            register u32 waiting asm("r0") = waitOwner;
-
-            waiting &= flags;
-            if (waiting != 0)
-            {
-                sprites_obj_step_move(*(u8 **)(*obj + 0x14));
-                goto next;
-            }
+            sprites_obj_step_move(*(u8 **)(*obj + 0x14));
         }
-        if ((flags & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) == 0)
+        else if ((*(u16 *)(thread + 0xA0) & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) == 0)
         {
             owner = *obj;
+            if (((*(u16 *)(thread + 0xA0) ^ SCRIPT_THREAD_RUNNING) & SCRIPT_THREAD_RUNNING) == 0)
             {
-                /* not running? */
-                register u16 one asm("r1") = SCRIPT_THREAD_RUNNING;
-                register u16 stopped asm("r0") = one ^ (u16)flags;
-                if ((stopped & one) == 0)
+                done = (u8)step_effect_slot(owner, 0, thread);
+                while (done == 0)
                 {
-                    done = (u8)step_effect_slot(owner, 0, thread);
-                    while (done == 0)
+                    decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+                    if ((u8)obj_command_dispatch(owner, 0, thread, cmd) == 0)
                     {
-                        decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
-                        if ((u8)obj_command_dispatch(owner, 0, thread, cmd) == 0)
-                        {
-                            break;
-                        }
-                        done = (u8)step_effect_slot(owner, 0, thread);
+                        break;
                     }
+                    done = (u8)step_effect_slot(owner, 0, thread);
                 }
             }
         }
-    next:
         (*curThread)++;
         thread += 0xA8;
     } while (*curThread <= 2);

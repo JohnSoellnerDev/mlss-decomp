@@ -277,67 +277,58 @@ void draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
     }
 }
 
-NONMATCH("asm/code_0801D358/fill_span_rows.s", void fill_span_rows(void *obj, u8 color))
+/* Fills each of the 160 rows of the 4bpp bitmap at obj[0] (0x80 bytes per row) between the
+   pixel columns of the span table at obj[2] (first, last per row, clamped to 0..239) with the
+   colour nibble `color`. Rows with first > last are skipped. */
+void fill_span_rows(void *obj, u8 color)
 {
-  int new_var2;
-  s16 *span = ((s16 **) obj)[2];
-  u8 *line = ((u8 **) obj)[0];
-  s32 row;
-  int new_var;
-  do
-  {
+    s16 *span = ((s16 **)obj)[2];
+    u8 *line = ((u8 **)obj)[0];
+    s32 row;
+
     for (row = 0; row < 160; row++, span += 2, line += 0x80)
     {
-      s16 x0 = span[0];
-      s16 x1 = span[1];
-      if (x0 <= x1)
-      {
-        u8 *p;
-        s16 n;
-        if (x0 < 0)
-        {
-          x0 = 0;
-        }
-        if (x1 > 239)
-        {
-          x1 = 239;
-        }
-        p = line + (x0 / 2);
-        n = (x1 - x0) + 1;
-        if (x0 & 1)
-        {
-          x1++;
-          x1--;
-          new_var2 = (*p) & 0xF;
-          *p = new_var2 | (color << 4);
-          p++;
-          n--;
-        }
-        if (n > 1)
-        {
-          u8 fill = color | (color << 4);
-          s32 m = n / 2;
-          while (m != 0)
-          {
-            *(p++) = fill;
-            m--;
-          }
+        s16 x0 = span[0];
+        s16 x1 = span[1];
 
-        }
-        new_var = 1;
-        p += 0;
-        if ((n & new_var) != 0)
+        if (x0 <= x1)
         {
-          x0 = (*p) & 0xF0;
-          *p = x0 | color;
+            u8 *p;
+            s16 n;
+
+            if (x0 < 0)
+                x0 = 0;
+            if (x1 > 239)
+                x1 = 239;
+            p = line + x0 / 2;
+            n = x1 - x0 + 1;
+            if (x0 & 1)
+            {
+                *p = (*p & 0xF) | (color << 4);
+                p++;
+                n--;
+            }
+            if (n > 1)
+            {
+                u8 fill = color | (color << 4);
+                s32 m = n / 2;
+
+                while (m != 0)
+                {
+                    *p++ = fill;
+                    m--;
+                }
+            }
+            {
+                /* a constant in a variable: `n & 1` alone is folded to `n << 16 & 0x10000` */
+                s32 one = 1;
+
+                if (n & one)
+                    *p = (*p & 0xF0) | color;
+            }
         }
-      }
     }
-
-  }
-  while (0);
 }
-END_NONMATCH
 
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void dma_cancel_request(void *dst);

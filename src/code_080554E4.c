@@ -33,7 +33,6 @@ extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
 extern u16 gUnk_02000008;
 extern u16 gUnk_02000010[];
-extern u16 gUnk_02000018;
 extern void *gUnk_03000DA0; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
 extern const u8 gScrollGroupEnd[]; /* last scanline of each scroll group */
 
@@ -1002,10 +1001,8 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mo
   return obj;
 }
 
-NONMATCH("asm/code_080554E4/scene_reset_sprites.s", void scene_reset_sprites(struct SceneObj *obj))
+void scene_reset_sprites(struct SceneObj *obj)
 {
-    u16 *bg;
-
     obj_release_slots(obj->unkD8);
     obj_load_record(obj->unkE0, 0, 0, 0, 0);
     obj->unkE0->unk0 = 0x79;
@@ -1030,45 +1027,35 @@ NONMATCH("asm/code_080554E4/scene_reset_sprites.s", void scene_reset_sprites(str
     obj->unk20 = 0x7800;
     obj->unk24 = 0x8C00;
     ((struct Bit5Bits *)&obj->flags1D)->bit5 = 0;
-    bg = (u16 *)&gUnk_02000018;
-    *bg = 0;
-    bg++;
-    *bg = 0;
-    bg += 3;
-    *bg = 0x100;
-    bg++;
-    *bg = 0;
-    bg++;
-    *bg = 0;
-    bg++;
-    *bg = 0x100;
-    *(u32 *)(bg + 1) = 0;
-    bg += 3;
-    *(u32 *)bg = 0;
+    /* plain addresses: reload turns each address load into `adds rX, #d` of the previous one */
+    *(u16 *)0x02000018 = 0;
+    *(u16 *)0x0200001A = 0;
+    *(u16 *)0x02000020 = 0x100;
+    *(u16 *)0x02000022 = 0;
+    *(u16 *)0x02000024 = 0;
+    *(u16 *)0x02000026 = 0x100;
+    *(u32 *)0x02000028 = 0;
+    *(u32 *)0x0200002C = 0;
     gUnk_02000008 = 0x1802;
-    bg = gUnk_02000010;
-    *bg = 0;
-    bg++;
-    *bg = 0;
+    *(u16 *)0x02000010 = 0;
+    *(u16 *)0x02000012 = 0;
     *(u16 *)0x02000000 |= 0x100;
     obj->unk30 = 0;
     obj->unk34 = 0x100;
     obj->unk38 = 0x100;
     obj->flags80 = 0xFF;
 }
-END_NONMATCH
 
 extern u8 *gBgRequestPtr;
 extern u8 gSysLang;
 extern const u8 gAnimTable083a8e38[];
 void sio_multi_setup(void);
-NONMATCH("asm/code_080554E4/map_obj_draw_obj_setup_sprites.s", void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count))
+void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count)
 {
   u8 i;
   s32 j;
   s32 y;
   struct SpriteObj **slot;
-  u16 *bg;
   const u8 *table;
   u8 *lang;
   obj_release_slots(obj->unkD8);
@@ -1130,29 +1117,19 @@ NONMATCH("asm/code_080554E4/map_obj_draw_obj_setup_sprites.s", void map_obj_draw
   ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg3 = 1;
   ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->obj = 1;
   ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->effects = 1;
-  bg = (u16 *) (&gUnk_02000018);
-  *bg = 0;
-  bg++;
-  *bg = 0;
-  bg += 3;
-  *bg = 0x100;
-  bg++;
-  *bg = 0;
-  bg++;
-  *bg = 0;
-  bg++;
-  *bg = 0x100;
-  bg++;
-  *((vu32 *) bg) = 0;
-  bg++;
-  bg++;
-  *((vu32 *) bg) = 0;
+  *(u16 *)0x02000018 = 0;
+  *(u16 *)0x0200001A = 0;
+  *(u16 *)0x02000020 = 0x100;
+  *(u16 *)0x02000022 = 0;
+  *(u16 *)0x02000024 = 0;
+  *(u16 *)0x02000026 = 0x100;
+  *(u32 *)0x02000028 = 0;
+  *(u32 *)0x0200002C = 0;
   obj->unk30 = 0;
   obj->unk34 = 0x100;
   obj->unk38 = 0x100;
   sio_multi_setup();
 }
-END_NONMATCH
 
 /* A zooming logo part of the map scene: velocity, y position and scale (0x100 = 1:1). */
 struct MapTween
@@ -1303,14 +1280,15 @@ void sio_reset_and_ack(void);
 void serial_alloc_buffers(u32 unused);
 void open_screen(void *obj, u8 kind, const void *tag, u16 flags);
 void sub_081DB79C(u32 arg);
-extern const u8 gFadeNextStateTable[];
+/* ROM data, but declared without const: the original's load is not "unchanging", so the extend
+ * after `obj->state = ...; if (obj->state == 2)` stays (lsls/lsrs after the strb). */
+extern u8 gFadeNextStateTable[];
 extern const s16 gMapZoomTweenTable[];
 extern const s16 gObjTweenSlot2[];
 extern const s16 gObjTweenSlot3[];
 extern u16 gUnk_0200000C;
-extern u16 gUnk_02000020[];
 extern const u8 gMapFadeOpenScreenTag[];
-NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct MapScene *obj))
+void map_scene_update(struct MapScene *obj)
 {
     update_obj_list();
     switch (obj->state)
@@ -1324,12 +1302,9 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
         t = obj->timer;
         if (t == 0)
         {
-            switch (obj->state = gFadeNextStateTable[obj->fadeNext])
-            {
-            case 2:
+            obj->state = gFadeNextStateTable[obj->fadeNext];
+            if (obj->state == 2)
                 obj->timer = 60;
-                break;
-            }
         }
         break;
     }
@@ -1463,8 +1438,6 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
                 break;
             case 1:
             {
-                vu16 *reg;
-
                 switch (obj->parts[1])
                 {
                 case 0:
@@ -1491,17 +1464,12 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
                 obj->affSrc.sy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, obj->tweens[0].scaleY);
                 obj->affSrc.scrY = obj->tweens[0].y / 256;
                 bg_affine_set(&obj->affSrc, &obj->affDst, 1);
-                reg = gUnk_02000020;
-                *reg = obj->affDst.pa;
-                reg++;
-                *reg = obj->affDst.pb;
-                reg++;
-                *reg = obj->affDst.pc;
-                reg++;
-                *reg = obj->affDst.pd;
-                reg++;
-                *(vu32 *)reg = obj->affDst.dx;
-                *(vu32 *)(reg + 2) = obj->affDst.dy;
+                *(vu16 *)0x02000020 = obj->affDst.pa;
+                *(vu16 *)0x02000022 = obj->affDst.pb;
+                *(vu16 *)0x02000024 = obj->affDst.pc;
+                *(vu16 *)0x02000026 = obj->affDst.pd;
+                *(vu32 *)0x02000028 = obj->affDst.dx;
+                *(vu32 *)0x0200002C = obj->affDst.dy;
                 break;
             }
             case 2:
@@ -1583,7 +1551,8 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
             s32 t;
 
             obj->timer--;
-            gUnk_02000054 = 0x10 - obj->timer;
+            /* a plain address (not gUnk_02000054): this store makes CSE forget the flags byte */
+            *(vu16 *)0x02000054 = 0x10 - obj->timer;
             t = obj->timer;
             if (t == 0)
             {
@@ -1765,13 +1734,8 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
     case 5:
         if (((struct SysKeys *)gSys)->keysNew & 9)
         {
-            {
-                register vu16 *bld asm("r1") = gUnk_02000050;
-
-                *bld = 0xBF;
-                bld += 2;
-                *bld = 0;
-            }
+            *(vu16 *)0x02000050 = 0xBF;
+            *(vu16 *)0x02000054 = 0;
             obj->timer = 0x10;
             set_slot_value(0x60, -1);
             set_slot_fields(0, 0, 0x10);
@@ -1780,15 +1744,14 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
         else
         {
             s8 prev = obj->cursor;
-            register u16 keys asm("r2") = ((struct SysKeys *)gSys)->unk2E;
 
-            if (keys & 0x40)
+            if (((struct SysKeys *)gSys)->unk2E & 0x40)
             {
                 if (--obj->cursor < 0)
                     obj->cursor = 2;
                 set_slot_value(0x5F, -1);
             }
-            else if (keys & 0x80)
+            else if (((struct SysKeys *)gSys)->unk2E & 0x80)
             {
                 if (++obj->cursor > 2)
                     obj->cursor = 0;
@@ -1867,4 +1830,3 @@ NONMATCH("asm/code_080554E4/map_scene_update.s", void map_scene_update(struct Ma
         break;
     }
 }
-END_NONMATCH

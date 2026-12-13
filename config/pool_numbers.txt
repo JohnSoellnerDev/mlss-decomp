@@ -8,3 +8,9 @@
 08165550  window_obj_setup: 0x02000080 written as a number
 08126774  save_screen_task: cpu_set destination 0x02000080 written as a number
 0811BA24  char_menu_cursor_step: WIN0H shadow 0x02000040 written as a number
+08056764  scene_reset_sprites: 0x02000018 written as a number
+08056770  scene_reset_sprites: 0x02000010 written as a number
+08056A44  map_obj_draw_obj_setup_sprites: 0x02000018 written as a number
+08056FFC  map_scene_update: BG2 affine shadow 0x02000020 written as a number
+080571F0  map_scene_update: BLDY shadow 0x02000054 written as a number
+08057724  map_scene_update: BLDCNT shadow 0x02000050 written as a number

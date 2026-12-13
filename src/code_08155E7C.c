@@ -163,6 +163,16 @@ struct LangText
 {
     const void *text[1];
 };
+
+/* the game's flag word as a struct field: `*(u16 *)(game + GAME_FLAGS) |= 4` swaps the registers */
+struct GameFlagsView
+{
+    u8 filler0[GAME_FLAGS];
+    u16 flags;
+};
+
+/* gGameMode's low 5 bits, signed */
+#define GAME_MODE_S5 ((s32)((u32)gGameMode[0] << 27) >> 27)
 extern const u8 gTransitionClassDec0[];
 extern const u8 gHeapTagTransitionObjDec0[];
 extern const u8 gHeapTagTransitionObjDea0[];
@@ -194,187 +204,180 @@ void hblank_iris_window(void);
 #define GAME_FLAGS 0x1CC4
 #define GAME_STATE 0x1F20
 
-NONMATCH("asm/code_08155E7C/transition_states_transition_step_b.s", s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game))
+s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 {
-  s32 status;
-  unsigned char new_var;
-  void *mem;
-  void **slot;
-  char skip;
-  switch (obj->state)
-  {
+    s32 status;
+    void **win;
+    u8 skip;
+    vu16 *reg; /* DISPCNT shadow, then the blend shadows (one variable, as in transition_step_d) */
+
+    switch (obj->state)
+    {
     case 0:
-      status = transition_scene_update(game);
-      if (status != 0)
-    {
-      sync_script_vars();
-    }
-      if (status != 1)
-    {
-      goto check_status_23;
-    }
-      if ((((s32) (((u32) gGameMode[0]) << 27)) >> 27) <= 5)
-    {
-      goto path_b;
-    }
-      if (gGamePtr[GAME_STATE] <= 4)
-    {
-      goto path_b;
-    }
-      path_a:
-    game_var_write(0x1D, 1);
+        status = transition_scene_update(game);
+        if (status != 0)
+            sync_script_vars();
+        if (status == 1)
+        {
+            if (GAME_MODE_S5 > 5 && gGamePtr[GAME_STATE] > 4)
+            {
+                struct TransRec *rec;
 
-      obj->sub->fn0C(((u8 *) obj) + obj->sub->offset8, 3);
-      mem = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
-      obj_reset_e400(mem);
-      ((struct TransRec *) mem)->klass4 = (u32) gTransitionClassDec0;
-      ((struct TransRec *) mem)->unk14 = 0;
-      *((void **) (game + GAME_1CAC)) = mem;
-      break;
-      path_b:
-    (*obj).sub->fn0C(((u8 *) obj) + obj->sub->offset8, 3);
+                game_var_write(0x1D, 1);
+                obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
+                rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
+                obj_reset_e400(rec);
+                rec->klass4 = (u32)gTransitionClassDec0;
+                rec->unk14 = 0;
+                *(void **)(game + GAME_1CAC) = rec;
+            }
+            else
+            {
+                obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
+                *(void **)(game + GAME_1CAC) =
+                    transition_states_obj_init_scan_pool(heap_alloc2(0x1C, 1, gHeapTagScanPoolObj, 0), game);
+            }
+        }
+        else if (status == 2)
+        {
+            /* the same as above; this copy is cross-jumped into it */
+            struct TransRec *rec;
 
-      *((void **) (game + GAME_1CAC)) = transition_states_obj_init_scan_pool(heap_alloc2(0x1C, 1, gHeapTagScanPoolObj, 0), game);
-      break;
-      check_status_23:
-    if (status == 2)
-    {
-      goto path_a;
-    }
-
-      if (status != 3)
-    {
-      break;
-    }
-      if ((((s32) (((u32) gGameMode[0]) << 27)) >> 27) > 5)
-    {
-      if ((*((s16 *) ((*((u8 **) (gGamePtr + 0x1CB0))) + 0x1C))) == 0)
-      {
-        game_var_write(0x1D, 0);
-      }
-      else
-      {
-        game_var_write(0x1D, 1);
-      }
-    }
-    else
-    {
-      game_var_write(0x1D, 0);
-    }
-      obj->sub->fn0C(((u8 *) obj) + obj->sub->offset8, 3);
-      *((void **) (game + GAME_1CAC)) = obj_init_alloc(heap_alloc2(0x18, 1, gHeapTagTransitionObjDea0, 0));
-      return 1;
+            game_var_write(0x1D, 1);
+            obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
+            rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
+            obj_reset_e400(rec);
+            rec->klass4 = (u32)gTransitionClassDec0;
+            rec->unk14 = 0;
+            *(void **)(game + GAME_1CAC) = rec;
+            return 1;
+        }
+        else if (status == 3)
+        {
+            if (GAME_MODE_S5 > 5)
+            {
+                if (*(s16 *)(*(u8 **)(gGamePtr + 0x1CB0) + 0x1C) == 0)
+                    game_var_write(0x1D, 0);
+                else
+                    game_var_write(0x1D, 1);
+            }
+            else
+            {
+                game_var_write(0x1D, 0);
+            }
+            obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
+            *(void **)(game + GAME_1CAC) = obj_init_alloc(heap_alloc2(0x18, 1, gHeapTagTransitionObjDea0, 0));
+            return 1;
+        }
+        break;
 
     case 1:
-      obj_free_tile_bufs(game + GAME_1064);
-      *((vu16 *) 0x02000000) &= 0xFEFF;
-      *((u16 *) (game + GAME_FLAGS)) &= 0xFFFB;
-      obj->state++;
-      break;
+        obj_free_tile_bufs(game + GAME_1064);
+        reg = (vu16 *)0x02000000;
+        *reg &= 0xFEFF;
+        *(u16 *)(game + GAME_FLAGS) &= 0xFFFB;
+        obj->state++;
+        break;
 
     case 2:
-      *((vu16 *) 0x02000000) |= 0x100;
-      slot = (void **) (game + GAME_1CA8);
-      *slot = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
-      new_var = (unsigned char) 0x6F;
-      ((struct TransWindow *) (*slot))->unkA2 = new_var;
-      win_set_layout(*slot, ((const struct LangText *) (gText + 0x11C518))->text[gSys[0x8C0]], 0x35, 0x3D);
-      obj->state++;
-      break;
+        *(vu16 *)0x02000000 |= 0x100;
+        win = (void **)(game + GAME_1CA8);
+        *win = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
+        {
+            /* the constant in a variable: a plain constant store adds the field offset first */
+            u16 valA2 = 0x6F;
+
+            ((struct TransWindow *)*win)->unkA2 = valA2;
+        }
+        win_set_layout(*win, ((const struct LangText *)(gText + 0x11C518))->text[gSys[0x8C0]], 0x35, 0x3D);
+        obj->state++;
+        break;
 
     case 3:
-      status = obj_flush_anim(*((void **) (GAME_1CA8 + game)));
-      if (status != (-1))
-    {
-      obj_release_and_flush(*((void **) (game + GAME_1CA8)), 0);
-      if (status == 1)
-      {
-        obj->state = 0xA;
-      }
-      else
-        if ((status == 2) || (status == 0x3E7))
-      {
-        *((vu16 *) 0x02000000) &= 0xFEFF;
-        obj->state++;
-      }
-    }
-      break;
+        status = obj_flush_anim(*(void **)(game + GAME_1CA8));
+        if (status != -1)
+        {
+            obj_release_and_flush(*(void **)(game + GAME_1CA8), 0);
+            if (status == 1)
+            {
+                obj->state = 0xA;
+            }
+            else if (status == 2 || status == 999)
+            {
+                *(vu16 *)0x02000000 &= 0xFEFF;
+                obj->state++;
+            }
+        }
+        break;
 
     case 4:
-      if ((*((void **) (game + GAME_1CA8))) != 0)
-    {
-      window_destroy(*((void **) (game + GAME_1CA8)), 3);
-    }
-      *((void **) (game + GAME_1CA8)) = 0;
-      *((vu16 *) 0x02000000) &= 0xFEFF;
-      obj->state++;
-      break;
+        if (*(void **)(game + GAME_1CA8) != NULL)
+            window_destroy(*(void **)(game + GAME_1CA8), 3);
+        *(void **)(game + GAME_1CA8) = NULL;
+        *(vu16 *)0x02000000 &= 0xFEFF;
+        obj->state++;
+        break;
 
     case 5:
-      obj_setup_tiles(game + GAME_1064, gSceneStateTable_083CCAC0[game[GAME_STATE]].tilemap, 0x60, 0x20, 0, 0, 0x0600E000, 0);
-      dma3_copy_tilemap(game + GAME_1064);
-      *((vu16 *) (&gUnk_02000008)) = 0x1C03;
-      *((vu16 *) 0x02000000) |= 0x100;
-      *((u16 *) (game + GAME_FLAGS)) |= 4;
-      obj->state = 0;
-      break;
+        obj_setup_tiles(game + GAME_1064, gSceneStateTable_083CCAC0[game[GAME_STATE]].tilemap, 0x60, 0x20, 0, 0,
+                        0x0600E000, 0);
+        dma3_copy_tilemap(game + GAME_1064);
+        *(vu16 *)&gUnk_02000008 = 0x1C03;
+        *(vu16 *)0x02000000 |= 0x100;
+        ((struct GameFlagsView *)game)->flags |= 4;
+        obj->state = 0;
+        break;
 
     case 10:
-      if ((*((void **) (game + GAME_1CA8))) != 0)
-    {
-      window_destroy(*((void **) (game + GAME_1CA8)), 3);
-    }
-      *((void **) (game + GAME_1CA8)) = 0;
-      obj->counter = 0;
-      ((struct IrisWindow *) gUnk_03001014)->size = 0;
-      REG_IME = 0;
-      gUnk_02000004 &= 0xFFEF;
-      REG_IE &= 0xFFFD;
-      REG_IF |= 2;
-      REG_IME = 1;
-      set_irq_callback(4, hblank_iris_window);
-      REG_IME = 0;
-      gUnk_02000004 |= 0x10;
-      REG_IE |= 2;
-      REG_IF |= 2;
-      REG_IME = 1;
-      obj->state = 0xB;
-      break;
+        if (*(void **)(game + GAME_1CA8) != NULL)
+            window_destroy(*(void **)(game + GAME_1CA8), 3);
+        *(void **)(game + GAME_1CA8) = NULL;
+        obj->counter = 0;
+        ((struct IrisWindow *)gUnk_03001014)->size = 0;
+        REG_IME = 0;
+        gUnk_02000004 &= 0xFFEF;
+        REG_IE &= 0xFFFD;
+        REG_IF |= 2;
+        REG_IME = 1;
+        set_irq_callback(4, hblank_iris_window);
+        REG_IME = 0;
+        gUnk_02000004 |= 0x10;
+        REG_IE |= 2;
+        REG_IF |= 2;
+        REG_IME = 1;
+        obj->state = 0xB;
+        break;
 
     case 11:
-      ((struct IrisWindow *) gUnk_03001014)->size = obj->counter >> 8;
-      obj->counter += 0x200;
-      if (obj->counter <= 0x5000)
-    {
-      break;
-    }
-      game_var_write(0x1D, 0);
-      skip = gGameMode[1] & 0x80;
-      if (skip)
-    {
-      vu16 *q = (vu16 *) gUnk_02000050;
-      *q = 0;
-      q += 2;
-      *q = 0;
-    }
-    else
-    {
-      register vu16 *p asm("r2") = (vu16 *) gUnk_02000050;
-      *p = 0xDF;
-      REG_BLDCNT = *p;
-      p += 2;
-      *p = 0x1F;
-      REG_BLDY = *p;
-      gUnk_02000080 = skip;
-    }
-      obj->sub->fn0C(((u8 *) obj) + obj->sub->offset8, 3);
-      return 0;
+        ((struct IrisWindow *)gUnk_03001014)->size = obj->counter >> 8;
+        obj->counter += 0x200;
+        if (obj->counter <= 0x5000)
+            break;
+        game_var_write(0x1D, 0);
+        skip = gGameMode[1] & 0x80;
+        if (skip)
+        {
+            vu16 *bld = (vu16 *)gUnk_02000050;
 
-  }
-
-  return 1;
+            *bld = 0;
+            bld += 2;
+            *bld = 0;
+        }
+        else
+        {
+            reg = (vu16 *)gUnk_02000050;
+            *reg = 0xDF;
+            REG_BLDCNT = *reg;
+            reg += 2;
+            *reg = 0x1F;
+            REG_BLDY = *reg;
+            gUnk_02000080 = skip;
+        }
+        obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
+        return 0;
+    }
+    return 1;
 }
-END_NONMATCH
 
 #include "ram_routines.h"
 

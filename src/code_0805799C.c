@@ -1376,19 +1376,18 @@ void draw_metatile_2x2(struct MetatileMapObj *map, u16 layer, s16 col, s16 row, 
     map->bgBuf[bottom + 1] = metatiles[tile][3];
 }
 
-NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b))
+void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
 {
   u8 wrap = obj->flags[slot] & 0x40;
+  s16 oldCol;
   s16 oldRow;
   s16 oldDstCol;
-  s16 oldCol;
   s16 oldDstRow;
   s16 newCol;
-  s16 newDstRow;
   s16 newDstCol;
+  s16 newDstRow;
   s16 newRow;
   s16 i;
-  s16 n;
   if (!wrap)
   {
     oldCol = ((s16) obj->posA[slot]) >> 4;
@@ -1507,8 +1506,8 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
     else
       if ((a < 0) && (newDstCol != oldDstCol))
     {
-      n = -a;
-      for (i = 0; i < ((n / 16) + 1); i++)
+      a = -a;
+      for (i = 0; i < ((a / 16) + 1); i++)
       {
         redraw_map_column(obj, slot, ((oldCol - 1) - i) % obj->mapCols[slot], newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
       }
@@ -1525,8 +1524,8 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
     else
       if ((b < 0) && (newDstRow != oldDstRow))
     {
-      n = -b;
-      for (i = 0; i < ((n / 16) + 1); i++)
+      b = -b;
+      for (i = 0; i < ((b / 16) + 1); i++)
       {
         redraw_map_row(obj, slot, newCol - 1, ((oldRow - 1) - i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow - i) - 1);
       }
@@ -1534,4 +1533,3 @@ NONMATCH("asm/code_0805799C/scroll_map_slot.s", void scroll_map_slot(struct Trac
     }
   }
 }
-END_NONMATCH

@@ -1071,7 +1071,7 @@ u32 cmd_queue_push(u16 cmd)
     return 0;
 }
 
-NONMATCH("asm/sound_0819B3C4/track_step.s", void track_step(struct SndTrack *tr, struct TrackClass *cls, u32 word))
+void track_step(struct SndTrack *tr, struct TrackClass *cls, u32 word)
 {
     s32 ticks;
     s32 acc;
@@ -1109,6 +1109,7 @@ next_tick:
     }
     else
     {
+    check_note:
         if ((tr->status & 0xC0) == 0x80)
         {
             tr->status &= 0xFF3F;
@@ -1289,7 +1290,7 @@ next_tick:
         }
 
         case 0xF7:
-            return;
+            goto check_note;
 
         case 0xFF:
             if (tr->status & 0x80)
@@ -1302,60 +1303,54 @@ next_tick:
         goto next_cmd;
     }
 }
-END_NONMATCH
 
+/* Steps every track of every enabled player once per frame (`used` = one bit per track slot).
+ * NONMATCH: the loop pre-header computes player * 0x180 before the hoisted copies instead of
+ * between them, and `movs r1, #1` comes before the status `ldrh` instead of after it. */
 NONMATCH("asm/sound_0819B3C4/players_update.s", void players_update(void))
 {
-  u32 used;
-  s32 player;
-  s32 slot;
-  s32 offset;
-  struct SndTrack *tr;
-  struct TrackClass *cls;
-  u32 status;
-  u32 bit;
-  used = 0;
-  for (player = 0; player < 3; player++)
-  {
-    if (sound_info()->playerFlags[player] & 1)
+    u32 used;
+    s32 player;
+    s32 slot;
+    s32 offset;
+    struct SndTrack *tr;
+    struct TrackClass *cls;
+    u32 bit;
+
+    used = 0;
+    for (player = 0; player < 3; player++)
     {
-      for (slot = 0, offset = player * (sizeof(struct SndPlayer)); slot < 12; slot++)
-      {
-        tr = ((struct SndTrack *) (((u8 *) sound_info()) + offset)) + slot;
-        status = tr->status;
-        bit = 1;
-        if (bit & status)
+        if (sound_info()->playerFlags[player] & 1)
         {
-          bit <<= slot;
-          if (used & bit)
-          {
-            register u32 v asm("r0") = 2;
-
-            v |= status;
-            tr->status = v;
-            track_step(tr, (struct TrackClass *) gTrackClassDefault, sound_info()->playerWord[player]);
-          }
-          else
-          {
-            used |= bit;
-            cls = gReleaseTable[slot];
-            if (2 & status)
+            for (slot = 0, offset = player * sizeof(struct SndPlayer); slot < 12; slot++)
             {
-              tr->status = 0xFFFD & status;
-              cls->fn18(tr);
-              if (0x80 & tr->status)
-              {
-                cls->fn0(tr);
-              }
+                tr = (struct SndTrack *)((u8 *)sound_info() + offset) + slot;
+                bit = 1;
+                if (tr->status & 1)
+                {
+                    bit <<= slot;
+                    if (used & bit)
+                    {
+                        tr->status |= 2;
+                        track_step(tr, (struct TrackClass *)gTrackClassDefault, sound_info()->playerWord[player]);
+                    }
+                    else
+                    {
+                        used |= bit;
+                        cls = gReleaseTable[slot];
+                        if (tr->status & 2)
+                        {
+                            tr->status &= 0xFFFD;
+                            cls->fn18(tr);
+                            if (tr->status & 0x80)
+                                cls->fn0(tr);
+                        }
+                        track_step(tr, cls, sound_info()->playerWord[player]);
+                    }
+                }
             }
-            track_step(tr, cls, sound_info()->playerWord[player]);
-          }
         }
-      }
-
     }
-  }
-
 }
 END_NONMATCH
 

@@ -145,7 +145,9 @@ struct ContactBits
 /* ContactObj.moveBits25: the sides obj_step_toward_goal found blocked (1, 2, 4, 8). */
 struct MoveBits25
 {
-    u8 lo3 : 3;
+    u8 b0 : 1;
+    u8 contactLow : 1; /* bit 1: touches an object whose flags20E & 0x38 is clear (obj_resolve_contacts) */
+    u8 contact : 1;    /* bit 2: touches another object */
     u8 sides : 4;
     u8 b7 : 1;
 };
@@ -536,7 +538,7 @@ void obj_try_ride_platform(struct ContactObj *obj, struct ContactObj **list)
     }
 }
 
-NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 count, u8 flag))
+void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 count, u8 flag)
 {
   struct ContactObj *other;
   s32 objLeft;
@@ -590,7 +592,7 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
       s32 otherTopZ;
       s32 objY;
       s32 otherY;
-      s32 objTz;
+      s32 objCoord; /* first the Y of the box (posY + partOff270), later tgtZ + tgtZB */
       s32 ov;
       s32 ovZ;
       s32 tgtX;
@@ -633,14 +635,14 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
       otherY = other->posY + otherPart;
       objPart = obj->partOff270;
       objH = obj->size276;
-      objY = objPosY + objPart;
-      if (otherY > objY)
+      objCoord = objPosY + objPart;
+      if (otherY > objCoord)
       {
-        ov = objY - (otherY - otherH);
+        ov = objCoord - (otherY - otherH);
       }
       else
       {
-        ov = otherY - (objY - objH);
+        ov = otherY - (objCoord - objH);
       }
       if (ov <= 0)
       {
@@ -671,14 +673,14 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
       }
       else
       {
-        objTz = obj->tgtZ + obj->tgtZB;
-        if ((objTz + obj->zExt274) <= otherTopZ)
+        objCoord = obj->tgtZ + obj->tgtZB;
+        if ((objCoord + obj->zExt274) <= otherTopZ)
         {
           kind = 1;
           kindOther = 2;
         }
         else
-          if (objTz >= (otherTopZ + other->zExt274))
+          if (objCoord >= (otherTopZ + other->zExt274))
         {
           kind = 2;
           kindOther = 1;
@@ -727,7 +729,7 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
         otherTgtY = oy;
         if ((tgtX == otherTgtX) && (ovZ == otherTgtY))
         {
-          dir = CONTACT_BITS(obj)->dir;
+          dir = (u8)CONTACT_BITS(obj)->dir & 7;
           if (dir <= 1)
           {
             side = 1;
@@ -856,11 +858,11 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
         }
         if (!(other->flags20E & 0x38))
         {
-          obj->moveBits25 |= 2;
+          MOVE_BITS(obj)->contactLow = 1;
         }
         else
         {
-          obj->moveBits25 |= 4;
+          MOVE_BITS(obj)->contact = 1;
         }
       }
       if (touch)
@@ -871,7 +873,7 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
         {
           obj->id0 = other->group54;
         }
-        other->moveBits25 |= 4;
+        MOVE_BITS(other)->contact = 1;
       }
     }
   }
@@ -888,7 +890,6 @@ NONMATCH("asm/code_08040FB4/obj_resolve_contacts.s", void obj_resolve_contacts(s
     }
   }
 }
-END_NONMATCH
 
 u32 arc_tan2(s32 x, s32 y);
 

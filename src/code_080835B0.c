@@ -280,6 +280,13 @@ static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, 
     ((struct PoseBits12 *)&p->bits12)->b4 = bit4;
 }
 
+/* NONMATCH: 3 instructions differ. In the state-2 block, the original reads the head's anim from
+ * the GCSE reaching reg of obj->ring (r3). Ours reads it from the copy made for the second
+ * head check (r2): cse1 merges the load into that copy, and cse2 keeps the copy canonical
+ * because it lives into the state-4 code. Because of that, reload's round-robin gives
+ * `mov r2, sl` instead of `mov r0, sl` at the state-4 `mode == 0` test. Variants with a `head`
+ * local read the anim from r3 and fix the state-4 reload, but they change the register
+ * allocation of the whole function. */
 NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags))
 {
     struct SpriteRec *part;

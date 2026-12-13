@@ -685,7 +685,7 @@ u32 save_to_eeprom(void);
 u8 *ptr_03000ffc_plus_1ff8(void);
 void eeprom_save_slots(u8 *hdr, u32 n);
 u16 eeprom_store_blocks(u16 first, u16 size);
-NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
+u32 save_data_verify(void)
 {
   vu16 savedIe;
   u8 spare[4];
@@ -788,9 +788,7 @@ NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
   }
   else
   {
-    u8 bad = save->unk7;
-    u8 *opts = (u8 *) (&save->opts);
-    if (bad != 0)
+    if (save->unk7 != 0)
     {
       for (i = 0; i < 3; i++)
       {
@@ -811,7 +809,7 @@ NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
       ((u32 *) hdr)[0] = 20000;
       ((u32 *) hdr)[1] = 3;
     }
-    if (save->opts.sum == ((u8) save_checksum(opts, 7)))
+    if (save->opts.sum == ((u8) save_checksum((u8 *) (&save->opts), 7)))
     {
       gSys.lang8C0 = save->opts.lang;
       gSys.optA = save->opts.optA;
@@ -831,7 +829,6 @@ NONMATCH("asm/code_081233BC/save_data_verify.s", u32 save_data_verify(void))
   }
   return 1;
 }
-END_NONMATCH
 
 /* Stops both song slots and the sound DMAs, saving their song ids in dst[0..1];
  * returns which slots were playing (bit 0, bit 1). */
@@ -850,11 +847,14 @@ static inline u8 stop_song_slots(u8 *dst)
     return flags;
 }
 
-NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_off(u32 mode, u32 unused, u8 *out))
+/* songs reuses the second parameter, which the original never reads: a call result assigned to a
+ * promoted u8 parameter is stored as a byte (`strb` to its stack slot, read back with `ldr`).
+ * Only remaining diff: the original computes the slot index in r1 and copies it to r2 right
+ * before `strb r2, [r0, #0x10]`; only register variables (as in save_slot) reproduce that. */
+NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out))
 {
     struct SaveFile *save;
     vu16 savedIe;
-    u8 songs;
     s32 i;
     s32 attempt;
     s32 wc;
@@ -886,11 +886,7 @@ NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(gParty, save->slots[CUR_SAVE_SLOT].party, 0x1BC);
         }
         save->valid |= 1 << CUR_SAVE_SLOT;
-        {
-            register u32 bits asm("r2") = gUnk_03000D40 << 0x1C;
-            register u32 slot asm("r1") = bits >> 0x1E;
-            save->slots[slot].index = bits = slot;
-        }
+        save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data, 0x6F0);
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
@@ -901,20 +897,20 @@ NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_
     attempt = 0;
     vc = 1;
     wc = 1;
-    res = 0;
-retry_header:
-    for (ptr = (u8 *)gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
-        ptr += 8;
-    if (res == 0)
+    while (attempt < 5)
     {
-        for (ptr = (u8 *)gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+        res = 0;
+        for (ptr = (u8 *)gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
-            goto header_done;
+        {
+            for (ptr = (u8 *)gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+                ptr += 8;
+            if (res == 0)
+                break;
+        }
+        attempt++;
     }
-    if (++attempt < 5)
-        goto retry_header;
-header_done:
     if (attempt == 5)
     {
         if (songs != 0)
