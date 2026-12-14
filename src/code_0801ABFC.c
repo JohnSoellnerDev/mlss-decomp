@@ -679,8 +679,13 @@ void vec4_normalize(s32 *v)
 
 /* Rotates the vector v[0..2] by angle around the axis v[3..5] (as q * v * q^-1 with the quaternion
    q built from the sine and cosine of half the angle), then scales each component by the halfwords
-   at v + 24, 26, 28 / 0x10000. Not matching: global allocation swaps the two high registers, v is
-   in ip instead of r8 and t2 in r8 instead of ip. */
+   at v + 24, 26, 28 / 0x10000. Not matching, two register-only differences: (1) v is in ip instead
+   of r8 and t2 in r8 instead of ip; v's live length would have to be 128 or 129 insns instead of
+   120 (redundant (s16) casts on both table values get there). (2) The v reload before the v[4] load
+   uses r1 instead of r3 and the one before v[5] r3 instead of r1: in the original the sine value
+   (r1) stays live, without any visible use, until after the ay statement. Both together (casts
+   plus an empty asm reading val after ay) give a full match, so the remaining difference is only
+   the source form that produces them. */
 NONMATCH("asm/code_0801ABFC/rotate_vec.s", void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ))
 {
     s32 val;
@@ -1299,51 +1304,51 @@ clip_end:
     return 1;
 }
 
-// Sets one pixel of a 4bpp 256-pixel-wide bitmap.
+// Sets one pixel of a 4bpp 256-pixel-wide bitmap (odd x is the high nibble).
 static inline void plot_4bpp(u8 **bitmap, s16 x, s16 y, s16 color)
 {
     u8 *p = *bitmap + (y * 256 + x) / 2;
+    s16 odd = x & 1;
 
-    if (x & 1)
-        *p = (*p & 0xF) | (color << 4);
+    if (odd)
+    {
+        *p = (*p & 0xF) | (color * 16);
+    }
     else
-        *p = (*p & 0xF0) | color;
+    {
+        *p &= 0xF0;
+        *p |= color;
+    }
 }
 
 /* Draws a line in the 4bpp 256-pixel-wide bitmap at *bitmap, clipped to the screen, with a
  * symmetric double-step algorithm: every step plots two pixels from each end, picking one of three
  * patterns by the error term, then the last (length + 1) % 4 - 1 pixels are plotted from the start.
  * The steep branch adds dy * 4 (not dx * 4) in its shallow loop and compares with (dy - dx) * 2 in
- * its steep loop, as the original does.
- * Remaining difference: register allocation inside the plots (the pixel pointer always gets r6,
- * the original alternates r3/r6), the steep loop with dx * 2 > dy also keeps (s16)sy out of the
- * loop (frame 0x80 instead of 0x7c), and the stores of sx = 1 / sy = 1 come one insn early. */
-NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 fromX, s32 fromY, s32 toX, s32 toY, u32 color))
+ * its steep loop, as the original does. */
+void sub_0801C124(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 {
-    s16 x0 = fromX;
-    s16 y0 = fromY;
-    s16 x1 = toX;
-    s16 y1 = toY;
-    u8 c;
     s16 dx;
     s16 dy;
     s16 sx;
     s16 sy;
     s16 err;
+    s32 neg;
 
-    c = color;
     if (!clip_to_screen_rows(bitmap, &x0, &y0, &x1, &y1))
         return;
     dx = x1 - x0;
     dy = y1 - y0;
+    neg = dx < 0;
     sx = 1;
-    if (dx < 0)
+    if (neg)
     {
         sx = -1;
         dx = -dx;
     }
+    neg = dy < 0;
     sy = 1;
-    if (dy < 0)
+    if (neg)
     {
         sy = -1;
         dy = -dy;
@@ -1362,19 +1367,19 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 err += dy * 4;
                 if (err < 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0 + sx, y0, c);
-                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0 + sx, y0, color);
+                    plot_4bpp(bitmap, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                 }
                 else if (err < dy * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0 + sx, y0, c);
-                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0 + sx, y0, color);
+                    plot_4bpp(bitmap, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy;
@@ -1383,12 +1388,12 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
                     y0 += sy;
                     y1 -= sy;
-                    plot_4bpp(bitmap, x0 + sx, y0, c);
-                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0, color);
+                    plot_4bpp(bitmap, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     err -= dx * 2;
@@ -1404,10 +1409,10 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 err += dy * 4 - dx * 2;
                 if (err >= 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0 + sx, y0 + sy, c);
-                    plot_4bpp(bitmap, x1 - sx, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0 + sx, y0 + sy, color);
+                    plot_4bpp(bitmap, x1 - sx, y1 - sy, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy * 2;
@@ -1416,10 +1421,10 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 }
                 else if (err < (dy - dx) * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0 + sx, y0, c);
-                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0 + sx, y0, color);
+                    plot_4bpp(bitmap, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy;
@@ -1427,12 +1432,12 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
                     y0 += sy;
                     y1 -= sy;
-                    plot_4bpp(bitmap, x0 + sx, y0, c);
-                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0, color);
+                    plot_4bpp(bitmap, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                 }
@@ -1440,7 +1445,7 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
         }
         for (i = 1; i < (dx + 1) % 4; i++)
         {
-            plot_4bpp(bitmap, x0, y0, c);
+            plot_4bpp(bitmap, x0, y0, color);
             x0 += sx;
             err += dy * 2;
             if (err >= 0)
@@ -1464,19 +1469,19 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 err += dy * 4;
                 if (err < 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0, y0 + sy, c);
-                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0, y0 + sy, color);
+                    plot_4bpp(bitmap, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                 }
                 else if (err < dx * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0, y0 + sy, c);
-                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0, y0 + sy, color);
+                    plot_4bpp(bitmap, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     x0 += sx;
@@ -1485,12 +1490,12 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
                     x0 += sx;
                     x1 -= sx;
-                    plot_4bpp(bitmap, x0, y0 + sy, c);
-                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0 + sy, color);
+                    plot_4bpp(bitmap, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     err -= dy * 2;
@@ -1506,10 +1511,10 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 err += dx * 4 - dy * 2;
                 if (err >= 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0 + sx, y0 + sy, c);
-                    plot_4bpp(bitmap, x1 - sx, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0 + sx, y0 + sy, color);
+                    plot_4bpp(bitmap, x1 - sx, y1 - sy, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy * 2;
@@ -1518,10 +1523,10 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 }
                 else if (err < (dy - dx) * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
-                    plot_4bpp(bitmap, x0, y0 + sy, c);
-                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(bitmap, x0, y0 + sy, color);
+                    plot_4bpp(bitmap, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     x0 += sx;
@@ -1529,12 +1534,12 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, c);
-                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0, color);
+                    plot_4bpp(bitmap, x1, y1, color);
                     x0 += sx;
                     x1 -= sx;
-                    plot_4bpp(bitmap, x0, y0 + sy, c);
-                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    plot_4bpp(bitmap, x0, y0 + sy, color);
+                    plot_4bpp(bitmap, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                 }
@@ -1542,7 +1547,7 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
         }
         for (i = 1; i < (dy + 1) % 4; i++)
         {
-            plot_4bpp(bitmap, x0, y0, c);
+            plot_4bpp(bitmap, x0, y0, color);
             y0 += sy;
             err += dx * 2;
             if (err >= 0)
@@ -1553,4 +1558,3 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 
         }
     }
 }
-END_NONMATCH
