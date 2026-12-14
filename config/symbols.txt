@@ -7587,7 +7587,7 @@
 081DD4A0 __negsf2 thumb
 081DD4C4 __make_fp thumb
 081DD4DC __extendsfdf2 thumb
-081DD508 sub_081DD508 thumb
+081DD508 sub_081DD508 thumb size=6
 081DD510 call_global_handler thumb
 081DD520 strcmp_words_select thumb
 081DD534 stub_nop_081DD534 thumb
@@ -7598,7 +7598,7 @@
 081DD59C sub_081DD59C thumb
 081DD5CC iwram_1a48_addr_plus4 thumb
 081DD5E0 callback_queue_drain thumb
-081DD6F0 sub_081DD6F0 thumb
+081DD6F0 sub_081DD6F0 thumb size=CE
 081DD7C0 eh_rtime_match thumb
 081DD7E4 __lshrdi3 thumb
 081DD818 __muldi3 thumb
