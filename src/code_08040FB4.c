@@ -901,8 +901,8 @@ struct Tile
     u16 unk7 : 9;
     u16 kindC : 4;
     u16 unk20 : 9;
-    u16 mode : 2;
-    u16 unk31 : 1;
+    u32 mode : 2;   /* read as a 32-bit field, so no 16-bit zero extension is generated */
+    u32 unk31 : 1;
 };
 
 /* ContactObj.moveBits25 and flags26 as bit fields, laid over a ContactObj. */
@@ -923,6 +923,17 @@ struct StepBits
 
 #define STEP_BITS(obj) ((struct StepBits *)(obj))
 
+/* The same blocked-sides field as a 32-bit bit field, the way obj_step_toward_goal sets it. */
+struct StepSides
+{
+    u8 filler0[0x25];
+    u32 low : 3;
+    u32 sides : 4;
+    u32 b7 : 1;
+};
+
+#define STEP_SIDES(obj) ((struct StepSides *)(obj))
+
 void *obj_probe_tile_heights(struct ContactObj *obj, s32 x, s32 y, s32 *h0, s32 *h1, s32 *h2);
 extern const s8 gDirStepLists[][4];
 
@@ -931,13 +942,8 @@ extern const s8 gDirStepLists[][4];
  * the direction's list it probes the cells along the edge it crosses, keeps the nearest blocking
  * edge in newX/newY, slides along the slanted corner cells (kindC 12..15) and records the blocked
  * sides in moveBits25.
- * NONMATCH: block structure, stack frame and the global register map (obj r7, i r8, side bits
- * pointer r9, newY r10, cell pointer of cases 0-3 in r12) agree with the original. What is left
- * is reload register choice, which drifts from the case 0 corners on (the original keeps the
- * corner constant 0x1000 out of a register there) and then lets cross-jumping merge some tails
- * the original keeps apart (case 4 into case 5, corner tails).
  */
-NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(struct ContactObj *obj))
+u32 obj_step_toward_goal(struct ContactObj *obj)
 {
     s32 hBase;
     s32 hLow;
@@ -1079,7 +1085,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newY = edge + (obj->box2D27C - 0x100);
                                 flags |= 2;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 1;
+                                STEP_SIDES(obj)->sides |= 1;
                                 break;
                             }
                         }
@@ -1127,11 +1133,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     a = curLeft - x0;
                                     y0 = y1 - 0x1000;
                                     b = curFront - y0;
-                                    newX = a + (0x1000 - b - a) / 2 + x0 + (obj->box2W278 >> 1);
-                                    newY = b + (0x1000 - a - b) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    newX = a + (0x1000 - a - b) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - b - a) / 2 + y0 + (obj->box2D27C - 0x100);
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 1;
+                                    STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
                             else if (tile->kindC == 12 && i == end)
@@ -1149,7 +1155,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 1;
+                                    STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
@@ -1178,7 +1184,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = y1 + (obj->box2D27C - 0x100);
                                     flags |= 2;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 1;
+                                    STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
                         }
@@ -1196,7 +1202,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newY = edge + (obj->box2D27C - 0x100);
                                 flags |= 2;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 1;
+                                STEP_SIDES(obj)->sides |= 1;
                                 break;
                             }
                         }
@@ -1216,11 +1222,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     a = curLeft - x0;
                                     y0 = y1 - 0x1000;
                                     b = curFront - y0;
-                                    newX = a + (0x1000 - b - a) / 2 + x0 + (obj->box2W278 >> 1);
-                                    newY = b + (0x1000 - a - b) / 2 + y0 + (obj->box2D27C - 0x100);
+                                    newX = a + (0x1000 - a - b) / 2 + x0 + (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - b - a) / 2 + y0 + (obj->box2D27C - 0x100);
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 1;
+                                    STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
                             else if (tile->kindC == 15 && i == end)
@@ -1238,7 +1244,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 1;
+                                    STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
                             else
@@ -1263,7 +1269,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = y1 + (obj->box2D27C - 0x100);
                                     flags |= 2;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 1;
+                                    STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
                         }
@@ -1320,7 +1326,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newY = edge - 0x100;
                                 flags |= 2;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 4;
+                                STEP_SIDES(obj)->sides |= 4;
                                 break;
                             }
                         }
@@ -1370,7 +1376,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = b + (a - b) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 4;
+                                    STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
                             else if (tile->kindC == 13 && i == end)
@@ -1382,11 +1388,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
 
                                     a = curBack - y0;
                                     b = curRight - x0;
-                                    newX = b + (0x1000 - a - b) / 2 + x0 - (obj->box2W278 >> 1);
-                                    newY = a + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                    newX = b + (0x1000 - b - a) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 4;
+                                    STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
@@ -1415,7 +1421,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = y0 - 0x100;
                                     flags |= 2;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 4;
+                                    STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
                         }
@@ -1433,7 +1439,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newY = edge - 0x100;
                                 flags |= 2;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 4;
+                                STEP_SIDES(obj)->sides |= 4;
                                 break;
                             }
                         }
@@ -1455,7 +1461,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = b + (a - b) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 4;
+                                    STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
                             else if (tile->kindC == 14 && i == end)
@@ -1467,11 +1473,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
 
                                     a = curBack - y0;
                                     b = curRight - x0;
-                                    newX = b + (0x1000 - a - b) / 2 + x0 - (obj->box2W278 >> 1);
-                                    newY = a + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                    newX = b + (0x1000 - b - a) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 4;
+                                    STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
                             else
@@ -1496,7 +1502,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = y0 - 0x100;
                                     flags |= 2;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 4;
+                                    STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
                         }
@@ -1553,7 +1559,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newX = edge + (obj->box2W278 >> 1);
                                 flags |= 1;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 8;
+                                STEP_SIDES(obj)->sides |= 8;
                                 break;
                             }
                         }
@@ -1601,11 +1607,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     a = curFront - y0;
                                     x0 = x1 - 0x1000;
                                     b = curLeft - x0;
-                                    newX = b + (0x1000 - a - b) / 2 + (obj->box2W278 >> 1) + x0;
-                                    newY = a + (0x1000 - b - a) / 2 + (obj->box2D27C - 0x100) + y0;
+                                    newX = b + (0x1000 - b - a) / 2 + (obj->box2W278 >> 1) + x0;
+                                    newY = a + (0x1000 - a - b) / 2 + (obj->box2D27C - 0x100) + y0;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 8;
+                                    STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
                             else if (tile->kindC == 15 && i == end)
@@ -1623,7 +1629,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = b + (a - b) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 8;
+                                    STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
@@ -1652,7 +1658,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newX = x1 + (obj->box2W278 >> 1);
                                     flags |= 1;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 8;
+                                    STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
                         }
@@ -1670,7 +1676,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newX = edge + (obj->box2W278 >> 1);
                                 flags |= 1;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 8;
+                                STEP_SIDES(obj)->sides |= 8;
                                 break;
                             }
                         }
@@ -1690,11 +1696,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     a = curFront - y0;
                                     x0 = x1 - 0x1000;
                                     b = curLeft - x0;
-                                    newX = b + (0x1000 - a - b) / 2 + (obj->box2W278 >> 1) + x0;
-                                    newY = a + (0x1000 - b - a) / 2 + (obj->box2D27C - 0x100) + y0;
+                                    newX = b + (0x1000 - b - a) / 2 + (obj->box2W278 >> 1) + x0;
+                                    newY = a + (0x1000 - a - b) / 2 + (obj->box2D27C - 0x100) + y0;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 8;
+                                    STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
                             else if (tile->kindC == 12 && i == end)
@@ -1712,7 +1718,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = b + (a - b) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 8;
+                                    STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
                             else
@@ -1737,7 +1743,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newX = x1 + (obj->box2W278 >> 1);
                                     flags |= 1;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 8;
+                                    STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
                         }
@@ -1794,7 +1800,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newX = edge - (obj->box2W278 >> 1);
                                 flags |= 1;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 2;
+                                STEP_SIDES(obj)->sides |= 2;
                                 break;
                             }
                         }
@@ -1844,7 +1850,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 2;
+                                    STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
                             else if (tile->kindC == 13 && i == end)
@@ -1856,11 +1862,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
 
                                     a = curRight - x0;
                                     b = curBack - y0;
-                                    newX = a + (0x1000 - b - a) / 2 + x0 - (obj->box2W278 >> 1);
-                                    newY = b + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                    newX = a + (0x1000 - a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 2;
+                                    STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
@@ -1889,7 +1895,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newX = x0 - (obj->box2W278 >> 1);
                                     flags |= 1;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 2;
+                                    STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
                         }
@@ -1907,7 +1913,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                 newX = edge - (obj->box2W278 >> 1);
                                 flags |= 1;
                                 obj->hitTile224 = (u8 *)tile;
-                                STEP_BITS(obj)->sides |= 2;
+                                STEP_SIDES(obj)->sides |= 2;
                                 break;
                             }
                         }
@@ -1929,7 +1935,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newY = a + (b - a) / 2 + y0 + (obj->box2D27C - 0x100);
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 2;
+                                    STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
                             else if (tile->kindC == 14 && i == end)
@@ -1941,11 +1947,11 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
 
                                     a = curRight - x0;
                                     b = curBack - y0;
-                                    newX = a + (0x1000 - b - a) / 2 + x0 - (obj->box2W278 >> 1);
-                                    newY = b + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                    newX = a + (0x1000 - a - b) / 2 + x0 - (obj->box2W278 >> 1);
+                                    newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
                                     flags = 3;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 2;
+                                    STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
                             else
@@ -1970,7 +1976,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                                     newX = x0 - (obj->box2W278 >> 1);
                                     flags |= 1;
                                     obj->hitTile224 = (u8 *)tile;
-                                    STEP_BITS(obj)->sides |= 2;
+                                    STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
                         }
@@ -1991,8 +1997,13 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                        hBase += 0x400;
+                    if (tile->kindA > 3u)
+                    {
+                        if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hBase += 0x400;
+                        else if (tile->mode & STEP_BITS(obj)->art)
+                            sub = 0x1000;
+                    }
                     else if (tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
@@ -2000,14 +2011,19 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                         newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
                         flags |= 2;
                         obj->hitTile224 = (u8 *)tile;
-                        STEP_BITS(obj)->sides |= 1;
+                        STEP_SIDES(obj)->sides |= 1;
                         break;
                     }
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                            hHigh += 0x400;
+                        if ((u32)tile->kindC - 4 <= 2)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hHigh += 0x400;
+                            else if (tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
                         else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
@@ -2016,7 +2032,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                             newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
                             flags |= 2;
                             obj->hitTile224 = (u8 *)tile;
-                            STEP_BITS(obj)->sides |= 1;
+                            STEP_SIDES(obj)->sides |= 1;
                         }
                     }
                 }
@@ -2035,8 +2051,13 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                        hBase += 0x400;
+                    if (tile->kindA > 3u)
+                    {
+                        if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hBase += 0x400;
+                        else if (tile->mode & STEP_BITS(obj)->art)
+                            sub = 0x1000;
+                    }
                     else if (tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
@@ -2044,14 +2065,19 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                         newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
                         flags |= 2;
                         obj->hitTile224 = (u8 *)tile;
-                        STEP_BITS(obj)->sides |= 1;
+                        STEP_SIDES(obj)->sides |= 1;
                         break;
                     }
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                            hHigh += 0x400;
+                        if ((u32)tile->kindC - 4 <= 2)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hHigh += 0x400;
+                            else if (tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
                         else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
@@ -2060,7 +2086,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                             newY = ((cy + 1) << 12) + (obj->box2D27C - 0x100);
                             flags |= 2;
                             obj->hitTile224 = (u8 *)tile;
-                            STEP_BITS(obj)->sides |= 1;
+                            STEP_SIDES(obj)->sides |= 1;
                         }
                     }
                 }
@@ -2079,8 +2105,13 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                        hBase += 0x400;
+                    if (tile->kindA > 3u)
+                    {
+                        if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hBase += 0x400;
+                        else if (tile->mode & STEP_BITS(obj)->art)
+                            sub = 0x1000;
+                    }
                     else if (tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && (cy << 12) < curBack)
@@ -2088,14 +2119,19 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                         newY = (cy << 12) - 0x100;
                         flags |= 2;
                         obj->hitTile224 = (u8 *)tile;
-                        STEP_BITS(obj)->sides |= 4;
+                        STEP_SIDES(obj)->sides |= 4;
                         break;
                     }
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                            hHigh += 0x400;
+                        if ((u32)tile->kindC - 4 <= 2)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hHigh += 0x400;
+                            else if (tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
                         else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
@@ -2104,7 +2140,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile224 = (u8 *)tile;
-                            STEP_BITS(obj)->sides |= 4;
+                            STEP_SIDES(obj)->sides |= 4;
                         }
                     }
                 }
@@ -2123,8 +2159,13 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                        hBase += 0x400;
+                    if (tile->kindA > 3u)
+                    {
+                        if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                            hBase += 0x400;
+                        else if (tile->mode & STEP_BITS(obj)->art)
+                            sub = 0x1000;
+                    }
                     else if (tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && (cy << 12) < curBack)
@@ -2132,14 +2173,19 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                         newY = (cy << 12) - 0x100;
                         flags |= 2;
                         obj->hitTile224 = (u8 *)tile;
-                        STEP_BITS(obj)->sides |= 4;
+                        STEP_SIDES(obj)->sides |= 4;
                         break;
                     }
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2 && (obj->flags20D & 0x20) && !(obj->flags210 & 1))
-                            hHigh += 0x400;
+                        if ((u32)tile->kindC - 4 <= 2)
+                        {
+                            if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+                                hHigh += 0x400;
+                            else if (tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                        }
                         else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
@@ -2148,7 +2194,7 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile224 = (u8 *)tile;
-                            STEP_BITS(obj)->sides |= 4;
+                            STEP_SIDES(obj)->sides |= 4;
                         }
                     }
                 }
@@ -2180,4 +2226,3 @@ NONMATCH("asm/code_08040FB4/obj_step_toward_goal.s", u32 obj_step_toward_goal(st
 done:
     return STEP_BITS(obj)->sides;
 }
-END_NONMATCH

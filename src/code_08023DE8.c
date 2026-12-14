@@ -218,6 +218,19 @@ struct SceneBits8
     u8 b7 : 1;
 } __attribute__((packed));
 
+/* the same eight flags as unsigned int bit fields (a value read comes out word-sized) */
+struct SceneBitsW
+{
+    u32 b0 : 1;
+    u32 b1 : 1;
+    u32 b2 : 1;
+    u32 b3 : 1;
+    u32 b4 : 1;
+    u32 b5 : 1;
+    u32 b6 : 1;
+    u32 b7 : 1;
+} __attribute__((packed));
+
 /* SceneObj.flags246: the pair formation */
 struct SceneField246
 {
@@ -251,9 +264,9 @@ struct SceneBits2D8
 
 struct SceneBitsFA
 {
-    u16 lo5 : 5;
-    u16 field : 5;
-    u16 hi6 : 6;
+    u32 lo5 : 5;
+    u32 field : 5;
+    u32 hi6 : 6;
 } __attribute__((packed));
 
 struct SceneBitsF8
@@ -266,19 +279,19 @@ struct SceneBitsF8
     u16 hi6 : 6;
 } __attribute__((packed));
 
-/* SceneObj.flags208 as a word: which lead is in front (bits 15-16) */
-struct SceneWord208
-{
-    u32 lo15 : 15;
-    u32 lead : 2;
-    u32 hi15 : 15;
-};
+/* SceneObj.flags208 read as a word and masked to the field that says which lead is in front
+   (bits 15-16): 0x8000 means lead 1, 0x10000 means lead 2 */
+#define SCENE_LEAD_BITS(obj) (*(u32 *)&(obj)->flags208 & 0x18000)
 
 struct SysDisplay
 {
     u16 unk0;
     u16 dispcnt;
 };
+
+/* the bytes at offset off of o seen as a struct type, accessed as a member of a padded struct
+   (so the address is formed at the access, after the value is computed) */
+#define MEMBER(o, off, type) (((struct { u8 pad[off]; struct type t; } *)(o))->t)
 
 extern u8 gSys[];
 extern u16 gUnk_02000272;
@@ -300,7 +313,9 @@ void obj_start_scene_mode2(struct SceneObj *obj);
 void scene_transition_step(struct SceneObj *obj);
 void scene_end_begin(struct SceneObj *obj);
 void sprites_obj_step_move(struct SceneObj *obj);
-u8 obj_has_pending_bits(struct SceneObj *obj);
+/* returns 1 when bits 0-1 of flagsF9 are set, else 0; the result is wider than a byte, so a
+   caller that only tests it narrows it to u8 first */
+u16 obj_has_pending_bits(struct SceneObj *obj);
 u8 object_mode_check(struct SceneObj *obj);
 void update_link_slot(void);
 void obj_sequence_step(struct SceneObj *obj);
@@ -357,22 +372,19 @@ void update_obj_list(void);
 void clamp_camera_to_map(void *map, s32 x, s32 y);
 void show_text_window(void *window, u16 y, u8 *text, u16 width);
 
+/* Per-frame update of the scene object. Remaining differences to the original:
+   - the original walks the first two obj_advance_step calls with a post-incremented copy of the
+     sub0A8 pointer (ldmia), this code reloads the base each time; that makes it 2 bytes longer,
+     which moves the padding of the next two literal pools;
+   - in the camera loop of the flags291 case, the first call gets the entities pointer through r7
+     instead of straight from its stack slot. */
 NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct SceneObj *obj))
 {
-    s32 i;
-    s32 n;
-    u16 id;
-    u8 dir;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 zb;
     s32 lvl;
+    struct ScenePart **parts; /* walks obj->entities or a slice of it */
     s32 a;
     s32 b;
     struct ScenePart *linked;
-    struct ScenePart **list;
-    struct VtSlot *entry;
 
     if (obj->slot != -1)
     {
@@ -419,13 +431,14 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
     {
         obj->byte10A--;
         if (obj->flags12A >= 1 && obj->flags12A <= 5 && obj->byte10A == 0)
-            ((struct SceneBits8 *)&obj->flagsFC)->b2 = 1;
+            MEMBER(obj, 0xFC, SceneBits8).b2 = 1;
     }
-    ((struct SceneBits8 *)&obj->flags20A)->b4 = ((struct SceneBits8 *)&obj->flags20A)->b3;
-    if (!((struct SceneBits8 *)&obj->flags291)->b0 && (obj->flags2A9 & 0x40))
+    /* copy bit 3 of flags20A into bit 4, through the word-typed view */
+    MEMBER(obj, 0x20A, SceneBitsW).b4 = MEMBER(obj, 0x20A, SceneBitsW).b3;
+    if (!MEMBER(obj, 0x291, SceneBits8).b0 && (obj->flags2A9 & 0x40))
     {
         sprites_obj_step_move(obj);
-        ((struct SceneBits8 *)&obj->flags2A9)->b6 = obj_has_pending_bits(obj);
+        MEMBER(obj, 0x2A9, SceneBits8).b6 = obj_has_pending_bits(obj);
     }
 
     switch (obj->flags12A)
@@ -438,14 +451,14 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         if (obj->flags2B8 & 0x10)
             break;
         obj->flags12A = 2;
-        ((struct SceneBits8 *)&obj->flagsF9)->b4 = 0;
-        ((struct SceneBits8 *)&obj->flagsF9)->b5 = 0;
+        MEMBER(obj, 0xF9, SceneBits8).b4 = 0;
+        MEMBER(obj, 0xF9, SceneBits8).b5 = 0;
         break;
     case 2:
         if ((obj->flagsFD & 8) && !object_mode_check(obj))
         {
             gUnk_02000272 = obj->half0FE;
-            ((struct SceneBits8 *)&obj->flagsFD)->b3 = 0;
+            MEMBER(obj, 0xFD, SceneBits8).b3 = 0;
             ((struct SysDisplay *)gSys)->dispcnt |= 0x8000;
         }
         update_link_slot();
@@ -462,43 +475,43 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         if (obj_flags_2b5_07_set(obj->sub204))
             break;
         obj->sub200->half242 = obj->sub200->half244 = obj->sub204->half242 = obj->sub204->half244 = 0;
-        ((struct SceneBits8 *)&obj->sub200->flags2B6)->b6 = ((struct SceneBits8 *)&obj->sub200->flags2B6)->b7
-            = ((struct SceneBits8 *)&obj->sub204->flags2B6)->b6 = ((struct SceneBits8 *)&obj->sub204->flags2B6)->b7 = 0;
-        ((struct SceneBits8 *)&obj->sub200->flags351)->b6 = ((struct SceneBits8 *)&obj->sub204->flags351)->b6 = 0;
+        MEMBER(obj->sub200, 0x2B6, SceneBits8).b6 = MEMBER(obj->sub200, 0x2B6, SceneBits8).b7
+            = MEMBER(obj->sub204, 0x2B6, SceneBits8).b6 = MEMBER(obj->sub204, 0x2B6, SceneBits8).b7 = 0;
+        MEMBER(obj->sub200, 0x351, SceneBits8).b6 = MEMBER(obj->sub204, 0x351, SceneBits8).b6 = 0;
         obj->sub204->half23E = obj->sub200->half23E = obj->sub200->half260;
-        ((struct SceneBits8 *)&obj->flags208)->b4 = 1;
+        MEMBER(obj, 0x208, SceneBitsW).b4 = 1;
         pair_turn_and_sample(obj, 0);
-        switch (((struct SceneField246 *)&obj->flags246)->field)
+        switch (MEMBER(obj, 0x246, SceneField246).field)
         {
         case 2:
             if (obj->sub204->byte54 == 0)
             {
-                ((struct SceneBits8 *)&obj->flags20B)->b4 = 1;
+                MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
                 sub_08035988(obj);
             }
             break;
         case 3:
             if (obj->sub204->byte54 == 1)
             {
-                ((struct SceneBits8 *)&obj->flags20B)->b4 = 1;
+                MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
                 sub_08033BAC(obj, obj->sub204);
             }
             break;
         case 4:
             if (obj->sub204->byte54 == 1)
             {
-                ((struct SceneBits8 *)&obj->flags20B)->b4 = 1;
+                MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
                 sub_08034884(obj, obj->sub204);
-                ((struct SceneBits8 *)&obj->sub200->flags351)->b6 = 1;
+                MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 1;
             }
             break;
         }
         obj->flags12A = 2;
-        ((struct SceneBits8 *)&obj->flagsF9)->b4 = 0;
+        MEMBER(obj, 0xF9, SceneBits8).b4 = 0;
         break;
     case 4:
         sprites_obj_step_move(obj);
-        if (obj_has_pending_bits(obj))
+        if ((u8)obj_has_pending_bits(obj))
             break;
         if (obj->sub204->sprite368->frame14 != -1)
         {
@@ -507,21 +520,25 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         }
         obj->sub200->sprite368->frame14 = obj->sub200->sprite368->frame10;
         obj->sub200->sprite368->frame10 = 0;
-        if (((struct SceneBitsFA *)&obj->halfFA)->field == ((struct SceneBits8 *)&obj->flags208)->b2)
-            ((struct SceneBitsFA *)&obj->halfFA)->field ^= 1;
-        ((struct SceneBits8 *)&obj->flags208)->b2 ^= 1;
-        *(u32 *)(gEffectState + 0x528) = ((struct SceneBits8 *)&obj->flags208)->b2;
-        *(u32 *)(gEffectState + 0x530) = ((struct SceneBitsFA *)&obj->halfFA)->field;
-        obj->sub200 = obj->entities[((struct SceneBits8 *)&obj->flags208)->b2];
-        obj->sub204 = obj->entities[((struct SceneBits8 *)&obj->flags208)->b2 ^ 1];
-        ((struct SceneBits8 *)&obj->sub200->flags352)->b7 = 1;
-        ((struct SceneBits8 *)&obj->sub204->flags352)->b7 = 0;
+        if (MEMBER(obj, 0xFA, SceneBitsFA).field == MEMBER(obj, 0x208, SceneBitsW).b2)
+            MEMBER(obj, 0xFA, SceneBitsFA).field ^= 1;
+        MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
+        {
+            u8 *es = gEffectState;
+
+            *(u32 *)(es + 0x528) = MEMBER(obj, 0x208, SceneBitsW).b2;
+            *(u32 *)(es + 0x530) = MEMBER(obj, 0xFA, SceneBitsFA).field;
+        }
+        obj->sub200 = obj->entities[MEMBER(obj, 0x208, SceneBitsW).b2];
+        obj->sub204 = obj->entities[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
+        MEMBER(obj->sub200, 0x352, SceneBits8).b7 = 1;
+        MEMBER(obj->sub204, 0x352, SceneBits8).b7 = 0;
         obj->sub200->sprite368->half4 = 1;
         obj->sub200->sprite368->half6 = 0x100;
         obj->sub204->sprite368->half4 = 2;
         obj->sub204->sprite368->half6 = 0x200;
-        ((struct SceneBits8 *)&obj->sub200->flags351)->b6 = 0;
-        ((struct SceneBits8 *)&obj->sub204->flags351)->b6 = 0;
+        MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 0;
+        MEMBER(obj->sub204, 0x351, SceneBits8).b6 = 0;
         advance_anim_frame(obj, obj->sub200, 0, 0);
         advance_anim_frame(obj, obj->sub204, 0, 0);
         {
@@ -530,14 +547,14 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
             obj->unkEC = t;
         }
         obj->flags12A = 2;
-        ((struct SceneBits8 *)&obj->flagsF9)->b4 = 0;
+        MEMBER(obj, 0xF9, SceneBits8).b4 = 0;
         break;
     case 5:
         if (--obj->timer26E > 0)
             break;
         pair_set_mode(obj, 1, 0);
-        ((struct SceneBits8 *)&obj->sub200->flags351)->b6 = 0;
-        ((struct SceneBits8 *)&obj->sub204->flags351)->b6 = 0;
+        MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 0;
+        MEMBER(obj->sub204, 0x351, SceneBits8).b6 = 0;
         obj->flags12A = 2;
         break;
     case 6:
@@ -557,46 +574,46 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
                 break;
             set_0d80_slot(NULL, 0);
             dma_cnt_stop((u8 *)0x040000B0);
-            ((struct SceneBits8 *)&obj->flagsF9)->b6 = 1;
+            MEMBER(obj, 0xF9, SceneBits8).b6 = 1;
             break;
         }
         switch (obj->flags12A)
         {
         case 7:
         case 8:
-            if (((struct SceneField246 *)&obj->flags246)->field == 7 && obj->flags12A != 8)
+            if (MEMBER(obj, 0x246, SceneField246).field == 7 && obj->flags12A != 8)
             {
-                obj->byte2BB = ((struct PartBits24 *)((u8 *)obj->sub200 + 0x24))->low3;
+                obj->byte2BB = obj->sub200->low3_24;
                 obj->byte2BA = obj->sub200->byte02;
             }
-            ((struct SceneBits8 *)&obj->sub200->flags351)->b6 = 0;
+            MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 0;
             draw_entity_sprite(obj);
-            ((struct SceneBits8 *)&obj->flags2B8)->b6 = (obj->flags12A == 8);
+            MEMBER(obj, 0x2B8, SceneBits8).b6 = (obj->flags12A == 8);
             break;
         case 9:
             set_scene_slot(obj, 0);
             unload_scene(obj);
-            ((struct SceneBits8 *)&obj->flagsF9)->b4 = 1;
+            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
             break;
         case 11:
             set_obj_12c_field(obj, -1);
             object_start_kind(obj);
-            ((struct SceneBits8 *)&obj->flagsF9)->b4 = 1;
+            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
             break;
         case 12:
             set_obj_flags_12c_bit0(obj);
             object_start_flag(obj);
-            ((struct SceneBits8 *)&obj->flagsF9)->b4 = 1;
+            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
             break;
         case 13:
             set_obj_flags_12c_bit1(obj);
             object_start_sign(obj);
-            ((struct SceneBits8 *)&obj->flagsF9)->b4 = 1;
+            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
             break;
         case 14:
             set_scene_state(obj, 0, 0);
             obj_start_scene_mode2(obj);
-            ((struct SceneBits8 *)&obj->flagsF9)->b4 = 1;
+            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
             break;
         case 15:
             set_scene_loaded(obj);
@@ -613,27 +630,30 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
             advance_anim_frame(obj, obj->sub200, 0, 0);
             advance_anim_frame(obj, obj->sub204, 0, 0);
             one[0] = 1;
-            ((struct SceneBits8 *)&obj->flags208)->b2 ^= 1;
-            *(u32 *)(gEffectState + 0x528) = ((struct SceneBits8 *)&obj->flags208)->b2;
-            obj->sub204 = obj->entities[((struct SceneBits8 *)&obj->flags208)->b2 ^ 1];
-            id = obj->half2DA;
-            dir = ((struct SceneBits2D8 *)&obj->flags2D8)->hi3;
-            x = obj->unk2DC;
-            y = obj->unk2E0;
-            z = obj->unk2E4;
-            zb = obj->unk2E8;
-            ((struct SceneBits2D8 *)&obj->flags2D8)->lo5 = one[0] ^ ((struct SceneBits8 *)&obj->flags208)->b2;
-            obj->half2DA = obj->half124;
-            ((struct SceneBits2D8 *)&obj->flags2D8)->hi3 = ((struct PartBits24 *)((u8 *)obj->sub204 + 0x24))->low3;
-            obj->unk2DC = obj->sub204->posX;
-            obj->unk2E0 = obj->sub204->posY;
-            obj->unk2E4 = obj->sub204->posZ;
-            obj->unk2E8 = obj->sub204->posZB;
-            ((struct SceneBits8 *)&obj->sub200->flags351)->b6 = 0;
-            ((struct SceneBits8 *)&obj->sub204->flags351)->b6 = 0;
-            obj_reinit(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
-            ((struct SceneBits8 *)&obj->sub200->flags352)->b7 = 1;
-            ((struct SceneBits8 *)&obj->sub204->flags352)->b7 = 0;
+            MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
+            *(u32 *)(gEffectState + 0x528) = MEMBER(obj, 0x208, SceneBitsW).b2;
+            obj->sub204 = obj->entities[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
+            {
+                u16 id = obj->half2DA;
+                u8 dir = MEMBER(obj, 0x2D8, SceneBits2D8).hi3;
+                s32 x = obj->unk2DC;
+                s32 y = obj->unk2E0;
+                s32 z = obj->unk2E4;
+                s32 zb = obj->unk2E8;
+
+                MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = one[0] ^ MEMBER(obj, 0x208, SceneBitsW).b2;
+                obj->half2DA = obj->half124;
+                MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = obj->sub204->low3_24;
+                obj->unk2DC = obj->sub204->posX;
+                obj->unk2E0 = obj->sub204->posY;
+                obj->unk2E4 = obj->sub204->posZ;
+                obj->unk2E8 = obj->sub204->posZB;
+                MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 0;
+                MEMBER(obj->sub204, 0x351, SceneBits8).b6 = 0;
+                obj_reinit(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
+                MEMBER(obj->sub200, 0x352, SceneBits8).b7 = 1;
+                MEMBER(obj->sub204, 0x352, SceneBits8).b7 = 0;
+            }
             break;
         }
         }
@@ -645,12 +665,12 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         update_obj_pair_anim(obj);
         if (obj_flag_291_bit0(obj))
             break;
-        ((struct SceneBits8 *)&obj->flagsF9)->b6 = 1;
+        MEMBER(obj, 0xF9, SceneBits8).b6 = 1;
         if (!(obj->flags291 & 4))
             break;
-        obj_set_draw_attrs(obj, obj->half2AA, ((struct SceneBits2A8 *)&obj->flags2A8)->lo5,
-                           ((struct SceneBits2A8 *)&obj->flags2A8)->b5, ((struct SceneBits2A9 *)&obj->flags2A9)->field,
-                           -1, -1, 0, 0, 0, ((struct SceneBits2A9 *)&obj->flags2A9)->b5);
+        obj_set_draw_attrs(obj, obj->half2AA, MEMBER(obj, 0x2A8, SceneBits2A8).lo5,
+                           (obj->flags2A8 >> 5) & 1, MEMBER(obj, 0x2A9, SceneBits2A9).field,
+                           -1, -1, 0, 0, 0, MEMBER(obj, 0x2A9, SceneBits2A9).b5);
         obj_start_battle(obj);
         obj->flags12A = 0;
         return;
@@ -670,21 +690,21 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
                 {
                     if (obj_compare_depth(obj->sub200, obj->sub204) == 0)
                     {
-                        set_slot_value((obj->flags208 & 4) ? 9 : 0x1B, -1);
+                        set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
                         swap_sub_pair(obj, 0);
                     }
                 }
                 else
                 {
-                    if (((struct SceneBits2D8 *)&obj->flags2D8)->lo5 == 0x1F)
-                        set_slot_value((obj->flags208 & 4) ? 9 : 0x1B, -1);
+                    if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 == 0x1F)
+                        set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
                     else if (obj->sub204->sprite368->frame14 != -1)
                     {
                         obj->sub204->sprite368->frame10 = obj->sub204->sprite368->frame14;
                         obj->sub204->sprite368->frame14 = -1;
                     }
                     start_sub_pair_step(obj, 0);
-                    if (((struct SceneBits2D8 *)&obj->flags2D8)->lo5 != 0x1F)
+                    if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 != 0x1F)
                     {
                         obj->sub200->sprite368->frame14 = obj->sub200->sprite368->frame10;
                         obj->sub200->sprite368->frame10 = 0;
@@ -709,35 +729,48 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
 
     if (!(obj->flags291 & 1) || obj->byte290 < 0)
     {
-        n = obj->childCount;
-        for (i = 0; i < n; i++)
+        parts = obj->entities;
         {
-            if (obj->entities[i] != NULL)
+            s32 j = obj->childCount;
+
+            for (; j != 0; j--, parts++)
             {
-                entry = (struct VtSlot *)((u8 *)obj->entities[i]->cls + 0x58);
-                entry->fn((u8 *)obj->entities[i] + entry->offset);
-                entry = (struct VtSlot *)((u8 *)obj->entities[i]->cls + 0x88);
-                entry->fn((u8 *)obj->entities[i] + entry->offset);
+                if (*parts != NULL)
+                {
+                    {
+                        struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->cls + 0x58);
+
+                        entry->fn((u8 *)(*parts) + entry->offset);
+                    }
+                    {
+                        struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->cls + 0x88);
+
+                        entry->fn((u8 *)(*parts) + entry->offset);
+                    }
+                }
             }
         }
         if (obj->animStart != 0)
         {
-            list = &obj->entities[obj->animStart];
-            n = obj->animCount;
-            for (i = 0; i < n; i++)
+            struct ScenePart **list = &obj->entities[obj->animStart];
+            s32 j = obj->animCount;
+
+            for (; j != 0; j--, list++)
             {
-                if (!(list[i]->flags216 & 0x20))
-                    obj_step_anim(list[i], obj->frame4);
+                if (!((*list)->flags216 & 0x20))
+                    obj_step_anim(*list, obj->frame4);
             }
         }
         if (obj->motionStart != 0)
         {
-            list = &obj->entities[obj->motionStart];
-            n = obj->motionCount;
-            for (i = 0; i < n; i++)
+            s32 j;
+
+            parts = &obj->entities[obj->motionStart];
+            j = obj->motionCount;
+            for (; j != 0; j--, parts++)
             {
-                if (!(list[i]->flags2B5 & 8))
-                    motion_obj_step_motion(list[i]);
+                if (!((*parts)->flags2B5 & 8))
+                    motion_obj_step_motion(*parts);
             }
         }
         if (obj->flags209 & 1)
@@ -752,27 +785,32 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
                 pair_frame_update(obj);
         }
         update_sub_pair_layers(obj);
-        obj_select_state_code(obj->sub200, ((struct SceneField246 *)&obj->flags246)->field);
-        obj_select_state_code(obj->sub204, ((struct SceneField246 *)&obj->flags246)->field);
+        obj_select_state_code(obj->sub200, MEMBER(obj, 0x246, SceneField246).field);
+        obj_select_state_code(obj->sub204, MEMBER(obj, 0x246, SceneField246).field);
         if (obj->modeCount != 0)
         {
-            list = &obj->entities[obj->modeStart];
-            n = obj->modeCount;
-            for (i = 0; i < n; i++)
-                obj_update_mode(list[i]);
+            struct ScenePart **list = &obj->entities[obj->modeStart];
+            s32 j = obj->modeCount;
+
+            for (; j != 0; j--, list++)
+                obj_update_mode(*list);
         }
-        for (i = 0; i < 8; i++)
-            obj_advance_step(obj->sub0A8[i], obj->entities, obj->childCount);
+        {
+            s32 i;
+
+            for (i = 0; i < 8; i++)
+                obj_advance_step(obj->sub0A8[i], obj->entities, obj->childCount);
+        }
     }
 
     if (!(obj->flags291 & 1) || obj->byte290 <= 0)
     {
         if (obj->flags12A != 7 && obj->flags12A != 8
-            && ((struct SceneBitsF8 *)&obj->flagsF8)->b6 && !((struct SceneBitsF8 *)&obj->flagsF8)->b8
-            && !((struct SceneBitsF8 *)&obj->flagsF8)->b9)
-            camera_update(obj, ((struct SceneBitsFA *)&obj->halfFA)->field);
-        obj->camX = obj->half12E + obj->half27A;
-        obj->camY = obj->half130 + obj->half27C;
+            && MEMBER(obj, 0xF8, SceneBitsF8).b6 && !MEMBER(obj, 0xF8, SceneBitsF8).b8
+            && !MEMBER(obj, 0xF8, SceneBitsF8).b9)
+            camera_update(obj, MEMBER(obj, 0xFA, SceneBitsFA).field);
+        obj->camX = obj->half27A + obj->half12E;
+        obj->camY = obj->half27C + obj->half130;
         if (obj->camX < 0)
             obj->camX = 0;
         else if (obj->camX > obj->mapW - 0xF0)
@@ -781,33 +819,54 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
             obj->camY = 0;
         else if (obj->camY > obj->mapH - 0xA0)
             obj->camY = obj->mapH - 0xA0;
+        parts = obj->entities;
         if (!(obj->flags291 & 1))
         {
-            n = obj->childCount;
-            for (i = 0; i < n; i++)
+            s32 j = obj->childCount;
+
+            for (; j != 0; j--, parts++)
             {
-                entry = (struct VtSlot *)((u8 *)obj->entities[i]->cls + 0x40);
-                entry->fn((u8 *)obj->entities[i] + entry->offset, obj->camX, obj->camY, obj->entities);
-                obj->entities[i]->cls->refresh((u8 *)obj->entities[i] + obj->entities[i]->cls->refreshThisAdj, 0);
-                entry = (struct VtSlot *)((u8 *)obj->entities[i]->cls + 0x48);
-                entry->fn((u8 *)obj->entities[i] + entry->offset);
+                {
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->cls + 0x40);
+
+                    entry->fn((u8 *)(*parts) + entry->offset, obj->camX, obj->camY, obj->entities);
+                }
+                (*parts)->cls->refresh((u8 *)(*parts) + (*parts)->cls->refreshThisAdj, 0);
+                {
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->cls + 0x48);
+
+                    entry->fn((u8 *)(*parts) + entry->offset);
+                }
             }
         }
         else
         {
-            n = obj->childCount;
-            for (i = 0; i < n; i++)
+            s32 i;
+            s32 j = obj->childCount;
+
+            for (i = 0; j != 0; j--, i++)
             {
-                entry = (struct VtSlot *)((u8 *)obj->entities[i]->cls + 0x40);
-                entry->fn((u8 *)obj->entities[i] + entry->offset, obj->camX, obj->camY, obj->entities);
-                entry = (struct VtSlot *)((u8 *)obj->entities[i]->cls + 0x48);
-                entry->fn((u8 *)obj->entities[i] + entry->offset);
+                {
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)parts[i]->cls + 0x40);
+
+                    entry->fn((u8 *)parts[i] + entry->offset, obj->camX, obj->camY, obj->entities);
+                }
+                {
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)parts[i]->cls + 0x48);
+
+                    entry->fn((u8 *)parts[i] + entry->offset);
+                }
             }
         }
-        for (i = 0; i < 8; i++)
         {
-            write_oam_entry(obj->sub0A8[i], obj->camX, obj->camY);
-            update_footprint_level(obj->sub0A8[i]);
+            struct ScenePart **p = obj->sub0A8;
+            s32 j = 8;
+
+            for (; j != 0; j--, p++)
+            {
+                write_oam_entry(*p, obj->camX, obj->camY);
+                update_footprint_level(*p);
+            }
         }
     }
 
@@ -815,25 +874,25 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
     {
         if ((obj->flags208 & 0x10) && obj->sub200->posY == obj->sub204->posY)
         {
-            if (((struct SceneWord208 *)&obj->flags208)->lead == 1)
+            if (SCENE_LEAD_BITS(obj) == 0x8000)
                 obj->sub200->sprite294->depthE--;
-            else if (((struct SceneWord208 *)&obj->flags208)->lead == 2)
+            else if (SCENE_LEAD_BITS(obj) == 0x10000)
                 obj->sub204->sprite294->depthE--;
         }
         if (obj->sub200->link01 != -1)
         {
             linked = obj->entities[obj->sub200->link01];
-            lvl = ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->mid2 > ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->lo2
-                ? ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->lo2
-                : ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->mid2;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite294 + 0x1F))->lo2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite294 + 0x1F))->lo2 = lvl;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite294 + 0x1F))->mid2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite294 + 0x1F))->mid2 = lvl;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite36C + 0x1F))->lo2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite36C + 0x1F))->lo2 = lvl;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite36C + 0x1F))->mid2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub200->sprite36C + 0x1F))->mid2 = lvl;
+            lvl = (u8)(linked->sprite294->mid2 > linked->sprite294->lo2
+                ? linked->sprite294->lo2
+                : linked->sprite294->mid2);
+            if (lvl < obj->sub200->sprite294->lo2)
+                obj->sub200->sprite294->lo2 = lvl;
+            if (lvl < obj->sub200->sprite294->mid2)
+                obj->sub200->sprite294->mid2 = lvl;
+            if (lvl < obj->sub200->sprite36C->lo2)
+                obj->sub200->sprite36C->lo2 = lvl;
+            if (lvl < obj->sub200->sprite36C->mid2)
+                obj->sub200->sprite36C->mid2 = lvl;
             if (obj->sub200->sprite294->depthE >= linked->sprite294->depthE)
                 obj->sub200->sprite294->depthE = linked->sprite294->depthE - 1;
             if (obj->sub200->sprite36C->depthE >= linked->sprite294->depthE)
@@ -842,25 +901,24 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         if (obj->sub204->link01 != -1)
         {
             linked = obj->entities[obj->sub204->link01];
-            lvl = ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->mid2 > ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->lo2
-                ? ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->lo2
-                : ((struct SpriteLevelBits *)((u8 *)linked->sprite294 + 0x1F))->mid2;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite294 + 0x1F))->lo2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite294 + 0x1F))->lo2 = lvl;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite294 + 0x1F))->mid2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite294 + 0x1F))->mid2 = lvl;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite36C + 0x1F))->lo2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite36C + 0x1F))->lo2 = lvl;
-            if (lvl < ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite36C + 0x1F))->mid2)
-                ((struct SpriteLevelBits *)((u8 *)obj->sub204->sprite36C + 0x1F))->mid2 = lvl;
+            lvl = (u8)(linked->sprite294->mid2 > linked->sprite294->lo2
+                ? linked->sprite294->lo2
+                : linked->sprite294->mid2);
+            if (lvl < obj->sub204->sprite294->lo2)
+                obj->sub204->sprite294->lo2 = lvl;
+            if (lvl < obj->sub204->sprite294->mid2)
+                obj->sub204->sprite294->mid2 = lvl;
+            if (lvl < obj->sub204->sprite36C->lo2)
+                obj->sub204->sprite36C->lo2 = lvl;
+            if (lvl < obj->sub204->sprite36C->mid2)
+                obj->sub204->sprite36C->mid2 = lvl;
             if (obj->sub204->sprite294->depthE >= linked->sprite294->depthE)
                 obj->sub204->sprite294->depthE = linked->sprite294->depthE - 1;
             if (obj->sub204->sprite36C->depthE >= linked->sprite294->depthE)
                 obj->sub204->sprite36C->depthE = linked->sprite294->depthE - 1;
         }
-        a = obj->sub200->posY / 256;
-        b = obj->sub204->posY / 256;
-        if (a < b || (a == b && ((struct SceneWord208 *)&obj->flags208)->lead == 2))
+        if ((a = obj->sub200->posY) / 256 < (b = obj->sub204->posY) / 256
+            || (a / 256 == b / 256 && SCENE_LEAD_BITS(obj) == 0x10000))
         {
             sync_levels_with_list(obj->sub200, obj->entities, obj->childCount);
             sync_levels_with_list(obj->sub204, obj->entities, obj->childCount);
@@ -868,9 +926,13 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         else
         {
             sync_levels_with_list(obj->sub204, obj->entities, obj->childCount);
-            sync_levels_with_list(obj->sub200,
-                                  ((struct SceneField246 *)&obj->flags246)->field == 3 ? &obj->entities[1] : obj->entities,
-                                  ((struct SceneField246 *)&obj->flags246)->field == 3 ? obj->childCount - 1 : obj->childCount);
+            {
+                struct ScenePart **list = obj->entities;
+
+                sync_levels_with_list(obj->sub200,
+                                  MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list,
+                                  MEMBER(obj, 0x246, SceneField246).field == 3 ? obj->childCount - 1 : obj->childCount);
+            }
         }
         update_entry_sprites(obj);
         update_obj_list();
@@ -881,8 +943,10 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
     clamp_camera_to_map(obj->map304, obj->camX, obj->camY);
     if (obj->flagsFC & 4)
     {
-        show_text_window(obj->sub31C, (obj->flagsFC & 2) ? 0x74 : 4, obj->table + 0x27C, 0);
-        ((struct SceneBits8 *)&obj->flagsFC)->b2 = 0;
+        u8 *text = obj->table + 0x27C;
+
+        show_text_window(obj->sub31C, !(obj->flagsFC & 2) ? 4 : 0x74, text, 0);
+        MEMBER(obj, 0xFC, SceneBits8).b2 = 0;
     }
 }
 END_NONMATCH
