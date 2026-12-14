@@ -814,13 +814,21 @@ extern s16 gShapeTable[];
 #define WIPE_ROT_X(a, b, ang) ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
 #define WIPE_ROT_Y(a, b, ang) ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
 
-/* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out.
-   Not matching yet: in cases 0/1 the original sets up the gShapeTable pointer before the angle
-   and tests cos / 64 and sin / 64 on the copy; here the angle comes first and the tests use the
-   loaded value. With that, the buffer pointer shared by cases 0/1 and 8/9 loses the r10 it has
-   in the original to the vertexCount pointer and is spilled, so cases 8/9 keep r / 8 in ip
-   instead of on the stack (12-byte frame instead of 20, other registers shifted). */
-NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct SpriteObj *self))
+/* Turns the point (*pa, *pb) by the 256-step angle a (nothing to do for 0). The table values are
+   used at 1/64 and the products divided by 256. */
+static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
+{
+    if (a != 0)
+    {
+        s32 a0 = *pa;
+
+        *pa = (a0 * (gCosineTable[a] / 64) - *pb * (gSineTable[a] / 64)) / 256;
+        *pb = (*pb * (gCosineTable[a] / 64) + a0 * (gSineTable[a] / 64)) / 256;
+    }
+}
+
+/* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out. */
+void iris_timer_step(struct SpriteObj *self)
 {
     struct ShapeTask *task = (struct ShapeTask *)self;
     s32 i;
@@ -849,18 +857,11 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
             t = -t;
         for (i = 0; i < task->vertexCount; i++)
         {
-            s32 x, y, px, py;
-            u8 angle = t * 3;
+            s32 px, py;
 
-            x = gShapeTable[i * 2];
-            y = gShapeTable[i * 2 + 1];
-            px = x;
-            py = y;
-            if (angle != 0)
-            {
-                px = WIPE_ROT_X(x, y, angle) / 256;
-                py = WIPE_ROT_Y(x, y, angle) / 256;
-            }
+            px = gShapeTable[i * 2];
+            py = gShapeTable[i * 2 + 1];
+            wipe_rotate(&px, &py, t * 3);
             px *= scale;
             py *= scale;
             px += FX8(SCREEN_WIDTH / 2);
@@ -939,28 +940,29 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
     case 9:
     {
         s32 t;
-        s32 r, a, b;
+        s32 a, b;
 
         if (task->kind == 9)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        r = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 10, task->duration);
-        a = r * -120 / 1024;
-        b = r * -80 / 1024;
+        /* t becomes the progress in 1/1024: it sizes the corners, and t / 8 is the angle */
+        t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 10, task->duration);
+        a = t * -120 / 1024;
+        b = t * -80 / 1024;
         if (task->kind == 8)
-            r = -r;
-        WIPE_VERTS(task)[0].x = WIPE_ROT_X(a, b, r / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[0].y = WIPE_ROT_Y(a, b, r / 8) + FX8(SCREEN_HEIGHT / 2);
+            t = -t;
+        WIPE_VERTS(task)[0].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[0].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
         a = -a;
-        WIPE_VERTS(task)[1].x = WIPE_ROT_X(a, b, r / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[1].y = WIPE_ROT_Y(a, b, r / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[1].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[1].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
         b = -b;
-        WIPE_VERTS(task)[2].x = WIPE_ROT_X(a, b, r / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[2].y = WIPE_ROT_Y(a, b, r / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[2].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[2].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
         a = -a;
-        WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, r / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, r / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
         clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
         break;
     }
@@ -969,13 +971,14 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
     {
         s32 t;
         s32 scale, radius;
+        s32 size = 0x96;
 
         if (task->kind == 11)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * 0x96, task->duration);
-        radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * 0x96, task->duration);
+        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(size * t, task->duration);
+        radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(size * t, task->duration);
         fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
         break;
     }
@@ -1041,7 +1044,6 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
     }
     }
 }
-END_NONMATCH
 
 /* Releases a screen-wipe task: clears its class, frees its vertex buffer (unless it failed to
    allocate, -1) and calls its release callback, then removes it from the task list. */
