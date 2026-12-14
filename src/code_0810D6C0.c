@@ -1091,15 +1091,26 @@ struct WorldContact
     u16 unk2D6;
 };
 
+/* The two possible rewards of an action entry: each halfword holds a 5-bit weight and an 11-bit
+   item id. */
+struct ActionDrops
+{
+    u8 filler0[0x28];
+    u16 weight0 : 5;
+    u16 item0 : 11;
+    u16 weight1 : 5;
+    u16 item1 : 11;
+};
+
 /* A partner's strength (s16 at +0x108) as 8.8 fixed point. */
 static inline s32 strength_8_8(struct PartnerState *p)
 {
     return *(s16 *)((u8 *)p + 0x108) << 8;
 }
 
-/* Remaining difference: register choice only. The two strength reads get their address in r0
-   instead of r4, and the first action weight is shifted into the total's register (r4) and
-   copied to r5 instead of the other way round. */
+/* Not matching yet: only registers in the two strength reads differ. The original builds both
+   addresses in r4 (constant in r0); here the first address stays in r0 (constant in r1), which
+   swaps r0 and r4 in the second read as well. */
 NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags))
 {
     struct BounceFields
@@ -1276,23 +1287,19 @@ strength:
     case 0x2000000:
         if ((*(u16 *)((u8 *)target->unk28 + 0x122) & 0x180) == 0)
         {
-            s32 first;
-            s32 total;
+            struct ActionDrops *drops = (struct ActionDrops *)actionData;
 
-            total = (u32)(actionData[0x28] << 27) >> 27;
-            first = total;
-            total += (u32)(actionData[0x2A] << 27) >> 27;
-            if (first <= (s32)rand_below(total, mt19937_next()))
+            if (drops->weight0 <= (s32)rand_below(drops->weight0 + drops->weight1, mt19937_next()))
             {
                 *(s16 *)((u8 *)target->unk28 + 0x122) = (*(s16 *)((u8 *)target->unk28 + 0x122) & ~0x180) | 0x100;
-                act = *(u16 *)(actionData + 0x28);
+                act = drops->item0;
             }
             else
             {
                 *(s16 *)((u8 *)target->unk28 + 0x122) = (*(s16 *)((u8 *)target->unk28 + 0x122) & ~0x180) | 0x80;
-                act = *(u16 *)(actionData + 0x2A);
+                act = drops->item1;
             }
-            apply_slot_reward(act >> 5, 1);
+            apply_slot_reward(act, 1);
         }
         break;
     case 0x100000:

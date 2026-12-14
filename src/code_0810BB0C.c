@@ -186,8 +186,8 @@ static inline struct Fig *fig_handle(struct Fig *f)
     return (struct Fig *)((u8 *)f + 8);
 }
 
-void draw_text(void *bank, u32 a, u32 b, u32 y, u32 text, u32 pal);
-void vram_slots_draw_number(void *bank, u32 a, u32 b, u32 y, u32 value, u32 pal, u32 p7, u32 p8);
+void draw_text(void *bank, u8 maxTiles, u16 x, u16 y, u32 text, u8 pal);
+void vram_slots_draw_number(void *bank, u8 maxTiles, u16 x, u16 y, u32 value, u8 pal, u32 align, u32 font);
 u32 vcount_store(u32 *p);
 void copy_gauge_tiles(void *obj);
 void fill_slot(void *slot, u32 idx, u32 v);
@@ -261,9 +261,9 @@ static inline void *world_slot4(void)
     return gWorld->slot4Tiles;
 }
 
-/* Not matching yet: the register allocation differs. kind and frame trade r8/r9, the case 2 palette
- * goes to the stack instead of ip, and item << 4 is held in a second register instead of reusing
- * frame (frame 0x34 instead of 0x2c). */
+/* Not matching yet: only registers in the gauge setup after the last row differ. height lands in r2
+ * and the gWorld address in r1 (the original has them the other way round), which shifts a few of
+ * the following register choices. */
 NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_rows(struct EffRow *obj))
 {
     void *bank;
@@ -274,9 +274,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
     s32 row;
     s32 idx;
     s32 item;
-    u32 frame;
     u32 vslot;
-    const u8 *itemTable = (const u8 *)gItemTable;
 
     kind = obj->flags & 0xF;
     bank = gWorld->tileBank;
@@ -337,6 +335,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
             struct Unit24 *rec = &gWorld->units[item];
             u32 pal;
             u32 y;
+            u32 frame;
 
             if ((gWorld->tierBits >> (item << 1)) & 2)
             {
@@ -347,7 +346,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                 frame = rec->unk10;
             }
             if ((s32)frame > active->unkFC
-                || ((active->unk11E >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+                || (((active->unk11E & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
                 pal = 3;
             }
@@ -375,7 +374,6 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                 pal = 1;
             }
             marked = 0;
-            frame = item << 4;
             for (slot = 0; slot < 2; slot++)
             {
                 struct Fig *fig = gWorld->figs[slot];
@@ -384,7 +382,7 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                 {
                     continue;
                 }
-                switch (itemTable[frame])
+                switch (gItemTable[item].kind)
                 {
                 case 1:
                     if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->unkF8)
@@ -463,19 +461,26 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
             if ((s32)obj->flags < 0)
             {
                 s32 units;
+                u32 height;
 
                 obj->flags &= 0x7FFFFFFF;
                 obj->row = 0;
                 switch (kind)
                 {
                 case 0:
-                    units = (u32)(gWorld->count0 * 0xB + 8) >> 3;
+                    height = gWorld->count0;
+                    height *= 0xB;
+                    units = (height + 8) >> 3;
                     break;
                 case 1:
-                    units = (u32)(gWorld->count1 * 0xB + 8) >> 3;
+                    height = gWorld->count1;
+                    height *= 0xB;
+                    units = (height + 8) >> 3;
                     break;
                 case 2:
-                    units = (u32)(gWorld->count2 * 0xB + 8) >> 3;
+                    height = gWorld->count2;
+                    height *= 0xB;
+                    units = (height + 8) >> 3;
                     break;
                 }
                 set_tile_slot(gWorld->slot4Tiles, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind],
