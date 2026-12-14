@@ -1,5 +1,8 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+
+/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
+void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 
 void heap_free(void *p);
@@ -647,7 +650,7 @@ void load_engine_block(void)
 
     block = &gUnk_03000FB4;
     driverOff = (u32)menu_obj_routine - (u32)tile_shift_copy;
-    textOff = driverOff + (0x0819A4F0 - (u32)iwram_overlay);
+    textOff = driverOff + ((u32)thunk_set_r0_91_jump - (u32)iwram_overlay);
     size = textOff + ((u32)var_block_routine - (u32)rect_fill_routine);
     *block = heap_alloc_raw(0, size, gEngineBlockTag);
     cpu_set(tile_shift_copy, *block, ((driverOff << 9) >> 11) | 0x04000000);

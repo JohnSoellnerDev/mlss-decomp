@@ -1,5 +1,8 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+
+/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
+void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 
 struct ViewFrame
@@ -921,7 +924,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u32 data)
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->cleared, 0xC0);
     gUnk_03001008 = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
     *gUnk_03001008 |= 1;
-    SET_FIELD(obj->driver, heap_alloc(0x0819A4F0 - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
+    SET_FIELD(obj->driver, heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
     driver_tables_init(obj->driver, gDriverParams);
     SET_FIELD(obj->small, heap_alloc2(0x14, 0, gTagSmall, 1));
     SET_FIELD(obj->gfx, heap_alloc(0xF1F, 0, gTagGfx288, 1));

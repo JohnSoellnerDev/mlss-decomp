@@ -1,4 +1,7 @@
 #include "global.h"
+
+/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
+void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 
 void task_insert(void *node, u8 kind, u32 data);
@@ -548,7 +551,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
     v = -1;
     ((s16 *) sys16)[1] = v;
   }
-  tb->unk34 = heap_alloc(((u32) 0x0819A4F0) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
+  tb->unk34 = heap_alloc(((u32) thunk_set_r0_91_jump) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
   driver_tables_init(tb->unk34, gDriverParams);
   tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);
   tb->unk24 = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);

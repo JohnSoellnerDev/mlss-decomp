@@ -1,5 +1,8 @@
 #include "global.h"
 
+/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
+void thunk_set_r0_91_jump(void);
+
 struct SysFlags888
 {
     u8 lo3 : 3;
@@ -423,7 +426,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
   }
   gUnk_02000080 = 0x7FFF;
   ((struct SysBlock *) gSys)->unk2 = 0xFFFF;
-  obj->unk2C = heap_alloc(((u32) 0x0819A4F0) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
+  obj->unk2C = heap_alloc(((u32) thunk_set_r0_91_jump) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
   driver_tables_init(obj->unk2C, gDriverParams);
   obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
   obj->unk20 = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
@@ -835,7 +838,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind)
     gUnk_02000080 = 0x7FFF;
     sys = gSys;
     ((struct SysBlock *)sys)->unk2 = 0xFFFF;
-    obj->unk2C = heap_alloc((u32)0x0819A4F0 - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
+    obj->unk2C = heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
     driver_tables_init(obj->unk2C, gDriverParams);
     obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
     obj->unk20 = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
@@ -1387,7 +1390,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
         obj->sprites58[j]->flags12 |= 0x10;
     }
-    obj->heap28 = heap_alloc((u32)0x0819A4F0 - (u32)iwram_overlay, 0, gTagBbwf, 1);
+    obj->heap28 = heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagBbwf, 1);
     driver_tables_init(obj->heap28, gDriverParams);
     obj->heap2C = heap_alloc2(0x14, 0, gTagBbwi, 1);
     obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);

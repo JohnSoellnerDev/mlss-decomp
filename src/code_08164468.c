@@ -1,5 +1,8 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+
+/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
+void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 
 struct Obj
@@ -1386,7 +1389,7 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
         win[21] = (s32)(&gUnk_0200001C + 1);
         break;
     }
-    size = 0x0819A4F0 - (u32)iwram_overlay;
+    size = (u32)thunk_set_r0_91_jump - (u32)iwram_overlay;
     win[17] = (s32)heap_alloc_raw(0, size, gHeapTagWindowBig);
     zero = 0;
     cpu_fast_set(&zero, (void *)win[17], 0x01000000 | ((size / 4) & 0x1FFFFF));
