@@ -973,10 +973,12 @@ void menu_sprites_init(struct MenuObj *obj)
  * the mark of a new entry) with the scroll arrows, the coins, the amount carried of the entry
  * under the cursor, the amount and the total price while choosing an amount, and on the gear
  * screen the stats of the bro who tries the gear on. Returns the next free OAM entry.
- * Not matching yet: in the gear list the original tests role == 3 before role == 0 and keeps the
- * zero for the double marker and the new-entry mark in sl (hoisted out of the loop); the rest are
- * register choices (the first-iteration constants of the kindB6 loops, 0x7F and the kind in
- * sl/r8 in the stats part, a few reload registers). */
+ * Not matching yet. The first kindB6 loop matches. In the second one the constants 0 and 1 swap
+ * r1 and r2. In the gear list the original keeps the zero for the double marker and the new-entry
+ * mark in sl, set once before the loop, and its frame is 4 bytes bigger (next and nextRow at
+ * [sp,#92] and [sp,#96]). Writing the role test as `if (role == 3) {...} else { next...;
+ * if (role != 0) draw; }` gives the original's test order, but obj then takes sl. The rest are
+ * register choices: 0x7F and the kind in sl/r8 in the stats part, and a few reload registers. */
 NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct MenuObj *obj, u32 oam))
 {
     u8 *carried[2];
@@ -1015,10 +1017,13 @@ NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct Men
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
-            for (i = 0; i < 2; i++)
             {
-                if ((obj->kindB6 >> i) & 1)
-                    oam = draw_sprite(oam, 0xD9 + i * 3, 8 + i * 8, 0, 1, 0, 0x25C + i * 2, 2, 2, 0, 0);
+                s32 j;
+                for (j = 0; j < 2; j++)
+                {
+                    if ((obj->kindB6 >> j) & 1)
+                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
+                }
             }
         }
         else
@@ -1039,10 +1044,13 @@ NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct Men
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF3, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
-            for (i = 0; i < 2; i++)
             {
-                if ((obj->kindB6 >> i) & 1)
-                    oam = draw_sprite(oam, 0xD9 + i * 3, 8 + i * 8, 0, 1, 0, 0x25C + i * 2, 2, 2, 0, 0);
+                s32 j;
+                for (j = 0; j < 2; j++)
+                {
+                    if ((obj->kindB6 >> j) & 1)
+                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
+                }
             }
         }
 

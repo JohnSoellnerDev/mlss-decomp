@@ -335,10 +335,10 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
  * rolls a random stat every sixth frame; mode 2 waits 60 frames, then uses the chosen entry and
  * collects the entries again. Then the keys move the cursor, choose entries and targets, switch
  * places with L and R, or close the menu with B (returns 2 then, otherwise 0).
- * Not matching yet: after the place tests of REEL_ENTRY_CHANGED the original reads the place again
- * (here it is folded), the constant 1 of the A path stays in r10 so `result` goes to the stack
- * (frame 0x48 instead of 0x44), the key value is copied once more before B, and a few reload
- * registers differ. */
+ * Not matching yet: inside the place-0 and place-1 branches of REEL_ENTRY_CHANGED the original reads
+ * the place again (here it is folded to a constant). Testing the field directly gives the re-read,
+ * but the place then lands in r3 instead of r2 and the two copies get cross-jumped. Also the key
+ * value is copied once more before B, and a few reload registers differ. */
 NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct WindowObj *obj))
 {
     struct MenuParent *parent;
@@ -348,6 +348,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     u8 count;
     u32 pressed;
     u32 result;
+    u32 aPlace; /* place under the cursor when A is pressed (0 in that path) */
     u8 done;
     u16 keys;
 
@@ -562,7 +563,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     }
 
     /* A on place 0: choose the entry and find out whom it can be used on */
-    if ((obj->keys180->pressed & 1) && (result = obj->place194) == 0)
+    if ((obj->keys180->pressed & 1) && (aPlace = obj->place194) == 0)
     {
         u32 savedHp = 0;
         u32 side;
@@ -570,7 +571,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
         if (!parent->sameArea)
         {
             savedHp = gParty->bro[(side = parent->side) ^ 1].hp;
-            gParty->bro[side ^ 1].hp = result;
+            gParty->bro[side ^ 1].hp = aPlace;
         }
         obj->mark196 = text_slot_status(obj->list8C[obj->symbol18B[obj->place194]]);
         if (!(gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].flags4 & 1))
@@ -594,7 +595,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
             {
                 obj->sprite30->x = 0x66;
                 obj->sprite30->y = 0x35;
-                obj_load_record(obj->sprite30, 5, 0, 0, result);
+                obj_load_record(obj->sprite30, 5, 0, 0, aPlace);
             }
             obj->symbol18B[obj->place194] |= 0x80;
             set_slot_value(0x60, -1);
@@ -606,7 +607,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
         set_slot_value(0x60, -1);
         obj->redraw152 = 1;
         obj->redraw153 = 1;
-        obj->mode198 = result;
+        obj->mode198 = aPlace;
         obj->sprite30->x = icons.image[obj->mark196];
         obj->sprite30->y = 0x5D;
         goto end;

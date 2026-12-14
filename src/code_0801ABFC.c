@@ -1310,18 +1310,30 @@ static inline void plot_4bpp(u8 **bitmap, s16 x, s16 y, s16 color)
         *p = (*p & 0xF0) | color;
 }
 
-void FUN_0001274c(void);
-NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s16 fromX, s16 fromY, s16 toX, s16 toY, u32 color))
+/* Draws a line in the 4bpp 256-pixel-wide bitmap at *bitmap, clipped to the screen, with a
+ * symmetric double-step algorithm: every step plots two pixels from each end, picking one of three
+ * patterns by the error term, then the last (length + 1) % 4 - 1 pixels are plotted from the start.
+ * The steep branch adds dy * 4 (not dx * 4) in its shallow loop and compares with (dy - dx) * 2 in
+ * its steep loop, as the original does.
+ * Remaining difference: register allocation inside the plots (the pixel pointer always gets r6,
+ * the original alternates r3/r6), the steep loop with dx * 2 > dy also keeps (s16)sy out of the
+ * loop (frame 0x80 instead of 0x7c), and the stores of sx = 1 / sy = 1 come one insn early. */
+NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s32 fromX, s32 fromY, s32 toX, s32 toY, u32 color))
 {
-    /* copies: clip_to_screen_rows takes their addresses (a parameter whose address is taken would
-     * be stored before the original assembly in the ROM build) */
-    s16 x0 = fromX, y0 = fromY, x1 = toX, y1 = toY;
-    s32 dx, dy, sx, sy, err, n, i;
+    s16 x0 = fromX;
+    s16 y0 = fromY;
+    s16 x1 = toX;
+    s16 y1 = toY;
     u8 c;
+    s16 dx;
+    s16 dy;
+    s16 sx;
+    s16 sy;
+    s16 err;
 
-    c = color & 0xFF;
+    c = color;
     if (!clip_to_screen_rows(bitmap, &x0, &y0, &x1, &y1))
-        FUN_0001274c();
+        return;
     dx = x1 - x0;
     dy = y1 - y0;
     sx = 1;
@@ -1338,34 +1350,207 @@ NONMATCH("asm/code_0801ABFC/sub_0801C124.s", void sub_0801C124(u8 **bitmap, s16 
     }
     if (dx >= dy)
     {
-        err = 2 * dy - dx;
-        for (i = 0; i <= dx; i++)
+        s32 i;
+
+        err = -dx;
+        if (dx >= dy * 2)
+        {
+            s32 j;
+
+            for (j = 0; j < (dx + 1) / 4; j++)
+            {
+                err += dy * 4;
+                if (err < 0)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0, c);
+                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                }
+                else if (err < dy * 2)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0, c);
+                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                    y0 += sy;
+                    y1 -= sy;
+                    err -= dx * 2;
+                }
+                else
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    y0 += sy;
+                    y1 -= sy;
+                    plot_4bpp(bitmap, x0 + sx, y0, c);
+                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                    err -= dx * 2;
+                }
+            }
+        }
+        else
+        {
+            s32 j;
+
+            for (j = 0; j < (dx + 1) / 4; j++)
+            {
+                err += dy * 4 - dx * 2;
+                if (err >= 0)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0 + sy, c);
+                    plot_4bpp(bitmap, x1 - sx, y1 - sy, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                    err -= dx * 2;
+                }
+                else if (err < (dy - dx) * 2)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0, c);
+                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                    y0 += sy;
+                    y1 -= sy;
+                }
+                else
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    y0 += sy;
+                    y1 -= sy;
+                    plot_4bpp(bitmap, x0 + sx, y0, c);
+                    plot_4bpp(bitmap, x1 - sx, y1, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                }
+            }
+        }
+        for (i = 1; i < (dx + 1) % 4; i++)
         {
             plot_4bpp(bitmap, x0, y0, c);
+            x0 += sx;
+            err += dy * 2;
             if (err >= 0)
             {
                 y0 += sy;
-                err -= 2 * dx;
+                err -= dx * 2;
             }
-            x0 += sx;
-            err += 2 * dy;
         }
     }
     else
     {
-        err = 2 * dx - dy;
-        for (i = 0; i <= dy; i++)
+        s32 i;
+
+        err = -dy;
+        if (dy >= dx * 2)
+        {
+            s32 j;
+
+            for (j = 0; j < (dy + 1) / 4; j++)
+            {
+                err += dy * 4;
+                if (err < 0)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0 + sy, c);
+                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                }
+                else if (err < dx * 2)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0 + sy, c);
+                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                    x0 += sx;
+                    x1 -= sx;
+                    err -= dy * 2;
+                }
+                else
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    x0 += sx;
+                    x1 -= sx;
+                    plot_4bpp(bitmap, x0, y0 + sy, c);
+                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                    err -= dy * 2;
+                }
+            }
+        }
+        else
+        {
+            s32 j;
+
+            for (j = 0; j < (dy + 1) / 4; j++)
+            {
+                err += dx * 4 - dy * 2;
+                if (err >= 0)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0 + sx, y0 + sy, c);
+                    plot_4bpp(bitmap, x1 - sx, y1 - sy, c);
+                    x0 += sx * 2;
+                    x1 -= sx * 2;
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                    err -= dy * 2;
+                }
+                else if (err < (dy - dx) * 2)
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    plot_4bpp(bitmap, x0, y0 + sy, c);
+                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                    x0 += sx;
+                    x1 -= sx;
+                }
+                else
+                {
+                    plot_4bpp(bitmap, x0, y0, c);
+                    plot_4bpp(bitmap, x1, y1, c);
+                    x0 += sx;
+                    x1 -= sx;
+                    plot_4bpp(bitmap, x0, y0 + sy, c);
+                    plot_4bpp(bitmap, x1, y1 - sy, c);
+                    y0 += sy * 2;
+                    y1 -= sy * 2;
+                }
+            }
+        }
+        for (i = 1; i < (dy + 1) % 4; i++)
         {
             plot_4bpp(bitmap, x0, y0, c);
+            y0 += sy;
+            err += dx * 2;
             if (err >= 0)
             {
                 x0 += sx;
-                err -= 2 * dy;
+                err -= dy * 2;
             }
-            y0 += sy;
-            err += 2 * dx;
         }
     }
-    FUN_0001274c();
 }
 END_NONMATCH

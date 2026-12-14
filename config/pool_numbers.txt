@@ -40,3 +40,7 @@
 080218A0  find_or_alloc_obj_slots: 0x02000280 written as a number
 08021904  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
 08021908  find_or_alloc_obj_slots: 0x02000280 written as a number
+08130DC4  status_obj_step_0a54: 0x02000080 written as a number
+081317DC  status_obj_step_0a54: 0x02000010 written as a number
+081317E0  status_obj_step_0a54: 0x02000012 written as a number
+0813199C  status_obj_step_0a54: 0x02000008 written as a number
