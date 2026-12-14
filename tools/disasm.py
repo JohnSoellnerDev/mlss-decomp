@@ -10,7 +10,8 @@ overwritten). Files only change when their text does; files of functions that no
 exist are removed.
 
 Every function runs from its entry to the next symbol in config/symbols.txt. Inside that
-range the code is followed recursively (branches, jump tables); words loaded with
+range the code is followed recursively (branches, jump tables, code addresses in pool words
+such as the landing label of __builtin_setjmp); words loaded with
 `ldr rX, [pc, #n]` become literal pools. Pool words are written as symbols where the value
 is a known function or data address (see `symbolize`). Bytes behind the last reached
 instruction/pool word that are not alignment padding are reported as data ("tail"), so the
@@ -104,6 +105,11 @@ class Disassembler:
             f.insns.clear(); f.jt.clear(); f.labels.clear(); f.calls.clear(); f.inner_bl.clear()
             pool_before, jt_before = set(f.pool), set(f.known_jt)
             self._walk(f, [f.addr])
+            entries = self._code_pointers(f) - f.labels
+            while entries:
+                f.labels |= entries
+                self._walk(f, sorted(entries))
+                entries = self._code_pointers(f) - f.labels
             f.known_jt |= set(f.jt)
             if f.pool == pool_before and f.known_jt == jt_before:
                 break
@@ -141,6 +147,19 @@ class Disassembler:
                 if stop:
                     break
                 a += insn.size
+
+    def _code_pointers(self, f):
+        """Code addresses inside the function held by its pool words: the landing label that
+        __builtin_setjmp stores is only reached through such a word, so it is another entry point
+        of the walk. Only instruction boundaries count (not inside an instruction, a pool word or
+        a jump table)."""
+        inside = set()
+        for a, i in f.insns.items():
+            inside.update(range(a + 1, a + i.size))
+        for a in list(f.pool) + list(f.jt):
+            inside.update(range(a, a + 4))
+        step = 2 if f.thumb else 4
+        return {w for w in map(self.u32, f.pool) if f.addr < w < f.limit and w % step == 0 and w not in inside}
 
     def _pc_rel(self, f, insn):
         """Address loaded by `ldr rX, [pc, #n]`, or None."""

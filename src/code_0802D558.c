@@ -194,6 +194,20 @@ struct Bits8
     u8 b7 : 1;
 };
 
+/* The same eight bits of a flag byte, declared as u16 bit fields: the stores still use ldrb/strb,
+ * but the masks are built as words, so a store of 1 shares its register with the other masks. */
+struct Bits8H
+{
+    u16 b0 : 1;
+    u16 b1 : 1;
+    u16 b2 : 1;
+    u16 b3 : 1;
+    u16 b4 : 1;
+    u16 b5 : 1;
+    u16 b6 : 1;
+    u16 b7 : 1;
+};
+
 /* SceneObj's flag bytes 0xF8 and 0x208 as bits at their own offsets: reads through a 4-byte view
  * struct like Bits8 become word loads, through this one they stay byte loads. */
 struct PairFlagBits
@@ -965,25 +979,27 @@ u32 anchor_tile_matches(struct SceneObj *obj, u32 mode)
     return 0;
 }
 
-/* NONMATCH: only the registers of the flag byte differ: the target keeps the byte in r0 (the first AND
-   takes the mask's register), here it stays in r1 (the loaded byte's register). */
-NONMATCH("asm/code_0802D558/set_sub_pair_mode.s", void set_sub_pair_mode(struct SceneObj *obj, u8 a, u8 b, u8 c))
+/* Only while flags208 bit 4 is set: leaves pair modes 0x14-0x1C first, stores the new mode flags, clears
+   bits 5-7 of both parts' flags20C and restarts part B's animation. */
+void set_sub_pair_mode(struct SceneObj *obj, u8 a, u8 b, u8 c)
 {
     u32 pair_mode;
-    u32 v;
 
     if (obj->flags208 & 0x10)
     {
         pair_mode = obj->flags246 & 0x1C;
         if (pair_mode == 0x14 || pair_mode == 0x18 || pair_mode == 0x1C)
             pair_set_mode(obj, 0, 0);
-        /* Rebuild the flag byte in a word: clear bit 4, put a's low bit in bit 6, c in bit 7, set bit 0. */
-        v = obj->flags208 & ~0x10;
-        v = ((a & 1) << 6) | (v & ~0x40);
-        v = (c << 7) | (v & 0x7F);
-        v |= 1;
-        *(u8 *)&obj->flags208 = v;
-        ((struct Bits8 *)&obj->flags20B)->b1 = b;
+        /* Clear bit 4, put a in bit 6 and c in bit 7, set bit 0; b goes to bit 1 of flags20B. */
+        {
+            struct Bits8H *f = (struct Bits8H *)&obj->flags208;
+
+            f->b4 = 0;
+            f->b6 = a;
+            f->b7 = c;
+            f->b0 = 1;
+        }
+        ((struct Bits8H *)&obj->flags20B)->b1 = b;
         {
             struct Bits8 *bits = (struct Bits8 *)&obj->subA->flags20C;
 
@@ -1004,7 +1020,6 @@ NONMATCH("asm/code_0802D558/set_sub_pair_mode.s", void set_sub_pair_mode(struct 
         advance_anim_frame(obj, obj->subB, 0, 0);
     }
 }
-END_NONMATCH
 
 void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
 /*

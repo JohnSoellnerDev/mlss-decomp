@@ -358,10 +358,15 @@ void release_timers_0908(void)
     gUnk_03000D70 = 0;
 }
 
-/* Remaining differences: the original ORs the slot words with -1 (mov/neg), this one with 0xFFFF
-   from the pool; and the parameters land in other callee-saved registers (original: a0 in r8,
-   a1 in r4, a2 in r5, aux in r6). */
-NONMATCH("asm/code_08020798/init_obj_09a8.s", void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3))
+/* Stores v into a byte start value and into the cursor that begins at it. */
+#define SET_BYTE_PAIR(start, cursor, v) do { (start) = (v); (cursor) = (v); } while (0)
+
+/* Sets up the object list and the heap: gModelCtx points at the list head, the heap's first block
+   record becomes one free block covering EWRAM up to the list, the head is cleared and gets its
+   tile range end (a0), slot start (a1) and palette start (a2), all 16 slots are marked free, and
+   a 0xA28-byte node buffer is allocated (from heap pool 0 when bit 7 of a3 is set, else pool 1)
+   and filled with 0x82 free nodes after the sprite buffers are set up from a3. */
+void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
 {
     struct ObjListHead *obj = &gUnk_0203FFB8;
     struct BlockRec *aux = &gUnk_0203FFA8;
@@ -373,12 +378,9 @@ NONMATCH("asm/code_08020798/init_obj_09a8.s", void init_obj_09a8(u16 a0, u8 a1, 
     aux->size = 0x0003FFB8;
     aux->kind = 0;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x40);
-    obj->unk0A = a0;
-    obj->rangeEnd = a0;
-    obj->unk04 = a1;
-    obj->unk03 = a1;
-    obj->unk06 = a2;
-    obj->unk05 = a2;
+    obj->rangeEnd = obj->unk0A = a0;
+    SET_BYTE_PAIR(obj->unk04, obj->unk03, a1);
+    SET_BYTE_PAIR(obj->unk06, obj->unk05, a2);
     obj->firstBlock = aux;
     for (i = 0; i < 16; i++)
         obj->slots0C[i] |= OBJ_SLOT_FREE;
@@ -386,7 +388,6 @@ NONMATCH("asm/code_08020798/init_obj_09a8.s", void init_obj_09a8(u16 a0, u8 a1, 
     setup_sprite_buffers(a3);
     init_node_list(obj->buf3C, 0x82);
 }
-END_NONMATCH
 
 u32 obj_gfx_step(struct ObjNode *obj, u32 value, u8 *ctr);
 /* One pass over the list's objects that have flag 0x40: each gets a palette and a tile range, shared

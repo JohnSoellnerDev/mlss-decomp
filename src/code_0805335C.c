@@ -211,16 +211,17 @@ extern const u8 gOamStyleBytes[];
 extern const u16 gOamTextHalves[];
 extern const u16 gOamArrowHalves[];
 extern u8 gUnk_03000BD4;
-/* NONMATCH: in the mark loop the hoisted constants land in other registers: the target keeps
-   gOamTextHalves in ip, 6 in r10 and 0x4000 in r8 and reloads 0xC00 at each use; here 0xC00 keeps
-   r8 (0x4000 ip, gOamTextHalves r10) and 6 is reloaded instead. */
+/* NONMATCH: only the mark loop's pre-header differs. The address of gUnk_03000BD4 and the mask 6
+   are both hoisted and end up with the same global-alloc priority; the address has the lower pseudo
+   number and wins r10, so 6 is reloaded at each use. The target gives r10 to 6 and loads the
+   address from the pool at each use. */
 NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct TextboxObj *task))
 {
   struct TextboxObj *box;
   u16 *oam;
   u8 x;
   s32 i;
-  u32 bit;
+  u16 bit;
   box = task->unk14;
   oam = ((struct 
   {
@@ -276,17 +277,19 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
     oam += 4;
     for (i = 0; i < 3; i++, x += 0x18)
     {
+      struct TextboxFlags *flags = (struct TextboxFlags *) &box->unk3C;
+
       if (((gUnk_03000BD4 & 6) != 2) && (i == 1))
       {
         bit = 1;
       }
       else
       {
-        bit = ((u8) ((((struct TextboxFlags *) &box->unk3C)->marks >> i) ^ 1)) & 1;
+        bit = ((u8) ((flags->marks >> i) ^ 1)) & 1;
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x8098;
-      oam[2] = (u16) ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style];
+      oam[2] = (u16) ((bit << 12) | 0xC00) | gOamTextHalves[flags->style];
       oam += 4;
       if (((gUnk_03000BD4 & 6) == 2) || (i != 1))
       {
@@ -294,7 +297,7 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x80B0;
-      oam[2] = (u16) ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8);
+      oam[2] = (u16) ((bit << 12) | 0xC00) | (gOamTextHalves[flags->style] + 8);
       oam += 4;
     }
 

@@ -666,13 +666,16 @@ extern u8 *gUnk_03000FC0;
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 u32 inc_counter(u16 id);
 
+/* The bits of `mask` that are set in a byte-sized flag set. */
+static inline u8 flags_test(u8 flags, u8 mask)
+{
+    return flags & mask;
+}
+
 /* Bumps the hero counter for the current mode and returns the hero index of that mode once its
    counter has reached the threshold (flag 0x22F set, index nonzero, open and done bits clear),
-   marking it open; 0 otherwise.
-   NONMATCH: register allocation only. The original keeps the gWorld address in r6 and count in r7,
-   here count takes r6 (it is allocated before the case temporaries) and the last case's pointer
-   ends up in ip instead of r6. */
-NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
+   marking it open; 0 otherwise. */
+u32 hero_select_index(void)
 {
     s32 count;
     u8 counterIds[8];
@@ -745,7 +748,7 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
             break;
         case 3:
             if (indices[2] != 0 && !(((struct PartyHero *)gParty)->open1 & 1)
-                && !(((struct PartyHero *)gParty)->done1 & 1) && thresholds[2] <= count)
+                && !flags_test(((struct PartyHero *)gParty)->done1, 1) && thresholds[2] <= count)
             {
                 ((struct PartyHero *)gParty)->open1 |= 1;
                 return indices[2];
@@ -753,7 +756,7 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
             break;
         case 6:
             if (indices[3] != 0 && !(((struct PartyHero *)gParty)->open2 & 1)
-                && !(((struct PartyHero *)gParty)->done2 & 1) && thresholds[3] <= count)
+                && !flags_test(((struct PartyHero *)gParty)->done2, 1) && thresholds[3] <= count)
             {
                 ((struct PartyHero *)gParty)->open2 |= 1;
                 return indices[3];
@@ -775,7 +778,7 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
             break;
         case 3:
             if (indices[5] != 0 && !(((struct PartyHero *)gParty)[1].open1 & 1)
-                && !(((struct PartyHero *)gParty)[1].done1 & 1) && thresholds[5] <= count)
+                && !flags_test(((struct PartyHero *)gParty)[1].done1, 1) && thresholds[5] <= count)
             {
                 ((struct PartyHero *)gParty)[1].open1 |= 1;
                 return indices[5];
@@ -783,7 +786,7 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
             break;
         case 4:
             if (indices[6] != 0 && !(((struct PartyHero *)gParty)[1].open1 & 2)
-                && !(((struct PartyHero *)gParty)[1].done1 & 2) && thresholds[6] <= count)
+                && !flags_test(((struct PartyHero *)gParty)[1].done1, 2) && thresholds[6] <= count)
             {
                 ((struct PartyHero *)gParty)[1].open1 |= 2;
                 return indices[6];
@@ -791,7 +794,7 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
             break;
         case 6:
             if (indices[7] != 0 && !(((struct PartyHero *)gParty)[1].open2 & 1)
-                && !(((struct PartyHero *)gParty)[1].done2 & 1) && thresholds[7] <= count)
+                && !flags_test(((struct PartyHero *)gParty)[1].done2, 1) && thresholds[7] <= count)
             {
                 ((struct PartyHero *)gParty)[1].open2 |= 1;
                 return indices[7];
@@ -801,7 +804,6 @@ NONMATCH("asm/code_0807ED70/hero_select_index.s", u32 hero_select_index(void))
     }
     return 0;
 }
-END_NONMATCH
 
 /* A body as apply_partner_effect sees the one taking the hit. */
 struct HitBody

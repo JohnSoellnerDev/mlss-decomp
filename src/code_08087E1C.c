@@ -777,18 +777,12 @@ void set_motion_start(struct Actor *obj, u32 speed)
 }
 
 /* Clamps the height offsets with clamp_reflect_offsets and stores the new height step, then starts the
- * motion at `value` over the X/Y distance plus a height term built from the clamped offsets.
- * Not matching: register allocation only. The target keeps dy in r4, step in r5, obj in r6 and the
- * height-step pointer / gMathRoutines in r7 (and reloads the target-height pointer from the stack
- * through r1/r2); this version gives step r4, obj r5, the pointers r6 and dy r7. */
-NONMATCH("asm/code_08087E1C/set_motion_offsets.s", void set_motion_offsets(struct Actor *obj, u32 value))
+ * motion at `value` over the X/Y distance plus a height term built from the clamped offsets. */
+void set_motion_offsets(struct Actor *obj, u32 value)
 {
-    struct
-    {
-        s32 outA;
-        s32 outB;
-        struct HalfPair *th;
-    } clamp;
+    s32 outA;
+    s32 outB;
+    struct HalfPair *th;
     s32 lo;
     s32 hi;
     u32 clamped;
@@ -798,20 +792,29 @@ NONMATCH("asm/code_08087E1C/set_motion_offsets.s", void set_motion_offsets(struc
     s32 sum;
     s32 root;
 
-    clamp.th = (struct HalfPair *)&obj->targetH;
-    lo = clamp.th->lo << 8;
-    hi = clamp.th->hi << 8;
+    th = (struct HalfPair *)&obj->targetH;
+    lo = th->lo << 8;
+    hi = th->hi << 8;
     step = (s16)obj->heightStep;
-    clamped = clamp_reflect_offsets(&clamp.outA, &clamp.outB, lo, hi, step << 8);
+    clamped = clamp_reflect_offsets(&outA, &outB, lo, hi, step << 8);
     obj->heightStep = clamped;
     step = (s16)clamped;
-    dx = (obj->targetX >> 16) - (s16)obj->targetX;
-    dy = (obj->targetY >> 16) - (s16)obj->targetY;
-    sum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((clamp.outA * (step - clamp.th->lo)) / 0x40) * clamp.outA), clamp.outB * (clamp.outB / 0x40));
+    {
+        s32 key = obj->targetX;
+        s32 keyHi = key >> 16;
+        s16 keyLo = key;
+        dx = keyHi - keyLo;
+    }
+    {
+        s32 key = obj->targetY;
+        s32 keyHi = key >> 16;
+        s16 keyLo = key;
+        dy = keyHi - keyLo;
+    }
+    sum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((outA * (step - th->lo)) / 0x40) * outA), outB * (outB / 0x40));
     root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((value << 6) + root / 2, root) : 0x4000;
     ((struct FlagsBits *)&obj->flags)->rebuild = 0;
-    obj->offsetA = clamp.outA;
-    obj->heightLimit = clamp.outB;
+    obj->offsetA = outA;
+    obj->heightLimit = outB;
 }
-END_NONMATCH

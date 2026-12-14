@@ -696,15 +696,102 @@ void focus_follow_spawn_orbit_child_a(struct HeroBody *body)
     }
 }
 
-NONMATCH("asm/code_08098B18/orbit_nodes_a.s", void orbit_nodes_a(struct HeroBody *body))
+/* Angle of node i on an orbit of `count` nodes: 0x60/count apart, starting at 0x50. */
+static inline s32 orbit_node_angle(s32 i, s32 count)
 {
-    if (body->level != 0)
+    return MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, count) + 0x50;
+}
+
+/* Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/5 apart.
+   A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner (mode
+   bit 7 clear) and the active candidate (mode & 0x86 == 2) each link to the body when they sit on the
+   ring's band, and the body releases once the radius passes 0xC7. */
+void orbit_nodes_a(struct HeroBody *body)
+{
+    struct OrbitNode *node;
+    struct OrbitNode *prev;
+    struct HeroBody *partner;
+    struct Hero *cand;
+    s32 *cx;
+    s32 *cy;
+    s32 radius;
+    s32 i;
+    s32 angle;
+    s32 cosT;
+    s32 sinT;
+    s32 prod;
+    s32 dx;
+    s32 dy;
+    s32 dxp;
+    s32 dyp;
+    s32 dist;
+    u16 *timer;
+
+    timer = &body->timerE;
+    *timer += 0xC;
+    body->phase += *(s16 *)&body->timerE;
+    radius = body->phase / 0x100;
+    node = (struct OrbitNode *)&body->nodes;
+    prev = node;
+    cx = &body->centerX;
+    cy = &body->centerY;
+    i = 0;
+    while (node != 0)
+    {
+        angle = orbit_node_angle(i, 5);
+        cosT = gCosineTable[angle & 0xFF];
+        node->x = body->centerX + radius * (cosT / 0x40);
+        sinT = gSineTable[angle & 0xFF];
+        prod = radius * (sinT / 0x40);
+        node->y = *cy + prod / 2;
+        if (node->y > 0x8C00)
+        {
+            ((struct OrbitFlags *)&node->flags1B)->bit7 = 1;
+        }
+        if (node->y <= 0x4000)
+        {
+            prev->next = 0;
+            if (node != 0)
+            {
+                do
+                {
+                    node = (struct OrbitNode *)sprite_node_release((struct TileNode *)node);
+                } while (node != 0);
+            }
+            break;
+        }
+        i++;
+        prev = node;
+        node = node->next;
+    }
+
+    partner = body->partner;
+    dx = partner->targetX - *cx;
+    dxp = dx / 0x100;
+    dy = partner->targetY - *cy;
+    dyp = dy / 0x100;
+    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x80) == 0)
+    {
+        partner_link_update(body, partner, 0xFF);
+    }
+    cand = active_candidate(partner->data);
+    if (cand != 0)
+    {
+        partner = &cand->body;
+        dxp = (partner->targetX - *cx) / 0x100;
+        dyp = (partner->targetY - *cy) / 0x100;
+        dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x86) == 2)
+        {
+            partner_link_update(body, partner, 0xFF);
+        }
+    }
+    if (radius > 0xC7)
     {
         obj_release(body);
     }
-    obj_release(body);
 }
-END_NONMATCH
 
 /* Waits for the sprite's current animation to finish (POSE_FLAG_ANIM_DONE), then hands the body to on_arrive. */
 void pose_update_if_active_a(struct HeroBody *body)
@@ -817,7 +904,7 @@ void orbit_nodes_b(struct HeroBody *body)
     i = 0;
     while (node != 0)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 9) + 0x50;
+        angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
         base = &body->centerX;
         node->x = *base + radius * (cosT / 0x40);
@@ -977,7 +1064,7 @@ void orbit_nodes_c(struct HeroBody *body)
     i = 0;
     while (node != 0)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 9) + 0x50;
+        angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
         base = &body->centerX;
         node->x = *base + radius * (cosT / 0x40);

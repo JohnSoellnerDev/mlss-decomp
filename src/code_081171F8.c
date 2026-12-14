@@ -749,9 +749,7 @@ u32 text_block_state(void)
 }
 
 
-/* Not matching yet: one instruction differs. Where the original copies the party pointer
- * (adds r1, r3, #0), this version loads gParty again (mov r0, r8; ldr r1, [r0]). */
-NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
+u32 text_block_busy(void)
 {
     u8 **party = &gParty;
     struct PartyHero *heroes;
@@ -772,7 +770,7 @@ NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
     marioHp = heroes[PARTY_MARIO].hp;
     if (marioHp == 0 && (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].bpMax))
         return 0xFF;
-    luigiSide = (struct PartyHero *)*party;
+    luigiSide = heroes;
     if (luigiSide[PARTY_LUIGI].hp == 0)
     {
         if (marioBp == marioBpMax)
@@ -785,15 +783,15 @@ NONMATCH("asm/code_081171F8/text_block_busy.s", u32 text_block_busy(void))
         return PARTY_LUIGI;
     marioPercent = heroes[PARTY_MARIO].bp * 100;
     marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].bpMax);
-    luigiScaled = ((struct PartyHero *)*party)[PARTY_LUIGI].bp * 100;
-    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, ((struct PartyHero *)*party)[PARTY_LUIGI].bpMax);
+    luigiSide = (struct PartyHero *)*party;
+    luigiScaled = luigiSide[PARTY_LUIGI].bp * 100;
+    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, luigiSide[PARTY_LUIGI].bpMax);
     if (marioPercent == 0 && luigiPercent == 0)
         result = ((struct PartyHero *)*party)[PARTY_MARIO].bpMax > ((struct PartyHero *)*party)[PARTY_LUIGI].bpMax;
     else
         result = marioPercent > luigiPercent;
     return result;
 }
-END_NONMATCH
 
 u32 text_block_state(void);
 u32 text_block_busy(void);

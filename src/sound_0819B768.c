@@ -1235,35 +1235,31 @@ next_tick:
     }
 }
 
-/* Steps every track of every enabled player once per frame (`used` = one bit per track slot).
- * NONMATCH: the loop pre-header computes player * 0x180 before the hoisted copies instead of
- * between them, and `movs r1, #1` comes before the status `ldrh` instead of after it. */
-NONMATCH("asm/sound_0819B768/players_update.s", void players_update(void))
+/* Steps every track of every enabled player once per frame (`used` = one bit per track slot). */
+void players_update(void)
 {
     u32 used;
     s32 player;
     s32 slot;
-    s32 offset;
     struct SndTrack *tr;
     struct TrackClass *cls;
-    u32 bit;
 
     used = 0;
     for (player = 0; player < 3; player++)
     {
-        if (sound_info()->playerFlags[player] & 1)
+        if (SOUND_INFO->playerFlags[player] & 1)
         {
-            for (slot = 0, offset = player * sizeof(struct SndPlayer); slot < 12; slot++)
+            for (slot = 0; slot < 12; slot++)
             {
-                tr = (struct SndTrack *)((u8 *)sound_info() + offset) + slot;
-                bit = 1;
+                tr = &SOUND_INFO->players[player].tracks[slot];
                 if (tr->status & 1)
                 {
-                    bit <<= slot;
+                    u32 bit = 1 << slot;
+
                     if (used & bit)
                     {
                         tr->status |= 2;
-                        track_step(tr, (struct TrackClass *)gTrackClassDefault, sound_info()->playerWord[player]);
+                        track_step(tr, (struct TrackClass *)gTrackClassDefault, SOUND_INFO->playerWord[player]);
                     }
                     else
                     {
@@ -1276,14 +1272,13 @@ NONMATCH("asm/sound_0819B768/players_update.s", void players_update(void))
                             if (tr->status & 0x80)
                                 cls->fn0(tr);
                         }
-                        track_step(tr, cls, sound_info()->playerWord[player]);
+                        track_step(tr, cls, SOUND_INFO->playerWord[player]);
                     }
                 }
             }
         }
     }
 }
-END_NONMATCH
 
 /* Runs one frame of the sound driver: queued commands first, then every player's tracks, then the CGB channels. */
 void sound_tick(void)

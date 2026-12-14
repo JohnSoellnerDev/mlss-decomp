@@ -51,3 +51,6 @@
 08131BFC  status_obj_step_0a54: 0x03000BD4 written as gSys+0x888
 08119ADC  window_obj_step: 0x02000080 written as a number
 08119AEC  window_obj_step: 0x02000014 written as a number
+08019E3C  serial_link_init: heap tag 0x081DE8A8 written as a number
+08019E4C  serial_link_init: heap tag 0x081DE8AC written as a number
+08019E64  serial_link_init: heap tag 0x081DE8B4 written as a number

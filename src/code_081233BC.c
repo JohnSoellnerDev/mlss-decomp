@@ -848,10 +848,8 @@ static inline u8 stop_song_slots(u8 *dst)
 }
 
 /* songs reuses the second parameter, which the original never reads: a call result assigned to a
- * promoted u8 parameter is stored as a byte (`strb` to its stack slot, read back with `ldr`).
- * Only remaining diff: the original computes the slot index in r1 and copies it to r2 right
- * before `strb r2, [r0, #0x10]`; only register variables (as in save_slot) reproduce that. */
-NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out))
+ * promoted u8 parameter is stored as a byte (`strb` to its stack slot, read back with `ldr`). */
+u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
 {
     struct SaveFile *save;
     vu16 savedIe;
@@ -886,7 +884,7 @@ NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(gParty, save->slots[CUR_SAVE_SLOT].party, 0x1BC);
         }
         save->valid |= 1 << CUR_SAVE_SLOT;
-        save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
+        save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT & 3;
         save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data, 0x6F0);
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
@@ -945,7 +943,6 @@ NONMATCH("asm/code_081233BC/save_game_flush_irq_off.s", u32 save_game_flush_irq_
         return 0;
     return 1;
 }
-END_NONMATCH
 
 /*
  * Fills the EEPROM save image's header and the selected save slot before it is

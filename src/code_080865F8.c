@@ -641,47 +641,17 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
 
 /* Sets the actor's step (offX/offY/offZ) to length 0x200 toward its record's target. Without a step
    it stops walking and returns to savedState; otherwise it picks the walk animation for slots -1 and
-   -2, faces the step's direction and continues in obj_arrive_check. Not matching: the target spills
-   targetX to the stack (a 20-byte frame instead of 16) and sets up the two -1 arguments of
-   sprite_set_action as r1 = -1, r2 = r1 instead of the other way round. */
-NONMATCH("asm/code_080865F8/obj_track_target.s", void obj_track_target(struct Actor *obj))
+   -2, faces the step's direction and continues in obj_arrive_check. */
+void obj_track_target(struct Actor *obj)
 {
     struct Rec *rec = obj->data;
-    s32 targetX = rec->targetX;
-    s32 baseX = obj->baseX;
-    s32 targetY = rec->targetY;
-    s32 baseY = obj->baseY;
-    s32 targetH = rec->targetH;
-    s32 baseH = obj->baseH;
-    s16 *offX = &obj->offX;
-    s16 *offY = &obj->offY;
-    s16 *offZ = &obj->offZ;
-    s32 dx = targetX - baseX;
-    s32 dy = targetY - baseY;
-    s32 dh = targetH - baseH;
-    s32 speed = 0x200;
-    s32 len;
+    s32 none = -1;
 
-    dx /= 4;
-    dy /= 4;
-    dh /= 4;
-    if (dx == 0 && dy == 0 && dh == 0)
-    {
-        *offY = 0;
-        *offX = 0;
-        *offZ = 0;
-    }
-    else
-    {
-        /* gMathRoutines starts with the integer square root */
-        len = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + dh * dh);
-        *offX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dx, len);
-        *offY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dy, len);
-        *offZ = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dh, len);
-    }
+    set_step_toward(&obj->offX, &obj->offY, &obj->offZ, rec->targetX - obj->baseX,
+                    rec->targetY - obj->baseY, rec->targetH - obj->baseH);
     if (obj->offX == 0 && *(s32 *)&obj->offY == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action(obj, none, none, 0);
         ((struct PoseBits11 *)&obj->pose->flags11)->bit6 = 0;
         obj->field58 = 0;
         obj->state = obj->savedState;
@@ -695,12 +665,12 @@ NONMATCH("asm/code_080865F8/obj_track_target.s", void obj_track_target(struct Ac
         if (obj->data->slot == -2
             && (obj->pose->unk16 | ((((u32)obj->pose->unk1E << 28) >> 16) + 0x1000)) != 0x204F)
             sprite_set_action(obj, 0, 0x204F, 0);
+        /* walking left: draw the pose mirrored */
         if (obj->offX < 0)
-            obj->pose->flags11 |= POSE_FLIPPED;
+            ((struct PoseBits11 *)&obj->pose->flags11)->bit6 = 1;
         obj->state = obj_arrive_check;
     }
 }
-END_NONMATCH
 
 /* State run while an actor walks to its record's target (obj_track_target sets the step
    offX/offY/offZ): places it one step from its base, and once that step gets it no closer to the

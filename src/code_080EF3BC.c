@@ -778,13 +778,14 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u32 data)
 void update_object_states(u8 **task);
 void step_bobbing_offset(u8 **task);
 void advance_motion_slots(u8 **task);
-NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects(u8 **obj))
+void update_object_effects(u8 **obj)
 {
     u8 *curThread;
     u8 *thread;
     u8 *owner;
     u32 cmd[13];
     u32 done;
+    u8 idle;
 
     curThread = gEffectState + EFFECT_CUR_THREAD;
     update_object_states(obj);
@@ -799,7 +800,8 @@ NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects
         else if ((*(u16 *)(thread + 0xA0) & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) == 0)
         {
             owner = *obj;
-            if (((*(u16 *)(thread + 0xA0) ^ SCRIPT_THREAD_RUNNING) & SCRIPT_THREAD_RUNNING) == 0)
+            idle = (*(u16 *)(thread + 0xA0) ^ SCRIPT_THREAD_RUNNING) & SCRIPT_THREAD_RUNNING;
+            if (!idle)
             {
                 done = (u8)step_effect_slot(owner, 0, thread);
                 while (done == 0)
@@ -825,7 +827,6 @@ NONMATCH("asm/code_080EF3BC/update_object_effects.s", void update_object_effects
         update_box_and_scroll(gUnk_03000FCC);
     }
 }
-END_NONMATCH
 
 
 extern u8 gTextWidthTable[];

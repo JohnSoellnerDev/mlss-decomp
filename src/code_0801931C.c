@@ -172,6 +172,9 @@ struct LinkState
     u32 unk24;
     u32 unk28;
     u8 *recs2C;
+    u8 filler30[0x180 - 0x30];
+    u32 *code;             /* heap copy of the serial IRQ handlers irq_handler_2 and irq_handler_3 */
+    u32 *code2;            /* irq_handler_3's copy inside it: the serial IRQ callback */
 };
 
 extern u8 gSys[];
@@ -878,15 +881,21 @@ void task_remove(struct ListNode *task, u32 flags)
 }
 
 extern u8 irq_handler_2[];
+extern u8 irq_handler_2_end[];  /* = irq_handler_3: the end of the first handler's code */
 extern u8 irq_handler_3[];
-extern u8 gUnk_08000530[];
+extern u8 gUnk_08000530[];      /* the end of irq_handler_3's code */
 void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u32 clear);
-NONMATCH("asm/code_0801931C/serial_link_init.s", void serial_link_init(void))
+/* Opens the multiplayer serial link: masks the timer 3 and serial IRQs, puts SIO in multiplayer mode
+   at 115200 bps, allocates and clears the link state and the transfer buffer, copies the two serial
+   IRQ handlers into a heap block (the second becomes the serial IRQ callback) and unmasks the serial IRQ.
+   The three heap tags are separate strings (one pool word each), hence the plain addresses: as
+   gHeapTags offsets GCC would derive the later ones from the first. */
+void serial_link_init(void)
 {
     u32 zero;
     u32 size1;
     u32 size2;
-    void **code;
+    u32 **code;
 
     REG_IME = 0;
     REG_IE = REG_IE & (u16)~IRQ_TIMER3;
@@ -899,19 +908,19 @@ NONMATCH("asm/code_0801931C/serial_link_init.s", void serial_link_init(void))
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
-    gUnk_03000D0C = heap_alloc2(0x188, 0, gHeapTags + 0x50, 0);
+    gUnk_03000D0C = heap_alloc2(0x188, 0, (const u8 *)0x081DE8A8, 0); /* gHeapTags + 0x50 */
     zero = 0;
     cpu_set(&zero, gUnk_03000D0C, 0x05000062);
-    gUnk_03000D10 = heap_alloc2(0x54, 0, gHeapTags + 0x54, 0);
+    gUnk_03000D10 = heap_alloc2(0x54, 0, (const u8 *)0x081DE8AC, 0); /* gHeapTags + 0x54 */
     zero = 0;
     cpu_set(&zero, gUnk_03000D10, 0x05000015);
-    code = &((struct { u8 filler0[0x180]; void *code; u32 *code2; } *)gUnk_03000D0C)->code;
-    size1 = (u32)irq_handler_3 - (u32)irq_handler_2;
+    code = &gUnk_03000D0C->code;
+    size1 = (u32)irq_handler_2_end - (u32)irq_handler_2;
     size2 = (u32)gUnk_08000530 - (u32)irq_handler_3;
-    *code = heap_alloc((size1 + size2) / 4 * 4, 0, gHeapTags + 0x5C, 0);
-    ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code2 = ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code + size1 / 4;
-    cpu_set(irq_handler_2, ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code, ((size1 / 4) & 0x1FFFFF) | 0x4000000);
-    cpu_set(irq_handler_3, ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code2, ((size2 / 4) & 0x1FFFFF) | 0x4000000);
+    *code = heap_alloc((size1 + size2) / 4 * 4, 0, (const u8 *)0x081DE8B4, 0); /* gHeapTags + 0x5C */
+    gUnk_03000D0C->code2 = gUnk_03000D0C->code + size1 / 4;
+    cpu_set(irq_handler_2, gUnk_03000D0C->code, ((size1 / 4) & 0x1FFFFF) | 0x4000000);
+    cpu_set(irq_handler_3, gUnk_03000D0C->code2, ((size2 / 4) & 0x1FFFFF) | 0x4000000);
     gUnk_03000D0C->unk14 = 0x17;
     gUnk_03000D0C->unk18 = 0x17;
     gUnk_03000D0C->buf1C = (u8 *)gUnk_03000D0C + 0x30;
@@ -919,13 +928,12 @@ NONMATCH("asm/code_0801931C/serial_link_init.s", void serial_link_init(void))
     gUnk_03000D0C->unk24 = (u32)gUnk_03000D0C + 0x60;
     gUnk_03000D0C->unk28 = (u32)gUnk_03000D0C + 0xC0;
     gUnk_03000D0C->recs2C = (u8 *)gUnk_03000D0C + 0x120;
-    set_irq_callback(1, ((struct { u8 filler0[0x180]; u32 *code; u32 *code2; } *)gUnk_03000D0C)->code2);
+    set_irq_callback(1, gUnk_03000D0C->code2);
     REG_IME = 0;
     REG_IE = REG_IE | IRQ_SERIAL;
     REG_IF = REG_IF | IRQ_SERIAL;
     REG_IME = 1;
 }
-END_NONMATCH
 
 void heap_free(void *p);
 /* Tears down the serial link serial_link_init set up: masks and acknowledges the timer 3 and serial

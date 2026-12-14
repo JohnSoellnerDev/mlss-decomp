@@ -631,10 +631,7 @@ struct ChaseLine
 
 void obj_list_unlink(void *list, void *obj);
 
-/* Not matching yet: one instruction is missing. In the off-screen test of cases 1 and 2 the original
- * copies the radius to a second register (`adds r1, r2, #0`) and uses the copy for x + radius and
- * x - radius. Here the copy is merged away, so everything after it is shifted by 2 bytes. */
-NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *right))
+s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *right)
 {
     s32 nx;
     s32 ny;
@@ -648,6 +645,7 @@ NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseOb
     s32 cross;
     s32 points;
     s32 (*divFn)(s32, s32);
+    s32 r; /* the radius, then x - radius */
 
     nx = ball->x + ball->vx;
     ny = ball->y + ball->vy;
@@ -754,16 +752,22 @@ NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseOb
     switch (ball->state)
     {
     case 0:
-        if (ball->y - ball->radius > 0xA000)
+    {
+        s32 y = ball->y;
+
+        r = ball->radius;
+        if (y - r > 0xA000)
         {
             obj_list_unlink((void *)list, ball);
             if (ball != 0)
                 ball->cls->destroy((u8 *)ball + ball->cls->thisOffset, 3);
         }
         break;
+    }
     case 1:
     case 2:
-        if (ball->y - ball->radius > 0xA000 || ball->radius + ball->x < 0 || ball->x - ball->radius > 0xF000)
+        /* off the bottom, or off the left or right edge (dot holds x here) */
+        if (ball->y - ball->radius > 0xA000 || (dot = ball->x) + (r = ball->radius) < 0 || (r = dot - r) > 0xF000)
         {
             points = ball->points;
             obj_list_unlink((void *)list, ball);
@@ -775,7 +779,6 @@ NONMATCH("asm/code_0816CA84/obj_chase_step.s", s32 obj_chase_step(struct ChaseOb
     }
     return 0;
 }
-END_NONMATCH
 
 void task_insert(void *node, u8 kind, ...);
 void timer_init_default(void *timer);

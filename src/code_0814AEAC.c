@@ -730,13 +730,20 @@ void sidestep_drift(struct Obj *parent, struct Obj *obj)
     }
 }
 
-/* Not matching yet: the original computes t as (zScale << 1) + 0x200 and loads a fresh 0x200 for
- * it. Written that way here, CSE reuses the 0x200 register left by the zspeed/speed2 stores and the
- * whole phase 0 block changes, so this version keeps (zScale + 0x100) * 2 (4 instructions in a
- * different order). */
-NONMATCH("asm/code_0814AEAC/hop_fall.s", void hop_fall(struct Obj *parent, struct Obj *obj))
+/* Step length of a hop: the per-frame speed decrease that brings a jump started at `speed` back
+   down after rising `height`, for the given gravity term. */
+static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
 {
-    s32 t;
+    s32 sum = height * 2 + speed;
+
+    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((sum >> 1) - gravity, sum);
+}
+
+/* Hop: phase 0 sets the hop up (heights, speed 0x200 on both speed fields, step length); phase 1
+   moves dz along the arc and, once falling with dz at most 0x400, lands and goes to state 0xC if
+   the spot is blocked, else to state 7. */
+void hop_fall(struct Obj *parent, struct Obj *obj)
+{
     s32 q;
     s32 scale;
     s32 dzPart;
@@ -748,8 +755,7 @@ NONMATCH("asm/code_0814AEAC/hop_fall.s", void hop_fall(struct Obj *parent, struc
         obj->zScale = obj->zNextAdj - obj->zNext;
         obj->zspeed = 0x200;
         obj->speed2 = 0x200;
-        t = (obj->zScale + 0x100) * 2;
-        q = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((t >> 1) - 0x40000, t);
+        q = hop_step_len(obj->zScale, 0x200, 0x40000);
         obj->stepLen = -q;
         if (obj->stepLen == 0)
         {
@@ -783,7 +789,6 @@ NONMATCH("asm/code_0814AEAC/hop_fall.s", void hop_fall(struct Obj *parent, struc
         }
     }
 }
-END_NONMATCH
 
 void vertical_step(struct Obj *parent, struct Obj *obj);
 void walk_step_or_restart(struct Obj *parent, struct Obj *obj);

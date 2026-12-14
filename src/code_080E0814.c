@@ -800,7 +800,9 @@ void frame_copy_fade_clear(void)
 }
 
 /* Not matching yet: the register allocation differs throughout, and the code before the literal
- * pool is 4 bytes longer, so every pool load offset moves by 4. */
+ * pool is 4 bytes longer, so every pool load offset moves by 4. The first difference is in the
+ * first two table divisions: the target compares the copy that the division works on, here the
+ * compare uses the loaded table value and the copy only feeds the shift. */
 NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16b8(void))
 {
     s32 rx;
@@ -942,7 +944,6 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16
     affine->pb = pb;
     affine->pc = pc;
     affine->pd = pd;
-    x0 = x0;
 }
 END_NONMATCH
 

@@ -77,9 +77,7 @@ struct SprChild
 /* A 3-digit counter on screen (the game's score display, heap tag "Scor"). */
 struct SpriteGroup
 {
-    struct SprChild *child0; /* hundreds digit sprite, at (0xD8, 0x10) */
-    struct SprChild *child4; /* tens digit sprite, at (0xE0, 0x10) */
-    struct SprChild *child8; /* ones digit sprite, at (0xE8, 0x10) */
+    struct SprChild *digit[3]; /* hundreds, tens and ones digit sprites, at x 0xD8 + 8 * i, y 0x10 */
     struct SprChild *childC; /* marker sprite (record 0x26), parked at SPRITE_OFFSCREEN when unused */
     s32 unk10;               /* marker's base x, 8.8 fixed point */
     s32 unk14;               /* marker's y, 8.8 fixed point */
@@ -1426,50 +1424,37 @@ u32 obj_cmd_drop(struct MotionObj *obj, u32 unused1, u16 gravity, u32 unused3, u
     return 0;
 }
 
-static inline void *spawn_5008(void)
-{
-    return create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-}
-
 /* Clears the score display and creates its sprites: the three digit sprites (record
    SCORE_DIGIT_RECORD, i.e. digit 0) at x 0xD8, 0xE0, 0xE8 and y 0x10, and the marker (record 0x26)
-   parked off screen. Not matching: the byte clears of unk1A..unk1D take a second zero register
-   (the halfword zero of the unk18 store) instead of the shared one. */
-NONMATCH("asm/code_0815CA80/sprite_group4_init.s", struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g))
+   parked off screen. */
+struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
 {
+    s32 i;
+
     g->unk18 = 0;
-    g->child8 = NULL;
-    g->child4 = NULL;
-    g->child0 = NULL;
+    for (i = 3; i > 0; i--)
+        g->digit[i - 1] = NULL;
     g->unk1A = 0;
     g->unk1B = 0;
     g->unk1C = 0;
     g->unk1D = 0;
     g->unk10 = 0xE800;
     g->unk14 = 0x1400;
-    g->child0 = spawn_5008();
-    obj_load_record(g->child0, SCORE_DIGIT_RECORD, -1, 0, 0);
-    sprite_update_cd0(g->child0);
-    g->child0->unk0 = 0xD8;
-    g->child0->unk2 = 0x10;
-    g->child4 = spawn_5008();
-    obj_load_record(g->child4, SCORE_DIGIT_RECORD, -1, 0, 0);
-    sprite_update_cd0(g->child4);
-    g->child4->unk0 = 0xE0;
-    g->child4->unk2 = 0x10;
-    g->child8 = spawn_5008();
-    obj_load_record(g->child8, SCORE_DIGIT_RECORD, -1, 0, 0);
-    sprite_update_cd0(g->child8);
-    g->child8->unk0 = 0xE8;
-    g->child8->unk2 = 0x10;
-    g->childC = spawn_5008();
+    for (i = 0; i < 3; i++)
+    {
+        g->digit[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+        obj_load_record(g->digit[i], SCORE_DIGIT_RECORD, -1, 0, 0);
+        sprite_update_cd0(g->digit[i]);
+        g->digit[i]->unk0 = 0xD8 + i * 8;
+        g->digit[i]->unk2 = 0x10;
+    }
+    g->childC = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(g->childC, 0x26, -1, 0, 0);
     sprite_update_cd0(g->childC);
     g->childC->unk0 = SPRITE_OFFSCREEN;
     g->childC->unk2 = SPRITE_OFFSCREEN;
     return g;
 }
-END_NONMATCH
 
 /*
  * Per-frame update of the score display: reloads each digit sprite whose digit of the value changed,
@@ -1490,21 +1475,21 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
 
     value = (s16)obj->unk18;
     digit = (s16)(value / 100);
-    hundreds = (struct ChildSprite *)obj->child0;
+    hundreds = (struct ChildSprite *)obj->digit[0];
     if (digit != (s32)hundreds->unk21 - SCORE_DIGIT_RECORD)
     {
         obj_load_record(hundreds, digit + SCORE_DIGIT_RECORD, 0, 0, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value / 10);
-    tens = (struct ChildSprite *)obj->child4;
+    tens = (struct ChildSprite *)obj->digit[1];
     if (digit != (s32)tens->unk21 - SCORE_DIGIT_RECORD)
     {
         obj_load_record(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, 0, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value % 10);
-    ones = (struct ChildSprite *)obj->child8;
+    ones = (struct ChildSprite *)obj->digit[2];
     if (digit != (s32)ones->unk21 - SCORE_DIGIT_RECORD)
     {
         obj_load_record(ones, digit + SCORE_DIGIT_RECORD, 0, 0, 0);
@@ -1527,9 +1512,9 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
             obj->childC->unk2 = SPRITE_OFFSCREEN;
             obj->unk1C = 4 - obj->unk1C;
             minusTwo = 0xFFFE; /* -2 in the u16 x */
-            obj->child0->unk0 = obj->unk1C + minusTwo + obj->child0->unk0;
-            obj->child4->unk0 = obj->unk1C + minusTwo + obj->child4->unk0;
-            obj->child8->unk0 = obj->unk1C + minusTwo + obj->child8->unk0;
+            obj->digit[0]->unk0 = obj->unk1C + minusTwo + obj->digit[0]->unk0;
+            obj->digit[1]->unk0 = obj->unk1C + minusTwo + obj->digit[1]->unk0;
+            obj->digit[2]->unk0 = obj->unk1C + minusTwo + obj->digit[2]->unk0;
         }
         break;
     case SCORE_EFFECT_SWING:

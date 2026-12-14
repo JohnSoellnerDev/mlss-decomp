@@ -244,7 +244,7 @@
 08000104 crt0_pool_vector thumb
 0800010C irq_handler data
 080003A4 irq_handler_2 data
-080003E8 irq_handler_3 data
+080003E8 irq_handler_3 data dup=irq_handler_2_end
 08000530 gUnk_08000530 data
 08000534 decompress_routine data
 0800063C sub_0800063C arm dup=decompress_routine_end

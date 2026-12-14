@@ -259,16 +259,6 @@ extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat r
 /* Stores through a pointer to the field, so its address is taken before the value is computed */
 #define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
 
-/* Zeroes `count` words, last first */
-static inline void clear_words(u32 *dst, s32 count)
-{
-    u32 *p = dst + count - 1;
-
-    do
-        *p-- = 0;
-    while ((s32)p >= (s32)dst);
-}
-
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
 extern u8 *gUnk_03000FC0;
@@ -452,9 +442,17 @@ extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000160[];
-/* Not matching yet: register allocation in the label width loop differs (address and sum share a
- * register here), so reload spills through fewer registers and the reload registers rotate
- * differently everywhere; clear_words also keeps its end pointer as an extra spilled value. */
+/* Not matching yet:
+ * - case 0, flags151 != 0xFF: the original reloads 0x14F for the page store into r6, this build
+ *   into r4 (two reload registers fewer used since the 0xFF branch), so the reload registers
+ *   rotate differently up to the b194 loop.
+ * - label loop: n and the 0x1BC8 constant swap r8/r9. n (28 weighted refs over 382 insns) is
+ *   allocated before the constant (12 refs, 126 insns); n would need about 11 more live insns
+ *   (an s16 font flips it, but keeps sign extensions), and merging the first two break blocks
+ *   flips it too but shrinks the gcse hash table, which moves the stack slots.
+ * - case 9: the slot pointer gets obj + 0x1E0 before i * 4; the original computes i * 4 first,
+ *   as an array store would, but a plain array store does the call first.
+ * The 0x02000080 / 0x02000014 pool words are numbers here and symbols in the asm. */
 NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct WindowObj *obj))
 {
     struct WindowParent *parent = (struct WindowParent *)obj->unk14;
@@ -622,7 +620,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                                 continue;
                             c = *text++;
                         }
-                        obj->labelWidth[n] += ((((u32 *)fonts[font])[(c >> 3) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
+                        obj->labelWidth[n] += ((((u32 *)fonts[font])[(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
                     }
                     if (obj->labelWidth[n] == 0)
                     {
@@ -633,8 +631,15 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                         u32 dst;
 
                         obj->labelWidth[n] = ((obj->labelWidth[n] + 7) & ~7) + 8;
-                        SET_FIELD(obj->labelGfx[n], heap_alloc(obj->labelWidth[n] * 8 + 0x20, 1, gTagMmpp, 1));
-                        dst = ((u32)obj->labelGfx[n] + 0x1F) & ~0x1F;
+                        {
+                            /* the slot address is taken before the allocation, the tiles start
+                               at the next 0x20 boundary of the block */
+                            void **slot = obj->labelGfx;
+
+                            slot += n;
+                            *slot = heap_alloc(obj->labelWidth[n] * 8 + 0x20, 1, gTagMmpp, 1);
+                            dst = ((u32)*slot + 0x1F) & ~0x1F;
+                        }
                         if (n != 0)
                             text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
                         else
@@ -684,10 +689,16 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
             obj->labelGfx[0] = NULL;
             obj->labelGfx[1] = NULL;
         }
-        clear_words(obj->words4C, 2);
+        {
+        s32 i, j, k;
+        for (i = 0; i < 2; i++)
+            obj->words4C[i] = 0;
         obj->unk54 = 0;
-        clear_words(obj->words58, 4);
-        clear_words(obj->words68, 7);
+        for (j = 0; j < 4; j++)
+            obj->words58[j] = 0;
+        for (k = 0; k < 7; k++)
+            obj->words68[k] = 0;
+        }
         obj->b14D = 0;
         obj->b14E = 4;
         obj->b188 = 0;
@@ -774,9 +785,12 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
             if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
                 obj->vram17C = (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
         }
-        for (i = 0; i <= 10; i++)
+        for (i = 0; i <= 10; i++, k++)
         {
-            SET_FIELD(obj->p1E0[i], heap_alloc(0x800, 1, gTagMscr, 1));
+            void **slot = obj->p1E0;
+
+            slot += i;
+            *slot = heap_alloc(0x800, 1, gTagMscr, 1);
             if (i == 10)
             {
                 if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220))
@@ -786,34 +800,26 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
             }
             obj->p170 = rom_table_entry(ids[i + 3], NULL);
             obj->size178 = unpack_to_block(obj->p170, obj->p1E0[k], 0);
-            k++;
         }
         obj->state = 10;
         break;
     }
     case 10:
     {
-        vu16 *scroll;
 
         if (!(gSys.options888 & 6))
             obj->p170 = rom_table_entry(0x13, &size);
         else
             obj->p170 = rom_table_entry(0x14, &size);
-        cpu_set(obj->p170, gUnk_02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
+        cpu_set(obj->p170, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
         gSys.dirty2 = 0xFFFF;
         gUnk_02000012 = 0xE0;
-        scroll = (vu16 *)gUnk_02000014;
-        *scroll = ((u16 *)obj->p88)[0x10] = 0;
-        scroll++;
-        *scroll = ((u16 *)obj->p88)[0x11] = 0;
-        scroll++;
-        *scroll = ((u16 *)obj->p88)[0x8] = 0;
-        scroll++;
-        *scroll = ((u16 *)obj->p88)[0x9] = 0;
-        scroll++;
-        *scroll = ((u16 *)obj->p88)[0x0] = 0;
-        scroll++;
-        *scroll = ((u16 *)obj->p88)[0x1] = 0x60;
+        ((vu16 *)0x02000014)[0] = ((u16 *)obj->p88)[0x10] = 0;
+        ((vu16 *)0x02000014)[1] = ((u16 *)obj->p88)[0x11] = 0;
+        ((vu16 *)0x02000014)[2] = ((u16 *)obj->p88)[0x8] = 0;
+        ((vu16 *)0x02000014)[3] = ((u16 *)obj->p88)[0x9] = 0;
+        ((vu16 *)0x02000014)[4] = ((u16 *)obj->p88)[0x0] = 0;
+        ((vu16 *)0x02000014)[5] = ((u16 *)obj->p88)[0x1] = 0x60;
         gUnk_02000008 = (obj->h1C8[2] >> 11) << 8;
         gUnk_0200000E = ((obj->h1C8[0] >> 11) << 8) | 3;
         (&gUnk_0200000E)[-1] = ((obj->h1C8[1] >> 11) << 8) | 2;

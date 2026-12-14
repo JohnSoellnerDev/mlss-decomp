@@ -1863,7 +1863,7 @@ struct FxNode *sprite_node_alloc_default(void);
 void sprite_node_release(struct FxNode *node);
 void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 flags);
 u8 sub_obj_running(void *obj);
-NONMATCH("asm/code_080DECE0/effect_obj_frame.s", void effect_obj_frame(struct NodeFxObj *obj))
+void effect_obj_frame(struct NodeFxObj *obj)
 {
     u16 *oam;
     u16 *script;
@@ -1946,22 +1946,22 @@ NONMATCH("asm/code_080DECE0/effect_obj_frame.s", void effect_obj_frame(struct No
             prev = node;
             gNodeUpdateFns[(s16)kind](node, script, obj);
             depth = node->depth + 0x8000;
-            if (depth > 0)
-            {
-                if (depth <= 0x40000)
-                    goto draw;
-            }
         }
         else
         {
+            /* a dead node: unlink and free it */
             if (prev != NULL)
                 prev->next = next;
             else
                 obj->nodes = next;
             sprite_node_release(node);
+            continue;
         }
-        continue;
-    draw:
+        /* skip nodes behind the camera or too far away */
+        if (depth <= 0)
+            continue;
+        if (depth > 0x40000)
+            continue;
         x = node->x;
         y = node->y;
         if ((s16)mode != 0)
@@ -2020,4 +2020,3 @@ NONMATCH("asm/code_080DECE0/effect_obj_frame.s", void effect_obj_frame(struct No
     }
     obj->callback = 0;
 }
-END_NONMATCH

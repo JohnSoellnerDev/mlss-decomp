@@ -1,8 +1,9 @@
-/* agbcc: --old */
+/* agbcc: --old -fexceptions */
 #include "global.h"
 
 /* Exception-handling support of the compiler runtime (setjmp/longjmp based): the terminate hook,
-   the per-program context with its chain of handlers, and the throw/rethrow helpers. */
+   the per-program context with its chain of handlers, and the throw/rethrow helpers.
+   Like the exception part of the compiler runtime, this unit is built with -fexceptions. */
 
 struct EhContext
 {
@@ -28,9 +29,10 @@ void abort(void);
 void *malloc(u32 size);
 void *memset(void *dst, s32 c, u32 n);
 s32 strcmp(const char *a, const char *b);
-void call_global_handler(void) __attribute__((noreturn));
+void call_global_handler(void);
 struct EhContext *sub_081DD59C(void);
 void callback_queue_drain(void) __attribute__((noreturn));
+void sub_081DD6F0(void) __attribute__((noreturn));
 
 /* Default terminate handler: aborts. */
 void sub_081DD508(void)
@@ -113,10 +115,8 @@ void ***iwram_1a48_addr_plus4(void)
     return &eh->dynamicHandlerChain;
 }
 
-/* Throws: runs the cleanups of the top handler, then jumps to that handler.
- * NONMATCH: the compiler moves the else branch (the terminate call) up to the setjmp receiver;
- * the original keeps it after the try block and the receiver branches to it (8 bytes longer). */
-NONMATCH("asm/lib_081DD508/callback_queue_drain.s", void callback_queue_drain(void))
+/* Throws: runs the cleanups of the top handler, then jumps to that handler. */
+void callback_queue_drain(void)
 {
     struct EhContext *eh = (*gIwram1a48GetterSlot)();
     void ***dhc = &eh->dynamicHandlerChain;
@@ -157,11 +157,9 @@ NONMATCH("asm/lib_081DD508/callback_queue_drain.s", void callback_queue_drain(vo
     *dhc = (void **)(*dhc)[0];
     __builtin_longjmp(jmpbuf, 1);
 }
-END_NONMATCH
 
-/* Pops the top handler (running its cleanups) and throws to the next one.
- * NONMATCH: same block placement difference at the setjmp receiver as callback_queue_drain. */
-NONMATCH("asm/lib_081DD508/sub_081DD6F0.s", void sub_081DD6F0(void))
+/* Pops the top handler (running its cleanups) and throws to the next one. */
+void sub_081DD6F0(void)
 {
     struct EhContext *eh = (*gIwram1a48GetterSlot)();
     void ***dhc = &eh->dynamicHandlerChain;
@@ -197,7 +195,6 @@ NONMATCH("asm/lib_081DD508/sub_081DD6F0.s", void sub_081DD6F0(void))
     *dhc = (void **)(*dhc)[0];
     callback_queue_drain();
 }
-END_NONMATCH
 
 /* Asks the current exception's matcher whether the runtime type matches. */
 s32 eh_rtime_match(void *rtime)

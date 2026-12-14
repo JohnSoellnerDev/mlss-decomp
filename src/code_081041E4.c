@@ -834,11 +834,7 @@ static inline u32 panel_digit_store(u8 *cell, s32 word, s32 scale, s32 ctx)
     return changed;
 }
 
-/* Remaining differences: the original computes the table row offset (j * 80) inside each
-   digit loop's setup, after pick * 4, where it is hoisted here; in the second loop the original
-   advances the digit pointer before the literal pool, this one after it; and the original reads
-   digits[i] again before halving it in the final loop. */
-NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s32 hero))
+void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s32 hero)
 {
     s32 table[4][20];
     s32 stats[3];
@@ -855,7 +851,6 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
     s32 pick;
     s32 prev;
     s32 i;
-    s32 max;
     s32 limit;
     s32 *st;
 
@@ -943,17 +938,12 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
     pick = rand_below(4, mt19937_next()) * 5;
     for (i = 0; i < 5; i++)
     {
-        u8 v;
-
         digits[i] = (table[j][pick + i] * scale) / 1024 + 1;
-        v = digits[i];
-        max = (s32)heroCtx / 10;
-        max += 3;
-        if (v > max || v > 5)
+        if (digits[i] > (s32)heroCtx / 10 + 3 || digits[i] > 5)
         {
             adjusted++;
-            if (v > max)
-                digits[i] = max;
+            if (digits[i] > (s32)heroCtx / 10 + 3)
+                digits[i] = (s32)heroCtx / 10 + 3;
             if (digits[i] > 5)
                 digits[i] = 5;
         }
@@ -965,17 +955,12 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
         pick = rand_below(4, mt19937_next()) * 5;
     for (i = 0; i < 5; i++)
     {
-        u8 v;
-
         digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
-        v = digits[5 + i];
-        max = (s32)heroCtx / 10;
-        max += 3;
-        if (v > max || v > 5)
+        if (digits[5 + i] > (s32)heroCtx / 10 + 3 || digits[5 + i] > 5)
         {
             adjusted++;
-            if (v > max)
-                digits[5 + i] = max;
+            if (digits[5 + i] > (s32)heroCtx / 10 + 3)
+                digits[5 + i] = (s32)heroCtx / 10 + 3;
             if (digits[5 + i] > 5)
                 digits[5 + i] = 5;
         }
@@ -992,14 +977,11 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
                 j = 0;
                 do
                 {
-                    s32 val;
-
                     j++;
                     i = rand_below(10, mt19937_next());
-                    val = digits[i];
-                    if (val == 5 || val == limit)
+                    if (digits[i] == 5 || digits[i] == limit)
                     {
-                        digits[i] >>= 1;
+                        digits[i] /= 2;
                         j = 100;
                     }
                 } while (j <= 31);
@@ -1008,7 +990,6 @@ NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *dig
         }
     }
 }
-END_NONMATCH
 
 /*
  * Level-up state: once the stat cursor's confirm animation has finished, rolls the 10 bonus digits
