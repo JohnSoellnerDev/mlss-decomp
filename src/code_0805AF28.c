@@ -146,7 +146,7 @@ void map_blit_tile(struct MapLoaderObj *obj, u16 layer, s16 col, s16 row, u32 ti
 extern u8 *gUnk_03000FC0;
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect);
-void draw_metatile_2x2(struct MapLoaderObj *obj, u32 layer, s32 col, s32 row, u16 tile);
+void draw_metatile_2x2(struct MapLoaderObj *obj, u16 layer, s16 col, s16 row, u32 tile);
 void put_layer3_rect(struct MapLoaderObj *obj, void *rect);
 void set_flag(u8 *flags, u32 a, u32 b, u32 c);
 
@@ -1003,20 +1003,23 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
     }
 }
 
-NONMATCH("asm/code_0805AF28/map_put_rect.s", void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect))
+/* Writes the w x h tile block at rect + 2 into layer `layer`'s tilemap at (x, y) (rect[0] = x << 8 | y,
+ * rect[1] = w << 8 | h) and redraws each non-zero tile that lies inside the visible window
+ * (metatile rows by - 1 .. by + 11, columns bx - 1 .. bx + 16). */
+void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect)
 {
-  u32 x = rect[0] >> 8;
-  u32 y = rect[0] & 0xFF;
-  u32 w = rect[1] >> 8;
-  u32 h = rect[1] & 0xFF;
+  u16 x = rect[0] >> 8;
+  u16 y = rect[0] & 0xFF;
+  u16 w = rect[1] >> 8;
+  u16 h = rect[1] & 0xFF;
   s16 by = ((s16) obj->trackB[layer]) >> 4;
   s16 bx = ((s16) obj->trackA[layer]) >> 4;
   u16 k = 2;
   u8 i;
   u8 j;
-  for (i = 0; h > i; i++)
+  for (i = 0; i < h; i++)
   {
-    u16 off = x + ((layer << 11) + ((y + i) * ((u16 *) (((u8 *) obj) + 0x2A))[layer]));
+    u16 off = x + ((layer << 11) + ((y + i) * ((struct MapLayerStrides *) obj)->stride[layer]));
     for (j = 0; j < w; j++)
     {
       u16 tile = rect[k];
@@ -1025,24 +1028,16 @@ NONMATCH("asm/code_0805AF28/map_put_rect.s", void map_put_rect(struct MapLoaderO
         ((u16 *) obj->layerTiles)[off + j] = tile;
         if (((u16 *) obj->layerTiles)[off + j] != 0)
         {
-          s32 row = y + i;
-          if ((row >= (by - 1)) && (row <= (by + 11)))
+          if ((y + i) >= (by - 1) && (y + i) <= (by + 11) && (x + j) >= (bx - 1) && (x + j) <= (bx + 16))
           {
-            s32 col = x + j;
-            if ((col >= (bx - 1)) && (col <= (bx + 16)))
-            {
-              draw_metatile_2x2(obj, layer, col, row, ((u16 *) obj->layerTiles)[off + j]);
-            }
+            draw_metatile_2x2(obj, layer, x + j, y + i, ((u16 *) obj->layerTiles)[off + j]);
           }
         }
       }
       k++;
     }
-
   }
-
 }
-END_NONMATCH
 
 /* Resets the map's alpha-blend animation and loads the one its map entry gives, if any: the first keyframe
    goes into the BLDCNT (gUnk_02000050) and BLDALPHA (gUnk_02000052) shadow registers. */

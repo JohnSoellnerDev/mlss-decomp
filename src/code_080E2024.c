@@ -959,18 +959,24 @@ void sub_080E3294(struct OwnerObj *obj, u32 flags)
     }
 }
 
-/* Remaining difference: register allocation only. In the rotation part the cosine value gets r2
-   instead of r4, and in the draw loop the cosine, cell count and loop counter sit in r2/r4/r1
-   instead of r4/r1/r2, which also moves the attribute/0x880 reloads to other registers. */
+/* Remaining difference: register allocation only. The cosine/column value c gets r2 instead of
+   r4, and in the draw loop c, the cell number n and the column counter sit in r2/r4/r1 instead of
+   r4/r1/r2. c takes r2 because q = c - 0x100 is a block-local value in r2. Storing the determinant
+   in c as well (the original keeps it in r4 like the cosine) makes c live across the divide calls,
+   so it lands in r4, but then nothing prefers r2 any more and n<<9 and the unroll remainder take
+   it, which shifts the reload registers of the whole function. The original needs one long-lived
+   draw value (column counter, row value, attr2 or a hoisted constant) to prefer r2; no C form for
+   that was found. The cell writes go through a volatile pointer because the original reads each
+   halfword before storing it (dead ldrh), which only a volatile access keeps. */
 NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellObj *obj))
 {
     u8 *sys;
     s32 frame;
     s32 base;
-    unsigned long palette;
+    u32 palette;
     s32 cols;
-    long rows;
-    unsigned long speed;
+    s32 rows;
+    s32 speed;
     s32 step;
     u8 grid;
     s32 cellW;
@@ -1058,7 +1064,6 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
         s32 yacc;
         s32 n;
         s32 j;
-        u32 attr1;
 
         b = *(s32 *)(sys + 0x880);
         attr2 = palette << 12;
@@ -1073,9 +1078,7 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
                 {
                     c &= 0x1FF;
                     ((u16 *)b)[0] = (short)yacc | 0x100;
-                    attr1 = c | 0xFFFF8000;
-                    attr1 |= n << 9;
-                    ((u16 *)b)[1] = attr1;
+                    ((u16 *)b)[1] = c | 0x8000 | (n << 9);
                     ((u16 *)b)[2] = attr2;
                     b += 8;
                 }

@@ -177,8 +177,10 @@ struct SlotPair
     void *b;
 };
 
-/* NONMATCH: the target copies the slot pointer into r4 at loop entry (s in r4, cur in r5, plus an
-   earlier mov r8, r0 in the prologue); here s stays in r5 and cur in r4. */
+/* NONMATCH, register allocation only. In the target the pointer to the waiting object (s) is a
+   strength-reduced address that the unroller copies into a new register at loop entry
+   (`adds r4, r5, #0`: s in r4, cur in r5), and the prologue's `mov r8, r0` for ofs comes after the
+   order store. Here s stays a plain counter in r5, cur takes r4 and `mov r8, r0` comes first. */
 NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
 {
     u32 cur;

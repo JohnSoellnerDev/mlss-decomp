@@ -574,8 +574,10 @@ void *voice_set_data_ptr(struct TextPrinter *printer, u8 x, u8 y, void *text)
 
 /* Sets up a text printer on a 32-byte aligned buffer: line width, margins, levels, flag table and
  * font. Returns 0, or -1 when buf is not aligned.
- * NONMATCH: only the register allocation of the parameters differs: the original keeps width in
- * r10 and spills hi to the stack, here width is spilled and hi gets r3 (same instructions). */
+ * NONMATCH: only the register allocation of the parameters differs (same instructions): the
+ * original keeps width in r10 and lo in r12 and spills hi; here hi (2 refs, live 22 insns) ranks
+ * above width (28 insns) in global-alloc and takes r3, so width is spilled. A match needs hi
+ * ranked below width and lo above leftMargin. */
 NONMATCH("asm/sound_0819A4F8/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font))
 {
     s32 ret;

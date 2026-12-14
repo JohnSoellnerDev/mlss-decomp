@@ -31,9 +31,6 @@ u32 sound_is_playing(u32 kind);
 void sound_stop_song(u32 song);
 extern const u16 gTextModeTable[];
 extern u8 gSys[];
-extern u8 gUnk_02000008[];
-extern u8 gUnk_02000012[];
-extern u8 gUnk_02000080[];
 extern const u8 gRomPaletteStatus[];
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u8 gUnk_02000280[];
@@ -501,11 +498,13 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     return started;
 }
 
-extern u32 gUnk_02000010[];
+/* NONMATCH: register allocation only. The target keeps start in r10 and has no register for i + 1
+ * (sp+8), the hoisted iwram_div address or the 0x02000012 base (both reloaded from the pool where
+ * used); here &gUnk_03000FAC and the iwram_div address share r10, start goes to sp+4, i + 1 to r12
+ * and the 0x02000010/0x02000012 bases of the wave loop sit in r6/r4 (target r4/reloads in r6). */
 NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5cc8(s32 phase, s32 lines, s32 start, s32 amp, s32 freq))
 {
-    u32 *dst;
-    u16 *dst16;
+    u16 *dst;
     u16 *src;
     s32 i;
     s32 j;
@@ -513,7 +512,7 @@ NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5c
     s32 end;
     s32 off;
 
-    dst = (u32 *)(gUnk_03000FA4 + ((gUnk_03000FB0 * 5) << 7) * gUnk_03000FA8);
+    dst = (u16 *)(gUnk_03000FA4 + ((gUnk_03000FB0 * 5) << 7) * gUnk_03000FA8);
     if (lines > 0xA0)
         lines = 0xA0;
     for (i = 0; i < lines; i++)
@@ -522,41 +521,35 @@ NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5c
         s32 col = gUnk_03000FAC;
 
         for (; col < last; col++)
-            *dst++ = ((u32 *)0x02000010)[col];
+        {
+            *(u32 *)dst = ((u32 *)0x02000010)[col];
+            dst += 2;
+        }
     }
-    dst16 = (u16 *)dst;
     for (k = 0, i = lines; i < 0xA0; i++)
     {
         s32 t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(freq << 8, k + start);
 
-        off = k * 2 + (k + start) * amp * (gSineTable[(t + phase) & 0xFF] / 64 + 0x100) / 0x10000;
+        off = k * 2 + amp * (k + start) * (gSineTable[(t + phase) & 0xFF] / 64 + 0x100) / 0x10000;
         k++;
         end = gUnk_03000FAC + gUnk_03000FB0;
         for (j = gUnk_03000FAC; j < end; j++)
         {
             src = (u16 *)0x02000010 + j * 2;
-            *dst16 = *src;
-            src = (u16 *)gUnk_02000012 + j * 2;
-            *++dst16 = *src - off;
-            dst16++;
+            *dst = *src;
+            src = (u16 *)0x02000012 + j * 2;
+            *++dst = *src - off;
+            dst++;
         }
     }
-    *(vu16 *)0x02000000 |= 0x2000;
-    {
-        register vu16 *win asm("r1") = (vu16 *)&gUnk_02000048;
-
-        *win = 0x3F;
-        win++;
-        *win = 0x1F;
-        win -= 5;
-        *win = 0xF0;
-        win += 2;
-        *win = (lines << 8) | 0xA0;
-        win += 6;
-        *win = 0xCE;
-        win += 2;
-        *win = 2;
-    }
+    /* DISPCNT shadow: enable window 0, then the WININ/WINOUT, WIN0H/WIN0V, BLDCNT and BLDY shadows */
+    *(u16 *)0x02000000 |= 0x2000;
+    *(u16 *)0x02000048 = 0x3F;
+    *(u16 *)0x0200004A = 0x1F;
+    *(u16 *)0x02000040 = 0xF0;
+    *(u16 *)0x02000044 = (lines << 8) | 0xA0;
+    *(u16 *)0x02000050 = 0xCE;
+    *(u16 *)0x02000054 = 2;
 }
 END_NONMATCH
 
@@ -871,7 +864,11 @@ do { if ((u8) sound_is_playing(songTable[(*partMode) >> 5])) { sound_stop_song(s
   }
 }
 
-NONMATCH("asm/code_080E5590/flags_vars_setup_bg_layer.s", void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8))
+/* Binds the text object to background layer `layer`: points bgCnt/bgHofs/bgVofs at that layer's
+   shadow registers (plain EWRAM addresses), stores the layer, palette row, a3, a5 and the a4 flags,
+   clears the counters at 0x1B2-0x1B4 and hands a6..a8 to the insert-code variables. A palette row
+   below 16 is copied from ROM to the palette shadow and marked dirty in gSys + 2. */
+void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8)
 {
     const u8 *src;
     u32 *vars;
@@ -879,9 +876,9 @@ NONMATCH("asm/code_080E5590/flags_vars_setup_bg_layer.s", void flags_vars_setup_
     {
         struct TextObj *obj = holder->obj;
 
-        obj->bgCnt = (u16 *)(gUnk_02000008 + layer * 2);
-        obj->bgHofs = (u16 *)(gUnk_02000008 + 8 + layer * 4);
-        obj->bgVofs = (u16 *)(gUnk_02000012 + layer * 4);
+        obj->bgCnt = (u16 *)0x02000008 + layer;
+        obj->bgHofs = (u16 *)0x02000010 + layer * 2;
+        obj->bgVofs = (u16 *)0x02000012 + layer * 2;
         obj->bgLayer = layer;
     }
     holder->obj->palette = palette;
@@ -908,11 +905,10 @@ NONMATCH("asm/code_080E5590/flags_vars_setup_bg_layer.s", void flags_vars_setup_
         src = gRomPaletteStatus;
         if (gSys[0x888] & 6)
             src += 0x20;
-        cpu_fast_set(src, gUnk_02000080 + palette * 32, 8);
+        cpu_fast_set(src, (u16 *)0x02000080 + palette * 16, 8);
         *(u16 *)(gSys + 2) |= 1 << palette;
     }
 }
-END_NONMATCH
 
 u32 lang_table_pair(struct TextHolder *holder, u8 **table);
 void clear_slot_rect(struct TextHolder *holder, u32 slot);
