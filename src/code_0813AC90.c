@@ -93,6 +93,14 @@ struct State
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
+/* A flag byte the caller builds straight in its stack slot (slot address first, then the value):
+ * the zero-length array makes the one-byte struct BLKmode, so it never goes through a register. */
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 struct Lo3
 {
@@ -142,7 +150,7 @@ enum BoxHitKind
     BOX_HIT_EITHER = 3, /* tgtA or tgtB */
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero);
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 void random_cell_setup(struct Obj *obj, u32 callback);
 u8 point_in_box(s16 *bounds, struct Obj *entry, s32 zMax, s32 zMin);
 u32 boxes_overlap(s16 *bounds, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
@@ -351,7 +359,7 @@ u32 box_overlap_xy(struct Obj *a, struct Obj *b)
     return result;
 }
 
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero)
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero)
 {
     s32 frames;
 
@@ -604,7 +612,11 @@ s8 wander_diag(struct Obj *obj, u16 dist, s32 speed)
     return count;
 }
 
-NONMATCH("asm/code_0813AC90/collide_react.s", s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex))
+/* Tests obj's boxes against other (collide_boxes). On a hit it starts a move of dist pixels away
+   along the hit side (a random axis when both axes are hit) and returns the move's direction;
+   otherwise it moves through wander_to_edge. Either way it updates the facing and the
+   8-way sector from the velocity. */
+s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
     u8 code;
 
@@ -731,7 +743,6 @@ wander:
         return (s8)code;
     }
 }
-END_NONMATCH
 
 /* Picks a diagonal step of `dist` away from a collision with `other` (collide_boxes) and
  * returns its diagonal index (0: +x-y, 1: +x+y, 2: -x+y, 3: -x-y), else wanders diagonally
@@ -1029,7 +1040,7 @@ void tick_store(void *ctx, struct State *state, u32 *out)
 }
 
 u32 angle_of_vector16(s32 x, s32 y);
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, ByteArg zero);
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 /* Behaviour step: turns the actor towards its owner's target, starts it moving there at its own speed
  * and remembers where it set out from; the move is then run by step_move_set_state_8 (mode 3). */
 void box_contacts_aim_at_target(struct Obj *owner, struct Obj *actor, u32 *next)

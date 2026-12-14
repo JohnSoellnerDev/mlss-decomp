@@ -622,10 +622,8 @@ void obj_random_facing_target(struct Enemy *obj)
 
 
 /* Picks a random move for obj that keeps it inside the area around center: a length from unk130, a
-   direction among the sides that still have room, and a speed and palette from unk100/unk108.
-   Not matching: the target reloads the spilled route pointer from the stack for each of the four
-   area reads (no reload inheritance), and the center->posY division uses other registers. */
-NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center))
+   direction among the sides that still have room, and a speed and palette from unk100/unk108. */
+void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center)
 {
     struct Fields58
     {
@@ -640,7 +638,6 @@ NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(s
     s32 x;
     s32 y;
     s32 seed;
-    s32 c;
     u16 top;
     u16 bottom;
     u16 left;
@@ -658,14 +655,10 @@ NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(s
     route = (struct EnemyRoute *)obj->unk100;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
-    margin = center->posY;
-    c = margin / 0x100;
-    top = c - ((struct EnemyArea *)route)->top;
-    bottom = ((struct EnemyArea *)route)->bottom + c;
-    seed = center->posX;
-    c = seed / 0x100;
-    left = c - ((struct EnemyArea *)route)->left;
-    right = ((struct EnemyArea *)route)->right + c;
+    top = center->posY / 0x100 - ((struct EnemyArea *)route)->top;
+    bottom = ((struct EnemyArea *)route)->bottom + center->posY / 0x100;
+    left = center->posX / 0x100 - ((struct EnemyArea *)route)->left;
+    right = ((struct EnemyArea *)route)->right + center->posX / 0x100;
     seed = mt19937_next();
     len = obj->unk130[rand_below(2, seed)];
     margin = (*((u8 *)obj + 0x136) & 1) * (s16)len;
@@ -724,7 +717,6 @@ NONMATCH("asm/code_08137B08/obj_pick_move_vector.s", void obj_pick_move_vector(s
     fields58->unk162 = y;
     fields58->unk164 = zero;
 }
-END_NONMATCH
 
 /* Puts obj's move-back point on a random spot of a circle around center. The angle is
    picked with the eight sector weights, the radius from the four radii, and the move
