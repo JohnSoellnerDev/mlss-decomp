@@ -1,5 +1,6 @@
 # Pool words (ROM address) that the disassembler writes as numbers although a symbol has that value:
 # the original source used a plain address there (tools/disasm.py, load_numeric_pool).
+# A line ending in "written as SYMBOL+0xOFF" writes the word as that offset into another object.
 08171798  scene_build_hud: display control shadow 0x02000008 written as a number
 08049E84  sync_levels_with_list: 0x02001000 written as a number
 08055D84  scene_create: 0x02000080 written as a number
@@ -45,3 +46,8 @@
 081317E0  status_obj_step_0a54: 0x02000012 written as a number
 0813199C  status_obj_step_0a54: 0x02000008 written as a number
 08132224  status_obj_step_0a54: 0x0200001C written as a number
+08131C64  status_obj_step_0a54: 0x02000080 written as a number
+0801E9F8  obj_gfx_step: OBJ palette shadow 0x02000280 written as a number
+08131BFC  status_obj_step_0a54: 0x03000BD4 written as gSys+0x888
+08119ADC  window_obj_step: 0x02000080 written as a number
+08119AEC  window_obj_step: 0x02000014 written as a number

@@ -315,14 +315,22 @@ def lab(a):
 
 
 def load_numeric_pool():
-    """ROM addresses of pool words that stay numbers although a symbol has that value
-    (config/pool_numbers.txt): the original source used a plain address there, e.g. a display
-    register shadow written as *(u16 *)0x02000008, and only a number lets GCC build the next
-    addresses from it."""
+    """Pool words written differently from the symbol that has their value
+    (config/pool_numbers.txt), as {ROM address: text}. A line ending in "written as a number"
+    gives None: the original source used a plain address there, e.g. a display register shadow
+    written as *(u16 *)0x02000008, and only a number lets GCC build the next addresses from it.
+    A line ending in "written as SYMBOL+0xOFF" gives that text: the original reached the
+    address as an offset into another object (e.g. a field of gSys)."""
     path = os.path.join(ROOT, "config/pool_numbers.txt")
     if not os.path.exists(path):
-        return set()
-    return {int(l.split()[0], 16) for l in open(path) if l.strip() and not l.startswith("#")}
+        return {}
+    pool = {}
+    for l in open(path):
+        if not l.strip() or l.startswith("#"):
+            continue
+        as_text = l.rsplit(" written as ", 1)[-1].strip()
+        pool[int(l.split()[0], 16)] = None if as_text == "a number" else as_text
+    return pool
 
 
 class Writer:
@@ -361,7 +369,14 @@ class Writer:
         gCosineTable (the sine table runs straight into the cosine table), and the `dup=` name of
         config/symbols.txt for the first of two words of a RAM routine that starts its block."""
         if a in self.numeric_pool:
-            return f"0x{self.dis.u32(a):08X}"  # the original wrote this address as a number
+            text = self.numeric_pool[a]
+            if text is None:
+                return f"0x{self.dis.u32(a):08X}"  # the original wrote this address as a number
+            name, _, off = text.partition("+")
+            s = next((x for x in self.syms.values() if x.name == name), None)
+            if s is None or s.addr + int(off or "0", 16) != self.dis.u32(a):
+                sys.exit(f"config/pool_numbers.txt: {a:08X} is not {text}")
+            return text  # the original reached this address as an offset into another object
         text = self.symbolize(self.dis.u32(a), f)
         s = self.syms.get(self.dis.u32(a) & ~1)
         dup = [x[4:] for x in s.flags if x.startswith("dup=")] if s is not None and s.name == text else []

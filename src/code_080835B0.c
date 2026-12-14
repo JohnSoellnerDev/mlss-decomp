@@ -280,14 +280,12 @@ static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, 
     ((struct PoseBits12 *)&p->bits12)->b4 = bit4;
 }
 
-/* NONMATCH: 3 instructions differ. In the state-2 block, the original reads the head's anim from
- * the GCSE reaching reg of obj->ring (r3). Ours reads it from the copy made for the second
- * head check (r2): cse1 merges the load into that copy, and cse2 keeps the copy canonical
- * because it lives into the state-4 code. Because of that, reload's round-robin gives
- * `mov r2, sl` instead of `mov r0, sl` at the state-4 `mode == 0` test. Variants with a `head`
- * local read the anim from r3 and fix the state-4 reload, but they change the register
- * allocation of the whole function. */
-NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags))
+/* Sets the action of obj: mode and image (negative or 0 means the defaults of the ring head or
+ * the pose). For a ring head in state 2 the bros' images are swapped for their alternatives,
+ * and when both bros are active the partner's part is loaded with the matching image too. In
+ * state 4 the mode comes from the head's image entry. Then the image is loaded and the part of
+ * obj, or of every member of its ring, is updated. */
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags)
 {
     struct SpriteRec *part;
     struct SpriteNode *node;
@@ -342,8 +340,18 @@ NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct 
     if (obj == (struct SpriteObj *)((u8 *)obj->ring + 8)) {
         state = obj->mode & 6;
         if (state == 2) {
-            s16 anim = ((struct SpriteNode *)((u8 *)obj - 8))->anim;
+            s16 anim;
 
+            /* Looks up the ring head and its first child; both are set again before the ring
+             * walk below, so this leaves no code. */
+            if (obj->ring != 0) {
+                node = obj->ring;
+                child = node->children;
+            } else {
+                node = 0;
+                child = 0;
+            }
+            anim = obj->ring->anim;
             if (anim == -1) {
                 altA = 0x2029;
                 altB = 0x2028;
@@ -439,7 +447,8 @@ NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct 
                 if (image != defImage) {
                     obj_setup_load(part, image);
                 }
-                goto update;
+                sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
+                return;
             }
         } else if (state == 4) {
             if (image == headImage && mode == 0) {
@@ -491,7 +500,6 @@ NONMATCH("asm/code_080835B0/sprite_set_action.s", void sprite_set_action(struct 
 update:
     sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 }
-END_NONMATCH
 
 /* Gives part p the pose values of another part (see apply_pose_to_parts). */
 static inline void sprite_copy_pose(struct SpriteRec *p, s32 a, s32 b, s32 c, s32 d, s32 e, s32 flip, s32 mid, s32 bit4, s32 anim)

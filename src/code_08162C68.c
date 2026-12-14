@@ -388,25 +388,44 @@ static inline void triple_add(struct Triple *a, struct Triple *b)
     a->z += b->z;
 }
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
+/* A flag byte the caller builds straight in its stack slot (slot address first, then the value):
+ * the zero-length array makes the one-byte struct BLKmode, so it never goes through a register. */
+struct SlotFlag
+{
+    u8 value;
+    u8 end[0];
+} __attribute__((packed));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 extern s16 gUnk_0300102C;
-void obj_set_home_params(struct BigObj *obj, u32 x, u32 y, u32 z, ByteArg flag);
+void obj_set_home_params(struct BigObj *obj, u32 x, u32 y, u32 z, SlotFlagArg flag);
 void tween_groups_obj_start_move(struct BigObj *obj, s32 height, s32 length, u8 oneWay);
 void tween_groups_obj_step_move(struct BigObj *obj);
 void setup_obj_10bc(void *obj, u32 bank, u32 index, s32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
 void set_slot_value(u32 id, s32 value);
 
-/* Eased (cubic) from `from` to `to` over n frames, at frame t. */
+/* Eased (cubic) from `from` to `to` over n frames, at frame t: from + (to - from) * (3s^2 - 2s^3)
+ * with s = t / n. Each of the two terms fetches the divide routine into its own pointer. */
 static inline s32 tween_ease(s32 from, s32 to, s32 n, s32 t)
 {
+    s32 (*divide)(s32, s32);
+    s32 (*divide2)(s32, s32);
+    s32 from3;
+    s32 first;
+    s32 second;
+
     if (n <= 0)
         n = 1;
     if (t < 0)
         t = 0;
     if (t > n)
         t = n;
-    return tween_term2(from, to, n, t) + tween_term3(from, to, n, t) + from;
+    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    from3 = from * 3;
+    first = divide(divide((to * 3 - from3) * t, n) * t, n);
+    divide2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    second = divide2(divide2(divide2((from - to) * 2 * t, n) * t, n) * t, n);
+    return second + first + from;
 }
 
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
@@ -453,20 +472,13 @@ done:
         obj_set_anim_from_offset(obj);
 }
 
-/* Not matching yet, register allocation only: in the eased blocks of states 3/4 the original spills n
- * and uses from r8 / to r5 in the middle block; case 6 keeps the command pointer in r8; the case
- * 5/0x18 flag byte is stored address-first; state 5 loads iwram_sqrt before iwram_div, with the
- * offset in r9 and `to` in r10. */
-NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigObj *obj))
+u32 obj_script_step(struct BigObj *obj)
 {
     s16 cmd;
     s32 next;
     s32 angle;
     s32 sin;
     s32 cos;
-    /* frame count and first term, shared by the three eased blocks of states 3/4 */
-    s32 n;
-    s32 a;
 
     if (obj->unk44 == 0)
         return 1;
@@ -510,9 +522,14 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                                         obj->unk1C + (((s16 *)obj->unk44)[obj->unk48 + 1] << 8),
                                         obj->unk20 + (((s16 *)obj->unk44)[obj->unk48 + 2] << 8), (u8)1);
                 else
-                    obj_set_home_params(obj, ((s16 *)obj->unk44)[obj->unk48] << 8,
-                                        ((s16 *)obj->unk44)[obj->unk48 + 1] << 8,
-                                        ((s16 *)obj->unk44)[obj->unk48 + 2] << 8, (u8)(cmd == 4));
+                {
+                    s32 x = ((s16 *)obj->unk44)[obj->unk48] << 8;
+                    s32 y = ((s16 *)obj->unk44)[obj->unk48 + 1] << 8;
+                    s32 z = ((s16 *)obj->unk44)[obj->unk48 + 2] << 8;
+                    u8 four = cmd == 4;
+
+                    obj_set_home_params(obj, x, y, z, four);
+                }
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48 + 3];
                 obj->unk48 += 4;
                 next = 3;
@@ -627,60 +644,9 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
             }
             if (obj->jumpFlags & 1)
             {
-                {
-                    s32 from;
-                    s32 to;
-                    s32 t;
-
-                    from = obj->unk30;
-                    to = obj->unk24;
-                    n = (s16)obj->jumpLength;
-                    t = (s16)obj->jumpFrame;
-                    if (n <= 0)
-                        n = 1;
-                    if (t < 0)
-                        t = 0;
-                    if (t > n)
-                        t = n;
-                    a = tween_term2(from, to, n, t);
-                    obj->unk18 = tween_term3(from, to, n, t) + a + from;
-                }
-                {
-                    s32 from;
-                    s32 to;
-                    s32 t;
-
-                    from = obj->unk34;
-                    to = obj->unk28;
-                    n = (s16)obj->jumpLength;
-                    t = (s16)obj->jumpFrame;
-                    if (n <= 0)
-                        n = 1;
-                    if (t < 0)
-                        t = 0;
-                    if (t > n)
-                        t = n;
-                    a = tween_term2(from, to, n, t);
-                    obj->unk1C = tween_term3(from, to, n, t) + a + from;
-                }
-                {
-                    s32 from;
-                    s32 to;
-                    s32 t;
-
-                    from = obj->unk38;
-                    to = obj->unk2C;
-                    n = (s16)obj->jumpLength;
-                    t = (s16)obj->jumpFrame;
-                    if (n <= 0)
-                        n = 1;
-                    if (t < 0)
-                        t = 0;
-                    if (t > n)
-                        t = n;
-                    a = tween_term2(from, to, n, t);
-                    obj->unk20 = tween_term3(from, to, n, t) + a + from;
-                }
+                obj->unk18 = tween_ease(obj->unk30, obj->unk24, (s16)obj->jumpLength, (s16)obj->jumpFrame);
+                obj->unk1C = tween_ease(obj->unk34, obj->unk28, (s16)obj->jumpLength, (s16)obj->jumpFrame);
+                obj->unk20 = tween_ease(obj->unk38, obj->unk2C, (s16)obj->jumpLength, (s16)obj->jumpFrame);
             }
             else
             {
@@ -697,21 +663,7 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
                 obj->unk40 = 0;
                 continue;
             }
-            {
-                s32 to = (s16)obj->unk4E;
-                s32 n = (s16)obj->jumpLength;
-                s32 t = (s16)obj->jumpFrame;
-                s32 a;
-
-                if (n <= 0)
-                    n = 1;
-                if (t < 0)
-                    t = 0;
-                if (t > n)
-                    t = n;
-                a = tween_term2(0, to, n, t);
-                angle = tween_term3(0, to, n, t) + a;
-            }
+            angle = tween_ease(0, (s16)obj->unk4E, (s16)obj->jumpLength, (s16)obj->jumpFrame);
             sin = gSineTable[angle & 0xFF] / 64;
             cos = gCosineTable[angle & 0xFF] / 64;
             obj->unk18 = ((s32)obj->unk30 * cos + (s32)obj->unk38 * sin) >> 8;
@@ -749,7 +701,6 @@ NONMATCH("asm/code_08162C68/obj_script_step.s", u32 obj_script_step(struct BigOb
         return 0;
     }
 }
-END_NONMATCH
 
 /* Starts a parabolic jump of `height` (pixels, negative is up) lasting `length` frames, stepped by
  * tween_groups_obj_step_move. oneWay makes it half an arc: with height < 0 a rise that stays up,

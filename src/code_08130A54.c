@@ -10,18 +10,15 @@ struct IoShadow
     u8 win1On : 1; /* DISPCNT_WIN1_ON */
     u8 dispHi : 1;
     u8 filler2[0x8 - 0x2];
-    u8 bg0Prio : 2; /* BG0CNT */
-    u8 bg0Rest : 6;
-    u8 filler9;
-    u8 bg1Prio : 2; /* BG1CNT */
-    u8 bg1Rest : 6;
-    u8 fillerB;
-    u8 bg2Prio : 2; /* BG2CNT */
-    u8 bg2Rest : 6;
-    u8 fillerD;
-    u8 bg3Prio : 2; /* BG3CNT */
-    u8 bg3Rest : 6;
-    u8 fillerF[0x40 - 0xF];
+    u16 bg0Prio : 2; /* BG0CNT */
+    u16 bg0Rest : 14;
+    u16 bg1Prio : 2; /* BG1CNT */
+    u16 bg1Rest : 14;
+    u16 bg2Prio : 2; /* BG2CNT */
+    u16 bg2Rest : 14;
+    u16 bg3Prio : 2; /* BG3CNT */
+    u16 bg3Rest : 14;
+    u8 fillerF[0x40 - 0x10];
     u8 win0Right; /* WIN0H */
     u8 win0Left;
     u8 win1Right; /* WIN1H */
@@ -221,9 +218,7 @@ extern u16 gUnk_0300100E;
 extern u16 gUnk_02000012;
 extern u16 gUnk_02000016;
 extern u16 gUnk_0200001A;
-extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
-extern u16 gUnk_02000080[][16];
 extern u16 gUnk_020000A0[];
 extern u8 gUnk_02000280[];
 /* The 0x38 sprite records (12 bytes each), read here as halfwords: +5 is the shift of
@@ -275,15 +270,11 @@ void dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
 /* Frame step of the status screen: the blend fade of the current mode, the two palette fades,
  * the screen's state (0: start the map, 1: run the script, 2: wait for a key), the text track,
  * the scrolling and finally the movement of every sprite. */
-/* Not matching yet: same size and nearly the same code. Left: in script command 24 the
- * constants hoisted by gcse come in another order (they are emitted by first use in the function,
- * and j * 4 occurs earlier here than in the original), the command 25 loop keeps another constant
- * in a register, a few sprite-loop tails are shared differently, and some reload registers in the
- * dy/case code below. */
-NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(struct StatusObj *obj))
+void status_obj_step_0a54(struct StatusObj *obj)
 {
     s32 i;
     s32 j;
+    s32 k;
     u32 tick;
 
     if (obj->mode23 != 0)
@@ -689,12 +680,12 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
                     obj->objBusy[obj->curRec->a] = obj->curRec->b;
                     break;
                 case 24:
-                    for (j = 0; j < 2; j++)
+                    for (k = 0; k < 2; k++)
                     {
-                        if (obj->palCount[j] == 0)
+                        if (obj->palCount[k] == 0)
                         {
                             u16 a = obj->curRec->a;
-                            u8 *sys = gSys;
+                            u8 *sys;
                             s32 bit;
                             u32 bank;
                             u32 n;
@@ -703,15 +694,16 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
                             {
                                 if ((obj->objs[a]->shift14 >> bit) & 1)
                                 {
-                                    obj->palSlot[j] = bit + 0x10;
+                                    obj->palSlot[k] = bit + 0x10;
                                     break;
                                 }
                             }
+                            sys = gSys;
                             bank = (u8)((obj->curRec->b >> 12) - 1);
                             n = obj->curRec->b & 0xFFF;
-                            obj->palSrc[j] = (((struct LinkMode *)(sys + 0x888))->mode == 1 && gPartListsA[bank] != NULL) ? gPartListsB[bank][n] : gPartListsA[bank][n];
-                            obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
-                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gUnk_02000280 + bit * 32, obj->palCur[j], 0x20);
+                            obj->palSrc[k] = (((struct LinkMode *)(sys + 0x888))->mode == 1 && gPartListsA[bank] != NULL) ? gPartListsB[bank][n] : gPartListsA[bank][n];
+                            obj->palCount[k] = obj->palLen[k] = obj->curRec->c;
+                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gUnk_02000280 + bit * 32, obj->palCur[k], 0x20);
                             break;
                         }
                     }
@@ -721,10 +713,17 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
                     {
                         if (obj->palCount[j] == 0)
                         {
+                            u8 *sys;
+
                             obj->palSlot[j] = obj->curRec->a;
-                            obj->palSrc[j] = gUnk_03000BD4.mode == 1 ? gItemPalettePtrsAlt[obj->curRec->b] : gItemPalettePtrs[obj->curRec->b];
+                            /* sys is the start of gSys (gUnk_03000BD4 is its link-mode byte at +0x888). It is
+                               set inside the condition, after the destination address, so the mode byte is
+                               reached through sys + 0x888 as in command 24. */
+                            obj->palSrc[j] = (sys = gSys, ((struct LinkMode *)(sys + 0x888))->mode == 1)
+                                                 ? gItemPalettePtrsAlt[obj->curRec->b]
+                                                 : gItemPalettePtrs[obj->curRec->b];
                             obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
-                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gUnk_02000080[obj->curRec->a], obj->palCur[j], 0x20);
+                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)((u16 *)0x02000080 + obj->curRec->a * 16, obj->palCur[j], 0x20);
                             break;
                         }
                     }
@@ -825,9 +824,12 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
                     obj->trackWait = p[2] | (p[3] << 8);
                     break;
                 case 2:
+                {
+                    u8 *q;
+
                     obj->mode23 = 6;
-                    p = gTrackDataPtrs[obj->trackIdx];
-                    obj->timer24 = obj->timerLen26 = p[2] | (p[3] << 8);
+                    q = gTrackDataPtrs[obj->trackIdx];
+                    obj->timer24 = obj->timerLen26 = q[2] | (q[3] << 8);
                     gBgRequestPtr->aBg0 = 1;
                     gBgRequestPtr->aBg1 = 0;
                     gBgRequestPtr->aBg2 = 0;
@@ -844,6 +846,7 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
                     gBgRequestPtr->eva = 0x10;
                     gBgRequestPtr->evb = 0;
                     break;
+                }
                 }
                 obj->trackIdx++;
             }
@@ -878,22 +881,24 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
     {
         s32 v = obj->unk260;
 
-        gUnk_0200001C = v / 256;
+        *(u16 *)0x0200001C = v / 256;
         obj->unk260 = v - 0x80;
     }
 
     if (obj->flag0)
     {
-        s32 v;
+        s32 q;
 
-        obj->unk25C += 0x100;
-        v = obj->unk25C;
-        v /= 256;
-        gUnk_02000012 = v;
-        gUnk_02000016 = v;
-        gUnk_0200001A = v;
-        gUnk_0200001E = v;
-        gUnk_03001008->top = v;
+        /* Advance the vertical BG offsets by one pixel per frame; j holds the new offset in
+         * 1/256 pixels. */
+        j = obj->unk25C + 0x100;
+        obj->unk25C = j;
+        q = j / 256;
+        gUnk_02000012 = q;
+        gUnk_02000016 = j / 256;
+        gUnk_0200001A = q;
+        gUnk_0200001E = q;
+        gUnk_03001008->top = j / 256;
         if (obj->unk25C == 0xA000)
         {
             *(u16 *)0x040000BA = 0;
@@ -1178,8 +1183,10 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
             }
             break;
         case 39: case 40: case 41: case 42: case 43: case 44: case 45: case 46: case 47:
-        case 48: case 49: case 50: case 51: case 52: case 53: case 54: case 55:
+        case 48: case 49: case 50: case 51: case 52: case 53: case 54:
             dy = -obj->unk25C;
+            break;
+        case 55:
             break;
         case 29:
         case 31:
@@ -1197,11 +1204,9 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
         case 38:
             if (obj->objs[i]->anim21 != 0)
             {
-                s32 t = obj->objs[i]->unk2C / 16;
-
-                if (t == 1)
+                if (obj->objs[i]->unk2C / 16 == 1)
                     set_slot_value(0xC6, -1);
-                else if (t == gSlotBankTable[obj->objs[i]->anim21 - 1])
+                else if (obj->objs[i]->unk2C / 16 == gSlotBankTable[obj->objs[i]->anim21 - 1])
                     set_slot_value(0xC7, -1);
                 if (obj->objs[i]->done12)
                     obj_load_record(obj->objs[i], 0, 0, 0, 0);
@@ -1298,4 +1303,3 @@ NONMATCH("asm/code_08130A54/status_obj_step_0a54.s", void status_obj_step_0a54(s
         obj->objs[i]->y = (obj->objY[i] + dy) / 256;
     }
 }
-END_NONMATCH

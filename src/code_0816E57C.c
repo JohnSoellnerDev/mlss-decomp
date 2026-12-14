@@ -93,9 +93,9 @@ void free_if_bit0_b(void *ptr, u32 flags);
 void window_destroy(void *window, u32 flags);
 void obj_run_callbacks(void);
 void set_flags_2_3(u32 hook);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// The original builds obj_setup_slot's byte flag straight in its stack slot (slot address
-// first, then the value): a BLKmode one-byte aggregate (see code_08171CAC.c).
+// The original builds the byte flags of obj_setup_slot and obj_setup_move straight in their
+// stack slots (slot address first, then the value): a BLKmode one-byte aggregate (see
+// code_08171CAC.c).
 struct SlotFlag
 {
     u8 value;
@@ -917,9 +917,12 @@ static inline void piece_set_value(struct Piece *piece, u8 value)
     }
 }
 
+/* Starts a piece's clear animation. */
+#define START_CLEAR_ANIM(piece) do { obj_load_record((piece)->sprite, 4, 0, 0, 0); } while (0)
+
 u32 obj_script_step(void *obj);
 void obj_list_remove_call(void *list, void *obj);
-void obj_setup_move(void *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, ByteArg flag, ByteArg useRam);
+void obj_setup_move(void *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag, SlotFlagArg useRam);
 u8 owner_has_children(struct HudCounter *obj);
 void obj_setup_row_slots_a(struct HudCounter *obj, s32 row);
 void obj_setup_row_slots_b(struct HudCounter *obj, s32 row);
@@ -930,44 +933,33 @@ void obj_set_table_fields(void *obj, const void *table);
 extern const u8 gHeapTagSpawnChild[];
 extern const u8 gCounterScriptStage3[];
 extern const u8 gCounterScriptStage4[];
-// Block structure and loop unrolling match the original. Still different: register allocation
-// (row should live in r7, the frame is 0x78 instead of 0x60) and, in the row/column clear
-// loops, the original recomputes the slot address for the obj_setup_slot argument and the
-// state store from obj + 8 inside the loop.
-NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children(struct HudCounter *obj, void *list))
+void owner_update_children(struct HudCounter *obj, void *list)
 {
     s32 result;
-    s32 alive;
-    u32 kind;
+    s32 count;
     s32 col;
+    s32 row;
     s32 lines;
     s32 colsCleared;
     s32 rowsCleared;
-    s32 row;
-    s32 n;
-    struct Piece **slot;
+    u32 kind;
+    struct Piece *piece;
 
     rowsCleared = 0;
     colsCleared = 0;
     lines = 0;
+    for (row = 0; row < 6; row++)
     {
-        s32 i;
-        s32 j;
-
-        for (i = 0; i < 6; i++)
+        for (col = 0; col < 6; col++)
         {
-            for (j = 0; j < 6; j++)
-            {
-                if (obj->slots[i][j] != NULL)
-                    obj_script_step(obj->slots[i][j]);
-            }
+            if (obj->slots[row][col] != NULL)
+                obj_script_step(obj->slots[row][col]);
         }
     }
 
     if (obj->unkE8 & 0x400)
     {
-        alive = 0;
-        for (row = 0; row < 6; row++)
+        for (row = 0, count = 0; row < 6; row++)
         {
             for (col = 0; col < 6; col++)
             {
@@ -980,12 +972,12 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
                     }
                     else
                     {
-                        alive++;
+                        count++;
                     }
                 }
             }
         }
-        if (alive == 0)
+        if (count == 0)
         {
             obj->unkC0[0] = 0;
             obj->unkE8 &= ~0x400;
@@ -1020,7 +1012,7 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
                 obj->unkC0[2] = 0;
             }
         }
-        alive = 0;
+        count = 0;
         for (row = 0; row < 6; row++)
         {
             for (col = 0; col < 6; col++)
@@ -1034,17 +1026,15 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
                     }
                     else
                     {
-                        alive++;
+                        count++;
                     }
                 }
             }
         }
-        if (obj->unkC0[1] > 5 && alive == 0)
+        if (obj->unkC0[1] > 5 && count == 0)
         {
             obj->unkE8 &= ~0x200;
-            obj->unkC0[2] = 0;
-            obj->unkC0[1] = 0;
-            obj->unkC0[0] = 0;
+            obj->unkC0[0] = obj->unkC0[1] = obj->unkC0[2] = 0;
             obj_load_record(obj->sprite0->sprite, 5, 0, 0, 0);
         }
     }
@@ -1059,8 +1049,7 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
                     continue;
                 for (col = 0; col < 6; col++)
                 {
-                    struct Piece *piece = obj->slots[row][col];
-
+                    piece = obj->slots[row][col];
                     if (obj_is_done(piece))
                     {
                         switch (piece->state)
@@ -1112,8 +1101,7 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
                     continue;
                 for (row = 0; row < 6; row++)
                 {
-                    struct Piece *piece = obj->slots[row][col];
-
+                    piece = obj->slots[row][col];
                     if (obj_is_done(piece))
                     {
                         switch (piece->state)
@@ -1193,19 +1181,18 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
             if (obj->slots[row][0] == NULL)
                 continue;
             kind = obj->slots[row][0]->kind;
-            for (n = 1; n < 6; n++)
+            for (count = 1; count < 6; count++)
             {
-                if (obj->slots[row][n] == NULL || obj->slots[row][n]->kind != kind)
+                if (obj->slots[row][count] == NULL || obj->slots[row][count]->kind != kind)
                     goto row_checked;
             }
         row_checked:
-            if (n == 6)
+            if (count == 6)
             {
-                slot = obj->slots[row];
-                for (col = 0; col < 6; col++, slot++)
+                for (col = 0; col < 6; col++)
                 {
-                    (*slot)->kind = 8;
-                    obj_load_record((*slot)->sprite, 4, 0, 0, 0);
+                    obj->slots[row][col]->kind = 8;
+                    START_CLEAR_ANIM(obj->slots[row][col]);
                     obj_setup_slot(obj->slots[row][col], 0xA600, 0, row * 0x1000 + 0x3A00, (6 - col) * 16, (u8)0);
                     obj->slots[row][col]->state = 1;
                 }
@@ -1225,19 +1212,18 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
             if (obj->slots[0][col] == NULL)
                 continue;
             kind = obj->slots[0][col]->kind;
-            for (n = 1; n < 6; n++)
+            for (count = 1; count < 6; count++)
             {
-                if (obj->slots[n][col] == NULL || obj->slots[n][col]->kind != kind)
+                if (obj->slots[count][col] == NULL || obj->slots[count][col]->kind != kind)
                     goto col_checked;
             }
         col_checked:
-            if (n == 6)
+            if (count == 6)
             {
-                slot = &obj->slots[0][col];
-                for (row = 0; row < 6; row++, slot += 6)
+                for (row = 0; row < 6; row++)
                 {
-                    (*slot)->kind = 8;
-                    obj_load_record((*slot)->sprite, 4, 0, 0, 0);
+                    obj->slots[row][col]->kind = 8;
+                    START_CLEAR_ANIM(obj->slots[row][col]);
                     obj_setup_slot(obj->slots[row][col], col * 0x1000 + 0x4600, 0, 0x9A00, (6 - row) * 16, (u8)0);
                     obj->slots[row][col]->state = 1;
                 }
@@ -1288,4 +1274,3 @@ NONMATCH("asm/code_0816E57C/owner_update_children.s", void owner_update_children
     }
     obj_script_step(obj->sprite1);
 }
-END_NONMATCH
