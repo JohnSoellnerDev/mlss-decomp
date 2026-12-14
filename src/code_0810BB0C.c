@@ -261,10 +261,15 @@ static inline void *world_slot4(void)
     return gWorld->slot4Tiles;
 }
 
-/* Not matching yet: only registers in the gauge setup after the last row differ. height lands in r2
- * and the gWorld address in r1 (the original has them the other way round), which shifts a few of
- * the following register choices. */
-NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_rows(struct EffRow *obj))
+/* Pixel height of `rows` list rows (11 pixels each), stored in `dst`. */
+#define LIST_PIXELS(dst, rows) \
+    do                         \
+    {                          \
+        (dst) = (rows);        \
+        (dst) *= 11;           \
+    } while (0)
+
+void draw_world_effect_rows(struct EffRow *obj)
 {
     void *bank;
     s32 count;
@@ -468,20 +473,32 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
                 switch (kind)
                 {
                 case 0:
-                    height = gWorld->count0;
-                    height *= 0xB;
-                    units = (height + 8) >> 3;
+                {
+                    u32 pixels;
+
+                    LIST_PIXELS(pixels, gWorld->count0);
+                    height = pixels + 8;
+                    units = height >> 3;
                     break;
+                }
                 case 1:
-                    height = gWorld->count1;
-                    height *= 0xB;
-                    units = (height + 8) >> 3;
+                {
+                    u32 pixels;
+
+                    LIST_PIXELS(pixels, gWorld->count1);
+                    height = pixels + 8;
+                    units = height >> 3;
                     break;
+                }
                 case 2:
-                    height = gWorld->count2;
-                    height *= 0xB;
-                    units = (height + 8) >> 3;
+                {
+                    u32 pixels;
+
+                    LIST_PIXELS(pixels, gWorld->count2);
+                    height = pixels + 8;
+                    units = height >> 3;
                     break;
+                }
                 }
                 set_tile_slot(gWorld->slot4Tiles, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind],
                               gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
@@ -500,7 +517,6 @@ NONMATCH("asm/code_0810BB0C/draw_world_effect_rows.s", void draw_world_effect_ro
 display:
     draw_obj_display(obj);
 }
-END_NONMATCH
 
 void set_world_effect(u32 flags);
 /* Draws the sprites of one list panel (kind 0, 1 or 2) into OAM and moves its scroll position so the
