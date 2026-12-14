@@ -1138,12 +1138,11 @@ void set_sys24_request(u32 frames)
 }
 
 /* Sleeps until a key wakes the system: blanks the screen, arms the keypad interrupt (KEYCNT 0x8304)
-   with only the keypad and game pak interrupts enabled, stops the CPU between sound_bias_off and
-   sound_bias_on, then restores IE and the display control shadow and waits for the next VBlank.
-   The DISPCNT shadow at EWRAM_START is read and written as volatile, like the I/O register it mirrors.
-   Not matching only because the target stops the CPU with an inline BIOS call (svc 3) between the two
-   sound_bias calls, which C without inline assembly cannot emit; everything else is identical. */
-NONMATCH("asm/code_08017A00/sleep_until_key.s", void sleep_until_key(void))
+   with only the keypad and game pak interrupts enabled, stops the CPU (BIOS Stop) between
+   sound_bias_off and sound_bias_on, then restores IE and the display control shadow and waits for
+   the next VBlank.
+   The DISPCNT shadow at EWRAM_START is read and written as volatile, like the I/O register it mirrors. */
+void sleep_until_key(void)
 {
     u16 dispcnt;
     u16 ie;
@@ -1158,6 +1157,7 @@ NONMATCH("asm/code_08017A00/sleep_until_key.s", void sleep_until_key(void))
     REG_IF = 0;
     REG_IME = 1;
     sound_bias_off();
+    SystemCall(3);
     sound_bias_on();
     REG_IME = 0;
     REG_IE = ie;
@@ -1165,7 +1165,6 @@ NONMATCH("asm/code_08017A00/sleep_until_key.s", void sleep_until_key(void))
     *(vu16 *)EWRAM_START = dispcnt;
     vblank_intr_wait();
 }
-END_NONMATCH
 
 /* Resets all 32 affine parameter sets in the OAM buffer being filled to the identity matrix
  * (pa = pd = 1.0 in 8.8 fixed point, pb = pc = 0). Each set is the attr3 halfword of four OBJs. */

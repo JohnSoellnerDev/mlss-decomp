@@ -490,17 +490,19 @@ void flag_88c_handler_b(void)
     }
 }
 
-// The original has four no-op words after each DMA control write (not reproducible from C).
-NONMATCH("asm/code_0801931C/sound_dma_reset.s", void sound_dma_reset(void))
+/* Stops timer 0 and the sound FIFO DMAs 1 and 2: each DMA is switched to one immediate 4-word
+ * transfer and then disabled, waiting after each control write. */
+void sound_dma_reset(void)
 {
     REG_TM0CNT_H &= 0xFF7F;
     REG_SOUNDCNT_H = 0x88;
     REG_DMA1CNT = (REG_DMA1CNT & 0x41800000) | 0x84400004;
+    DMA_WAIT_NOPS();
     REG_DMA1CNT &= ~0x80000000u;
     REG_DMA2CNT = (REG_DMA2CNT & 0x41800000) | 0x84400004;
+    DMA_WAIT_NOPS();
     REG_DMA2CNT &= ~0x80000000u;
 }
-END_NONMATCH
 
 /* Silences both song players, stops the queued sounds, resets the sound DMA and clears
  * bit 0 of the flag byte at gSys + 0x88C. */

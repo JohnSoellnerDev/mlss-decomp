@@ -286,7 +286,8 @@ function start, calls show the relocation (the called symbol). A worked example 
   assignments (`->bit7 = 1; ->bit6 = 1;` on a `u8 x : 1` struct), in each branch
   (`obj_try_start_hop` and two more in src/code_08137B08.c).
 - No inline assembly, `register` variables, `asm("")` tricks, `volatile` or dummy variables that
-  only exist to force a register choice or instruction order.
+  only exist to force a register choice or instruction order. (The one exception, two SDK
+  macros, is described under "Hand-written assembly" below.)
 - If the C does the same thing but does not match after real effort, keep it as
   `NONMATCH("asm/UNIT/FUNC.s", decl) { … } END_NONMATCH` (the ROM keeps the original assembly,
   the progress report counts the C as partly matching) and say so in your pull request.
@@ -332,6 +333,13 @@ sound driver and the Thumb-to-ARM veneers. Such a region is a unit of its own wh
 words); it is assembled like the original and counts as finished. `src/UNIT.s` is only for
 code that was hand-written assembly in the original: everything a compiler produced stays C,
 and inline assembly in C stays forbidden.
+
+The one exception is inline assembly that the original C had through the Nintendo SDK's
+macros, and only through the two macros in `include/gba/gba.h`: `SystemCall(n)` for a BIOS call
+in the middle of a C function (`svc #n` between other code, e.g. `SystemCall(3)` for Stop in
+`sleep_until_key`) and `DMA_WAIT_NOPS()` for the four `mov r8, r8` after a DMA control write
+(`sound_dma_reset`). Use them only where the original has exactly these instructions, never to
+steer the compiler.
 
 ## Before you finish
 

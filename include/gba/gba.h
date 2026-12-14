@@ -19,6 +19,14 @@
 // and VBlankIntrWait / IntrWait wait for it.
 #define INTR_CHECK (*(u16 *)(IWRAM_END - 8))
 
+// The only two inline assembly statements allowed in C (see CONTRIBUTING.md), because the
+// original C had them through the Nintendo SDK's macros:
+// SystemCall(n) calls BIOS function n in the middle of a function (Thumb `swi n`), like the
+// SDK's SystemCall (e.g. SystemCall(3) is Stop).
+#define SystemCall(n) asm("swi " #n)
+// The four no-ops the SDK waits with after writing a DMA control register.
+#define DMA_WAIT_NOPS() asm("mov r8, r8\n\tmov r8, r8\n\tmov r8, r8\n\tmov r8, r8")
+
 #define SCREEN_WIDTH  240
 #define SCREEN_HEIGHT 160
 
