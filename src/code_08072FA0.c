@@ -454,17 +454,21 @@ void slide_step_with_pose(struct ActorObj *obj)
 }
 
 /* Not matching yet: two instructions are in a different order. The original sets `none` (-1 in r7)
- * before it stores the new timer; here that set comes after the store. `zero` already lands before
- * the store because it takes the 0 from the timer store's read-modify-write. Storing the timer a
- * second time after `none = -1` (e.g. `obj->timer &= 0xFFFF;`) gives the exact code, because the
- * first store is then dropped as dead, but that extra statement does nothing. */
+ * before it stores the new timer; here that set comes after the store (the 0 in r8 comes from the
+ * timer store's read-modify-write and is already in place). The value has to be computed before
+ * `none = -1` but stored after it, without a zero extension. Only a second store of the same value
+ * after `none = -1` does that (`obj->timer &= 0xFFFF;` or `obj->timer = obj->timer;`, the first store
+ * is then dropped as dead), and that statement does nothing. Ruled out: u16/s16/s32 locals (the
+ * local gets zero-extended, or the add uses an SImode constant), `& 0xFFFF` on an s32 local, union
+ * and struct locals, 16-bit bit-field views, a u16-returning inline helper, inline angle setters
+ * taking the angle or a delta, chained stores into the pose or a local, `none = -1` before the
+ * decrement. */
 NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorObj *obj))
 {
     struct ActorPart *part;
     s32 tgtX;
     s32 tgtY;
     s32 tgtH;
-    s32 zero;
     s32 none;
     u16 now;
 
@@ -475,7 +479,6 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
         obj->targetX = 5;
     }
     obj->timer -= 0x180;
-    zero = 0;
     none = -1;
     obj->pose->unkC = obj->timer;
     part = obj->owner->part;
@@ -496,11 +499,11 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
         {
             set_slot_value(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
-            obj->pose->unkC = zero;
+            obj->pose->unkC = 0;
         }
         else
         {
-            obj->paramA0 = zero;
+            obj->paramA0 = 0;
             if (--obj->param9C > 0)
             {
                 set_slot_value(0x10E, none);
@@ -508,7 +511,7 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
             }
             set_slot_value(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
-            obj->pose->unkC = zero;
+            obj->pose->unkC = 0;
         }
         obj->state = wait_for_index;
     }

@@ -964,10 +964,17 @@ void sub_080E3294(struct OwnerObj *obj, u32 flags)
    r4/r1/r2. c takes r2 because q = c - 0x100 is a block-local value in r2. Storing the determinant
    in c as well (the original keeps it in r4 like the cosine) makes c live across the divide calls,
    so it lands in r4, but then nothing prefers r2 any more and n<<9 and the unroll remainder take
-   it, which shifts the reload registers of the whole function. The original needs one long-lived
-   draw value (column counter, row value, attr2 or a hoisted constant) to prefer r2; no C form for
-   that was found. The cell writes go through a volatile pointer because the original reads each
-   halfword before storing it (dead ldrh), which only a volatile access keeps. */
+   it, which shifts the reload registers of the whole function. The original needs one draw value
+   that does not cross a call (column counter, row value, attr2 or a hoisted constant) to prefer
+   r2; no C form for that was found. With the determinant in c and an r2 preference forced onto the
+   column counter in a patched compiler, every register role matches and only the start of the draw
+   branch differs: the original loads gSys and 0x880 into r2/r3, one reload register earlier in
+   the round-robin, so its store to *obj->unk1C probably does not take a reload register. Ruled
+   out: sharing the draw counters with tween variables, count-down loops, other orders of the
+   attr2/yacc/n expressions, gSys used directly, an inline helper for the reset branch, storing 0
+   instead of mask, and declaring everything at function scope. The cell writes go through a
+   volatile pointer because the original reads each halfword before storing it (dead ldrh), which
+   only a volatile access keeps. */
 NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellObj *obj))
 {
     u8 *sys;

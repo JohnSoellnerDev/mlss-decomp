@@ -572,13 +572,32 @@ void *voice_set_data_ptr(struct TextPrinter *printer, u8 x, u8 y, void *text)
     return oldText;
 }
 
-/* Sets up a text printer on a 32-byte aligned buffer: line width, margins, levels, flag table and
- * font. Returns 0, or -1 when buf is not aligned.
- * NONMATCH: only the register allocation of the parameters differs (same instructions): the
- * original keeps width in r10 and lo in r12 and spills hi; here hi (2 refs, live 22 insns) ranks
- * above width (28 insns) in global-alloc and takes r3, so width is spilled. A match needs hi
- * ranked below width and lo above leftMargin. */
-NONMATCH("asm/sound_0819A4F8/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font))
+/* Packs lo into bits 0-3 and hi into bits 4-7 of a byte. */
+static inline u8 pack_nibbles(u32 lo, u32 hi, u32 mask)
+{
+    u32 upper = hi << 4;
+
+    return (lo & mask) | upper;
+}
+
+/* Sets the spacing byte unk10: dx (pixels added after each glyph) in the low nibble and the
+ * signed line spacing dy in the high one. */
+static inline void set_spacing(struct TextPrinter *printer, s16 dx, u8 dy, u32 mask)
+{
+    printer->unk10 = pack_nibbles(dx, (s8)dy, mask);
+}
+
+/* Sets the spacing, the glyph table and the font of a text printer. */
+static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 table, u8 font, u32 mask)
+{
+    set_spacing(printer, dx, dy, mask);
+    ((struct TextFlags16 *)&printer->flags)->table = table;
+    load_table_03001070((u32 *)printer, font);
+}
+
+/* Sets up a text printer on a 32-byte aligned buffer: line width, margins, spacing, flag table,
+ * font and levels. Returns 0, or -1 when buf is not aligned. */
+s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font)
 {
     s32 ret;
     u32 mask;
@@ -590,16 +609,8 @@ NONMATCH("asm/sound_0819A4F8/voice_setup_params.s", s32 voice_setup_params(struc
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
         mask = 0xF;
-        {
-            u32 upper = (s8)hi << 4;
-            printer->unk10 = (lo & mask) | upper;
-        }
-        ((struct TextFlags16 *)&printer->flags)->table = table;
-        load_table_03001070((u32 *)printer, font);
-        {
-            u32 upper = level << 4;
-            printer->levels = (level & mask) | upper;
-        }
+        set_font(printer, lo, hi, table, font, mask);
+        printer->levels = pack_nibbles(level, level, mask);
         TEXT_FLAGS(printer)->bit0 = 0;
         TEXT_FLAGS(printer)->bit1 = 0;
         TEXT_FLAGS(printer)->align = TEXT_ALIGN_LEFT;
@@ -612,7 +623,6 @@ NONMATCH("asm/sound_0819A4F8/voice_setup_params.s", s32 voice_setup_params(struc
     }
     return ret;
 }
-END_NONMATCH
 
 void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {

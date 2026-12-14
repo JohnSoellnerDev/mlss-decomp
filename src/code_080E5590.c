@@ -501,11 +501,10 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     return started;
 }
 
-/* NONMATCH: register allocation only. The target keeps start in r10 and has no register for i + 1
- * (sp+8), the hoisted iwram_div address or the 0x02000012 base (both reloaded from the pool where
- * used); here &gUnk_03000FAC and the iwram_div address share r10, start goes to sp+4, i + 1 to r12
- * and the 0x02000010/0x02000012 bases of the wave loop sit in r6/r4 (target r4/reloads in r6). */
-NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5cc8(s32 phase, s32 lines, s32 start, s32 amp, s32 freq))
+/* Fills buffer gUnk_03000FA8 of the line-scroll table gUnk_03000FA4 (one HOFS/VOFS pair per layer
+ * and line): the first `lines` lines copy the BG scroll shadows, the lines below subtract a sine wave
+ * from the vertical offsets. Window 0 covers the waving lines and darkens them slightly. */
+void unknown_thumb_080e5cc8(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 {
     u16 *dst;
     u16 *src;
@@ -531,16 +530,15 @@ NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5c
     }
     for (k = 0, i = lines; i < 0xA0; i++)
     {
-        s32 t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(freq << 8, k + start);
-
-        off = k * 2 + amp * (k + start) * (gSineTable[(t + phase) & 0xFF] / 64 + 0x100) / 0x10000;
+        off = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(freq << 8, k + start);
+        off = k * 2 + amp * (k + start) * (gSineTable[(off + phase) & 0xFF] / 64 + 0x100) / 0x10000;
         k++;
         end = gUnk_03000FAC + gUnk_03000FB0;
         for (j = gUnk_03000FAC; j < end; j++)
         {
             src = (u16 *)0x02000010 + j * 2;
             *dst = *src;
-            src = (u16 *)0x02000012 + j * 2;
+            src++;
             *++dst = *src - off;
             dst++;
         }
@@ -554,7 +552,6 @@ NONMATCH("asm/code_080E5590/unknown_thumb_080e5cc8.s", void unknown_thumb_080e5c
     *(u16 *)0x02000050 = 0xCE;
     *(u16 *)0x02000054 = 2;
 }
-END_NONMATCH
 
 /* Stops the line-scroll effect: frees its line buffer (gUnk_03000FA4) and clears the IRQ 2 callback. */
 void sub_080E5F18(void)

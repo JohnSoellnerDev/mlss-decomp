@@ -1110,7 +1110,12 @@ static inline s32 strength_8_8(struct PartnerState *p)
 
 /* Not matching yet: only registers in the two strength reads differ. The original builds both
    addresses in r4 (constant in r0); here the first address stays in r0 (constant in r1), which
-   swaps r0 and r4 in the second read as well. */
+   swaps r0 and r4 in the second read as well. Cause: local-alloc puts the first address in r0
+   and reload finds two free registers for that add, so it never moves the address out of r0
+   (it does so for the second address, which then becomes an in/out reload). Ruled out: field
+   access, a shared pointer or reads without the helper (the 0x108 constant is loaded once),
+   other helper bodies, merged or block-local temporaries, a separate variable for the power
+   value, if/else instead of the goto, /256 forms, u32 roll, other declaration orders. */
 NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags))
 {
     struct BounceFields

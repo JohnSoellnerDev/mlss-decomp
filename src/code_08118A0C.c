@@ -449,9 +449,14 @@ extern u8 gUnk_02000160[];
  * - label loop: n and the 0x1BC8 constant swap r8/r9. n (28 weighted refs over 382 insns) is
  *   allocated before the constant (12 refs, 126 insns); n would need about 11 more live insns
  *   (an s16 font flips it, but keeps sign extensions), and merging the first two break blocks
- *   flips it too but shrinks the gcse hash table, which moves the stack slots.
+ *   flips it too but shrinks the gcse hash table, which moves the stack slots. A u32 `side`
+ *   bitfield also flips it (n in r9, constant and n + 1 in r8, as in the original), but then
+ *   the second loop pass counts 207 insns and hoists obj + 0x1C1 (it stays only from 209 on),
+ *   which takes r10 from parent.
  * - case 9: the slot pointer gets obj + 0x1E0 before i * 4; the original computes i * 4 first,
- *   as an array store would, but a plain array store does the call first.
+ *   as an array store would, but a plain array store expands the call first (calls in the
+ *   right-hand side are expanded before a non-variable target); only hiding the call from
+ *   that, e.g. in a statement expression, keeps the address first.
  * The 0x02000080 / 0x02000014 pool words are numbers here and symbols in the asm. */
 NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct WindowObj *obj))
 {

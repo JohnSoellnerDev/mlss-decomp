@@ -180,7 +180,11 @@ struct SlotPair
 /* NONMATCH, register allocation only. In the target the pointer to the waiting object (s) is a
    strength-reduced address that the unroller copies into a new register at loop entry
    (`adds r4, r5, #0`: s in r4, cur in r5), and the prologue's `mov r8, r0` for ofs comes after the
-   order store. Here s stays a plain counter in r5, cur takes r4 and `mov r8, r0` comes first. */
+   order store. Here s stays a plain counter in r5, cur takes r4 and `mov r8, r0` comes first.
+   That copy only appears when the s accesses are an address giv that is first strength-reduced in
+   the second (unrolling) loop pass; init `(t + ofs) + 4` points to s = row base + col * 4.
+   Ruled out: a row pointer indexed by col, a 2D grid, s recomputed from t + ofs, two lockstep
+   pointers or offsets, an in-loop row base (hoisted in both passes or in neither). */
 NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
 {
     u32 cur;

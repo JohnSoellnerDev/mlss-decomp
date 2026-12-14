@@ -57,7 +57,7 @@ struct DropRoll
 };
 
 extern const u8 gDropRollTable[];
-extern u8 gItemTable[];
+extern struct ItemRec gItemTable[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void give_reward(u32 item, u32 amount, u32 flag);
@@ -651,7 +651,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         drop = 4;
         break;
     case 4:
-        items = (struct ItemRec *)gItemTable;
+        items = gItemTable;
         drop = items[amount].unk1;
         break;
     case 5:
@@ -680,11 +680,11 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u16 gMenuListModeCounts[];
-/* Not matching yet: the first loop pass already strength-reduces the item pointer here, so the
- * unrolled loop gets no split copy of it (the original walks r1 in the first iteration, then copies it
- * to r3 and reads [r3, #4] / [r3, #0x14]). The pointer ends up in ip, and `end` is pushed to the
- * stack (frame 0x28 instead of 0x24). */
-NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 mask, u8 mode))
+/* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty+0x8A
+ * and +0xAA) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set at
+ * gParty+0xB2. Mode 0 also needs a bit of `mask` in byte 4 of the item's gItemTable entry. Writes the
+ * ids to `out` unless it is NULL, pads up to the list's length with 0xFF and returns the count. */
+u8 build_menu_list(u8 *out, u8 mask, u8 mode)
 {
     u8 count = 0;
     u16 counts[3];
@@ -697,12 +697,10 @@ NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 m
 
         for (i = 0; i < counts[mode]; i++)
         {
-            struct ItemRec *items = (struct ItemRec *)gItemTable;
-
             if (mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
                           : (lists[mode][i] != 0 && lists[mode][i] != 0xFF))
             {
-                if (mode != 0 || (items[i].filler2[2] & mask))
+                if (mode != 0 || (gItemTable[i].filler2[2] & mask))
                 {
                     count++;
                     if (out != NULL)
@@ -715,7 +713,6 @@ NONMATCH("asm/code_081171F8/build_menu_list.s", u8 build_menu_list(u8 *out, u8 m
     }
     return count;
 }
-END_NONMATCH
 
 /* Picks the hero who needs HP most: of the heroes who are hurt but not knocked out (0 < hp < hpMax),
    returns the one with the lower share of HP left (PARTY_LUIGI only when his is strictly lower),
@@ -795,12 +792,15 @@ u32 text_block_busy(void)
 
 u32 text_block_state(void);
 u32 text_block_busy(void);
-/* Not matching yet: only case 10 differs. The original sets stat to 0 once at the start of the case,
- * keeps it in r5 and reuses that zero to store `which`, with the stats buffer address in r4. Here
- * stat is set to 0 again after the first memcpy, so stat and the address trade r4/r5 (2 bytes more). */
+/* Not matching yet: only case 10 differs. The original keeps the `stat = 0` from the start of the case
+ * in r5 (and stores `which` = 0 from r5), so the first copy of the unrolled hero loop has no second
+ * `stat = 0`. Here the second CSE pass turns that inner `stat = 0` into a self-move with a REG_EQUAL
+ * note and combine folds the first `stat = 0` into it, behind the memcpy, so stat and the stats buffer
+ * address trade r4/r5 (2 bytes more). A use of stat between the two gives the original allocation;
+ * chained inits, while/do-while forms, other loop bounds, u32 stat and no init all do not. */
 NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
 {
-    u8 *item = gItemTable + (id << 4);
+    u8 *item = (u8 *)gItemTable + (id << 4);
     u32 result = 0xFF;
     u8 *counts;
     struct PartyHero *heroes;
@@ -1120,7 +1120,7 @@ enum ItemKind
 // Note: raising max BP clamps maxBpBase twice and never maxBp (original behaviour).
 u32 text_slot_set(u8 id, u8 target, u8 stat)
 {
-    struct ItemDef *item = (struct ItemDef *)(gItemTable + (id << 4));
+    struct ItemDef *item = (struct ItemDef *)((u8 *)gItemTable + (id << 4));
     u8 kind;
 
     if (((struct ItemCounts *)gParty)->count[id] == 0xFF)

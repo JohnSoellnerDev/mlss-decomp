@@ -57,3 +57,9 @@
 080E63E4  flags_vars_setup_bg_layer: BGxCNT shadow 0x02000008 written as a number
 080E63E8  flags_vars_setup_bg_layer: BGxVOFS shadow 0x02000012 written as a number
 080E6404  flags_vars_setup_bg_layer: palette shadow 0x02000080 written as a number
+08053704  textbox_emit_oam: 0x03000BD4 written as gSys+0x888
+08053830  textbox_emit_oam: 0x03000BD4 written as gSys+0x888
+080E5EF4  unknown_thumb_080e5cc8: 0x02000010 written as a number
+080E5EF8  unknown_thumb_080e5cc8: 0x02000014 written as a number
+080E5F10  unknown_thumb_080e5cc8: 0x02000012 written as a number
+080E5F14  unknown_thumb_080e5cc8: 0x02000048 written as a number

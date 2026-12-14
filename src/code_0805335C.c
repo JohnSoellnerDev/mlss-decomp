@@ -213,12 +213,14 @@ void textbox_place(struct TextboxObj *obj)
 extern const u8 gOamStyleBytes[];
 extern const u16 gOamTextHalves[];
 extern const u16 gOamArrowHalves[];
-extern u8 gUnk_03000BD4;
-/* NONMATCH: only the mark loop's pre-header differs. The address of gUnk_03000BD4 and the mask 6
-   are both hoisted and end up with the same global-alloc priority; the address has the lower pseudo
-   number and wins r10, so 6 is reloaded at each use. The target gives r10 to 6 and loads the
-   address from the pool at each use. */
-NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct TextboxObj *task))
+/*
+ * Appends the textbox's sprites at the shadow OAM pointer (gSys + 0x880). While unk48[1] is 0 it
+ * adds one sprite at (unk44, unk45) in box states 3-5, or five rows of two in state 2. Then the
+ * object lists add theirs, and unless bit 0 of unk3C is set it adds the style label, three mark
+ * pairs (from bits 4-6 of unk3C; outside link mode 2, bits 1-2 of gSys[0x888], the middle pair
+ * uses 1 for both halves), four fixed sprites and the two arrow halves.
+ */
+void textbox_emit_oam(struct TextboxObj *task)
 {
   struct TextboxObj *box;
   u16 *oam;
@@ -237,9 +239,7 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
     switch (box->state)
     {
       case 3:
-
       case 4:
-
       case 5:
         oam[0] = box->unk45 | 0x4000;
         oam[1] = box->unk44 | 0x8000;
@@ -249,21 +249,18 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
 
       case 2:
         for (i = 0; i < 5; i++)
-      {
-        oam[0] = (0x28 + (i * 0x12)) | 0x4000;
-        oam[1] = 0x8058;
-        oam[2] = 0x28 + (i * 0x10);
-        oam += 4;
-        oam[0] = (0x28 + (i * 0x12)) | 0x4000;
-        oam[1] = 0x8078;
-        oam[2] = 0x30 + (i * 0x10);
-        oam += 4;
-      }
-
+        {
+          oam[0] = (0x28 + (i * 0x12)) | 0x4000;
+          oam[1] = 0x8058;
+          oam[2] = 0x28 + (i * 0x10);
+          oam += 4;
+          oam[0] = (0x28 + (i * 0x12)) | 0x4000;
+          oam[1] = 0x8078;
+          oam[2] = 0x30 + (i * 0x10);
+          oam += 4;
+        }
         break;
-
     }
-
   }
   obj_list_pass_0a8c();
   gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
@@ -280,27 +277,25 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
     oam += 4;
     for (i = 0; i < 3; i++, x += 0x18)
     {
-      struct TextboxFlags *flags = (struct TextboxFlags *) &box->unk3C;
-
-      if (((gUnk_03000BD4 & 6) != 2) && (i == 1))
+      if (((gSys[0x888] & 6) != 2) && (i == 1))
       {
         bit = 1;
       }
       else
       {
-        bit = ((u8) ((flags->marks >> i) ^ 1)) & 1;
+        bit = ((u8) ((((struct TextboxFlags *) &box->unk3C)->marks >> i) ^ 1)) & 1;
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x8098;
-      oam[2] = (u16) ((bit << 12) | 0xC00) | gOamTextHalves[flags->style];
+      oam[2] = (u16) ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style];
       oam += 4;
-      if (((gUnk_03000BD4 & 6) == 2) || (i != 1))
+      if (((gSys[0x888] & 6) == 2) || (i != 1))
       {
         bit ^= 1;
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x80B0;
-      oam[2] = (u16) ((bit << 12) | 0xC00) | (gOamTextHalves[flags->style] + 8);
+      oam[2] = (u16) ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8);
       oam += 4;
     }
 
@@ -335,7 +330,6 @@ NONMATCH("asm/code_0805335C/textbox_emit_oam.s", void textbox_emit_oam(struct Te
     u16 *oamPtr;
   } *) gSys)->oamPtr = oam;
 }
-END_NONMATCH
 
 struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
 {

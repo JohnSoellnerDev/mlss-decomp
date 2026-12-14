@@ -677,19 +677,11 @@ void vec4_normalize(s32 *v)
     }
 }
 
-/* Rotates the vector v[0..2] by angle around the axis v[3..5] (as q * v * q^-1 with the quaternion
-   q built from the sine and cosine of half the angle), then scales each component by the halfwords
-   at v + 24, 26, 28 / 0x10000. Not matching, two register-only differences: (1) v is in ip instead
-   of r8 and t2 in r8 instead of ip; v's live length would have to be 128 or 129 insns instead of
-   120 (redundant (s16) casts on both table values get there). (2) The v reload before the v[4] load
-   uses r1 instead of r3 and the one before v[5] r3 instead of r1: in the original the sine value
-   (r1) stays live, without any visible use, until after the ay statement. Both together (casts
-   plus an empty asm reading val after ay) give a full match, so the remaining difference is only
-   the source form that produces them. */
-NONMATCH("asm/code_0801ABFC/rotate_vec.s", void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ))
+/* Rotates the vector v[0..2] by angle around the axis v[3..5] as q^-1 * v * q, with the quaternion q
+   built from the sine (axis part) and cosine (scalar part) of half the angle in 8.8 fixed point, then
+   scales each component by the halfwords at v + 24, 26, 28 / 0x10000. */
+void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
-    s32 val;
-    s32 s;
     s32 c;
     s32 ax;
     s32 ay;
@@ -697,32 +689,29 @@ NONMATCH("asm/code_0801ABFC/rotate_vec.s", void rotate_vec(s32 *v, u32 angle, s3
     s32 x;
     s32 y;
     s32 z;
+    s32 w;
     s32 t0;
     s32 t1;
     s32 t2;
 
-    val = gSineTable[(u8)angle >> 1];
-    s = val / 0x40;
-    ax = (v[3] * s) / 0x100;
-    ay = (v[4] * s) / 0x100;
-    az = (v[5] * s) / 0x100;
-    val = gCosineTable[(u8)angle >> 1];
-    c = val / 0x40;
+    ax = (v[3] * (gSineTable[(u8)angle >> 1] / 0x40)) / 0x100;
+    ay = (v[4] * (gSineTable[(u8)angle >> 1] / 0x40)) / 0x100;
+    az = (v[5] * (gSineTable[(u8)angle >> 1] / 0x40)) / 0x100;
+    c = gCosineTable[(u8)angle >> 1] / 0x40;
     x = -ax;
     y = -ay;
     z = -az;
     t0 = c * v[0] + y * v[2] - z * v[1];
     t1 = c * v[1] - x * v[2] + z * v[0];
     t2 = c * v[2] + x * v[1] - y * v[0];
-    s = -x * v[0] - y * v[1] - z * v[2];
-    x = (s * ax + t0 * c + t1 * az - t2 * ay) / 0x100;
-    y = (s * ay - t0 * az + t1 * c + t2 * ax) / 0x100;
-    z = (s * az + t0 * ay - t1 * ax + t2 * c) / 0x100;
+    w = -x * v[0] - y * v[1] - z * v[2];
+    x = (w * ax + t0 * c + t1 * az - t2 * ay) / 0x100;
+    y = (w * ay - t0 * az + t1 * c + t2 * ax) / 0x100;
+    z = (w * az + t0 * ay - t1 * ax + t2 * c) / 0x100;
     *outX = (x * ((u16 *)v)[12]) / 0x10000;
     *outY = (y * ((u16 *)v)[13]) / 0x10000;
     *outZ = (z * ((u16 *)v)[14]) / 0x10000;
 }
-END_NONMATCH
 
 // Scales a 3-vector to unit length in 8.8 fixed point: each component becomes
 // component * 256 / length, with the length from the square root in gMathRoutines.

@@ -1196,13 +1196,8 @@ void obj_load_part_shape(struct FieldObj *obj);
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
    entry table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens
    the sub's width field to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3,
-   5) and unk20, requeues the sprite when flags20F bit 1 is set and reloads the part shape.
-   Not matching: in the width block the new width, the reloaded sub pointer and the old field value
-   sit in r2/r1/r3 instead of r1/r3/r2 (the sub reload inherits an r1 preference from the earlier
-   sub load through the same address register). Reloading through a fresh address (inline helper
-   taking obj) or a sub local shared with the bit6 store fixes this block, but adds an address
-   recompute or moves the local to r4. */
-NONMATCH("asm/code_0803F510/obj_refresh_anim_state.s", void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip))
+   5) and unk20, requeues the sprite when flags20F bit 1 is set and reloads the part shape. */
+void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 {
     u32 kind;
     u8 attr;
@@ -1228,7 +1223,7 @@ NONMATCH("asm/code_0803F510/obj_refresh_anim_state.s", void obj_refresh_anim_sta
     obj_load_record(obj->sub, record, mode == 1 ? -1 : 0, 0, 0);
     if (mode == 1 && obj->sub->gfx48 != NULL)
     {
-        s32 width = read_varlen_plus1(*(void **)(obj->sub->gfx48 + 4)) >> 5;
+        s32 width = read_varlen_plus1(*(void **)(obj->sub->gfx48 + 4)) / 32;
 
         if (width > ((struct SubBits28 *)obj->sub)->width)
             ((struct SubBits28 *)obj->sub)->width = width;
@@ -1249,7 +1244,6 @@ NONMATCH("asm/code_0803F510/obj_refresh_anim_state.s", void obj_refresh_anim_sta
     }
     obj_load_part_shape(obj);
 }
-END_NONMATCH
 
 /* Saves the sub sprite's state (mirror and flag bits, animation, frame and fields) into the
  * object's SubSpriteSave at 0x298 and marks the save valid, so the sprite can be rebuilt later. */
