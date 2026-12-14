@@ -389,6 +389,25 @@ struct UnitBits
     u8 b7 : 1;
 } __attribute__((packed));
 
+/* A word at a halfword-aligned offset: a store to it is done as two halfword stores */
+struct SceneWord2
+{
+    u32 value;
+} __attribute__((packed, aligned(2)));
+
+/* The unit flags as unsigned int bitfields (a value assigned to them is not narrowed to a byte first) */
+struct UnitBitsW
+{
+    u32 b0 : 1;
+    u32 b1 : 1;
+    u32 b2 : 1;
+    u32 b3 : 1;
+    u32 b4 : 1;
+    u32 b5 : 1;
+    u32 b6 : 1;
+    u32 b7 : 1;
+} __attribute__((packed));
+
 struct UnitLo3
 {
     u8 lo3 : 3;
@@ -425,7 +444,7 @@ struct SceneUnit
     u8 unk54;
     u8 unk55;
     u8 filler56[0x20C - 0x56];
-    struct UnitBits flags20C;
+    struct UnitBitsW flags20C;
     struct UnitBits flags20D;
     struct UnitMid3 kind20E;
     struct UnitBits flags20F;
@@ -459,20 +478,8 @@ struct SceneUnit
 /* Calls method m of unit u's class with the argument(s) that follow. */
 #define UNIT_CALL(u, m, ...) ((void (*)())(u)->klass->m.fn)((u8 *)(u) + (u)->klass->m.offset, ##__VA_ARGS__)
 
-struct InitLocals
-{
-    u32 a5;
-    u32 a6;
-    u8 *pf8;
-    u8 flag;
-    u8 filler[3];
-    u8 *p246;
-};
-
-/* Not matching yet: the compiler reuses the -1 of the speed compare for the later byte store at
- * 0x12B and halfword store at 0x1F6, which moves the reload registers around them; the original
- * also has the operands of one XOR the other way round (1 ^ a5). */
-NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 speed, ByteArgX arg5, ByteArgX arg6))
+/* Sets up a scene object: task, task slot, effect state, RNG seed, buffers and the initial flags. */
+struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 speed, ByteArgX arg5, ByteArgX arg6)
 {
     u32 a5;
     u32 a6;
@@ -484,8 +491,9 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
     void *effect;
     u8 *sys;
     u8 *base;
+    u8 *byte;
     u16 *half;
-    u16 val;
+    u32 val;
 
     o = (u8 *)obj;
     a5 = arg5.value;
@@ -493,7 +501,9 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
     task_insert(obj, kind, arg2);
     obj->klass = gSceneObjClass;
     noSpeed = 0;
-    if (speed == 0xFFFFFFFF)
+    /* speed -1 means "no speed"; the -1 sits in task until the allocations below reuse it */
+    task = (void *)0xFFFFFFFF;
+    if (speed == (u32)task)
         noSpeed = 1;
     SCENE_BITS(o, 0xF8, SceneBits)->b1 = noSpeed;
 
@@ -552,7 +562,9 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
     SCENE_BITS(o, 0x2A8, SceneBits)->b6 = 0;
     *(u8 *)(o + 0x2B9) = 0xFF;
     SCENE_BITS(o, 0x2B8, SceneBits)->b6 = 0;
-    *(s8 *)(o + 0x12B) = -1;
+    byte = o + 0x12B;
+    val = -1;
+    *(s8 *)byte = val;
     SCENE_BITS(o, 0x12C, SceneBits12C)->hi6 = 0x3E;
     SCENE_BITS(o, 0x12C, SceneBits12C)->b1 = 0;
     SCENE_BITS(o, 0x12D, SceneBits)->b0 = 0;
@@ -564,7 +576,11 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
     *(u16 *)(o + 0x12E) = 0;
     *(u16 *)(o + 0x130) = 0;
     SCENE_BITS(o, 0xF9, SceneBitsF9)->b5 = 0;
-    SCENE_BITS(o, 0xF9, SceneBitsF9)->b4 = a5 ^ 1;
+    {
+        u32 lo = (u8)a5;
+
+        SCENE_BITS(o, 0xF9, SceneBitsF9)->b4 = lo ^ 1;
+    }
     *(u16 *)(o + 0x27A) = 0;
     *(u16 *)(o + 0x27C) = 0;
     *(u16 *)(o + 0x27E) = 0;
@@ -620,9 +636,12 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
     *(u32 *)(o + 0x30C) = 0;
     *(u32 *)(o + 0x310) = 0;
     *(u32 *)(o + 0x314) = 0;
-    half = (u16 *)(o + 0x1F6);
-    val = 0xFFFF;
-    *half = val;
+    {
+        u16 *p = (u16 *)(o + 0x1F6);
+        u32 v = 0xFFFF;
+
+        *p = v;
+    }
     *(u8 *)(o + 0x1F8) = 0;
     *(s16 *)(o + 0x2B2) = -2;
     *(u32 *)(o + 0x318) = 0;
@@ -635,7 +654,6 @@ NONMATCH("asm/code_08021FE8/init_scene_obj.s", struct SceneObj *init_scene_obj(s
     *(u32 *)(base + 0x530) = 0;
     return obj;
 }
-END_NONMATCH
 
 /* Destructor of the scene object init_scene_obj builds: frees its menu, tasks, map view, parts,
    children and buffers, its effect state and task slot, turns IRQ callback 2 off, clears the
@@ -788,12 +806,9 @@ static inline s32 unit_distance(struct SceneUnit *a, struct SceneUnit *b)
     return ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy);
 }
 
-/* Not matching yet: mostly register allocation. In state 0 the original keeps &obj->unk124 in sl,
- * the constant 1 in r9 and a byte-sized 1 on the stack, and tests the area flag with a word-sized AND
- * (here a single constant register and a byte AND); state 4 forms the block1FC address before the
- * allocation call; in state 13 an XOR constant and a zero are reused by later instructions in the
- * original and the entry list base is reloaded from the stack. */
-NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_dispatch(struct SceneObj *obj))
+/* One step of the scene object's state machine: states 0-13 build the scene over several frames and
+ * state 15 updates the running scene (state 14 first sets up the entry move). */
+void scene_obj_state_dispatch(struct SceneObj *obj)
 {
     s32 i;
     struct SceneAnim animA;
@@ -880,7 +895,12 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
             *(u32 *)(eff + 0x530) = *(u32 *)(eff + 0x528);
         }
         obj->areaD4 = gAreaEntryTable + obj->unk124 * 24;
-        SCENE_MEMBER(obj, 0xFB, SceneBits).b2 = (obj->areaD4[2] >> 4) & 1;
+        {
+            u32 areaFlags = obj->areaD4[2];
+            u32 bit = (areaFlags >> 4) & 1;
+
+            SCENE_MEMBER(obj, 0xFB, SceneBits).b2 = bit;
+        }
         obj->unk126 = *(u16 *)(obj->areaD4 + 0x10);
         obj->dataD8 = table_083d8e28(*(u16 *)(obj->areaD4 + 0xE));
         obj->dataDC = table_085213d0(*(u16 *)(obj->areaD4 + 0x16));
@@ -891,27 +911,28 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
         if (SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
             struct SaveField *field = (struct SaveField *)((u8 *)gUnk_03000FFC + (((gUnk_03000D40 << 0x1C) >> 0x1E) * 0x6F8 + 0x10) + 4);
-            struct SaveBro *bro = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBits).b2];
+            struct SaveBro *bro = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2];
+            struct SaveBro *partner;
 
             obj->sub200 = obj->ents[SCENE_MEMBER(obj, 0x208, SceneBits).b2];
-            obj->sub204 = obj->ents[SCENE_MEMBER(obj, 0x208, SceneBits).b2 ^ 1];
+            obj->sub204 = obj->ents[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
             obj->sub200->unk55 = bro->dir;
             obj->sub200->x = bro->x << 8;
             obj->sub200->y = bro->y << 8;
             obj->sub200->z = bro->z << 8;
             obj->sub200->h = bro->h << 8;
             obj->sub200->flags20C.b5 = 0;
-            obj->sub200->flags20C.b6 = obj->sub200->flags20C.b7 = SCENE_MEMBER(obj, 0x208, SceneBits).b4 ^ 1;
-            bro = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBits).b2 ^ 1];
-            if (bro->room == obj->unk124)
+            obj->sub200->flags20C.b6 = obj->sub200->flags20C.b7 = SCENE_MEMBER(obj, 0x208, SceneBitsW).b4 ^ 1;
+            partner = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
+            if (partner->room == obj->unk124)
             {
-                obj->sub204->unk55 = bro->dir;
-                obj->sub204->x = bro->x << 8;
-                obj->sub204->y = bro->y << 8;
-                obj->sub204->z = bro->z << 8;
-                obj->sub204->h = bro->h << 8;
+                obj->sub204->unk55 = partner->dir;
+                obj->sub204->x = partner->x << 8;
+                obj->sub204->y = partner->y << 8;
+                obj->sub204->z = partner->z << 8;
+                obj->sub204->h = partner->h << 8;
                 obj->sub204->flags20C.b5 = 0;
-                obj->sub204->flags20C.b6 = obj->sub204->flags20C.b7 = SCENE_MEMBER(obj, 0x208, SceneBits).b4 ^ 1;
+                obj->sub204->flags20C.b6 = obj->sub204->flags20C.b7 = SCENE_MEMBER(obj, 0x208, SceneBitsW).b4 ^ 1;
                 SCENE_MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = 0x1F;
             }
             else
@@ -919,12 +940,12 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
                 struct SceneUnit *other;
 
                 SCENE_MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = SCENE_MEMBER(obj, 0x208, SceneBits).b2 ^ 1;
-                obj->unk2DA = bro->room;
-                SCENE_MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = bro->dir;
-                SCENE_FIELD(obj, 0x2DC, s32) = bro->x << 8;
-                SCENE_FIELD(obj, 0x2E0, s32) = bro->y << 8;
-                SCENE_FIELD(obj, 0x2E4, s32) = bro->z << 8;
-                SCENE_FIELD(obj, 0x2E8, s32) = bro->h << 8;
+                obj->unk2DA = partner->room;
+                SCENE_MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = partner->dir;
+                SCENE_FIELD(obj, 0x2DC, s32) = partner->x << 8;
+                SCENE_FIELD(obj, 0x2E0, s32) = partner->y << 8;
+                SCENE_FIELD(obj, 0x2E4, s32) = partner->z << 8;
+                SCENE_FIELD(obj, 0x2E8, s32) = partner->h << 8;
                 other = obj->sub204;
                 other->flags20F.b1 = 0;
                 other->flags20C.b0 = 0;
@@ -947,7 +968,7 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
                 }
             }
             if (!SCENE_MEMBER(obj, 0x208, SceneBits).b4)
-                obj->slots[SCENE_MEMBER(obj, 0x208, SceneBits).b2 ^ 1].unk14 = 0;
+                obj->slots[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1].unk14 = 0;
         }
         obj->unk100 = SCENE_MEMBER(obj, 0xFB, SceneBits).b2 ? 0x100 : 0x200;
         SCENE_MEMBER_U(obj, 0xFB, SceneLo3).hi5 = 0x10 >> SCENE_MEMBER(obj, 0xFB, SceneBits).b2;
@@ -969,13 +990,15 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
     case 2:
     {
         u8 *sys;
+        void **slot;
 
         *(u16 *)0x02000000 = 0;
         sys = gSys;
         *(u32 *)(sys + 0x884) = 0;
         if (obj->parts != NULL)
             set_flag_2_2(obj->parts);
-        obj->menu = menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8);
+        slot = &obj->menu;
+        *slot = menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8);
         set_flag_2_2(obj->menu);
         obj->state = 3;
         break;
@@ -989,10 +1012,10 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
         *(u32 *)(sys + 0x884) = 0;
         SCENE_MEMBER_U(obj, 0xFA, SceneLo4).lo4 = 0;
         SCENE_FIELD(obj, 0xF0, u32) = 0;
-        ((struct SceneHalf120 *)(sys + 0x78))->lo10 = SCENE_MEMBER(obj, 0x120, SceneHalf120).lo10;
-        ((struct SceneBits121 *)(sys + 0x79))->mid2 = SCENE_MEMBER(obj, 0x121, SceneBits121).mid2;
-        ((struct SceneBits121 *)(sys + 0x79))->b4 = SCENE_MEMBER(obj, 0x121, SceneBits121).b4;
-        ((struct SceneBits121 *)(sys + 0x79))->b5 = SCENE_MEMBER(obj, 0x121, SceneBits121).b5;
+        SCENE_MEMBER(sys, 0x78, SceneHalf120).lo10 = SCENE_MEMBER(obj, 0x120, SceneHalf120).lo10;
+        SCENE_MEMBER(sys, 0x79, SceneBits121).mid2 = SCENE_MEMBER(obj, 0x121, SceneBits121).mid2;
+        SCENE_MEMBER(sys, 0x79, SceneBits121).b4 = SCENE_MEMBER(obj, 0x121, SceneBits121).b4;
+        SCENE_MEMBER(sys, 0x79, SceneBits121).b5 = SCENE_MEMBER(obj, 0x121, SceneBits121).b5;
         SCENE_MEMBER(obj, 0x120, SceneHalf120).lo10 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).mid2 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b4 = 0;
@@ -1014,12 +1037,17 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
         break;
     }
     case 4:
+    {
+        void **slot;
+
         if (*(s16 *)((u8 *)obj->parts + 0x1C) != 0)
             break;
-        obj->block1FC = clear_byte_0a(heap_alloc2(0xC, 0, gHeapTagSceneView, 0));
+        slot = &obj->block1FC;
+        *slot = clear_byte_0a(heap_alloc2(0xC, 0, gHeapTagSceneView, 0));
         copy_track_limits(obj->parts, 2, (u16 *)((u8 *)obj + 0x286), (u16 *)((u8 *)obj + 0x288));
         obj->state = 5;
         break;
+    }
     case 5:
         load_table_13b4(obj);
         obj->state = 6;
@@ -1137,7 +1165,7 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
             *slot = task;
         }
         obj->sub200 = obj->ents[SCENE_MEMBER(obj, 0x208, SceneBits).b2];
-        obj->sub204 = obj->ents[SCENE_MEMBER(obj, 0x208, SceneBits).b2 ^ 1];
+        obj->sub204 = obj->ents[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
         obj->sub200->partner = obj->sub204;
         obj->sub204->partner = obj->sub200;
         if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
@@ -1171,8 +1199,7 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
             camera_track_entity(obj, SCENE_MEMBER(obj, 0xFA, SceneHalfFA).mid5, 1);
         else
             obj_set_scroll_target(obj->parts, SCENE_FIELD(obj, 0x27A, u16), SCENE_FIELD(obj, 0x27C, u16));
-        SCENE_FIELD(obj, 0x242, u16) = 0xAE;
-        SCENE_FIELD(obj, 0x244, u16) = 0;
+        SCENE_MEMBER(obj, 0x242, SceneWord2).value = 0xAE;
         if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0 || SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
@@ -1405,4 +1432,3 @@ NONMATCH("asm/code_08021FE8/scene_obj_state_dispatch.s", void scene_obj_state_di
         break;
     }
 }
-END_NONMATCH
