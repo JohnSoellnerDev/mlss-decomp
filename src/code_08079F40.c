@@ -810,6 +810,10 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u32 task
 void clip_edges_to_lines(struct WipeVertex *pts, s32 count);
 void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius);
 extern s16 gShapeTable[];
+/* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out.
+   Not matching yet: in cases 0/1 the original loads the vertex buffer once before the loop (in the
+   register that also holds verts in cases 8/9), this reloads it on every pass, which shifts the
+   register allocation of that loop and of cases 8/9. */
 NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct SpriteObj *self))
 {
     struct ShapeTask *task = (struct ShapeTask *)self;
@@ -838,9 +842,7 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
         scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 6, task->duration);
         if (task->kind == 0)
             t = -t;
-        i = 0;
-        verts = WIPE_VERTS(task);
-        for (; i < task->vertexCount; i++)
+        for (i = 0; i < task->vertexCount; i++)
         {
             s32 x, y, px, py, j;
             u8 angle = t * 3;
@@ -859,6 +861,7 @@ NONMATCH("asm/code_08079F40/iris_timer_step.s", void iris_timer_step(struct Spri
             py *= scale;
             px += FX8(SCREEN_WIDTH / 2);
             py += FX8(SCREEN_HEIGHT / 2);
+            verts = WIPE_VERTS(task);
             verts[i].x = px;
             verts[i].y = py;
         }

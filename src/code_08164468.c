@@ -1169,7 +1169,7 @@ struct TilemapObj
     u32 *extra;       // extraBlock aligned to 4 bytes: 0x400 bytes
     u8 *charBase;     // the char block in VRAM
     u16 *mapBase;     // the screen block in VRAM
-    u8 *palette;      // its palette in the shadow (gUnk_02000080)
+    u8 *palette;      // its palette in the shadow at 0x02000080
     void *codeBlock;  // heap block of code
     u8 *code;         // codeBlock aligned to 4 bytes: the RAM copy of the drawing routines
     s32 unk24;
@@ -1183,7 +1183,6 @@ extern const u8 gHeapTagTilemapBuf[];
 extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
 extern const u32 gUnk_08213BE0[];
-extern u8 gUnk_02000080[];
 extern u16 gUnk_02000008;
 extern u16 gUnk_0200000A;
 extern u16 gUnk_0200000C;
@@ -1197,16 +1196,14 @@ extern void frame_9slice_tiles(void);
 void palette_fade16(void *obj, u32 red, u32 green, u32 blue);
 void cpu_set(const void *src, void *dst, u32 ctl);
 
-NONMATCH("asm/code_08164468/tilemap_obj_init.s", struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra))
+struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra)
 {
     u32 extra = hasExtra.value;
     u32 zero;
     s32 i;
     s32 j;
     u16 *map;
-    u32 attr;
     u32 size;
-    const u8 *tag;
     u8 *code;
 
     obj->tilesBlock = 0;
@@ -1219,16 +1216,9 @@ NONMATCH("asm/code_08164468/tilemap_obj_init.s", struct TilemapObj *tilemap_obj_
     obj->codeBlock = 0;
     obj->code = 0;
     if (pool == 0)
-    {
-        size = 0x201F;
-        tag = gHeapTagTilemapBuf;
-    }
+        obj->tilesBlock = heap_alloc_raw(0, 0x201F, gHeapTagTilemapBuf);
     else
-    {
-        size = 0x201F;
-        tag = gHeapTagTilemapBuf;
-    }
-    obj->tilesBlock = heap_alloc_raw(1, size, tag);
+        obj->tilesBlock = heap_alloc_raw(1, 0x201F, gHeapTagTilemapBuf);
     obj->tiles = (u32 *)(((u32)obj->tilesBlock + 0x1F) & ~0x1F);
     zero = 0;
     cpu_fast_set(&zero, obj->tiles, 0x01000800);
@@ -1242,15 +1232,15 @@ NONMATCH("asm/code_08164468/tilemap_obj_init.s", struct TilemapObj *tilemap_obj_
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
-    obj->mapBase = map = (u16 *)((u8 *)0x06000000 + screenBlock * 0x800);
-    obj->palette = gUnk_02000080 + palette * 0x20;
-    attr = palette << 12;
+    obj->mapBase = (u16 *)((u8 *)0x06000000 + screenBlock * 0x800);
+    obj->palette = (u8 *)0x02000080 + palette * 0x20;
+    map = obj->mapBase;
     for (i = 0; i < 0x400; i++)
-        map[i] = attr | 0x100;
+        map[i] = (palette << 12) | 0x100;
     for (i = 0; i < 16; i++)
     {
         for (j = 0; j < 16; j++)
-            map[i * 32 + j] = (i * 16 + j) | attr;
+            map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
     palette_fade16(obj, 0x1F, 0x1F, 0x1F);
     cpu_fast_set((void *)gUnk_08213BE0, obj->charBase + 0x2000, 8);
@@ -1287,7 +1277,6 @@ NONMATCH("asm/code_08164468/tilemap_obj_init.s", struct TilemapObj *tilemap_obj_
     obj->code = code;
     return obj;
 }
-END_NONMATCH
 
 extern const u8 gHeapTagWindowText[];
 extern u32 gWindowTileGraphics[][8];

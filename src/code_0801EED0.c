@@ -724,6 +724,9 @@ u32 draw_parts_rec4(struct OamNode *node, struct RecObj *obj,
     return (u32)node;
 }
 
+/* Remaining difference: register allocation of w, h, dx and dy. The original uses the plain
+   range check (dx >= -w && dx <= 0xEF && dy >= -h && dy <= 0x9F), tests bit 1 of `flags` and
+   stores attr0 directly, but each of those forms moves the allocation further away here. */
 NONMATCH("asm/code_0801EED0/draw_parts_one_pal.s", u32 draw_parts_one_pal(struct OamNode *node, struct RecObj *obj, u32 **stream, s32 count, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr))
 {
   s32 palBits;
@@ -741,7 +744,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal.s", u32 draw_parts_one_pal(struct
   palBits = 0;
   {
     s32 mask = obj->palMask;
-    while (low_bit_clear(mask))
+    while (low_byte_bit_clear(mask))
     {
       palBits++;
       mask >>= 1;
@@ -870,7 +873,7 @@ NONMATCH("asm/code_0801EED0/draw_parts_one_pal.s", u32 draw_parts_one_pal(struct
         node->attr0 = new_var;
         if (mode != 0)
         {
-          s32 size = (part->flags & 0x30) << 10;
+          s32 size = (flags & 0x30) << 10;
           s32 v = size | (slotTable[slotIdx] << 9);
           node->attr1 = v | (dx & 0x1FF);
         }

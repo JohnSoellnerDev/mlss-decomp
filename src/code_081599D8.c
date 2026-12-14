@@ -302,9 +302,6 @@ struct GameModeFade
     s16 sub10 : 5;
     u16 bit15 : 1;
 };
-extern u8 gUnk_02000008[];
-extern u16 gUnk_02000080[];
-extern u16 gUnk_02000082[];
 extern const u16 gScenePaletteA[];
 extern const u8 gSceneTilemap[];
 extern const u8 gUnk_08002D2C[];
@@ -1424,17 +1421,16 @@ u32 obj_overlap_box(struct SceneObj *a, struct SceneObj *b)
     return 1;
 }
 
+/* doubles each channel of colour v, clamped to 0x1F */
 static inline u16 palette_scale2(u16 v)
 {
-    u32 b = (v >> 10) & 0x1F;
+    u32 b = ((v >> 10) & 0x1F) << 1;
     u32 g;
     u32 r;
 
-    b <<= 1;
     if (b > 0x1F)
         b = 0x1F;
-    g = (v >> 5) & 0x1F;
-    g <<= 1;
+    g = ((v >> 5) & 0x1F) << 1;
     if (g > 0x1F)
         g = 0x1F;
     r = (v & 0x1F) << 1;
@@ -1443,11 +1439,12 @@ static inline u16 palette_scale2(u16 v)
     return r | (g << 5) | (b << 10);
 }
 
-static inline u16 palette_half(u16 v)
+/* the colour at *c with its fields shifted (blue up, green and red down), reading *c for each field */
+static inline u16 palette_half(const u16 *c)
 {
-    u16 b = (v & 0xFC00) << 1;
-    u16 g = (v & 0x3E0) >> 1;
-    u16 r = (v & 0x1F) >> 1;
+    u16 b = (*c & 0xFC00) << 1;
+    u16 g = (*c & 0x3E0) >> 1;
+    u16 r = (*c & 0x1F) >> 1;
 
     return (b & 0xFC00) | (g & 0x3E0) | (r & 0x1F);
 }
@@ -1460,12 +1457,6 @@ struct SysPalBank
     u8 bit5 : 1;
     u8 hi2 : 2;
 };
-
-/* the transition scene's camera into *slot */
-static inline void transition_cam_create(u8 **slot)
-{
-    *slot = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
-}
 
 /* the transition scene's score sprite group into *slot */
 static inline void transition_score_create(void **slot)
@@ -1494,11 +1485,17 @@ static inline void transition_phaz_create(void **slot)
     *slot = obj;
 }
 
-NONMATCH("asm/code_081599D8/transition_scene_init.s", struct GameVars *transition_scene_init(struct GameVars *game, u8 kind))
+/* Sets up the transition scene task: clears its fields, creates its child task, sets the blend and
+   display shadows, unpacks its tiles into VRAM, loads the palette with every channel doubled, keeps
+   a shifted copy of the first 64 colours, creates its camera, score sprites, hblank line table and
+   phase object, and fills the hblank lines. */
+struct GameVars *transition_scene_init(struct GameVars *game, u8 kind)
 {
     const u8 *src;
     void *buf;
     s32 i;
+    s32 j;
+    s32 k;
     s32 zero;
 
     task_insert(game, kind);
@@ -1533,15 +1530,12 @@ NONMATCH("asm/code_081599D8/transition_scene_init.s", struct GameVars *transitio
         *(vu16 *)0x04000054 = *p;
         *(vu16 *)0x04000000 = p[-0x2A] & 0xFBFF;
         p[-0x2A] |= 0x1B40;
-        p = (vu16 *)gUnk_02000008;
-        *p = 0x1E03;
-        p++;
-        *p = 0x1400;
-        p++;
-        *p = 0x5201;
-        p++;
-        *p = 0x1102;
     }
+    /* BG0-BG3 control shadows */
+    *(vu16 *)0x02000008 = 0x1E03;
+    *(vu16 *)0x0200000A = 0x1400;
+    *(vu16 *)0x0200000C = 0x5201;
+    *(vu16 *)0x0200000E = 0x1102;
 
     src = gUnk_08002D2C + 0x81F4;
     buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
@@ -1551,35 +1545,38 @@ NONMATCH("asm/code_081599D8/transition_scene_init.s", struct GameVars *transitio
     {
         heap_free_a(buf);
     }
-    cpu_fast_set(gScenePaletteA, gUnk_02000080, 0x80);
-    *(u16 *)gUnk_02000080 = zero;
+    /* the palette shadow at 0x02000080 */
+    cpu_fast_set(gScenePaletteA, (void *)0x02000080, 0x80);
+    *(u16 *)0x02000080 = zero;
     for (i = 0; i < 0x80; i++)
     {
-        u16 *c = &gUnk_02000080[i];
+        u16 *c = &((u16 *)0x02000080)[i];
         *c = palette_scale2(*c);
     }
 
     cpu_fast_set(gSceneTilemap, (void *)0x06009000, 0x400);
     gSys.unk02 |= 0xFF;
-    for (i = 0; i < 0x40; i++)
+    for (j = 0; j < 0x40; j++)
     {
-        const u16 *c = &gScenePaletteA[i];
-        ((struct HblankFxState *)game)->unk1CC4[i] = palette_half(*c);
+        ((struct HblankFxState *)game)->unk1CC4[j] = palette_half(&gScenePaletteA[j]);
     }
-    transition_cam_create(&((struct HblankFxState *)game)->unk1CBC);
+    {
+        u8 **cam = &((struct HblankFxState *)game)->unk1CBC;
+
+        *cam = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
+    }
     ((struct SysPalBank *)&gSys)->bit5 = 1;
     transition_score_create(&((struct HblankFxState *)game)->unk1CB8);
     gUnk_0300101C = (struct HblankTable *)heap_alloc_raw(1, 0x504, gHeapTagHbwk);
     transition_phaz_create(&((struct HblankFxState *)game)->unk1E94);
-    for (i = 0; i < 0xA0; i++)
+    for (k = 0; k < 0xA0; k++)
     {
-        ((struct HblankTable *)gUnk_0300101C)->lines[i].unk0 = 0;
-        ((struct HblankTable *)gUnk_0300101C)->lines[i].unk2 = 0x80;
-        ((struct HblankTable *)gUnk_0300101C)->lines[i].unk4 = 0;
+        ((struct HblankTable *)gUnk_0300101C)->lines[k].unk0 = 0;
+        ((struct HblankTable *)gUnk_0300101C)->lines[k].unk2 = 0x80;
+        ((struct HblankTable *)gUnk_0300101C)->lines[k].unk4 = 0;
     }
     return game;
 }
-END_NONMATCH
 
 /* Tears down the transition scene (its destructor): stops music slot 0, turns the hblank
    interrupt and its handler off, frees the scene's objects, score sprites, child task, camera

@@ -74,7 +74,7 @@ struct GroundBits
     u8 side : 2;
     u8 art : 2;
     u8 hi : 2;
-};
+} __attribute__((packed));
 
 struct ByteBits
 {
@@ -144,9 +144,8 @@ void *tile_ptr_at(u8 *obj, s16 x, s16 y);
 void obj_set_sprite_link(struct LedgeObj *obj, u32 value);
 void obj_init_motion(struct SettleObj *obj, u32 a, s32 b, s32 c);
 
-NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(struct SettleObj *self, u8 cellStep))
+void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 {
-    register struct SettleObj *obj asm("r6") = self;
     u8 zero = 0;
     s32 surf;
     s32 lo;
@@ -250,8 +249,16 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
         if (obj->flags210 & 0x40)
         {
             candB = outC;
-            if (outC >= 0 && tile->kindC > 3u && tile->kindC <= 6u)
-                candB += 0x1000;
+            if (outC >= 0)
+            {
+                u32 kc = tile->kindC;
+
+                if (kc > 3)
+                {
+                    if (kc <= 6)
+                        candB += 0x1000;
+                }
+            }
         }
         else
         {
@@ -337,7 +344,7 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
         }
 
         /* the cell at the back edge */
-        cell = tile_ptr_at(obj->world, (obj->posX & 0xFFFFF000) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & 0xFFFFF000) / 0x1000);
+        cell = tile_ptr_at(obj->world, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & ~0xFFF) / 0x1000);
 
         {
             s32 modeA;
@@ -467,21 +474,23 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
         edgeOk = 0;
         if (bestC > 0)
         {
-            if (bestA < bestC)
+            if (bestA >= bestC)
             {
-                if (bestC <= topLim + topExt)
+                if (bestA > topLim)
                     edgeOk = 1;
             }
-            else if (bestA > topLim)
+            else if (bestC <= topLim + topExt)
                 edgeOk = 1;
         }
 
         if (edgeOk)
         {
             /* stand on the edge height */
-            if ((u32)(bestTile->kindC - 4) <= 2)
+            u32 kc = bestTile->kindC;
+
+            if (kc >= 4 && kc <= 6)
             {
-                ((struct GroundBits *)&obj->ground26)->side = bestTile->kindC - 3;
+                ((struct GroundBits *)&obj->ground26)->side = kc - 3;
                 switch (kindC)
                 {
                 case 1:
@@ -587,18 +596,20 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
             obj->savedX = bestCX;
             obj->savedY = bestCY;
             obj->tile20 = bestTile;
-            if ((!((struct ByteBits *)&obj->flags20D)->b5 | ((struct ByteBits *)&obj->flags210)->b0)
-                && bestTile->mode != 0 && bestTile->kindA != 3 && bestTile->kindC != 3 && bestTile->shape != 8)
-                ((struct GroundBits *)&obj->ground26)->art = bestTile->mode;
-            else
+            if (((((struct ByteBits *)&obj->flags20D)->b5 ^ 1) | ((struct ByteBits *)&obj->flags210)->b0) == 0
+                || bestTile->mode == 0 || bestTile->kindA == 3 || bestTile->kindC == 3 || bestTile->shape == 8)
                 ((struct GroundBits *)&obj->ground26)->art = 0;
+            else
+                ((struct GroundBits *)&obj->ground26)->art = bestTile->mode;
         }
         else
         {
             /* stand on the surface height */
-            if ((u32)(bestATile->kindA - 4) <= 2)
+            u32 ka = bestATile->kindA;
+
+            if (ka >= 4 && ka <= 6)
             {
-                ((struct GroundBits *)&obj->ground26)->side = bestATile->kindA - 3;
+                ((struct GroundBits *)&obj->ground26)->side = ka - 3;
                 switch (kindA)
                 {
                 case 1:
@@ -693,11 +704,11 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
             obj->savedX = bestAX;
             obj->savedY = bestAY;
             obj->tile20 = bestATile;
-            if ((!((struct ByteBits *)&obj->flags20D)->b5 | ((struct ByteBits *)&obj->flags210)->b0)
-                && bestATile->mode != 0 && bestATile->kindA != 3 && bestATile->kindC != 3 && bestATile->shape != 8)
-                ((struct GroundBits *)&obj->ground26)->art = bestATile->mode;
-            else
+            if (((((struct ByteBits *)&obj->flags20D)->b5 ^ 1) | ((struct ByteBits *)&obj->flags210)->b0) == 0
+                || bestATile->mode == 0 || bestATile->kindA == 3 || bestATile->kindC == 3 || bestATile->shape == 8)
                 ((struct GroundBits *)&obj->ground26)->art = 0;
+            else
+                ((struct GroundBits *)&obj->ground26)->art = bestATile->mode;
         }
 
         if (obj->counter25C >= 0)
@@ -716,7 +727,6 @@ NONMATCH("asm/code_08044644/obj_settle_on_tiles.s", void obj_settle_on_tiles(str
             obj_init_motion(obj, 0, -1, obj->unk23E);
     }
 }
-END_NONMATCH
 
 /* Reads the map cell under (x, y) for obj and returns it. The cell's first word packs the
  * heights of up to three stacked steps: baseZ is the ground, midZ the step above it (when the

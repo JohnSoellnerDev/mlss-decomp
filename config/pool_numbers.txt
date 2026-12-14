@@ -28,3 +28,15 @@
 080E41BC  place_layer_tile: BGxVOFS shadow 0x02000012 written as a number
 080E445C  place_layer_tile: OBJ palette shadow 0x02000280 written as a number
 080E4460  place_layer_tile: palette shadow 0x02000080 written as a number
+0815B070  transition_scene_init: BG control shadow 0x02000008 written as a number
+0815B090  transition_scene_init: palette shadow 0x02000080 written as a number
+0815B094  transition_scene_init: palette shadow 0x02000082 written as a number
+08165294  tilemap_obj_init: palette shadow 0x02000080 written as a number
+08021634  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
+0802178C  find_or_alloc_obj_slots: 0x0203FFB8 written as a number
+08021838  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
+0802183C  find_or_alloc_obj_slots: 0x02000280 written as a number
+0802189C  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
+080218A0  find_or_alloc_obj_slots: 0x02000280 written as a number
+08021904  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
+08021908  find_or_alloc_obj_slots: 0x02000280 written as a number

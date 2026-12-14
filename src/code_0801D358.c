@@ -82,88 +82,88 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 void draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1);
 void fill_span_rows(void *obj, u8 color);
 
-NONMATCH("asm/code_0801D358/sub_0801D358.s", void sub_0801D358(u8 **obj, s16 fromX, s16 fromY, s16 toX, s16 toY, u8 color))
+/* Draws a line from both ends towards the middle (Bresenham). Remaining
+ * difference: obj lives in r10 and the loop counter in r9 (swapped), because
+ * global-alloc ranks the loop counters slightly above obj. */
+NONMATCH("asm/code_0801D358/sub_0801D358.s", void sub_0801D358(u8 **obj, s32 fromX, s32 fromY, s32 toX, s32 toY, u32 color))
 {
-  /* copies: clip_to_screen_rows takes their addresses (a parameter whose address is taken would
-   * be stored before the original assembly in the ROM build) */
-  s16 x0 = fromX, y0 = fromY, x1 = toX, y1 = toY;
-  s16 dx;
-  s16 dy;
-  s16 sx;
-  int new_var;
-  s16 sy;
-  s16 err;
-  if (((u8) clip_to_screen_rows(obj, &x0, &y0, &x1, &y1)) == 0)
-  {
-    return;
-  }
-  dx = x1 - x0;
-  dy = y1 - y0;
-  if ((dx == 0) && (dy == 0))
-  {
-    return;
-  }
-  sx = 1;
-  if (dx < 0)
-  {
-    sx = -1;
-    dx = -dx;
-  }
-  new_var = dy < 0;
-  sy = 1;
-  if (new_var)
-  {
-    sy = -1;
-    dy = -dy;
-  }
-  if (dx >= dy)
-  {
-    s32 i;
-    err = -dx;
-    for (i = 0; i < ((dx + 1) / 2); i++)
-    {
-      plot_pixel(obj, x0, y0, color);
-      plot_pixel(obj, x1, y1, color);
-      x0 += sx;
-      x1 -= sx;
-      err += dy * 2;
-      if (err >= 0)
-      {
-        y0 += sy;
-        y1 -= sy;
-        err -= dx * 2;
-      }
-    }
+    s16 x0 = fromX;
+    s16 y0 = fromY;
+    s16 x1 = toX;
+    s16 y1 = toY;
+    u8 c;
+    s16 dx;
+    s16 dy;
+    s16 sx;
+    s16 sy;
+    s32 yNeg;
 
-    if (((u8) (dx ^ 1)) & 1)
+    c = color;
+    if (!clip_to_screen_rows(obj, &x0, &y0, &x1, &y1))
+        return;
+    dx = x1 - x0;
+    dy = y1 - y0;
+    if (dx == 0 && dy == 0)
+        return;
+    sx = 1;
+    if (dx < 0)
     {
-      plot_pixel(obj, x0, y0, color);
+        sx = -1;
+        dx = -dx;
     }
-  }
-  else
-  {
-    s32 j;
-    err = -dy;
-    for (j = 0; j < ((dy + 1) / 2); j++)
+    yNeg = dy < 0;
+    sy = 1;
+    if (yNeg)
     {
-      plot_pixel(obj, x0, y0, color);
-      plot_pixel(obj, x1, y1, color);
-      y0 += sy;
-      y1 -= sy;
-      err += dx * 2;
-      if (err >= 0)
-      {
-        x0 += sx;
-        x1 -= sx;
-        err -= dy * 2;
-      }
+        sy = -1;
+        dy = -dy;
     }
+    if (dx >= dy)
+    {
+        s16 err;
+        s32 i;
 
-    if (((u8) (dy ^ 1)) & 1)
-    {
-      plot_pixel(obj, x0, y0, color);
+        err = -dx;
+        for (i = 0; i < (dx + 1) / 2; i++)
+        {
+            plot_pixel(obj, x0, y0, c);
+            plot_pixel(obj, x1, y1, c);
+            x0 += sx;
+            x1 -= sx;
+            err += dy * 2;
+            if (err >= 0)
+            {
+                y0 += sy;
+                y1 -= sy;
+                err -= dx * 2;
+            }
+        }
+        if ((u8)(dx ^ 1) & 1)
+            plot_pixel(obj, x0, y0, c);
     }
-  }
+    else
+    {
+        s16 err;
+        s32 i;
+
+        err = -dy;
+        for (i = 0; i < (dy + 1) / 2; i++)
+        {
+            plot_pixel(obj, x0, y0, c);
+            plot_pixel(obj, x1, y1, c);
+            y0 += sy;
+            y1 -= sy;
+            err += dx * 2;
+            if (err >= 0)
+            {
+                x0 += sx;
+                x1 -= sx;
+                err -= dy * 2;
+            }
+        }
+        if ((u8)(dy ^ 1) & 1)
+            plot_pixel(obj, x0, y0, c);
+    }
 }
 END_NONMATCH
 
@@ -1131,10 +1131,12 @@ void table_register(void *p);
 void obj_affine_set(void *params, void *dst, u32 count, u32 stride);
 u32 read_varlen_plus1(const void *src);
 
+/* Remaining differences are register allocation: obj gets r6 instead of r7,
+ * the affine loop counters are spilled and the gMathRoutines address is kept
+ * in a callee-saved register instead of being reloaded per use, and the
+ * shrink check builds its 0x100 constant differently. */
 NONMATCH("asm/code_0801D358/obj_gfx_step.s", u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr))
 {
-    u32 zero;
-    s32 slots;
     struct GfxAffineSrc affA;
     u8 *cmd;
     struct GfxAffineSrc affB;
@@ -1153,8 +1155,9 @@ NONMATCH("asm/code_0801D358/obj_gfx_step.s", u32 obj_gfx_step(struct GfxSprite *
 
             if (rest > 0)
             {
-                zero = 0;
-                cpu_fast_set(&zero, obj->gfx4C + used, (((u32)rest << 9) >> 11) | 0x01000000);
+                vu32 zero = 0;
+
+                cpu_fast_set((void *)&zero, obj->gfx4C + used, (((u32)rest << 9) >> 11) | 0x01000000);
                 obj->tiles = used / 32;
             }
             table_register(obj->job48);
@@ -1172,85 +1175,159 @@ NONMATCH("asm/code_0801D358/obj_gfx_step.s", u32 obj_gfx_step(struct GfxSprite *
     {
         if (*obj->cells44 != 1)
             return value;
-    }
-    else if (obj->upload != 0)
-    {
-        if (obj->upload == 1)
-            dma_copy_or_queue(obj->gfx4C, (void *)(0x06010000 + obj->vram2E),
-                obj->lenFromH30 ? obj->len30 : obj->tiles * 32, 0x20, 0);
-        obj->upload--;
-    }
-    if (obj->cells44 != NULL)
         obj->len30 = 0;
+    }
+    else
+    {
+        if (obj->upload != 0)
+        {
+            if (obj->upload == 1)
+                dma_copy_or_queue(obj->gfx4C, (void *)(0x06010000 + obj->vram2E),
+                    obj->lenFromH30 ? obj->len30 : obj->tiles * 32, 0x20, 0);
+            obj->upload--;
+        }
+        if (obj->cells44 != NULL)
+            obj->len30 = 0;
+    }
     if (obj->hidden)
         return value;
-
-    if (obj->palMode != 0)
     {
-        if (obj->palMode == 1)
-        {
-            s32 bit = 0;
-            s32 mask = obj->palMask;
-            u32 j;
+        /* filled by the frame command: up to 4 affine slots (-1 = unused) */
+        s8 slots[4];
 
-            for (j = 0; j < obj->palCount; j++)
+        if (obj->palMode != 0)
+        {
+            if (obj->palMode == 1)
             {
-                while ((mask ^ 1) & 1)
+                s32 bit = 0;
+                s32 mask = obj->palMask;
+                u32 j;
+
+                for (j = 0; j < obj->palCount; j++)
                 {
+                    while ((u8)(mask ^ 1) & 1)
+                    {
+                        bit++;
+                        mask >>= 1;
+                    }
+                    cpu_set(obj->pal54 + j * 32, gUnk_02000280 + bit * 32, 0x04000008);
+                    *(u16 *)gSys |= 1 << bit;
                     bit++;
                     mask >>= 1;
                 }
-                cpu_set(obj->pal54 + j * 32, gUnk_02000280 + bit * 32, 0x04000008);
-                *(u16 *)gSys |= 1 << bit;
-                bit++;
-                mask >>= 1;
             }
+            obj->palMode--;
         }
-        obj->palMode--;
-    }
 
-    slot = obj->affSlot;
-    obj->affUsed = 0;
-    if (obj->cells44 != NULL)
-        endp = obj->cells44 + (obj->cols22 * obj->rows26 + 1);
-    else
-        endp = NULL;
+        slot = obj->affSlot;
+        obj->affUsed = 0;
+        if (obj->cells44 != NULL)
+            endp = obj->cells44 + (obj->cols22 * obj->rows26 + 1);
+        else
+            endp = NULL;
 
-    cur = obj->cmds;
-    n = *cur++;
-    if (n & 0x80)
-    {
-        n &= 0x7F;
+        cur = obj->cmds;
+        n = *cur++;
+        if (n & 0x80)
+        {
+            n &= 0x7F;
+            if (!obj->noAffine)
+            {
+                s16 *oam = (s16 *)(gSys + 0x80 + (((struct SysBits888 *)gSys)->oamBank << 10) + slot * 32 + 6);
+                s32 k;
+
+                for (k = 0; k < n; k++)
+                {
+                    s16 v;
+                    s16 q;
+                    s32 a;
+                    s32 shrink;
+
+                    v = cur[2] | (cur[3] << 8);
+                    q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleX * (s16)v);
+                    if (obj->flipX)
+                        q = -q;
+                    affA.sx = q;
+                    v = cur[4] | (cur[5] << 8);
+                    q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleY * (s16)v);
+                    if (obj->flipY)
+                        q = -q;
+                    affA.sy = q;
+                    v = cur[0] | (cur[1] << 8);
+                    if (obj->flipX)
+                        v = -v;
+                    if (obj->flipY)
+                        v = -v;
+                    a = obj->angle - (s16)v;
+                    affA.theta = a;
+                    obj_affine_set(&affA, oam, 1, 8);
+                    shrink = obj->shrinkX;
+                    if (shrink != 0x100)
+                    {
+                        oam[0] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[0] << 8, shrink);
+                        oam[8] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[8] << 8, shrink);
+                    }
+                    shrink = obj->shrinkY;
+                    if (shrink != 0x100)
+                    {
+                        oam[4] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[4] << 8, shrink);
+                        oam[12] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[12] << 8, shrink);
+                    }
+                    oam += 16;
+                    slot++;
+                    obj->affUsed++;
+                    cur += 6;
+                }
+            }
+            else
+            {
+                cur += n * 6;
+                slot += n;
+                obj->affUsed += n;
+            }
+            n = *cur++;
+        }
+
+        {
+            u8 op = *cur++;
+
+            cmd = cur;
+            *(s32 *)slots = -1;
+            obj->value34 = value;
+            value = ((GfxSpriteCmdFn)gUnk_03000D58[op])(value, obj, &cmd, n, endp, (s32 *)slots, slot, ctr);
+            cur = cmd;
+        }
+
         if (!obj->noAffine)
         {
-            s16 *oam = (s16 *)(gSys + 0x80 + (((struct SysBits888 *)gSys)->oamBank << 10) + slot * 32 + 6);
-            s32 k;
+            u8 *oamBase = gSys + 0x86 + (((struct SysBits888 *)gSys)->oamBank << 10);
+            s32 i;
 
-            for (k = 0; k < n; k++)
+            for (i = 0; i < 4; i++)
             {
-                u16 v;
-                u16 q;
-                s32 a;
+                s32 v = slots[i];
+                s16 *oam;
+                u16 pa;
+                u16 pd;
                 s32 shrink;
 
-                v = cur[2] | (cur[3] << 8);
-                q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleX * (s16)v);
-                if (obj->flipX)
-                    q = -q;
-                affA.sx = q;
-                v = cur[4] | (cur[5] << 8);
-                q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleY * (s16)v);
-                if (obj->flipY)
-                    q = -q;
-                affA.sy = q;
-                v = cur[0] | (cur[1] << 8);
-                if (obj->flipX)
-                    v = -v;
-                if (obj->flipY)
-                    v = -v;
-                a = obj->angle - (s16)v;
-                affA.theta = a;
-                obj_affine_set(&affA, oam, 1, 8);
+                if (v == -1)
+                    continue;
+                oam = (s16 *)(oamBase + v * 32);
+                pa = obj->scaleX;
+                if (obj->scaleX != 0x100)
+                    pa = MATH_ROUTINE(MathDivFn, iwram_div)(0x10000, obj->scaleX);
+                if (i & 1)
+                    pa = -pa;
+                affB.sx = pa;
+                pd = obj->scaleY;
+                if (obj->scaleY != 0x100)
+                    pd = MATH_ROUTINE(MathDivFn, iwram_div)(0x10000, obj->scaleY);
+                if (i & 2)
+                    pd = -pd;
+                affB.sy = pd;
+                affB.theta = obj->angle;
+                obj_affine_set(&affB, oam, 1, 8);
                 shrink = obj->shrinkX;
                 if (shrink != 0x100)
                 {
@@ -1263,104 +1340,38 @@ NONMATCH("asm/code_0801D358/obj_gfx_step.s", u32 obj_gfx_step(struct GfxSprite *
                     oam[4] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[4] << 8, shrink);
                     oam[12] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[12] << 8, shrink);
                 }
-                oam += 16;
-                slot++;
-                obj->affUsed++;
-                cur += 6;
             }
         }
-        else
+
+        if (endp == NULL)
+            return value;
         {
-            cur += n * 6;
-            slot += n;
-            obj->affUsed += n;
-        }
-        n = *cur++;
-    }
+            u8 *list = ((struct SysBits888 *)gSys)->bit5 ? obj->dmaList58 : cur;
+            u32 acc = 0;
+            u32 noDma = obj->noDma;
 
-    {
-        u8 op = *cur++;
-
-        cmd = cur;
-        slots = -1;
-        obj->value34 = value;
-        value = ((GfxSpriteCmdFn)gUnk_03000D58[op])(value, obj, &cmd, n, endp, &slots, slot, ctr);
-        cur = cmd;
-    }
-
-    if (!obj->noAffine)
-    {
-        u8 *oamBase = gSys + 0x86 + (((struct SysBits888 *)gSys)->oamBank << 10);
-        s32 i;
-
-        for (i = 0; i < 4; i++)
-        {
-            s32 v = ((s8 *)&slots)[i];
-            s16 *oam;
-            u16 pa;
-            u16 pd;
-            s32 shrink;
-
-            if (v == -1)
-                continue;
-            oam = (s16 *)(oamBase + v * 32);
-            pa = obj->scaleX;
-            if (obj->scaleX != 0x100)
-                pa = MATH_ROUTINE(MathDivFn, iwram_div)(0x10000, obj->scaleX);
-            if (i & 1)
-                pa = -pa;
-            affB.sx = pa;
-            pd = obj->scaleY;
-            if (obj->scaleY != 0x100)
-                pd = MATH_ROUTINE(MathDivFn, iwram_div)(0x10000, obj->scaleY);
-            if (i & 2)
-                pd = -pd;
-            affB.sy = pd;
-            affB.theta = obj->angle;
-            obj_affine_set(&affB, oam, 1, 8);
-            shrink = obj->shrinkX;
-            if (shrink != 0x100)
+            if (list != NULL)
             {
-                oam[0] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[0] << 8, shrink);
-                oam[8] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[8] << 8, shrink);
-            }
-            shrink = obj->shrinkY;
-            if (shrink != 0x100)
-            {
-                oam[4] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[4] << 8, shrink);
-                oam[12] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[12] << 8, shrink);
-            }
-        }
-    }
+                s32 cnt = *list++;
+                u32 vram = obj->vram2E;
+                s32 i;
 
-    if (endp == NULL)
+                for (i = 0; i < cnt; i++)
+                {
+                    s32 tile = list[0] | ((list[1] & 3) << 8);
+                    s32 len = list[2] << 5;
+
+                    if (!noDma)
+                        dma_copy_or_queue(obj->gfx4C + tile * 32, (void *)(0x06010000 + vram), len, 0x20, 0);
+                    vram += len;
+                    acc += len;
+                    list += 3;
+                }
+            }
+            obj->len30 = acc;
+            obj->dmaList58 = ((struct SysBits888 *)gSys)->bit5 ? cur : NULL;
+        }
         return value;
-    {
-        u8 *list = ((struct SysBits888 *)gSys)->bit5 ? obj->dmaList58 : cur;
-        u32 acc = 0;
-        u32 noDma = obj->noDma;
-
-        if (list != NULL)
-        {
-            s32 cnt = *list++;
-            u32 vram = obj->vram2E;
-            s32 i;
-
-            for (i = 0; i < cnt; i++)
-            {
-                s32 tile = list[0] | ((list[1] & 3) << 8);
-                s32 len = list[2] << 5;
-
-                if (!noDma)
-                    dma_copy_or_queue(obj->gfx4C + tile * 32, (void *)(0x06010000 + vram), len, 0x20, 0);
-                vram += len;
-                acc += len;
-                list += 3;
-            }
-        }
-        obj->len30 = acc;
-        obj->dmaList58 = ((struct SysBits888 *)gSys)->bit5 ? cur : NULL;
     }
-    return value;
 }
 END_NONMATCH

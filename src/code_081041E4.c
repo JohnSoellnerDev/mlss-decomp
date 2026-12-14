@@ -834,6 +834,10 @@ static inline u32 panel_digit_store(u8 *cell, s32 word, s32 scale, s32 ctx)
     return changed;
 }
 
+/* Remaining differences: the original computes the table row offset (j * 80) inside each
+   digit loop's setup, after pick * 4, where it is hoisted here; in the second loop the original
+   advances the digit pointer before the literal pool, this one after it; and the original reads
+   digits[i] again before halving it in the final loop. */
 NONMATCH("asm/code_081041E4/hero_panel_digits.s", void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s32 hero))
 {
     s32 table[4][20];

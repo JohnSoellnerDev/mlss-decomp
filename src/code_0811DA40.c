@@ -149,65 +149,41 @@ struct ScrollWindow
     s32 y;
 };
 
-/* The two bros' portrait tile bases (0x270 instead of 0x110 when the bro's flag is set). */
-static inline void init_tile_bases(u16 *tileBases)
-{
-    u16 bases[2];
-
-    bases[0] = gUnk_03000FF8[4] != 0 ? 0x270 : 0x110;
-    bases[1] = gUnk_03000FF8[0xC] != 0 ? 0x270 : 0x110;
-    memcpy(tileBases, bases, sizeof(bases));
-}
-
-/* The two bros' portrait palettes (7 instead of 6 when the bro's flag is set). */
-static inline void init_palettes(u8 *palettes)
-{
-    u8 pals[2];
-
-    pals[0] = gUnk_03000FF8[4] != 0 ? 7 : 6;
-    pals[1] = gUnk_03000FF8[0xC] != 0 ? 7 : 6;
-    memcpy(palettes, pals, sizeof(pals));
-}
-
 /* Draws the list window's cursor column and the two bros below it: the icons of the slot under the
  * cursor (scrolling through slotCount entries from slots - slotShift), the cursor and the slot
  * markers, then for each bro either HP and BP or, for an item of kind 4-9 or 10 in slot 0, the
  * stat it raises with its new value, and the bro's two portrait sprites. */
-NONMATCH("asm/code_0811DA40/draw_cursor_row.s", u32 draw_cursor_row(struct ListWindow *obj, u32 oam))
+u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
 {
-    u16 tileBases[2];
+    u16 tileBases[2] = { gUnk_03000FF8[4] != 0 ? 0x270 : 0x110, gUnk_03000FF8[0xC] != 0 ? 0x270 : 0x110 };
     s32 slot;
     s32 idx;
     s32 i;
     s32 member;
 
     {
-        init_tile_bases(tileBases);
-    }
-    {
-        u8 palettes[2];
+        u8 palettes[2] = { gUnk_03000FF8[4] != 0 ? 7 : 6, gUnk_03000FF8[0xC] != 0 ? 7 : 6 };
 
-        init_palettes(palettes);
         if (obj->slotCount[obj->cursor] > 6)
         {
-            oam = draw_sprite(oam, 0x7C, 0, 0, 0, 0, 0x67, 0, 2, 0, 0);
-            oam = draw_sprite(oam, 0x7C, 0x49, 0, 0, 0, 0x67, 0, 2, 0, 1);
+            s32 n;
+
+            for (n = 0; n < 2; n++)
+                oam = draw_sprite(oam, 0x7C, (s16)(n * 0x49), 0, 0, 0, 0x67, 0, 2, 0, (u8)n);
         }
         if (obj->cursor != 1)
         {
             idx = (obj->slots[obj->cursor] & 0x7F) - obj->slotShift[obj->cursor];
             if (idx < 0)
                 idx = obj->slotCount[obj->cursor] + (obj->slots[obj->cursor] & 0x7F) - obj->slotShift[obj->cursor];
-            for (slot = 0; obj->slotCount[obj->cursor] > 5 ? slot <= 5 : slot < obj->slotCount[obj->cursor]; slot++)
+            for (slot = 0; slot < (obj->slotCount[obj->cursor] > 5 ? 6 : obj->slotCount[obj->cursor]); slot++)
             {
                 u32 tile;
-                u8 *ids;
 
                 if (obj->cursor != 0)
-                    ids = &obj->items2[idx];
+                    tile = obj->items2[idx];
                 else
-                    ids = &obj->items[idx];
-                tile = *ids;
+                    tile = obj->items[idx];
                 if (obj->cursor != 0)
                     tile += 0x1B5;
                 else
@@ -231,18 +207,11 @@ NONMATCH("asm/code_0811DA40/draw_cursor_row.s", u32 draw_cursor_row(struct ListW
         }
         for (member = 0; member < 2; member++)
         {
-            u16 cur[6];
-            u16 max[6];
             struct ItemRow *row = &gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]];
             struct BroStats *bro = &gParty->bros[member];
+            u16 cur[6] = { bro->maxHpBase, bro->def, bro->stache, bro->maxBpBase, bro->pow, bro->speed };
+            u16 max[6];
 
-            max[0] = bro->maxHpBase;
-            max[1] = bro->def;
-            max[2] = bro->stache;
-            max[3] = bro->maxBpBase;
-            max[4] = bro->pow;
-            max[5] = bro->speed;
-            memcpy(cur, max, sizeof(cur));
             memcpy(max, gMaxValueTable, sizeof(max));
             if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind > 3
                 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind <= 9)
@@ -282,7 +251,6 @@ NONMATCH("asm/code_0811DA40/draw_cursor_row.s", u32 draw_cursor_row(struct ListW
     }
     return oam;
 }
-END_NONMATCH
 
 /* Draws the two rows of the list window: the row of the item under the cursor gets one wide
  * sprite (its tile picked by the item kind, kinds 4-9, or by pickedStat for kind 10), any other
@@ -319,31 +287,23 @@ u32 obj_draw_list(struct ListWindow *obj, u32 oam)
  * entry count, each with the markers of the bros wearing it, then the member's stats with the
  * entry under the cursor) or the member's base stats and the icons of the stats the worn gear of
  * this kind raises.
- * Not matching yet: sel is an initialised array in the original (the compiler fills a temporary
- * and copies it with a memcpy libcall, which this build cannot link), and the original keeps the
- * next row in its own stack slot, decremented with slot at the start of both marker branches. */
+ * Not matching yet: only the stack slots differ. The original gives next (row + 1, set in both
+ * marker branches) the last slot, after rowTile and the temporaries of the code after the loop;
+ * here it sits right after row. */
 NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam))
 {
-    u8 sel[3];
-    u8 worn[3];
-    u8 *lists[3];
+    /* the member's worn gear of each kind */
+    u8 sel[3] = { gParty->bros[obj->member].gear[1], gParty->bros[obj->member].gear[0], gParty->bros[obj->member].gear[2] };
+    u8 *lists[3] = { obj->gear, obj->gearC, obj->gear8 };
     u8 statA;
     u8 statB;
     s32 row;
+    s32 next;
     u32 rowTile;
     u32 iconTile;
     s32 slot;
     s32 mark;
     s32 i;
-
-    /* the member's worn gear of each kind */
-    worn[0] = gParty->bros[obj->member].gear[1];
-    worn[1] = gParty->bros[obj->member].gear[0];
-    worn[2] = gParty->bros[obj->member].gear[2];
-    memcpy(sel, worn, sizeof(sel));
-    lists[0] = obj->gear;
-    lists[1] = obj->gearC;
-    lists[2] = obj->gear8;
 
     if (obj->showIcon == 1)
     {
@@ -420,7 +380,7 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
             for (i = 0; i < 2; i++)
                 oam = draw_sprite(oam, 0x98, 0xF + i * 0x4A, 0, 0, 0, 0x67, 0, 2, 0, i);
         }
-        for (row = 0; row < (obj->count[obj->mode & 0x7F] > 5 ? 6 : obj->count[obj->mode & 0x7F]); row++)
+        for (row = 0; row < (obj->count[obj->mode & 0x7F] > 5 ? 6 : obj->count[obj->mode & 0x7F]); row = next)
         {
             /* 1: Mario wears it, 2: Luigi, 3: both */
             mark = 0;
@@ -457,14 +417,18 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
             oam = draw_sprite(oam, 0x64, (s16)(row * 11 + 0x18), 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (mark == 3)
             {
+                slot--;
+                next = row + 1;
                 oam = draw_sprite(oam, 0x56, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0, 2, 2, 0, 0);
                 oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF1, 2, 2, 0, 0);
             }
-            else if (mark != 0)
+            else
             {
-                oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
+                slot--;
+                next = row + 1;
+                if (mark != 0)
+                    oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
             }
-            slot--;
             if (slot < 0)
                 slot = obj->count[obj->mode & 0x7F] - 1;
         }

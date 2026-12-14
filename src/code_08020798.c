@@ -358,6 +358,9 @@ void release_timers_0908(void)
     gUnk_03000D70 = 0;
 }
 
+/* Remaining differences: the original ORs the slot words with -1 (mov/neg), this one with 0xFFFF
+   from the pool; and the parameters land in other callee-saved registers (original: a0 in r8,
+   a1 in r4, a2 in r5, aux in r6). */
 NONMATCH("asm/code_08020798/init_obj_09a8.s", void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3))
 {
     struct ObjListHead *obj = &gUnk_0203FFB8;
@@ -972,11 +975,16 @@ static inline u32 slot_taken(u16 mask, s32 slot)
     return (mask & (1 << slot)) == 0;
 }
 
-extern u8 gUnk_02000280[];
-void cpu_set(const void *src, void *dst, u32 ctl);
-NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot))
+/* The lowest bit of v's low byte is clear. */
+static inline u32 low_byte_bit_clear(s32 v)
 {
-    register struct ObjListHead *list asm("r1");
+    return ((u8)v ^ 1) & 1;
+}
+
+void cpu_set(const void *src, void *dst, u32 ctl);
+u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot)
+{
+    struct ObjListHead *list;
     u16 freeMask;
     u16 found;
     u32 first;
@@ -995,7 +1003,7 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
         index &= 0xFFF;
     }
     first = list->unk04;
-    slots = gUnk_0203FFC4;
+    slots = (u16 *)0x0203FFC4;
     for (i = first; i < 16; i++)
     {
         u16 *entry = &slots[i];
@@ -1026,7 +1034,7 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
         {
             u8 *sys = gSys;
 
-            if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(gUnk_0203FFB8.mode & 4))
+            if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
             else
                 src = (u8 *)gPartListsA[bank][index];
@@ -1037,7 +1045,7 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
         {
             u32 key = (shared << 15) | (flag << 14) | (bank << 10) | index;
 
-            while (((freeMask >> slot) ^ 1) & 1)
+            while (low_byte_bit_clear(freeMask >> slot))
             {
                 slot++;
                 if (slot == 16)
@@ -1047,7 +1055,7 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
             slots[slot] = key;
             if (noCopy == 0)
             {
-                cpu_set(src + n * 0x20, gUnk_02000280 + slot * 32, 0x10);
+                cpu_set(src + n * 0x20, (u8 *)0x02000280 + slot * 32, 0x10);
                 *(u16 *)gSys |= 1 << slot;
             }
             slot++;
@@ -1061,7 +1069,6 @@ NONMATCH("asm/code_08020798/find_or_alloc_obj_slots.s", u32 find_or_alloc_obj_sl
     *(u16 *)outMask = found;
     return 2;
 }
-END_NONMATCH
 
 /* Frees every slot from list->unk04 on that belongs to (group, id); returns a mask of the freed
    slots (bit i = slot i). Same as obj_lists_fill_free. */

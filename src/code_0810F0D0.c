@@ -257,16 +257,32 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
     set_cur_flags_both(0x10000);
 }
 
-/* Attack (8.8-scaled, x0.4) minus defense (8.8-scaled, x0.2), in 8.8 fixed point. */
-static inline s32 base_damage(s32 attack, u16 attackScale, s32 defense, u16 defenseScale)
+/* Damage of a plain attack: attack minus defense (both 8.8-scaled), times mult (8.8), at least
+   2.0 for mult above 0x99, 4.0 for mult above 0x1FF and always 1.0; returned in whole points. */
+static inline s32 plain_damage(struct ActionObj *obj, struct ActionObj *target, s32 mult)
 {
-    s32 damage = attackScale * 0x66 * attack / 0x100;
+    s32 attack = obj->part->attack;
+    s32 m = mult;
+    u16 attackScale = obj->part->attackScale;
+    s32 defense = target->part->defense;
+    u16 defenseScale = target->part->defenseScale;
+    s32 damage;
 
+    damage = attack * 0x66;
+    damage = damage * attackScale / 0x100;
     damage -= defenseScale * 0x33 * defense / 0x100;
+    damage = damage * m / 0x100;
+    if (m > 0x99 && damage <= 0x1FF)
+        damage = 0x200;
+    if (m > 0x1FF && damage <= 0x3FF)
+        damage = 0x400;
+    if (damage <= 0x100)
+        damage = 0x100;
+    damage /= 0x100;
     return damage;
 }
 
-NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action))
+s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
 {
     s32 type;
     struct ActionPart *part;
@@ -282,8 +298,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 8:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -305,7 +321,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -341,7 +359,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -349,8 +368,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 0x28:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -372,7 +391,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -408,7 +429,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -416,8 +438,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 10:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -439,7 +461,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -484,7 +508,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -492,8 +517,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 12:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -515,7 +540,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -542,7 +569,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -550,8 +578,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 9:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -573,9 +601,12 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
+            kind &= 0xF;
             switch (kind)
             {
             case 0:
@@ -615,7 +646,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -623,8 +655,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 11:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -646,7 +678,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -685,7 +719,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -693,8 +728,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 0x2B:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -716,7 +751,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -737,7 +774,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -745,8 +783,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         case 13:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = part->attack;
-            u16 attackScale = part->attackScale;
+            s32 attack = obj->part->attack;
+            u16 attackScale = obj->part->attackScale;
             s32 defense = target->part->defense;
             u16 defenseScale = target->part->defenseScale;
             s32 factor;
@@ -768,7 +806,9 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 factor = 1;
                 break;
             }
-            damage = base_damage(attack, attackScale, defense, defenseScale);
+            damage = attack * 0x66;
+            damage = damage * attackScale / 0x100;
+            damage -= defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -798,7 +838,8 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
                 scale = 0x100;
                 break;
             }
-            scale = damage * scale / 0x100 * factor / 0x10000;
+            scale = damage * scale / 0x100;
+            scale = scale * factor / 0x10000;
             if (scale <= 0)
                 scale = 1;
             return scale;
@@ -833,11 +874,15 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         attackScale = part->attackScale;
         defense = target->part->defense;
         defenseScale = target->part->defenseScale;
-        damage = attackScale * 0x66 * attack / 0x100;
+        damage = attack * 0x66;
+        damage = damage * attackScale / 0x100;
         damage -= defenseScale * 0x33 * defense / 0x100;
         damage /= 2;
         if (mult > 0x100)
-            damage = damage * mult / 0x10000;
+        {
+            damage *= mult;
+            damage /= 0x10000;
+        }
         else
             damage /= 0x100;
         if (damage <= 1)
@@ -847,11 +892,6 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
     else if (type == 0)
     {
         s32 mult;
-        s32 attack;
-        u16 attackScale;
-        s32 defense;
-        u16 defenseScale;
-        s32 damage;
 
         switch (action & 0x307)
         {
@@ -920,26 +960,10 @@ NONMATCH("asm/code_0810F0D0/action_factor.s", s32 action_factor(struct ActionObj
         default:
             return 0;
         }
-        part = obj->part;
-        attack = part->attack;
-        attackScale = part->attackScale;
-        defense = target->part->defense;
-        defenseScale = target->part->defenseScale;
-        damage = attackScale * 0x66 * attack / 0x100;
-        damage -= defenseScale * 0x33 * defense / 0x100;
-        damage = damage * mult / 0x100;
-        if (mult > 0x99 && damage <= 0x1FF)
-            damage = 0x200;
-        if (mult > 0x1FF && damage <= 0x3FF)
-            damage = 0x400;
-        if (damage <= 0x100)
-            damage = 0x100;
-        damage /= 0x100;
-        return damage;
+        return plain_damage(obj, target, mult);
     }
     return 0;
 }
-END_NONMATCH
 
 void wait_move_then_place_base_b(struct ActionObj *obj);
 /* State: once the record's animation ends, takes the owner's timer minus one and moves to the

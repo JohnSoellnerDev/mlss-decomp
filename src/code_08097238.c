@@ -558,41 +558,13 @@ u32 pair_begin_setup(struct Actor *obj)
 }
 
 s32 __divsi3(s32 a, s32 b);
-NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_motion(struct Actor *obj))
+/* Fills in the pair motion tuning from obj's rate, timer and data: the motion kind, the short/long
+   move switches, the rate ratio, the particle delays, the frame counts and the particle count. */
+static inline void pair_setup_tuning(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
-    s32 count = 0;
-    s32 sumX = 0;
-    s32 sumW = 0;
-    s32 sumR = 0;
-    s32 i;
-    s32 rate;
-    s32 timer;
-    s32 timer2;
     s32 speed;
     s32 over;
     s32 quarter;
-
-    for (i = 0; i < 6; i++) {
-        struct Partner *p = gWorld->partners[i];
-
-        if ((p->flags7E & 6) == 4) {
-            sumX += p->unkF5;
-            sumW += p->unk108;
-            sumR += p->unk106;
-            count++;
-        }
-    }
-    rate = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, count);
-    heroB->rate = rate;
-    heroA->rate = rate;
-    timer = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumW, count);
-    heroB->unk1E = timer;
-    heroA->unk1E = timer;
-    timer2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumR, count);
-    heroB->timer = timer2;
-    heroA->timer = timer2;
 
     if (obj->data->rate >= obj->timer)
         PAIR_TUNING->unk5470 = 3;
@@ -606,11 +578,11 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
         PAIR_TUNING->unk549C = 0;
     }
     if (speed <= 0) {
-        *(s32 *)(gWorkBuf + 0x5498) = 1;
-        *(s32 *)(gWorkBuf + 0x549C) = 0;
+        PAIR_TUNING->unk5498 = 1;
+        PAIR_TUNING->unk549C = 0;
     }
     {
-        s32 *const ratio = (s32 *)(gWorkBuf + 0x5474);
+        s32 *ratio = &PAIR_TUNING->unk5474;
 
         *ratio = (__divsi3(obj->data->rate << 8, obj->timer) + 0x100) / 256;
     }
@@ -643,6 +615,45 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
     PAIR_TUNING->particleCount = obj->data->unkF5 / 2 + over * (obj->data->unkF5 * 25 + 0xC0) / 256;
     if (obj->data->unkF5 < PAIR_TUNING->particleCount)
         PAIR_TUNING->particleCount = obj->data->unkF5;
+}
+
+/* Pair state after the setup: averages rate, speed and timer of the party members in mode 4 into
+   both heroes, fills in the motion tuning, sends the other hero (if it is in mode 2) to
+   start_random_handle and continues with pair_end_heroes. */
+void state_pair_setup_motion(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->heroA->body;
+    struct Actor *heroB = &gWorld->heroB->body;
+    s32 count = 0;
+    s32 sumX = 0;
+    s32 sumW = 0;
+    s32 sumR = 0;
+    s32 i;
+    s32 rate;
+    s32 timer;
+    s32 timer2;
+
+    for (i = 0; i < 6; i++) {
+        struct Partner *p = gWorld->partners[i];
+
+        if ((p->flags7E & 6) == 4) {
+            sumX += p->unkF5;
+            sumW += p->unk108;
+            sumR += p->unk106;
+            count++;
+        }
+    }
+    rate = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, count);
+    heroB->rate = rate;
+    heroA->rate = rate;
+    timer = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumW, count);
+    heroB->unk1E = timer;
+    heroA->unk1E = timer;
+    timer2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumR, count);
+    heroB->timer = timer2;
+    heroA->timer = timer2;
+
+    pair_setup_tuning(obj);
     if (obj == heroA && (heroB->flags76 & 6) == 2) {
         heroB->state = start_random_handle;
     }
@@ -651,7 +662,6 @@ NONMATCH("asm/code_08097238/state_pair_setup_motion.s", void state_pair_setup_mo
     }
     obj->state = pair_end_heroes;
 }
-END_NONMATCH
 
 /* Ends a hero's pair move: sets hero A's (0x2027) or hero B's (0x2056) action, sets its pose mode to
    1 and, when the hero is in mode 2 or 4, sends it to its target position (whole pixels, plus its

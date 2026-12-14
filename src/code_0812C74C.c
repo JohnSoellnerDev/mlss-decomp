@@ -972,11 +972,13 @@ void menu_sprites_init(struct MenuObj *obj)
  * the box with the entry's price and value, the list rows (price, icon, which bro wears the gear,
  * the mark of a new entry) with the scroll arrows, the coins, the amount carried of the entry
  * under the cursor, the amount and the total price while choosing an amount, and on the gear
- * screen the stats of the bro who tries the gear on. Returns the next free OAM entry. */
+ * screen the stats of the bro who tries the gear on. Returns the next free OAM entry.
+ * Not matching yet: in the gear list the original tests role == 3 before role == 0 and keeps the
+ * zero for the double marker and the new-entry mark in sl (hoisted out of the loop); the rest are
+ * register choices (the first-iteration constants of the kindB6 loops, 0x7F and the kind in
+ * sl/r8 in the stats part, a few reload registers). */
 NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct MenuObj *obj, u32 oam))
 {
-    u8 worn[2];
-    u8 wornTmp[2];
     u8 *carried[2];
     u16 tile;
     u16 rowTile;
@@ -1013,21 +1015,21 @@ NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct Men
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
-            if (obj->kindB6 & 1)
-                oam = draw_sprite(oam, 0xD9, 8, 0, 1, 0, 0x25C, 2, 2, 0, 0);
-            if ((obj->kindB6 >> 1) & 1)
-                oam = draw_sprite(oam, 0xDC, 0x10, 0, 1, 0, 0x25E, 2, 2, 0, 0);
+            for (i = 0; i < 2; i++)
+            {
+                if ((obj->kindB6 >> i) & 1)
+                    oam = draw_sprite(oam, 0xD9 + i * 3, 8 + i * 8, 0, 1, 0, 0x25C + i * 2, 2, 2, 0, 0);
+            }
         }
         else
         {
             if (obj->flagsBE & 1)
             {
-                if (obj->unkC0 & 0x7F)
-                    oam = draw_decimal_sprites(9, gRowTableC[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].price4,
-                                               oam, 0xA8, 8, 3, -1, -1);
-                else
-                    oam = draw_decimal_sprites(9, gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].price4,
-                                               oam, 0xA8, 8, 3, -1, -1);
+                oam = draw_decimal_sprites(9,
+                                           (obj->unkC0 & 0x7F)
+                                               ? gRowTableC[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].price4
+                                               : gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].price4,
+                                           oam, 0xA8, 8, 3, -1, -1);
             }
             else
             {
@@ -1037,10 +1039,11 @@ NONMATCH("asm/code_0812C74C/draw_party_panel.s", u32 draw_party_panel(struct Men
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF3, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
-            if (obj->kindB6 & 1)
-                oam = draw_sprite(oam, 0xD9, 8, 0, 1, 0, 0x25C, 2, 2, 0, 0);
-            if ((obj->kindB6 >> 1) & 1)
-                oam = draw_sprite(oam, 0xDC, 0x10, 0, 1, 0, 0x25E, 2, 2, 0, 0);
+            for (i = 0; i < 2; i++)
+            {
+                if ((obj->kindB6 >> i) & 1)
+                    oam = draw_sprite(oam, 0xD9 + i * 3, 8 + i * 8, 0, 1, 0, 0x25C + i * 2, 2, 2, 0, 0);
+            }
         }
 
         if (obj->flagsBD == 0 || !(obj->flagsBE & 1))
@@ -1110,7 +1113,7 @@ rows:
         idx = (obj->cursorC4 & 0x7F) - obj->rowC5;
         if (idx < 0)
             idx = obj->countA8 + (obj->cursorC4 & 0x7F) - obj->rowC5;
-        for (row = 0; obj->countA8 > 5 ? row <= 5 : row < obj->countA8;)
+        for (row = 0; obj->countA8 <= 5 ? row < obj->countA8 : row <= 5;)
         {
             u8 item = obj->unk40[idx];
             s32 y;
@@ -1122,13 +1125,10 @@ rows:
             }
             else if (obj->countAA <= idx && idx < obj->countAA + obj->countAE && obj->countAE != 0)
             {
-                if (item == gParty->bros[0].gear32)
-                {
-                    if (item == gParty->bros[1].gear32)
-                        role = 3;
-                    else
-                        role = 1;
-                }
+                if (item == gParty->bros[0].gear32 && item == gParty->bros[1].gear32)
+                    role = 3;
+                else if (item == gParty->bros[0].gear32)
+                    role = 1;
                 else if (item == gParty->bros[1].gear32)
                     role = 2;
                 rowTile = 0x1DA + gRowTable[item].wearers11;
@@ -1137,9 +1137,10 @@ rows:
             {
                 if (item == gParty->bros[0].gearC31)
                 {
-                    role = 1;
                     if (item == gParty->bros[1].gearC31)
                         role = 3;
+                    else
+                        role = 1;
                 }
                 else if (item == gParty->bros[1].gearC31)
                     role = 2;
@@ -1177,23 +1178,22 @@ rows:
             idx = (obj->cursorC4 & 0x7F) - obj->rowC5;
             if (idx < 0)
                 idx = obj->countA8 + (obj->cursorC4 & 0x7F) - obj->rowC5;
-            for (listRow = 0; obj->countA8 > 5 ? listRow <= 5 : listRow < obj->countA8;)
+            for (listRow = 0; obj->countA8 <= 5 ? listRow < obj->countA8 : listRow <= 5;)
             {
                 u8 item = obj->unk40[idx] & 0x7F;
                 u16 price;
                 u16 icon;
                 s32 y;
+                s32 next;
+                s32 nextRow;
 
                 role = 0;
                 if (obj->unkC0 & 0x7F)
                 {
-                    if (item == gParty->bros[0].gearC31)
-                    {
-                        if (item == gParty->bros[1].gearC31)
-                            role = 3;
-                        else
-                            role = 1;
-                    }
+                    if (item == gParty->bros[0].gearC31 && item == gParty->bros[1].gearC31)
+                        role = 3;
+                    else if (item == gParty->bros[0].gearC31)
+                        role = 1;
                     else if (item == gParty->bros[1].gearC31)
                         role = 2;
                     price = obj->unk58[idx];
@@ -1203,9 +1203,10 @@ rows:
                 {
                     if (item == gParty->bros[0].gear32)
                     {
-                        role = 1;
                         if (item == gParty->bros[1].gear32)
                             role = 3;
+                        else
+                            role = 1;
                     }
                     else if (item == gParty->bros[1].gear32)
                         role = 2;
@@ -1215,24 +1216,32 @@ rows:
                 oam = draw_decimal_sprites(0x11, price, oam, 0x88, listRow * 11 + 4, 3, -1, -1);
                 y = (s16)(listRow * 11 + 8);
                 oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, icon, 2, 2, 0, 0);
-                if (role == 3)
+                /* Both bros wear it: two markers; one bro: one marker. The next entry and row
+                 * are worked out in every case, the new-entry mark below still uses the current ones. */
+                switch (role)
                 {
-                    idx++;
-                    listRow++;
+                case 3:
+                    next = idx + 1;
+                    nextRow = listRow + 1;
                     oam = draw_sprite(oam, 0xE, y, 0, 0, 0, 0xF0, 2, 2, 0, 0);
                     oam = draw_sprite(oam, 0x14, y, 0, 0, 0, 0xF1, 2, 2, 0, 0);
+                    break;
+                case 0:
+                    next = idx + 1;
+                    nextRow = listRow + 1;
+                    break;
+                default:
+                    next = idx + 1;
+                    nextRow = listRow + 1;
+                    oam = draw_sprite(oam, 0x14, y, 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
+                    break;
                 }
-                else
-                {
-                    idx++;
-                    listRow++;
-                    if (role != 0)
-                        oam = draw_sprite(oam, 0x14, y, 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
-                }
-                if (obj->unk40[idx - 1] & 0x80)
-                    oam = draw_sprite(oam, 0xC, (s16)((listRow - 1) * 11 + 8), 0, 1, 0, 0xF7, 2, 2, 0, 0);
+                if (obj->unk40[idx] & 0x80)
+                    oam = draw_sprite(oam, 0xC, (s16)(listRow * 11 + 8), 0, 1, 0, 0xF7, 2, 2, 0, 0);
+                idx = next;
                 if (idx >= obj->countA8)
                     idx = 0;
+                listRow = nextRow;
             }
         }
     }
@@ -1244,7 +1253,7 @@ rows:
         idx = (obj->cursorC4 & 0x7F) - obj->rowC5;
         if (idx < 0)
             idx = obj->countA8 + (obj->cursorC4 & 0x7F) - obj->rowC5;
-        for (row = 0; obj->countA8 > 5 ? row <= 5 : row < obj->countA8; row++)
+        for (row = 0; obj->countA8 <= 5 ? row < obj->countA8 : row <= 5; row++)
         {
             u8 item = obj->unk40[idx] & 0x7F;
             s32 y;
@@ -1351,11 +1360,9 @@ stats:
         {
             if (obj->unkC0 & 0x80)
             {
+                u8 worn[2] = { gParty->bros[obj->unkC1].gear32, gParty->bros[obj->unkC1].gearC31 };
                 u8 kind;
 
-                wornTmp[0] = gParty->bros[obj->unkC1].gear32;
-                wornTmp[1] = gParty->bros[obj->unkC1].gearC31;
-                memcpy(worn, wornTmp, sizeof(worn));
                 kind = obj->unkC0 & 0x7F;
                 if (kind == 0)
                 {

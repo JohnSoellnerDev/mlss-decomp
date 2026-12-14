@@ -262,13 +262,11 @@ extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat r
 /* Zeroes `count` words, last first */
 static inline void clear_words(u32 *dst, s32 count)
 {
-    register u32 *base asm("r4") = dst;
-    u32 *start = base;
-    u32 *p = start + count - 1;
+    u32 *p = dst + count - 1;
 
     do
         *p-- = 0;
-    while ((s32)p >= (s32)start);
+    while ((s32)p >= (s32)dst);
 }
 
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
@@ -454,12 +452,15 @@ extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000160[];
+/* Not matching yet: register allocation in the label width loop differs (address and sum share a
+ * register here), so reload spills through fewer registers and the reload registers rotate
+ * differently everywhere; clear_words also keeps its end pointer as an extra spilled value. */
 NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct WindowObj *obj))
 {
     struct WindowParent *parent = (struct WindowParent *)obj->unk14;
-    s32 i;
     s32 size;
     u8 ids[16];
+    vu16 *io; /* walks the window shadow registers */
 
     switch (obj->state)
     {
@@ -468,6 +469,8 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         SET_FIELD(obj->p220, heap_alloc(0x800, 1, gTagMmsb, 1));
         SET_FIELD(obj->p144, heap_alloc(0x140, 1, gTagMrst, 1));
         gUnk_03000FE8 = gUnk_03000FE4 = obj->p144;
+        {
+        s32 i;
         for (i = 0; i < 160; i++)
         {
             u16 dy = i;
@@ -485,6 +488,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
             if (halfWidth < 40)
                 win = ((40 - halfWidth) << 8) | (40 + halfWidth);
             gUnk_03000FE4[i] = win;
+        }
         }
         gUnk_03000FE4 = gUnk_03000FE8;
         SET_FIELD(obj->p88, heap_alloc(0x40, 1, gTagMbgw, 1));
@@ -518,11 +522,16 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->menuCounts[1] = build_menu_list(obj->listA6, 1, 1);
         obj->menuCounts[2] = build_menu_list(obj->listDA, 1, 2);
         obj->b194 = 0;
+        {
+        s32 i;
         for (i = 0; i < 3; i++)
         {
             obj->a18B[i] = 0;
             obj->a18E[i] = 0;
         }
+        }
+        {
+        s32 i;
         for (i = 0; i < 3; i++)
         {
             if (obj->menuCounts[i] != 0)
@@ -530,6 +539,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                 obj->b194 = i;
                 break;
             }
+        }
         }
         obj->b197 = 0;
         obj->b198 = 0;
@@ -623,7 +633,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                         u32 dst;
 
                         obj->labelWidth[n] = ((obj->labelWidth[n] + 7) & ~7) + 8;
-                        obj->labelGfx[n] = heap_alloc(obj->labelWidth[n] * 8 + 0x20, 1, gTagMmpp, 1);
+                        SET_FIELD(obj->labelGfx[n], heap_alloc(obj->labelWidth[n] * 8 + 0x20, 1, gTagMmpp, 1));
                         dst = ((u32)obj->labelGfx[n] + 0x1F) & ~0x1F;
                         if (n != 0)
                             text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
@@ -749,6 +759,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         break;
     case 9:
     {
+        s32 i;
         s32 k;
 
         memcpy(ids, gWindowRowIds, 0x10);
@@ -807,25 +818,16 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         gUnk_0200000E = ((obj->h1C8[0] >> 11) << 8) | 3;
         (&gUnk_0200000E)[-1] = ((obj->h1C8[1] >> 11) << 8) | 2;
         obj->blend17E = 0x3D40;
-        {
-            register vu16 *win asm("r1") = (vu16 *)&gUnk_02000040;
-            register u16 v asm("r0");
-
-            v = 0xF0;
-            *win = v;
-            win += 2;
-            v = 0x90A0;
-            *win = v;
-            win += 2;
-            v = 0x3F;
-            *win = v;
-            win++;
-            v = 0x1F00;
-            *win = v;
-            win += 3;
-            v = 0x1E41;
-            *win = v;
-        }
+        io = &gUnk_02000040;
+        *io = 0xF0;
+        io += 2;
+        *io = 0x90A0;
+        io += 2;
+        *io = 0x3F;
+        io++;
+        *io = 0x1F00;
+        io += 3;
+        *io = 0x1E41;
         gUnk_02000052 = (obj->b14E << 8) | obj->b14D;
         obj->state = 11;
         break;
@@ -864,16 +866,10 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         {
             obj_release_slots(obj->sprite38);
             obj->b188 = 0;
-            {
-                register vu16 *win asm("r1") = (vu16 *)&gUnk_02000048;
-                register u16 v asm("r0");
-
-                v = 0x1B;
-                *win = v;
-                win++;
-                v = 0x1F;
-                *win = v;
-            }
+            io = &gUnk_02000048;
+            *io = 0x1B;
+            io++;
+            *io = 0x1F;
             menu_transition_step(obj);
             obj->state = 16;
         }
