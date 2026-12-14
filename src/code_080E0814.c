@@ -799,30 +799,36 @@ void frame_copy_fade_clear(void)
     dma_fill_or_queue(0, (void *)0x0600F000, 0x800, 0x20, 0);
 }
 
-/* Not matching yet: the register allocation differs throughout, and the code before the literal
- * pool is 4 bytes longer, so every pool load offset moves by 4. The first difference is in the
- * first two table divisions: the target compares the copy that the division works on, here the
- * compare uses the loaded table value and the copy only feeds the shift. */
-NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16b8(void))
+/* Turns the pair (*a, *b) by angle (0-255) in its plane. The table values are used at 1/64, so the
+ * result is 64 times as large. */
+static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
 {
-    s32 rx;
-    s32 ry;
-    s32 rz;
+    s32 a0 = *a;
+
+    *a = a0 * (gCosineTable[angle & 0xFF] / 64) - *b * (gSineTable[angle & 0xFF] / 64);
+    *b = *b * (gCosineTable[angle & 0xFF] / 64) + a0 * (gSineTable[angle & 0xFF] / 64);
+}
+
+/* Fills the next free OAM affine matrix for a square turned in 3D. The corner (-0x800, -0x800, 0) and
+ * the axis points (0x800, 0, 0) and (0, 0x800, 0) are turned by spin in the x/y plane, by tilt in the
+ * y/z plane, by turn - spin in the x/y plane and by yaw in the z/x plane. Their x/y offsets from the
+ * corner's x, scaled by scaleX and scaleY, form a 2x2 matrix whose inverse is written to the matrix
+ * slot gWorld byte 7 counts down, in the OAM buffer half that gSys[0x888] bit 3 selects. Nothing is
+ * written if an entry does not fit in 16 bits. The angles and scales are never set here. */
+void unknown_thumb_080e16b8(void)
+{
+    s32 spin;
+    s32 turn;
+    s32 yaw;
     s32 scaleX;
     s32 scaleY;
-    s32 rw;
+    s32 tilt;
     s32 ox, ux, vx;
     s32 oy, uy, vy;
     s32 oz, uz, vz;
-    s32 a, b, c, d, det;
-    s32 pa, pb, pc, pd;
-    s32 x0;
-    u32 slot;
-    u32 bank;
-    u32 off;
-    struct OamAffineParams *affine;
 
     ox = -0x800;
+    oy = -0x800;
     oz = 0;
     ux = 0x800;
     uy = 0;
@@ -831,121 +837,67 @@ NONMATCH("asm/code_080E0814/unknown_thumb_080e16b8.s", void unknown_thumb_080e16
     vy = 0x800;
     vz = 0;
 
-    {
-        s32 t, u;
+    rotate_pair(&ox, &oy, spin);
+    rotate_pair(&ux, &uy, spin);
+    rotate_pair(&vx, &vy, spin);
 
-        ox = ox * (gCosineTable[rx & 0xFF] / 64) - (gSineTable[rx & 0xFF] / 64) * (t = ox);
-        u = t;
-        oy = u * (gCosineTable[rx & 0xFF] / 64) + t * (gSineTable[rx & 0xFF] / 64);
-    }
-    {
-        s32 t = ux;
+    rotate_pair(&oy, &oz, tilt);
+    rotate_pair(&uy, &uz, tilt);
+    rotate_pair(&vy, &vz, tilt);
 
-        ux = t * (gCosineTable[rx & 0xFF] / 64) - uy * (gSineTable[rx & 0xFF] / 64);
-        uy = uy * (gCosineTable[rx & 0xFF] / 64) + t * (gSineTable[rx & 0xFF] / 64);
-    }
-    {
-        s32 t = vx;
+    turn -= spin;
+    rotate_pair(&ox, &oy, turn);
+    rotate_pair(&ux, &uy, turn);
+    rotate_pair(&vx, &vy, turn);
 
-        vx = t * (gCosineTable[rx & 0xFF] / 64) - vy * (gSineTable[rx & 0xFF] / 64);
-        vy = vy * (gCosineTable[rx & 0xFF] / 64) + t * (gSineTable[rx & 0xFF] / 64);
-    }
+    rotate_pair(&oz, &ox, yaw);
+    rotate_pair(&uz, &ux, yaw);
+    rotate_pair(&vz, &vx, yaw);
 
     {
-        s32 t = oy;
+        s32 a, b, c, d, det;
+        s32 pa, pb, pc, pd;
+        u32 slot;
+        u32 bank;
+        u32 off;
+        struct OamAffineParams *affine;
 
-        oy = t * (gCosineTable[rw & 0xFF] / 64) - oz * (gSineTable[rw & 0xFF] / 64);
-        oz = oz * (gCosineTable[rw & 0xFF] / 64) + t * (gSineTable[rw & 0xFF] / 64);
+        a = (ux - ox) * scaleX / 256;
+        b = (uy - ox) * scaleY / 256;
+        c = (vx - ox) * scaleX / 256;
+        d = (vy - ox) * scaleY / 256;
+        det = (a * d - b * c) / 256;
+        pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(d << 12, det);
+        if (pa > 0x7FFF)
+            return;
+        if (pa < -0x7FFF)
+            return;
+        pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-c << 12, det);
+        if (pb > 0x7FFF)
+            return;
+        if (pb < -0x7FFF)
+            return;
+        pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-b << 12, det);
+        if (pc > 0x7FFF)
+            return;
+        if (pc < -0x7FFF)
+            return;
+        pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a << 12, det);
+        if (pd > 0x7FFF)
+            return;
+        if (pd < -0x7FFF)
+            return;
+        slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
+        bank = ((u32)gSys[0x888] << 28) >> 31;
+        bank <<= 10;
+        off = (slot << 5) + (u32)(gSys + 0x80);
+        affine = (struct OamAffineParams *)(bank + off);
+        affine->pa = pa;
+        affine->pb = pb;
+        affine->pc = pc;
+        affine->pd = pd;
     }
-    {
-        s32 t = uy;
-
-        uy = t * (gCosineTable[rw & 0xFF] / 64) - uz * (gSineTable[rw & 0xFF] / 64);
-        uz = uz * (gCosineTable[rw & 0xFF] / 64) + t * (gSineTable[rw & 0xFF] / 64);
-    }
-    {
-        s32 t = vy;
-
-        vy = t * (gCosineTable[rw & 0xFF] / 64) - vz * (gSineTable[rw & 0xFF] / 64);
-        vz = vz * (gCosineTable[rw & 0xFF] / 64) + t * (gSineTable[rw & 0xFF] / 64);
-    }
-
-    ry -= rx;
-    {
-        s32 t = ox;
-
-        ox = t * (gCosineTable[ry & 0xFF] / 64) - oy * (gSineTable[ry & 0xFF] / 64);
-        oy = oy * (gCosineTable[ry & 0xFF] / 64) + t * (gSineTable[ry & 0xFF] / 64);
-    }
-    {
-        s32 t = ux;
-
-        ux = t * (gCosineTable[ry & 0xFF] / 64) - uy * (gSineTable[ry & 0xFF] / 64);
-        uy = uy * (gCosineTable[ry & 0xFF] / 64) + t * (gSineTable[ry & 0xFF] / 64);
-    }
-    {
-        s32 t = vx;
-
-        vx = t * (gCosineTable[ry & 0xFF] / 64) - vy * (gSineTable[ry & 0xFF] / 64);
-        vy = vy * (gCosineTable[ry & 0xFF] / 64) + t * (gSineTable[ry & 0xFF] / 64);
-    }
-
-    {
-        s32 t = oz;
-
-        oz = t * (gCosineTable[rz & 0xFF] / 64) - ox * (gSineTable[rz & 0xFF] / 64);
-        ox = ox * (gCosineTable[rz & 0xFF] / 64) + t * (gSineTable[rz & 0xFF] / 64);
-    }
-    {
-        s32 t = uz;
-
-        uz = t * (gCosineTable[rz & 0xFF] / 64) - ux * (gSineTable[rz & 0xFF] / 64);
-        ux = ux * (gCosineTable[rz & 0xFF] / 64) + t * (gSineTable[rz & 0xFF] / 64);
-    }
-    {
-        s32 t = vz;
-
-        vz = t * (gCosineTable[rz & 0xFF] / 64) - vx * (gSineTable[rz & 0xFF] / 64);
-        vx = vx * (gCosineTable[rz & 0xFF] / 64) + t * (gSineTable[rz & 0xFF] / 64);
-    }
-
-    x0 = ox;
-    a = (ux - x0) * scaleX / 256;
-    b = (uy - x0) * scaleY / 256;
-    c = (vx - x0) * scaleX / 256;
-    d = (vy - ox) * scaleY / 256;
-    det = (a * d - b * c) / 256;
-    pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(d << 12, det);
-    if (pa > 0x7FFF)
-        return;
-    if (pa < -0x7FFF)
-        return;
-    pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-c << 12, det);
-    if (pb > 0x7FFF)
-        return;
-    if (pb < -0x7FFF)
-        return;
-    pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-b << 12, det);
-    if (pc > 0x7FFF)
-        return;
-    if (pc < -0x7FFF)
-        return;
-    pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a << 12, det);
-    if (pd > 0x7FFF)
-        return;
-    if (pd < -0x7FFF)
-        return;
-    slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
-    bank = ((u32)gSys[0x888] << 28) >> 31;
-    bank <<= 10;
-    off = (slot << 5) + (u32)(gSys + 0x80);
-    affine = (struct OamAffineParams *)(bank + off);
-    affine->pa = pa;
-    affine->pb = pb;
-    affine->pc = pc;
-    affine->pd = pd;
 }
-END_NONMATCH
 
 /* Moves a strip of tiles into obj's buffer (obj->dst) as described by rec: rec->count, rec->first and
    rec->second are in 32-byte units. Copies count units from dst + first to dst + second, or clears

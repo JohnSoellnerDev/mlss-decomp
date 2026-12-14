@@ -54,3 +54,6 @@
 08019E3C  serial_link_init: heap tag 0x081DE8A8 written as a number
 08019E4C  serial_link_init: heap tag 0x081DE8AC written as a number
 08019E64  serial_link_init: heap tag 0x081DE8B4 written as a number
+080E63E4  flags_vars_setup_bg_layer: BGxCNT shadow 0x02000008 written as a number
+080E63E8  flags_vars_setup_bg_layer: BGxVOFS shadow 0x02000012 written as a number
+080E6404  flags_vars_setup_bg_layer: palette shadow 0x02000080 written as a number
