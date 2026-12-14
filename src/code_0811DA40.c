@@ -286,11 +286,8 @@ u32 obj_draw_list(struct ListWindow *obj, u32 oam)
  * header tabs, and either the open list (up to six rows from cursor + scroll, wrapping around the
  * entry count, each with the markers of the bros wearing it, then the member's stats with the
  * entry under the cursor) or the member's base stats and the icons of the stats the worn gear of
- * this kind raises.
- * Not matching yet: only the stack slots differ. The original gives next (row + 1, set in both
- * marker branches) the last slot, after rowTile and the temporaries of the code after the loop;
- * here it sits right after row. */
-NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam))
+ * this kind raises. */
+u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
 {
     /* the member's worn gear of each kind */
     u8 sel[3] = { gParty->bros[obj->member].gear[1], gParty->bros[obj->member].gear[0], gParty->bros[obj->member].gear[2] };
@@ -298,7 +295,6 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
     u8 statA;
     u8 statB;
     s32 row;
-    s32 next;
     u32 rowTile;
     u32 iconTile;
     s32 slot;
@@ -380,7 +376,7 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
             for (i = 0; i < 2; i++)
                 oam = draw_sprite(oam, 0x98, 0xF + i * 0x4A, 0, 0, 0, 0x67, 0, 2, 0, i);
         }
-        for (row = 0; row < (obj->count[obj->mode & 0x7F] > 5 ? 6 : obj->count[obj->mode & 0x7F]); row = next)
+        for (row = 0; row < (obj->count[obj->mode & 0x7F] > 5 ? 6 : obj->count[obj->mode & 0x7F]); row++)
         {
             /* 1: Mario wears it, 2: Luigi, 3: both */
             mark = 0;
@@ -418,14 +414,13 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
             if (mark == 3)
             {
                 slot--;
-                next = row + 1;
-                oam = draw_sprite(oam, 0x56, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0, 2, 2, 0, 0);
-                oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF1, 2, 2, 0, 0);
+                /* Mario's marker at x 0x56, Luigi's at 0x5C */
+                for (i = 0; i < 2; i++)
+                    oam = draw_sprite(oam, 0x56 + i * 6, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
             }
             else
             {
                 slot--;
-                next = row + 1;
                 if (mark != 0)
                     oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
             }
@@ -478,7 +473,6 @@ NONMATCH("asm/code_0811DA40/obj_draw_scroll_list.s", u32 obj_draw_scroll_list(st
     }
     return oam;
 }
-END_NONMATCH
 
 /* Draws the status page of the party member screen->member: the frames of the page tabs (the
  * second and third depend on story flags), the level, HP, BP and the four stats with their labels,

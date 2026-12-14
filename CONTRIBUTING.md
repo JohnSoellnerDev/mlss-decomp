@@ -323,6 +323,16 @@ unit gets split and renamed. Until then, a long run of finished functions inside
 out as its own unit (`tools/split_unit.py UNIT --auto 0x400`), so that it counts as complete.
 Do not change `config/units.txt` or move functions between units unless that is your task.
 
+## Hand-written assembly (`src/UNIT.s`)
+
+Some code was assembly in the original, not compiler output: the BIOS call wrappers, the libgcc
+helpers written in assembly (`_call_via_*`, the division routines), the assembly parts of the
+sound driver and the Thumb-to-ARM veneers. Such a region is a unit of its own whose source is
+`src/UNIT.s` (unified syntax, function headers from `asm/macros.inc`, comments in your own
+words); it is assembled like the original and counts as finished. `src/UNIT.s` is only for
+code that was hand-written assembly in the original: everything a compiler produced stays C,
+and inline assembly in C stays forbidden.
+
 ## Before you finish
 
 1. `python3 tools/asmdiff.py FUNC` prints `MATCH` for every function you converted (or it is

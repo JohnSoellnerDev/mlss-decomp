@@ -58,7 +58,7 @@ def main(func):
     unit = p.unit_of(sym.addr)
     with tempfile.TemporaryDirectory(prefix="asmdiff-") as tmp:
         exp = p.build_expected(unit, tmp)
-        mine = p.build_c(unit, tmp, report=True)
+        mine = p.build_src(unit, tmp, report=True)
         a, b = disasm(exp, func), disasm(mine, func)
     if not b:
         sys.exit(f"{func} is not in your C yet (still ASM_FUNC in src/{unit[2]}.c?)")

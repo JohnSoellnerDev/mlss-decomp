@@ -44,3 +44,4 @@
 081317DC  status_obj_step_0a54: 0x02000010 written as a number
 081317E0  status_obj_step_0a54: 0x02000012 written as a number
 0813199C  status_obj_step_0a54: 0x02000008 written as a number
+08132224  status_obj_step_0a54: 0x0200001C written as a number

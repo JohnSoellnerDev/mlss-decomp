@@ -174,75 +174,6 @@ void cgb_update_volume(struct SndTrack *ch);
 void psg_wave_load(u32 wave);
 void player_start(u32 player, u32 song);
 
-NONMATCH("asm/sound_0819B3C4/sound_voices_mix.s", void sound_voices_mix(void *voices, u32 count, s8 *bufL, s8 *bufR))
-{
-    u8 *v = voices;
-    s32 i;
-
-    for (i = 8; i != 0; i--)
-    {
-        if (v[0] != 0)
-            v[1] = v[0xC];
-        v += 0x10;
-    }
-}
-END_NONMATCH
-
-NONMATCH("asm/sound_0819B3C4/sound_driver_init.s", void sound_driver_init(void))
-{
-    vu16 *snd = (vu16 *)0x04000060;
-    vu32 *dma = (vu32 *)0x040000B0;
-    vu16 *tm = (vu16 *)0x04000100;
-    s32 i;
-
-    snd[0x24 / 2] = 0x80;
-    snd[0x28 / 2] = 0x4200;
-    snd[0x22 / 2] = 0x8800;
-    for (i = 8; i != 0; i--)
-    {
-        *(vu32 *)(snd + 0x20) = 0;
-        *(vu32 *)(snd + 0x22) = 0;
-    }
-    dma[0x10 / 4] = 0x040000A0;
-    dma[0x1C / 4] = 0x040000A4;
-    dma[0x14 / 4] = 0xB6000004;
-    dma[0x20 / 4] = 0xB6000004;
-    tm[1] = 0;
-    tm[1] = 0x80;
-}
-END_NONMATCH
-
-asm(".include \"asm/macros.inc\"\n"
-    ".syntax unified\n"
-    "\tnon_word_aligned_thumb_func_start sound_dma_flip\n"
-    ".include \"asm/sound_0819B3C4/sound_dma_flip.s\"\n"
-    "\tfunc_end sound_dma_flip\n"
-    ".syntax divided\n\t.thumb\n");
-
-void sound_voices_mix();
-NONMATCH("asm/sound_0819B3C4/sound_buffer_kick.s", void sound_buffer_kick(void))
-{
-    u8 *st = (u8 *)0x030011D8;
-    u8 *buf;
-
-    if (st[0] == 0 && st[2] != 0)
-    {
-        st[0] = 1;
-        buf = (u8 *)0x03001600;
-    }
-    else if (st[1] == 0 && st[2] != 1)
-    {
-        st[1] = 1;
-        buf = (u8 *)0x03001708;
-    }
-    else
-    {
-        return;
-    }
-    sound_voices_mix((void *)0x030011E0, 0x108, buf, buf + 0x210);
-}
-END_NONMATCH
-
 /* Clears both volume LFO phase bits (0x3000) of the track and restarts its volume counter from the byte at 0x16. */
 void lfo_vol_clear_phase(struct SndTrack *ch)
 {
@@ -1307,7 +1238,7 @@ next_tick:
 /* Steps every track of every enabled player once per frame (`used` = one bit per track slot).
  * NONMATCH: the loop pre-header computes player * 0x180 before the hoisted copies instead of
  * between them, and `movs r1, #1` comes before the status `ldrh` instead of after it. */
-NONMATCH("asm/sound_0819B3C4/players_update.s", void players_update(void))
+NONMATCH("asm/sound_0819B768/players_update.s", void players_update(void))
 {
     u32 used;
     s32 player;

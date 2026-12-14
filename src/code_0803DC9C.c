@@ -461,12 +461,8 @@ void obj_dma_cancel_and_free(void *obj, u32 flags);
 
 /* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
  * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
- * faces every frame until the scale passes 0xEF, and finally frees the buffers again.
- * Not matching yet: the triangle's cull byte is stored as `add r4,sp,#16; movs r6,#1` instead of
- * `add r5,sp,#16; movs r4,#1`. Its flag is a constant that reload puts back in, not a local set
- * after the address like the quad's; this also moves the first reload of the quad block from r6
- * to r1. A second flag set at the loop top gets merged with the quad's by CSE. */
-NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(struct PairObj *obj))
+ * faces every frame until the scale passes 0xEF, and finally frees the buffers again. */
+void update_obj_gfx_state(struct PairObj *obj)
 {
     s32 n;
     u32 vtx;
@@ -484,7 +480,6 @@ NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(s
     struct CullFlag cull;
     struct CullFlag cull2;
 
-    cull.enabled = TRUE;
     switch (obj->gfxState)
     {
     case 0:
@@ -636,12 +631,17 @@ NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(s
         draw:
             idx = *order++;
             face = gFaceTable[idx];
+            /* Both faces are drawn with culling on; a triangle face also clears the quad flag. */
             cull2.enabled = TRUE;
+            cull.enabled = TRUE;
             if (face[0] == 0)
+            {
+                cull2.enabled = FALSE;
                 draw_triangle_checked(gUnk_03000D88,
                                       gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
                                       gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
                                       gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1], 0xF, cull);
+            }
             else
                 draw_quad_face(gUnk_03000D88,
                                gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
@@ -672,7 +672,6 @@ NONMATCH("asm/code_0803DC9C/update_obj_gfx_state.s", void update_obj_gfx_state(s
         break;
     }
 }
-END_NONMATCH
 
 /* Returns bit 0 of the pair object's flags291 byte. */
 u32 obj_flag_291_bit0(struct PairObj *obj)

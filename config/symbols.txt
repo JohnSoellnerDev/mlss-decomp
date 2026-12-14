@@ -7006,7 +7006,7 @@
 081995D8 gSineTable data size=80
 08199658 gCosineTable data size=200
 08199858 iwram_overlay data size=C98
-0819A4F0 thunk_set_r0_91_jump thumb
+0819A4F0 thunk_set_r0_91_jump arm
 0819A4F8 mem_routines_init thumb
 0819A544 vcount_store thumb
 0819A554 atan2_angle thumb
@@ -7599,6 +7599,7 @@
 081DD5CC iwram_1a48_addr_plus4 thumb
 081DD5E0 callback_queue_drain thumb
 081DD6F0 sub_081DD6F0 thumb
+081DD7C0 eh_rtime_match thumb
 081DD7E4 __lshrdi3 thumb
 081DD818 __muldi3 thumb
 081DD888 __negdi2 thumb

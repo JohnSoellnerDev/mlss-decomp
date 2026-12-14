@@ -6,6 +6,7 @@ extern void *gUnk_03001074;
 extern u32 *gUnk_03001070;
 u32 arc_tan2(s32 x, s32 y);
 void cpu_set(const void *src, void *dst, u32 ctl);
+void thunk_set_r0_91_jump(void);
 
 /* A text printer (the "voice"/"track" names here are an older guess at sound code): reads a byte
    string from `text` and draws it glyph by glyph; command bytes are handled by track_command, and
@@ -76,12 +77,6 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 u32 track_scan(struct TextPrinter printer);
 u32 load_table_03001070(u32 *p, u32 i);
 
-NONMATCH("asm/sound_0819A4F0/thunk_set_r0_91_jump.s", u32 thunk_set_r0_91_jump(u32 a, u32 b))
-{
-    return ((u64)a * b) >> 32;
-}
-END_NONMATCH
-
 /* Copies the RAM routine block (iwram_fill up to iwram_sqrt) into the heap block at buf, 4-byte aligned, and
  * points gMemRoutines at the copy. Returns the first byte after the copy. Without a block, gMemRoutines is
  * set to the original iwram_fill and it returns 0. */
@@ -146,7 +141,7 @@ extern u32 gUnk_03001040[];
 /* Sets up the text printer: `fonts` becomes the font table (gUnk_03001070, command 0x4n picks
  * entry n) and the control-code handler (gUnk_03001074) is cleared. Without a buffer the 12
  * routines of the gUnk_03001040 table run from ROM (iwram_overlay); with one, the code from
- * iwram_overlay up to this file (0x0819A4F0) is copied there and the table points at the copies.
+ * iwram_overlay up to the end of this code (thunk_set_r0_91_jump) is copied there and the table points at the copies.
  * Returns the end of the copy in the buffer, or NULL. */
 u8 *driver_tables_init(u8 *ramBuf, u32 *fonts)
 {
@@ -173,7 +168,7 @@ u8 *driver_tables_init(u8 *ramBuf, u32 *fonts)
         return 0;
     }
     romBase = (u32)iwram_overlay;
-    size = 0x0819A4F0 - romBase;
+    size = (u32)thunk_set_r0_91_jump - romBase;
     cpu_set((void *)romBase, ramBuf, (size << 10) >> 11);
     gUnk_03001040[0] = (u32)ramBuf;
     routine = (u32)(iwram_overlay + 0x1D4);
@@ -577,7 +572,11 @@ void *voice_set_data_ptr(struct TextPrinter *printer, u8 x, u8 y, void *text)
     return oldText;
 }
 
-NONMATCH("asm/sound_0819A4F0/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font))
+/* Sets up a text printer on a 32-byte aligned buffer: line width, margins, levels, flag table and
+ * font. Returns 0, or -1 when buf is not aligned.
+ * NONMATCH: only the register allocation of the parameters differs: the original keeps width in
+ * r10 and spills hi to the stack, here width is spilled and hi gets r3 (same instructions). */
+NONMATCH("asm/sound_0819A4F8/voice_setup_params.s", s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font))
 {
     s32 ret;
     u32 mask;
@@ -775,9 +774,3 @@ void mt19937_seed(struct Mt19937 *mt, u32 seed)
         gUnk_03001078->state[i] = 0x6C078965 * (gUnk_03001078->state[i - 1] ^ (gUnk_03001078->state[i - 1] >> 30)) + i;
     gUnk_03001078->left = 1;
 }
-
-NONMATCH("asm/sound_0819A4F0/pitch_table_lookup.s", u32 pitch_table_lookup(u32 wav, u8 key, u8 fineAdjust))
-{
-    return key + fineAdjust;
-}
-END_NONMATCH

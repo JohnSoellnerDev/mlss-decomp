@@ -262,7 +262,7 @@ static inline void reel_show_marker(struct WindowObj *obj)
 /* BG2 control value of place 0 for the entry kinds 4 to 9, which use the second tile block */
 static inline u16 reel_bg_scroll(struct WindowObj *obj)
 {
-    return ((((s32)(obj->tile17C + 0x800) >> 11) & 0x1F) << 8) | 2;
+    return ((((obj->tile17C + 0x800) / 0x800) & 0x1F) << 8) | 2;
 }
 
 /* The same marker placement, written out where the place address is shared with the code around it */
@@ -278,19 +278,17 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
 /* After the entry of a place changed: redraws its marker, background or icon */
 #define REEL_ENTRY_CHANGED(obj, oldSprite)                                                        \
     {                                                                                             \
-        u8 placeNow_;                                                                             \
         if ((obj)->count191[(obj)->place194] != 1)                                                \
             set_slot_value(0x5F, -1);                                                             \
         PLACE_MARKER(obj);                                                                        \
-        placeNow_ = (obj)->place194;                                                              \
-        if (placeNow_ == 0)                                                                       \
+        if ((obj)->place194 == 0)                                                                 \
         {                                                                                         \
             if ((u8)(REEL_ITEM_KIND(obj) - 4) <= 5)                                               \
                 gUnk_0200000C = reel_bg_scroll(obj);                                              \
             else                                                                                  \
-                gUnk_0200000C = (((obj)->tile17C >> 11) << 8) | 2;                                \
+                gUnk_0200000C = (((obj)->tile17C / 0x800) << 8) | 2;                              \
         }                                                                                         \
-        else if (placeNow_ == 1)                                                                  \
+        else if ((obj)->place194 == 1)                                                            \
         {                                                                                         \
             if ((oldSprite) != gSymbolTable[(obj)->kindA6[(obj)->symbol18B[(obj)->place194]]].sprite) \
             {                                                                                     \
@@ -323,7 +321,7 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
         else if ((obj)->place194 == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9)         \
             gUnk_0200000C = reel_bg_scroll(obj);                                                  \
         else                                                                                      \
-            gUnk_0200000C = (((obj)->tile17C >> 11) << 8) | 2;                                    \
+            gUnk_0200000C = (((obj)->tile17C / 0x800) << 8) | 2;                                  \
         set_slot_value(0x5F, -1);                                                                 \
         PLACE_MARKER(obj);                                                                        \
         (obj)->redraw152 = 1;                                                                     \
@@ -334,12 +332,8 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
 /* State 1 of the character menu: the reel of the three places (entry, row and count each). Mode 0
  * rolls a random stat every sixth frame; mode 2 waits 60 frames, then uses the chosen entry and
  * collects the entries again. Then the keys move the cursor, choose entries and targets, switch
- * places with L and R, or close the menu with B (returns 2 then, otherwise 0).
- * Not matching yet: inside the place-0 and place-1 branches of REEL_ENTRY_CHANGED the original reads
- * the place again (here it is folded to a constant). Testing the field directly gives the re-read,
- * but the place then lands in r3 instead of r2 and the two copies get cross-jumped. Also the key
- * value is copied once more before B, and a few reload registers differ. */
-NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct WindowObj *obj))
+ * places with L and R, or close the menu with B (returns 2 then, otherwise 0). */
+u8 menu_reel_state1(struct WindowObj *obj)
 {
     struct MenuParent *parent;
     struct IconPair icons;
@@ -350,7 +344,6 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     u32 result;
     u32 aPlace; /* place under the cursor when A is pressed (0 in that path) */
     u8 done;
-    u16 keys;
 
     parent = obj->parent14;
     icons = gIconPtrs;
@@ -523,7 +516,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     /* up: the previous entry of the place */
     if ((obj->keys180->repeat & 0x40) && (count = obj->count191[obj->place194]) != 0)
     {
-        u32 oldSprite;
+        u16 oldSprite;
         u8 place;
 
         if (obj->place194 == 1)
@@ -544,7 +537,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     /* down: the next entry of the place */
     if ((obj->keys180->repeat & 0x80) && obj->count191[obj->place194] != 0)
     {
-        u32 oldSprite;
+        u16 oldSprite;
         u8 place;
 
         if (obj->place194 == 1)
@@ -555,7 +548,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
             obj->symbol18B[obj->place194]++;
         place = obj->place194;
         if (obj->count191[place] <= 6 && obj->symbol18B[place] == 0)
-            obj->row18E[place] = obj->symbol18B[place];
+            obj->row18E[place] = 0;
         else if (obj->row18E[obj->place194] != 5)
             obj->row18E[obj->place194]++;
         REEL_ENTRY_CHANGED(obj, oldSprite);
@@ -614,8 +607,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     }
 
     /* B: close the menu */
-    keys = obj->keys180->pressed;
-    if (keys & 2)
+    if (obj->keys180->pressed & 2)
     {
         sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj->sub156 = 1;
@@ -648,7 +640,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
     }
 
     /* L and R: the previous or next place */
-    if ((u16)(keys & 0x200))
+    if ((u16)(obj->keys180->pressed & 0x200))
     {
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -659,7 +651,7 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
         REEL_PLACE_CHANGED(obj);
         goto end;
     }
-    if (keys & 0x100)
+    if (obj->keys180->pressed & 0x100)
     {
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -672,7 +664,6 @@ NONMATCH("asm/code_0811A9A8/menu_reel_state1.s", u8 menu_reel_state1(struct Wind
 end:
     return 0;
 }
-END_NONMATCH
 
 /* One frame of the character menu cursor. Mode 0 browses the categories and their cells, mode 1
  * flips the page side once the page sprite is idle, mode 2 opens the menu. */

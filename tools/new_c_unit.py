@@ -24,6 +24,7 @@ def main(unit):
     start, end, _ = units[unit]
     syms = load_symbols(os.path.join(ROOT, "config/symbols.txt"))
     lines = ['#include "global.h"', ""]
+    macros = True  # only the first top-level asm block may include macros.inc
     for a, s in sorted(syms.items()):
         if not (start <= a < end and s.is_func):
             continue
@@ -31,8 +32,10 @@ def main(unit):
         if s.kind == "arm" or a % 4:
             # agbcc only writes 4-byte aligned Thumb functions: keep these as plain assembly
             macro = "arm_func_start" if s.kind == "arm" else "non_word_aligned_thumb_func_start"
-            lines.append(f'asm(".include \\"asm/macros.inc\\"\\n"\n'
-                         f'    ".syntax unified\\n"\n'
+            inc_macros = '".include \\"asm/macros.inc\\"\\n"\n    ' if macros else ""
+            macros = False
+            lines.append(f'asm({inc_macros}'
+                         f'".syntax unified\\n"\n'
                          f'    "\\t{macro} {s.name}\\n"\n'
                          f'    ".include \\"{inc}\\"\\n"\n'
                          f'    "\\tfunc_end {s.name}\\n"\n'

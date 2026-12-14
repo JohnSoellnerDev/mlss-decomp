@@ -372,19 +372,15 @@ void update_obj_list(void);
 void clamp_camera_to_map(void *map, s32 x, s32 y);
 void show_text_window(void *window, u16 y, u8 *text, u16 width);
 
-/* Per-frame update of the scene object. Remaining differences to the original:
-   - the original walks the first two obj_advance_step calls with a post-incremented copy of the
-     sub0A8 pointer (ldmia), this code reloads the base each time; that makes it 2 bytes longer,
-     which moves the padding of the next two literal pools;
-   - in the camera loop of the flags291 case, the first call gets the entities pointer through r7
-     instead of straight from its stack slot. */
-NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct SceneObj *obj))
+/* Per-frame update of the scene object. */
+void scene_obj_update(struct SceneObj *obj)
 {
     s32 lvl;
     struct ScenePart **parts; /* walks obj->entities or a slice of it */
     s32 a;
     s32 b;
     struct ScenePart *linked;
+    struct ScenePart **p; /* walks obj->sub0A8 (the advance and the OAM loops) */
 
     if (obj->slot != -1)
     {
@@ -798,8 +794,9 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         {
             s32 i;
 
-            for (i = 0; i < 8; i++)
-                obj_advance_step(obj->sub0A8[i], obj->entities, obj->childCount);
+            p = obj->sub0A8;
+            for (i = 0; i < 8; i++, p++)
+                obj_advance_step(*p, obj->entities, obj->childCount);
         }
     }
 
@@ -841,27 +838,27 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         }
         else
         {
-            s32 i;
             s32 j = obj->childCount;
 
-            for (i = 0; j != 0; j--, i++)
+            for (; j != 0; j--, parts++)
             {
                 {
-                    struct VtSlot *entry = (struct VtSlot *)((u8 *)parts[i]->cls + 0x40);
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->cls + 0x40);
 
-                    entry->fn((u8 *)parts[i] + entry->offset, obj->camX, obj->camY, obj->entities);
+                    entry->fn((u8 *)(*parts) + entry->offset, obj->camX, obj->camY, obj->entities);
                 }
                 {
-                    struct VtSlot *entry = (struct VtSlot *)((u8 *)parts[i]->cls + 0x48);
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->cls + 0x48);
 
-                    entry->fn((u8 *)parts[i] + entry->offset);
+                    entry->fn((u8 *)(*parts) + entry->offset);
                 }
             }
         }
         {
-            struct ScenePart **p = obj->sub0A8;
-            s32 j = 8;
+            s32 j;
 
+            p = obj->sub0A8;
+            j = 8;
             for (; j != 0; j--, p++)
             {
                 write_oam_entry(*p, obj->camX, obj->camY);
@@ -949,7 +946,6 @@ NONMATCH("asm/code_08023DE8/scene_obj_update.s", void scene_obj_update(struct Sc
         MEMBER(obj, 0xFC, SceneBits8).b2 = 0;
     }
 }
-END_NONMATCH
 
 /* Saves the scene object's state into its save block (attrPtr): copies the 0x574-byte work buffer
    at gUnk_03000FC0 (cpu_set, 0x15D words) to attrPtr + 4, puts attrs bits 0-4 into the block's

@@ -48,6 +48,16 @@ def generate_asm():
     mark_asm_current()
 
 
+def unit_source(name):
+    """Source of a unit relative to the root, or None: src/UNIT.c (C, with ASM_FUNC for what is not
+    decompiled yet) or src/UNIT.s (code that was hand-written assembly in the original, assembled
+    like the expected objects)."""
+    found = [p for p in (f"src/{name}.c", f"src/{name}.s") if os.path.exists(os.path.join(ROOT, p))]
+    if len(found) > 1:
+        sys.exit(f"{' and '.join(found)}: a unit has one source file")
+    return found[0] if found else None
+
+
 def expected_source(name, funcs):
     """Assembly source of a unit's original code: every function from asm/UNIT/FUNC.s."""
     lines = ['\t.include "asm/macros.inc"', "\t.syntax unified", "\t.text"]
@@ -93,13 +103,18 @@ class Project:
         run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
         return obj
 
-    def build_c(self, unit, tmp, report):
-        src = os.path.join("src", unit[2] + ".c")
-        if not os.path.exists(os.path.join(ROOT, src)):
-            sys.exit(f"{src} does not exist yet (tools/new_c_unit.py {unit[2]})")
+    def build_src(self, unit, tmp, report):
+        """The unit's source compiled into tmp (report: without the ASM_FUNC functions); src/UNIT.s
+        is assembled like the expected objects, report or not."""
+        src = unit_source(unit[2])
+        if src is None:
+            sys.exit(f"src/{unit[2]}.c does not exist yet (tools/new_c_unit.py {unit[2]})")
         obj = os.path.join(tmp, unit[2].replace("/", "_") + (".report.o" if report else ".o"))
-        run([sys.executable, os.path.join(ROOT, "tools/agbcc.py")] + (["--report"] if report else []) +
-            ["-o", obj, src])
+        if src.endswith(".s"):
+            run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
+        else:
+            run([sys.executable, os.path.join(ROOT, "tools/agbcc.py")] + (["--report"] if report else []) +
+                ["-o", obj, src])
         return obj
 
 

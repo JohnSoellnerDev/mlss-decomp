@@ -5,8 +5,8 @@
     ninja report                             # build/report.json (progress)
 
 Layout of the ROM (config/units.txt): code units in ROM order, data in between. A code unit
-is built from src/UNIT.c when that file exists, otherwise from the original assembly in
-asm/UNIT/*.s (one file per function). Data still comes from baserom.gba (.incbin).
+is built from src/UNIT.c or src/UNIT.s when that file exists, otherwise from the original
+assembly in asm/UNIT/*.s (one file per function). Data still comes from baserom.gba (.incbin).
 
 asm/ is not in the repository: it is disassembled from baserom.gba here whenever
 config/symbols.txt, config/units.txt or tools/disasm.py changed (tools/unitbuild.py).
@@ -16,6 +16,9 @@ Objects per code unit:
   build/src/UNIT.o       src/UNIT.c; not yet decompiled functions come in via ASM_FUNC
   build/report/UNIT.o    src/UNIT.c without the ASM_FUNC functions (objdiff's base: only
                          real C counts as decompiled)
+A unit from src/UNIT.s (code that was hand-written assembly in the original) is assembled like
+build/expected into build/src/UNIT.o, which is also objdiff's base and target: the source is
+the original form, and the ROM check proves its bytes.
 """
 import json
 import os
@@ -24,13 +27,14 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from symbols import binutil, load_symbols, load_units  # noqa: E402
-from unitbuild import ASM_INPUTS, expected_source, generate_asm  # noqa: E402
+from unitbuild import ASM_INPUTS, expected_source, generate_asm, unit_source  # noqa: E402
 
 ROM_START, ROM_SIZE = 0x08000000, 0x01000000
 AGBCC_FLAGS = "-mthumb-interwork -Wimplicit -Wparentheses -Werror -O2 -fhex-asm"
 # Data sections of units built from library sources, at their original addresses (NOLOAD: the
 # bytes, where there are any, come with the ROM data around them)
 FIXED_SECTIONS = {
+    "lib_081DB7B8": [(".rodata", 0x0821ECA4)],  # EEPROM library (-O1): its unused constant words
     "lib_081DBE20": [(".bss", 0x03001A20)],     # dp-bit.c: static NaN
     "lib_081DCBBC": [(".bss", 0x03001A38)],     # fp-bit.c: static NaN
     "lib_081DD8F0": [(".data", 0x08CDD004)],    # mallocr.c: __malloc_av_ and the malloc state
@@ -111,8 +115,7 @@ def main():
             rom_objs.append(f"build/data/{name}.o")
             exp_objs.append(f"build/data/{name}.o")
         else:
-            has_c = os.path.exists(os.path.join(ROOT, "src", name + ".c"))
-            rom_objs.append(f"build/src/{name}.o" if has_c else f"build/expected/{name}.o")
+            rom_objs.append(f"build/src/{name}.o" if unit_source(name) else f"build/expected/{name}.o")
             exp_objs.append(f"build/expected/{name}.o")
     write_if_changed(gen("ld_script.ld"), link_script(rom_objs))
     write_if_changed(gen("ld_script_expected.ld"), link_script(exp_objs))
@@ -144,7 +147,11 @@ def main():
             n.append(f"build build/data/{name}.o: as build/data/{name}.s | baserom.gba")
             continue
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
-        if os.path.exists(os.path.join(ROOT, "src", name + ".c")):
+        src = unit_source(name)
+        if src and src.endswith(".s"):
+            n.append(f"build build/src/{name}.o: as {src}")
+            report_objs.append(f"build/src/{name}.o")
+        elif src:
             n.append(f"build build/src/{name}.o: cc src/{name}.c")
             n.append(f"  flags = ")
             n.append(f"build build/report/{name}.o: cc src/{name}.c")
@@ -183,12 +190,16 @@ def main():
     for start, end, name in units:
         unit = {"name": name, "target_path": f"build/expected/{name}.o",
                 "metadata": {"progress_categories": [category(name)], "auto_generated": False}}
-        src = os.path.join(ROOT, "src", name + ".c")
-        if os.path.exists(src):
+        src = unit_source(name)
+        if src and src.endswith(".s"):
+            unit["target_path"] = unit["base_path"] = f"build/src/{name}.o"
+            unit["metadata"]["source_path"] = src
+            unit["metadata"]["complete"] = True
+        elif src:
             unit["base_path"] = f"build/report/{name}.o"
-            unit["metadata"]["source_path"] = f"src/{name}.c"
+            unit["metadata"]["source_path"] = src
             # complete: the unit is C only, no original assembly left
-            text = open(src).read()
+            text = open(os.path.join(ROOT, src)).read()
             unit["metadata"]["complete"] = not any(k in text for k in ("ASM_FUNC(", "NONMATCH(", ".include"))
         cfg["units"].append(unit)
     write_if_changed(os.path.join(ROOT, "objdiff.json"), json.dumps(cfg, indent=2) + "\n")
