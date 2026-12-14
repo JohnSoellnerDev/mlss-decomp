@@ -682,9 +682,9 @@ u32 world_frame_index_b(void)
 /* Adds the signed amount to the count of reward id: id >> 7 picks the table in gParty (1: 0xBA,
    2: 0xF2, 3: 0xAA, 6: 0x12A; 4 goes to change_item_count, 5 does nothing) and id & 0x7F the slot,
    where 0xFF counts as 0. A count that would drop below 0 is cleared and 0 returned.
-   Not matching: the target keeps its own "return 0" block for case 5; here it is cross-jumped
-   into the identical "result = 0" tail of the negative branch. */
-NONMATCH("asm/code_080F7100/apply_slot_reward.s", u32 apply_slot_reward(u16 id, u16 amount))
+   Case 4 returns through the "done" label: that return is the only one that copies a variable
+   into r0, so the negative branch's "return 0" stays apart from case 5's. */
+u32 apply_slot_reward(u16 id, u16 amount)
 {
     u8 *addr;
     u16 count;
@@ -706,7 +706,8 @@ NONMATCH("asm/code_080F7100/apply_slot_reward.s", u32 apply_slot_reward(u16 id, 
         addr = gParty + 0x12A + (id & 0x7F);
         break;
     case 4:
-        return ((u32 (*)(u8, s16))change_item_count)(id, amount);
+        result = ((u32 (*)(u8, s16))change_item_count)(id, amount);
+        goto done;
     case 5:
         return 0;
     }
@@ -725,16 +726,13 @@ NONMATCH("asm/code_080F7100/apply_slot_reward.s", u32 apply_slot_reward(u16 id, 
         {
             *addr = 0;
             result = 0;
+        done:
+            return result;
         }
-        else
-        {
-            *addr = count;
-            result = 1;
-        }
+        *addr = count;
+        return 1;
     }
-    return result;
 }
-END_NONMATCH
 
 /* A bro's stat at 0x108: his base value (gParty + 0x28, 60 bytes per bro, indexed by ~bro[0xEC])
    plus the bonus from the four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x4C, 0x66, / 0x100;
