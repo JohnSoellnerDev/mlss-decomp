@@ -177,46 +177,41 @@ struct SlotPair
     void *b;
 };
 
-/* NONMATCH, register allocation only. In the target the pointer to the waiting object (s) is a
-   strength-reduced address that the unroller copies into a new register at loop entry
-   (`adds r4, r5, #0`: s in r4, cur in r5), and the prologue's `mov r8, r0` for ofs comes after the
-   order store. Here s stays a plain counter in r5, cur takes r4 and `mov r8, r0` comes first.
-   That copy only appears when the s accesses are an address giv that is first strength-reduced in
-   the second (unrolling) loop pass; init `(t + ofs) + 4` points to s = row base + col * 4.
-   Ruled out: a row pointer indexed by col, a 2D grid, s recomputed from t + ofs, two lockstep
-   pointers or offsets, an in-loop row base (hoisted in both passes or in neither). */
-NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a(struct SlotObj *obj, s32 group))
+/* Moves every object of row `group` one column to the left where that cell is empty (starting its
+   slide with obj_setup_slot). If anything moved it claims slot 97 and sets the row's slotsA8 entry
+   to 8, otherwise it releases slot 97 and clears the entry. */
+void obj_setup_row_slots_a(struct SlotObj *obj, s32 group)
 {
-    u32 cur;
     u32 spawned;
-    u8 *t;
-    long shift;
-    s32 order;
-    void **s;
     s32 col;
-    u32 ofs;
 
     spawned = 0;
-    col = 1;
-    ofs = group * 0x18;
-    order = 0x4600;
-    t = (u8 *)obj + 8;
-    shift = group << 12;
-    s = (void **)(t + ofs) + 1;
-    for (; col < 6; col++)
+    for (col = 1; col < 6; col++)
     {
-        cur = *(u32 *)(t + ofs);
-        if (cur == 0 && *s != 0)
+        u32 row;
+        u32 srcOfs;
+        u32 dstOfs;
+        u8 *cells;
+        void **src;
+        void **dst;
+        u32 cur;
+
+        row = group * 0x18;
+        cells = (u8 *)obj + 8;
+        dstOfs = row + (col - 1) * 4;
+        dst = (void **)(cells + dstOfs);
+        cur = (u32)*dst;
+        srcOfs = col * 4;
+        srcOfs += row;
+        src = (void **)(cells + srcOfs);
+        if (cur == 0 && *src != 0)
         {
-            obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
-            *(void **)(t + ofs) = *s;
-            (*(struct SlotObj **)(t + ofs))->flags50 = 6 - col;
-            *s = (void *)cur;
+            obj_setup_slot(*src, (col << 12) + 0x3600, 0, (group << 12) + 0x3A00, 8, (u8)cur);
+            *dst = *src;
+            ((struct SlotObj *)*dst)->flags50 = 6 - col;
+            *src = (void *)cur;
             spawned++;
         }
-        order += 0x1000;
-        ofs += 4;
-        s++;
     }
     if (spawned != 0)
     {
@@ -231,7 +226,6 @@ NONMATCH("asm/code_081702A4/obj_setup_row_slots_a.s", void obj_setup_row_slots_a
         obj->flagsE8 &= 0xFF80;
     }
 }
-END_NONMATCH
 
 /* TRUE while col is still a column of the row (counting down to 0). */
 static inline u32 col_in_row(s32 col)
