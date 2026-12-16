@@ -453,23 +453,22 @@ void slide_step_with_pose(struct ActorObj *obj)
     }
 }
 
-/* Not matching yet: two instructions are in a different order. The original sets `none` (-1 in r7)
- * before it stores the new timer; here that set comes after the store (the 0 in r8 comes from the
- * timer store's read-modify-write and is already in place). The value has to be computed before
- * `none = -1` but stored after it, without a zero extension. Only a second store of the same value
- * after `none = -1` does that (`obj->timer &= 0xFFFF;` or `obj->timer = obj->timer;`, the first store
- * is then dropped as dead), and that statement does nothing. Ruled out: u16/s16/s32 locals (the
- * local gets zero-extended, or the add uses an SImode constant), `& 0xFFFF` on an s32 local, union
- * and struct locals, 16-bit bit-field views, a u16-returning inline helper, inline angle setters
- * taking the angle or a delta, chained stores into the pose or a local, `none = -1` before the
- * decrement. */
-NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorObj *obj))
+static inline void set_hover_phase(struct ActorObj *obj, const u16 *phase)
+{
+    obj->timer = *phase;
+    obj->pose->unkC = *phase;
+}
+
+/* Orbit the parent until the angle wraps into the first quadrant. */
+void hover_bob_step(struct ActorObj *obj)
 {
     struct ActorPart *part;
     s32 tgtX;
     s32 tgtY;
     s32 tgtH;
     s32 none;
+    s32 reset;
+    u16 phase[1];
     u16 now;
 
     obj->targetX--;
@@ -478,9 +477,10 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
         effect_spawn_at(0x2276, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->targetX = 5;
     }
-    obj->timer -= 0x180;
+    phase[0] = obj->timer - 0x180;
+    reset = 0;
     none = -1;
-    obj->pose->unkC = obj->timer;
+    set_hover_phase(obj, phase);
     part = obj->owner->part;
     tgtX = part->targetX;
     tgtY = part->targetY;
@@ -499,11 +499,11 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
         {
             set_slot_value(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
-            obj->pose->unkC = 0;
+            obj->pose->unkC = reset;
         }
         else
         {
-            obj->paramA0 = 0;
+            obj->paramA0 = reset;
             if (--obj->param9C > 0)
             {
                 set_slot_value(0x10E, none);
@@ -511,12 +511,11 @@ NONMATCH("asm/code_08072FA0/hover_bob_step.s", void hover_bob_step(struct ActorO
             }
             set_slot_value(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
-            obj->pose->unkC = 0;
+            obj->pose->unkC = reset;
         }
         obj->state = wait_for_index;
     }
 }
-END_NONMATCH
 
 /* State: spins the pose (angle pose->unkC += 0x800 a frame) until index drops to 0, then plays
    action 1 at a half turn (0x8000), moves (speed 0x500) to 0x20 px above its part's target, plays
