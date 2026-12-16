@@ -200,7 +200,7 @@ struct WindowParent
     u16 area124;
     u8 filler126[0x208 - 0x126];
     u8 flags208_0 : 2;
-    u8 side : 1;       /* which of the two map labels is the current area */
+    u32 side : 1;      /* which of the two map labels is the current area */
     u8 flags208_3 : 1;
     u8 sameArea : 1;   /* both labels show area124 */
     u8 flags208_5 : 3;
@@ -442,22 +442,46 @@ extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000160[];
+/* Name text of a map layout (gLayoutTable) */
+static inline u8 *layout_text(u16 layout)
+{
+    return area_ptr_lookup(gLayoutTable[layout].text);
+}
+
 /* Not matching yet:
  * - case 0, flags151 != 0xFF: the original reloads 0x14F for the page store into r6, this build
  *   into r4 (two reload registers fewer used since the 0xFF branch), so the reload registers
- *   rotate differently up to the b194 loop.
- * - label loop: n and the 0x1BC8 constant swap r8/r9. n (28 weighted refs over 382 insns) is
- *   allocated before the constant (12 refs, 126 insns); n would need about 11 more live insns
- *   (an s16 font flips it, but keeps sign extensions), and merging the first two break blocks
- *   flips it too but shrinks the gcse hash table, which moves the stack slots. A u32 `side`
- *   bitfield also flips it (n in r9, constant and n + 1 in r8, as in the original), but then
- *   the second loop pass counts 207 insns and hoists obj + 0x1C1 (it stays only from 209 on),
- *   which takes r10 from parent.
+ *   rotate differently up to the b194 loop. The original also loads 0x154 into r5 afresh where
+ *   the post-reload constant pass would turn it into a subtract from 0x18A, so r5 is written (or
+ *   a label sits) somewhere between the count18A and byte154 stores there. An if/else or a
+ *   store-3-then-4 form for count18A, a chained 0xFF branch, an entry pointer, an if chain or an
+ *   assignment inside the switch for the page do not help.
+ * - label loop (u32 `side` bitfield, second layout text read through layout_text with a u16
+ *   layout): the loop itself matches (n in r9, the 0x1BC8 constant and n + 1 in r8). What is
+ *   left is the stack slots of the eight obj + constant pointers hoisted at the top
+ *   (sp+0x38..0x54): without the extensions of a u8 `side` the gcse expression table has 867
+ *   buckets instead of 877 and the slots come out rotated (877..887 or 825..835 buckets keep
+ *   the original order). With a u8 `side` (206 diff lines) n is allocated before the constant
+ *   and they swap r8/r9; a u32 `side` alone hoists obj + 0x1C1 in the second loop pass (207
+ *   insns instead of 209), which takes r10 from parent. Tried on top of this: layout_text for
+ *   the first text read too (236), other parameter types (u8 194, s16 192, u32/s32 190), u32
+ *   for the other 0x208 or 0x2D8 bitfields (sameArea 3322, kind2D8 196 with a rotation one slot
+ *   short and a shift pair instead of the and), `!side` (3258) or `side ^ 1` (220) for the other
+ *   label, and grouping the three break conditions into one `if` (3540), the first two (3144)
+ *   or the last two (409). Helpers for the other table reads move their loads ahead of the
+ *   store address.
  * - case 9: the slot pointer gets obj + 0x1E0 before i * 4; the original computes i * 4 first,
  *   as an array store would, but a plain array store expands the call first (calls in the
  *   right-hand side are expanded before a non-variable target); only hiding the call from
- *   that, e.g. in a statement expression, keeps the address first.
- * The 0x02000080 / 0x02000014 pool words are numbers here and symbols in the asm. */
+ *   that, e.g. in a statement expression, keeps the address first
+ *   (`obj->p1E0[i] = ({ heap_alloc(...); });` matches this part). A static inline helper
+ *   returning the block, or a u16 * screen-block field type, gives the plain array store and
+ *   moves code all over the function (then 206 -> 368 diff lines); a helper taking the slot
+ *   (`alloc(&obj->p1E0[i])`) computes i * 4 first but adds obj before 0x1E0 (208).
+ * The 0x02000080 / 0x02000014 pool words are plain numbers in the original
+ *   (config/pool_numbers.txt): with gUnk_02000080 the palette address is loaded before the cpu_set arguments (+29 diff
+ *   lines), and gUnk_02000014 is addressed with offsets instead of the adds #2 walk the
+ *   constant gets (1062 lines; walking a pointer over it: 290..350). */
 NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct WindowObj *obj))
 {
     struct WindowParent *parent = (struct WindowParent *)obj->unk14;
@@ -646,7 +670,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                             dst = ((u32)*slot + 0x1F) & ~0x1F;
                         }
                         if (n != 0)
-                            text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
+                            text = layout_text(read_var(0x1BC8));
                         else
                             text = area_table_lookup_081240AC(parent->area124);
                         draw_text_line((void *)dst, obj->labelWidth[n] >> 3, 0, 0, text, 2);
