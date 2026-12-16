@@ -283,7 +283,7 @@ void free_list_move(void *head, void *block);
 u32 free_list_alloc(void *list, u32 size);
 u32 vram_tile_index(u32 addr);
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 first, u8 flag);
-NONMATCH("asm/code_0812EE7C/menu_redraw_step.s", void menu_redraw_step(struct ViewFrame *menu))
+void menu_redraw_step(struct ViewFrame *menu)
 {
     struct MenuList *m = (struct MenuList *)menu;
     u8 *state = m->state14;
@@ -510,11 +510,9 @@ NONMATCH("asm/code_0812EE7C/menu_redraw_step.s", void menu_redraw_step(struct Vi
                             }
                             if (icon < 100)
                             {
-                                register const struct MenuTileInfo *tiles asm("r0") = gTileInfoTbl;
-                                register u32 off asm("r1") = icon * sizeof(struct MenuTileInfo);
-                                register const struct MenuTileInfo *tile asm("r2") =
-                                    (const struct MenuTileInfo *)(off + (u32)tiles);
-                                u32 x = tile->flag4 ? 0x80 : 0x6B;
+                                const struct MenuTileInfo *tiles = gTileInfoTbl;
+                                const struct MenuTileInfo *tile = &tiles[icon];
+                                u16 x = tile->flag4 ? 0x80 : 0x6B;
 
                                 if (icon != icons[m->unkC0 & 0x7F])
                                     draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys[0x8C0]][0], 5);
@@ -522,11 +520,9 @@ NONMATCH("asm/code_0812EE7C/menu_redraw_step.s", void menu_redraw_step(struct Vi
                         }
                         if (ids[m->unkC0 & 0x7F] != 0xFF && icons[m->unkC0 & 0x7F] < 100)
                         {
-                            register const struct MenuTileInfo *tiles asm("r0") = gTileInfoTbl;
-                            register u32 off asm("r1") = icons[m->unkC0 & 0x7F] * sizeof(struct MenuTileInfo);
-                            register const struct MenuTileInfo *tile asm("r2") =
-                                (const struct MenuTileInfo *)(off + (u32)tiles);
-                            u32 x = tile->flag4 ? 0x18 : 3;
+                            const struct MenuTileInfo *tiles = gTileInfoTbl;
+                            const struct MenuTileInfo *tile = &tiles[icons[m->unkC0 & 0x7F]];
+                            u16 x = tile->flag4 ? 0x18 : 3;
 
                             draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys[0x8C0]][0], 5);
                         }
@@ -579,7 +575,6 @@ NONMATCH("asm/code_0812EE7C/menu_redraw_step.s", void menu_redraw_step(struct Vi
         m->stepB9++;
     }
 }
-END_NONMATCH
 
 extern u8 *gParty;
 /* a hero's record in gParty (Mario's first, then Luigi's) */
