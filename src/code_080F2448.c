@@ -1,6 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/slot_sprite.h"
+#include "struct/obj_flags12.h"
 
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
@@ -62,14 +64,6 @@ struct ObjTask
     u8 *state;            /* the 0x17A0-byte state owner_init_state allocates */
     u32 unk30;
 };
-
-struct ObjFlags12
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-} __attribute__((packed));
 
 /* Script command: sets bit 0 of the global flags byte (gEffectState + 0x55A) to the low bit of args[0]. Returns 1. */
 u32 cmd_set_global_flag(u32 unused0, u32 unused1, u8 *args)
@@ -318,18 +312,6 @@ void *init_obj_slot_table(u8 **out)
     }
     return out;
 }
-
-/* The sprite of a slot table entry (create_obj_de4 in init_obj_slot_table). */
-struct SlotSprite
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10[0x16 - 0x10];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 flags1F;
-};
 
 /* One of the 4 sprite slots of a slot table (init_obj_slot_table). */
 struct SlotEntry

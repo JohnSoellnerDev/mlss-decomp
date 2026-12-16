@@ -4,6 +4,7 @@
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
+#include "struct/sys_keys.h"
 
 void heap_free(void *p);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
@@ -690,16 +691,6 @@ struct TextVars
 
 #define TEXT_VARS ((struct TextVars *)gUnk_03000FBC)
 
-/* gSys + 0x28: the key state (0x2A: the keys newly pressed this frame). */
-struct SysKeys
-{
-    u8 filler0[0x28];
-    u16 unk28;
-    u16 newKeys;
-    u16 unk2C;
-    u16 unk2E;
-};
-
 #define SYS_KEYS ((struct SysKeys *)gSys)
 
 /* The text printer (struct TextPrinter in code_080E9020.c): voice_setup_params sets it up. */
@@ -1250,7 +1241,7 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         else if (TEXT_BOX->count > 1)
         {
-            if (TEXT_BOX->unk2A & SYS_KEYS->newKeys)
+            if (TEXT_BOX->unk2A & SYS_KEYS->pressed)
             {
                 set_slot_value(0x60, -1);
                 holder->obj->unk1B6_b6 = 0;
@@ -1258,7 +1249,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 TEXT_BOX->unk32 = 1;
                 TEXT_BOX->count = 0;
             }
-            else if (TEXT_BOX->unk32 < TEXT_BOX->count && (TEXT_BOX->unk2C & SYS_KEYS->newKeys))
+            else if (TEXT_BOX->unk32 < TEXT_BOX->count && (TEXT_BOX->unk2C & SYS_KEYS->pressed))
             {
                 set_slot_value(0x61, -1);
                 holder->obj->unk1B6_b6 = 0;
@@ -1268,7 +1259,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 TEXT_BOX->count = 0;
             }
         }
-        else if (TEXT_BOX->unk28 & SYS_KEYS->newKeys)
+        else if (TEXT_BOX->unk28 & SYS_KEYS->pressed)
         {
             holder->obj->unk1B6_b6 = 0;
             holder->obj->unk1B6_b4 = 1;
@@ -1276,7 +1267,7 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         emit_box_oam(holder, st);
     }
-    else if (TEXT_BOX->unk2E & SYS_KEYS->newKeys)
+    else if (TEXT_BOX->unk2E & SYS_KEYS->pressed)
     {
         holder->obj->unk1B6_b5 = 1;
     }

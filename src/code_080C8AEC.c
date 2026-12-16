@@ -1,52 +1,19 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x11];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/hero_data_flag_bits.h"
+#include "struct/hero_node.h"
 
 #define HERO_SPRITE_ANIM_DONE 0x08 /* HeroSprite.flags: the current animation has finished */
 
 /* HeroBody.mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
 
 struct PoseFlagBits
 {
@@ -61,31 +28,6 @@ struct PoseRecord
     u8 byte46;
     u8 filler47;
     struct PoseFlagBits word48;
-};
-
-struct HeroDataFlagBits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
 };
 
 struct HeroBody
@@ -141,13 +83,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct HeroNode
-{
-    struct HeroNode *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
 };
 
 struct World
@@ -403,7 +338,7 @@ void hero_a_clear_partner_flag_anim(struct HeroBody *body)
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
 
-    ((struct HeroDataFlagBits *)&partner->data->flags111)->bit1 = 0;
+    ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 0;
     if (partner->data->unkF6 == 0)
         obj_stop(partner);
     if (HERO_MODE_ACTIVE(body_a->mode))

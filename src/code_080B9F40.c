@@ -1,57 +1,15 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirrorFlags;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/key_state.h"
 
 /* HeroSprite.flags: the current animation has finished */
 #define HERO_SPRITE_ANIM_DONE 8
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 mirror : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 pose;
-    u8 fillerEE[0x114 - 0xEE];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags;
-};
 
 struct HeroBody
 {
@@ -124,12 +82,6 @@ struct World
     struct Hero *heroA;
     struct Hero *heroB;
     struct HeroBody *layers;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
 };
 
 extern struct World *gWorld;
@@ -237,7 +189,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 3;
+            p->sprite->frame = 3;
         p = p->next;
     }
 }
@@ -269,7 +221,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }
@@ -306,7 +258,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
-        if (heroB->data->pose == -1)
+        if (heroB->data->poseIndex == -1)
         {
             sprite_set_action(heroB, 0, 0x2002, 0);
         }
@@ -314,7 +266,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
         {
             sprite_set_action(heroB, 0, 0x204F, 0);
         }
-        ((struct HeroMirrorBits *)&heroB->sprite->mirrorFlags)->mirror = (span = &heroB->spanA)[0] >= span[1];
+        ((struct HeroMirrorBits *)&heroB->sprite->mirror)->flip = (span = &heroB->spanA)[0] >= span[1];
         ((struct HeroSpriteBits *)&heroB->sprite->flags)->mode = 0;
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
@@ -332,7 +284,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
     }
     if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
     {
-        if (heroA->data->pose == -1)
+        if (heroA->data->poseIndex == -1)
         {
             sprite_set_action(heroA, 0, 0x2002, 0);
         }
@@ -340,7 +292,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
         {
             sprite_set_action(heroA, 0, 0x204F, 0);
         }
-        ((struct HeroMirrorBits *)&heroA->sprite->mirrorFlags)->mirror = (span = &heroA->spanA)[0] >= span[1];
+        ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = (span = &heroA->spanA)[0] >= span[1];
         ((struct HeroSpriteBits *)&heroA->sprite->flags)->mode = 0;
     }
     body->state = hero_a_active_anim_none;
@@ -435,7 +387,7 @@ void hero_a_move_ba294(struct HeroBody *body)
     if (step_in_window(heroA, stepStart, stepEnd))
     {
         set_body_part(heroA, 1, 0, 0, 0);
-        if ((gSys.held & 1) != 0)
+        if ((gSys.unk3E & 1) != 0)
         {
             body_set_pose(3, heroA, 0x16, 0);
             obj_free_parts(heroA);
@@ -471,8 +423,8 @@ void hero_a_move_ba294(struct HeroBody *body)
     if (heroA->progress > stepEnd)
         goto after_zero;
 
-    if ((gSys.held & 1) == 0)
-        if ((gSys.held & 3) == 0)
+    if ((gSys.unk3E & 1) == 0)
+        if ((gSys.unk3E & 3) == 0)
             goto after_zero;
 
     world_mode_or1();

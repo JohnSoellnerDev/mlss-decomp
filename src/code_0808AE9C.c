@@ -1,6 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/flags79_bits.h"
+#include "struct/lo3_bits.h"
+#include "struct/action_bits.h"
+#include "struct/part.h"
+#include "struct/data.h"
 
 struct Pose
 {
@@ -13,14 +20,6 @@ struct Pose
     u8 unk12_5 : 3;
 };
 
-struct Part
-{
-    u8 filler0[0xD8];
-    s32 x;
-    s32 y;
-    s32 h;
-};
-
 // The template record starts 8 bytes into the data record and has the layout of an actor.
 struct Template
 {
@@ -28,49 +27,6 @@ struct Template
     struct Actor *owner;
     u8 filler30[0x6C - 0x30];
     const u8 *anim;
-};
-
-struct Data
-{
-    u8 filler0[0x7F];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-    u8 filler80[0x8C - 0x80];
-    s32 spawnX;
-    s32 spawnY;
-    s32 spawnH;
-    u8 filler98[0xB4 - 0x98];
-    u16 mark;
-    s16 dirX;
-    s16 dirY;
-    u8 fillerBA[0xD8 - 0xBA];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 partNo;
-};
-
-struct Flags79Bits
-{
-    u8 unk0 : 5;
-    u8 rebuild : 1;
-    u8 unk6 : 2;
-};
-
-struct ActionBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
 };
 
 struct Counter
@@ -154,21 +110,6 @@ struct Actor
     u16 dx;
     s16 dy;
     u16 dh;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
 };
 
 extern u8 gSys[];
@@ -279,8 +220,8 @@ void spawn_child_4068_sprite(struct Actor *obj)
 
         shot->targetX = owner->data->x - 0x2000;
         shot->targetY = owner->data->y - 0x400;
-        shot->targetH = owner->data->h + 0x1000;
-        ((struct Flags79Bits *)&shot->flags79)->rebuild = 1;
+        shot->targetH = owner->data->ground + 0x1000;
+        ((struct Flags79Bits *)&shot->flags79)->bit5 = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
         start_motion(shot);
@@ -328,8 +269,8 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
 
         shot->targetX = owner->data->x - 0x2000;
         shot->targetY = owner->data->y + 0x400;
-        shot->targetH = owner->data->h + 0x1200;
-        ((struct Flags79Bits *)&shot->flags79)->rebuild = 1;
+        shot->targetH = owner->data->ground + 0x1200;
+        ((struct Flags79Bits *)&shot->flags79)->bit5 = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
         start_motion(shot);
@@ -378,8 +319,8 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         // Fly to the owner's target, offset by the pixel offsets kept in timer/paramA0/paramA4.
         shot->targetX = owner->data->x + (obj->timer << 8);
         shot->targetY = owner->data->y + (obj->paramA0 << 8);
-        shot->targetH = owner->data->h + (obj->paramA4 << 8);
-        ((struct Flags79Bits *)&shot->flags79)->rebuild = 1;
+        shot->targetH = owner->data->ground + (obj->paramA4 << 8);
+        ((struct Flags79Bits *)&shot->flags79)->bit5 = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
@@ -428,8 +369,8 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         // Fly to the owner's target, offset by the pixel offsets kept in timer/paramA0/paramA4.
         shot->targetX = owner->data->x + (obj->timer << 8);
         shot->targetY = owner->data->y + (obj->paramA0 << 8);
-        shot->targetH = owner->data->h + (obj->paramA4 << 8);
-        ((struct Flags79Bits *)&shot->flags79)->rebuild = 1;
+        shot->targetH = owner->data->ground + (obj->paramA4 << 8);
+        ((struct Flags79Bits *)&shot->flags79)->bit5 = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
@@ -607,7 +548,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         ownerData = obj->owner->data;
         *targetX = ownerData->x;
         *targetY = ownerData->y;
-        *targetH = ownerData->h;
+        *targetH = ownerData->ground;
         sprite_set_action(obj, 6, 0, 0);
         obj->state = arrive_when_timer_done;
         *timer = 6;
@@ -747,7 +688,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->state = walk_then_spawn_home;
 
         firstData = obj->owner->data;
-        if (firstData->partNo == -2)
+        if (firstData->slot == -2)
             firstData = (struct Data *)((u8 *)firstData - 0x130);
         secondData = (struct Data *)((u8 *)firstData + 0x130);
         dx = 0xE;
@@ -763,7 +704,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         ownerData = obj->owner->data;
         obj->targetX = ownerData->x + offsetX;
         obj->targetY = ownerData->y + offsetY;
-        obj->targetH = ownerData->h + offsetH;
+        obj->targetH = ownerData->ground + offsetH;
         sprite_set_action(obj, 4, 0, 0);
         obj->step = 1;
         obj->state = start_action5_if_idle;
@@ -851,14 +792,14 @@ void wait_then_start_motion(struct Actor *obj)
     if ((s16)frames <= 0)
     {
         struct Part *entry;
-        if (obj->owner->data->partNo == -2)
+        if (obj->owner->data->slot == -2)
             entry = (struct Part *)((u8 *)obj->owner->data - 0x130);
         else
             entry = (struct Part *)((u8 *)obj->owner->data + 0x130);
-        obj->targetX = entry->x;
-        obj->targetY = entry->y;
-        obj->targetH = entry->h;
-        ((struct Flags79Bits *)&obj->flags79)->rebuild = 1;
+        obj->targetX = entry->unkD8;
+        obj->targetY = entry->unkDC;
+        obj->targetH = entry->unkE0;
+        ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1000,7 +941,7 @@ void part_jump_setup(struct Actor *obj)
 
     obj->targetX = obj->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
     obj->targetY = obj->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
-    obj->targetH = owner->data->h;
+    obj->targetH = owner->data->ground;
     switch (obj->mode)
     {
     case 0:
@@ -1082,7 +1023,7 @@ void jump_arc_step(struct Actor *obj)
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
         obj->targetX = obj->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
         obj->targetY = obj->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
-        obj->targetH = owner->data->h;
+        obj->targetH = owner->data->ground;
         {
             s32 apexPx;
             s32 apexH;

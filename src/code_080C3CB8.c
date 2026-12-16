@@ -1,68 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    u16 unk06;
-    u8 filler08[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX; /* home position (where place_part_in_slot put it), 1/256 pixels */
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 displayTimer; /* HP */
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111; /* bit 1: busy, can't be stopped this frame */
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
 
 struct HeroBody
 {
@@ -236,7 +181,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 3;
+            p->sprite->frame = 3;
         p = p->next;
     }
 }
@@ -268,7 +213,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }
@@ -425,7 +370,7 @@ void hero_a_active_link_place_finish_alt(struct HeroBody *body)
         body_a->scale = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, (const u8 *)0x0403018B);
         body_a->count++;
-        if (partner->data->displayTimer > 0 || (partner->data->flags111 & 2) != 0)
+        if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
         {
             s32 sparkX = partner->targetX / 0x100 + partner->ofsX + 6;
             s32 sparkY = partner->targetY / 0x100 + partner->ofsY;

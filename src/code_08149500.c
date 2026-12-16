@@ -1,28 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/flags8.h"
+#include "struct/partner.h"
+#include "struct/mode3.h"
+#include "struct/record.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Mode3
-{
-    u8 mode : 3;
-    u8 rest : 5;
-};
 
 struct Mode2
 {
@@ -44,31 +30,6 @@ struct Sprite
     u8 filler24[0x2A - 0x24];
     s16 unk2A;
     s16 unk2C;
-};
-
-struct Record
-{
-    u8 filler0[0x14];
-    u16 unk14[3];
-    u16 unk1A;
-    u8 filler1C[0x2E - 0x1C];
-    u16 unk2E;
-    u16 unk30;
-    u16 unk32;
-    u16 unk34;
-    u16 speeds[4];
-    u8 unk3E;
-};
-
-struct Partner
-{
-    u8 filler0[4];
-    s16 unk4;
-    u8 filler6[0xC - 6];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
 };
 
 struct Owner

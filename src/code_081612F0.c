@@ -1,17 +1,10 @@
 #include "global.h"
 #include "structs.h"
-
-struct TileObj
-{
-    u8 tilemap[0x800];
-    u8 unk800[4];
-    void *tiles804;
-    u16 *tiles808;
-    void *tiles80C;
-    u32 unk810;
-    u8 filler814[0x820 - 0x814];
-    u16 tileWidth;
-};
+#include "struct/child_obj.h"
+#include "struct/sprite_pos.h"
+#include "struct/effect_obj.h"
+#include "struct/tile_obj.h"
+#include "struct/sys_bg_dirty.h"
 
 /* Per-column surface entry (obj_build_tile_table): the first tilemap row from the top whose
  * tile is ground, and what shape its top has. */
@@ -41,28 +34,6 @@ enum SurfaceKind
 #define TILE_NUM_MASK 0x3FF /* BG tilemap entry: tile number */
 #define TILE_HFLIP 0x400    /* BG tilemap entry: horizontal flip */
 #define OBJ_FREE_SELF 1     /* release flags: also free the object itself */
-
-struct EffectObj
-{
-    u32 unk00;
-    s32 unk04;
-    s32 unk08;
-    void *unk0C;
-    s32 unk10;
-    s32 unk14;             /* position X, 8.8 fixed point */
-    s32 unk18;             /* position Y */
-    s32 unk1C;             /* previous position X (saved by obj_effect_child_method) */
-    s32 unk20;             /* previous position Y */
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    s32 unk44;
-};
 
 struct EffectChildTable
 {
@@ -111,12 +82,6 @@ struct ObjVtable
     s16 thisOffset;
     u16 filler0A;
     void (*update)(void *self, u32 mode);
-};
-
-struct ChildObj
-{
-    u8 filler0[0xC];
-    struct ObjVtable *vtable;
 };
 
 extern u32 gClassEa88[];
@@ -174,12 +139,6 @@ struct PosPair
 {
     s32 x;
     s32 y;
-};
-
-struct SpritePos
-{
-    s16 x;
-    s16 y;
 };
 
 struct EffectHead
@@ -745,12 +704,6 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
     return obj;
 }
 
-struct SysBgDirty
-{
-    u8 filler0[2];
-    u16 bgPalDirty;
-};
-
 /* Sets up the effect scene's backgrounds: decompresses the BG tiles (gUnk_08002D2C + 0x81F4) to
    VRAM char block 0, loads the BG palettes into the shadow (gUnk_02000080) with a new backdrop
    colour, points BG1 at screen block 23 and BG3 at block 29, turns both on in the DISPCNT shadow
@@ -777,7 +730,7 @@ void init_bg_gfx()
         *bgCnt = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
     }
     *(vu16 *)0x02000000 |= DISPCNT_BG1_ON | DISPCNT_BG3_ON; /* DISPCNT shadow */
-    ((struct SysBgDirty *)gSys)->bgPalDirty |= 0x7FFF;
+    ((struct SysBgDirty *)gSys)->unk2 |= 0x7FFF;
 }
 
 /* Returns 1 if `other` lies inside obj's view box: X from obj->unk24 - 0x2000 to obj->unk24 + 0x11000,

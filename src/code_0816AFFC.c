@@ -1,6 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/obj_list.h"
+#include "struct/child_obj.h"
 
 void heap_free_b(void *p);
 void task_insert(void *node, u8 kind);
@@ -58,12 +60,6 @@ extern u8 *gUnk_03001030;
 extern u32 (*gUnk_03000D48)(u32, u32);
 extern u32 (*gUnk_03000D4C)(u32, u32);
 
-struct ObjList
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
-
 extern struct ObjList gUnk_0203FFB8;
 
 struct VtSlot8
@@ -77,14 +73,6 @@ struct ObjVtable
 {
     u8 filler0[8];
     struct VtSlot8 slot8;
-};
-
-struct ChildObj
-{
-    u8 filler0[0xC];
-    struct ObjVtable *vtable;
-    u8 filler10[2];
-    u8 flags12;
 };
 
 struct ObjChildren
@@ -884,10 +872,10 @@ void child_states_obj_list_pass_store(void)
     u32 listHead;
 
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.head3C, gUnk_0203FFB8.head3C + 0xA14);
+    gUnk_03000D48(((u32)gUnk_0203FFB8.unk3C), (u32)gUnk_0203FFB8.unk3C + 0xA14);
     objList = &gUnk_0203FFB8;
     emitFn = &gUnk_03000D4C;
-    listHead = objList->head3C;
+    listHead = (u32)objList->unk3C;
     sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x880) = (*emitFn)(listHead, *(u32 *)(sys + 0x880));
 }

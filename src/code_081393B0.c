@@ -1,40 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct Record
-{
-    u8 filler0[0x1A];
-    u16 unk1A;
-    u8 filler1C[0x2E - 0x1C];
-    u16 unk2E;
-    u16 unk30;
-    u16 unk32;
-    u16 unk34;
-    u16 speeds[4];
-    u8 unk3E;
-};
-
-struct Partner
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
-    u8 filler1C[0x20C - 0x1C];
-    u8 unk20C;
-    u8 filler20D[0x278 - 0x20D];
-    u16 width;  /* 8.8 fixed point */
-    u8 filler27A[0x27C - 0x27A];
-    u16 height; /* 8.8 fixed point */
-};
-
-struct OwnerFlags
-{
-    u8 unk0 : 2;
-    u8 bit2 : 1;
-    u8 unk3 : 5;
-};
+#include "struct/flags8.h"
+#include "struct/partner.h"
+#include "struct/record.h"
+#include "struct/owner_flags.h"
 
 struct Owner
 {
@@ -60,18 +29,6 @@ struct Sprite
     u8 unk23;
     u8 filler24[0x2A - 0x24];
     s16 unk2A;
-};
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 typedef void (*EnemyFn)();

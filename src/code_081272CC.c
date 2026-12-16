@@ -1,12 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct TaskObj
-{
-    u8 filler0[0x18];
-    const void *classPtr18;
-};
+#include "struct/obj_list.h"
+#include "struct/bits12.h"
+#include "struct/task_obj.h"
+#include "struct/bits1_f.h"
+#include "struct/sys_bits88_a.h"
+#include "struct/sys_pal.h"
 
 struct SaveEntry
 {
@@ -42,21 +42,6 @@ struct SaveScreen
     u8 unk157;
     u8 filler158[0x15C - 0x158];
     void *child15C;
-};
-
-struct ObjList
-{
-    u8 filler0[0x3C];
-    void *unk3C;
-};
-
-struct SysPal
-{
-    u8 filler0[0x880];
-    u32 unk880;
-    u32 unk884;
-    u8 filler888[0x8C0 - 0x888];
-    u8 lang;
 };
 
 struct Quad
@@ -95,23 +80,6 @@ struct SpriteObj
     u8 filler20[9];
     u8 unk29;
 };
-
-struct Bits1F
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-} __attribute__((packed));
-
-struct Bits12
-{
-    u8 b0 : 1;
-    u8 b1_2 : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5_7 : 3;
-} __attribute__((packed));
 
 static inline struct Bits1F *bits1F(void *p)
 {
@@ -202,15 +170,6 @@ struct AnimObj
     u8 unk154[3];
     u8 unk157;
 };
-
-struct SysBits88A
-{
-    u8 bit0_2 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6_7 : 2;
-} __attribute__((packed));
 
 extern u16 gUnk_0200000C;
 void set_slot_value(u32 id, s32 value);
@@ -565,10 +524,10 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
         ((struct SpriteObj *)obj->unk1C)->attr0 = ((s8)obj->unkFA << 5) + 0x20;
         ((struct SpriteObj *)obj->unk1C)->attr1 = 0x16;
         ((struct SpriteObj *)obj->unk1C)->attr2 = 0xEFFF;
-        bits1F(obj->unk1C)->f0 = 0;
-        bits1F(obj->unk1C)->f2 = 0;
-        bits1F(obj->unk1C)->f4 = 0;
-        bits1F(obj->unk1C)->f6 = 0;
+        bits1F(obj->unk1C)->b01 = 0;
+        bits1F(obj->unk1C)->b23 = 0;
+        bits1F(obj->unk1C)->bits45 = 0;
+        bits1F(obj->unk1C)->top = 0;
         bits10(obj->unk1C)->b1_5 = 0;
         bits29(obj->unk1C)->b1 = 0;
         bits29(obj->unk1C)->b5 = 0;
@@ -582,15 +541,15 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
         ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr0 = tableA.w[obj->unkEC];
         ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr1 = tableB.w[obj->unkEC];
         ((struct SpriteObj *)obj->unk38[obj->unkEC])->attr2 = 0xEFFF;
-        bits1F(obj->unk38[obj->unkEC])->f0 = 1;
-        bits1F(obj->unk38[obj->unkEC])->f2 = 1;
-        bits1F(obj->unk38[obj->unkEC])->f4 = 1;
-        bits1F(obj->unk38[obj->unkEC])->f6 = 1;
+        bits1F(obj->unk38[obj->unkEC])->b01 = 1;
+        bits1F(obj->unk38[obj->unkEC])->b23 = 1;
+        bits1F(obj->unk38[obj->unkEC])->bits45 = 1;
+        bits1F(obj->unk38[obj->unkEC])->top = 1;
         bits10(obj->unk38[obj->unkEC])->b1_5 = 0;
         bits29(obj->unk38[obj->unkEC])->b1 = 0;
         bits29(obj->unk38[obj->unkEC])->b5 = 0;
         bits12(obj->unk38[obj->unkEC])->b4 = 1;
-        bits12(obj->unk38[obj->unkEC])->b1_2 = 1;
+        bits12(obj->unk38[obj->unkEC])->b12 = 1;
         if (++obj->unkEC == 4)
             obj->unkF2 = 2;
     }
@@ -613,15 +572,15 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
                     ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr0 = 0xBC - k * 0x28;
                     ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr1 = (i != 0) ? 0xB4 : 0x68;
                     ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr2 = 0xEFFF;
-                    bits1F(obj->unk20[i * 2 + k])->f0 = 3;
-                    bits1F(obj->unk20[i * 2 + k])->f2 = 3;
-                    bits1F(obj->unk20[i * 2 + k])->f4 = 3;
-                    bits1F(obj->unk20[i * 2 + k])->f6 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->b01 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->b23 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->bits45 = 3;
+                    bits1F(obj->unk20[i * 2 + k])->top = 3;
                     bits10(obj->unk20[i * 2 + k])->b1_5 = 0;
                     bits29(obj->unk20[i * 2 + k])->b1 = 0;
                     bits29(obj->unk20[i * 2 + k])->b5 = 0;
                     bits12(obj->unk20[i * 2 + k])->b4 = 1;
-                    bits12(obj->unk20[i * 2 + k])->b1_2 = 1;
+                    bits12(obj->unk20[i * 2 + k])->b12 = 1;
                 }
                 else
                 {
@@ -635,10 +594,10 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
                         ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr0 = 0xBC - k * 0x28;
                         ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr1 = (i != 0) ? 0xB4 : 0x68;
                         ((struct SpriteObj *)obj->unk20[i * 2 + k])->attr2 = 0xEFFF;
-                        bits1F(obj->unk20[i * 2 + k])->f0 = 3;
-                        bits1F(obj->unk20[i * 2 + k])->f2 = 3;
-                        bits1F(obj->unk20[i * 2 + k])->f4 = 3;
-                        bits1F(obj->unk20[i * 2 + k])->f6 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->b01 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->b23 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->bits45 = 3;
+                        bits1F(obj->unk20[i * 2 + k])->top = 3;
                         bits10(obj->unk20[i * 2 + k])->b1_5 = 0;
                         bits29(obj->unk20[i * 2 + k])->b1 = 0;
                         bits29(obj->unk20[i * 2 + k])->b5 = 0;
@@ -958,7 +917,7 @@ void update_screen(struct SaveScreen *obj)
 void *create_child_task(void *task, u8 kind, u32 data)
 {
     task_insert(task, kind, data);
-    ((struct TaskObj *)task)->classPtr18 = gSaveScreenChildClass;
+    ((struct TaskObj *)task)->cb18 = gSaveScreenChildClass;
     return task;
 }
 

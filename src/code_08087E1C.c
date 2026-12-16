@@ -1,6 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/rec.h"
+#include "struct/cand_mgr.h"
 
 struct Pose
 {
@@ -40,25 +42,6 @@ struct PoseFlags12Bit4
 
 /* Actor.flags bit (FlagsBits.rebuild) the step_motion functions set when the motion is done */
 #define ACTOR_FLAG_MOTION_DONE 0x20
-
-struct Rec
-{
-    u8 filler0[0x18];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler24[0x7E - 0x24];
-    u8 flags7E;
-    u8 filler7F[0x81 - 0x7F];
-    u8 flags81;
-    u8 filler82[0xD8 - 0x82];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    struct Frame *frame;
-    u8 fillerE8[0xEC - 0xE8];
-    s16 slot;
-};
 
 struct RecPos
 {
@@ -115,17 +98,6 @@ struct Actor
     s16 dx;
     s16 dy;
     s16 dh;
-};
-
-struct CandMgr
-{
-    u8 filler0[0x58];
-    struct Rec *slots[6];
-    struct Rec *candA;
-    struct Rec *candB;
-    u8 filler78[0x80 - 0x78];
-    struct Rec *cur;
-    struct Rec *target;
 };
 
 extern struct CandMgr *gWorld;
@@ -192,7 +164,7 @@ struct Rec *candidate_for_slot(struct Rec *obj)
     struct CandMgr *mgr = gWorld;
 
     if (mgr->target != NULL)
-        return mgr->slots[obj->slot + 8];
+        return mgr->slotTab[obj->slot + 8];
     return NULL;
 }
 

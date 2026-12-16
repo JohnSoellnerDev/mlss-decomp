@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/scene_bits20_a.h"
+#include "struct/flag_bit0.h"
 
 extern u8 *gEffectState;
 
@@ -51,13 +53,6 @@ typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((trans
 struct SceneObjList {
     u8 filler0[0x28];
     u8 *objs[4];
-};
-
-struct SceneBits20A {
-    u8 filler0[0x20A];
-    u16 lo7 : 7;
-    u16 mode : 2;
-    u16 hi7 : 7;
 };
 
 struct CmdFlags55A
@@ -798,12 +793,6 @@ u32 effect_entry_step(u8 *owner, u8 *ent, struct ScriptThread *rec, u32 *args, u
     }
     return !(rec->flags & 4);
 }
-
-struct FlagBit0
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 
 /* Starts an effect slot from args: args[0] is the slot kind, args[1] the value its object takes.
    Kind 0 and 1 use the first two script threads; kind 2 uses the thread at +0xA8 when it's free,

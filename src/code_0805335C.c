@@ -1,5 +1,8 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/obj_lists.h"
+#include "struct/lang_text.h"
+#include "struct/sys_block.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -27,12 +30,6 @@ struct TaskDescObj
 {
     u8 filler0[0x18];
     const void *desc;
-};
-
-struct ObjLists
-{
-    u8 filler0[0x3C];
-    u32 root;
 };
 
 struct TextboxObj
@@ -128,20 +125,6 @@ struct VoiceTrack
 {
     u8 filler0[8];
     u8 *data;
-};
-
-/* The start of gSys: unk2 holds one bit per palette row still to upload. */
-struct SysBlock
-{
-    u16 unk0;
-    u16 unk2;
-};
-
-// One entry in each of the five languages. As a struct member the array is indexed with an
-// ARRAY_REF, which loads the table's address before the language.
-struct LangText
-{
-    u32 text[5];
 };
 
 extern u8 *gMemRoutines;

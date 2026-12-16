@@ -1,48 +1,18 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/party_member.h"
+#include "struct/sys_keys.h"
+#include "struct/sprite_bits1_f.h"
+#include "struct/sprite_flags.h"
+#include "struct/figure.h"
+#include "struct/display_entry.h"
+#include "struct/text_row12.h"
 
 struct Sprite
 {
     u8 filler0[0x12];
     u8 flags;
-};
-
-struct SpriteFlags
-{
-    u8 filler0[0x12];
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 high : 3;
-};
-
-struct Figure
-{
-    u8 filler0[0x8];
-    u8 sprite[0x8];
-    struct Sprite *link;
-    u8 filler14[0x18 - 0x14];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler24[0x7E - 0x24];
-    u8 ctrl;
-    u8 filler7F[0x81 - 0x7F];
-    u8 flags81;
-    u8 filler82[0x8C - 0x82];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler98[0xA4 - 0x98];
-    u32 jumpTime;
-    u8 fillerA8[0xB6 - 0xA8];
-    s16 dx;
-    s16 dy;
-    s16 dh;
-    u8 fillerBC[0xEC - 0xBC];
-    s16 anim;
 };
 
 /* gWorkBuf during the level-up screens: a hero's six stats before the level-up, after it, and the
@@ -72,16 +42,6 @@ struct FigureFlags81
     u8 rest : 7;
 };
 
-/* The four 2-bit fields of a sprite's byte 0x1F. */
-struct SpriteBits1F
-{
-    u8 filler0[0x1F];
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 d : 2;
-};
-
 struct DisplaySub
 {
     u8 filler0[0x4];
@@ -94,19 +54,6 @@ struct DisplaySub
     u16 unk16;
     u16 unk18;
     u16 unk1A;
-};
-
-struct DisplayEntry
-{
-    u8 filler0[0x4];
-    void (*state)(struct DisplayEntry *);
-    void *data;
-    struct DisplaySub *sub;
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-    u16 mode18;
 };
 
 struct Owner
@@ -215,12 +162,6 @@ struct TextRow20
     u8 filler4[0x14 - 0x4];
 };
 
-struct TextRow12
-{
-    u32 **names;
-    u8 filler4[0xC - 0x4];
-};
-
 struct ItemText
 {
     u8 filler0[0xC];
@@ -291,7 +232,7 @@ void state_draw_rows(struct Owner *owner)
             text = *gRowTable[0x7F & icon].names[gSysLang];
             break;
         case 3:
-            text = *gStringTable12[0x7F & icon].names[gSysLang];
+            text = *((u32 **)gStringTable12[0x7F & icon].names)[gSysLang];
             break;
         case 4:
             text = *gItemTable[0x7F & icon].names[gSysLang];
@@ -641,16 +582,6 @@ static inline u32 lang_text(u32 base)
     return gMapTable[*(u16 *)((u8 *)gGlyphIndexTable + row)] + (u32)gMapTable + base;
 }
 
-struct PartyMember
-{
-    u8 filler0[0x4];
-    u32 exp : 24;
-    u32 hi : 8;
-    u8 filler8[0x30 - 0x8];
-    u8 level;
-    u8 filler31[0x3C - 0x31];
-};
-
 /* gLevelExpTable: per party member 99 records of 12 bytes; experience is 24 bits at byte 6. */
 struct LevelExp
 {
@@ -658,12 +589,6 @@ struct LevelExp
     u32 exp : 24;
     u8 filler9[3];
 } __attribute__((packed, aligned(2)));
-
-struct SysKeys
-{
-    u8 filler0[0x3E];
-    u16 pressed;
-};
 
 static inline void party_add_score(struct Figure *fig)
 {
@@ -731,7 +656,7 @@ void state_result_wait_confirm(struct Owner *owner)
 
     if ((s16)owner->timer <= 0x6D)
     {
-        if (((struct SysKeys *)gSys)->pressed & 1)
+        if (((struct SysKeys *)gSys)->keys3E & 1)
         {
             if (gWorld->fig[1] != 0)
             {
@@ -780,7 +705,7 @@ void state_result_wait_confirm(struct Owner *owner)
     else
     {
         sound_stop_song(0x79);
-        if (((((struct SysKeys *)gSys)->pressed ^ 1) & 1) == 0)
+        if (((((struct SysKeys *)gSys)->keys3E ^ 1) & 1) == 0)
         {
             party_coins = (u16 *)(gParty + 0x88);
             *party_coins += *(u16 *)((u8 *)gWorld + 0x18);
@@ -954,16 +879,16 @@ void state_figure_jump_start(struct Owner *owner)
 
     fig = owner->fig;
     partyIdx = (s16)owner->index;
-    dx = ((s16)obj_last_x(gWorld->focus24C) << 8) - (fig->posX - 0x7800);
+    dx = ((s16)obj_last_x(gWorld->focus24C) << 8) - (fig->x - 0x7800);
     dy = ((s16)obj_last_y(gWorld->focus24C) << 8) - (fig->posY - 0xA000);
-    dh = 0x3800 - fig->posH;
+    dh = 0x3800 - fig->z;
     fig->jumpTime = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, 0);
     fig->dx = vx;
     fig->dy = vy;
-    fig->dh = vh;
-    fig->targetX = dx + fig->posX;
+    fig->stepZ = vh;
+    fig->targetX = dx + fig->x;
     fig->targetY = dy + fig->posY;
-    fig->targetH = dh + fig->posH;
+    fig->targetZ = dh + fig->z;
     ((struct FigureFlags81 *)fig)->bit0 = 1;
     ((struct SpriteBits1F *)fig->link)->a = 0;
     ((struct SpriteBits1F *)fig->link)->b = 0;

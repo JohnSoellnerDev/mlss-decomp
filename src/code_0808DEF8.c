@@ -1,31 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0x11];
-    u8 dir;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 result;
-    u8 filler21[0x23 - 0x21];
-    u8 count;
-};
-
-struct Data
-{
-    u8 filler0[0xE0];
-    s32 ground;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 slot;
-    u8 fillerEE[0x111 - 0xEE];
-    u8 lock;
-    u8 filler112[0x114 - 0x112];
-    u32 slotValue;
-    u8 filler118[0x12D - 0x118];
-    u8 kind;
-};
+#include "struct/pose.h"
+#include "struct/data.h"
+#include "struct/obj_flag_bits.h"
+#include "struct/sys_state.h"
 
 struct Actor
 {
@@ -78,15 +57,6 @@ struct Actor
 #define ACT_MODE_MASK 0x06 // ActBits.mode
 #define ACT_KIND_MASK 0x38 // ActBits.kind: set when the action is interrupted
 
-struct ObjFlagBits
-{
-    u8 phase : 3;
-    u8 unk3 : 2;
-    u8 switchA : 1;
-    u8 switchB : 1;
-    u8 unk7 : 1;
-};
-
 struct PoseFlagBits
 {
     u8 unk0_0 : 1;
@@ -108,12 +78,6 @@ struct ListEntry
 
 extern u8 *gParty;
 extern u8 *gWorld;
-struct SysState
-{
-    u8 filler0[0x3C];
-    u16 keysHeld;
-};
-
 extern struct SysState gSys;
 extern const u8 gAnim284[];
 extern const u8 gAnim278[];
@@ -257,7 +221,7 @@ void orbit_position_b(struct Actor *obj)
     child->unk10 = obj->baseX + (cosTable[tableIdx] / 64) * 24;
     centerH = obj->baseH + 0x1A00;
     child->h = centerH + (gSineTable[tableIdx] / 64) * 24;
-    if (obj->pose->dir & 0x40)
+    if (obj->pose->flags11 & 0x40)
         child->unkA4 += 0x998;
     else
         child->unkA4 += -0x998;
@@ -290,7 +254,7 @@ void orbit_position_b(struct Actor *obj)
 
 static inline void finish_pose_and_action(struct Actor *obj)
 {
-    ((struct PoseDirBits *)&obj->pose->dir)->turn = 0;
+    ((struct PoseDirBits *)&obj->pose->flags11)->turn = 0;
     ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
     obj->pose->result = 0x10;
     sprite_set_action(obj, 0, -1, 0);
@@ -511,7 +475,7 @@ void end_action(struct Actor *obj)
             obj_release(obj->child);
             obj->child = NULL;
         }
-        ((struct PoseDirBits *)&obj->pose->dir)->turn = 0;
+        ((struct PoseDirBits *)&obj->pose->flags11)->turn = 0;
         ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->pose->result = 0x10;
         sprite_set_action(obj, 0, -1, 0);
@@ -901,7 +865,7 @@ void jump_orbit_circle_a(struct Actor *obj)
     child->unk10 = obj->baseX + (cosTable[tableIdx] / 64) * 22;
     centerH = obj->baseH + 0x1600;
     child->h = centerH + (gSineTable[tableIdx] / 64) * 22;
-    if (obj->pose->dir & 0x40)
+    if (obj->pose->flags11 & 0x40)
         child->unkA4 += 0xC00;
     else
         child->unkA4 += -0xC00;
@@ -1126,7 +1090,7 @@ void jump_orbit_circle_b(struct Actor *obj)
     child->unk10 = obj->baseX + (cosTable[tableIdx] / 64) * 24;
     centerH = obj->baseH + 0x1A00;
     child->h = centerH + (gSineTable[tableIdx] / 64) * 24;
-    if (obj->pose->dir & 0x40)
+    if (obj->pose->flags11 & 0x40)
         child->unkA4 += 0x998;
     else
         child->unkA4 += -0x998;

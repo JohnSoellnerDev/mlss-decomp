@@ -1,4 +1,8 @@
 #include "global.h"
+#include "struct/sys_bits88_a.h"
+#include "struct/task_data.h"
+#include "struct/task_desc.h"
+#include "struct/gfx_obj.h"
 
 struct FlagBits2
 {
@@ -51,11 +55,6 @@ struct SerialHandshake
     u16 reply;  /* the partner's answer once the count is reached */
 };
 
-struct TaskData
-{
-    u8 b[4];
-};
-
 /* A task's header (the start of its ListNode) as task_insert fills it in */
 struct TaskHeader
 {
@@ -68,15 +67,6 @@ struct TaskHeader
     u16 depth : 6;         /* the task's position in the list when it was inserted */
     u32 unk4;              /* times run */
     struct TaskData data;
-};
-
-/* What a task's desc (ListNode.desc) points at */
-struct TaskDesc
-{
-    u8 filler0[0x8];
-    s16 thisOffset;
-    u16 fillerA;
-    void (*run)(void *self);
 };
 
 struct ListNode
@@ -1171,26 +1161,6 @@ extern u16 gUnk_02000054;
 void cpu_fast_set(const void *src, void *dst, u32 control);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void frame_update(void);
-
-struct GfxObj
-{
-    u8 filler0[0x18];
-    void *handler;
-    u8 unk1C;
-    u8 filler1D;
-    u16 unk1E;
-    u16 unk20;
-    u32 unk24;
-    u32 unk28;
-    void *data2C;
-};
-
-struct SysBits88A
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
 
 /* Sets up a full-screen picture object: links it into the task list, resets its
  * graphics fields, copies the background palette, tiles and screen map into VRAM,

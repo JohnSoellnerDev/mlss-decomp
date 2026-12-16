@@ -1,6 +1,9 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "structs.h"
+#include "struct/obj_flags28.h"
+#include "struct/slot_state.h"
+#include "struct/rec_bits.h"
 
 struct SlotObj
 {
@@ -22,12 +25,6 @@ struct SlotEntry
     u8 lifetime;  /* frames left (slot_countdown), 0: until cleared */
     u8 follow;
     u8 inUse;
-};
-
-struct SlotState
-{
-    u8 filler0[4];
-    u8 *unk4;
 };
 
 /* What SlotState's unk4 points at (see struct TextObj in code_080E5590.c). */
@@ -838,14 +835,6 @@ u32 lang_table_pair(u32 unused0, u8 **table)
     return (entry[0] << 16) | entry[1];
 }
 
-struct RecBits
-{
-    u8 lo2 : 2;
-    u8 b2 : 1;
-    u8 field : 4;
-    u8 hi : 1;
-};
-
 /* If bit k of the byte at 0x1B2 of the state's table is set, record k gets bumped: a pending
    record clears its pending bit, any other one counts up by one. Records are 0x4C bytes apart
    from 0x42. */
@@ -1615,16 +1604,6 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
     return 1;
 }
 
-/* Byte 0x28 of the on-screen timer task gCurObj (see timer_set_time, anim_set_gfx). */
-struct ObjFlags28
-{
-    u8 filler0[0x28];
-    u8 bit0 : 1;
-    u8 bit1 : 1; /* cleared by timer_set_time */
-    u8 field : 4; /* palette passed to anim_set_gfx */
-    u8 rest : 2;
-};
-
 /* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
 extern u8 *gCurObj;
 
@@ -1651,7 +1630,7 @@ u32 apply_obj_mode(u32 unused0, u32 unused1, s32 *args)
         break;
     case 1:
         ((struct ObjFlags28 *)gCurObj)->bit0 = 1;
-        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->field);
+        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
         set_flags_2_3(gCurObj);
         break;
     case 2:

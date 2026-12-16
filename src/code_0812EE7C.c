@@ -5,32 +5,19 @@
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
+#include "struct/obj_lists.h"
+#include "struct/party_bro.h"
+#include "struct/menu_item_entry.h"
+#include "struct/menu_sub.h"
+#include "struct/view_owner.h"
+#include "struct/status_sprite.h"
+#include "struct/menu_row_entry.h"
 
 struct ViewFrame
 {
     u8 mode;
     u8 filler1[0xB8 - 1];
     u8 flagB8;
-};
-
-struct ViewOwner
-{
-    u8 filler0[0x14];
-    struct ViewFrame *view14;
-};
-
-struct ObjLists
-{
-    u8 filler0[0x3C];
-    u32 root;
-};
-
-struct MenuSub
-{
-    u8 filler0[0x18];
-    const void *cb18;
-    u8 filler1C[0x20 - 0x1C];
-    void *sub20;
 };
 
 /* m->view24->ref28->info->vramBase: the VRAM address the text buffers are mapped to */
@@ -93,13 +80,6 @@ struct MenuList
     u8 cursorC4;   /* bits 0-6: entry under the cursor */
     u8 unkC5;
     u8 unkC6;
-};
-
-/* A 16-byte gItemTable entry: per language, its texts (name, description) at +0xC. */
-struct MenuItemEntry
-{
-    u8 filler0[0xC];
-    u8 ***names;
 };
 
 /* A 20-byte gRowTable / gRowTableC entry: per language, its texts (name, description). */
@@ -186,18 +166,6 @@ struct StatusObj
     struct StatusSprite *objs[0x38];
 };
 
-/* A sprite of the status screen (create_obj_de4). */
-struct StatusSprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0x0E - 0x04];
-    u16 attrE;
-    u8 filler10[0x1F - 0x10];
-    u8 prio : 2;
-    u8 rest : 6;
-};
-
 /* One of the status screen's 0x38 sprites: its graphics, record and priority. */
 struct StatusObjRec
 {
@@ -223,26 +191,6 @@ void *heap_alloc(u32 size, u32 flags, const void *tag, u32 zero);
 
 extern u8 *gParty;
 extern u8 gSysLang;
-
-/* One bro's record in the party data (gParty). */
-struct PartyBro
-{
-    u8 filler0[0x31];
-    u8 unk31;
-    u8 unk32;
-    u8 filler33[0x3C - 0x33];
-};
-
-/* A 20-byte gRowTable / gRowTableC entry: per language, its texts (name, description). */
-struct MenuRowEntry
-{
-    u8 ***names;
-    u8 filler4[0xA - 0x4];
-    u8 unkA;      /* icon (gTileInfoTbl index) */
-    u8 fillerB[0x11 - 0xB];
-    u8 unk11;     /* bit n: bro n */
-    u8 filler12[0x14 - 0x12];
-};
 
 /* An 8-byte gTileInfoTbl entry. */
 struct MenuTileInfo
@@ -399,14 +347,14 @@ void menu_redraw_step(struct ViewFrame *menu)
                 }
                 if (m->unkC0 & 0x7F)
                 {
-                    if (((struct PartyData *)gParty)->bros[m->unkC1].unk31 != 0xFF)
+                    if (((struct PartyData *)gParty)->bros[m->unkC1].gearC31 != 0xFF)
                         draw_text(m->text60, 0x12, 0xD, 0x4D,
-                            gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].unk31].names[gSys[0x8C0]][0], 5);
+                            gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].gearC31].names[gSys[0x8C0]][0], 5);
                 }
                 else
                 {
                     draw_text(m->text60, 0x12, 0xD, 0x4D,
-                        gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].unk32].names[gSys[0x8C0]][0], 5);
+                        gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].gear32].names[gSys[0x8C0]][0], 5);
                 }
             }
             else
@@ -489,10 +437,10 @@ void menu_redraw_step(struct ViewFrame *menu)
                     }
                     else
                     {
-                        u8 ids[2] = { ((struct PartyData *)gParty)->bros[m->unkC1].unk32,
-                                      ((struct PartyData *)gParty)->bros[m->unkC1].unk31 };
-                        u8 icons[2] = { gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].unk32].icon,
-                                        gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].unk31].icon };
+                        u8 ids[2] = { ((struct PartyData *)gParty)->bros[m->unkC1].gear32,
+                                      ((struct PartyData *)gParty)->bros[m->unkC1].gearC31 };
+                        u8 icons[2] = { gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].gear32].icon,
+                                        gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].gearC31].icon };
                         u32 icon;
 
                         if (m->unkC0 & 0x80)
@@ -762,7 +710,7 @@ void menu_list_build(struct MenuList *menu)
    updates the object lists, and adds the party panel to the OAM cursor kept in gSys at 0x880. */
 void obj_view_frame(struct ViewOwner *ctx)
 {
-    struct ViewFrame *view = ctx->view14;
+    struct ViewFrame *view = (struct ViewFrame *)ctx->screen;
     u32 oamOffset = 0x880;
     u32 *oamSlot = (u32 *)(gSys + oamOffset);
     u32 oam = *oamSlot;

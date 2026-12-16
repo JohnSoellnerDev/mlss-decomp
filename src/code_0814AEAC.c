@@ -1,21 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-/* The enemy's animated sprite, stepped by sprite_step_e6a0. */
-struct Cell
-{
-    u8 filler0[0x11];
-    u8 flip;            /* bit 6: mirrored horizontally, bit 7: vertically */
-    u8 unk12;           /* bits 1-2: at the end, 0 loop, 1 hold the last frame, 2 stop; bit 3: end reached */
-    u8 filler13[0x20 - 0x13];
-    s8 unk20;           /* animation speed per step (sign: direction) */
-    u8 filler21[0x23 - 0x21];
-    u8 unk23;           /* current frame of the animation */
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;          /* time left on the current frame */
-    s16 unk2C;          /* time since the animation started */
-};
+#include "struct/mode_bits.h"
+#include "struct/flags8.h"
+#include "struct/cell.h"
+#include "struct/bit2_byte.h"
 
 struct Sensor
 {
@@ -90,35 +79,10 @@ struct Obj
     u8 flags33E;
 };
 
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct ModeBits
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
-
 struct CellBits12
 {
     u8 b0 : 1;
     u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct Bit2Byte
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
     u8 rest : 5;
 };
 

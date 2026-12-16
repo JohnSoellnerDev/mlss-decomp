@@ -1,48 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0x6];
-    s16 unk6;
-    u8 filler8[0x2];
-    s16 unkA;
-    u8 filler0C[0x11 - 0x0C];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 amount20;
-    u8 filler21[0x40 - 0x21];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler4C[0x54 - 0x4C];
-    s32 unk54;
-    u8 filler58[0xE4 - 0x58];
-    struct Frame *frame;
-    u8 fillerE8[0x111 - 0xE8];
-    u8 status111;
-};
-
-struct Rec
-{
-    u8 filler0[0x18];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler24[0x7E - 0x24];
-    u8 flags7E;
-    u8 filler7F[0x81 - 0x7F];
-    u8 flags81;
-    u8 filler82[0xD8 - 0x82];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    struct Frame *frame;
-    u8 fillerE8[0xEC - 0xE8];
-    s16 slot;
-};
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/pose.h"
+#include "struct/rec.h"
 
 struct Actor
 {
@@ -128,7 +90,7 @@ void setup_motion_from_owner(struct Actor *obj)
     obj->timer = obj->unk9C;
     obj_list_push_default(obj);
     sprite_set_action(obj, 7, 0, 0);
-    ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 0;
+    ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
     sound_stop_song(0x81);
     set_slot_value(0x83, -1);
     obj->state = timed_move_3000;
@@ -154,26 +116,11 @@ void timed_move_3000(struct Actor *obj)
             obj->motionStart = index;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 0;
+            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
             obj->state = wait_for_index;
         }
     }
 }
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 struct Actor *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void slide_x_timed(struct Actor *obj);
@@ -239,7 +186,7 @@ void begin_countdown(struct Actor *obj)
     start_motion(obj);
     obj->timer = 0x10;
     sprite_set_action(obj, 4, 0, 0);
-    ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 0;
+    ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
     obj->state = countdown_then_move_2800;
 }
 
@@ -267,7 +214,7 @@ void countdown_then_move_2800(struct Actor *obj)
             obj->motionStart = index;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 0;
+            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
             obj->state = wait_for_index;
         }
     }

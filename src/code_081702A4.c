@@ -1,23 +1,8 @@
 #include "global.h"
-
-struct SlotChild
-{
-    u8 filler0[0x10];
-    u8 *sprite;
-    u8 filler14[4];
-    u32 unk18;
-    u32 unk1C;
-    u32 unk20;
-};
-
-struct SpriteFlags12
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 hi : 3;
-};
+#include "struct/sprite_flags12.h"
+#include "struct/key_pad.h"
+#include "struct/slot_child.h"
+#include "struct/sys_pal_dirty.h"
 
 struct SlotLink
 {
@@ -67,15 +52,6 @@ struct SlotOwner
 {
     u8 filler0[0xE8];
     u16 state;
-};
-
-struct KeyPad
-{
-    u8 filler0[0x28];
-    u16 keys;
-    u16 keys2A;
-    u8 filler2C[0x8C0 - 0x2C];
-    u8 lang8C0;
 };
 
 extern struct KeyPad gSys;
@@ -982,12 +958,6 @@ struct HudModeBits
     u8 hi : 5;
 };
 
-struct SysPalDirty
-{
-    u8 filler0[2];
-    u16 palDirty;
-};
-
 struct HudCounterObj
 {
     u8 filler0[0xDC];
@@ -1158,7 +1128,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg)
         ((struct HudCounterObj *)scene->hud)->value = 9;
     obj_list_update_pos(scene->list, 0, 0);
     *(u16 *)gUnk_02000080 = 0;
-    ((struct SysPalDirty *)&gSys)->palDirty = 0xFFFF; // upload every palette
+    ((struct SysPalDirty *)&gSys)->bgPalDirty = 0xFFFF; // upload every palette
     return scene;
 }
 

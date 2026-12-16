@@ -1,4 +1,7 @@
 #include "global.h"
+#include "struct/bit4_bits.h"
+#include "struct/scene_slot.h"
+#include "struct/world_part.h"
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
@@ -27,20 +30,6 @@ struct SceneObj
 
 // The facing direction (0-7) in a SceneObj.unk24 byte.
 #define FACING_DIR(bits) (((u32)(bits) << 29) >> 29)
-
-// One entry of a zone list: the object it tests, its flags, its box and the list entry
-// it's tied to (index), plus a second box with its own index (the oriented test).
-struct SceneSlot
-{
-    struct SceneObj *obj;
-    u8 filler4[0x0B - 0x04];
-    u8 flags; // bit 1: use the list's lead entry when index is negative
-    s16 box[6];
-    s8 index; // 0-1: a list entry; negative: the list's active entry
-    u8 filler19[0x1C - 0x19];
-    s16 orientedBox[6];
-    s8 orientedIndex;
-};
 
 struct Flags79Bits
 {
@@ -145,29 +134,6 @@ struct WorldPartGfx
     u16 scale; // 0x100 = 1.0
 };
 
-// One of the eight objects of the world (gWorld->parts).
-struct WorldPart
-{
-    u8 filler0[0x10];
-    struct WorldPartGfx *gfx;
-    u8 filler14[0x18 - 0x14];
-    s32 x;              // the actor's position (24.8)
-    s32 y;
-    s32 z;
-    u8 filler24[0x40 - 0x24];
-    s32 x40;
-    s32 y44;
-    s32 z48;
-    u8 filler4C[0xD8 - 0x4C];
-    s32 homeX;          // where world_begin_scene puts it back
-    s32 homeY;
-    s32 homeZ;
-    u8 fillerE4[0xF6 - 0xE4];
-    s16 unkF6;          // nonzero: put back at home by world_begin_scene
-    u8 fillerF8[0x10E - 0xF8];
-    u16 unk10E;
-};
-
 struct WorldUnk7C
 {
     u8 filler0[0xEC];
@@ -253,12 +219,6 @@ struct WorldState
     u8 unk350[2];
 };
 #define WORLD ((struct WorldState *)gWorld)
-struct Bit4Bits
-{
-    u8 lo4 : 4;
-    u8 b4 : 1;
-    u8 hi3 : 3;
-};
 u16 angle_of_vector16(s32 x, s32 y);
 void owner_release(u8 *owner, u32 mode);
 u32 world_entry_ready(void);
@@ -1552,7 +1512,7 @@ void world_objects_tick(u32 *owner)
             *(u16 *)(part + 0xB8) = zero;
             *(u16 *)(part + 0xBA) = zero;
             part[0x7E] &= 0x7F;
-            ((struct Bit4Bits *)(part + 0x80))->b4 = 0;
+            ((struct Bit4Bits *)(part + 0x80))->bit4 = 0;
             *(u32 *)(part + 0x74) = zero;
             *(u32 *)(part + 0x70) = zero;
             *(u32 *)(part + 0x5C) = zero;

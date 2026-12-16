@@ -2,6 +2,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/bits12.h"
+#include "struct/bits1_f.h"
+#include "struct/sprite_record.h"
+#include "struct/task_data.h"
+#include "struct/sprite_state.h"
 
 struct SpriteNode;
 struct SpriteObj;
@@ -16,35 +21,6 @@ struct OamRow
     struct OamRow *next;
 };
 
-struct SpriteState
-{
-    u8 filler0[0x0A];
-    u8 flags0A;
-    u8 flags0B;
-    u8 flags0C;
-    u8 filler0D[0x0E - 0x0D];
-    u8 poseSlot;
-    u8 filler0F[0x1C - 0x0F];
-    u8 *slotFlags;
-    u8 filler20[0x54 - 0x20];
-    struct SpriteObj *objs;
-    u8 filler58[0x7C - 0x58];
-    void *hero7C;
-    u8 filler80[0x200 - 0x80];
-    struct SpriteObj *partsByUnit[10];
-    struct SpriteObj *partsB[2];
-    struct SpriteObj *partsA[2];
-    struct SpriteNode *nodeFree;
-    struct SpriteNode *nodeUsed;
-    struct SpriteNode *nodePool;
-    u8 filler244[0x248 - 0x244];
-    void *display;
-    void *camera;
-    u8 filler250[0x34C - 0x250];
-    u8 modeA;
-    u8 modeB;
-};
-
 struct SpriteNode
 {
     struct SpriteNode *next;
@@ -55,18 +31,6 @@ struct SpriteNode
         u8 flags0C;
         u32 unkC;
     } u0C;
-};
-
-struct SpriteRecord
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;
-    u8 filler10[0x12 - 0x10];
-    u8 flags12;
-    u8 filler13[0x1F - 0x13];
-    u8 flags1F;
 };
 
 struct SpriteObj
@@ -107,16 +71,6 @@ struct SpriteObj
 /* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: the s16 hero index at
    ring + 0xEC (-1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) (*(s16 *)((u8 *)(obj)->ring + 0xEC) + 2)
-
-struct TaskData
-{
-    u8 filler0[0x04];
-    s32 posX;
-    s32 posY;
-    u8 filler0C[0x16 - 0x0C];
-    u16 count;
-    s16 posZ;
-};
 
 struct Task
 {
@@ -201,21 +155,6 @@ struct Bits76
     u8 lo3 : 3;
     u8 mid3 : 3;
     u8 hi2 : 2;
-};
-
-struct Bits12
-{
-    u8 bit0 : 1;
-    u8 mid2 : 2;
-    u8 hi5 : 5;
-};
-
-struct Bits1F
-{
-    u8 f0 : 2;
-    u8 f1 : 2;
-    u8 f2 : 2;
-    u8 f3 : 2;
 };
 
 struct NodeDesc
@@ -305,10 +244,10 @@ struct Bits1FP
 
 static inline void part_copy_flags(struct SpriteObj *body, struct SpriteObj *part)
 {
-    ((struct Bits1F *)&part->flags1F)->f0 = ((struct Bits1FP *)&body->record->flags1F)->f0;
-    ((struct Bits1F *)&part->flags1F)->f1 = ((struct Bits1FP *)&body->record->flags1F)->f1;
-    ((struct Bits1F *)&part->flags1F)->f2 = ((struct Bits1FP *)&body->record->flags1F)->f2;
-    ((struct Bits1F *)&part->flags1F)->f3 = ((struct Bits1FP *)&body->record->flags1F)->f3;
+    ((struct Bits1F *)&part->flags1F)->b01 = ((struct Bits1FP *)&body->record->flags1F)->f0;
+    ((struct Bits1F *)&part->flags1F)->b23 = ((struct Bits1FP *)&body->record->flags1F)->f1;
+    ((struct Bits1F *)&part->flags1F)->bits45 = ((struct Bits1FP *)&body->record->flags1F)->f2;
+    ((struct Bits1F *)&part->flags1F)->top = ((struct Bits1FP *)&body->record->flags1F)->f3;
     part->unkE = body->record->unkE + 0xFF;
 }
 
@@ -606,7 +545,7 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
     part->x = x;
     part->y = y;
     part->unkE = z;
-    ((struct Bits12 *)&part->flags12)->mid2 = 1;
+    ((struct Bits12 *)&part->flags12)->b12 = 1;
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
@@ -932,7 +871,7 @@ void obj_list_push_default(struct SpriteObj *obj)
 void obj_start_pose(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0xB, *(s16 *)((u8 *)obj->ring + 0xEC) == -1 ? 0x2039 : 0x2068, 0);
-    ((struct Bits12 *)&obj->record->flags12)->mid2 = 1;
+    ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
     place_targets(obj, obj->posX / 0x100 - 0x18, obj->posY / 0x100 + 6, 0, 0x100);
     set_step_and_offsets(obj, 0x400, 0x10);
     obj->stateFn = (void *)obj_start_anim;
@@ -951,7 +890,7 @@ void obj_update_pose(struct Task *task)
             sprite_set_action(obj, 0, 0x2039, 0);
         else
             sprite_set_action(obj, 0, 0x2068, 0);
-        ((struct Bits12 *)&obj->record->flags12)->mid2 = 1;
+        ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
         effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         task->fn = (void *)task_finish_anim;
     }
@@ -964,7 +903,7 @@ void obj_step_task(struct Task *task)
     struct SpriteObj *obj = task->obj;
     u8 inAir = obj_step_z(obj);
 
-    if (obj->record->flags12 & 8)
+    if (obj->record->unk12 & 8)
     {
         if (inAir == 0)
             task_begin_obj(task);
@@ -1387,7 +1326,7 @@ s32 find_slot_by_kind(s32 kind)
         if ((u8)((struct SlotFlags *)&slotFlags[i * 4 + 2])->kind <= 2)
         {
             part = parts[i];
-            if ((slot_entry_record(part)->flags12 & 0x20) != 0)
+            if ((slot_entry_record(part)->unk12 & 0x20) != 0)
             {
                 if (kind < 0)
                     return i;

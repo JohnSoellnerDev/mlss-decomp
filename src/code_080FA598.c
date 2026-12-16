@@ -1,5 +1,10 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/owner.h"
+#include "struct/obj_list.h"
+#include "struct/slot_entry.h"
+#include "struct/spr_bits12.h"
+#include "struct/spr_bits1_f.h"
 
 struct OwnerState
 {
@@ -22,33 +27,6 @@ struct Slot
     u8 flags;
     u8 unk3D;
     u8 filler3E[0x40 - 0x3E];
-};
-
-struct ObjList
-{
-    u8 filler0[0x158];
-    struct Slot *slots;
-};
-
-struct Owner
-{
-    u8 filler0[0x14];
-    struct ObjList *list;
-    u32 type;
-    u8 filler1C[0x20 - 0x1C];
-    u32 aux;
-    struct OwnerState *state;
-    u8 *entry;
-};
-
-/* One sprite slot of the owner's aux slot table (claim_table_slot, update_slot_bounds). */
-struct SlotEntry
-{
-    void *sprite;
-    u16 baseX;   /* screen position the script asked for */
-    u16 baseY;
-    u16 offsetX; /* added to it: the followed slot's position, or 0 */
-    u16 offsetY;
 };
 
 struct CmdRec
@@ -87,20 +65,6 @@ struct SlotFlagBits
     u8 rest : 7;
 };
 
-struct SprBits12
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 hi : 3;
-};
-
-struct SprBits1F
-{
-    u8 lo : 2;
-    u8 mid : 2;
-    u8 hi : 4;
-};
-
 // Sets the mirror bit (bit 6 of the sprite byte at +0x11).
 static inline void spr_set_b6(u8 *spr, u32 flag)
 {
@@ -136,7 +100,7 @@ u32 lang_table_pair(u8 *entry, u32 lo);
  */
 u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur)
 {
-    u8 *slot = (u8 *)owner->state + args[1] * SCRIPT_SLOT_SIZE + SCRIPT_SLOT_SIZE;
+    u8 *slot = (u8 *)owner->unk24 + args[1] * SCRIPT_SLOT_SIZE + SCRIPT_SLOT_SIZE;
     u32 mode = 1;
 
     if (args[0] & 1)
@@ -186,24 +150,24 @@ u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
     {
     case 0:
     case 1:
-        ((struct SlotFlagBits *)&owner->list->slots[owner->state->cur9A0 - 1])->b0 = args[0] & 1;
+        ((struct SlotFlagBits *)&owner->list->slots[owner->unk24->cur9A0 - 1])->b0 = args[0] & 1;
         break;
     case 2:
-        obj = owner->list->slots[owner->state->cur9A0 - 1].obj;
+        obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0;
             *(u16 *)(obj + 0xE) = value;
         }
         break;
     case 3:
-        obj = owner->list->slots[owner->state->cur9A0 - 1].obj;
+        obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0xF000;
             *(u16 *)(obj + 0xE) = value;
         }
         break;
     case 4:
-        obj = owner->list->slots[owner->state->cur9A0 - 1].obj;
+        obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0x8000;
             *(u16 *)(obj + 0xE) = value;
@@ -218,7 +182,7 @@ u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
 // the counter from another slot), 4 sets unk3D, 5 sets the two-bit fields at obj+0x1F. Returns 1.
 u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
 {
-    u8 slot = owner->state->cur9A0 - 1;
+    u8 slot = owner->unk24->cur9A0 - 1;
     u32 op = *args++;
     u16 frames;
 
@@ -360,7 +324,7 @@ u32 cmd_start_move_list(struct Owner *owner, struct CmdRec *rec, s32 *data)
 {
     s32 mode = (data[1] >> 1) & 3;
     s32 relative = data[1] & 1;
-    u8 index = owner->state->cur9A0 - 1;
+    u8 index = owner->unk24->cur9A0 - 1;
 
     if (data[0] != 0)
     {
@@ -386,7 +350,7 @@ u32 cmd_start_move_list(struct Owner *owner, struct CmdRec *rec, s32 *data)
  * to the slot's previous fixed-point position. The integer part goes to the slot's object. */
 u32 cmd_set_position(struct Owner *owner, u32 unused, u32 *data)
 {
-    u8 index = owner->state->cur9A0 - 1;
+    u8 index = owner->unk24->cur9A0 - 1;
     u32 flags;
     s32 baseX;
     s32 baseY;
@@ -500,7 +464,7 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     }
     width = (packedSize >> 8) & 0xFF;
     if (width == 0)
-        width = (lang_table_pair(owner->entry, args[5]) >> 16) & 0xFF;
+        width = (lang_table_pair(((u8 *)owner->entry), args[5]) >> 16) & 0xFF;
     if ((attr & 3) == 2)
     {
         width = ((width + 2) / 3) * 3;
@@ -575,7 +539,7 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     }
     drawW = (s16)boxX - x;
     attr = (u16)(attr - 0x100);
-    draw_text_prim(owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
+    draw_text_prim(((u8 *)owner->entry), (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
                    (u8)args[4], args[5]);
     return 1;
 }
@@ -586,7 +550,7 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
 u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
 {
     u8 slot;
-    u8 index = owner->state->cur9A0 - 1;
+    u8 index = owner->unk24->cur9A0 - 1;
     u32 offY = 0;
     u32 offX = 0;
 
@@ -652,7 +616,7 @@ u32 cmd_set_mode2_or_latch(struct Owner *owner, u32 *cmd)
         cmd[0] = cmd[5];
         return 0;
     }
-    owner->state->mode9A1 = 2;
+    owner->unk24->mode9A1 = 2;
     return 1;
 }
 
@@ -664,9 +628,9 @@ u32 cmd_start_move(struct Owner *owner, struct CmdRec *rec, u32 *data)
     u32 x;
     u32 y;
     u32 h;
-    u8 index = owner->state->cur9A0 - 1;
+    u8 index = owner->unk24->cur9A0 - 1;
 
-    unpack_stream_values(owner->filler1C, data, &x, &y, &h);
+    unpack_stream_values(owner->unk1C, data, &x, &y, &h);
     data += 3;
     tween_move_to(owner->list, index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
     rec->flagsA0 = rec->flagsA0 | 2;
@@ -692,8 +656,8 @@ u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args)
  * script object (at +0x1C) from rec. Returns restore_obj_word0's result. */
 u8 cmd_set_mode_1(struct Owner *owner, u32 rec)
 {
-    owner->state->mode9A1 = 1;
-    return restore_obj_word0(owner->filler1C, rec);
+    owner->unk24->mode9A1 = 1;
+    return restore_obj_word0(owner->unk1C, rec);
 }
 
 /*
@@ -703,7 +667,7 @@ u8 cmd_set_mode_1(struct Owner *owner, u32 rec)
  */
 u32 cmd_latch_when_free(struct Owner *owner, u32 *rec)
 {
-    u32 handles_busy = ((u32)owner->state->busy9A2 << 31) >> 31;
+    u32 handles_busy = ((u32)owner->unk24->busy9A2 << 31) >> 31;
 
     if ((gUnk_03000C80[0] | handles_busy) != 0)
     {
@@ -725,8 +689,8 @@ u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
 
     handle = (u32)create_obj_de4(0, args[0], 1, -1, -1, -1, -1);
     obj_load_record((void *)handle, 0, -1, 0, 0);
-    state = owner->state;
+    state = owner->unk24;
     state->handles[((struct HandleCount *)&state->busy9A2)->count++] = handle;
-    ((struct HandleCount *)&owner->state->busy9A2)->busy = 1;
+    ((struct HandleCount *)&owner->unk24->busy9A2)->busy = 1;
     return 0;
 }

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/flags8.h"
 
 struct Box6
 {
@@ -87,18 +88,6 @@ struct State
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 void probe_then_move(void);
 void route_or_move_ac90(void);

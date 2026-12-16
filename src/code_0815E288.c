@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/part.h"
+#include "struct/class_vt.h"
+#include "struct/trans_char.h"
 
 struct Obj
 {
@@ -12,22 +15,6 @@ struct Obj
     void *unk14;
     u8 filler18[0x1A - 0x18];
     u8 unk1A;
-};
-
-struct ClassVt
-{
-    u8 filler0[8];
-    s16 thisOffset;
-    u16 filler0A;
-    void (*fn0C)(void *self, u32 mode);
-};
-
-/* A sprite of the transition's banners */
-struct Part
-{
-    u16 unk00;  /* X, px */
-    u16 unk02;  /* Y, px */
-    u16 unk04;  /* scale (0x100 = full size) */
 };
 
 /* The scene transition's banner: five sprites side by side, 16 px apart, moved by obj_anim_e620. */
@@ -148,25 +135,6 @@ struct TransPos
     s32 y;
 };
 
-struct TransChar
-{
-    void *sprite;
-    s32 posX;
-    s32 posY;
-    s32 prevX;
-    s32 prevY;
-    s16 speedX;
-    u8 filler16[0x18 - 0x16];
-    s16 speedY;
-    u8 filler1A[0x24 - 0x1A];
-    u8 state;
-    u8 filler25;
-    u8 filler26[0x30 - 0x26];
-    const struct TransClass *klass;
-    u8 filler34[0x44 - 0x34];
-    s32 groundY;        /* the view's ground height under posX, 8.8 (transition_setup) */
-};
-
 /* Iris-in step of the scene transition: once the banner has dropped in, both heroes start
    running and a circle closes on them over 30 frames. */
 struct TransIrisStep
@@ -227,7 +195,7 @@ void cam_build_line_table(void *cam, void *arg);
 
 static inline void trans_char_start(struct TransChar *obj)
 {
-    if (obj->filler25 == 0)
+    if (obj->unk25 == 0)
         obj->speedX = gSceneLayerSetupTable[*((u8 *)gUnk_03001020 + 0x1EA2)].unk1C;
     else
         obj->speedX = gSceneLayerSetupTable[*((u8 *)gUnk_03001020 + 0x1EA2)].unk1C - 0x64;
@@ -820,7 +788,7 @@ static inline void trans_track_view(struct TransChar *obj, void *view)
     {
         obj->posY = y;
         obj->speedX = obj->posX - obj->prevX;
-        obj->speedY = y - obj->prevY;
+        obj->vspd = y - obj->prevY;
         obj->prevX = obj->posX;
         obj->prevY = y;
     }
@@ -961,8 +929,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
     case 0:
         if (scene->sceneIndex > 3)
         {
-            ((struct TransCharSprite *)scene->heroA->sprite)->unk0C = 0;
-            ((struct TransCharSprite *)scene->heroB->sprite)->unk0C = 0;
+            ((struct TransCharSprite *)(void *)scene->heroA->sprite)->unk0C = 0;
+            ((struct TransCharSprite *)(void *)scene->heroB->sprite)->unk0C = 0;
             step->group = obj_create_group_e890(heap_alloc2(0x40, 1, gTransitionTagClea, 0));
             step->state = 3;
             break;

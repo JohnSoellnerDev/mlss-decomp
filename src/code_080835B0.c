@@ -1,54 +1,13 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "tile_window.h"
-
-struct PartObj
-{
-    u16 unk0;
-    u16 unk2;
-    u16 unk4;
-    u16 unk6;
-    u32 unk8;
-    u8 filler0C[0x11 - 0x0C];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x14 - 0x13];
-    u16 unk14;
-    u8 filler16[0x18 - 0x16];
-    const u8 *descriptor;
-    u8 filler1C[0x1F - 0x1C];
-    u8 unk1F;
-    u8 filler20[0x40 - 0x20];
-    u8 *block;
-    u8 filler44[0x4C - 0x44];
-    u8 *sprite;
-    u8 filler50[0x64 - 0x50];
-    struct PartObj *prev;
-    struct PartObj *next;
-    u8 filler6C[0xE4 - 0x6C];
-    u8 *state;
-    u8 fillerE8[0xF0 - 0xE8];
-    u8 *unkF0;
-    u8 filler0F4[0x774 - 0xF4];
-    u16 unk774;
-    u16 unk776;
-    u16 unk778;
-    u16 unk77A;
-};
-
-struct Bits11
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-struct Bits12
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
+#include "struct/bits12.h"
+#include "struct/sprite_rec.h"
+#include "struct/part_obj.h"
+#include "struct/pose_bits12.h"
+#include "struct/pose_bits11.h"
+#include "struct/bits11.h"
+#include "struct/frame_obj.h"
 
 struct ActiveMgr
 {
@@ -100,23 +59,6 @@ struct FramePose
     u8 key;         /* the row key to look for */
 };
 
-struct FrameObj
-{
-    u8 filler0[8];
-    struct FramePose *pose;
-    u8 fillerC[0x28 - 0xC];
-    u8 *data;
-    u8 filler2C[0x44 - 0x2C];
-    s8 unk44;       /* frame box, scaled from the row */
-    s8 unk45;
-    s8 unk46;
-    s8 unk47;
-    s8 unk48;
-    s8 unk49;
-    u8 filler4A[0x76 - 0x4A];
-    u8 flags76;
-};
-
 /* Frame rows: 9 bytes each (key, 6 box values, -, end flag); a key of -1 ends a block. */
 extern const s16 gAnimIndexMode1[];
 extern const s8 gRowsMode1[];
@@ -135,22 +77,6 @@ struct SysBase
     u16 unk2;      /* palette banks to upload: one bit per 32-byte bank (bit 8 = BG bank 8) */
     u8 filler4[0x888 - 4];
     u8 flags888;   /* bits 1-2 set: use the alternate palettes */
-};
-
-struct PoseBits11
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
-};
-
-struct PoseBits12
-{
-    u8 b0 : 1;
-    u8 mid : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 hi3 : 3;
 };
 
 /* Sets up a map object at (x, y) through obj_setup_map_object, points it at the shared map object
@@ -178,26 +104,6 @@ struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u
     obj->unk776 = 0;
     return obj;
 }
-
-struct SpriteRec
-{
-    u8 filler0[0x04];
-    s16 unk4;
-    s16 unk6;
-    s16 unk8;
-    s16 unkA;
-    s16 unkC;
-    u16 partImage;
-    u8 filler10;
-    u8 flags11;
-    u8 bits12;
-    u8 filler13[0x16 - 0x13];
-    u16 recImage;
-    u8 filler18[0x1E - 0x18];
-    u8 palette1E;
-    u8 filler1F;
-    u8 anim20;
-};
 
 struct SpriteObj
 {
@@ -510,7 +416,7 @@ static inline void sprite_copy_pose(struct SpriteRec *p, s32 a, s32 b, s32 c, s3
     p->unkA = d;
     p->unkC = e;
     ((struct PoseBits11 *)&p->flags11)->bit6 = flip;
-    ((struct PoseBits12 *)&p->bits12)->mid = mid;
+    ((struct PoseBits12 *)&p->bits12)->mode = mid;
     ((struct PoseBits12 *)&p->bits12)->b4 = bit4;
     p->anim20 = anim;
 }

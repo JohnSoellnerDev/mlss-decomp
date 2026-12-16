@@ -1,12 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 struct ActorPart
 {
@@ -16,55 +11,6 @@ struct ActorPart
     s32 targetH;
     u8 filler0E4[0xEC - 0xE4];
     s16 slot;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 extern u32 gUnk_03000E3C;
@@ -320,7 +266,7 @@ void obj_counter_motion_to_owner(struct ActorObj *obj)
         obj->targetX = obj->owner->part->targetX + 0x1600;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->baseH;
-        *(u8 *)&obj->flags79 |= 0x20;
+        *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
@@ -352,7 +298,7 @@ void obj_pose_active_move_to_owner(struct ActorObj *obj)
         obj->targetX = obj->owner->part->targetX + (obj->paramA4 << 8);
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->baseH;
-        *(u8 *)&obj->flags79 |= 0x20;
+        *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -375,7 +321,7 @@ void obj_timer_move_then_sprite(struct ActorObj *obj)
         obj->targetX = obj->owner->part->targetX + 0x800;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->baseH;
-        *(u8 *)&obj->flags79 |= 0x20;
+        *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -454,7 +400,7 @@ void obj_arc_descend(struct ActorObj *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetH = obj->part->targetH;
-        *(u8 *)&obj->flags79 |= 0x20;
+        *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -619,7 +565,7 @@ void obj_pose_active_move_to_base(struct ActorObj *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetH = obj->baseH + 0x8000;
-        *(u8 *)&obj->flags79 |= 0x20;
+        *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -650,7 +596,7 @@ void unknown_code_0806b1d8(struct ActorObj *obj)
         obj->targetX = obj->owner->part->targetX + 0x5000;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->baseH;
-        *(u8 *)&obj->flags79 |= 0x20;
+        *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);

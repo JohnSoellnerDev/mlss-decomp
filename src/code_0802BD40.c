@@ -1,5 +1,10 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/sys_keys78.h"
+#include "struct/follow_obj.h"
+#include "struct/bits35_b.h"
+#include "struct/bits20_a.h"
+#include "struct/bits20_d.h"
 
 struct FollowFrame
 {
@@ -61,104 +66,6 @@ struct FollowVtbl
     struct FollowVtSlot step38;
 };
 
-struct FollowObj
-{
-    u8 filler0[2];
-    u8 dir2;
-    s16 rate4;
-    u8 filler6[0x0C - 0x6];
-    s32 posX;
-    s32 posY;
-    s32 unk14;
-    s32 unk18;
-    struct FollowAnim *anim;
-    u8 unk20;
-    u8 filler21[0x24 - 0x21];
-    u8 unk24;
-    u8 filler25[0x28 - 0x25];
-    struct FollowObj *subs[4];
-    u8 filler38[0x54 - 0x38];
-    u8 bank54;
-    u8 filler55[0xA8 - 0x55];
-    void *oamA8;
-    u8 fillerAC[0xD0 - 0xAC];
-    u16 *keysD0;
-    u8 fillerD4[0xFB - 0xD4];
-    u8 flagsFB;
-    u8 filler0FC[0x100 - 0xFC];
-    u16 unk100;
-    u8 filler102[0x10B - 0x102];
-    u8 range10B;
-    u8 filler10C[0x12A - 0x10C];
-    u8 unk12A;
-    u8 filler12B[0x200 - 0x12B];
-    struct FollowObj *partA;
-    struct FollowObj *partB;
-    u8 unk208;
-    u8 filler209;
-    u16 unk20A;
-    u8 filler20C;
-    u8 flags20D;
-    u8 unk20E;
-    u8 filler20F[0x214 - 0x20F];
-    u8 unk214;
-    u8 filler215[0x22C - 0x215];
-    u32 unk22C;
-    u8 filler230[0x239 - 0x230];
-    u8 unk239;
-    u8 filler23A[0x23E - 0x23A];
-    s16 speed;
-    s16 unk240;
-    s16 offX;
-    s16 offY;
-    u8 flags246;
-    u8 filler247[0x25C - 0x247];
-    s32 unk25C;
-    u16 unk260;
-    u8 filler262[0x264 - 0x262];
-    s16 unk264;
-    s16 unk266;
-    u8 filler268[0x26C - 0x268];
-    u8 unk26C;
-    u8 filler26D[0x291 - 0x26D];
-    u8 flags291;
-    u8 filler292[0x294 - 0x292];
-    struct FollowSprite *ptr294;
-    u8 filler298[0x2B5 - 0x298];
-    u8 flags2B5;
-    u8 filler2B6[0x2B8 - 0x2B6];
-    u8 flags2B8;
-    u8 filler2B9[0x338 - 0x2B9];
-    struct FollowVtbl *vt338;
-    u8 unk33C;
-    u8 filler33D;
-    s8 unk33E;
-    u8 filler33F[0x351 - 0x33F];
-    u8 flags351;
-    u8 flags352;
-    u8 flags353;
-    u8 filler354;
-    s8 count355;
-    u8 filler356[0x358 - 0x356];
-    u16 unk358;
-    u8 filler35A[0x35B - 0x35A];
-    u8 flags35B;
-    u8 filler35C[0x362 - 0x35C];
-    u16 unk362;
-    u16 unk364;
-    u8 filler366[0x368 - 0x366];
-    struct FollowFrame *frame;
-    struct FollowSprite *aux36C;
-    u8 filler370[0x388 - 0x370];
-    struct FollowObj *ptr388;
-};
-
-struct SysKeys78
-{
-    u8 filler0[0x78];
-    u16 keyEnable : 10;
-};
-
 struct Bits246
 {
     u8 filler0[0x246];
@@ -170,14 +77,6 @@ struct Bits246
 struct Bits351
 {
     u8 filler0[0x351];
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
-struct Bits35B
-{
-    u8 filler0[0x35B];
     u8 low6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
@@ -219,15 +118,6 @@ struct FollowTarget
     s32 h;
 };
 
-struct Bits20A
-{
-    u8 filler0[0x20A];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 hi5 : 5;
-} __attribute__((packed));
-
 struct Bits20B
 {
     u8 filler0[0x20B];
@@ -236,14 +126,6 @@ struct Bits20B
     u8 bit4 : 1;
     u8 mid2 : 2;
     u8 bit7 : 1;
-} __attribute__((packed));
-
-struct Bits20D
-{
-    u8 filler0[0x20D];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
 } __attribute__((packed));
 
 struct Bits24
@@ -567,7 +449,7 @@ void anchor_frame_update(struct FollowObj *obj)
             dir &= 7;
             moving->dir2 = dir << 5;
             if (((u32)(moving->unk214 << 29) >> 29) > 2)
-                ((struct Low3Bits *)&moving->unk24)->low3 = dir;
+                ((struct Low3Bits *)&moving->state)->low3 = dir;
         }
     }
     else
@@ -679,7 +561,7 @@ void update_pair_facing(struct FollowObj *obj, u8 stopLead, u8 stopFollower)
                 dir = gRomFacingTable[(angle << 16) >> 28];
                 follower->dir2 = (dir & 7) << 5;
                 if (((u32)(follower->unk214 << 29) >> 29) > 2)
-                    ((struct Low3Bits *)&follower->unk24)->low3 = dir;
+                    ((struct Low3Bits *)&follower->state)->low3 = dir;
             }
         }
     }

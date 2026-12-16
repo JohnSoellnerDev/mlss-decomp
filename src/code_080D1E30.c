@@ -1,24 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct BodyData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 pose;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 displayTimer;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseVal;
-    u8 filler118[0x11E - 0x118];
-    u16 flags;
-};
+#include "struct/sprite_entry.h"
+#include "struct/body_data.h"
+#include "struct/cc_bits.h"
+#include "struct/sprite_mirror_byte.h"
 
 struct DataConnectBits
 {
@@ -27,36 +13,11 @@ struct DataConnectBits
     u8 hi : 6;
 };
 
-struct CcBits
-{
-    u8 lo7 : 7;
-    u8 top : 1;
-};
-
-struct SpriteEntry
-{
-    u8 filler0[6];
-    u16 scale;
-    u8 filler8[0x11 - 0x8];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-    u8 anim;
-};
-
 struct ActiveBit
 {
     u8 lo5 : 5;
     u8 active : 1;
     u8 hi : 2;
-};
-
-struct SpriteMirrorByte
-{
-    u8 lo6 : 6;
-    u8 mirror : 1;
-    u8 hi : 1;
 };
 
 struct Body
@@ -255,7 +216,7 @@ void hero_a_place_at_child_target(struct Body *body)
     {
         if (zA < bodyB->z + (squashHeight << 8))
         {
-            bodyB->sprite->scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(zA, squashHeight);
+            bodyB->sprite->unk6 = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(zA, squashHeight);
         }
     }
     if (bodyA->flags & 0x20)
@@ -383,7 +344,7 @@ static inline void speeds_slow(struct Body *a, struct Body *b, struct Body *part
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 6;
+            p->sprite->frame = 6;
         p = p->next;
     }
 }
@@ -415,7 +376,7 @@ static inline void speeds_normal(struct Body *a, struct Body *b, struct Body *pa
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }
@@ -440,11 +401,11 @@ void hero_a_step_window_20e8(struct Body *body)
     partner = body->partner;
     step_motion(heroA);
 
-    if ((s16)heroB->sprite->scale <= 0xFF)
+    if ((s16)heroB->sprite->unk6 <= 0xFF)
     {
-        heroB->sprite->scale = heroB->sprite->scale + 0x10;
-        if ((s16)heroB->sprite->scale > 0x100)
-            heroB->sprite->scale = 0x100;
+        heroB->sprite->unk6 = heroB->sprite->unk6 + 0x10;
+        if ((s16)heroB->sprite->unk6 > 0x100)
+            heroB->sprite->unk6 = 0x100;
     }
 
     rate = (s16)heroA->rate;
@@ -843,7 +804,7 @@ void body_link_partner_fx_slot55(struct Body *body)
         body->scale = 0x100;
         resolve_contact_action(body, target, 0, 0, 0x0423448C);
         body->count++;
-        if (target->data->displayTimer > 0 || (target->data->flags111 & 2))
+        if (target->data->hp > 0 || (target->data->flags111 & 2))
         {
             switch (body->sprite->anim - 3)
             {
@@ -1132,7 +1093,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
         body->scale = 0x100;
         resolve_contact_action(body, partner, 0, 0, 0x0423458C);
         body->count++;
-        if (partner->data->displayTimer > 0 || (partner->data->flags111 & 2))
+        if (partner->data->hp > 0 || (partner->data->flags111 & 2))
         {
             /* effect position: the partner's target (8.8 fixed point) plus its offset */
             switch (body->sprite->anim)

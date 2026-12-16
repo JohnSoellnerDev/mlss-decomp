@@ -1,35 +1,15 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd;
-    u8 unk21;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/flags79_bits.h"
+#include "struct/flags77_bits.h"
 
 struct PoseFlagBits
 {
     u8 bit0 : 1;
     u8 mode : 2;
     u8 high : 5;
-};
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct Flags77Bits
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
 };
 
 struct ActorPart
@@ -48,58 +28,6 @@ struct ActorPart
     s16 slot;
     u8 filler4[0xF6 - 0xEE];
     s16 timerF6;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    void (*savedState)(struct ActorObj *);
-    u8 filler54[0x58 - 0x54];
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-                s32 acc94; /* gravity: added to dh every frame of a jump or drift */
-      s32 unk98;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 void sound_stop_song(u32 song);
@@ -201,7 +129,7 @@ void release_then_move(struct ActorObj *obj);
    and waits 0x20 frames before wait_then_spawn_part_short. */
 void drift_settle(struct ActorObj *obj)
 {
-    obj->dh += obj->acc94;
+    obj->dh += obj->dhStep;
     obj->posX += obj->dx;
     obj->posY += obj->dy;
     obj->posH += obj->dh;
@@ -233,7 +161,7 @@ void wait_then_spawn_part_short(struct ActorObj *obj)
         obj->targetX = owner->part->targetX + 0x200;
         obj->targetY = owner->part->targetY;
         obj->targetH = owner->part->targetH;
-        obj->acc94 = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                    obj->targetY - obj->baseY, obj->targetH - obj->baseH,
                                    0x400, 0x200, 0x100, 0);
         set_slot_value(0x8D, -1);
@@ -246,7 +174,7 @@ void drift_settle_short(struct ActorObj *obj)
     /* One drift frame: applies gravity to the vertical speed and moves the object by
        its velocity. Once it has fallen to its target height, snaps onto the target,
        takes action 4 and counts down 0xA frames before going idle. */
-    obj->dh += obj->acc94;
+    obj->dh += obj->dhStep;
     obj->posX += obj->dx;
     obj->posY += obj->dy;
     obj->posH += obj->dh;
@@ -282,13 +210,13 @@ void count_down_then_idle(struct ActorObj *obj)
    frames and then hands over to wait_then_spawn_part. */
 void bounce_step(struct ActorObj *obj)
 {
-    obj->dh += obj->acc94;
+    obj->dh += obj->dhStep;
     obj->posH += obj->dh;
     if (obj->targetH >= obj->posH)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->posH = obj->targetH;
-        obj->unk98++;
+        obj->ground++;
         obj->timer = 8;
         obj->state = wait_then_spawn_part;
     }
@@ -351,7 +279,7 @@ void height_step_finish(struct ActorObj *obj)
         struct ActorObj *partner = (struct ActorObj *)((u8 *)obj->part + 8);
 
         partner->handler68 = on_arrive;
-        partner->unk6C = obj->unk6C;
+        partner->unk6C = (u32)obj->unk6C;
         obj->unk6C = index;
         if (partner->part->timerF6 != 0)
         {
@@ -535,7 +463,7 @@ void start_drift(struct ActorObj *obj)
     obj->targetX = owner->part->targetX + 0x3000;
     obj->targetY = owner->part->targetY;
     obj->targetH = obj->part->targetH;
-    obj->acc94 = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                obj->targetY - obj->baseY, obj->targetH - obj->baseH, 0x400, 0x400, 0x100, 0);
     set_slot_value(0x8D, -1);
     obj->state = drift_step;
@@ -550,7 +478,7 @@ void start_move_3400(struct ActorObj *obj)
     obj->targetX = owner->part->targetX + 0x3400;
     obj->targetY = owner->part->targetY;
     obj->targetH = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
@@ -585,7 +513,7 @@ void start_move_3800(struct ActorObj *obj)
     obj->targetX = owner->part->targetX + 0x3800;
     obj->targetY = owner->part->targetY;
     obj->targetH = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
@@ -606,7 +534,7 @@ void start_move_2800(struct ActorObj *obj)
     obj->targetX = owner->part->targetX + 0x2800;
     obj->targetY = owner->part->targetY;
     obj->targetH = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
@@ -697,7 +625,7 @@ void start_move_3000(struct ActorObj *obj)
     obj->targetX = owner->part->targetX + 0x3000;
     obj->targetY = owner->part->targetY;
     obj->targetH = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -834,7 +762,7 @@ void prepare_jump(struct ActorObj *obj)
     obj->targetX = owner->part->targetX + 0x3400;
     obj->targetY = owner->part->targetY;
     obj->targetH = obj->baseH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
     start_motion(obj);

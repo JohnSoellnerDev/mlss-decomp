@@ -1,15 +1,10 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct Sensor
-{
-    u8 filler0[0x8];
-    s8 flag8;
-    s8 kind;
-    u8 filler0A[0x18 - 0xA];
-    u16 unk18;
-    u16 unk1A;
-};
+#include "struct/sprite_flag_bits.h"
+#include "struct/flag_bits.h"
+#include "struct/behavior.h"
+#include "struct/sensor.h"
+#include "struct/state_bits.h"
 
 struct Sprite
 {
@@ -25,57 +20,17 @@ struct Sprite
     s16 timer;
 };
 
-struct FlagBits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct StateBits
-{
-    u8 low3 : 3;
-    u8 high5 : 5;
-};
-
 struct FacingBits
 {
     u8 dir : 3;
     u8 high5 : 5;
 } __attribute__((packed));
 
-struct Behavior
-{
-    u8 filler0[0x158];
-    struct ZoneAnim *anim158;
-    u8 filler15C[0x166 - 0x15C];
-    s16 variant166; /* obj->variant */
-    u8 filler168[0x178 - 0x168];
-    u16 index178;
-    u16 unk17A;
-    u16 timer17C;
-    u8 filler17E[0x184 - 0x17E];
-    s32 homeX;
-    s32 homeY;
-};
-
 struct MirrorBits
 {
     u8 low6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct SpriteFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 struct CompanionObj
@@ -905,7 +860,7 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
     ((struct FlagBits *)&obj->flags33D)->bit3 = 1;
     init_size_and_pose(child);
     spr = obj->sprite;
-    facing = obj->sensor->flag8;
+    facing = (s8)obj->sensor->unk8;
     ((struct MirrorBits *)&spr->mirror)->bit6 = facing & 1;
     obj->variant = (*sprp)->record;
     obj->homeX = obj->x;
@@ -1024,7 +979,7 @@ void random_pose(void *owner, struct CompanionObj *obj, u32 *slot)
         break;
     }
     sprite_step_e6a0(obj->sprite);
-    ai->index178 = rand_below(4, mt19937_next()); /* obj->index1D0 */
+    ai->index = rand_below(4, mt19937_next()); /* obj->index1D0 */
     *slot = (u32)obj_roll_spawn;
 }
 
@@ -1091,18 +1046,18 @@ void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32
     {
     case 0:
         if (obj->y <= partner->y)
-            obj->vy = speeds[behavior->index178];
+            obj->vy = speeds[behavior->index];
         else
-            obj->vy = -speeds[behavior->index178];
+            obj->vy = -speeds[behavior->index];
         obj->y += obj->vy;
         break;
     case 1:
         if (partner->y > obj->y)
         {
             if (obj->x <= partner->x)
-                obj->vx = speeds[behavior->index178];
+                obj->vx = speeds[behavior->index];
             else
-                obj->vx = -speeds[behavior->index178];
+                obj->vx = -speeds[behavior->index];
             obj->x += obj->vx;
         }
         break;
@@ -1408,13 +1363,13 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     }
     if (obj_target_in_reach(obj, target))
     {
-        if (ai->timer17C >= ai->anim158->unk1A)
+        if (ai->timer >= ai->anim158->unk1A)
         {
-            ai->index178 += ai->anim158->unk1C;
-            if (ai->index178 > ai->anim158->unk1E)
-                ai->index178 = ai->anim158->unk1E;
+            ai->index += ai->anim158->unk1C;
+            if (ai->index > ai->anim158->unk1E)
+                ai->index = ai->anim158->unk1E;
         }
-        ai->timer17C = 0;
+        ai->timer = 0;
         obj_random_cell(obj, 4);
         *slot = (u32)zone_target_check;
         return;
@@ -1446,5 +1401,5 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         z = target->z + target->dz + 0x2900;
     start_move_to_3d(obj, target->x, target->y, z, speed, zero);
     step_pos_xyz(obj);
-    ai->timer17C++;
+    ai->timer++;
 }

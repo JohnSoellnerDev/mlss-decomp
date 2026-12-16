@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/body_data.h"
 
 struct Sprite
 {
@@ -11,35 +12,6 @@ struct Sprite
     u8 b1E;
     u8 filler1F[0x21 - 0x1F];
     u8 state;
-};
-
-struct BodyData
-{
-    u8 filler0[0x10];
-    struct Sprite *group;
-    u8 filler14[0x34 - 0x14];
-    struct Body *member;
-    u8 filler38[0x40 - 0x38];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler4C[0xD8 - 0x4C];
-    s32 limitX;
-    s32 height;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 pose;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 fillerF8[0x102 - 0xF8];
-    s16 pow;          /* attack */
-    s16 defense;      /* subtracted in the damage formula */
-    u8 filler106[0x10A - 0x106];
-    u16 powScale;     /* attack multiplier, 0x100 = 1.0 */
-    u16 defScale;     /* defense multiplier, 0x100 = 1.0 */
-    u8 unk10E[0x113 - 0x10E];
-    u8 unk113;
-    u32 damageScale;  /* damage multiplier, 0x100 = 1.0; only used above 1.0 */
 };
 
 struct Body
@@ -157,7 +129,7 @@ s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
     if (contact == 0)
     {
         struct BodyData *attackerData = attacker->data;
-        s32 damageScale = attackerData->damageScale;
+        s32 damageScale = attackerData->poseVal;
         s32 pow = attackerData->pow;
         u16 powScale = attackerData->powScale;
         struct BodyData *targetData = target->data;
@@ -225,7 +197,7 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
     if (slot == 0)
     {
         struct BodyData *attacker = other->data;
-        s32 damageScale = attacker->damageScale;
+        s32 damageScale = attacker->poseVal;
         s32 pow = attacker->pow;
         u16 powScale = attacker->powScale;
         struct BodyData *defender = body->data;
@@ -342,7 +314,7 @@ void fall_step_then_remove(struct Body *body)
         linked->unk68 = (void *)on_arrive;
         linked->unk6C = body->unk6C;
         body->unk6C = pending;
-        if (linked->data->unkF6 != 0)
+        if (linked->data->hp != 0)
         {
             linked->state = (void *)set_state_when_shown;
             sprite_set_action(linked, 0x13, 0, 0);

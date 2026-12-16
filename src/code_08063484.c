@@ -1,14 +1,8 @@
 #include "global.h"
 #include "structs.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 counter0C;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flip;  /* bit 6: mirrored */
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -84,21 +78,6 @@ static inline void set_rebuild_flag(struct ActorObj *obj)
 
     *flags = *flags | 0x20;
 }
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
 
 // The spawned child takes over the kind and two flag bits of its parent.
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
@@ -362,7 +341,7 @@ void obj_spawn_child_11c(struct ActorObj *obj)
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         child = obj_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
-                          obj->baseH / 0x100 + 16, ((struct PoseBits6 *)&obj->pose->flip)->bit6, 1);
+                          obj->baseH / 0x100 + 16, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         obj->child = child;
         obj_child_flags(obj, child, 0x20);
         child->handler68 = on_arrive;

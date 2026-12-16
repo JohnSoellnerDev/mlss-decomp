@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/class_vt.h"
+#include "struct/obj_class.h"
+#include "struct/trans_char.h"
 
 struct SpriteObj
 {
@@ -14,31 +17,12 @@ struct SpriteObj
     u8 unk12;
 };
 
-struct ObjClass
-{
-    u8 filler0[0x30];
-    s16 thisOffset30;
-    u16 filler32;
-    void (*fn34)(void *self);
-    s16 thisOffset38;
-    u16 filler3A;
-    void (*fn3C)(void *self);
-};
-
 struct ObjKlassA
 {
     u8 filler0[0x10];
     s16 thisOffset10;
     u16 filler12;
     void (*fn14)(void *self);
-};
-
-struct ClassVt
-{
-    u8 filler0[8];
-    s16 thisOffset;
-    u16 filler0A;
-    void (*fn0C)(void *self, u32 mode);
 };
 
 struct TransObj
@@ -212,26 +196,6 @@ void *effect_create_sprites(void *obj);
 u32 effect_step_c(void *obj);
 void obj_release_child_free_b(void *obj, u32 flags);
 
-struct TransChar
-{
-    struct SpriteObj *sprite;
-    s32 x;
-    s32 y;
-    s32 prevX;
-    s32 prevY;
-    u16 vx;
-    u8 filler16[0x18 - 0x16];
-    u16 vspd;
-    u8 filler1A[0x25 - 0x1A];
-    u8 unk25;
-    u8 filler26[0x30 - 0x26];
-    const struct TransClass *klass;
-    u8 filler34[0x36 - 0x34];
-    u16 flags36;
-    u8 filler38[0x44 - 0x38];
-    s32 limitY;
-};
-
 struct TransRec
 {
     u32 state;
@@ -310,19 +274,19 @@ static inline void trans_reset_char(struct TransChar *o)
     o->sprite->unk0C = 0;
     ((struct SpriteBit12 *)o->sprite)->bit5 = 0;
     o->flags36 &= 0xFFFE;
-    o->vx = 0;
+    o->speedX = 0;
 }
 
 static inline void trans_track_view(struct TransChar *o, void *view)
 {
-    s32 vy = (s32)(view_coord((u32)view, o->x) << 16) >> 8;
-    o->limitY = vy;
-    if (o->y > vy)
+    s32 vy = (s32)(view_coord((u32)view, o->posX) << 16) >> 8;
+    o->groundY = vy;
+    if (o->posY > vy)
     {
-        o->y = vy;
-        o->vx = o->x - o->prevX;
+        o->posY = vy;
+        o->speedX = o->posX - o->prevX;
         o->vspd = vy - o->prevY;
-        o->prevX = o->x;
+        o->prevX = o->posX;
         o->prevY = vy;
     }
     else
@@ -370,8 +334,8 @@ struct TransRecD *transition_states_obj_init_scan_pool(struct TransRecD *trans, 
 
 static inline u32 trans_char_falling(struct TransChar *o)
 {
-    s32 y = o->y;
-    s32 limit = o->limitY;
+    s32 y = o->posY;
+    s32 limit = o->groundY;
 
     return y < limit;
 }
@@ -511,7 +475,7 @@ static inline void trans_place_cam_obj(struct TransGame *game)
     struct CamPos pos;
     s32 *p;
 
-    pos = *(struct CamPos *)&game->charA->x;
+    pos = *(struct CamPos *)&game->charA->posX;
     p = &pos.x;
     p[0] -= game->camX;
     p[1] -= game->camY;

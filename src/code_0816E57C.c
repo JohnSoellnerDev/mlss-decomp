@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/key_ram.h"
 
 struct EffectObj
 {
@@ -48,14 +49,6 @@ extern const s16 gLanguageRowOffsets[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-struct KeyRam
-{
-    u8 filler0[0x2A];
-    u16 held;
-    u8 filler2C[0x8C0 - 0x2C];
-    u8 lang8C0;
-};
-
 extern struct KeyRam gSys;
 
 // The BG tilemap obj_draw_counter draws in (VRAM screen block 14, 32 cells a row). Its rows from

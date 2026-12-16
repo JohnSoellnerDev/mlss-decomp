@@ -1,15 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Task
-{
-    struct Task *next;
-    u32 fn;
-    u8 *data;
-    struct PopupNode *node;
-    u16 timer;
-};
+#include "struct/flags76_bits.h"
+#include "struct/sprite_record.h"
+#include "struct/task.h"
+#include "struct/sprite_part.h"
+#include "struct/obj_slot.h"
 
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
@@ -33,19 +29,6 @@ struct PopupDirtyBits
 };
 
 struct SpriteRing;
-
-struct SpritePart
-{
-    u8 filler0[0x28];
-    struct SpriteRing *ring;
-    u8 filler2C[0x76 - 0x2C];
-    u8 flags76;
-    u8 index;
-    u8 filler78[0x94 - 0x78];
-    s32 unk94;
-    u8 filler98[0xB2 - 0x98];
-    u16 unkB2;
-};
 
 struct PartIndexBits
 {
@@ -86,14 +69,6 @@ struct ModeBits
     u8 hi5 : 5;
 };
 
-/* World.slotA / slotB: a part at +8 (OBJ_SLOT_PART), and the object linked to it. */
-struct ObjSlot
-{
-    u8 filler0[0x38];
-    struct SpriteObj *link;
-    u8 filler3C[0x7E - 0x3C];
-    u8 flags7E;     /* the part's flags76: ModeBits.mode 1 while it is in play */
-};
 #define OBJ_SLOT_PART(slot) ((struct SpritePart *)((u8 *)(slot) + 8))
 
 struct SpriteObj;
@@ -108,25 +83,11 @@ struct RingFlagsBits
     u8 rest : 7;
 };
 
-struct Flags76Bits
-{
-    u8 lo3 : 3;
-    u8 mid3 : 3;
-    u8 hi2 : 2;
-};
-
 struct RecordStateBits
 {
     u8 lo1 : 1;
     u8 mid2 : 2;
     u8 hi5 : 5;
-};
-
-struct SpriteRecord
-{
-    u8 filler0[0x11];
-    u8 flags11; /* 0x40: facing left (mirrors the box in X) */
-    u8 state;
 };
 
 struct SpriteRing
@@ -988,14 +949,14 @@ void draw_obj_pose(struct SpriteObj *obj)
             }
             shift = ring->kind + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
-            ((struct RecordStateBits *)&obj->record->state)->mid2 = 1;
+            ((struct RecordStateBits *)&obj->record->unk12)->mid2 = 1;
             ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
         }
         else
         {
             if (!((struct RingFlags111 *)&ring->flags111)->timed)
                 effect_spawn_at(pose, posX, posY, posZ, obj);
-            busy = obj->record->state & 0x20;
+            busy = obj->record->unk12 & 0x20;
             if (busy == 0)
             {
                 if (((struct RingFlags111 *)&ring->flags111)->timed)
@@ -1111,7 +1072,7 @@ void sprite_objects_obj_set_mode(struct SpriteObj *obj, s32 mode)
     default:
         return;
     }
-    ((struct RecordStateBits *)&obj->record->state)->mid2 = 0;
+    ((struct RecordStateBits *)&obj->record->unk12)->mid2 = 0;
     ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
     obj->b8 = 0;
     taskFn = (u32)obj_step_task;
@@ -1186,7 +1147,7 @@ void task_release_obj(struct Task *task)
         set_slot_value(0x71, -1);
     }
     record = obj->record;
-    ((struct RecordStateBits *)&record->state)->mid2 = 0;
+    ((struct RecordStateBits *)&record->unk12)->mid2 = 0;
     place_targets(obj, obj->posX / 0x100 - 0x16, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
     set_motion_start(obj, 0x80);
     task->fn = (u32)obj_update_pose;

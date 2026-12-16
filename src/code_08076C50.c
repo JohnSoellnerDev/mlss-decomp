@@ -1,13 +1,7 @@
 #include "global.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/flag_bits.h"
+#include "struct/flag_bits5.h"
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
@@ -72,19 +66,6 @@ struct ActorObj
     s16 phase;
     s16 linkB;
     s16 linkH;
-};
-
-struct FlagBits
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
-
-struct FlagBits5
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
 };
 
 struct Bits77
@@ -197,7 +178,7 @@ void spawn_child_4046(struct ActorObj *obj)
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
-        ((struct FlagBits *)&child->flags)->bit0 = 1;
+        ((struct FlagBits *)&child->flags)->b0 = 1;
         set_slot_value(0x9D, -1);
         obj->state = step_start_child_anim;
     }

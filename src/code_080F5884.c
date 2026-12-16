@@ -2,6 +2,11 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "world_shake.h"
+#include "struct/owner.h"
+#include "struct/slot_entry.h"
+#include "struct/slot_sprite.h"
+#include "struct/part_template.h"
+#include "struct/slot_pos.h"
 
 struct World
 {
@@ -109,19 +114,6 @@ struct SlotObj
     u16 motionFlags; /* which anim_set_motion_* moves are running */
 };
 
-/* The sprite object at +8 of a SlotObj. */
-struct SlotSprite
-{
-    u8 filler0[0x10];
-    s32 x; /* 1/256 pixels */
-    s32 y;
-    s32 height;
-    u8 filler1C[0x38 - 0x1C];
-    s32 unk38; /* another x, y, z, in 1/256 pixels */
-    s32 unk3C;
-    s32 unk40;
-};
-
 #define SLOT_STATUS_BUSY 2
 #define SLOT_LOCK_MASK 6 /* SlotObj.flags7E bits 1-2 */
 
@@ -219,35 +211,11 @@ struct OwnerState
     struct ShakeTimer shake;    /* SHAKE_TIMING, SHAKE_PERIOD */
 };
 
-struct Owner
-{
-    u8 filler0[0x2C];
-    struct OwnerState *state;
-};
-
 /* Inline copy of owner_set_flags_1788 (code_080F8900.c): sets `mask` in the owner state's word at 0x1788. */
 static inline void owner_state_set_flags(struct Owner *owner, u32 mask)
 {
-    *(u32 *)((u8 *)owner->state + 0x1788) |= mask;
+    *(u32 *)((u8 *)owner->unk2C + 0x1788) |= mask;
 }
-
-/* One of the 4 overlay sprites a script can show (cmd_spawn_obj claims a free one). */
-struct SlotEntry
-{
-    struct SlotPos *sprite;
-    u16 baseX;   /* screen position the script asked for */
-    u16 baseY;
-    u16 offsetX; /* added to it: the followed entity's position, or 0 */
-    u16 offsetY;
-};
-
-struct SlotPos
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0xA];
-    u16 depth; /* 0x7FFF - y: lower sprites draw in front */
-};
 
 /* Moves entry idx's sprite to its base position plus its offset. */
 static inline void slot_entry_place_sprite(u8 **table, u8 idx)
@@ -260,7 +228,7 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
 
     base += off;
     entry = (struct SlotEntry *)base;
-    sprite = entry->sprite;
+    sprite = (struct SlotPos *)entry->obj;
     sprite->x = entry->baseX + entry->offsetX;
     y = entry->offsetY;
     base = (u8 *)(u32)entry->baseY;
@@ -293,13 +261,6 @@ void sprite_set_action(u8 *obj, u32 a, u32 b, u32 c);
 void obj_track_target(u8 *target);
 void state_update_hero_markers(void);
 void anim_dispatch(u8 *obj, s32 value, u32 a, u32 b);
-struct PartTemplate
-{
-    u8 filler0[8];
-    u8 *sprite;
-    u8 filler0C[0x2C - 0x0C];
-};
-
 extern const struct PartTemplate gPartTemplates[];
 
 static inline u8 *slot_entity(s32 idx)
@@ -393,7 +354,7 @@ u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extr
               + *(s8 *)(*(u8 **)(gWorld->slots[cmd[2]] + 0xE4) + 6);
         break;
     }
-    set_var(extra, dst + 0x18, (u8 *)owner->state + 0x1794, dst + 0xA8, *(s16 *)cmd, (s16)value);
+    set_var(extra, dst + 0x18, (u8 *)owner->unk2C + 0x1794, dst + 0xA8, *(s16 *)cmd, (s16)value);
     return 1;
 }
 
@@ -724,7 +685,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     if (world->callback24 != state_update_hero_markers)
     {
         flag = 0x200;
-        *(u32 *)((u8 *)owner->state + 0x1788) |= flag;
+        *(u32 *)((u8 *)owner->unk2C + 0x1788) |= flag;
         world->unk30 = 10;
         world->callback24 = state_countdown_then_clear;
     }
@@ -1002,7 +963,7 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
         {
             release_block((void *)old);
         }
-        block = lookup_or_alloc_13b4(*(u16 *)gPartTemplates[args[1]].sprite, value, -1, 1);
+        block = lookup_or_alloc_13b4(*(u16 *)(u8 *)gPartTemplates[args[1]].tiles, value, -1, 1);
         gWorld->partGfx[args[0]] = block;
         break;
     case 1:
@@ -1112,7 +1073,7 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         break;
     case 3:
         obj = (struct SlotObj *)gWorld->slots[args[0]];
-        obj->partData = gPartTemplates[args[1]].sprite;
+        obj->partData = (u8 *)gPartTemplates[args[1]].tiles;
         obj->unkCB = obj->partData[4];
         obj->unkCC = obj->partData[5];
         obj->unkCD = obj->partData[6];
@@ -1137,13 +1098,13 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
     u16 t;
     u16 *field;
 
-    if (owner->state->slotCode <= 6)
+    if (owner->unk2C->slotCode <= 6)
     {
         srcIdx = ((struct SlotByteFD *)obj)->lo;
     }
     else
     {
-        srcIdx = owner->state->slotCode - 7;
+        srcIdx = owner->unk2C->slotCode - 7;
     }
     dst = (struct SlotObj *)gWorld->slots[*cmd];
     dstSprite = (struct SlotSprite *)((u8 *)dst + 8);
@@ -1187,16 +1148,16 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
  * A negative length is made positive; the frames per swing are length / amplitude. */
 u32 cmd_set_ctx_fields(struct Owner *owner, u8 *unused, s32 *args)
 {
-    owner->state->shakeCtrl.vertical = *args++;
+    owner->unk2C->shakeCtrl.vertical = *args++;
     if (*args < 0)
     {
         *args = -*args;
     }
-    owner->state->shake.timer = owner->state->shake.period = args[0] / args[1];
+    owner->unk2C->shake.timer = owner->unk2C->shake.period = args[0] / args[1];
     args++;
-    owner->state->shake.amplitude = *args++;
-    owner->state->shakeCtrl.swings = *args;
-    owner->state->shakeCtrl.stop = 2;
+    owner->unk2C->shake.amplitude = *args++;
+    owner->unk2C->shakeCtrl.swings = *args;
+    owner->unk2C->shakeCtrl.stop = 2;
     return 1;
 }
 

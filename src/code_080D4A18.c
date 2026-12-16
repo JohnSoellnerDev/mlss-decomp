@@ -1,13 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-/* Only the draw layer is used here; the sprite's other fields are elsewhere. */
-struct HeroSprite
-{
-    u8 filler0[0x20];
-    u8 layer;
-};
+#include "struct/hero_sprite.h"
 
 struct HeroBody
 {
@@ -146,7 +140,7 @@ static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 4;
+            p->sprite->frame = 4;
         p = p->next;
     }
 }
@@ -178,7 +172,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }

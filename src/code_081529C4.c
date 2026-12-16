@@ -1,5 +1,9 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/half_bit0.h"
+#include "struct/child_obj.h"
+#include "struct/sprite_bits1_f.h"
+#include "struct/cam_target.h"
 
 void obj_clear_offset_14(void *obj);
 void obj_set_char_offset(void *obj);
@@ -45,12 +49,6 @@ struct CharObj
     struct ChildTable *table;
     u8 filler34[0x36 - 0x34];
     u16 flags; /* CHAR_FLAG_* */
-};
-
-struct CamTarget
-{
-    u8 filler0[0xC];
-    s32 ofsX;
 };
 
 struct GameState
@@ -123,15 +121,6 @@ struct ModeTable
     s16 off38;
     u8 filler3A[0x3C - 0x3A];
     void (*fn3C)(void *);
-};
-
-struct SpriteBits1F
-{
-    u8 filler0[0x1F];
-    u8 lo2 : 2;
-    u8 b2 : 2;
-    u8 b4 : 2;
-    u8 hi2 : 2;
 };
 
 struct ObjRecord
@@ -217,12 +206,6 @@ enum
     DROP_STATE_DONE,
 };
 
-struct HalfBit0
-{
-    u16 b0 : 1;
-    u16 rest : 15;
-};
-
 /* A hero of the scene (gGamePtr->charA / charB) as its message handler sees it. */
 struct HeroSprite
 {
@@ -276,12 +259,6 @@ struct ChildTable
     s16 off18;
     u8 filler1A[0x1C - 0x1A];
     void (*idle)(void *obj, u32 arg3);
-};
-
-struct ChildObj
-{
-    u8 filler0[0x30];
-    struct ChildTable *table;
 };
 
 #define CHAR_FLAG_HURT 1
@@ -1262,9 +1239,9 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             if (obj->y > obj->groundY)
             {
                 set_slot_value(0x38, -1);
-                ((struct SpriteBits1F *)obj_get_sprite(obj))->lo2 = obj->landedBits;
-                ((struct SpriteBits1F *)obj_get_sprite(obj))->b2 = obj->landedBits;
-                ((struct SpriteBits1F *)obj_get_sprite(obj))->b4 = obj->landedBits;
+                ((struct SpriteBits1F *)obj_get_sprite(obj))->a = obj->landedBits;
+                ((struct SpriteBits1F *)obj_get_sprite(obj))->b = obj->landedBits;
+                ((struct SpriteBits1F *)obj_get_sprite(obj))->c = obj->landedBits;
                 obj->sub->bit5 = 0;
                 obj_set_vy_if_free(gGamePtr->camTarget, (s16)obj->vy);
                 obj->timer = 20;

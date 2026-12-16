@@ -1,15 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct PairSprite
-{
-    u8 filler0[4];
-    u16 half4;
-    u16 half6;
-    u8 filler8[0x20 - 0x8];
-    u8 frame20;
-};
+#include "struct/pair_sprite.h"
 
 struct Flag351Bits
 {
@@ -341,7 +333,7 @@ void init_sub_unit_table(struct PairObj *obj, struct PairSub *unit)
     obj_set_id(unit, 0x1030);
     sprite = unit->sprite;
     frame = obj->fieldFB >> 3;
-    sprite->frame20 = frame;
+    sprite->prio20 = frame;
     unit->field239 = frame;
     obj_init_from_table(obj->oamBlocks[0], 4, obj->subA, 0);
     unit->field355 = 0x46;

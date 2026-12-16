@@ -1,12 +1,8 @@
 #include "global.h"
 #include "structs.h"
-
-struct AreaEntry
-{
-    u8 area;
-    u8 unk1;
-    u8 filler2[22];
-};
+#include "struct/area_entry.h"
+#include "struct/metatile_map_obj.h"
+#include "struct/scroll_obj.h"
 
 struct SysWords
 {
@@ -18,22 +14,6 @@ struct MapStateDD0
 {
     u8 bytes[12];
     u16 half[4];
-};
-
-/* The map object's metatile layers (as struct MetatileMapObj in code_0805799C.c). */
-struct MetatileMapObj
-{
-    u8 filler0[0x1E];
-    u16 selector;
-    u8 filler20[0x2A - 0x20];
-    u16 layerCols[3];
-    u8 filler30[0x94 - 0x30];
-    u16 *bgBuf;
-    u16 *tilemap;
-    u8 filler9C[0xA8 - 0x9C];
-    u16 (*metatiles)[4];
-    u8 fillerAC[0x579 - 0xAC];
-    u8 bgDirty;
 };
 
 extern const u32 gSceneDataPtrTable[];
@@ -369,31 +349,6 @@ void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
 extern u16 gUnk_02000014[];
 extern u16 gUnk_02000016[];
 extern u16 gUnk_0200001C[];
-
-/* The map object's scroll state for its 3 BG layers (index 2 is the main layer). */
-struct ScrollObj
-{
-    u8 filler0[0x22];
-    u16 targetX;
-    u16 targetY;
-    u8 filler26[0x36 - 0x26];
-    u16 width[3];
-    u16 height[3];
-    u8 filler42[0x4E - 0x42];
-    s16 camX[3];
-    s16 camY[3];
-    s16 scrollX[3];
-    s16 scrollY[3];
-    s16 unk66[3];
-    s16 unk6C[3];
-    u16 baseX[3];
-    u16 baseY[3];
-    s16 rateX[3];
-    s16 rateY[3];
-    u8 flags[3];
-    u8 filler8D[0x579 - 0x8D];
-    u8 bgDirty;
-};
 
 /* Sets the scroll target (x, y). The main layer (2) follows the target exactly; the other two
  * layers scroll at their own rate from their base position, clamped to their map size. Then the
@@ -874,7 +829,7 @@ void obj_free_buffers_and_remove(u8 *obj, u32 kind)
 /* Returns byte 1 (unk1) of the gAreaEntryTable entry for area index `areaIdx`; the flag bit of the index is not masked here. */
 u8 area_entry_byte1(u32 unused, u16 areaIdx)
 {
-    return gAreaEntryTable[areaIdx].unk1;
+    return gAreaEntryTable[areaIdx].layout;
 }
 
 /* Returns the `area` byte of the gAreaEntryTable entry `idx` (`unused` is the callers' extra argument, ignored). */
@@ -902,7 +857,7 @@ u16 count_area_entries(void)
     u32 count = 0;
     const struct AreaEntry *entry = gAreaEntryTable;
 
-    while (entry->area != 0xFF && entry->unk1 != 0xFF)
+    while (entry->area != 0xFF && entry->layout != 0xFF)
     {
         entry++;
         count++;

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "rope_jump.h"
+#include "struct/vt_slot.h"
 
 extern u8 fill_rect_4bpp_clip[];
 extern u8 span_fill_rows[];
@@ -70,12 +71,6 @@ struct FourChildObj
     const u8 *cls;
 };
 
-struct VtSlot
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)(void *, u32);
-};
 void obj_release_sprites(void *obj);
 void obj_update_sprites(void *obj);
 void obj_update_frame_flags(void *obj);
@@ -905,7 +900,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     {
         /* the child's class at +0x10, its destructor slot at +8 */
         slot = (struct VtSlot *)(*(u8 **)(child + 0x10) + 8);
-        slot->fn(child + slot->offset, 3);
+        ((void (*)(void *, u32))slot->fn)(child + slot->offset, 3);
     }
     if (obj->unk3C != NULL)
         free_if_bit0(obj->unk3C, 3);
@@ -915,7 +910,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     if (child != NULL)
     {
         slot = (struct VtSlot *)(*(u8 **)(child + 0x18) + 0x10);
-        slot->fn(child + slot->offset, 3);
+        ((void (*)(void *, u32))slot->fn)(child + slot->offset, 3);
     }
     if (obj->unk44 != NULL)
         obj_free_pair_bufs(obj->unk44, 3);
@@ -925,7 +920,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     if (child != NULL)
     {
         slot = (struct VtSlot *)(*(u8 **)(child + 0xC) + 8);
-        slot->fn(child + slot->offset, 3);
+        ((void (*)(void *, u32))slot->fn)(child + slot->offset, 3);
     }
     obj_run_callbacks();
     set_flags_2_3(obj->unk14);

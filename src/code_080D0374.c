@@ -1,77 +1,19 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x0E];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-    u8 anim;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
+#include "struct/hero_data_flag_bits.h"
 
 struct HeroStepBits
 {
     u8 low : 5;
     u8 step : 3;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroDataFlagBits
-{
-    u8 unk0 : 1;
-    u8 partnerLinked : 1;
-    u8 unk2 : 6;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF0 - 0xEE];
-    struct HeroEffectDesc *effect;
-    u8 filler0F4[0xF6 - 0xF4];
-    s16 displayTimer;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
 };
 
 struct HeroBody
@@ -196,12 +138,6 @@ void sprite_objects_draw_obj_tiles(u32 col, u32 row);
 void hero_a_child_finish_place(struct HeroBody *body);
 void hero_b_anim_and_step_rate8_alt(struct HeroBody *body);
 
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
-};
-
 extern struct KeyState gSys;
 
 static inline void world_mode_or2(void)
@@ -286,7 +222,7 @@ static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 8;
+            p->sprite->frame = 8;
         p = p->next;
     }
 }
@@ -318,7 +254,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }
@@ -350,7 +286,7 @@ static inline void frames_slower(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 4;
+            p->sprite->frame = 4;
         p = p->next;
     }
 }
@@ -403,7 +339,7 @@ void hero_body_blend_to_a(struct HeroBody *body)
     }
     count = body->unk9C + 1;
     body->unk9C = count;
-    if ((((u8)count ^ 1) & 1) != 0 || body->sprite->anim > 0xA)
+    if ((((u8)count ^ 1) & 1) != 0 || body->sprite->unk21 > 0xA)
     {
         if (HERO_MODE_ACTIVE(body->mode))
             next = hero_start_step_eighth;
@@ -413,7 +349,7 @@ void hero_body_blend_to_a(struct HeroBody *body)
     else
     {
         ((struct HeroStepBits *)&body->unk78)->step = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(count, 3);
-        sprite_set_action(body, body->sprite->anim + 1, 0, 0);
+        sprite_set_action(body, body->sprite->unk21 + 1, 0, 0);
         ((struct HeroSpriteBits *)&body->sprite->flags)->mode = 1;
         next = body_anim_next_then_end;
     }
@@ -624,7 +560,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
     if (step_in_window(heroA->child, mid, end))
     {
         set_body_part(heroB, 2, 0, -0x28, 0);
-        if ((gSys.pressed & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(1, heroB, 0, -0x28);
             obj_free_parts(heroB);
@@ -662,7 +598,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
     if (heroA->child->progress > end)
         goto after_zero;
 
-    if ((gSys.pressed & 2) == 0)
+    if ((gSys.unk3E & 2) == 0)
         goto after_zero;
 
     world_mode_or2();
@@ -894,7 +830,7 @@ void hero_a_child_link_partner_fx(struct HeroBody *body)
         body_a->child->scale = 0x100;
         resolve_contact_action(body_a->child, partner, 0, 0, 0x0413438C);
         body_a->child->count = body_a->child->count + 1;
-        if (partner->data->displayTimer > 0 || (partner->data->flags111 & 2) != 0)
+        if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
         {
             /* positions are 24.8 fixed point */
             s32 x = (partner->targetX / 256) + partner->ofsX;
@@ -1028,7 +964,7 @@ void body_step_window_d16c0(struct HeroBody *body)
     if (step_in_window(hero_a, window_start, window_end))
     {
         set_body_part(hero_a, 1, 0x18, -0x18, 0);
-        if ((gSys.pressed & 1) != 0)
+        if ((gSys.unk3E & 1) != 0)
         {
             body_set_pose(1, hero_a, 0x20, -0x20);
             obj_free_parts(hero_a);
@@ -1064,9 +1000,9 @@ void body_step_window_d16c0(struct HeroBody *body)
     if (hero_a->progress > window_end)
         goto after_zero;
 
-    if ((gSys.pressed & 1) == 0)
+    if ((gSys.unk3E & 1) == 0)
     {
-        if ((gSys.pressed & 3) == 0)
+        if ((gSys.unk3E & 3) == 0)
             goto after_zero;
     }
 
@@ -1112,7 +1048,7 @@ after_zero:
     body->scale = 0x100;
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->data->displayTimer > 0 || (partner->data->flags111 & 2) != 0)
+    if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
     {
         s32 ex = partner->targetX / 256 + partner->ofsX;
         s32 ey = partner->targetY / 256 + partner->ofsY;

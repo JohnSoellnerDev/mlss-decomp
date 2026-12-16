@@ -2,6 +2,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/obj_list.h"
+#include "struct/bits12.h"
+#include "struct/bits1_f.h"
+#include "struct/sys_keys78.h"
 
 struct ScreenObj
 {
@@ -212,13 +216,6 @@ struct SysFlags888
 void set_slot_value(u32 id, s32 value);
 u32 table_085213b8(u32 index);
 u32 area_table_lookup_081240AC(u16 entry);
-
-/* gSys + 0x78: the enabled keys (as in code_0802BD40.c) */
-struct SysKeys78
-{
-    u8 filler0[0x78];
-    u16 keyEnable : 10;
-};
 
 /* Byte 0x12 of a save menu sprite (create_obj_de4) */
 struct SaveMenuSpriteFlags
@@ -1263,23 +1260,6 @@ struct SpriteObj
     u8 unk29;
 };
 
-struct Bits1F
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-} __attribute__((packed));
-
-struct Bits12
-{
-    u8 b0 : 1;
-    u8 b1_2 : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5_7 : 3;
-} __attribute__((packed));
-
 static inline struct Bits1F *bits1F(void *p)
 {
     return (struct Bits1F *)&((struct SpriteObj *)p)->unk1F;
@@ -1312,12 +1292,6 @@ struct SaveStateBits208
 struct Quint
 {
     u32 w[5];
-};
-
-struct ObjList
-{
-    u8 filler0[0x3C];
-    void *unk3C;
 };
 
 extern const struct Quint gRomTmplA;
@@ -1355,10 +1329,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
     sprite_update_cd0(obj->cursor);
     ((struct SpriteObj *)obj->cursor)->attr0 = 0x24;
     ((struct SpriteObj *)obj->cursor)->attr1 = obj->rowY[obj->row];
-    bits1F(obj->cursor)->f0 = 0;
-    bits1F(obj->cursor)->f2 = 0;
-    bits1F(obj->cursor)->f4 = 0;
-    bits1F(obj->cursor)->f6 = 0;
+    bits1F(obj->cursor)->b01 = 0;
+    bits1F(obj->cursor)->b23 = 0;
+    bits1F(obj->cursor)->bits45 = 0;
+    bits1F(obj->cursor)->top = 0;
     ((struct SpriteObj *)obj->cursor)->attr2 = 0xEFFF;
     bits10(obj->cursor)->b1_5 = 0;
     bits29(obj->cursor)->b1 = 0;
@@ -1370,10 +1344,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
     ((struct SpriteObj *)obj->unk3C)->attr0 = 0x20;
     ((struct SpriteObj *)obj->unk3C)->attr1 = 0xC0;
     ((struct SpriteObj *)obj->unk3C)->attr2 = 0xEFFF;
-    bits1F(obj->unk3C)->f0 = 0;
-    bits1F(obj->unk3C)->f2 = 0;
-    bits1F(obj->unk3C)->f4 = 0;
-    bits1F(obj->unk3C)->f6 = 0;
+    bits1F(obj->unk3C)->b01 = 0;
+    bits1F(obj->unk3C)->b23 = 0;
+    bits1F(obj->unk3C)->bits45 = 0;
+    bits1F(obj->unk3C)->top = 0;
     bits10(obj->unk3C)->b1_5 = 0;
     bits29(obj->unk3C)->b1 = 0;
     bits29(obj->unk3C)->b5 = 0;
@@ -1385,10 +1359,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
     ((struct SpriteObj *)obj->unk40)->attr0 = 0x20;
     ((struct SpriteObj *)obj->unk40)->attr1 = 0xC0;
     ((struct SpriteObj *)obj->unk40)->attr2 = 0xEFFF;
-    bits1F(obj->unk40)->f0 = 0;
-    bits1F(obj->unk40)->f2 = 0;
-    bits1F(obj->unk40)->f4 = 0;
-    bits1F(obj->unk40)->f6 = 0;
+    bits1F(obj->unk40)->b01 = 0;
+    bits1F(obj->unk40)->b23 = 0;
+    bits1F(obj->unk40)->bits45 = 0;
+    bits1F(obj->unk40)->top = 0;
     bits10(obj->unk40)->b1_5 = 0;
     bits29(obj->unk40)->b1 = 0;
     bits29(obj->unk40)->b5 = 0;
@@ -1400,10 +1374,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
     ((struct SpriteObj *)obj->unk44)->attr0 = 0x20;
     ((struct SpriteObj *)obj->unk44)->attr1 = 0xC0;
     ((struct SpriteObj *)obj->unk44)->attr2 = 0xEFFF;
-    bits1F(obj->unk44)->f0 = 0;
-    bits1F(obj->unk44)->f2 = 0;
-    bits1F(obj->unk44)->f4 = 0;
-    bits1F(obj->unk44)->f6 = 0;
+    bits1F(obj->unk44)->b01 = 0;
+    bits1F(obj->unk44)->b23 = 0;
+    bits1F(obj->unk44)->bits45 = 0;
+    bits1F(obj->unk44)->top = 0;
     bits10(obj->unk44)->b1_5 = 0;
     bits29(obj->unk44)->b1 = 0;
     bits29(obj->unk44)->b5 = 0;
@@ -1419,23 +1393,23 @@ void screen_setup_sprites(struct SaveMenu *obj)
         ((struct SpriteObj *)obj->unk48[i])->attr2 = 0xEFFF;
         if (i == 0)
         {
-            bits1F(obj->unk48[i])->f0 = 0;
-            bits1F(obj->unk48[i])->f2 = 0;
-            bits1F(obj->unk48[i])->f4 = 0;
-            bits1F(obj->unk48[i])->f6 = 0;
+            bits1F(obj->unk48[i])->b01 = 0;
+            bits1F(obj->unk48[i])->b23 = 0;
+            bits1F(obj->unk48[i])->bits45 = 0;
+            bits1F(obj->unk48[i])->top = 0;
         }
         else
         {
-            bits1F(obj->unk48[i])->f0 = 1;
-            bits1F(obj->unk48[i])->f2 = 1;
-            bits1F(obj->unk48[i])->f4 = 1;
-            bits1F(obj->unk48[i])->f6 = 1;
+            bits1F(obj->unk48[i])->b01 = 1;
+            bits1F(obj->unk48[i])->b23 = 1;
+            bits1F(obj->unk48[i])->bits45 = 1;
+            bits1F(obj->unk48[i])->top = 1;
         }
         bits10(obj->unk48[i])->b1_5 = 0;
         bits29(obj->unk48[i])->b1 = 0;
         bits29(obj->unk48[i])->b5 = 0;
         bits12(obj->unk48[i])->b4 = 1;
-        bits12(obj->unk48[i])->b1_2 = 1;
+        bits12(obj->unk48[i])->b12 = 1;
     }
 
     if (!(obj->unkB0 & 1))
@@ -1454,15 +1428,15 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 ((struct SpriteObj *)obj->unk2C[k])->attr0 = 0xBC - k * 0x28;
                 ((struct SpriteObj *)obj->unk2C[k])->attr1 = 0x68;
                 ((struct SpriteObj *)obj->unk2C[k])->attr2 = 0xEFFF;
-                bits1F(obj->unk2C[k])->f0 = 3;
-                bits1F(obj->unk2C[k])->f2 = 3;
-                bits1F(obj->unk2C[k])->f4 = 3;
-                bits1F(obj->unk2C[k])->f6 = 3;
+                bits1F(obj->unk2C[k])->b01 = 3;
+                bits1F(obj->unk2C[k])->b23 = 3;
+                bits1F(obj->unk2C[k])->bits45 = 3;
+                bits1F(obj->unk2C[k])->top = 3;
                 bits10(obj->unk2C[k])->b1_5 = 0;
                 bits29(obj->unk2C[k])->b1 = 0;
                 bits29(obj->unk2C[k])->b5 = 0;
                 bits12(obj->unk2C[k])->b4 = 1;
-                bits12(obj->unk2C[k])->b1_2 = 1;
+                bits12(obj->unk2C[k])->b12 = 1;
             }
             else
             {
@@ -1473,10 +1447,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 ((struct SpriteObj *)obj->unk2C[k])->attr0 = 0xBC - k * 0x28;
                 ((struct SpriteObj *)obj->unk2C[k])->attr1 = 0x68;
                 ((struct SpriteObj *)obj->unk2C[k])->attr2 = 0xEFFF;
-                bits1F(obj->unk2C[k])->f0 = 3;
-                bits1F(obj->unk2C[k])->f2 = 3;
-                bits1F(obj->unk2C[k])->f4 = 3;
-                bits1F(obj->unk2C[k])->f6 = 3;
+                bits1F(obj->unk2C[k])->b01 = 3;
+                bits1F(obj->unk2C[k])->b23 = 3;
+                bits1F(obj->unk2C[k])->bits45 = 3;
+                bits1F(obj->unk2C[k])->top = 3;
                 bits10(obj->unk2C[k])->b1_5 = 0;
                 bits29(obj->unk2C[k])->b1 = 0;
                 bits29(obj->unk2C[k])->b5 = 0;
@@ -1499,10 +1473,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 ((struct SpriteObj *)obj->unk34[k])->attr0 = 0xBC - k * 0x28;
                 ((struct SpriteObj *)obj->unk34[k])->attr1 = 0xB4;
                 ((struct SpriteObj *)obj->unk34[k])->attr2 = 0xEFFF;
-                bits1F(obj->unk34[k])->f0 = 3;
-                bits1F(obj->unk34[k])->f2 = 3;
-                bits1F(obj->unk34[k])->f4 = 3;
-                bits1F(obj->unk34[k])->f6 = 3;
+                bits1F(obj->unk34[k])->b01 = 3;
+                bits1F(obj->unk34[k])->b23 = 3;
+                bits1F(obj->unk34[k])->bits45 = 3;
+                bits1F(obj->unk34[k])->top = 3;
                 bits10(obj->unk34[k])->b1_5 = 0;
                 bits29(obj->unk34[k])->b1 = 0;
                 bits29(obj->unk34[k])->b5 = 0;
@@ -1517,15 +1491,15 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 ((struct SpriteObj *)obj->unk34[k])->attr0 = 0xBC - k * 0x28;
                 ((struct SpriteObj *)obj->unk34[k])->attr1 = 0xB4;
                 ((struct SpriteObj *)obj->unk34[k])->attr2 = 0xEFFF;
-                bits1F(obj->unk34[k])->f0 = 3;
-                bits1F(obj->unk34[k])->f2 = 3;
-                bits1F(obj->unk34[k])->f4 = 3;
-                bits1F(obj->unk34[k])->f6 = 3;
+                bits1F(obj->unk34[k])->b01 = 3;
+                bits1F(obj->unk34[k])->b23 = 3;
+                bits1F(obj->unk34[k])->bits45 = 3;
+                bits1F(obj->unk34[k])->top = 3;
                 bits10(obj->unk34[k])->b1_5 = 0;
                 bits29(obj->unk34[k])->b1 = 0;
                 bits29(obj->unk34[k])->b5 = 0;
                 bits12(obj->unk34[k])->b4 = 1;
-                bits12(obj->unk34[k])->b1_2 = 1;
+                bits12(obj->unk34[k])->b12 = 1;
             }
         }
     }

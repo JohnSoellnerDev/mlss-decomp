@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/key_state.h"
+#include "struct/save_slot.h"
+#include "struct/dma_channel.h"
 
 struct ByteBit1
 {
@@ -34,14 +37,6 @@ struct SysFlags888
 {
     u8 filler0[0x888];
     struct SysBits888 bits;
-};
-
-struct DmaChannel
-{
-    vu32 src;
-    vu32 dst;
-    vu16 cntL;
-    vu16 cntH;
 };
 
 struct SysSlots
@@ -130,17 +125,6 @@ struct ScreenObj
     struct ScreenObj *childTask158;
     struct ScreenObj *childObj15C;
     void *auxObj160;
-};
-
-/* One save slot in the EEPROM image. */
-struct SaveSlot
-{
-    u8 index;
-    u8 sum;
-    u8 tag[2];
-    u8 data[0x6F0 - 0x4];
-    u32 playTime;
-    u8 tail[4];
 };
 
 /* The EEPROM save image. */
@@ -1001,13 +985,6 @@ void state_load(void);
 void set_sys24_request(u32 value);
 void link_window_open(u32 mode);
 void init_party_state(void);
-
-/* The key state at gUnk_03000388 (settings50). */
-struct KeyState
-{
-    u16 held;
-    u16 pressed;
-};
 
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))

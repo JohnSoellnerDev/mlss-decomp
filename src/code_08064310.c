@@ -1,45 +1,19 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/pose_bits.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
-
-struct PoseBits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
 
 struct PoseScale
 {
     u8 filler0[0x04];
     u16 scaleX;
     u16 scaleY;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct ActorPart
@@ -54,59 +28,10 @@ struct ActorPart
     s16 slot;
 };
 
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
 // The spawned child takes over the kind and two flag bits of its parent.
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
 {
-    ((struct Flags78Bits *)&child->flags78)->kind = kind >> 5;
+    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
@@ -299,7 +224,7 @@ void obj_spawn_part_sprite(struct ActorObj *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
-            shot->unk6C = obj->unk6C;
+            shot->unk6C = (u32)obj->unk6C;
             shot->owner = obj->owner;
             obj_list_push_default(shot);
             shot->handler5C = (void (*)(struct ActorObj *))obj_query_part_then_state;
@@ -314,12 +239,12 @@ void obj_spawn_part_sprite(struct ActorObj *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
-            shot->unk6C = obj->unk6C;
+            shot->unk6C = (u32)obj->unk6C;
             shot->owner = obj->owner;
             obj_list_push_default(shot);
             shot->handler60 = (void (*)(struct ActorObj *))obj_lookup_slot_then_state;
         }
-        shot->tag = obj->tag;
+        shot->byte74 = obj->byte74;
         shot->timer = 0;
         sprite_set_action(shot, 1, 0, 0);
         shot->dx = 1;
@@ -384,11 +309,11 @@ void parts_obj_spawn_child_launch(struct ActorObj *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 0x20);
         shot->handler68 = on_arrive;
-        shot->unk6C = obj->unk6C;
+        shot->unk6C = (u32)obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handler60 = (void (*)(struct ActorObj *))obj_slot_check_action1;
-        shot->tag = obj->tag;
+        shot->byte74 = obj->byte74;
 
         /* aim at the owner's part; dx/dy/dh keep the start in pixels */
         shot->targetX = obj->owner->part->targetX + 0x800;

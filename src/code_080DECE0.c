@@ -1,23 +1,11 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 tile16;
-    u8 filler18[0x1E - 0x18];
-    u8 byte1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 byte21;
-    u8 filler22[0x29 - 0x22];
-    u8 flags29;
-    u8 filler2A[0x5C - 0x2A];
-    void (*callback5C)();
-    void *data60;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/actor_data.h"
+#include "struct/obj_flags79.h"
+#include "struct/obj_flags76.h"
+#include "struct/frame_rec.h"
 
 struct PoseFlagBits
 {
@@ -29,35 +17,7 @@ struct PoseFlagBits
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct ObjFlags79
-{
-    u8 filler0[0x79];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
-struct ActorData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 partner; /* -1: first of the pair (the second follows it), -2: second, 0: not there */
-    u8 filler0EE[0x113 - 0xEE];
-    u8 heldItem; /* bit 7: holds an item, bits 0-6: its gItemTable index (0xFF: none) */
-    u8 filler114[0x130 - 0x114];
-}; /* the pair's two ActorData sit next to each other */
+ /* the pair's two ActorData sit next to each other */
 
 struct ActorObj
 {
@@ -179,14 +139,6 @@ struct SysFlagArea
     u8 sysFlags; /* bits 1-2: the serial link mode, 0 when not linked */
 };
 
-/* One frame of a picture-archive animation (start_obj_frame). */
-struct FrameRec
-{
-    u8 filler0[2];
-    s16 index; /* gTileHalfTable entry of its tiles; its palette follows */
-    u16 delay; /* frames it stays on screen */
-};
-
 struct FrameObj
 {
     u8 filler0[4];
@@ -273,14 +225,6 @@ struct SpawnedBits11
     u8 lo6 : 6;
     u8 bit6 : 1;
     u8 hi1 : 1;
-};
-
-struct ObjFlags76
-{
-    u8 filler0[0x76];
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
 };
 
 struct DataFlags111
@@ -472,7 +416,7 @@ static inline void set_pair_target(struct ActorObj *obj)
         obj->targetX = b->targetX;
         obj->targetY = b->targetY;
     }
-    obj->targetH = obj->owner->data->targetH;
+    obj->targetH = obj->owner->data->ground;
     obj->targetX += 0x4000;
     ((struct ObjFlags79 *)obj)->bit5 = 1;
 }
@@ -496,7 +440,7 @@ void obj_state_spawn_child(struct ActorObj *obj)
 
             item = obj_spawn(data, *(u16 *)&obj->codeId, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseH / 0x100 + 0x14,
-                             ((u32)pose->byte11 << 25) >> 31, 1); /* bit 6: flipped */
+                             ((u32)pose->unk11 << 25) >> 31, 1); /* bit 6: flipped */
             obj->child = item;
             item->kind78 = item->kind78 & 0x1F;
             copy_child_flags(obj, item);
@@ -605,7 +549,7 @@ void obj_begin_move_pair(struct ActorObj *obj)
         pTargetX = pLast;
     }
     pTargetH = &obj->targetH;
-    *pTargetH = obj->owner->data->targetH;
+    *pTargetH = obj->owner->data->ground;
     *pTargetX += 0x4000;
     /* never true: only keeps the pointers in r1-r3 */
     if (pTargetH == pLast)
@@ -636,7 +580,7 @@ void obj_timer_begin_move_to_data(struct ActorObj *obj)
         obj->handler5C = (s32 (*)(struct ActorObj *, s32, s32))part_lookup_clear_11a;
         obj->targetX = obj->owner->data->targetX;
         obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->targetH;
+        obj->targetH = obj->owner->data->ground;
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -704,7 +648,7 @@ void obj_timer_release_move_pair(struct ActorObj *obj)
                 targetX = lastSet;
             }
             targetH = &obj->targetH;
-            *targetH = obj->owner->data->targetH;
+            *targetH = obj->owner->data->ground;
             *targetX += 0x4000;
             if (targetH == lastSet)
                 targetH = 0;
@@ -775,7 +719,7 @@ void obj_begin_jump_to_data(struct ActorObj *obj)
 {
     s32 *ground = &obj->ground;
     struct ActorData *data = obj->owner->data;
-    s32 targetH = data->targetH;
+    s32 targetH = data->ground;
 
     *ground = targetH;
     obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh,
@@ -820,13 +764,13 @@ void obj_arrive_toggle_pose(struct ActorObj *obj)
     {
         sprite_set_action(obj, 0, 0, 0);
         pose = obj->pose;
-        flags = pose->byte11;
+        flags = pose->unk11;
         bit = ((u32)flags << 25) >> 31;
         bit = bit ^ 1;
         bit = bit << 6;
         cleared = -0x41 & flags;
         cleared = cleared | bit;
-        pose->byte11 = cleared;
+        pose->unk11 = cleared;
         on_arrive(obj);
     }
 }
@@ -1231,7 +1175,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
             if (owner->data->partner == -2)
                 cursor += 2;
             tile = owner->pose->tile16 | ((((struct PoseBits1E *)owner->pose)->palette << 12) + 0x1000);
-            attr = owner->pose->byte21;
+            attr = owner->pose->busy;
             owner->unk70 = 0;
             owner->unk72 = 0;
             sprite_set_action(owner, cursor[1], cursor[0], 0);
@@ -1314,7 +1258,7 @@ void fx_script_step(struct FxSpawnList *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != 0 && ((struct ObjFlags76 *)fx->owner)->mode != 3 && fx->owner->posH != fx->owner->data->targetH)
+            if (fx->owner != 0 && ((struct ObjFlags76 *)fx->owner)->mode != 3 && fx->owner->posH != fx->owner->data->ground)
                 return;
             break;
         }
@@ -1464,7 +1408,7 @@ void fx_spawn_list_step(struct FxSpawnList *fx)
             s32 x = fx->baseX;
             struct ActorObj *owner = fx->owner;
 
-            if (owner != 0 && (owner->pose->byte11 & 0x40))
+            if (owner != 0 && (owner->pose->unk11 & 0x40))
             {
                 x -= (s16)rec[1];
             }

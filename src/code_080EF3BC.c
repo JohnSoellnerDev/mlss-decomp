@@ -1,5 +1,8 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/bit1_bits.h"
+#include "struct/motion_slot.h"
+#include "struct/flag_bits5.h"
 
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
@@ -208,8 +211,6 @@ u32 apply_anchor_command(u8 *owner, u8 *script, u32 *cmds)
     return 1;
 }
 
-struct Bit1Bits { u8 lo1 : 1; u8 b1 : 1; u8 rest : 6; };
-
 u32 pair_slot_kind(u8 *list);
 u32 sub_0803C454(u8 *list);
 u32 sub_0803C4EC(u8 *list);
@@ -271,7 +272,7 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
         {
             *next = *cmds;
         }
-        ((struct Bit1Bits *)(OWNER_PAIR(owner) + 0xF8))->b1 = 0;
+        ((struct Bit1Bits *)(OWNER_PAIR(owner) + 0xF8))->bit1 = 0;
         break;
     case 7:
         if ((*(u8 *)(OWNER_PAIR(owner) + 0x2B8) & 0x40) != 0)
@@ -363,11 +364,9 @@ u32 apply_record_setting(u32 unused0, u32 unused1, u32 *cmds)
 
 struct FlagBits7 { u8 lo7 : 7; u8 b7 : 1; };
 struct FlagBits6 { u8 lo6 : 6; u8 b6 : 1; u8 top : 1; };
-struct FlagBits5 { u8 lo5 : 5; u8 b5 : 1; u8 top : 2; };
-
 static inline void set_flag_bit5(u8 *p, u32 v)
 {
-    ((struct FlagBits5 *)p)->b5 = v;
+    ((struct FlagBits5 *)p)->bit5 = v;
 }
 
 static inline void set_flag_bit6(u8 *p, u32 v)
@@ -1245,24 +1244,6 @@ void step_bobbing_offset(u8 **task)
         }
     }
 }
-
-/*
- * One of the four slots at gEffectState + 0x2A0 that move a point toward a target
- * (positions in 1/0x100 pixels). Slot i runs while bit i of gEffectState[0x55B]
- * bits 1-4 is set.
- */
-struct MotionSlot
-{
-    s32 x;
-    s32 y;
-    s32 xBase;  /* x rounded down to a whole pixel, at most 0xFF behind it */
-    s32 yBase;
-    s16 xLim;   /* target, in pixels */
-    s16 yLim;
-    s32 vx;
-    s32 vy;
-    u8 filler1C[0x20 - 0x1C];
-};
 
 void offset_obj_pos_by_mode(u8 *obj, u32 kind, s32 dx, s32 dy);
 

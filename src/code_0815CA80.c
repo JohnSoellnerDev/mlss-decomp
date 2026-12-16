@@ -1,13 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct VtSlot
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)();
-};
+#include "struct/vt_slot.h"
+#include "struct/spr_bits12.h"
+#include "struct/motion_obj.h"
+#include "struct/sprite_ref.h"
+#include "struct/pickup.h"
+#include "struct/homing_obj.h"
+#include "struct/homing_sprite.h"
 
 struct MotionClass
 {
@@ -16,28 +16,6 @@ struct MotionClass
     u8 filler18[0x30 - 0x18];
     struct VtSlot slot30;
     struct VtSlot slot38;
-};
-
-struct MotionObj
-{
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    u8 filler0C[8];
-    u16 unk14;
-    u16 unk16;
-    u16 unk18;
-    u16 unk1A;
-    u16 unk1C;
-    u16 unk1E;
-    u16 unk20;
-    u16 unk22;
-    u8 unk24;
-    u8 filler25[0x30 - 0x25];
-    struct MotionClass *cls30;
-    struct ChildSprite *child34;
-    s32 unk38;
-    s32 unk3C;
 };
 
 void obj_init_from_record(void *obj, u32 rec);
@@ -140,24 +118,6 @@ struct E620Obj
     u16 unk38;
 };
 
-struct SpriteRef
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0x1F - 4];
-    u8 flags1F;
-};
-
-struct SprBits12
-{
-    u8 filler0[0x12];
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 mid2 : 2;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 extern u8 *gUnk_03001020;
 extern s16 gCosineTable[];
 /* An entry of gSceneLayerSetupTable (one per level). */
@@ -179,42 +139,12 @@ struct SprBits11
     u8 bit7 : 1;
 };
 
-/* An object that waits, then flies at the scene's first character (obj_cmd_seek_char). */
-struct HomingObj
-{
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    u8 filler0C[8];
-    u16 vx;           /* 8.8 pixels a frame */
-    u8 filler16[2];
-    u16 vy;
-    u8 filler1A[2];
-    u16 heading;      /* HOMING_CHASE: 8.8 angle it flies at; HOMING_KNOCKED: x acceleration */
-    u8 filler1E[2];
-    u16 extraGravity; /* added to the scene's gravity while knocked away */
-    u8 filler22[2];
-    u8 state;         /* enum HomingState */
-    u8 filler25;
-    u8 waitBehind;    /* HOMING_WAIT: 0 = until the character is 50 px past it, else until it is within 100 px */
-    u8 filler27[0x30 - 0x27];
-    struct MotionClass *cls30;
-    u8 filler34[4];
-    u16 bobPhase;     /* index into gCosineTable for the up-and-down bob */
-};
-
 enum HomingState
 {
     HOMING_GONE,
     HOMING_CHASE,
     HOMING_WAIT,
     HOMING_KNOCKED,
-};
-
-struct HomingSprite
-{
-    u8 filler0[0xC];
-    u16 offsetY;
 };
 
 /* the character it chases */
@@ -537,7 +467,7 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
     switch (mode)
     {
     case 3:
-        cls = obj->cls30;
+        cls = (struct MotionClass *)obj->klass;
         cls->slot30.fn((u8 *)obj + cls->slot30.offset);
         break;
     case 4:
@@ -661,28 +591,6 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
 u32 obj_overlap_box(void *a, void *b);
 void obj_step_pos18(void *pos, s32 delta);
 
-// A thing on the ground that one of the heroes collects (obj_cmd_motion, obj_cmd_move_spawn).
-struct Pickup
-{
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    u8 filler0C[8];
-    u16 velX;
-    u8 filler16[2];
-    u16 velY;
-    u8 filler1A[2];
-    u16 accelX;
-    u8 filler1E[2];
-    u16 weight;       // added to the frame's gravity
-    u8 filler22[2];
-    u8 state;         // PICKUP_*
-    u8 filler25;
-    u8 collector;     // 0: hero A takes it, 1: hero B
-    u8 filler27[9];
-    struct E0E0Table *klass;
-};
-
 struct PickupHero
 {
     u8 filler0[4];
@@ -779,11 +687,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX = (u16)obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)obj->velX;
+        obj->x += (s16)(u16)obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
@@ -825,11 +733,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX = (u16)obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)obj->velX;
+        obj->x += (s16)(u16)obj->velX;
         obj->y += (s16)obj->velY;
         // Gone once it has fallen below the screen.
         if (obj->y > 0x10000)
@@ -840,11 +748,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX = (u16)obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)obj->velX;
+        obj->x += (s16)(u16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
         if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
@@ -897,11 +805,11 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX = (u16)obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)obj->velX;
+        obj->x += (s16)(u16)obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
@@ -943,11 +851,11 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX = (u16)obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)obj->velX;
+        obj->x += (s16)(u16)obj->velX;
         obj->y += (s16)obj->velY;
         // Gone once it has fallen below the screen.
         if (obj->y > 0x10000)
@@ -958,11 +866,11 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX = (u16)obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)obj->velX;
+        obj->x += (s16)(u16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
         if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
@@ -1167,9 +1075,9 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     sprite_update_cd0(obj->child34);
     ((struct SprBits12 *)obj->child34)->bit5 = 1;
     sprite = obj_get_sprite(obj);
-    obj->child34->unk0 = sprite->x;
+    obj->child34->unk0 = sprite->h0;
     sprite = obj_get_sprite(obj);
-    obj->child34->unk2 = sprite->y;
+    obj->child34->unk2 = sprite->h2;
     obj->child34->unkE = 0x13;
 
     /* child->g0 = sprite's g0 */

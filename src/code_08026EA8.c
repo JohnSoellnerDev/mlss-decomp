@@ -1,5 +1,12 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/sprite_entry.h"
+#include "struct/entity.h"
+#include "struct/bits2_a9.h"
+#include "struct/part_obj.h"
+#include "struct/part_flag_bits.h"
+#include "struct/bg_req_bits.h"
+#include "struct/obj_flags28.h"
 
 struct Bits2A8
 {
@@ -9,61 +16,10 @@ struct Bits2A8
     u8 bit7 : 1;
 };
 
-struct Bits2A9
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 field2 : 3;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SpriteEntry
-{
-    u8 filler0[0x12];
-    u8 flags12; /* bit 5: taken off the sprite list (unlink_d54) */
-};
-
-/* a member of the party (bro) and its body, as obj_reset_sprites_and_state sees them */
-struct PartObj
-{
-    u8 filler0[0x54];
-    u8 unk54;
-    u8 filler55[0x20C - 0x55];
-    u8 flags20C;
-    u8 filler20D[0x214 - 0x20D];
-    u8 flags214;
-    u8 filler215[0x22C - 0x215];
-    u32 unk22C;
-    u8 filler230[0x33C - 0x230];
-    u8 flags33C;
-    u8 flags33D;
-    u8 filler33E[0x344 - 0x33E];
-    struct PartObj *body;
-};
-
 struct Lo3Bits33
 {
     u8 lo3 : 3;
     u8 rest : 5;
-};
-
-/* PartObj's flag bytes as bits at their own offsets (so they are read and written with ldrb/strb) */
-struct PartFlagBits
-{
-    u8 filler0[0x214];
-    u8 mode214 : 3;
-    u8 rest214 : 5;
-    u8 filler215[0x33C - 0x215];
-    u8 bit0_33C : 1;
-    u8 bit1_33C : 1;
-    u8 mode33C : 3; /* the body's saved mode214 */
-    u8 bit5_33C : 1;
-    u8 bit6_33C : 1;
-    u8 bit7_33C : 1; /* mode33D holds the saved mode214 */
-    u8 mode33D : 3;
-    u8 rest33D : 5;
 };
 
 /* PartObj.unk54 as bits at its own offset (low 5 bits: the scene index) */
@@ -111,35 +67,6 @@ struct Sub200
 {
     u8 filler0[0x18];
     s32 unk18;
-};
-
-struct Entity
-{
-    u8 filler0[2];
-    u8 byte2;
-    u8 filler3[0xC - 0x3];
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 filler1C[0x20 - 0x1C];
-    void *tile20;
-    u8 byte24;
-    u8 filler25;
-    u8 flags26;
-    u8 filler27[0x34 - 0x27];
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    u8 filler44[0x24C - 0x44];
-    s32 unk24C;
-    u8 filler250[0x25C - 0x250];
-    s32 unk25C;
-    u8 filler260[0x290 - 0x260];
-    void *layer290;
-    u8 filler294[0x338 - 0x294];
-    struct EntityClass *cls;
 };
 
 struct Bits12D
@@ -436,14 +363,6 @@ struct SysFlags78
     u16 rest : 2;
 };
 
-struct BgReqBits
-{
-    u8 filler0;
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
 /* BG0HOFS / BG0VOFS in the buffered I/O copy (gBgRequestPtr) */
 struct BgReqOfs
 {
@@ -452,16 +371,6 @@ struct BgReqOfs
     u16 hofsRest : 7;
     u16 bg0Vofs : 9;
     u16 vofsRest : 7;
-};
-
-/* animation flags of the current object at +0x28 */
-struct ObjFlags28
-{
-    u8 filler0[0x28];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 pal : 4;
-    u8 rest : 2;
 };
 
 /* Puts the screen back into the scene's normal display setup: mode 0 with BG0-3 and 1D sprites on;
@@ -481,7 +390,7 @@ void apply_display_state(struct SceneObj *obj)
         ((struct Bit1Of291 *)&obj->flags291)->b1 = 0;
     }
     // DISPCNT bit 13 (window 0 on) in the buffered I/O copy
-    ((struct BgReqBits *)gBgRequestPtr)->bit5 = 0;
+    ((struct BgReqBits *)gBgRequestPtr)->win0On = 0;
     if (obj->flags2B8 & 1)
     {
         if (obj->flags2B8 & 0x10)
@@ -988,7 +897,7 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
     entry = obj->table->entries25C;
     for (i = 0; i < 4; i++, entry++)
     {
-        if ((entry->sprite->flags12 & 0x20) == 0)
+        if ((entry->sprite->flags & 0x20) == 0)
             unlink_d54(entry->sprite);
     }
     obj->byte10A = 0;
@@ -1385,7 +1294,7 @@ void update_entity_render(struct SceneObj *obj)
     entity->unk40 = entity->unk18;
     ((struct Low3Bits *)&entity->byte24)->low3 = ((u32)obj->flags2B8 << 28) >> 29;
     entity->byte2 = (((u32)obj->flags2B8 << 28) >> 29) << 5;
-    entity->cls->refresh((u8 *)entity + entity->cls->refreshThisAdj, 1);
+    ((struct EntityClass *)entity->unk338)->refresh((u8 *)entity + ((struct EntityClass *)entity->unk338)->refreshThisAdj, 1);
     if (partner != NULL)
     {
         partner->unk18 = entity->unk18;
@@ -1394,7 +1303,7 @@ void update_entity_render(struct SceneObj *obj)
             ((struct Low3Bits *)&partner->byte24)->low3 = ((u32)entity->byte24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
-            partner->cls->refresh((u8 *)partner + partner->cls->refreshThisAdj, 1);
+            ((struct EntityClass *)partner->unk338)->refresh((u8 *)partner + ((struct EntityClass *)partner->unk338)->refreshThisAdj, 1);
             obj->flags2D8 |= 0x1F;
         }
         else

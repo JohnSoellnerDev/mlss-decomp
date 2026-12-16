@@ -1,15 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/trail_node.h"
 
 struct ActorPart
 {
@@ -74,15 +67,6 @@ struct ActorObj
     s16 dx;
     s16 dy;
     s16 dh;
-};
-
-// A trail node (as in code_080DD204.c); ActorObj embeds the head of its chain at 0x0C.
-struct TrailNode
-{
-    struct TrailNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);

@@ -1,14 +1,10 @@
 #include "global.h"
 #include "structs.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/obj_flag_bits.h"
+#include "struct/scene_world.h"
 
 struct ActorPart
 {
@@ -77,35 +73,6 @@ struct ActorObj
     s16 phase;
     s16 variant;
     s16 unkB2;
-};
-
-struct ObjFlagBits
-{
-    u8 lo5 : 5;
-    u8 b5 : 1;
-    u8 rest : 2;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct SceneWorld
-{
-    u8 filler0[0x70];
-    u8 *cand70;
-    u8 *cand74;
 };
 
 extern struct SceneWorld *gWorld;
@@ -832,7 +799,7 @@ u32 lookup_then_slide(struct ActorObj *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetH = 0xC000;
-        ((struct ObjFlagBits *)&obj->flags)->b5 = 1;
+        ((struct ObjFlagBits *)&obj->flags)->switchA = 1;
         obj->speed = 0x500;
         obj->motionStart = lookup;
         start_motion(obj);
@@ -914,7 +881,7 @@ void settle_to_owner_data(struct ActorObj *obj)
         *targetX = part->targetX;
         obj->targetY = part->targetY;
         obj->targetH = part->targetH + 0x8000;
-        ((struct ObjFlagBits *)&obj->flags)->b5 = 1;
+        ((struct ObjFlagBits *)&obj->flags)->switchA = 1;
         obj->speed = 0x300;
         obj->motionStart = index;
         start_motion(obj);
@@ -1224,7 +1191,7 @@ void spawn_phase_child(struct ActorObj *obj)
             child->targetX = obj->posX - 0x2000;
             child->targetY = first->part->targetY;
             child->targetH = obj->posH + heightBias;
-            ((struct ObjFlagBits *)&child->flags)->b5 = 1;
+            ((struct ObjFlagBits *)&child->flags)->switchA = 1;
             child->speed = child->paramA0;
             child->motionStart = 0;
             start_motion(child);
@@ -1264,7 +1231,7 @@ void spawn_phase_child(struct ActorObj *obj)
             child->targetX = obj->posX - 0x3000;
             child->targetY = second->part->targetY;
             child->targetH = obj->posH + heightBias;
-            ((struct ObjFlagBits *)&child->flags)->b5 = 1;
+            ((struct ObjFlagBits *)&child->flags)->switchA = 1;
             child->speed = child->paramA0;
             child->motionStart = 0;
             start_motion(child);

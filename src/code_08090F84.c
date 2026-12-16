@@ -1,5 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/actor_data.h"
+#include "struct/action_bits.h"
 
 /* The actor's animated sprite, stepped by sprite_step_e6a0. */
 struct Pose
@@ -107,27 +109,6 @@ void on_arrive(struct Actor *obj);
 void end_action(struct Actor *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-struct ActionBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct ActorData
-{
-    u8 filler0[0xE0];
-    s32 ground;         /* the floor's height: a falling actor lands here */
-    u8 fillerE4[0xEC - 0xE4];
-    s16 heroSlot;       /* HERO_SLOT_MARIO or HERO_SLOT_LUIGI: which hero the actor is */
-    u8 fillerEE[0x111 - 0xEE];
-    u8 unk111_0 : 2;
-    u8 lock : 1;
-    u8 unk111_3 : 5;
-    u8 filler112[0x114 - 0x112];
-    u32 slotValue; /* the gParty value (u16) copied in by the hero's setup, read by the slot's entry */
-};
-
 struct Actor *obj_spawn(void *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
 
 /* prototypes */
@@ -351,7 +332,7 @@ u32 dispatch_slot_begin_hold(struct Actor *obj)
 {
     s16 slot;
 
-    slot = ((struct ActorData *)obj->data)->heroSlot;
+    slot = ((struct ActorData *)obj->data)->partner;
     if (slot == HERO_SLOT_MARIO)
     {
         begin_hold_b(obj);
@@ -1296,7 +1277,7 @@ u32 random_jump_dispatch_slot_random_jump(struct Actor *obj)
 {
     s16 slot;
 
-    slot = ((struct ActorData *)obj->data)->heroSlot;
+    slot = ((struct ActorData *)obj->data)->partner;
     if (slot == HERO_SLOT_MARIO)
     {
         random_jump_a(obj);
@@ -1313,7 +1294,7 @@ u32 random_jump_dispatch_slot_random_jump(struct Actor *obj)
  * variant, anyone else the _b one. */
 void random_jump_dispatch_slot_spawn(struct Actor *obj)
 {
-    if (((struct ActorData *)obj->data)->heroSlot == HERO_SLOT_MARIO)
+    if (((struct ActorData *)obj->data)->partner == HERO_SLOT_MARIO)
     {
         random_jump_spawn_orbit_child_a(obj);
     }

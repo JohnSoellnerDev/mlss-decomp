@@ -1,28 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0xC];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
-
-struct ActorData
-{
-    u8 filler0[0x38];
-    struct Actor *ref38;
-    u8 filler3C[0xD8 - 0x3C];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 slot;
-    u8 fillerEE[0x11E - 0xEE];
-    u16 modeBits;
-};
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/pose.h"
+#include "struct/actor_data.h"
 
 struct Actor
 {
@@ -87,21 +68,6 @@ struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u
 void on_arrive(struct Actor *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
 void obj_detach_active(struct Pose *pose);
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -462,7 +428,7 @@ static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorData
 {
     struct ActorData *part = obj->data;
     return obj_spawn(part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
-                     base_to_px(ownerData->targetH), ((u32)obj->pose->unk11 << 25) >> 31, sp8);
+                     base_to_px(ownerData->ground), ((u32)obj->pose->flags11 << 25) >> 31, sp8);
 }
 
 static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)

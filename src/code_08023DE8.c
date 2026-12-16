@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/vt_slot.h"
 
 struct AttrBits
 {
@@ -56,13 +57,6 @@ struct ScenePartSprite
     u8 lo2 : 2;
     u8 mid2 : 2;
     u8 hi4 : 4;
-};
-
-/* a this-adjustment and a method of a part's class table */
-struct VtSlot
-{
-    s16 offset;
-    void (*fn)();
 };
 
 struct PartClass

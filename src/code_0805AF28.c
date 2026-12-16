@@ -1,22 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct MapAnimSlot
-{
-    u8 state;
-    u8 filler01;
-    u16 value;
-    u8 sub;
-    u8 timer;
-    s8 limit;
-    s8 index;
-    u8 flags;
-    u8 filler09;
-    u16 tiles[16];
-    u16 offsets[16];
-    u8 filler4A[0x4C - 0x4A];
-};
+#include "struct/area_entry.h"
+#include "struct/map_anim_slot.h"
 
 struct MapLoaderObj
 {
@@ -1103,16 +1089,6 @@ void map_entry_step(struct MapLoaderObj *obj)
         gUnk_02000050 = obj->blendBldCnt;
     }
 }
-
-/* gAreaEntryTable[map & 0x7FFF]: 24 bytes per map (as in code_0805970C.c). */
-struct AreaEntry
-{
-    u8 area;
-    u8 unk1;
-    u8 filler2[3];
-    u8 unk5; /* the map's BG palette set, through gRomBlockTable */
-    u8 filler6[18];
-};
 
 extern const struct AreaEntry gAreaEntryTable[];
 extern const u8 gRomBlockTable[];

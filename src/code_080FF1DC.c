@@ -1,4 +1,10 @@
 #include "global.h"
+#include "struct/byte_bits.h"
+#include "struct/sys_keys.h"
+#include "struct/level_bits.h"
+#include "struct/status_row.h"
+#include "struct/menu_owner.h"
+#include "struct/sprite_ref.h"
 
 struct FigSub
 {
@@ -73,27 +79,6 @@ struct ItemData
     u8 b5;
     u8 filler6[0xC - 6];
     u32 **names; /* per language: the item's text block (names[lang][1] is its description) */
-};
-
-struct MenuOwner
-{
-    u8 filler0[4];
-    void (*state)(struct MenuOwner *);
-    void (*state2)(struct MenuOwner *);
-};
-
-struct SpriteRef
-{
-    u16 h0;
-    u16 h2;
-    u8 filler4[0x1F - 4];
-    u8 b1F;
-    u8 filler20;
-    u8 b21;
-    u8 filler22;
-    u8 b23;
-    u8 filler24[0x2A - 0x24];
-    u16 h2A;
 };
 
 struct Node
@@ -206,39 +191,11 @@ struct SelBits
     u8 bit7 : 1;
 };
 
-/* the key state in the system area (gSys) */
-struct SysKeys
-{
-    u8 filler0[0x2A];
-    u16 keysNew;
-    u8 filler2C[0x3E - 0x2C];
-    u16 keys3E;
-    u8 filler40[0x42 - 0x40];
-    u16 keysRepeat;
-};
-
 /* Bit n of a flag set. */
 static inline u32 flag_bit(u32 flags, s32 n)
 {
     return flags & (1 << n);
 }
-
-/* World.b2BF bits 6-7 */
-struct LevelBits
-{
-    u8 lo6 : 6;
-    u8 level : 2;
-};
-
-/* One entry (24 bytes) of the table World.unk1B8 points to (gStatusRowA / gStatusRowB). */
-struct StatusRow
-{
-    u8 filler0[0xC];
-    u32 **text; /* per language: the entry's text block (text[lang][1] is its name) */
-    u8 cost10;  /* cost at level 0-1 */
-    u8 cost11;  /* cost at level 2 */
-    u8 filler12[0x18 - 0x12];
-};
 
 /* Per-hero flag groups in the party record (as in code_0807ED70.c): three 6-bit "open" sets and
    three "done" sets. */
@@ -471,7 +428,7 @@ void hero_select_cursor(struct MenuOwner *owner)
     s32 cursor;
     s32 last;
 
-    if (!(gWorld->flags2C1 & 8) && (((struct SysKeys *)gSys)->keysNew & 0x300))
+    if (!(gWorld->flags2C1 & 8) && (((struct SysKeys *)gSys)->pressed & 0x300))
         set_slot_value(0x15F, -1);
     active = gWorld->active;
     hero_select_input();
@@ -499,13 +456,13 @@ void hero_select_cursor(struct MenuOwner *owner)
     {
         cursor = gWorld->count343 & 0x7F;
         last = gWorld->unk33F - 1;
-        if (((struct SysKeys *)gSys)->keysRepeat & 0x40)
+        if (((struct SysKeys *)gSys)->repeat & 0x40)
         {
             if (last != 0)
                 set_slot_value(0x5F, -1);
             cursor--;
         }
-        if (((struct SysKeys *)gSys)->keysRepeat & 0x80)
+        if (((struct SysKeys *)gSys)->repeat & 0x80)
         {
             if (last != 0)
                 set_slot_value(0x5F, -1);
@@ -520,7 +477,7 @@ void hero_select_cursor(struct MenuOwner *owner)
         {
             gWorld->count343 = cursor;
             update_slot_marker(cursor, 0, ((u8)((gWorld->active->h11E >> 12) >> gWorld->sel347) ^ 1) & 1, 0);
-            gWorld->hero278->ref->b1F = 0;
+            gWorld->hero278->ref->flags1F = 0;
         }
         if (slot_marker_step(gWorld->cursor342 & 0x7F) > 0)
         {
@@ -572,7 +529,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
 
     cursor = gWorld->cursor344 & 0x7F;
     last = gWorld->count340 - 1;
-    up = ((struct SysKeys *)gSys)->keysRepeat & 0x40;
+    up = ((struct SysKeys *)gSys)->repeat & 0x40;
     row = (struct StatusRow *)gSys;
     if (up)
     {
@@ -580,7 +537,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
             set_slot_value(0x5F, -1);
         cursor--;
     }
-    else if (((struct SysKeys *)row)->keysRepeat & 0x80)
+    else if (((struct SysKeys *)row)->repeat & 0x80)
     {
         if (last != 0)
             set_slot_value(0x5F, -1);
@@ -635,7 +592,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
         if (cost != 0)
             cost = scaled_cost(cost);
         update_slot_marker(cursor, 1, ((u8)((gWorld->active->h11E >> 12) >> kind) ^ 1) & 1, cost);
-        gWorld->hero278->ref->b1F = 0;
+        gWorld->hero278->ref->flags1F = 0;
         show_slot4_text_left(row->text[gSys[0x8C0]][1]);
         upload_obj_tiles((u16)level);
     }
@@ -650,7 +607,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     if (slot_marker_step(gWorld->cursor342 & 0x7F) <= 0)
         return;
 
-    need = level <= 1 ? row->cost10 : row->cost11;
+    need = level <= 1 ? row->cost10 : row->cost;
     if (need <= active->spFC)
     {
         u16 bits = active->h11E >> 12;
@@ -742,18 +699,6 @@ struct WorkBufSaved
     void (*saved)(struct MenuOwner *);
 };
 
-/* One byte as eight flag bits. */
-struct ByteBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
 u8 is_state_busy(void);
 struct Fig *candidate_for_slot(struct Fig *actor);
 /* Hero select, item cursor: a cancel or a repeat-key step moves the cursor over the item list,
@@ -774,7 +719,7 @@ void hero_select_frame(struct MenuOwner *owner)
     struct Fig *fig;
     struct Fig *target;
 
-    if (!(gWorld->flags2C1 & 8) && (((struct SysKeys *)gSys)->keysNew & 0x300))
+    if (!(gWorld->flags2C1 & 8) && (((struct SysKeys *)gSys)->pressed & 0x300))
         set_slot_value(0x15F, -1);
     active = gWorld->active;
     hero_select_input();
@@ -802,13 +747,13 @@ void hero_select_frame(struct MenuOwner *owner)
 
     cursor = gWorld->unk345 & 0x7F;
     lastIndex = gWorld->count341 - 1;
-    if (((struct SysKeys *)gSys)->keysRepeat & 0x40)
+    if (((struct SysKeys *)gSys)->repeat & 0x40)
     {
         if (lastIndex != 0)
             set_slot_value(0x5F, -1);
         cursor--;
     }
-    if (((struct SysKeys *)gSys)->keysRepeat & 0x80)
+    if (((struct SysKeys *)gSys)->repeat & 0x80)
     {
         if (lastIndex != 0)
             set_slot_value(0x5F, -1);
@@ -845,7 +790,7 @@ void hero_select_frame(struct MenuOwner *owner)
 
         gWorld->unk345 = cursor;
         update_slot_marker(cursor, 2, 1, 0);
-        gWorld->hero278->ref->b1F = (zero = 0);
+        gWorld->hero278->ref->flags1F = (zero = 0);
         show_slot4_text_left(gItemTable[item].names[gSys[0x8C0]][1]);
     }
     markStep = slot_marker_step(gWorld->cursor342 & 0x7F);

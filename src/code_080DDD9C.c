@@ -1,19 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/sprite_node.h"
 
 #define POSE_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-    u8 filler22[0x23 - 0x22];
-    u8 record23;
-};
 
 struct ActorPart
 {
@@ -25,76 +17,6 @@ struct ActorPart
     s16 partner;
     u8 filler0EE[0x113 - 0xEE];
     u8 unk113;
-};
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    u32 unk4;
-    u32 unk8;
-    u32 unkC;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x04];
-    struct SpriteNode *node4;
-    struct ActorPose *pose;
-    struct SpriteNode *node0C;
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x22 - 0x1C];
-    u16 fxLife;
-    u8 filler24[0x28 - 0x24];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*savedState)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x92 - 0x90];
-    s16 unk92;
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 spawnLeft;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-    u8 filler0B4[0xC3 - 0xB4];
-    s8 unkC3;
-    s8 unkC4;
-    s8 unkC5;
 };
 
 u32 is_state_busy(void);
@@ -367,7 +289,7 @@ void obj_active_action_e_then_d090(struct ActorObj *obj)
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
         set_slot_value(0x117, -1);
-        obj->spawnLeft = 2;
+        obj->paramA8 = 2;
         obj->state = move_states_obj_pose_active_spawn_child;
     }
 }
@@ -408,7 +330,7 @@ void obj_active_drop_to_ground_then_cf58(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        obj->ground = obj->data->targetH;
+        obj->ground = obj->part->targetH;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, 0);
         sprite_set_action(obj, 0xB, 0, 0);
         pose_set_mode_one(obj);
@@ -435,7 +357,7 @@ void obj_active_pair_action_c_then_e2f8(struct ActorObj *obj)
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
         obj_spawn_aimed_child_pair(obj);
-        obj->childValue = 0;
+        obj->unk6C = 0;
         sprite_set_action(obj, 0xC, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_pose_active_idle_arrive_b;

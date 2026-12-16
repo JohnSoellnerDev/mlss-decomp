@@ -1,6 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/bits12.h"
+#include "struct/bits1_f.h"
+#include "struct/sys_keys.h"
+#include "struct/bits11.h"
+#include "struct/bits7_e.h"
 
 struct FigBody
 {
@@ -53,16 +58,6 @@ struct Unit24
     u8 filler12[0x18 - 0x12];
 };
 
-struct SysKeys
-{
-    u8 filler0[0x42];
-    u16 repeat;
-    u8 filler44[0x880 - 0x44];
-    u16 *oamPtr;      /* next free OAM entry of the buffer being filled */
-    u8 filler884[0x8C0 - 0x884];
-    u8 lang;
-};
-
 struct World
 {
     u8 filler0[0x0A];
@@ -103,35 +98,6 @@ struct World
     u8 count2;
     u8 filler342;
     u8 sel[3];        /* selected entry (low 7 bits), per list kind */
-};
-
-struct Bits7E
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct Bits11
-{
-    u8 low : 2;
-    u8 mode : 2;
-    u8 high : 4;
-};
-
-struct Bits12
-{
-    u8 low : 4;
-    u8 bit4 : 1;
-    u8 high : 3;
-};
-
-struct Bits1F
-{
-    u8 low : 2;
-    u8 mid : 2;
-    u8 bits45 : 2;
-    u8 top : 2;
 };
 
 struct Obj
@@ -1244,8 +1210,8 @@ void update_slot_display(u32 index)
     rec->unk2 = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
     ((struct Bits1F *)&rec->unk1F)->top = 1;
     ((struct Bits1F *)&rec->unk1F)->bits45 = 1;
-    ((struct Bits1F *)&rec->unk1F)->mid = 1;
-    ((struct Bits1F *)&rec->unk1F)->low = 1;
+    ((struct Bits1F *)&rec->unk1F)->b23 = 1;
+    ((struct Bits1F *)&rec->unk1F)->b01 = 1;
     if ((fig->unk11E & 0x300) != 0)
     {
         ((struct Bits11 *)&rec->unk11)->mode = 1;
@@ -1260,7 +1226,7 @@ void update_slot_display(u32 index)
         }
         else
         {
-            ((struct Bits12 *)&rec->unk12)->bit4 = 1;
+            ((struct Bits12 *)&rec->unk12)->b4 = 1;
             obj->unk4 = step_slot_object;
         }
     }
@@ -1268,7 +1234,7 @@ void update_slot_display(u32 index)
     {
         rec->unk6 = 0x400;
         rec->unk4 = 0x400;
-        ((struct Bits12 *)&rec->unk12)->bit4 = 1;
+        ((struct Bits12 *)&rec->unk12)->b4 = 1;
         obj->unk4 = step_slot_object;
     }
     obj->unk16 = (state << 1) | index;
@@ -1360,7 +1326,7 @@ void step_slot_object(struct Obj *obj)
         {
             child->unk6 = 0x100;
             child->unk4 = 0x100;
-            ((struct Bits12 *)&child->unk12)->bit4 = 0;
+            ((struct Bits12 *)&child->unk12)->b4 = 0;
             obj->unk4 = clear_slot_entry;
         }
         sprite_entry_update(child);

@@ -2,6 +2,8 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "rope_jump.h"
+#include "struct/sprite_mode_bits.h"
+#include "struct/obj_lists.h"
 
 extern const u8 gClassEb10[];
 extern const u8 gClassEb28[];
@@ -63,12 +65,6 @@ struct SysState
 
 extern struct SysState gSys;
 
-struct ObjLists
-{
-    u8 filler0[0x3C];
-    u32 root;
-};
-
 extern struct ObjLists gUnk_0203FFB8;
 
 struct SpriteAttrBits
@@ -76,13 +72,6 @@ struct SpriteAttrBits
     u8 low : 4;
     u8 bit4 : 1;
     u8 high : 3;
-};
-
-struct SpriteModeBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 // A group of five objects: two ends (objA, objB) on either side of a middle one (objC),

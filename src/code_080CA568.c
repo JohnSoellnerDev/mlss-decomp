@@ -1,58 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    s16 scale;
-    u8 filler08[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 fillerF8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -127,12 +81,6 @@ struct World
     struct HeroBody *nodes;
     u8 filler7C[0x2BF - 0x7C];
     u8 unk2BF;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
 };
 
 extern struct World *gWorld;
@@ -322,7 +270,7 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (step_in_window(body_b, stepStart, stepEnd))
     {
         set_body_part(body_a, 1, 0x16, 0, 1);
-        if ((gSys.held & 1) != 0)
+        if ((gSys.unk3E & 1) != 0)
             body_b->timer = (body_b->timer & 0xFFF) | 0x2000;
     }
 
@@ -345,9 +293,9 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (body_b->progress > stepEnd)
         goto judged;
 
-    if ((gSys.held & 1) == 0)
+    if ((gSys.unk3E & 1) == 0)
     {
-        if ((gSys.held & 3) == 0)
+        if ((gSys.unk3E & 3) == 0)
             goto judged;
     }
 
@@ -432,7 +380,7 @@ judged:
             frames_full(body_a, body_b, partner);
         display_flush();
         obj_free_parts(body_a);
-        body_b->posZ = body_a->posZ - ((0x100 - body_a->sprite->scale) << 4);
+        body_b->posZ = body_a->posZ - ((0x100 - (s16)body_a->sprite->scale) << 4);
         sprite_set_action(body_b, body_a->sprite->unk21, 0x2064, body_a->sprite->unk23);
         ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
         body->state = hero_pair_z_step_place_partner;

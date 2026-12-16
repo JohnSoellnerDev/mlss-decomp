@@ -1,5 +1,10 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/bits12.h"
+#include "struct/half_bit0.h"
+#include "struct/class_vt.h"
+#include "struct/class_obj.h"
+#include "struct/step_vt.h"
 
 struct LayerSetup
 {
@@ -36,35 +41,6 @@ struct CamChar
     s32 y;
 };
 
-struct ClassObj
-{
-    u8 filler0[4];
-    s32 posX;
-    s32 posY;
-    u8 filler0C[0x14 - 0x0C];
-    u16 unk14;
-    u8 filler16[0x18 - 0x16];
-    u16 vy;
-    u8 filler1A[0x1C - 0x1A];
-    u16 unk1C;
-    u8 filler1E[0x20 - 0x1E];
-    u16 unk20;
-    u8 filler22[0x24 - 0x22];
-    u8 state;
-    u8 kind;
-    u8 filler26[0x2C - 0x26];
-    u8 byte2C;
-    u8 byte2D;
-    u8 filler2E[0x30 - 0x2E];
-    void *klass;
-    u16 classIdx;
-    u16 timer;                  /* bit 0: blinking/animating, bit 8: the button for this object is held */
-    u32 angle;                  /* low half: frames left of the blink */
-    struct SpriteObj *childA;
-    struct SpriteObj *childB;
-    s32 floorY;      /* the floor under the object (its y when it lands) */
-};
-
 struct SpriteObj
 {
     u8 filler0[0x0C];
@@ -81,28 +57,12 @@ struct SpriteObj
     u8 kind;
 };
 
-struct Bits12
-{
-    u8 filler0[0x12];
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
 struct ObjClassVt
 {
     u8 filler0[0x30];
     s16 thisOffset30;
     u16 filler32;
     void (*fn34)(void *self, void *fn);
-};
-
-struct ClassVt
-{
-    u8 filler0[8];
-    s16 thisOffset;
-    u16 filler0A;
-    void (*destroy)(void *self, u32 flags); /* flags bit 0: free the object too */
 };
 
 /* An object in the scene's pool: its class table sits at 0x30. */
@@ -305,22 +265,6 @@ void scene_init_objects(struct GameVars *scene)
         ((struct GameModeFlags *)&gGameMode)->bit5 = 0;
 }
 
-/* The class table (GCC 2 vtable) of a scene object as transition_scene_step calls it: each entry
-   has the `this` adjustment it needs before it. */
-struct StepVt
-{
-    u8 filler0[8];
-    s16 off8;
-    u16 filler0A;
-    void (*release)(void *obj, u32 mode); /* mode 3: destroy and free */
-    s16 off10;
-    u16 filler12;
-    u32 (*update)(void *obj, void *tiles, s16 speed, void *scroll, u32 msg);
-    s16 off18;
-    u16 filler1A;
-    void (*idle)(void *obj, void *scroll);
-};
-
 /* A scene character (GameVars.heroA / heroB) as transition_scene_step drives it. */
 struct StepChar
 {
@@ -359,12 +303,6 @@ struct StepPos
     s32 y;
 };
 
-struct HalfBit0
-{
-    u16 b0 : 1;
-    u16 rest : 15;
-};
-
 /* gGameMode bit 6, read as a signed bit */
 struct GameModeBit6
 {
@@ -389,7 +327,7 @@ void scene_free_objects(struct GameVars *scene)
         if (obj != 0)
         {
             table = obj->table;
-            table->destroy((u8 *)obj + table->thisOffset, 3);
+            table->fn0C((u8 *)obj + table->thisOffset, 3);
         }
         scene->objects[i] = 0;
     }
@@ -980,9 +918,9 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         else if (obj->posY >= obj->floorY)
         {
             if (obj->kind == 0)
-                angle = -view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
+                angle = -view_angle((void *)view, (s32)obj->unk04 - 0x800, (s32)obj->unk04 + 0x800);
             else if (obj->kind == 1)
-                angle = -view_angle((void *)view, obj->posX - 0x400, obj->posX + 0x400);
+                angle = -view_angle((void *)view, (s32)obj->unk04 - 0x400, (s32)obj->unk04 + 0x400);
             obj_get_sprite(obj)->rotation = angle << 8;
         }
         break;
@@ -994,7 +932,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
             obj->timer &= ~0x100;
             if (obj->kind == 0)
                 cam_start_wobble(((struct GameVars *)gUnk_03001020)->cam1CBC, (s16)obj->vy);
-            slope = view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
+            slope = view_angle((void *)view, (s32)obj->unk04 - 0x800, (s32)obj->unk04 + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
                 obj->state = 2;
@@ -1048,7 +986,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
                 {
                     struct ClassVt *table = ((struct PoolEntry *)obj->childA)->table;
 
-                    table->destroy((u8 *)obj->childA + table->thisOffset, 3);
+                    table->fn0C((u8 *)obj->childA + table->thisOffset, 3);
                 }
                 obj->childA = 0;
             }
@@ -1062,15 +1000,15 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         if ((s16)--*(u16 *)&obj->angle < 0)
         {
             obj->timer &= ~1;
-            ((struct Bits12 *)obj_get_sprite(obj))->bit5 = 0;
+            ((struct Bits12 *)obj_get_sprite(obj))->unk12 = 0;
         }
         else if ((s16)*(u16 *)&obj->angle <= 0x81)
         {
             obj_set_sprite_kind(obj, *((u8 *)obj + 0x42));
             if (*(u16 *)&obj->angle & 8)
-                ((struct Bits12 *)obj_get_sprite(obj))->bit5 = 0;
+                ((struct Bits12 *)obj_get_sprite(obj))->unk12 = 0;
             else
-                ((struct Bits12 *)obj_get_sprite(obj))->bit5 = 1;
+                ((struct Bits12 *)obj_get_sprite(obj))->unk12 = 1;
         }
     }
     return 0;
@@ -1129,7 +1067,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
     case 3:
         klass = (struct ObjClassVt *)obj->klass;
         ((void (*)(void *))klass->fn34)((u8 *)obj + klass->thisOffset30);
-        ((struct Bits12 *)obj->childA)->bit5 = 0; /* show the hanging marker */
+        ((struct Bits12 *)obj->childA)->unk12 = 0; /* show the hanging marker */
         obj->state = DROP_STATE_WAIT;
         break;
     case 4:
@@ -1141,14 +1079,14 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
         break;
     default:
         /* obj->angle holds the ground height under the object here (24.8 fixed point) */
-        obj->angle = (s32)((s16)view_coord(ground, obj->posX) << 8);
+        obj->angle = (s32)((s16)view_coord(ground, ((s32)obj->unk04)) << 8);
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_WAIT:
-            dist_to_lead = obj->posX - ((struct CamChar *)*(u32 *)(gUnk_03001020 + 0x1C98))->x;
+            dist_to_lead = (s32)obj->unk04 - ((struct CamChar *)*(u32 *)(gUnk_03001020 + 0x1C98))->x;
             if (dist_to_lead <= 0x81FF)
             {
                 obj->timer = 0xF;
@@ -1156,7 +1094,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
                 obj->state = DROP_STATE_FALL;
                 break;
             }
-            ((struct Bits12 *)obj->childA)->bit5 = 0;
+            ((struct Bits12 *)obj->childA)->unk12 = 0;
             obj->childA->counter = 10;
             obj->childA->lo2 = obj_get_sprite(obj)->lo2 - 1;
             break;
@@ -1168,19 +1106,19 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
             obj->unk14 += obj->unk1C;
             fall_accel = (s16)gravity;
             obj->vy += fall_accel + obj->unk20;
-            obj->posX += (s16)obj->unk14;
+            obj->unk04 += (s16)obj->unk14;
             obj->posY += (s16)obj->vy;
             if (obj->posY > (s32)obj->angle)
             {
                 /* landed: hide the marker, play the thud, show the landing sprite */
-                ((struct Bits12 *)obj->childA)->bit5 = 1;
+                ((struct Bits12 *)obj->childA)->unk12 = 1;
                 set_slot_value(0x44, -1);
                 sprite = obj_get_sprite(obj);
                 layer = &obj->byte2D;
                 sprite->lo2 = *layer - 1;
                 obj_get_sprite(obj)->b2 = *layer - 1;
                 obj_get_sprite(obj)->b4 = *layer - 1;
-                ((struct Bits12 *)obj->childB)->bit5 = 0;
+                ((struct Bits12 *)obj->childB)->unk12 = 0;
                 cam_start_wobble(*(void **)(gUnk_03001020 + 0x1CBC), (s16)obj->vy);
                 obj->timer = 0x14;
                 obj->state = DROP_STATE_LANDED;
@@ -1190,7 +1128,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
             obj->timer--;
             if ((s16)obj->timer > 0)
                 break;
-            ((struct Bits12 *)obj->childB)->bit5 = 1;
+            ((struct Bits12 *)obj->childB)->unk12 = 1;
             obj->state = DROP_STATE_DONE;
             break;
         }

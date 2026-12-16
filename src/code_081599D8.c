@@ -1,14 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ClassVt
-{
-    u8 filler0[8];
-    s16 unk08;
-    u8 filler0A[2];
-    void (*unk0C)(void *, s32);
-};
+#include "struct/key_state.h"
+#include "struct/sub_obj.h"
+#include "struct/class_vt.h"
 
 struct ObjBit5
 {
@@ -23,14 +18,6 @@ struct Sprite
     u16 unk02;
     u16 unk04;
     u16 unk06;
-};
-
-struct SubObj
-{
-    u16 unk00;
-    u16 unk02;
-    u8 filler04[0xE];
-    u8 unk12;
 };
 
 struct SceneObj
@@ -208,14 +195,6 @@ void cam_build_line_table(struct CamObj *cam, struct Pair *arg);
 void cam_pan_by_keys(struct CamObj *cam);
 void *obj_create(void *game, void *record);
 void obj_place_on_screen(void *obj, s32 *pos);
-
-struct KeyState
-{
-    u16 unk00;
-    u16 unk02;
-    u8 filler04[0x24];
-    u16 held;
-};
 
 struct SceneVt
 {
@@ -591,7 +570,7 @@ void obj_teardown_e3c0(struct SceneObj *obj, u32 arg)
         if (child != 0)
         {
             vt = child->unk30;
-            vt->unk0C((u8 *)child + vt->unk08, 3);
+            ((void (*)(void *, s32))vt->fn0C)((u8 *)child + vt->thisOffset, 3);
         }
     }
     obj_reset(obj, arg);
@@ -816,7 +795,7 @@ void irq_copy_tilemaps(void)
     {
         dma3_copy_tilemap((u8 *)gGamePtr + 0x1064);
     }
-    gSys.unk02 |= 0x7FFF;
+    gSys.pressed |= 0x7FFF;
 }
 
 /* Inserts obj into the task list with the given kind, then gives it the scene display class (gSceneDisplayClass). Returns obj. */
@@ -1010,13 +989,13 @@ void *obj_init_ext_fields(void *obj)
  * held 0x10 (right) / 0x20 (left) change unk508 (X), held 0x80 (down) / 0x40 (up) change unk50C (Y). */
 void cam_pan_by_keys(struct CamObj *cam)
 {
-    if (gSys.held & 0x10)
+    if (gSys.unk28 & 0x10)
         cam->unk508 += 0x400;
-    if (gSys.held & 0x20)
+    if (gSys.unk28 & 0x20)
         cam->unk508 -= 0x400;
-    if (gSys.held & 0x80)
+    if (gSys.unk28 & 0x80)
         cam->unk50C += 0x400;
-    if (gSys.held & 0x40)
+    if (gSys.unk28 & 0x40)
         cam->unk50C -= 0x400;
 }
 
@@ -1263,7 +1242,7 @@ void bg_update_wave(void)
     dma3_copy_tilemap(gUnk_03001020 + 0x1064);
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
-    gSys.unk02 |= 0xF;
+    gSys.pressed |= 0xF;
     fx = (struct HblankFxState *)gUnk_03001020;
     if (fx->unk1CC2 != 0)
     {
@@ -1541,7 +1520,7 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind)
     }
 
     cpu_fast_set(gSceneTilemap, (void *)0x06009000, 0x400);
-    gSys.unk02 |= 0xFF;
+    gSys.pressed |= 0xFF;
     for (j = 0; j < 0x40; j++)
     {
         ((struct HblankFxState *)game)->unk1CC4[j] = palette_half(&gScenePaletteA[j]);
@@ -1599,7 +1578,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
         cam_free(cam, 3);
     }
     heap_free(gUnk_0300101C);
-    gSys.unk02 = 0xFFFF;
+    gSys.pressed = 0xFFFF;
     ((struct ObjBit5 *)((u8 *)&gSys + 0x888))->bit5 = 0;
     set_flags_2_3(scene->unk14);
     obj_run_callbacks();

@@ -1,35 +1,14 @@
 #include "global.h"
 #include "structs.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-};
-
-struct ActorFlagBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/obj_flags77.h"
+#include "struct/actor_flag_bits.h"
 
 struct ActorDirBits
 {
     u8 low5 : 5;
     u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct ActorPart
@@ -42,58 +21,6 @@ struct ActorPart
     s16 targetIndex;
     u8 fillerEE[0xF6 - 0xEE];
     s16 unkF6;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    void (*handler50)(struct ActorObj *);
-    s32 savedState;
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    void (*handler64)(struct ActorObj *);
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 unkA8;
-        u16 timer;
-    s16 dx; /* hop velocity: X and Y offsets, damped by 0xFD/0x100 per frame */
-    s16 dy;
-    s16 dh; /* hop velocity: height, gained by dhStep (gravity) each frame */
 };
 
 u32 is_state_busy(void);
@@ -220,33 +147,33 @@ void obj_spawn_child_part(struct ActorObj *obj)
 
     if (obj->pose->flags & 0x08)
     {
-        child = obj_spawn(obj->data, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                          obj->baseH / 0x100 + 0x14, ((u32)obj->pose->byte11 << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
+                          obj->baseH / 0x100 + 0x14, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ActorDirBits *)&child->dir)->kind = 1;
         copy_flags77_bits(obj, child);
         child->state = anim_steps_obj_fall_step;
         child->handler68 = on_arrive;
-        child->childValue = obj->childValue;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler60 = (void (*)(struct ActorObj *))obj_start_move_if_zero_b;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
-        child->unkA8 = obj->unkA8;
+        child->paramA8 = obj->paramA8;
         child->byte74 = 0xFF;
         sprite_set_action(child, 0, 0, 0);
 
         // The child lands at the height of the owner's target and flies there.
-        child->ground = obj->owner->data->targetH;
-        target = obj->owner->data;
+        child->ground = obj->owner->part->targetH;
+        target = obj->owner->part;
         child->dhStep = jump_velocity(&child->dx, &child->dy, &child->dh,
                                       target->targetX - (child->baseX - aimXOfs),
                                       target->targetY - child->baseY,
                                       child->ground - (child->baseH - aimHOfs),
                                       0x5C00, 0x466, 0x100, 0);
-        obj->childValue = 0;
+        obj->unk6C = 0;
         sprite_set_action(obj, 3, 0, 0);
         pose_set_mode_2(obj);
         set_slot_value(0x117, -1);
@@ -298,35 +225,35 @@ void obj_damp_and_spawn_child(struct ActorObj *obj)
     obj->posH = obj->baseH + obj->dh;
     if (obj->dh <= 0)
     {
-        part = obj->data;
+        part = obj->part;
         child = obj_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                          obj->baseH / 0x100 + 0x14, ((u32)obj->pose->byte11 << 25) >> 31, 1);
+                          obj->baseH / 0x100 + 0x14, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ActorDirBits *)&child->dir)->kind = 1;
         copy_flags77_bits(obj, child);
         child->state = obj_fall_step_b;
         child->handler68 = on_arrive;
-        child->childValue = obj->childValue;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler60 = (void (*)(struct ActorObj *))obj_start_move_if_zero_b;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
-        child->unkA8 = obj->unkA8;
+        child->paramA8 = obj->paramA8;
         child->byte74 = 0xFF;
         sprite_set_action(child, 0, 0, 0);
 
         // The child lands at the height of the owner's target and flies there.
         ground = &child->ground;
-        part = obj->owner->data;
+        part = obj->owner->part;
         *ground = part->targetH;
         child->dhStep = jump_velocity(&child->dx, &child->dy, &child->dh,
                                       part->targetX - (child->baseX - aimXOfs),
                                       part->targetY - child->baseY,
                                       child->ground - (child->baseH - aimHOfs),
                                       0x5C00, 0x466, 0x100, 0);
-        obj->childValue = 0;
+        obj->unk6C = 0;
         sprite_set_action(obj, 5, 0, 0);
         pose_set_mode_2(obj);
         set_slot_value(0x117, -1);
@@ -345,9 +272,9 @@ void obj_damp_step_limit(struct ActorObj *obj)
     obj->posX = obj->baseX + obj->dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posH = obj->baseH + obj->dh;
-    if (obj->dh <= 0 && obj->posH <= obj->data->targetH)
+    if (obj->dh <= 0 && obj->posH <= obj->part->targetH)
     {
-        obj->posH = obj->data->targetH;
+        obj->posH = obj->part->targetH;
         obj->state = obj_pose_update_if_active_b;
     }
 }
@@ -446,7 +373,7 @@ void obj_start_timed_motion_4(struct ActorObj *obj)
 {
     obj->timer = 0x30;
     motion_timed(obj, 4, 0x1B);
-    obj->handler50 = obj_create_part_notify_then_state;
+    obj->savedState = obj_create_part_notify_then_state;
 }
 
 /* Starts motion 2 (table 0x1B) with a 0x30-frame timer; when the timer runs out, the object moves to
@@ -455,7 +382,7 @@ void obj_start_timed_motion_2(struct ActorObj *obj)
 {
     obj->timer = 0x30;
     motion_timed(obj, 2, 0x1B);
-    obj->handler50 = obj_action2_pose2_then_spawn;
+    obj->savedState = obj_action2_pose2_then_spawn;
 }
 
 /* One frame of a falling object: moves X and height by their speeds (height speed drops by 0x5E
@@ -524,9 +451,9 @@ void obj_wait_target_h800_motion(struct ActorObj *obj)
     if ((s16)timer < 0)
     {
         obj_list_push_default(obj);
-        obj->targetX = obj->owner->data->targetX;
-        obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->targetH + 0x800;
+        obj->targetX = obj->owner->part->targetX;
+        obj->targetY = obj->owner->part->targetY;
+        obj->targetH = obj->owner->part->targetH + 0x800;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -551,9 +478,9 @@ void obj_index_timer_motion_b(struct ActorObj *obj)
         obj->timer = timer;
         if ((s16)timer < 0)
         {
-            obj->targetX = obj->owner->data->targetX + 0x2800;
-            obj->targetY = obj->owner->data->targetY;
-            obj->targetH = obj->data->targetH;
+            obj->targetX = obj->owner->part->targetX + 0x2800;
+            obj->targetY = obj->owner->part->targetY;
+            obj->targetH = obj->part->targetH;
             ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
@@ -574,9 +501,9 @@ void obj_target_motion_action8_notify(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        obj->targetX = obj->owner->data->targetX;
-        obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->targetH;
+        obj->targetX = obj->owner->part->targetX;
+        obj->targetY = obj->owner->part->targetY;
+        obj->targetH = obj->owner->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -603,9 +530,9 @@ void obj_index_timer_motion_c(struct ActorObj *obj)
         if ((s16)timer < 0)
         {
             sound_stop_song(0x81);
-            obj->targetX = obj->owner->data->targetX + 0x2800;
-            obj->targetY = obj->owner->data->targetY;
-            obj->targetH = obj->owner->data->targetH;
+            obj->targetX = obj->owner->part->targetX + 0x2800;
+            obj->targetY = obj->owner->part->targetY;
+            obj->targetH = obj->owner->part->targetH;
             ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
@@ -625,9 +552,9 @@ void obj_index_prep_a_motion_part(struct ActorObj *obj)
     if (index == 0)
     {
         obj_list_remove(obj);
-        obj->targetX = obj->data->targetX;
-        obj->targetY = obj->data->targetY;
-        obj->targetH = obj->data->targetH;
+        obj->targetX = obj->part->targetX;
+        obj->targetY = obj->part->targetY;
+        obj->targetH = obj->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = index;
@@ -647,9 +574,9 @@ void obj_index_prep_a_motion_part_b(struct ActorObj *obj)
     if (index == 0)
     {
         obj_list_remove(obj);
-        obj->targetX = obj->data->targetX;
-        obj->targetY = obj->data->targetY;
-        obj->targetH = obj->data->targetH;
+        obj->targetX = obj->part->targetX;
+        obj->targetY = obj->part->targetY;
+        obj->targetH = obj->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = index;
@@ -735,9 +662,9 @@ void obj_wait_ready_notify_8d_then_state_b(struct ActorObj *obj)
  * obj_link_partner_span_start. */
 void obj_target_part_motion_speed5(struct ActorObj *obj)
 {
-    obj->targetX = obj->owner->data->targetX + 0x2800;
-    obj->targetY = obj->owner->data->targetY;
-    obj->targetH = obj->data->targetH;
+    obj->targetX = obj->owner->part->targetX + 0x2800;
+    obj->targetY = obj->owner->part->targetY;
+    obj->targetH = obj->part->targetH;
     ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x500;
     obj->motionStart = 0;
@@ -751,9 +678,9 @@ void obj_target_part_motion_speed5(struct ActorObj *obj)
  * waits 24 frames in obj_anim3_timer24_then_next. */
 void obj_target_part_motion_speed2(struct ActorObj *obj)
 {
-    obj->targetX = obj->owner->data->targetX + 0x2800;
-    obj->targetY = obj->owner->data->targetY;
-    obj->targetH = obj->data->targetH;
+    obj->targetX = obj->owner->part->targetX + 0x2800;
+    obj->targetY = obj->owner->part->targetY;
+    obj->targetH = obj->part->targetH;
     ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;

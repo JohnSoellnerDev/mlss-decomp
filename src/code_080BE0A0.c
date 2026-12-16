@@ -1,55 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x11];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroDataFlagBits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/hero_data_flag_bits.h"
 
 struct HeroSlot
 {
@@ -59,27 +18,6 @@ struct HeroSlot
 };
 
 struct Hero;
-
-struct HeroData
-{
-    struct Hero *first;
-    u8 filler4[0xD8 - 0x04];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF0 - 0xEE];
-    struct HeroSlot *slot;
-    u8 filler0F4[0xF6 - 0xF4];
-    s16 flagsF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
 
 struct HeroBody
 {
@@ -445,7 +383,7 @@ void hero_b_link_partner_fx_rate(struct HeroBody *body)
     struct HeroBody *body_b = &gWorld->heroB->body;
     struct HeroBody *partner = body->partner;
 
-    ((struct HeroDataFlagBits *)&partner->data->flags111)->bit1 = 1;
+    ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 1;
     partner->link = 1;
     if (partner->targetZ == 0)
     {
@@ -548,7 +486,7 @@ void hero_b_ratio_release_a(struct HeroBody *body)
         {
             *partner_link = 0;
             body_set_pose(6, body_b, 0x2E, 8);
-            ((struct HeroDataFlagBits *)&partner->data->flags111)->bit1 = 0;
+            ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -843,7 +781,7 @@ void hero_a_join_partner_next(struct HeroBody *joined)
     s32 flags;
     void (*next)(struct HeroBody *);
 
-    if ((joined->data->slot->bits1D & 0x10) != 0)
+    if ((((struct HeroSlot *)joined->data->effect)->bits1D & 0x10) != 0)
     {
         next = 0;
     }
@@ -858,7 +796,7 @@ void hero_a_join_partner_next(struct HeroBody *joined)
         body_a->scale = 0x100;
         resolve_contact_action(body_a, joined, 0, 0, (s32)(gUnk_0800E210 + 0x237A));
         body_a->count++;
-        if (joined->data->flagsF6 > 0 || (joined->data->flags111 & 2) != 0)
+        if (joined->data->unkF6 > 0 || (joined->data->flags111 & 2) != 0)
         {
             s32 fx = joined->targetX / 0x100 + joined->ofsX;
             s32 fy = joined->targetY / 0x100 + joined->ofsY;

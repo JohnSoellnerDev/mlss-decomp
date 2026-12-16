@@ -1,15 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 struct ActorPart
 {
@@ -17,58 +10,6 @@ struct ActorPart
     s32 targetX;
     s32 targetY;
     s32 targetH;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*savedState)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 spawnLeft;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 u32 is_state_busy(void);
@@ -180,7 +121,7 @@ void obj_wait_index_release_data(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        release_object_data(obj->data);
+        release_object_data(obj->part);
         on_arrive(obj);
     }
 }
@@ -210,7 +151,7 @@ void obj_timer_compute_step(struct ActorObj *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetH = obj->baseH;
-        ownerData = obj->owner->data;
+        ownerData = obj->owner->part;
         quarterX = (ownerData->targetX - obj->baseX) / 4;
         quarterY = (ownerData->targetY - obj->baseY) / 4;
         quarterH = (ownerData->targetH - obj->baseH) / 4;
@@ -219,7 +160,7 @@ void obj_timer_compute_step(struct ActorObj *obj)
         span = (quarterDist << 3) + (obj->dx = 0x200);
         /* rounded -0x40000 / span */
         obj->dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((span >> 1) - 0x40000, span);
-        obj->savedState = actor_return_to_base_steps;
+        obj->handler54 = actor_return_to_base_steps;
         sprite_set_action(obj, 5, 0, 0);
         obj->state = move_states_obj_move_toward_target;
     }
@@ -238,7 +179,7 @@ void move_states_obj_move_toward_target(struct ActorObj *obj)
     s16 *offset = &obj->dx;
 
     *offset = *offset + obj->dy;
-    move_step(&x, &y, &h, (ownerData = obj->owner->data)->targetX - obj->targetX, ownerData->targetY - obj->targetY, obj->owner->data->targetH - obj->targetH, *offset);
+    move_step(&x, &y, &h, (ownerData = obj->owner->part)->targetX - obj->targetX, ownerData->targetY - obj->targetY, obj->owner->part->targetH - obj->targetH, *offset);
     obj->posX = obj->baseX + x;
     obj->posY = obj->baseY + y;
     obj->posH = obj->baseH + h;
@@ -265,7 +206,7 @@ void obj_pose_active_attach_unlink(struct ActorObj *obj)
 
         obj_list_push_default(obj);
         obj->handler58 = (void (*)(struct ActorObj *))obj_unlink_part;
-        obj->targetX = (ownerPart = obj->owner->data)->targetX;
+        obj->targetX = (ownerPart = obj->owner->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetH = ownerPart->targetH;
         flags = &obj->flags;
@@ -297,7 +238,7 @@ void obj_wait_index_then_release_move(struct ActorObj *obj)
         {
             obj_list_remove(obj);
             sound_stop_song(0x81);
-            obj->targetX = (ownerData = obj->owner->data)->targetX + 0x3400;
+            obj->targetX = (ownerData = obj->owner->part)->targetX + 0x3400;
             obj->targetY = ownerData->targetY;
             obj->targetH = ownerData->targetH;
             flags = &obj->flags;
@@ -340,7 +281,7 @@ void obj_pose_active_release_move(struct ActorObj *obj)
         u8 *flags;
 
         obj_list_remove(obj);
-        obj->targetX = (part = obj->data)->targetX;
+        obj->targetX = (part = obj->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetH = part->targetH;
         flags = &obj->flags;
@@ -427,7 +368,7 @@ void obj_move_to_owner_x52(struct ActorObj *obj)
     struct ActorPart *ownerData;
     u8 *flags;
 
-    obj->targetX = (ownerData = obj->owner->data)->targetX + 0x3400;
+    obj->targetX = (ownerData = obj->owner->part)->targetX + 0x3400;
     obj->targetY = ownerData->targetY;
     obj->targetH = ownerData->targetH;
     flags = &obj->flags;
@@ -445,7 +386,7 @@ void obj_move_to_owner_x32_slot(struct ActorObj *obj)
     struct ActorPart *ownerPart;
     u8 *flags;
 
-    obj->targetX = (ownerPart = obj->owner->data)->targetX + 0x2000;
+    obj->targetX = (ownerPart = obj->owner->part)->targetX + 0x2000;
     obj->targetY = ownerPart->targetY;
     obj->targetH = ownerPart->targetH;
     flags = &obj->flags;
@@ -515,7 +456,7 @@ void obj_screen_cull_step(struct ActorObj *obj)
     s32 screen[3];
 
     obj->dx += 4;
-    if (obj->pose->byte11 & 0x40)
+    if (obj->pose->unk11 & 0x40)
     {
         obj->posX = obj->baseX - obj->dx;
     }
@@ -548,7 +489,7 @@ void obj_drop_land_stop(struct ActorObj *obj)
     if (obj->dh <= 0)
     {
         obj_spawn_aimed_child_pair(obj);
-        obj->childValue = 0;
+        obj->unk6C = 0;
         sprite_set_action(obj, 0xC, 0, 0);
         ((struct ActorPoseFlagBits *)&obj->pose->flags)->mode = 1;
         obj->state = obj_drop_clamp_to_limit;

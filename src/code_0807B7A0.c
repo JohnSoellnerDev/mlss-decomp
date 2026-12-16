@@ -1,5 +1,12 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/party_member.h"
+#include "struct/sprite_flags12.h"
+#include "struct/part_template.h"
+#include "struct/slot_table.h"
+#include "struct/rec_flags29.h"
+#include "struct/rec_flags11.h"
+#include "struct/draw_node.h"
 
 struct SpriteLink
 {
@@ -92,16 +99,6 @@ struct PoolBits77
     u8 bit7 : 1;
 };
 
-struct RecFlags11
-{
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
 struct RecFlags12
 {
     u8 lo4 : 4;
@@ -115,13 +112,6 @@ struct RecFlags13
     u8 b2 : 1;
     u8 b3 : 1;
     u8 rest : 4;
-};
-
-struct RecFlags29
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
 };
 
 struct PoolObj
@@ -231,14 +221,6 @@ struct DrawChild
     u8 flags;
 };
 
-struct DrawNode
-{
-    struct DrawNode *next;
-    struct PoolObj *obj;
-    struct DrawChild *child;
-    u8 bits;
-};
-
 /* struct DrawNode.bits */
 struct DrawNodeBits
 {
@@ -324,25 +306,10 @@ struct StateBits
     u8 top : 2;
 };
 
-struct SlotTable
-{
-    u8 filler0[0x2C];
-    u8 *records;
-};
-
 struct MaskEntry
 {
     u8 filler0[0x14];
     u16 mask;
-};
-
-struct SpriteFlags12
-{
-    u8 bit0 : 1;
-    u8 mid : 2;
-    u8 rest3 : 2;
-    u8 bit5 : 1;
-    u8 top : 2;
 };
 
 struct SpriteFlags13
@@ -432,14 +399,6 @@ void update_sprite_list(void)
     }
 }
 
-/* gParty: two 0x3C-byte member records. */
-struct PartyMember
-{
-    u8 filler0[0x28];
-    u16 unk28;
-    u8 filler2A[0x3C - 0x2A];
-};
-
 struct Party
 {
     struct PartyMember members[2];
@@ -480,12 +439,6 @@ struct PartObjBits1F
     u8 c : 2;
     u8 rest : 2;
 } __attribute__((packed));
-
-/* A 0x2C-byte part template (gPartTemplates); placing a part copies it to gWorkBuf + 0x33E0. */
-struct PartTemplate
-{
-    u32 words[11];
-};
 
 struct PartFlagBits
 {
@@ -618,7 +571,7 @@ static inline void part_add_bonus(struct PartRec *h)
                 + ((gParty[0x8B] != 0xFF) ? gParty[0x8B] * 51 : 0)
                 + ((gParty[0x8C] != 0xFF) ? gParty[0x8C] * 0x4C : 0);
         s32 val;
-        u32 base = ((struct Party *)gParty)->members[~h->mode].unk28;
+        u32 base = ((struct Party *)gParty)->members[~h->mode].stat28;
 
         if (gParty[0x8D] != 0xFF)
             val = acc + gParty[0x8D] * 0x66;
@@ -1159,7 +1112,7 @@ void sprite_entry_update(struct SpriteEnt *ent)
             return;
         }
         ((struct SpriteFlags12 *)&ent->flags12)->bit5 = 0;
-        ((struct SpriteFlags12 *)&ent->flags12)->mid = 0;
+        ((struct SpriteFlags12 *)&ent->flags12)->mode = 0;
         ent->mask14 = 0x7800;
         ((struct SpriteFlags13 *)&ent->flags13)->lo2 = 0;
     }

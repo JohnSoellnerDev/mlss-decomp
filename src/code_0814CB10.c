@@ -1,20 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Cell
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x20 - 0x13];
-    s8 unk20;
-    u8 unk21; /* record loaded (obj_load_record) */
-    u8 filler22;
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
-};
+#include "struct/flags8.h"
+#include "struct/cell.h"
 
 struct Enemy
 {
@@ -109,18 +97,6 @@ struct Vtbl80
     s16 off;
     u8 filler2[2];
     void (*fn)(void *, u32);
-};
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct CellMode12
@@ -910,7 +886,7 @@ void ai_start_hop(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     ((struct Flags8 *)&obj->unk20D)->bit2 = 0;
     obj_set_active(shot, 1);
     obj_set_sprite_link(shot, 1);
-    if (obj->cell->unk11 & 0x40)
+    if (obj->cell->flip & 0x40)
     {
         offsetX = -0x300;
         x = obj->posX + offsetX;

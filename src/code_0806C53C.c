@@ -1,31 +1,13 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/flags79_bits.h"
+#include "struct/actor_world.h"
+#include "struct/flags77_bits.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 #define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct Flags77Bits
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
 
 struct ActorPart
 {
@@ -39,62 +21,7 @@ struct ActorPart
     s16 unkF6;
 };
 
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
-};
-
 extern struct ActorWorld *gWorld;
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
@@ -268,7 +195,7 @@ void actor_start_motion_to_part(struct ActorObj *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetH = obj->part->targetH;
-        ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -524,7 +451,7 @@ void actor_set_home_and_motion(struct ActorObj *obj)
     obj->targetX = obj->baseX - ACTOR_HOME_OFFSET_X;
     obj->targetY = obj->baseY;
     obj->targetH = obj->baseH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x180;
     obj->motionStart = 0;
     start_motion(obj);

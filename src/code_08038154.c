@@ -1,20 +1,9 @@
 #include "global.h"
 #include "structs.h"
-
-/* What a part's sprite (PairPart.sprite) and record (PairPart.rec) point at. */
-struct PairSprite
-{
-    u8 filler0[4];
-    s16 half4;
-    s16 half6;
-    u8 filler8[0x12 - 0x8];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 value20;
-    u8 kind21;
-    u8 filler22;
-    u8 kind23;
-};
+#include "struct/lo3_bits.h"
+#include "struct/pair_sprite.h"
+#include "struct/pair_vt_slot.h"
+#include "struct/mid3_bits.h"
 
 /* The routine table of a part: +0x68 is the per-frame routine and the offset of its argument. */
 struct PairVtbl
@@ -27,14 +16,6 @@ struct PairVtbl
     s16 thisOff68;
     u16 pad6A;
     void (*frame)(void *self);
-};
-
-/* One routine of a part's table: the offset of its argument, then the routine. */
-struct PairVtSlot
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)(void *self);
 };
 
 /* One part (bro) of the pair. */
@@ -139,24 +120,11 @@ struct PairObj
     void *layer304;
 };
 
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
 struct Lo4BitsP
 {
     u8 lo4 : 4;
     u8 rest : 4;
 } __attribute__((packed));
-
-struct Mid3Bits
-{
-    u8 lo2 : 2;
-    u8 mid3 : 3;
-    u8 rest : 3;
-};
 
 struct ModeBits
 {
@@ -596,7 +564,7 @@ void pair_state_7a_7f(struct PairObj *obj)
             void **entry;
             s32 i;
 
-            if (rec->kind21 != 5)
+            if (rec->byte21 != 5)
                 break;
             if (!(rec->flags12 & 8))
                 break;
@@ -939,7 +907,7 @@ void pair_b_state_80_8f(struct PairObj *obj)
         spr = (*slotA)->sprite;
         spr->half6 = (table[obj->timer26E].scale6 << 8) / divisor;
         a = *slotA;
-        a->field23B = a->sprite->half6 > 0xFF ? 0 : -1;
+        a->field23B = (s16)a->sprite->half6 > 0xFF ? 0 : -1;
         t = obj->timer26E;
         if (t < rampEnd)
             obj->timer26E++;
@@ -998,7 +966,7 @@ void pair_b_state_80_8f(struct PairObj *obj)
             obj->subA->state4++;
             (*slotB)->state4++;
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 1;
-            (*slotB)->sprite->value20 = 0xF0;
+            (*slotB)->sprite->prio20 = 0xF0;
         }
         break;
     }
@@ -1026,7 +994,7 @@ void pair_b_state_80_8f(struct PairObj *obj)
                 }
             }
         }
-        else if (b->sprite->kind23 == 0)
+        else if (b->sprite->unk23 == 0)
         {
             ((struct Lo3Bits *)st)->lo3 = 0;
             obj_set_id(*slotB, (*slotB)->broIndex == 0 ? 0x1001 : 0x1002);

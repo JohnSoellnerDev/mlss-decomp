@@ -1,14 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 phase;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_world.h"
+#include "struct/pose_bits.h"
 
 struct ActorPart
 {
@@ -28,23 +22,10 @@ struct ActorPart
     u16 defScale;    /* defense multiplier, 0x100 = 1.0 (status bits 4-5) */
 };
 
-struct PoseBits
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 top : 1;
-};
-
 struct ObjBits78
 {
     u8 low5 : 5;
     u8 top3 : 3;
-};
-
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
 };
 
 extern struct ActorWorld *gWorld;
@@ -271,7 +252,7 @@ void obj_countdown_place_and_setup(struct ActorObj *obj)
             sprite_set_action(obj, 4, 0, 0);
             effect_spawn_at(0x2059, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             owner = obj->owner;
-            power = obj->link->phase;
+            power = obj->link->unkC;
             part = obj->part;
             powScale = part->powScale;
             ownerPart = owner->part;
@@ -461,7 +442,7 @@ void obj_arc_to_base_sprite(struct ActorObj *obj)
     s32 height;
     s32 startHeight;
 
-    obj->pose->phase = obj->targetH;
+    obj->pose->unkC = obj->targetH;
     obj->targetH += 0x400;
     newX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
     obj->posX = newX;
@@ -480,7 +461,7 @@ void obj_arc_to_base_sprite(struct ActorObj *obj)
             set_slot_value(0x9C, -1);
             effect_spawn_at(0x2069, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             obj->dx = 0;
-            obj->pose->phase = 0;
+            obj->pose->unkC = 0;
             sprite_set_action(obj, 0, 0x40E6, 0);
             obj->timer = 0xE;
             obj->state = obj_link_then_finish;

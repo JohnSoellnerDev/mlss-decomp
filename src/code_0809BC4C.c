@@ -1,38 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct SpriteFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
+#include "struct/sprite_node.h"
+#include "struct/actor_data.h"
+#include "struct/actor_flag_bits.h"
+#include "struct/sprite_flag_bits.h"
 
 struct ActorBody;
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    struct ActorSprite *sprite;
-    struct SpriteNode **link;
-};
-
-struct ActorFlagBits
-{
-    u8 low : 5;
-    u8 active : 1;
-    u8 high : 2;
-};
-
-struct ActorData
-{
-    u8 filler0[0x38];
-    struct ActorBody *members;
-    u8 filler3C[0xF6 - 0x3C];
-    s16 effect;
-};
 
 struct ActorBody
 {
@@ -131,7 +105,7 @@ void spawn_child_anim(struct ActorBody *body)
         {
             body->handle = 0x4000;
             body->handleB = 0;
-            ((struct ActorFlagBits *)&body->flags)->active = 0;
+            ((struct ActorFlagBits *)&body->flags)->bit5 = 0;
         }
         body->state = choose_hero_target;
     }

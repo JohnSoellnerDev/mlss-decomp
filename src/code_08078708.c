@@ -2,6 +2,9 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "pair_shot.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags79_bits.h"
+#include "struct/sprite_world.h"
 
 struct ScrollNode
 {
@@ -113,35 +116,11 @@ struct EntryBits12
     u8 rest : 5;
 };
 
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct EntryBit4
 {
     u8 low4 : 4;
     u8 bit4 : 1;
     u8 high3 : 3;
-};
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct SpriteWorld
-{
-    u8 filler0[0x58];
-    struct SpriteObj *slots[8];
-    u8 filler78[0x24C - 0x78];
-    void *trackedObj;
 };
 
 extern struct SpriteWorld *gWorld;
@@ -222,7 +201,7 @@ void unlink_actor_pair(struct SpriteObj *shot)
     if (shot->child != 0)
         return;
     set_slot_fields(1, 0xFF, 0);
-    ((u8 *)gWorld->trackedObj)[0x770] = zero;
+    ((u8 *)(void *)gWorld->camera)[0x770] = zero;
     bodyA = (struct SpriteObj *)((u8 *)gWorld->slots[6] + 8);
     bodyB = (struct SpriteObj *)((u8 *)gWorld->slots[7] + 8);
     if (bodyA->callback == actor_link_anim_steps)

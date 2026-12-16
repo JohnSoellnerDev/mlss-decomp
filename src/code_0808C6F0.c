@@ -1,19 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/key_state.h"
+#include "struct/pose.h"
+#include "struct/lo3_bits.h"
+#include "struct/flags77_bits.h"
+#include "struct/slot_entry.h"
+#include "struct/data.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-
-struct Pose
-{
-    u8 filler0[0x11];
-    u8 dir;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 result;
-    u8 filler21[0x23 - 0x21];
-    u8 count;
-};
 
 /* Pose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
@@ -25,45 +20,6 @@ struct PoseFlagBits
     u8 unk0_3 : 1;
     u8 hold : 1;
     u8 unk0_5 : 3;
-};
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct Flags77Bits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SlotEntry
-{
-    u8 filler0[0x2C];
-    u16 v2C;
-    u8 filler2E[0x3C - 0x2E];
-};
-
-struct Data
-{
-    u8 filler0[0x38];
-    s32 unk38;
-    u8 filler3C[0xB4 - 0x3C];
-    u16 unkB4;
-    u8 fillerB6[0xEC - 0xB6];
-    s16 slot;
-    u8 fillerEE[0x111 - 0xEE];
-    u8 lock;
-    u8 filler112[0x114 - 0x112];
-    u32 slotValue;
-    u8 filler118[0x11E - 0x118];
-    u16 unk11E;
-    u8 filler120[0x12D - 0x120];
-    u8 kind;
 };
 
 struct Actor
@@ -122,12 +78,6 @@ struct Actor
 typedef s32 (*MathFunc)(s32, s32);
 
 extern const u8 gAnim284[];
-struct KeyState
-{
-    u8 filler0[0x3C];
-    u16 held;
-};
-
 extern struct KeyState gSys;
 extern u8 *gWorld;
 
@@ -284,7 +234,7 @@ static inline void actor_end_action(struct Actor *obj)
             obj_release(obj->child);
             obj->child = NULL;
         }
-        ((struct PoseDirBits *)&obj->pose->dir)->turn = 0;
+        ((struct PoseDirBits *)&obj->pose->flags11)->turn = 0;
         ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->pose->result = 0x10;
         sprite_set_action(obj, 0, -1, 0);
@@ -409,7 +359,7 @@ void wait_then_remove_part(struct Actor *obj)
     {
         v = obj->data->unk38;
         if (v == 0)
-            obj->data->unkB4 = v;
+            obj->data->mark = v;
         sound_stop_song(0x5E);
         obj_release(obj);
     }
@@ -561,7 +511,7 @@ void turn_and_arrive(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         pose = obj->pose;
-        ((struct PoseDirBits *)&pose->dir)->turn = 1;
+        ((struct PoseDirBits *)&pose->flags11)->turn = 1;
         on_arrive(obj);
     }
 }
@@ -627,7 +577,7 @@ void clear_record_b4(struct Actor *obj)
     if (index == 0)
     {
         sound_stop_song(0x5E);
-        obj->data->unkB4 = index;
+        obj->data->mark = index;
         obj->state = state_advance_pos_by_vel;
     }
 }
@@ -1065,13 +1015,13 @@ s32 try_park_in_slot(struct Actor *hero)
         return 0;
     if (hero->data->slot == HERO_INDEX_MARIO)
     {
-        if (((gSys.held ^ A_BUTTON) & A_BUTTON) != 0)
+        if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
             return 0;
         sprite_set_action(hero, 0xF, -1, 0);
     }
     else
     {
-        if ((gSys.held & B_BUTTON) == 0)
+        if ((gSys.unk3C & B_BUTTON) == 0)
             return 0;
         sprite_set_action(hero, 0xF, -1, 0);
     }
@@ -1095,12 +1045,12 @@ void slot_wait_then_resume(struct Actor *hero)
         hero->timer = timer - 1;
         if (hero->data->slot == HERO_INDEX_MARIO)
         {
-            held = gSys.held;
+            held = gSys.unk3C;
             button = A_BUTTON;
         }
         else
         {
-            held = gSys.held;
+            held = gSys.unk3C;
             button = B_BUTTON;
         }
         if ((button & held) != 0)
@@ -1230,7 +1180,7 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
             set_cur_flags_both(0x40000000);
         if ((s16)obj->timer != 8)
         {
-            if ((gSys.held & obj->mask) == 0)
+            if ((gSys.unk3C & obj->mask) == 0)
             {
                 /* let go too early */
                 obj->timer = (s16)obj->timer * 2;
@@ -1304,7 +1254,7 @@ void hold_then_orbit(struct Actor *obj)
 
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.held & obj->mask;
+    held = gSys.unk3C & obj->mask;
     if (held == 0)
     {
         obj->unk9C = 1;
@@ -1381,7 +1331,7 @@ void orbit_position_a(struct Actor *obj)
     sinEntry = &gSineTable[tableIdx];
     sinScaled = *sinEntry / 64;
     child->h = centerH + sinScaled * 22;
-    *speed = (obj->pose->dir & 0x40) != 0 ? *speed + 0xC00 : *speed - 0xC00;
+    *speed = (obj->pose->flags11 & 0x40) != 0 ? *speed + 0xC00 : *speed - 0xC00;
     if ((s16)obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
     if ((s16)obj->timer == 3)
@@ -1479,7 +1429,7 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
             set_cur_flags_both(0x40000000);
         if ((s16)obj->timer != 12)
         {
-            if ((gSys.held & obj->mask) == 0)
+            if ((gSys.unk3C & obj->mask) == 0)
             {
                 /* let go early: wind back down */
                 obj->timer = (s16)obj->timer * 3;

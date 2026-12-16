@@ -1,29 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0x6];
-    s16 unk6;
-    u8 filler8[0x2];
-    s16 unkA;
-    u8 filler0C[0x11 - 0x0C];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 amount20;
-    u8 filler21[0x40 - 0x21];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler4C[0x54 - 0x4C];
-    s32 unk54;
-    u8 filler58[0xE4 - 0x58];
-    struct Frame *frame;
-    u8 fillerE8[0x111 - 0xE8];
-    u8 status111;
-};
+#include "struct/actor.h"
+#include "struct/pose.h"
 
 struct Rec
 {
@@ -46,60 +25,6 @@ struct Rec
     struct Frame *frame;
     u8 fillerE8[0xEC - 0xE8];
     s16 slot;
-};
-
-struct Actor
-{
-    u8 filler0[0x4];
-    u32 unk4;
-    struct Pose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x28 - 0x1C];
-    struct Rec *data;
-    struct Actor *owner;
-    struct Actor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct Actor *);
-    void (*savedState)(struct Actor *);
-    u8 filler54[0x5C - 0x54];
-    void (*handler5C)(struct Actor *);
-    void (*handler60)(struct Actor *);
-    u8 filler64[0x68 - 0x64];
-    void (*callback68)(struct Actor *);
-    u32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 filler75[0x76 - 0x75];
-    u8 mode;
-    u8 flags77;
-    u8 flags78;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s16 progress;
-    u32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x92 - 0x90];
-    u16 heightStep;
-    s32 offsetA;
-    s32 heightLimit;
-    s32 unk9C;
-    s32 angleOfs;
-    s32 paramA4;
-    s32 waitCount;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
@@ -138,15 +63,15 @@ void approach_target(struct Actor *obj)
     owner = obj->owner;
     dxPtr = &obj->dx;
     x = *dxPtr + obj->baseX;
-    obj->x = x;
+    obj->posY = x;
     dyPtr = &obj->dy;
     y = obj->baseY + *dyPtr;
-    obj->y = y;
+    obj->posZ = y;
     dhPtr = &obj->dh;
     h = obj->baseH + *dhPtr;
     obj->h = h;
 
-    ownerRec = owner->data;
+    ownerRec = (struct Rec *)owner->data;
     targetX = ownerRec->targetX;
     posDX = (x - targetX) / 0x10;
     targetY = ownerRec->targetY;
@@ -164,7 +89,7 @@ void approach_target(struct Actor *obj)
         closer = 1;
     if (!closer)
     {
-        struct Rec *rec = obj->data;
+        struct Rec *rec = (struct Rec *)obj->data;
 
         move_step(dxPtr, dyPtr, dhPtr, rec->targetX - obj->baseX, rec->targetY - obj->baseY, rec->targetH - obj->baseH, 0x500);
         obj->state = snap_to_target;
@@ -193,9 +118,9 @@ void snap_to_target(struct Actor *obj)
     s32 baseDistSq;
     s32 closer;
 
-    rec = obj->data;
-    obj->x = obj->baseX + obj->dx;
-    obj->y = obj->baseY + obj->dy;
+    rec = (struct Rec *)obj->data;
+    obj->posY = obj->baseX + obj->dx;
+    obj->posZ = obj->baseY + obj->dy;
     obj->h = obj->baseH + obj->dh;
 
     posDX = (rec->x - rec->targetX) / 0x10;
@@ -215,8 +140,8 @@ void snap_to_target(struct Actor *obj)
         closer = 1;
     if (!closer)
     {
-        obj->x = targetX;
-        obj->y = *targetY;
+        obj->posY = targetX;
+        obj->posZ = *targetY;
         obj->h = *targetH;
         on_arrive(obj);
     }

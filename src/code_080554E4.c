@@ -1,6 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/byte_bits.h"
+#include "struct/sprite_flags12.h"
+#include "struct/sys_keys.h"
+#include "struct/bit5_bits.h"
+#include "struct/save_slot.h"
+#include "struct/bro_stats.h"
 
 struct OverlayObj
 {
@@ -123,13 +129,6 @@ struct SysFlags888
     u8 hi : 5;
 } __attribute__((packed));
 
-struct Bit5Bits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
 void obj_release_slots(void *slots);
 void obj_load_record(struct SpriteObj *rec, u32 a, s32 b, u32 c, u32 d);
 void sprite_update_cd0(struct SpriteObj *sprite);
@@ -236,49 +235,6 @@ struct OverlayFlags34
     u8 rest : 6;
 } __attribute__((packed));
 
-/* A byte of single-bit flags. */
-struct ByteBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-/* the key state in the system area (gSys) */
-struct SysKeys
-{
-    u8 filler0[0x2A];
-    u16 keysNew;                    /* 0x2A */
-    u8 filler2C[2];
-    u16 unk2E;                      /* 0x2E: menu keys (up 0x40, down 0x80) */
-};
-
-/* A bro's stats in gParty (0x3C bytes each; 0: Mario, 1: Luigi), see code_081171F8.c. */
-struct BroStats
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u16 maxHpBase;
-    u16 maxHp;
-    u16 bp;
-    u16 maxBpBase;
-    u16 maxBp;
-    u8 filler1A[0x3C - 0x1A];
-};
-
-/* One save slot in the EEPROM image (gUnk_03000FFC + 0x10 + n * 0x6F8), see code_081233BC.c. */
-struct SaveSlot
-{
-    u8 data[0x6F0];
-    u32 playTime;                   /* gSys.playTime when saved */
-    u8 tail[4];
-};
-
 struct SaveFile
 {
     u8 header[0x10];
@@ -344,7 +300,7 @@ void overlay_update(struct OverlayObj *obj)
     }
 
     case 2:
-      if (((struct SysKeys *) gSys)->keysNew & 1)
+      if (((struct SysKeys *) gSys)->pressed & 1)
       {
         obj->timer1C = 0x10;
         set_slot_fields(1, 0, 0x20);
@@ -1142,16 +1098,6 @@ struct BgAffineDst
     s32 dy;
 };
 
-/* SpriteObj.unk12 */
-struct SpriteFlags12
-{
-    u8 b0 : 1;
-    u8 anim : 2;
-    u8 animDone : 1;
-    u8 b4 : 1;
-    u8 rest : 3;
-};
-
 /* gUnk_0203FFF8 (scene_create copies the save header there) */
 struct SaveHeader
 {
@@ -1306,7 +1252,7 @@ void map_scene_update(struct MapScene *obj)
                     {
                         obj->y = 0x8C00;
                         obj_load_record(obj->sprites[5], 1, 0, 0, 0);
-                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->anim = 1;
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->mode = 1;
                         obj->parts[0] = 1;
                     }
                     break;
@@ -1314,7 +1260,7 @@ void map_scene_update(struct MapScene *obj)
                     if (obj->sprites[5]->unk12 & 8)
                     {
                         obj_load_record(obj->sprites[5], 2, 0, 0, 0);
-                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->anim = 1;
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->mode = 1;
                         obj->parts[0] = 2;
                     }
                     break;
@@ -1322,7 +1268,7 @@ void map_scene_update(struct MapScene *obj)
                     if (obj->sprites[5]->unk12 & 8)
                     {
                         obj_load_record(obj->sprites[5], 3, 0, 0, 0);
-                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->anim = 1;
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->mode = 1;
                         obj->parts[0] = 3;
                     }
                     break;
@@ -1394,7 +1340,7 @@ void map_scene_update(struct MapScene *obj)
                         u16 *bg;
 
                         obj_load_record(obj->sprites[5], 2, 0, 0, 0);
-                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->b4 = 1;
+                        ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->bit4 = 1;
                         obj_release_slots(obj->sprites[6]);
                         obj->parts[0] = -1;
                         gUnk_02000008 = 0x1802;
@@ -1518,7 +1464,7 @@ void map_scene_update(struct MapScene *obj)
         }
         if (!obj->closing)
         {
-            if (obj->canSkip && (((struct SysKeys *)gSys)->keysNew & 0xF))
+            if (obj->canSkip && (((struct SysKeys *)gSys)->pressed & 0xF))
             {
                 obj->closing = 1;
                 obj->timer = 0x10;
@@ -1558,7 +1504,7 @@ void map_scene_update(struct MapScene *obj)
         }
         break;
     case 3:
-        if (((struct SysKeys *)gSys)->keysNew & 9)
+        if (((struct SysKeys *)gSys)->pressed & 9)
         {
             obj->vel5C = 0;
             obj->parts[4] = 2;
@@ -1710,7 +1656,7 @@ void map_scene_update(struct MapScene *obj)
         break;
     }
     case 5:
-        if (((struct SysKeys *)gSys)->keysNew & 9)
+        if (((struct SysKeys *)gSys)->pressed & 9)
         {
             *(vu16 *)0x02000050 = 0xBF;
             *(vu16 *)0x02000054 = 0;

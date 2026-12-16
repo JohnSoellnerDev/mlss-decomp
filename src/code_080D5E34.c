@@ -1,66 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    s16 scale;
-    u8 filler8[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-    u8 unk21;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 pose;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 displayTimer;
-    u8 filler0F8[0x110 - 0xF8];
-    u8 flags110;
-    u8 flags111;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_pad.h"
 
 struct HeroBody
 {
@@ -118,12 +66,6 @@ struct ListNode
     struct ListNode *next;
     u8 filler4[0x08 - 0x04];
     struct HeroSprite *sprite;
-};
-
-struct KeyPad
-{
-    u8 filler0[0x3E];
-    u16 keys;
 };
 
 struct Hero
@@ -284,7 +226,7 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 8;
+            p->sprite->frame = 8;
         p = p->link;
     }
 }
@@ -316,7 +258,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->link;
     }
 }
@@ -389,11 +331,11 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     b_body->child->posY = b_body->posY;
     b_body->child->posZ = b_body->posZ;
 
-    scale = a_body->sprite->scale;
-    if (a_body->sprite->scale <= 0xFF)
+    scale = (s16)a_body->sprite->scale;
+    if ((s16)a_body->sprite->scale <= 0xFF)
     {
         a_body->sprite->scale = scale + 0x10;
-        if (a_body->sprite->scale > 0xFF)
+        if ((s16)a_body->sprite->scale > 0xFF)
         {
             a_body->sprite->scale = 0x100;
             if (HERO_MODE_ACTIVE(hero_a->body.mode))
@@ -428,7 +370,7 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     if (step_in_window(b_body, near_edge, end))
     {
         set_body_part(b_body, 2, 0x18, 0, 0);
-        if ((gSys.keys & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(2, b_body, 0x2E, 0);
             obj_free_parts(b_body);
@@ -464,7 +406,7 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     if (b_body->progress > end)
         goto after_zero;
 
-    if ((gSys.keys & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();
@@ -574,7 +516,7 @@ void hero_b_link_ready_objs(struct HeroBody *owner)
                     bodyB->scale = 0xCC;
                     resolve_contact_action(bodyB, targetBody, 0, 0, gRoom149Layer1 + 0x20D);
                     bodyB->count = bodyB->count + 1;
-                    if (targetBody->data->displayTimer > 0 || (targetBody->data->flags111 & 2) != 0)
+                    if (targetBody->data->unkF6 > 0 || (targetBody->data->flags111 & 2) != 0)
                     {
                         s32 fxX = targetBody->targetX / 0x100 + targetBody->ofsX;
                         s32 fxY = targetBody->targetY / 0x100 + targetBody->ofsY;
@@ -618,7 +560,7 @@ void hero_pair_place_both_finish_adv_alt(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            if (body_a->data->pose == -1)
+            if (body_a->data->poseIndex == -1)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);
@@ -646,7 +588,7 @@ void hero_pair_place_both_finish_adv_alt(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            if (body_b->data->pose == -1)
+            if (body_b->data->poseIndex == -1)
                 sprite_set_action(body_b, 0, 0x2002, 0);
             else
                 sprite_set_action(body_b, 0, 0x204F, 0);

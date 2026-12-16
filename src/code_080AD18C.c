@@ -1,61 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x02];
-    s16 ofsY;
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    s8 *offsets;
-    u8 filler0E8[0xEC - 0xE8];
-    s16 poseIndex;
-    u8 filler0EE[0xF4 - 0xEE];
-    u8 count;
-    u8 filler0F5[0xF6 - 0xF5];
-    s16 unkF6;
-    u8 filler0F8[0x110 - 0xF8];
-    u8 unk110;
-    u8 unk111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -130,12 +81,6 @@ struct World
     struct HeroBody *layers;
     u8 filler7C[0x24C - 0x7C];
     void *trackedObj;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
 };
 
 extern struct KeyState gSys;
@@ -436,7 +381,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
     if (step_in_window(body_b, windowStart, windowEnd))
     {
         set_body_part(body_a, 1, 0, -0x28, 2);
-        if ((gSys.held & KEY_A) != 0)
+        if ((gSys.unk3E & KEY_A) != 0)
         {
             body_set_pose(3, body_a, 0x18, -0x18);
             body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_HIT);
@@ -464,8 +409,8 @@ void hero_b_step_end_d354(struct HeroBody *body)
         goto judged;
 
     /* a press too early, or B */
-    if ((gSys.held & KEY_A) == 0)
-        if ((gSys.held & (KEY_A | KEY_B)) == 0)
+    if ((gSys.unk3E & KEY_A) == 0)
+        if ((gSys.unk3E & (KEY_A | KEY_B)) == 0)
             goto judged;
 
     world_mode_or1();
@@ -532,7 +477,7 @@ void hero_b_follow_tracked_object(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            s32 spriteOfsY = body_b->sprite->ofsY;
+            s32 spriteOfsY = body_b->sprite->unk2;
             x = (s16)obj_last_x(tracked_obj()) - 0x18;
             y = (s16)obj_last_y(tracked_obj()) + spriteOfsY;
             place_targets(body_b, x, y, 0, -1);

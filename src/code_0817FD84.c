@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/model_ctx.h"
+#include "struct/fall_obj.h"
 
 struct FallRecord
 {
@@ -11,19 +13,6 @@ struct FallRecord
     u32 model;
 };
 
-struct FallObj
-{
-    u8 filler0[8];
-    struct FallRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
 /* FallObj.flags: the object faces left, so x offsets are mirrored. */
 #define FALL_OBJ_MIRRORED 0x80
 
@@ -32,12 +21,6 @@ struct FallLocal
     s32 x;
     s32 y;
     s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
     u32 model;
 };
 

@@ -1,67 +1,13 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x0E];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 unk111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -116,12 +62,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
 };
 
 struct World
@@ -563,7 +503,7 @@ static inline void frames_half(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 8;
+            p->sprite->frame = 8;
         p = p->next;
     }
 }
@@ -595,7 +535,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }
@@ -648,7 +588,7 @@ void hero_b_step_window_d3c38(struct HeroBody *body)
     if (step_in_window(body_b, stepMark, stepEnd))
     {
         set_body_part(body_b, 2, 0, -0x28, 0);
-        if ((gSys.pressed & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(3, body_b, 0, -0x3C);
             obj_free_parts(body_b);
@@ -684,7 +624,7 @@ void hero_b_step_window_d3c38(struct HeroBody *body)
     if (body_b->progress > stepEnd)
         goto finish;
 
-    if ((gSys.pressed & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto finish;
 
     world_mode_set_bit5();

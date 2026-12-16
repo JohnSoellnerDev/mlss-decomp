@@ -1,18 +1,13 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "action_obj.h"
+#include "struct/angle_step.h"
 
 /* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
 #define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
 #define SPRITE_FLYER 0x4136       /* the object thrown in timed_effect_then_step */
 #define SPRITE_FLYER_TRAIL 0x4137 /* the afterimages it leaves */
 #define FLYER_TRAIL_INTERVAL 3    /* frames between afterimages */
-
-struct AngleStep
-{
-    u16 step;
-    u8 filler2[6];
-};
 
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];

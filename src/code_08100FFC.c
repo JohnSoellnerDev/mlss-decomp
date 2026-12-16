@@ -1,4 +1,8 @@
 #include "global.h"
+#include "struct/sprite_flags12.h"
+#include "struct/part_template.h"
+#include "struct/state_owner.h"
+#include "struct/world_obj.h"
 
 struct ChooseBit0
 {
@@ -51,67 +55,6 @@ struct ChainBit5
     u8 lo : 5;
     u8 b5 : 1;
     u8 rest : 2;
-};
-
-struct WorldObj
-{
-    struct WorldObj *next;
-    u8 filler4[0x08 - 0x04];
-    u8 *sprite8;
-    u8 filler0C[0x18 - 0x0C];
-    s32 x18;
-    u8 filler1C[0x28 - 0x1C];
-    struct WorldObj *anim28;
-    u8 filler2C[0x34 - 0x2C];
-    struct HeroActor *target34;
-    u8 filler38[0x4C - 0x38];
-    u32 state4C;
-    u8 filler50[0x54 - 0x50];
-    u32 unk54;
-    u8 filler58[0x76 - 0x58];
-    u8 mode76;
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    u16 unk7A;
-    u8 filler7C[0x7E - 0x7C];
-    u8 ctrl7E;
-    u8 flags7F;
-    u32 handle80;
-    u32 unk84;
-    u32 unk88;
-    u32 unk8C;
-    u8 filler90[0x92 - 0x90];
-    u16 unk92;
-    u32 unk94;
-    u32 unk98;
-    u8 filler9C[0xAE - 0x9C];
-    u16 unkAE;
-    u16 unkB0;
-    u16 unkB2;
-    u32 unkB4;
-    u8 fillerB8[0xD8 - 0xB8];
-    s32 xD8;
-    u8 fillerDC[0xEC - 0xDC];
-    s16 animIndex;
-    u8 filler0EE[0xF0 - 0xEE];
-    const struct PartTemplate *partF0; /* an enemy's gPartTemplates entry */
-    u8 unkF4;
-    u8 filler0F5[0xF6 - 0xF5];
-    u16 hp;
-    s16 maxHp;
-    u8 filler0FA[0xFC - 0xFA];
-    u16 unkFC;
-    u8 filler0FE[0x110 - 0xFE];
-    u8 flags110;
-    u8 filler111[0x11E - 0x111];
-    u16 bits11E;
-    u8 filler120[0x122 - 0x120];
-    u16 flags122;
-    u8 filler124[0x12B - 0x124];
-    u8 mode12B;
-    u8 unk12C;
-    u8 unk12D;
 };
 
 /* The bit for the object's mode (mode76 bits 1-2), for the masks of busy modes. */
@@ -209,18 +152,6 @@ struct FigSlot
     struct FigInner *inner;
 };
 
-struct StateOwner
-{
-    u8 filler0[4];
-    u32 state;
-    u8 filler8[0x10 - 0x08];
-    u16 unk10;
-    s16 speed;
-    u8 filler14[0x16 - 0x14];
-    u16 index;
-    s16 kind;
-};
-
 struct PartyHero
 {
     u8 filler0[0x0E];
@@ -246,15 +177,6 @@ struct WorldPart
 
 extern struct World *gWorld;
 extern u8 *gWorkBuf;
-
-/* an entry of gPartTemplates: an enemy's battle data */
-struct PartTemplate
-{
-    u8 filler0[0x24];
-    u16 unk24; /* added to gWorld->unk16 at the end of a won battle */
-    u16 unk26; /* added to gWorld->unk18 */
-    u8 filler28[0x2C - 0x28];
-};
 
 extern const struct PartTemplate gPartTemplates[];
 
@@ -353,15 +275,6 @@ extern u8 **gHeroMenuTextA[];
 extern u8 **gStatusTextTable[];
 extern u8 gSys[];
 
-struct SpriteFlags12
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 hi : 3;
-};
-
 /* gWorld->flags2BE as bitfields */
 struct WorldBits2BE
 {
@@ -454,7 +367,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         else
         {
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_stop_menu_obj;
-            owner->state = (u32)state_free_saved_list;
+            owner->callback = (u32)state_free_saved_list;
             for (i = 0; i < 8; i++)
                 ((struct FlagBits56 *)&gWorld->list58[i]->flags122)->b6 = 0;
             ((struct FlagBit3 *)&gWorld->figMode)->b3 = 1;
@@ -487,7 +400,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             status_anim_wait();
             set_status_entry(gWorld->entry33E, gWorld->entry31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
-            owner->state = (u32)state_free_saved_list;
+            owner->callback = (u32)state_free_saved_list;
             if (gWorld->flags342 & 0x80)
                 setup_status_panel();
             set_slot_value(0x61, -1);
@@ -623,7 +536,7 @@ void world_mode_step(struct StateOwner *owner)
         if (gWorld->curObj->animIndex == -2)
             gWorld->phase8 = gWorld->phase8 << 2;
     }
-    owner->state = (u32)state_update_hero_markers;
+    owner->callback = (u32)state_update_hero_markers;
     set_cur_flags(8);
 }
 
@@ -735,14 +648,14 @@ void state_hero_anim_begin(struct StateOwner *owner)
     s32 mode;
     s32 index;
 
-    owner->state = (u32)state_hero_anim_begin;
+    owner->callback = (u32)state_hero_anim_begin;
     if (world_list_idle() == 0)
     {
         return;
     }
     world = gWorld;
     curObj = world->curObj;
-    owner->speed = 0;
+    owner->unk12 = 0;
     /* modes 4, 5 and 6 take their speed from the timer (the compare tree of a switch) */
     mode = curObj->mode12B;
     if (mode == 5)
@@ -764,19 +677,19 @@ above_5:
         goto speed_done;
     }
 speed_from_timer:
-    owner->speed = world->timer2D6 / 10;
+    owner->unk12 = world->timer2D6 / 10;
 speed_done:
-    if (owner->speed <= 0)
+    if ((s16)owner->unk12 <= 0)
     {
-        owner->speed = 1;
+        owner->unk12 = 1;
     }
-    owner->kind = 1;
+    owner->unk18 = 1;
     gWorld->timer2D6 = 0;
     *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_choose_hero;
-    if (owner->kind != 1)
+    if (owner->unk18 != 1)
     {
         index = 0xE;
-        if (owner->kind == 2)
+        if (owner->unk18 == 2)
         {
             index = 8;
         }
@@ -786,7 +699,7 @@ speed_done:
         index = 0;
     }
     owner->index = index;
-    owner->state = (u32)state_place_sprite_at_obj;
+    owner->callback = (u32)state_place_sprite_at_obj;
     load_table_entries(gEffectCodeTable[owner->index]);
 }
 
@@ -805,12 +718,12 @@ void state_choose_hero(struct StateOwner *owner)
     struct WorldObj *figB;
     u32 pick;
 
-    owner->state = (u32)state_choose_hero;
+    owner->callback = (u32)state_choose_hero;
     if (world_list_idle() == 0)
     {
         return;
     }
-    owner->state = (u32)state_check_slots;
+    owner->callback = (u32)state_check_slots;
     world = gWorld;
     if (world->curObj->animIndex >= 0)
     {
@@ -832,7 +745,7 @@ void state_choose_hero(struct StateOwner *owner)
             {
                 gWorld->heroSel33F = pick - 1;
                 gWorld->heroSel340 = -pick + 2;
-                owner->state = (u32)state_queue_texts;
+                owner->callback = (u32)state_queue_texts;
             }
             else
             {
@@ -872,10 +785,10 @@ void state_check_slots(struct StateOwner *owner)
     world = gWorld;
     if (world->unk4 == 0 || world->unk5 == 0)
     {
-        owner->state = (u32)state_wait_free_slots;
+        owner->callback = (u32)state_wait_free_slots;
         return;
     }
-    owner->state = (u32)state_wait_menu_ready;
+    owner->callback = (u32)state_wait_menu_ready;
     for (i = 0; i < 8; i++)
     {
         obj = world->list58[i];
@@ -1068,7 +981,7 @@ void state_play_result_effects(struct StateOwner *owner)
         gWorld->unk18 *= 2;
     if (!(gWorld->flags2C1 & 1) && (item1 == 0x1B || item2 == 0x1B))
         gWorld->unk16 *= 2;
-    owner->state = (u32)state_setup_status_display;
+    owner->callback = (u32)state_setup_status_display;
 }
 
 /* Runs the object chain. If no hero-mode object is busy, the hero selection is cleared; if any
@@ -1150,7 +1063,7 @@ void state_setup_status_display(struct StateOwner *owner)
     alloc_code_entry(luigiSprite);
     alloc_code_entry(extraSprite);
     owner->unk10 = 12;
-    owner->state = (u32)state_load_record_when_free;
+    owner->callback = (u32)state_load_record_when_free;
 }
 
 s32 obj_last_x(void *obj);
@@ -1248,5 +1161,5 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
     }
     owner->unk10 = 0;
-    owner->state = (u32)state_draw_rows;
+    owner->callback = (u32)state_draw_rows;
 }

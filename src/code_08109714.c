@@ -1,6 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/anim_task.h"
 
 /* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
 #define POSE_ANIM_ID(pose) ((pose)->unk16 | ((((u32)(pose)->unk1E << 28) >> 16) + 0x1000))
@@ -141,15 +142,6 @@ enum AnimStatusBits
    (anim_end_mode gives it back when the timed one ends). */
 #define FIGURE_KIND_OWN_BIT800 0x13
 #define FIGURE_KIND_OWN_BIT400 0x14
-
-struct AnimTask
-{
-    u8 filler0[4];
-    void (*state)(struct AnimTask *);
-    struct AnimObj *obj;
-    u8 filler0C[0x10 - 0x0C];
-    u16 timer; /* frames left in the current state (state_countdown_slot) */
-};
 
 void set_slot_value(u32 id, s32 value);
 void *find_lowest_order_pose(u8 *pic);

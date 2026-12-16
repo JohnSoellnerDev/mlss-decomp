@@ -2,6 +2,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/sprite_flags12.h"
+#include "struct/task.h"
+#include "struct/obj_flags76.h"
+#include "struct/sprite_bits1_f.h"
+#include "struct/figure.h"
+#include "struct/level_up_buf.h"
+#include "struct/display_entry.h"
 
 struct Sprite
 {
@@ -18,14 +25,6 @@ struct Sprite
 };
 
 struct Owner;
-
-struct DisplayEntry
-{
-    u8 filler0[4];
-    u32 unk4;
-    u8 filler8[4];
-    struct Owner *owner;
-};
 
 struct Hero
 {
@@ -64,15 +63,6 @@ struct LevelExp
     u8 filler9[3];
 } __attribute__((packed, aligned(2)));
 
-struct Task
-{
-    u8 filler0[0x10];
-    u16 timer;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-};
-
 struct TaskSprite
 {
     u8 filler0[8];
@@ -84,32 +74,6 @@ struct Widget
     u16 unk0;
     u8 filler2[0x12 - 0x2];
     u16 unk12;
-};
-
-struct Figure
-{
-    u8 filler0[0x10];
-    struct Sprite *link;
-    u8 filler14[0x18 - 0x14];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler24[0x7E - 0x24];
-    u8 ctrl;
-    u8 filler7F[0x8C - 0x7F];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler98[0xA4 - 0x98];
-    s32 accel;
-    u8 fillerA8[0xB6 - 0xA8];
-    s16 stepX;
-    s16 stepY;
-    u16 stepZ;
-    u8 fillerBC[0xEC - 0xBC];
-    s16 anim;
-    u8 fillerEE[0xF5 - 0xEE];
-    s8 points;
 };
 
 struct Owner
@@ -178,15 +142,6 @@ extern u8 *gWorkBuf;
 #define LEVELUP_STATS 0x8E1C
 #define LEVELUP_GAINS 0x8E28
 
-/* gWorkBuf during the level-up screens: the six stats before the level-up, after it and the gains */
-struct LevelUpBuf
-{
-    u8 filler0[0x8E10];
-    u16 before[6];
-    u16 stats[6];   /* LEVELUP_STATS */
-    u16 gains[6];   /* LEVELUP_GAINS */
-};
-
 /* gWorkBuf + HERO_PANEL_DIGITS: the 10 bonus digits the hero panel's roulette cycles through */
 #define HERO_PANEL_DIGITS 0x8E34
 #define HERO_PANEL_DIGIT_COUNT 10
@@ -233,15 +188,6 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
 void state_tally_hero_stats(struct Owner *owner);
-struct SpriteFlags12
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 lo4 : 1;
-    u8 bit4 : 1;
-    u8 hi : 3;
-};
-
 static inline void fig_sprite_action_4(struct Figure *fig, u32 action)
 {
     sprite_set_action((struct Owner *)((u8 *)fig + 8), 4, action, 0);
@@ -251,26 +197,6 @@ static inline void fig_sprite_action_5(struct Figure *fig, u32 action)
 {
     sprite_set_action((struct Owner *)((u8 *)fig + 8), 5, action, 0);
 }
-
-/* The four 2-bit fields of a sprite's byte 0x1F. */
-struct SpriteBits1F
-{
-    u8 filler0[0x1F];
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 d : 2;
-};
-
-struct ObjFlags76
-{
-    u8 filler0[0x76];
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 mid : 3;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 struct Owner *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
@@ -289,14 +215,14 @@ void state_figure_land(struct Owner *owner)
     s32 points;
 
     fig = owner->fig;
-    fig->stepZ += fig->accel;
-    fig->x += fig->stepX;
-    fig->y += fig->stepY;
+    fig->stepZ += (s32)fig->jumpTime;
+    fig->x += fig->dx;
+    fig->posY += fig->dy;
     fig->z += (s16)fig->stepZ;
     if ((s16)fig->stepZ <= 0 && fig->targetZ >= fig->z)
     {
         fig->x = fig->targetX;
-        fig->y = fig->targetY;
+        fig->posY = fig->targetY;
         fig->z = fig->targetZ;
         if (fig != 0 && (fig->ctrl & 6) == 2)
         {
@@ -580,7 +506,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if (gWorld->entry380[i]->owner->timer == owner->timer + 1)
+        if (((struct Owner *)gWorld->entry380[i]->sub)->timer == owner->timer + 1)
             copy_map_rect_add(gWorld->mapSrc250, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
@@ -1127,7 +1053,7 @@ void state_add_points_to_hero(struct Owner *owner)
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        gWorld->entry380[statRow]->unk4 = 0;
+        gWorld->entry380[statRow]->state = 0;
         decimal = owner->index;
         stats = (u8 *)gWorkBuf + LEVELUP_STATS;
         statValue = *(u16 *)(stats + statRowX2);

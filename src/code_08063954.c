@@ -1,15 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 counter0C;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flip;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
 
 struct ActorObj
 {

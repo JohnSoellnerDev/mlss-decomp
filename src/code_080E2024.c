@@ -1,5 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/owner_obj.h"
+#include "struct/stream_obj.h"
+#include "struct/scroll_obj.h"
+#include "struct/bits7_e.h"
 
 struct Rec
 {
@@ -16,28 +20,6 @@ struct Rec
     u16 extra7A;
     u8 filler7C[2];
     u8 flags7E;
-};
-
-struct Bits7E
-{
-    u8 lo3 : 3;
-    u8 mid3 : 3;
-    u8 hi2 : 2;
-};
-
-struct StreamObj
-{
-    u8 filler0[4];
-    void (*state)();
-    struct Rec *rec;
-    u16 *stream;
-    s16 unk10;
-    s16 unk12;
-    s16 unk14;
-    s16 unk16;
-    u8 filler18[0x5C - 0x18];
-    u32 unk5C;
-    u32 unk60;
 };
 
 struct PosObj
@@ -57,24 +39,6 @@ struct FallParams
     u8 filler0[4];
     u16 gravity;
     s16 limit;
-};
-
-struct ScrollObj
-{
-    u8 filler0[0x10];
-    u16 posX;
-    u16 speedX;
-    u16 speedY;
-    u8 filler16[2];
-    u16 posY;
-};
-
-struct OwnerObj
-{
-    u8 filler0[4];
-    void *unk4;
-    void *unk8;
-    void *unkC;
 };
 
 struct CellObj
@@ -371,7 +335,7 @@ void release_or_update_rec(struct StreamObj *obj)
     u32 doneFlag = rec->flags12 & 8;
     if (doneFlag == 0)
     {
-        write_entry_offsets_camera(rec, obj->unk12, obj->unk14, obj->unk16, doneFlag);
+        write_entry_offsets_camera(rec, ((s16)obj->unk12), ((s16)obj->unk14), obj->unk16, doneFlag);
     }
     else
     {
@@ -391,7 +355,7 @@ void run_command_stream(struct StreamObj *obj)
         do
         {
             cmd = obj->stream;
-            effect_spawn_at(cmd[0], obj->unk12, obj->unk14, obj->unk16, obj->rec);
+            effect_spawn_at(cmd[0], ((s16)obj->unk12), ((s16)obj->unk14), obj->unk16, obj->rec);
             obj->unk10 = cmd[1];
             obj->stream = cmd + 2;
         } while (obj->unk10 == 0);

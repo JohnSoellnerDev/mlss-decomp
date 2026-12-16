@@ -1,5 +1,9 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/sprite_mode_bits.h"
+#include "struct/scene.h"
+#include "struct/effect.h"
+#include "struct/menu.h"
 
 struct Sprite
 {
@@ -15,12 +19,6 @@ struct Obj
 {
     u8 filler0[0x10];
     struct Sprite *link;
-};
-
-struct SpriteModeBits
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
 };
 
 struct ModeBlock
@@ -42,18 +40,6 @@ struct Owner
     s16 scrollStep;
     u8 filler1A[0x6C - 0x1A];
     struct ModeBlock *block;
-};
-
-struct Effect
-{
-    u8 filler0[5];
-    u8 flags5;
-};
-
-struct Scene
-{
-    u8 filler0[0x40];
-    u16 scroll;
 };
 
 struct World
@@ -122,12 +108,6 @@ struct Cand
 {
     u8 filler0[0x10];
     struct Link2 *link;
-};
-
-struct Menu
-{
-    u8 filler0[0x44];
-    u16 unk44;
 };
 
 struct Pos

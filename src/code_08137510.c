@@ -1,6 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/task_obj.h"
+#include "struct/mat4.h"
+#include "struct/vec3.h"
+#include "struct/fade.h"
+#include "struct/bit6_byte.h"
 
 struct Sprite
 {
@@ -104,35 +109,6 @@ struct Enemy
     u8 unk33C;
 };
 
-struct Vec3
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler0C[4];
-    const void *cb10;
-};
-
-struct Mat4
-{
-    s32 m[16];
-    const void *cb40;
-};
-
-struct TaskObj
-{
-    u8 filler0[0x14];
-    void *owner14;
-    const void *cb18;
-};
-
-struct Bit6Byte
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct Bit01Byte
 {
     u8 bit0 : 1;
@@ -164,20 +140,6 @@ struct T3dC
     struct Vec3 unk30;
     struct Vec3 unk44;
     struct Mat4 unk58;
-};
-
-struct Fade
-{
-    u8 filler0[0x18];
-    const void *cb18;
-    u8 unk1C;
-    u8 filler1D[7];
-    struct TaskObj *unk24;
-    u8 unk28;  /* the cursor of the two-choice prompt: 0 or 1 (fade_tick) */
-    u8 filler29;
-    u16 unk2A; /* the BLDY shadow (gUnk_02000054) before fade_start, put back by fade_end */
-    u16 unk2C; /* the BLDCNT shadow (gUnk_02000050) before fade_start, put back by fade_end */
-    u16 unk2E; /* brightness, 8.8 fixed point: starts at 0x1000 (16) and drops 1/16 a frame */
 };
 
 struct T3dF

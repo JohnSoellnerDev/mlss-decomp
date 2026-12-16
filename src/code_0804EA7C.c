@@ -1,44 +1,16 @@
 #include "global.h"
 #include "structs.h"
-
-struct HalfBit4
-{
-    u16 lo : 4;
-    u16 bit4 : 1;
-    u16 hi : 11;
-};
-
-struct HalfBit0
-{
-    u16 bit0 : 1;
-    u16 hi : 15;
-};
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct Bit6Bits
-{
-    u8 low6 : 6;
-    u8 b6 : 1;
-    u8 rest : 1;
-};
-
-struct Bit0
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct Bit5
-{
-    u8 low5 : 5;
-    u8 b5 : 1;
-    u8 rest : 2;
-};
+#include "struct/lo3_bits.h"
+#include "struct/sprite_rec.h"
+#include "struct/half_bit0.h"
+#include "struct/bit6_bits.h"
+#include "struct/bit5.h"
+#include "struct/bit0.h"
+#include "struct/bits45.h"
+#include "struct/half_bit4.h"
+#include "struct/bits33_e.h"
+#include "struct/slot_state.h"
+#include "struct/vt_entry.h"
 
 struct Bits33C
 {
@@ -54,13 +26,6 @@ struct Bit1Field
     u8 b0 : 1;
     u8 b1 : 1;
     u8 rest : 6;
-};
-
-struct Bits33E
-{
-    u8 mode : 2;
-    u8 b2 : 1;
-    u8 rest : 5;
 };
 
 struct Bits33CByte
@@ -86,23 +51,6 @@ struct ObjBits33D
     u8 rest : 5;
 };
 
-struct Bits45
-{
-    u8 lo4 : 4;
-    u8 f : 2;
-    u8 rest : 2;
-};
-
-struct SlotState
-{
-    u8 unk0;
-    u8 unk1;
-    u8 filler2[0xE];
-    u8 unk10[2];
-    u8 unk12;
-    s8 unk13;
-};
-
 struct OamEntry
 {
     u16 attr0;
@@ -111,23 +59,10 @@ struct OamEntry
     u16 attrE;
 };
 
-struct VtEntry
-{
-    s16 off;
-    u16 pad2;
-    void (*fn)(void *, u32);
-};
-
 struct ObjVtable
 {
     u8 filler0[0x80];
     struct VtEntry e80;
-};
-
-struct SpriteRec
-{
-    u8 filler0[0x12];
-    u8 unk12;
 };
 
 struct Obj
@@ -641,7 +576,7 @@ void sweep_obj_motion(struct Obj *obj)
         if (obj->unk14 < 0)
             obj->unk14 = 0;
         obj->unk10 = groundZ;
-        ((struct Bit6Bits *)&obj->unk1)->b6 = 1;
+        ((struct Bit6Bits *)&obj->unk1)->bit6 = 1;
     }
     else
     {
@@ -654,7 +589,7 @@ void sweep_obj_motion(struct Obj *obj)
             obj->unk14 = 0;
             obj->unk10 = 0;
         }
-        ((struct Bit6Bits *)&obj->unk1)->b6 = 0;
+        ((struct Bit6Bits *)&obj->unk1)->bit6 = 0;
     }
 }
 
@@ -696,7 +631,7 @@ void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y)
 void obj_release_oam(struct Obj *obj)
 {
     unlink_d54(obj->oam44);
-    ((struct Bit6Bits *)&obj->flags0)->b6 = 0;
+    ((struct Bit6Bits *)&obj->flags0)->bit6 = 0;
 }
 
 /* Saves the object's current position (x, y, z and height) in its previous-position fields, before the position is moved, so the sweep can compare the two. */
@@ -807,7 +742,7 @@ void obj_start_state(struct Obj *obj)
     }
     obj_set_id(obj, spriteId);
     obj->unk4 = 0;
-    ((struct Bit6Bits *)&obj->unk212)->b6 = 0;
+    ((struct Bit6Bits *)&obj->unk212)->bit6 = 0;
 }
 
 /* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
@@ -917,7 +852,7 @@ void obj_reset_movement(struct Obj *obj)
 {
     ((struct Bits33E *)&obj->unk33E)->mode = 1;
     ((struct Bits33E *)&obj->unk33E)->b2 = (((u32)((u8 *)obj)[0x20D] << 26) >> 31) & 1;
-    ((struct Bit5 *)((u8 *)obj + 0x20D))->b5 = 0;
+    ((struct Bit5 *)((u8 *)obj + 0x20D))->bit5 = 0;
     ((struct Bits33C *)&obj->unk33C)->b0 = 0;
     obj->unk33F = obj->flags2;
     if (((struct Bits33C *)&obj->unk33C)->b3 == 0) {
@@ -974,7 +909,7 @@ void obj_update_mode(struct Obj *obj)
             if (left == 0) {
                 u32 savedBit5 = ((u32)obj->unk33E << 29) >> 31;
 
-                ((struct Bit5 *)((u8 *)obj + 0x20D))->b5 = savedBit5;
+                ((struct Bit5 *)((u8 *)obj + 0x20D))->bit5 = savedBit5;
                 obj->flags2 = obj->unk33F;
                 obj->unk23A = left;
                 ((struct Bits33CByte *)&obj->unk33C)->b0 = 1;
@@ -1016,7 +951,7 @@ void obj_refresh_child_sprite(struct Obj *obj)
 
     ((struct HalfBit0 *)&*((u8 *)obj + 0x20C))->bit0 = 0;
     ((struct Bits33C *)((u8 *)obj + 0x33C))->mid12 = 1;
-    ((struct HalfBit4 *)&obj->sprite294->unk12)->bit4 = 1;
+    ((struct HalfBit4 *)&obj->sprite294->bits12)->bit4 = 1;
     refreshSlot = (struct VtEntry *)((u8 *)obj->vtable338 + 0x80);
     refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);
     child = obj->child344;
@@ -1025,7 +960,7 @@ void obj_refresh_child_sprite(struct Obj *obj)
         struct VtEntry *childRefresh;
 
         ((struct HalfBit0 *)((u8 *)child + 0x20C))->bit0 = 0;
-        ((struct HalfBit4 *)&obj->child344->sprite294->unk12)->bit4 = 1;
+        ((struct HalfBit4 *)&obj->child344->sprite294->bits12)->bit4 = 1;
         linked = obj->child344;
         childRefresh = (struct VtEntry *)((u8 *)linked->vtable338 + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "tile_window.h"
+#include "struct/move_obj.h"
 
 #define DISPCNT_SHADOW 0x02000000
 
@@ -41,29 +42,6 @@ struct TileSlotSizeBits
     u16 map : 1;
     u16 allocated : 1;
 };
-
-struct MoveObj
-{
-    u8 filler0[0x10];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x7C - 0x1C];
-    u16 rate;
-    u16 timer;
-    u8 filler80[0x84 - 0x80];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler90[0x94 - 0x90];
-    s32 phase;
-    s32 unk98;
-    u8 filler9C[0xAE - 0x9C];
-    s16 velX;
-    s16 velY;
-    s16 velH;
-};
-
 
 /* Sets up tile slot idx of a window (obj) as a width x height rectangle at column, row of tilemap
  * (0 or 1). A slot already in use is released first; its tile block is freed again later. */
@@ -928,14 +906,14 @@ u32 unknown_code_0808645c(u8 *obj)
     if ((s16)mover->timer > 0)
     {
         remaining = (s16)mover->timer;
-        mover->posX = mover->baseX - ((s16)mover->velX * remaining) / 0x1000;
-        mover->posY = mover->baseY - ((s16)mover->velY * remaining) / 0x1000;
-        mover->posH = move_obj_height(mover, remaining);
+        mover->posY = mover->baseX - ((s16)mover->velX * remaining) / 0x1000;
+        mover->posZ = mover->baseY - ((s16)mover->velY * remaining) / 0x1000;
+        mover->posZB = move_obj_height(mover, remaining);
         return 0;
     }
-    mover->posX = mover->baseX;
-    mover->posY = mover->baseY;
-    mover->posH = move_obj_height(mover, 0);
+    mover->posY = mover->baseX;
+    mover->posZ = mover->baseY;
+    mover->posZB = move_obj_height(mover, 0);
     mover->timer = 0;
     return 1;
 }

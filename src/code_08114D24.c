@@ -1,5 +1,7 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/owner.h"
+#include "struct/scene.h"
 
 struct Obj;
 
@@ -11,44 +13,6 @@ struct Sprite
     u8 mode;
     u8 filler13[0x0D];
     u8 unk20;
-};
-
-struct Scene
-{
-    u8 filler0[0x34];
-    struct Owner *entry;
-    struct Obj *main;
-    u8 filler3C[0x18];
-    void (*cb54)(struct Obj *);
-    u8 filler58[0x04];
-    void (*cb5C)(struct Obj *);
-    u8 filler60[0x1E];
-    u8 unk7E;
-    u8 unk7F;
-    u8 filler80[0x24];
-    s32 copyA4;
-    s32 copyA8;
-    s32 copyAC;
-          u8 filler0B0[0x28];
-      s32 x;
-    s32 y;
-    s32 z;
-    u8 fillerE4[0x08];
-    u16 slot;
-    u8 fillerEE[0x08];
-    s16 unkF6;
-    u8 fillerF8[0x1B];
-    u8 mode;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Scene *target;
-    u8 filler2C[0x49];
-    u8 level;
-    u8 filler76[0x32];
-    u32 unkA8;
 };
 
 struct World
@@ -245,7 +209,7 @@ void obj_move_to_scene_target(struct Obj *obj)
 
     obj->callback = obj_select_callback;
     obj = obj->chain->chain;
-    scene = obj->owner->target;
+    scene = obj->owner->entry;
     obj_list_push_default(obj);
     obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
     obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
@@ -303,7 +267,7 @@ u32 obj_attach_to_scene(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->target->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -329,7 +293,7 @@ u32 scene_attach_mode1(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->target->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -360,7 +324,7 @@ u32 scene_attach_mode3(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->target->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -433,8 +397,8 @@ void obj_begin_when_free(struct Obj *obj)
         partner_link_update(owner, obj, 0xFF);
         if (obj->scene->unkF6 == 0)
         {
-            owner->target->cb54 = obj_remove_target;
-            owner->target->mode = 1;
+            owner->entry->cb54 = obj_remove_target;
+            owner->entry->mode = 1;
         }
         owner->unkA8 = done;
     }

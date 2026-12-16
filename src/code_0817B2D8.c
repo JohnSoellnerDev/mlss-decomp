@@ -1,45 +1,11 @@
 #include "global.h"
+#include "struct/model_ctx.h"
+#include "struct/obj_record.h"
+#include "struct/point1_obj.h"
+#include "struct/point1_local.h"
 
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
-
-struct ObjRecord
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[4];
-    u16 unkC;
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
-
-struct Point1Obj
-{
-    u8 filler0[8];
-    struct ObjRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
-struct Point1Local
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
-    u32 model;
-};
 
 extern struct ModelCtx *gModelCtx;
 

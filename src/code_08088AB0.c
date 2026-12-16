@@ -1,107 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0x6];
-    s16 unk6;
-    u8 filler8[0x2];
-    s16 unkA;
-    u8 filler0C[0x11 - 0x0C];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 amount20;
-    u8 filler21[0x40 - 0x21];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler4C[0x54 - 0x4C];
-    s32 unk54;
-    u8 filler58[0xE4 - 0x58];
-    struct Frame *frame;
-    u8 fillerE8[0x111 - 0xE8];
-    u8 status111;
-};
-
-struct Rec
-{
-    u8 filler0[0x18];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler24[0x7E - 0x24];
-    u8 flags7E;
-    u8 filler7F[0x81 - 0x7F];
-    u8 flags81;
-    u8 filler82[0xD8 - 0x82];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    struct Frame *frame;
-    u8 fillerE8[0xEC - 0xE8];
-    s16 slot;
-};
-
-struct Actor
-{
-    u8 filler0[0x4];
-    u32 unk4;
-    struct Pose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x28 - 0x1C];
-    struct Rec *data;
-    struct Actor *owner;
-    struct Actor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct Actor *);
-    void (*savedState)(struct Actor *);
-    u8 filler54[0x68 - 0x54];
-    void (*callback68)(struct Actor *);
-    u32 link;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 flags77;
-    u8 flags78;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s16 progress;
-    u32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x92 - 0x90];
-    u16 heightStep;
-    s32 offsetA;
-    s32 heightLimit;
-    s32 unk9C;
-    s32 angleOfs;
-    s32 paramA4;
-    s32 waitCount;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
-struct CandMgr
-{
-    u8 filler0[0x70];
-    struct Rec *candA;
-    struct Rec *candB;
-    u8 filler78[0x80 - 0x78];
-    struct Rec *cur;
-    struct Rec *target;
-};
+#include "struct/actor.h"
+#include "struct/pose.h"
+#include "struct/rec.h"
+#include "struct/cand_mgr.h"
 
 extern struct CandMgr *gWorld;
 
@@ -130,8 +33,8 @@ void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, s32 accel)
     s32 gain;
     s32 step;
 
-    obj->heightLimit = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
-    obj->offsetA = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(startSpeed << 9, endSpeed + startSpeed);
+    obj->mode = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
+    obj->speed = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(startSpeed << 9, endSpeed + startSpeed);
     if (accel != 0)
     {
         /* frames = gain / accel */
@@ -199,7 +102,7 @@ void place_targets(struct Actor *obj, u32 toX, u32 toY, u32 toH, s32 speed)
     obj->targetX = (toX << 16) | ((obj->baseX / 0x100) & 0xFFFF);
     obj->targetY = (toY << 16) | ((obj->baseY / 0x100) & 0xFFFF);
     obj->targetH = (toH << 16) | ((obj->baseH / 0x100) & 0xFFFF);
-    obj->heightLimit = 0;
+    obj->mode = 0;
     obj->progress = 0;
     if (speed > 0)
         obj->motionSpeed = speed;
@@ -218,7 +121,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
     if (step < 0)
         step += 0xFF;
     next = current + (step >> 8);
-    obj->timer = *(u16 *)progress;
+    obj->step = *(u16 *)progress;
     *progress = next;
     if (next <= 0x3FFF)
         return 1;
@@ -232,13 +135,13 @@ void finish_rebuild(struct Actor *obj)
 {
     if (obj->flags & 0x20)
     {
-        u32 mode = obj->mode & 6;
+        u32 mode = obj->flags76 & 6;
 
         if (mode == 2 || mode == 4)
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
             ((struct PoseFlags11Bits *)&obj->pose->flags11)->mirror = 0;
-            ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 0;
+            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
         }
         obj->state = obj->savedState;
         obj->savedState = 0;
@@ -250,17 +153,17 @@ void finish_rebuild(struct Actor *obj)
  * goes on to start_rebuild. */
 void start_action_5(struct Actor *obj)
 {
-    u32 moveMode = obj->mode & 6;
+    u32 moveMode = obj->flags76 & 6;
 
     if (moveMode == 2 || moveMode == 4)
     {
         s32 t;
 
-        if (obj->data->slot == -1)
+        if (((struct Rec *)obj->data)->slot == -1)
             sprite_set_action(obj, 5, 0x2000, 0);
         else
             sprite_set_action(obj, 5, 0x204D, 0);
-        ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
+        ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 1;
     }
     obj->state = start_rebuild;
 }
@@ -270,15 +173,15 @@ void start_action_5(struct Actor *obj)
    takes over the actor from here. */
 void start_action_4(struct Actor *obj)
 {
-    u32 moveMode = obj->mode & 6;
+    u32 moveMode = obj->flags76 & 6;
 
     if (moveMode == 2 || moveMode == 4)
     {
-        if (obj->data->slot == -1)
+        if (((struct Rec *)obj->data)->slot == -1)
             sprite_set_action(obj, 4, 0x2000, 0);
         else
             sprite_set_action(obj, 4, 0x204D, 0);
-        ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
+        ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 1;
     }
     obj->savedState = obj->state;
     obj->state = start_action_6_if_posed;
@@ -303,17 +206,17 @@ void enter_finish_rebuild(struct Actor *obj)
    marks the pose's mode as 1, and hands the actor over to start_rebuild. */
 void start_action_6_if_posed(struct Actor *obj)
 {
-    if (obj->pose->flags12 & 8)
+    if (obj->pose->flags & 8)
     {
-        u32 modeBits = obj->mode & 6;
+        u32 modeBits = obj->flags76 & 6;
 
         if (modeBits == 2 || modeBits == 4)
         {
-            if (obj->data->slot == -1)
+            if (((struct Rec *)obj->data)->slot == -1)
                 sprite_set_action(obj, 6, 0x2000, 0);
             else
                 sprite_set_action(obj, 6, 0x204D, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
+            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 1;
         }
         obj->state = start_rebuild;
     }
@@ -338,13 +241,13 @@ void finish_rebuild_checked(struct Actor *obj)
     step_motion(obj);
     if (obj->flags & 0x20)
     {
-        u32 mode = obj->mode & 6;
+        u32 mode = obj->flags76 & 6;
 
         if (mode == 2 || mode == 4)
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
             ((struct PoseFlags11Bits *)&obj->pose->flags11)->mirror = 0;
-            ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 0;
+            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
         }
         obj->state = obj->savedState;
         obj->savedState = 0;

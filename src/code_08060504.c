@@ -1,17 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/flags79_bit5.h"
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags; /* bit 3 (0x8): the pose's animation has played out */
-};
 
 struct ActorPart
 {
@@ -76,28 +71,6 @@ struct ActorObj
     s16 dx;
     s16 dy;
     s16 dh;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct Flags79Bit5
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high2 : 2;
 };
 
 /* The child takes over bits 5 and 6 of the parent's flag byte at +0x77. */

@@ -1,15 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 counter0C;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flip;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
 
 struct ActorObj
 {
@@ -83,21 +77,6 @@ static inline void set_motion_absolute(struct ActorObj *obj)
 
     *flags = *flags | 0x20;
 }
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
 
 // The child takes over bits 5 and 6 of the flag byte at +0x7F of its part.
 static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)
@@ -400,7 +379,7 @@ void chain_obj_spawn_child_launch(struct ActorObj *obj)
         {
             effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100, obj);
             child = obj_spawn(obj->part, 0x40F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
-                              ((struct PoseBits6 *)&obj->pose->flip)->bit6, 1);
+                              ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             obj->child = child;
             obj_child_flags(obj, child, 0x20);
             child->handler68 = on_arrive;
@@ -465,7 +444,7 @@ void obj_arc_motion_step(struct ActorObj *obj)
     s32 drop;
     s32 peakH;
 
-    obj->pose->counter0C += obj->targetH;
+    obj->pose->unkC += obj->targetH;
     obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
     fromMid = (s16)obj->timer - obj->paramA0 / 2;

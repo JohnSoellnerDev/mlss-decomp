@@ -2,6 +2,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/party_member.h"
+#include "struct/area_entry.h"
+#include "struct/save_opts.h"
+#include "struct/tile_info.h"
 
 struct SysRam
 {
@@ -19,39 +23,6 @@ struct SysRam
     u16 songSlot[2];
     u8 filler89C[0x8C0 - 0x89C];
     u8 lang8C0;
-};
-
-struct AreaEntry
-{
-    u8 area;
-    u8 unk1;
-    u8 filler2[22];
-};
-
-struct PartyMember
-{
-    u8 filler0[0xE];
-    u16 hp;         /* never above hpMax */
-    u16 hpMaxBase;  /* hpMax without gear */
-    u16 hpMax;
-    u16 bp;         /* never above bpMax */
-    u16 bpMaxBase;  /* bpMax without gear */
-    u16 bpMax;
-    u16 unk1A;      /* unk1C without gear */
-    u16 unk1C;
-    u16 unk1E;      /* unk20 without gear */
-    u16 unk20;
-    u16 unk22;      /* unk24 without gear */
-    u16 unk24;
-    u16 unk26;      /* unk28 without gear */
-    u16 unk28;
-    u8 filler2A[0x31 - 0x2A];
-    u8 unk31;       /* a gRowTableC row, or 0xFF */
-    u8 unk32;
-    u8 filler33[0x36 - 0x33];
-    u8 unk36;
-    u8 unk37;
-    u8 filler38[0x3C - 0x38];
 };
 
 struct PartyState
@@ -105,17 +76,6 @@ static inline u32 save_checksum(u8 *data, s32 size)
         sum += data[i];
     return sum;
 }
-
-/* Save image bytes 8-15: the option settings and their checksum. */
-struct SaveOpts
-{
-    u8 lang : 3;            /* gSys.lang8C0 */
-    u8 optA : 1;            /* gSys.optA */
-    u8 optB : 1;            /* gSys.optB */
-    u8 rest : 3;
-    u8 data[6];
-    u8 sum;                 /* low byte of the sum of bytes 8-14 */
-};
 
 /* The EEPROM save image gUnk_03000FFC points at. */
 struct SaveFile
@@ -184,13 +144,6 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     oam += 4;
     return oam;
 }
-
-struct TileInfo
-{
-    u8 filler0[4];
-    u8 unk4;
-    u8 filler5[3];
-};
 
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing);
 u16 *draw_markers(u16 *oam, u8 cur, u8 other);
@@ -572,9 +525,9 @@ void recalc_char_stats(u8 heroIdx)
     }
     PARTY->members[heroIdx].hpMax = PARTY->members[heroIdx].hpMaxBase;
     PARTY->members[heroIdx].unk1C = PARTY->members[heroIdx].unk1A;
-    PARTY->members[heroIdx].unk20 = PARTY->members[heroIdx].unk1E;
+    PARTY->members[heroIdx].stat20 = PARTY->members[heroIdx].unk1E;
     PARTY->members[heroIdx].unk24 = PARTY->members[heroIdx].unk22;
-    PARTY->members[heroIdx].unk28 = PARTY->members[heroIdx].unk26;
+    PARTY->members[heroIdx].stat28 = PARTY->members[heroIdx].unk26;
     PARTY->members[heroIdx].bpMax = PARTY->members[heroIdx].bpMaxBase;
     for (i = 0; i < 4; i++)
     {
@@ -801,8 +754,8 @@ u32 save_data_verify(void)
     if (save->opts.sum == ((u8) save_checksum((u8 *) (&save->opts), 7)))
     {
       gSys.lang8C0 = save->opts.lang;
-      gSys.optA = save->opts.optA;
-      gSys.optB = save->opts.optB;
+      gSys.optA = save->opts.opt0;
+      gSys.optB = save->opts.opt1;
     }
     else
     {

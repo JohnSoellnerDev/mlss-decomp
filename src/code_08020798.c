@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/obj_flags12.h"
 
 struct ObjNode
 {
@@ -110,15 +111,6 @@ extern const u8 gHeapTagSpriteNodes[];
 void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void setup_sprite_buffers(u32 a3);
 void init_node_list(struct NodeRec *node, u32 count);
-
-struct ObjFlags12
-{
-    u8 b0 : 1;
-    u8 lo12 : 2;
-    u8 b34 : 2;
-    u8 bit5 : 1;
-    u8 b67 : 2;
-};
 
 struct Flags13Bits
 {
@@ -509,7 +501,7 @@ void sprite_update_cd0(struct ObjNode *obj)
     if (obj->flags & 0x20)
     {
         ((struct ObjFlags12 *)&obj->flags)->bit5 = 0;
-        ((struct ObjFlags12 *)&obj->flags)->lo12 = 0;
+        ((struct ObjFlags12 *)&obj->flags)->mode = 0;
         if (obj->unk54 != 0)
         {
             result = find_or_alloc_obj_slots(obj->unk1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
@@ -796,7 +788,7 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, s32 withSize, s32 
             size = groups * perGroup + 1;
         size = (size + 3) & ~3;
     }
-    ((struct ObjFlags12 *)&obj->flags)->lo12 = 0;
+    ((struct ObjFlags12 *)&obj->flags)->mode = 0;
     ((struct Flags13Bits *)&obj->flags13)->rest = palette;
     obj->unk16 = index;
     obj->unk1A = recIndex;

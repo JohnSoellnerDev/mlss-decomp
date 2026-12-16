@@ -1,17 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-    u8 filler22[0x23 - 0x22];
-    u8 record23;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/trail_node.h"
+#include "struct/obj_flags79.h"
 
 struct ActorPart
 {
@@ -33,12 +28,6 @@ struct PoseMirrorBits
     u8 high : 1;
 };
 
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
 struct SpriteNode
 {
     struct SpriteNode *next;
@@ -47,105 +36,12 @@ struct SpriteNode
     u32 unkC;
 };
 
-// A 0x1C-byte trail node; ActorObj embeds the head of its chain at 0x0C (next, posX, posY, posH, ...).
-struct TrailNode
-{
-    struct TrailNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler10[0x16 - 0x10];
-    s16 life;
-    u8 filler18[0x1B - 0x18];
-    u8 flags1B;
-};
-
 // TrailNode.flags1B
 struct TrailFlagBits
 {
     u8 low4 : 4;
     u8 mode : 2;
     u8 high : 2;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x04];
-    struct SpriteNode *node4;
-    struct ActorPose *pose;
-    struct SpriteNode *node0C;
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x22 - 0x1C];
-    s16 fxLife;
-    u8 filler24[0x28 - 0x24];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*savedState)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x92 - 0x90];
-    s16 unk92;
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 spawnLeft;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-    u8 filler0B4[0xC3 - 0xB4];
-    s8 unkC3;
-    s8 unkC4;
-    s8 unkC5;
-};
-
-struct ObjFlags79
-{
-    u8 filler0[0x79];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 void obj_release(struct ActorObj *obj);
@@ -250,11 +146,11 @@ void obj_timed_spawn_child(struct ActorObj *obj)
         obj->timer = timer - 1;
         return;
     }
-    if (obj->spawnLeft > 0)
+    if (obj->paramA8 > 0)
     {
-        obj->spawnLeft = obj->spawnLeft - 1;
-        child = obj_spawn(obj->data, 0x417E, obj->targetX, obj->targetY, obj->targetH,
-                          ((u32)obj->pose->byte11 << 25) >> 31, 1);
+        obj->paramA8 = obj->paramA8 - 1;
+        child = obj_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetH,
+                          ((u32)obj->pose->unk11 << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
@@ -262,12 +158,12 @@ void obj_timed_spawn_child(struct ActorObj *obj)
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
-        child->childValue = obj->childValue;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
-        child->spawnLeft = obj->spawnLeft;
+        child->paramA8 = obj->paramA8;
         child->byte74 = 0xFF;
         sprite_set_action(child, 0, 0, 0);
         child->timer = 2;
@@ -358,8 +254,8 @@ void obj_drop_land_spawn_child(struct ActorObj *obj)
         return;
     }
     // the last argument but one is the pose's mirror bit (PoseMirrorBits.mirror)
-    child = obj_spawn(obj->data, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
-                      obj->baseH / 0x100 + 0x26, ((u32)obj->pose->byte11 << 25) >> 31, 1);
+    child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
+                      obj->baseH / 0x100 + 0x26, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     child->child = obj->child;
     obj->child = child;
     ((struct Flags78Bits *)&child->dir)->kind = 1;
@@ -367,18 +263,18 @@ void obj_drop_land_spawn_child(struct ActorObj *obj)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
     child->state = obj_begin_fall_to_owner;
     child->handler68 = on_arrive;
-    child->childValue = obj->childValue;
+    child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handler60 = (void (*)(struct ActorObj *))obj_slot_found_recoil;
     child->param9C = obj->param9C;
     child->paramA0 = obj->paramA0;
     child->paramA4 = obj->paramA4;
-    child->spawnLeft = obj->spawnLeft;
+    child->paramA8 = obj->paramA8;
     child->byte74 = 0xFF;
     sprite_set_action(child, 0, 0, 0);
     child->timer = 2;
-    obj->childValue = 0;
+    obj->unk6C = 0;
     sprite_set_action(obj, 0xF, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_settle_step_land_slot69;
@@ -414,11 +310,11 @@ void obj_settle_step_land_slot69(struct ActorObj *obj)
     {
         return;
     }
-    if (height > obj->data->targetH)
+    if (height > obj->part->targetH)
     {
         return;
     }
-    obj->posH = obj->data->targetH;
+    obj->posH = obj->part->targetH;
     set_slot_value(0x69, -1);
     sprite_set_action(obj, 0, 0, 0);
     on_arrive(obj);
@@ -544,22 +440,22 @@ void obj_spawn_aimed_child_pair(struct ActorObj *obj)
     struct ActorPart *ownerPart;
     s32 dist;
 
-    child = obj_spawn(obj->data, 0x4152, x, y, h, 1, 1);
+    child = obj_spawn(obj->part, 0x4152, x, y, h, 1, 1);
     child->child = obj->child;
     obj->child = child;
     effect_spawn_at(0xCC1, x, y, h, obj);
-    trail = obj_spawn(obj->data, 0x417F, x, y, h, 1, 1);
+    trail = obj_spawn(obj->part, 0x417F, x, y, h, 1, 1);
     trail->child = child->child;
     child->child = trail;
     ((struct ObjFlags79Bit0 *)trail)->bit0 = 1;
     node = sprite_node_take();
-    trail->node4 = node;
+    trail->node = node;
     node->unk4 = (u32)trail->pose;
-    node->unk8 = (u32)&trail->node0C;
+    node->unk8 = (u32)&trail->nodes;
     trail->fxLife = 20;
     trail->timer = 1;
-    trail->spawnLeft = 5;
-    ownerPart = owner->data;
+    trail->paramA8 = 5;
+    ownerPart = owner->part;
     x = (ownerPart->targetX - obj->posX) / 4;
     y = (ownerPart->targetY - obj->posY) / 4;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x * x + y * y);
@@ -571,7 +467,7 @@ void obj_spawn_aimed_child_pair(struct ActorObj *obj)
     ((struct Flags78Bits *)&child->dir)->kind = 2;
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-    child->childValue = obj->childValue;
+    child->unk6C = obj->unk6C;
     obj_list_push_arg(child, 0);
     child->state = obj_child_trail_update;
 }
@@ -601,7 +497,7 @@ void obj_child_trail_update(struct ActorObj *obj)
     obj->posY += (*dx * obj->targetY) / 0x4000;
     obj->posH = obj->posH * 240 / 256;
     child = obj->child;
-    for (node = (struct TrailNode *)child->node4->unk8; node != NULL; node = node->next)
+    for (node = (struct TrailNode *)child->node->unk8; node != NULL; node = node->next)
     {
         if (node->life > 0)
         {
@@ -619,7 +515,7 @@ void obj_child_trail_update(struct ActorObj *obj)
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if ((s16)child->timer <= 15 && screenX > 0)
     {
-        left = &child->spawnLeft;
+        left = &child->paramA8;
         if (*left != 0)
         {
             (*left)--;
@@ -633,11 +529,11 @@ void obj_child_trail_update(struct ActorObj *obj)
             tail->next = node;
         }
     }
-    while (child->fxLife == 0 && child->node0C != NULL)
+    while (child->fxLife == 0 && child->nodes != NULL)
     {
         child->timer--;
-        head = (struct TrailNode *)child->node0C;
-        *(struct TrailNode *)&child->node0C = *head;
+        head = (struct TrailNode *)child->nodes;
+        *(struct TrailNode *)&child->nodes = *head;
         sprite_node_release(head);
     }
     if (child->fxLife == 0)
@@ -685,7 +581,7 @@ void obj_fall_spawn_fx_then_finish(struct ActorObj *obj);
 void obj_begin_fall_to_owner(struct ActorObj *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorPart *ownerPart = obj->owner->data;
+    struct ActorPart *ownerPart = obj->owner->part;
     s32 targetH = ownerPart->targetH;
     s32 offY = -1;
     s32 offH = -8;
@@ -704,7 +600,7 @@ void obj_begin_fall_to_owner(struct ActorObj *obj)
 void obj_begin_fall_to_owner_alt(struct ActorObj *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorPart *data = obj->owner->data;
+    struct ActorPart *data = obj->owner->part;
     s32 targetH = data->targetH;
     s32 offY = 3;
     s32 offH = -8;

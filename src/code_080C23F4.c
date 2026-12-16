@@ -1,62 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    u16 y;
-    u8 filler8[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -131,12 +82,6 @@ struct World
     struct HeroBody *layers;
     u8 filler7C[0x24C - 0x7C];
     void *focus24C;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -526,7 +471,7 @@ void hero_a_step_c2850(struct HeroBody *body)
     zero = 0;
     full = 0x4000;
     state_stack_advance_progress(heroA);
-    heroA->sprite->y = 0x110 - heroA->progress / 0x40;
+    heroA->sprite->scale = 0x110 - heroA->progress / 0x40;
 
     if ((gWorld->modeByte & 0xC0) == 0)
         goto flags;
@@ -555,7 +500,7 @@ void hero_a_step_c2850(struct HeroBody *body)
             set_body_part(heroA, 1, 0x18, 0, 0);
         else if (mode_hi == 0x40)
             set_body_part(heroA, 0xFF000000, 0x18, 0, 0);
-        if ((gSys.pressed & 1) != 0)
+        if ((gSys.unk3E & 1) != 0)
         {
             body_set_pose(7, heroA, 0x16, 0);
             obj_free_parts(heroA);
@@ -591,7 +536,7 @@ void hero_a_step_c2850(struct HeroBody *body)
     if (heroA->progress > end)
         goto after_zero;
 
-    if (!((gSys.pressed & 1) || (gSys.pressed & 3)))
+    if (!((gSys.unk3E & 1) || (gSys.unk3E & 3)))
         goto after_zero;
 
     world_mode_or1();
@@ -623,7 +568,7 @@ after_zero:
 flags:
     if ((heroA->flags & 0x20) == 0)
         return;
-    heroA->sprite->y = 0x100;
+    heroA->sprite->scale = 0x100;
     if (HERO_MODE_ACTIVE(heroA->mode))
     {
         sprite_set_action(heroA, 2, 0x2034, 0);

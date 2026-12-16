@@ -1,72 +1,10 @@
 #include "global.h"
 #include "structs.h"
-
-struct Part
-{
-    u32 unk4;
-    u8 filler8[0x8 - 0x4];
-    struct PartSprite *sprite;
-    struct SpriteNode *spriteNodes;
-    s32 posA;
-    s32 posB;
-    s32 height;
-    u8 filler1C[0x28 - 0x1C];
-    struct Part *owner;
-    struct Part *link;
-    struct Part *next;
-    u8 filler34[0x38 - 0x34];
-    s32 baseA;
-    s32 baseB;
-    s32 baseH;
-    s32 unk44;
-    s32 unk48;
-    void (*state)(struct Part *);
-    u8 filler50[0x54 - 0x50];
-    void (*ownerState)(struct Part *);
-    u8 filler58[0x5C - 0x58];
-    void *handler5C;
-    void *handler60;
-    void *handler64;
-    void (*callback68)(struct Part *);
-    u32 link6C;
-    u8 filler70[0x74 - 0x70];
-    u8 kind74;
-    u8 filler75[0x76 - 0x75];
-    u8 flags76;
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    u16 step7A;
-    u16 size7C;
-    struct Part *cand80;
-    s32 targetA;
-    s32 targetB;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 stepH;
-    u8 filler98[0x9C - 0x98];
-    s32 flag9C;
-    s32 limA0;
-    s32 limA4;
-    s32 countA8;
-    u16 timer;
-    s16 velA;
-    s16 velB;
-    u16 velH;
-    u8 filler0B4[0xD8 - 0xB4];
-    s32 unkD8;
-    s32 unkDC;
-    s32 unkE0;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 unkEC;
-    u8 filler0EE[0x113 - 0xEE];
-    u8 flag113;
-};
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-};
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/sprite_node.h"
+#include "struct/part.h"
+#include "struct/flags76_bits.h"
 
 struct StatusChild
 {
@@ -87,27 +25,6 @@ struct StatusObj
     void *ptr2B8;
     void *ptr2BC;
     void *ptr2C0;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct Flags76Bits
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
 };
 
 // The spawned child takes over two flag bits of its parent.

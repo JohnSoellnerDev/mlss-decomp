@@ -1,6 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/scene_world.h"
 
 struct SceneObj
 {
@@ -52,17 +53,6 @@ struct SceneObj
     s16 unkB0;
     u8 filler0B2[0xB8 - 0xB2];
     u16 unkB8;
-};
-
-struct SceneWorld
-{
-    u8 filler0[0x40];
-    u32 unk40;
-    u8 filler44[0x58 - 0x44];
-    u8 *unk58;
-    u8 filler5C[0x80 - 0x5C];
-    struct SceneObj *unk80;
-    struct SceneObj *unk84;
 };
 
 extern struct SceneWorld *gWorld;

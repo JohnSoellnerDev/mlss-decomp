@@ -1,6 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/sys_keys78.h"
+#include "struct/entry.h"
+#include "struct/bit5_bits.h"
+#include "struct/bit3_bits.h"
+#include "struct/bit6_bits.h"
+#include "struct/mid4_bits.h"
 
 struct FrameTable
 {
@@ -16,13 +22,6 @@ struct FrameTable
     u8 unk14;
     u8 filler15;
     u8 flags16;     /* bit 7: the frame doesn't start a state change */
-};
-
-struct Entry
-{
-    u8 filler0[0x14];
-    s32 e14;
-    s32 e18;
 };
 
 struct SubPart
@@ -141,40 +140,12 @@ struct SceneObj
     u8 *map;
 };
 
-struct Bit3Bits
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct Bit5Bits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
 struct FABits
 {
     u16 lo5 : 5;
     u16 mid5 : 5;
     u16 bit10 : 1;
     u16 hi5 : 5;
-};
-
-struct Mid4Bits
-{
-    u8 b0 : 1;
-    u8 mid4 : 4;
-    u8 hi3 : 3;
-};
-
-struct Bit6Bits
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
 };
 
 /* SubPart.unk4: the part's mode. */
@@ -253,12 +224,6 @@ struct SubSprite294
 {
     u8 filler0[0x20];
     u8 level20;
-};
-
-struct SysKeys78
-{
-    u8 filler0[0x78];
-    u16 keyEnable : 10;
 };
 
 struct RateVec

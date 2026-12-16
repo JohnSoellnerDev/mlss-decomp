@@ -1,16 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/bits20_d.h"
 
 struct Enemy;
-
-struct Owner
-{
-    u8 filler0[0x2C];
-    struct Enemy *anchors[4];
-    u8 filler3C[0x208 - 0x3C];
-    u8 unk208;
-};
 
 struct Sprite
 {
@@ -133,13 +127,6 @@ struct Bits1D6
     u8 rest : 6;
 };
 
-struct Bits20D
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
-
 /* obj + 0x138: the area the enemy stays in (unk138-unk13E), at route + 0x38. */
 struct EnemyArea
 {
@@ -244,7 +231,7 @@ void obj_move_to_target(struct Owner *owner, struct Enemy *obj, u32 *out)
     {
         obj_step_toward_target_08138FDC(obj);
         if (find_active_entry(owner, &heroSlot) == 0)
-            heroSlot = ((u32)owner->unk208 << 29) >> 31;
+            heroSlot = ((u32)owner->flags208 << 29) >> 31;
         hero = *(struct Enemy **)((u8 *)owner + heroSlot * 4 + 0x28);
         switch (gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->unk24 << 29) >> 29) + 8])
         {

@@ -1,26 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x02];
-    s16 ofsY;
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_span.h"
+#include "struct/key_state.h"
+#include "struct/obj_flags.h"
 
 struct HeroLowFlagBits
 {
@@ -28,34 +14,6 @@ struct HeroLowFlagBits
     u8 bit1 : 1;
     u8 bit2 : 1;
     u8 unk3 : 5;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    s8 *offsets;
-    u8 filler0E8[0xEC - 0xE8];
-    s16 poseIndex;
-    u8 filler0EE[0xF4 - 0xEE];
-    u8 count;
-    u8 filler0F5[0xF6 - 0xF5];
-    s16 unkF6;
-    u8 filler0F8[0x110 - 0xF8];
-    u8 unk110;
-    u8 unk111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
 };
 
 struct HeroBody
@@ -130,18 +88,6 @@ struct World
     void *trackedObj;
 };
 
-struct ObjFlags
-{
-    u8 filler0[0x20];
-    u8 flags;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3C];
-    u16 held;
-};
-
 extern struct KeyState gSys;
 
 extern struct World *gWorld;
@@ -167,9 +113,9 @@ void hero_b_to_partner_fast(struct HeroBody *body);
 
 static inline void copy_pose_offsets(struct HeroBody *src, struct HeroBody *dst)
 {
-    dst->x = src->x + (src->data->offsets[4] << 8);
-    dst->y = src->y + (src->data->offsets[5] << 8);
-    dst->z = src->z + (src->data->offsets[6] << 8) - 0xC00;
+    dst->x = src->x + (((s8 *)src->data->ext)[4] << 8);
+    dst->y = src->y + (((s8 *)src->data->ext)[5] << 8);
+    dst->z = src->z + (((s8 *)src->data->ext)[6] << 8) - 0xC00;
 }
 
 /* Regroups the heroes after a pair action: puts hero B where hero A's target is, resets the frame of every
@@ -238,7 +184,7 @@ void pair_regroup(struct HeroBody *body)
             break;
         slot = &gWorld->slots[place]->body;
         slot->place = -2;
-        if ((slot->mode & 6) == 4 && !(slot->data->unk110 & 0x20))
+        if ((slot->mode & 6) == 4 && !(slot->data->flags110 & 0x20))
         {
             gWorld->slots[last_place]->body.place = place;
             last_place = place;
@@ -286,7 +232,7 @@ void pair_action_a_start(struct HeroBody *body)
     s32 *cursor_timer;
     s32 mode;
 
-    if (((gSys.held ^ A_BUTTON) & A_BUTTON) != 0)
+    if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts(body_a);
@@ -371,7 +317,7 @@ void pair_action_a_hold(struct HeroBody *body)
     s32 mode;
     s8 pose_kind;
 
-    if (((gSys.held ^ A_BUTTON) & A_BUTTON) != 0)
+    if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts(body_a);
@@ -456,7 +402,7 @@ void pair_action_pick_partner(struct HeroBody *body)
     s32 occupied;
     s32 i;
 
-    if (((gSys.held ^ A_BUTTON) & A_BUTTON) != 0)
+    if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts(body_a);

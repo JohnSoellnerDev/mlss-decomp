@@ -1,11 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct SpriteEntry
-{
-    u8 filler0[0x12];
-    u8 flags;
-};
+#include "struct/sprite_entry.h"
+#include "struct/slot_sprite.h"
+#include "struct/frame_rec.h"
 
 struct SpriteObj
 {
@@ -134,15 +131,6 @@ void obj_list_remove(struct SpriteObj *obj);
 u32 lookup_slot(struct SpriteObj *obj, u32 arg);
 u32 mt19937_next(void);
 
-/* A sprite parked in one of the world's two slots (update_slot_sprites); bit n of palMask set:
-   it uses OBJ palette n. */
-struct SlotSprite
-{
-    u8 filler0[0x13];
-    u8 unk13;
-    u16 palMask;
-};
-
 struct SlotHero
 {
     u8 filler0[0x10];
@@ -250,12 +238,6 @@ struct FrameHero
     struct FrameHero *next;
     u32 unk4;
     struct FrameActor actor;
-};
-
-struct FrameRec
-{
-    u8 flags;
-    u8 filler1[0x1C - 1];
 };
 
 struct FrameRecTable

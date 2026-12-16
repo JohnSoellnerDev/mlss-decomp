@@ -1,5 +1,9 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/obj_list.h"
+#include "struct/sprite_mode_bits.h"
+#include "struct/spr_bits12.h"
+#include "struct/flag_bit0.h"
 
 struct OwnerState
 {
@@ -23,12 +27,6 @@ struct Slot
     u8 flagsRest : 7;
     u8 unk3D;
     u8 filler3E[0x40 - 0x3E];
-};
-
-struct ObjList
-{
-    u8 filler0[0x158];
-    struct Slot *slots;
 };
 
 struct SlotTimer
@@ -95,26 +93,6 @@ struct SprBits11
     u8 lo : 6;
     u8 b6 : 1;
     u8 b7 : 1;
-};
-
-struct FlagBit0
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct SpriteModeBits
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
-};
-
-struct SprBits12
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 hi : 3;
 };
 
 struct ObjBits20F

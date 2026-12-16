@@ -1,14 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 phase;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/actor_world.h"
+#include "struct/pose_bits.h"
 
 struct ActorPart
 {
@@ -28,70 +23,7 @@ struct ActorPart
     u16 unk10C;
 };
 
-struct PoseBits
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 top : 1;
-};
-
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
-};
-
 extern struct ActorWorld *gWorld;
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*handler54)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
 
 void obj_release(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
@@ -180,7 +112,7 @@ void obj_wave_left(struct ActorObj *obj)
     }
     /* positions are 24.8 fixed point */
     obj->posY = obj->paramA8 * (obj->posX - (obj->dx << 8)) / obj->paramA4 + (obj->dy << 8);
-    obj->pose->phase = obj->targetH;
+    obj->pose->unkC = obj->targetH;
     if (obj->posX / 0x100 <= -0x20)
     {
         obj_list_remove(obj);
@@ -209,7 +141,7 @@ void obj_wave_left_to_target(struct ActorObj *obj)
         obj->posX += -0x133;
         obj->targetH += 0x300;
     }
-    obj->pose->phase = obj->targetH;
+    obj->pose->unkC = obj->targetH;
     if (obj->posX <= obj->part->targetX)
     {
         obj->posX = obj->part->targetX;
@@ -226,14 +158,14 @@ void obj_wave_rise_stop(struct ActorObj *obj)
     s32 sine;
 
     obj->targetH += 0x400;
-    obj->pose->phase = obj->targetH;
+    obj->pose->unkC = obj->targetH;
     sine = gSineTable[((obj->targetH / 0x100) - 0x40) & 0xFF];
     obj->posH = 0xE00 - (sine / 0x40) * 2;
     if ((obj->targetH & 0xFF00) <= prevHeight)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->posH = 0;
-        obj->pose->phase = 0;
+        obj->pose->unkC = 0;
         obj->state = 0;
         sound_stop_song(0x6C);
     }
@@ -260,7 +192,7 @@ void obj_wave_right(struct ActorObj *obj)
     }
     /* y follows the line: spanY * (x - startX) / spanX + startY, all 24.8 fixed point */
     obj->posY = obj->paramA8 * (obj->posX - (obj->dx << 8)) / obj->paramA4 + (obj->dy << 8);
-    obj->pose->phase = obj->targetH;
+    obj->pose->unkC = obj->targetH;
     if (obj->posX >= obj->part->targetX)
     {
         obj->posX = obj->part->targetX;
@@ -279,14 +211,14 @@ void obj_wave_fall_stop(struct ActorObj *obj)
     s32 sine;
 
     obj->targetH += -0xC00;
-    obj->pose->phase = obj->targetH;
+    obj->pose->unkC = obj->targetH;
     sine = gSineTable[((obj->targetH / 0x100) - 0x40) & 0xFF];
     obj->posH = 0xE00 - (sine / 0x40) * 2;
     if ((obj->targetH & 0xFF00) >= prevHeight)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->posH = 0;
-        obj->pose->phase = 0;
+        obj->pose->unkC = 0;
         obj->state = 0;
     }
 }

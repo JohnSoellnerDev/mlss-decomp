@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/sprite_rec.h"
 
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 
@@ -92,22 +93,6 @@ struct FlagBits8
     u8 lo2 : 2;
     u8 bit2 : 1;
     u8 hi5 : 5;
-};
-
-// Sprite record of an object (the 0x4C-byte slot records are separate): position, flags and
-// the two signed offsets added to the position when the entry is emitted.
-struct SpriteRec
-{
-    u8 filler0[0x34];
-    u16 x;
-    u16 y;
-    u8 filler38[0x3C - 0x38];
-    u16 flags;
-    u8 filler3E[0x42 - 0x3E];
-    u8 b42;
-    u8 b43;
-    s32 ofsX;
-    s32 ofsY;
 };
 
 // SpriteRec.b43: the OAM bits emit_oam_entry takes from it (b42 bit 7 is attr1's vertical flip).
@@ -616,10 +601,10 @@ void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent)
     if ((ent->flags & SPRITE_REC_STYLE_SHOWN) != 0)
     {
         s32 ofsX = ent->ofsX;
-        xSum = ent->x + ofsX;
+        xSum = ent->unk34 + ofsX;
         st = obj->state;
         xSum += st->prevX;
-        y = ent->y + ent->ofsY + st->prevY;
+        y = ent->unk36 + ent->ofsY + st->prevY;
         x = xSum;
         if (x >= -12 && x <= 252)
         {

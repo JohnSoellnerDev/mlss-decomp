@@ -1,17 +1,12 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/model_ctx.h"
 
 struct PtLocal
 {
     s32 x;
     s32 y;
     s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
     u32 model;
 };
 

@@ -1,16 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x04];
-    u16 unk4;
-    u8 filler6[0x0C - 0x06];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/flags79_bits.h"
+#include "struct/actor_world.h"
+#include "struct/flags77_bits.h"
 
 struct ActorPart
 {
@@ -24,29 +17,7 @@ struct ActorPart
     s16 unkF6;
 };
 
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
-};
-
 extern struct ActorWorld *gWorld;
-
-struct Flags77Bits
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct Flags79Bits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
 
 struct ActorObj
 {

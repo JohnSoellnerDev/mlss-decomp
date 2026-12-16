@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/status_sprite.h"
 
 /* The buffered copy of the I/O registers (gBgRequestPtr), offsets as in the I/O area. */
 struct IoShadow
@@ -81,32 +82,6 @@ struct StatusScroll
     u8 rest : 3;
     u8 filler1;
     u16 top;
-};
-
-/* A sprite of the status screen (create_obj_de4). */
-struct StatusSprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;
-    u8 filler10;
-    u8 lo11 : 2;
-    u8 blend11 : 2;
-    u8 hi11 : 4;
-    u8 b0_12 : 1;
-    u8 mode12 : 2;
-    u8 done12 : 1; /* its animation reached the end */
-    u8 b4_12 : 1;
-    u8 hidden12 : 1;
-    u8 hi12 : 2;
-    u8 lo13 : 2;
-    u8 hi13 : 6;
-    u16 shift14;
-    u8 filler16[0x21 - 0x16];
-    u8 anim21; /* the record it shows */
-    u8 filler22[0x2C - 0x22];
-    s16 unk2C;
 };
 
 /* One command of the status screen's script: at tick `time`, run `cmd` with its arguments. */
@@ -1247,7 +1222,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     if (s->done12)
                     {
                         obj_load_record(s, s->anim21 + 1, 0, 0, 0);
-                        obj->objs[i]->unkE = 0;
+                        obj->objs[i]->attrE = 0;
                     }
                 }
                 else if (m == 2)

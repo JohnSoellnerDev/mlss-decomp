@@ -1,38 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct SpriteFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
+#include "struct/sprite_node.h"
+#include "struct/actor_data.h"
+#include "struct/actor_flag_bits.h"
+#include "struct/sprite_flag_bits.h"
 
 struct ActorBody;
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    struct ActorSprite *sprite;
-    struct SpriteNode **link;
-};
-
-struct ActorFlagBits
-{
-    u8 low : 5;
-    u8 active : 1;
-    u8 high : 2;
-};
-
-struct ActorData
-{
-    u8 filler0[0x38];
-    struct ActorBody *members;
-    u8 filler3C[0xF6 - 0x3C];
-    s16 effect;
-};
 
 struct ActorBody
 {
@@ -331,7 +305,7 @@ void start_anim10(struct ActorBody *body)
         {
             body->handle = 0x4000;
             body->handleB = 0;
-            ((struct ActorFlagBits *)&body->flags)->active = 0;
+            ((struct ActorFlagBits *)&body->flags)->bit5 = 0;
         }
         body->state = attach_to_heroes;
     }
@@ -416,7 +390,7 @@ void rise_stop_b(struct ActorBody *body)
     {
         body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x28);
         body->handleB = 0;
-        ((struct ActorFlagBits *)&body->flags)->active = 0;
+        ((struct ActorFlagBits *)&body->flags)->bit5 = 0;
     }
     body->state = start_anim1_b;
 }
@@ -517,7 +491,7 @@ void start_wander_timers(struct ActorBody *body)
         {
             body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x20);
             body->handleB = 0;
-            ((struct ActorFlagBits *)&body->flags)->active = 0;
+            ((struct ActorFlagBits *)&body->flags)->bit5 = 0;
         }
         period = rand_below(20, mt19937_next()) + 70;
         phase = rand_below(period, mt19937_next());

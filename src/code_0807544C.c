@@ -1,17 +1,8 @@
 #include "global.h"
 #include "structs.h"
-
-struct ActorPose
-{
-    u8 filler0[0x04];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x0C - 0x08];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/actor_cands.h"
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -80,15 +71,6 @@ struct ActorObj
     u16 linkB2;
 };
 
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 // The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
 static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)
 {
@@ -100,16 +82,6 @@ struct ActorCand
 {
     u8 filler0[0x08];
     struct ActorObj obj;
-};
-
-struct ActorCands
-{
-    u8 filler0[0x58];
-    u32 actors[6];
-    struct ActorCand *cand70;
-    struct ActorCand *cand74;
-    u8 filler78[0x24C - 0x78];
-    u32 item;
 };
 
 extern struct ActorCands *gWorld;

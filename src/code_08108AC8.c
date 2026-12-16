@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/anim_task.h"
 
 struct World
 {
@@ -69,15 +70,6 @@ struct AnimObjFields
     u32 field6 : 3;
     u32 field7 : 1;
     u32 rest : 10;
-};
-
-struct AnimTask
-{
-    u8 filler0[4];
-    void (*state)(struct AnimTask *);
-    struct AnimObj *obj;
-    u8 filler0C[0x10 - 0x0C];
-    u16 timer;
 };
 
 /* AnimObj.bits: the battle statuses a figure has, set by the anim_* functions anim_dispatch picks. */

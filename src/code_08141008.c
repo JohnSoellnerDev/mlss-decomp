@@ -1,19 +1,17 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/mode_bits.h"
+#include "struct/bits3.h"
+#include "struct/behavior.h"
+#include "struct/half_bit4.h"
 
 struct HalfBits7
 {
     u16 lo : 7;
     u16 mid2 : 2;
     u16 hi : 7;
-};
-
-struct HalfBit4
-{
-    u16 lo : 4;
-    u16 bit4 : 1;
-    u16 hi : 11;
 };
 
 struct EnemyRec
@@ -41,12 +39,6 @@ struct HoverRec
     u16 hoverSpeed;   /* how fast the hover height is approached, per frame */
 };
 
-struct Bits3
-{
-    u8 field0 : 3;
-    u8 rest : 5;
-};
-
 struct Bits4
 {
     u8 low4 : 4;
@@ -59,24 +51,6 @@ struct Bits1
     u8 bit0 : 1;
     u8 field1 : 2;
     u8 rest : 5;
-};
-
-/* View of an Actor from +0x58 (the enemy AI's base pointer): index is Actor.index, the
- * variant (0-3) that picks entries of the EnemyRec's per-variant tables. */
-struct Behavior
-{
-    u8 filler0[0x158];
-    struct EnemyRec *rec;   /* Actor.rec */
-    u8 filler15C[0x178 - 0x15C];
-    u16 index;
-    u16 timerB;
-    u16 timer;              /* Actor.timer */
-    u8 flags;
-    u8 filler17F[0x184 - 0x17F];
-    s32 homeX;  /* where the leap started (Actor.homeX..homeDz) */
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDz;
 };
 
 /* Behavior.flags as bits (bit 4: enemy_partner_walk_step's next walk aims straight at the hero) */
@@ -108,29 +82,12 @@ struct ByteLo2
     u8 rest : 5;
 };
 
-struct ModeBits
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
 struct Byte56
 {
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    void *entries[4];
-    u8 filler38[0x204 - 0x38];
-    struct Actor *tgtB;
-    u8 flags208;
 };
 
 struct Actor
@@ -992,7 +949,7 @@ void enemy_move_to_partner_3d(struct Owner *owner, struct Actor *ent, void **out
                 ai->homeX = ent->posX;
                 ai->homeY = ent->posY;
                 ai->homeZ = ent->posZ;
-                ai->homeDz = ent->dz;
+                ai->homeDZ = ent->dz;
                 *(u8 *)&ai->flags |= ENEMY_AI_MOVING;
             }
         }
@@ -1074,7 +1031,7 @@ void enemy_touch_partner_or_step(struct Owner *owner, struct Actor *ent, void **
             }
         }
         {
-            struct EnemyRec *rec = ai->rec;
+            struct EnemyRec *rec = (struct EnemyRec *)ai->anim158;
             u16 wait = rec->waitTimer;
             ai->timer = wait;
         }

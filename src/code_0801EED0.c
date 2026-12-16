@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/oam_node.h"
 
 extern const u8 gOamSizeTable[];
 extern s16 gSineTable[];
@@ -23,16 +24,6 @@ struct RecObj {
     u8 flags29;                     // 0x29
     u8 filler2A[4];
     u16 tileBase;                   // 0x2E
-};
-
-struct OamNode {
-    u16 attr0;
-    u16 attr1;
-    u16 attr2;
-    u16 attr3;
-    u32 key;
-    u32 unkC;
-    struct OamNode *next;
 };
 
 struct OamPart {

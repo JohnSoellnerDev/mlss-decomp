@@ -1,15 +1,7 @@
 #include "global.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd20;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
 
 struct ActorPart
 {
@@ -77,21 +69,6 @@ struct ActorObj
     s16 dx;       // arc start, pixels
     s16 dy;
     s16 dh;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
 };
 
 // The child takes over the kind and two flag bits of its parent.

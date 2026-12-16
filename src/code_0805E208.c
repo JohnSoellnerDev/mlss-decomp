@@ -1,54 +1,8 @@
 #include "global.h"
 #include "structs.h"
-
-struct MapObj
-{
-    u8 filler0[0x08];
-    struct MapPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u16 loadPhase;
-    u16 loadSel;
-    u8 filler20[0x28 - 0x20];
-    struct MapPart *part;
-    struct MapObj *owner;
-    struct MapObj *sprite;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct MapObj *);
-    u8 filler50[0x68 - 0x50];
-    void (*handler68)(struct MapObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 filler75[0x77 - 0x75];
-    u8 bits77;
-    u8 mode78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    u8 filler7E[0x80 - 0x7E];
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    void *bgMap;
-    void *unk98;
-    s32 param9C;
-    s32 radius;
-    s32 wait;
-    s32 angle;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/map_obj.h"
 
 void map_obj_begin_move(struct MapObj *obj);
 void map_obj_wait_index(struct MapObj *obj);
@@ -118,21 +72,6 @@ void destroy_map_obj_loader(struct MapObj *obj, u32 arg)
     }
     task_remove(obj, arg);
 }
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)
 {

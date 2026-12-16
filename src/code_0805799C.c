@@ -1,5 +1,8 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/obj_lists.h"
+#include "struct/oam_node.h"
+#include "struct/metatile_map_obj.h"
 
 struct SceneObj
 {
@@ -32,25 +35,6 @@ struct DigitsObj
     u8 *vtable;        /* gObjDigitsClass */
     u8 digits[6];      /* a 6-digit number */
     u8 smallDigits[2]; /* a 2-digit number */
-};
-
-/* One entry of the OAM list built each frame: attributes, sort key, next entry. */
-struct OamNode
-{
-    u16 attr0;
-    u16 attr1;
-    u16 attr2;
-    u16 attr3;
-    u32 key;
-    u32 unkC;
-    struct OamNode *next;
-};
-
-struct ObjLists
-{
-    u8 filler0[0x38];
-    struct OamNode *oamCur;
-    u32 root;
 };
 
 extern const s16 gUnitMarkerTopY[];
@@ -1322,17 +1306,6 @@ void load_map_tilemap_layers(struct MapObj *obj)
         }
     }
 }
-
-struct MetatileMapObj
-{
-    u8 filler0[0x1E];
-    u16 selector;
-    u8 filler20[0x94 - 0x20];
-    u16 *bgBuf;
-    u16 *tilemap;
-    u8 filler9C[0xA8 - 0x9C];
-    u16 (*metatiles)[4];
-};
 
 /*
  * Draws metatile `tile` (4 tilemap entries: top-left, top-right, bottom-left, bottom-right) at

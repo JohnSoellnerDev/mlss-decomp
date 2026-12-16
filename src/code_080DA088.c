@@ -1,14 +1,7 @@
 #include "global.h"
 #include "structs.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
@@ -23,58 +16,6 @@ struct ActorPart
     s16 targetIndex;
     u8 fillerEE[0xF6 - 0xEE];
     s16 unkF6;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    void (*handler50)(struct ActorObj *);
-    s32 savedState;
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    void (*handler64)(struct ActorObj *);
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 u32 is_state_busy(void);
@@ -196,7 +137,7 @@ void obj_retarget_c(struct ActorObj *obj)
     if (obj->posH <= obj->ground)
     {
         obj->posH = obj->ground;
-        target = obj->owner->data;
+        target = obj->owner->part;
         obj->ground = (targetH = target->targetH);
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->targetX - obj->baseX,
                                     target->targetY - obj->baseY, targetH - obj->baseH, 0x1400, 0x4CC, 0xFD, 0);
@@ -323,7 +264,7 @@ void obj_create_part_then_action3(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        obj->ground = (targetH = obj->data->targetH);
+        obj->ground = (targetH = obj->part->targetH);
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseH, 0x1400, 0x4CC, 0x104, 0);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_move_clamp_b;

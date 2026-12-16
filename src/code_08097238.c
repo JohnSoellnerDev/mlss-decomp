@@ -4,6 +4,8 @@
 #define ANIM_SET_HERO_A 0x2022
 #define ANIM_SET_HERO_B 0x2051
 #include "ram_routines.h"
+#include "struct/partner.h"
+#include "struct/data.h"
 
 struct Pose
 {
@@ -35,21 +37,6 @@ struct SlotList
 {
     u8 filler0[0x8];
     struct SpriteNode *head;
-};
-
-struct Data
-{
-    u8 filler0[0xEC];
-    s16 slot;
-    u8 fillerEE[0xF5 - 0xEE];
-    s8 unkF5;
-    u8 fillerF6[0x106 - 0xF6];
-    s16 rate;
-    s16 unk108;
-    u8 filler10A[0x114 - 0x10A];
-    u32 slotValue;
-    u8 filler118[0x11E - 0x118];
-    u16 input;
 };
 
 struct Actor
@@ -148,17 +135,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct Actor body;
-};
-
-struct Partner
-{
-    u8 filler0[0x7E];
-    u8 flags7E;
-    u8 filler7F[0xF5 - 0x7F];
-    s8 unkF5;
-    u8 fillerF6[0x106 - 0xF6];
-    s16 unk106;
-    s16 unk108;
 };
 
 struct MapEntry
@@ -341,7 +317,7 @@ window_done:
             sprite_set_action(dataBody, -1, -1, 0);
             dataBody->pose->mode = 0;
         }
-        if ((partner->data->input & 0x300) == 0 && (partner->flags76 & 6) == 2) {
+        if ((partner->data->unk11E & 0x300) == 0 && (partner->flags76 & 6) == 2) {
             u32 action = 0x2051;
 
             if (partner == heroA) {

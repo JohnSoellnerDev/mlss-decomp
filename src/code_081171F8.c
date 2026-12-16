@@ -2,35 +2,16 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/gear_row.h"
+#include "struct/bro_stats.h"
+#include "struct/gear8_row.h"
+#include "struct/sys_bg_dirty.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 extern u8 *gParty;
-/* A row of gRowTable / gRowTableC (20 bytes): gear with two stat bonuses. */
-struct GearRow
-{
-    u8 filler0[6];
-    u8 stat1;     /* stat kind of the first bonus */
-    u8 filler7;
-    u16 amount1;
-    u8 stat2;     /* stat kind of the second bonus */
-    u8 fillerB;
-    u16 amount2;
-    u8 fillerE[0x11 - 0xE];
-    u8 wearers;   /* bit per bro (0: Mario, 1: Luigi) who can wear it */
-    u8 filler12[0x14 - 0x12];
-};
-
-/* A row of gRowTable8 (8 bytes): gear with one stat bonus. */
-struct Gear8Row
-{
-    u8 filler0[4];
-    u8 stat;
-    u8 filler5[8 - 5];
-};
-
 extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
 extern struct Gear8Row gRowTable8[];
@@ -135,12 +116,6 @@ extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_0200000A[];
-
-struct SysBgDirty
-{
-    u8 filler0[2];
-    u16 unk2;
-};
 
 /* A palette test screen (a task; screen_obj_setup, screen_obj_update). */
 struct ScreenObj
@@ -1022,32 +997,6 @@ static inline s32 text_raise(u16 *p, s32 range, s32 step)
     return cur;
 }
 
-// A bro's stats in gParty (0x3C bytes each; 0: Mario, 1: Luigi). The first of each
-// max/stat pair is the bro's own value, the second the one in effect (assumed); the
-// four stats after BP are assumed to follow the game's order POW, DEF, SPEED, STACHE.
-struct BroStats
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u16 maxHpBase;
-    u16 maxHp;
-    u16 bp;
-    u16 maxBpBase;
-    u16 maxBp;
-    u16 powBase;
-    u16 pow;
-    u16 defBase;
-    u16 def;
-    u16 speedBase;
-    u16 speed;
-    u16 stacheBase;
-    u16 stache;
-    u8 filler2A[0x31 - 0x2A];
-    u8 gear[3];     // worn gear: slot 1 (gRowTableC row), slot 0 (gRowTable row), slot 2 (gRowTable8 row)
-    u8 gearStat[5]; // stat kinds of the worn gear's bonuses: slot 1's two, slot 0's two, slot 2's
-    u8 filler39[0x3C - 0x39];
-};
-
 struct BroStatsBlock
 {
     struct BroStats bro[3];
@@ -1233,7 +1182,7 @@ u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 
     if (owned[slotKind][item] == 1 && otherGear[slotKind] == item)
         return 0;
-    if (slotKind == 0 && ((gRowTable[item].wearers >> member) & 1) == 0)
+    if (slotKind == 0 && ((gRowTable[item].wearers11 >> member) & 1) == 0)
         return 0;
     if (probeOnly == 0)
     {

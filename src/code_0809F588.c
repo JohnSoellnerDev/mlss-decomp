@@ -1,6 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/sprite_mode_bits.h"
+#include "struct/body_data.h"
 
 struct Sprite
 {
@@ -17,42 +19,6 @@ struct Sprite
 
 /* Sprite.flags: the current animation has finished */
 #define SPRITE_FLAG_ANIM_DONE 0x08
-
-struct BodyData
-{
-    u8 filler0[0x10];
-    struct Sprite *group;
-    u8 filler14[0x34 - 0x14];
-    struct Body *member;
-    u8 filler38[0x40 - 0x38];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler4C[0xD8 - 0x4C];
-    s32 limitX;
-    s32 height;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 pose;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 fillerF8[0x102 - 0xF8];
-    s16 unk102;
-    s16 unk104;
-    u8 filler106[0x10A - 0x106];
-    u16 unk10A;
-    u16 unk10C;
-    u8 unk10E[0x113 - 0x10E];
-    u8 unk113;
-    u32 unk114;
-};
-
-struct SpriteModeBits
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
-};
 
 struct FlagBit1
 {
@@ -216,7 +182,7 @@ void anim4_with_effect_rate(struct Body *body)
         set_slot_value(0x116, -1);
         sprite_set_action(body, 4, 0, 0);
         ((struct SpriteModeBits *)&body->sprite->flags)->mode = 0;
-        if (body->data->unkF6 != 0)
+        if (body->data->hp != 0)
         {
             body->unk7A = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x3C);
             body->unk7E = 0;
@@ -302,7 +268,7 @@ void setup_group_motion(struct Body *body)
     obj_list_push_default(body);
     body->unk58 = (void *)link_partner_effect_remove;
     body->unk60 = (void *)slot_effect_then_detach;
-    if (body->data->unkF6 != 0)
+    if (body->data->hp != 0)
     {
         s32 height = body->unk9C;
 
@@ -411,7 +377,7 @@ void group_targets_then_step(struct Body *body)
 {
     struct Body *partner = body->partner;
 
-    if (body->data->unkF6 != 0)
+    if (body->data->hp != 0)
     {
         u16 offset;
 

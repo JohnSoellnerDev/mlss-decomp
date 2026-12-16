@@ -1,0 +1,102 @@
+#ifndef GUARD_STRUCT_WINDOW_OBJ_H
+#define GUARD_STRUCT_WINDOW_OBJ_H
+
+#include "global.h"
+
+struct WindowObj
+{
+    u8 state;
+    u8 filler1[0x14 - 0x1];
+    struct MenuParent *parent14;
+    const void *cls18;
+    struct WindowChild *child1C;
+    void *menu20;
+    void *owner24;
+    struct WindowGfx *sub28;
+    void *buf2C;
+    struct SpriteRec *sprite30;
+    struct SpriteRec *sprite34;
+    struct SpriteRec *sprite38;
+    struct PageSprite *page3C;
+    void *icon40;
+    u8 filler44[0x4C - 0x44];
+    u32 words4C[2];
+    u32 unk54;
+    u32 words58[4];
+    u32 words68[7];
+    void *ptr84;
+    struct WindowSlide *slide88;
+    u8 list8C[26];
+    u8 kindA6[56];
+    u8 textDE[46];
+    u8 text10C[44];
+    u8 text138[12];
+    u8 filler144[0x14A - 0x144];
+    u8 slideMax14A;
+    u8 slideStep14B;
+    u8 slideMin14C;
+    u8 b14D;
+    u8 b14E;
+    u8 state14F;
+    u8 unk150;
+    u8 flags151;
+    u8 redraw152;
+    u8 redraw153;
+    u8 byte154;
+    u8 b155;
+    u8 sub156;
+    u8 filler157[0x164 - 0x157];
+    u16 unk164;
+    u8 filler166;
+    u8 unk167;
+    u8 b168;
+    u8 filler169[0x16C - 0x169];
+    s32 size16C;
+    u8 filler170[0x178 - 0x170];
+    s32 size178;
+    u16 vram17C;
+    u16 blend17E;
+    struct MenuKeys *keys180;
+    u16 shadow184;
+    u8 unk186;
+    u8 unk187;
+    u8 b188;
+    u8 cursor189;
+    u8 count18A;
+    u8 symbol18B[3];
+    u8 row18E[3];
+    u8 count191[3];
+    u8 place194;
+    u8 filler195;
+    u8 mark196;
+    u8 rebuild197;
+    u8 mode198;
+    u8 pick199;
+    u8 pickPrev19A;
+    u8 timer19B;
+    u8 filler19C[0x19E - 0x19C];
+    u8 sel19E;
+    u8 side19F;
+    u8 mode1A0;
+    u8 counts1A1[3];
+    u8 row1A4;
+    u8 column1A5;
+    u8 b1A6;
+    u8 filler1A7;
+    s32 path1A8;
+    s32 path1AC;
+    s16 anim1B0[6];
+    u8 b1BC;
+    u8 b1BD;
+    u8 b1BE;
+    u8 area1BF[2];
+    u8 labelWidth[2];
+    u8 labelX1C3[2];
+    u8 labelY1C5[2];
+    u8 filler1C7;
+    u16 h1C8[12];
+    u8 filler1E0[0x258 - 0x1E0];
+    void *labelGfx[2];
+};
+
+#endif // GUARD_STRUCT_WINDOW_OBJ_H

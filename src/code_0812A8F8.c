@@ -1,6 +1,10 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/obj_lists.h"
+#include "struct/menu_item_entry.h"
+#include "struct/menu_row_entry.h"
+#include "struct/menu_sprite.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -19,15 +23,6 @@ struct SubObj
     u8 filler0[0x14];
     void *owner14;
     const void *cb18;
-};
-
-/* A sprite of the menu screen (the cursor and the hand). */
-struct MenuSprite
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0x12 - 0x4];
-    u8 unk12; /* bits 1-2: priority, bit 3: animation done */
 };
 
 struct MenuSpriteBits12
@@ -112,28 +107,6 @@ struct MenuStageTables
     const s16 *list[4];
 };
 
-/* An entry of gItemTable. */
-struct MenuItemEntry
-{
-    u8 filler0[3];
-    u8 index3;
-    u8 filler4[0xA - 0x4];
-    u16 amountA;
-    u8 fillerC[0x10 - 0xC];
-};
-
-/* An entry of gRowTable and gRowTableC. */
-struct MenuRowEntry
-{
-    u8 filler0[4];
-    u16 amount4;
-    u8 filler6[0xE - 0x6];
-    u8 indexE;
-    u8 fillerF[0x11 - 0xF];
-    u8 kind11;
-    u8 filler12[0x14 - 0x12];
-};
-
 /* Bits 0-9 of the halfword at gSys + 0x78: the enabled keys. */
 struct SysKeyMask
 {
@@ -145,12 +118,6 @@ struct StatusCtx
 {
     u8 filler0[0x14];
     struct StatusView *view14;
-};
-
-struct ObjLists
-{
-    u8 filler0[0x3C];
-    void *head3C;
 };
 
 struct SysView
@@ -832,9 +799,9 @@ void status_screen_update(struct StatusCtx *ctx)
             }
             update_obj_list();
             obj_list_pass_0a8c();
-            ((void (*)(void *, void *))gUnk_03000D48)(((struct ObjLists *)gUnk_0203FFB8)->head3C,
-                (u8 *)((struct ObjLists *)gUnk_0203FFB8)->head3C + 0xA14);
-            oam = ((void *(*)(void *, void *))gUnk_03000D4C)(((struct ObjLists *)gUnk_0203FFB8)->head3C, oam);
+            ((void (*)(void *, void *))gUnk_03000D48)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root),
+                (u8 *)(void *)((struct ObjLists *)gUnk_0203FFB8)->root + 0xA14);
+            oam = ((void *(*)(void *, void *))gUnk_03000D4C)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root), oam);
             oam = member_panel_draw(view, oam);
             ((struct SysView *)gSys)->oam880 = oam;
         }

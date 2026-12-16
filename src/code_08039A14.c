@@ -1,5 +1,11 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/lo3_bits.h"
+#include "struct/bits12.h"
+#include "struct/pair_sprite.h"
+#include "struct/pair_frames.h"
+#include "struct/pair_vt_slot.h"
+#include "struct/bit1.h"
 
 /* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
 struct PairVt
@@ -13,14 +19,6 @@ struct PairVt
       u16 pad6A;
       u8 (*fn6C)(void *self);
   };
-
-/* One method slot of PairVt: the offset to add to the part, then the routine. */
-struct PairVtSlot
-{
-    s16 offset;
-    u16 filler2;
-    u8 (*fn)(void *self);
-};
 
 struct PairPart
 {
@@ -84,43 +82,6 @@ struct PairPart
     u8 filler35B[0x368 - 0x35B];
     u8 *frames;
     u8 *rec; /* record object (obj_load_record) */
-};
-
-/* What a part's sprite (PairPart.sprite) and record (PairPart.rec) point at. */
-struct PairSprite
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 prio20;
-    u8 id21;
-};
-
-struct Bits12
-{
-    u8 b0 : 1;
-    u8 b12 : 2;
-    u8 rest : 5;
-};
-struct Bit1
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-/* What PairPart.frames points at. */
-struct PairFrames
-{
-    u8 byte0;
-    u8 filler1[4 - 1];
-    u16 half4;
 };
 
 struct Lo3BitsU
@@ -222,7 +183,7 @@ void pair_turn_and_sample(void *obj, u32 mode);
 
 static inline void set_bit1_26A(struct PairObj *obj, u32 v)
 {
-    ((struct Bit1 *)&obj->flags26A)->bit1 = v;
+    ((struct Bit1 *)&obj->flags26A)->b1 = v;
 }
 
 /* Facing, slot shift and animation step for A at the start of a pair state. */
@@ -1477,7 +1438,7 @@ L_post:
     {
         struct PairVtSlot *slot = (struct PairVtSlot *)&obj->subs[0]->vt->thisOff68;
 
-        f = slot->fn((u8 *)obj->subs[0] + slot->offset);
+        f = ((u8 (*)(void *))slot->fn)((u8 *)obj->subs[0] + slot->offset);
     }
     obj->subs[0]->unk18 = saved18;
     if (obj->subs[1]->state4 == 0xA4 && f != 0)

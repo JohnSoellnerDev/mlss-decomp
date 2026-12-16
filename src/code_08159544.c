@@ -1,6 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/class_vt.h"
+#include "struct/obj_class.h"
 
 struct SpriteObj
 {
@@ -12,25 +14,6 @@ struct SpriteObj
     u16 unk0C;
     u8 filler0E[0x12 - 0x0E];
     u8 unk12;
-};
-
-struct ObjClass
-{
-    u8 filler0[0x30];
-    s16 thisOffset30;
-    u16 filler32;
-    void (*fn34)(void *self);
-    s16 thisOffset38;
-    u16 filler3A;
-    void (*fn3C)(void *self);
-};
-
-struct ClassVt
-{
-    u8 filler0[8];
-    s16 thisOffset;
-    u16 filler0A;
-    void (*fn0C)(void *self, u32 mode);
 };
 
 struct TransObj

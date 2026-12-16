@@ -1,5 +1,11 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/bit5_bits.h"
+#include "struct/bit1_bits.h"
+#include "struct/bit3_bits.h"
+#include "struct/bit6_bits.h"
+#include "struct/bit4_bits.h"
+#include "struct/bit2_bits.h"
 
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C, 0x570 bytes */
@@ -112,41 +118,6 @@ struct Sub20DBits
     u8 hi1 : 1;
 };
 
-struct Bit6Bits
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
-};
-
-struct Bit2Bits
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
-struct Bit1Bits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
-struct Bit3Bits
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct Bit4Bits
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
 struct LayerBits
 {
     u8 lo2 : 2;
@@ -194,13 +165,6 @@ static inline void pair_sub_set_land_id(struct PairSub *sub)
     }
     obj_set_id(sub, id);
 }
-
-struct Bit5Bits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
 
 struct PairAnimSrc
 {

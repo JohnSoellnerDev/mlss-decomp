@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/obj_flags77.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
@@ -8,15 +9,6 @@ struct ChainNode
     struct ChainNode *next;
     struct MapPose *pose;
     struct ChainNode **slot;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct MapObj

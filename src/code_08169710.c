@@ -1,37 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct SubBits12
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-struct SubObj
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0xE - 8];
-    u16 unkE;
-    u8 filler10[2];
-    u8 unk12;
-};
-
-/* An object with one sprite (obj_init_big, 0x6C bytes), as the time bar uses it. */
-struct BigObj
-{
-    u8 filler0[0x10];
-    struct SubObj *sprite;
-    u8 filler14[4];
-    u32 x;           /* 1/0x100 px */
-    u32 y;
-    u8 filler20[0x56 - 0x20];
-    u16 animMode;     /* the animation it should play */
-    u16 prevAnimMode; /* last frame's animMode (obj_copy_mode_fields) */
-};
+#include "struct/sub_obj.h"
+#include "struct/sub_bits12.h"
+#include "struct/obj_a.h"
+#include "struct/big_obj.h"
 
 /* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
 struct TimeBar
@@ -57,12 +30,6 @@ struct VtB
     s16 thisOff;
     u16 filler_b;
     void (*fn)(void *, u32);
-};
-
-struct ObjA
-{
-    u8 filler0[0xC];
-    struct VtA *vt;
 };
 
 struct ObjB
@@ -573,8 +540,8 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
             set_slot_value(0x36, -1);
             shot->unk80 = 120;
             obj_load_record(shot->unk10, 8, 0, 0, 0);
-            obj_load_record(pair->unk8->sprite, 0, 0, 0, 0);
-            ((struct NodeAttr *)&pair->unk8->sprite->unk12)->mode = 1;
+            obj_load_record(((struct SubObj *)pair->unk8->unk10), 0, 0, 0, 0);
+            ((struct NodeAttr *)&((struct SubObj *)pair->unk8->unk10)->unk12)->mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
             proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,
@@ -679,7 +646,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
     case PROJ_FADE:
         if (++shot->unk80 > 9)
             goto destroy;
-        shot->unk10->unk4 = shot->unk10->unk6 = smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
+        shot->unk10->unk04 = shot->unk10->unk06 = smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
         break;
     case PROJ_HIT:
         shot->unk78 = 0;
@@ -695,7 +662,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
                 ((struct VtA *)shot->unkC)->fn((u8 *)shot + ((struct VtA *)shot->unkC)->thisOff, 3);
             return;
         }
-        shot->unk10->unk4 = shot->unk10->unk6 = smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
+        shot->unk10->unk04 = shot->unk10->unk06 = smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
         break;
     }
 }
@@ -972,11 +939,11 @@ struct TimeBar *obj_init_counter(struct TimeBar *bar)
 {
     bar->icon = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagProjectile, 0), 0);
     obj_create_sprite_10(bar->icon, 4, 0x5006, 0, 0xE, 2);
-    bar->icon->y = 0xA0 << 8;
+    bar->icon->unk1C = 0xA0 << 8;
     bar->label = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagCounterB, 0), 0);
     obj_create_sprite_10(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys[SYS_LANGUAGE]], 2);
-    bar->label->x = 0xE0 << 8;
-    bar->label->y = 0xA0 << 8;
+    bar->label->unk18 = 0xE0 << 8;
+    bar->label->unk1C = 0xA0 << 8;
     bar->boostFrames = 0;
     bar->elapsed = 0;
     bar->limit = 0x1C20; /* 2 minutes at 60 frames a second */
@@ -1003,39 +970,39 @@ void obj_counter_step(struct TimeBar *bar)
         {
             bar->boostFrames = boost - 1;
             bar->elapsed = elapsed + 4;
-            animMode = &bar->icon->animMode;
+            animMode = &bar->icon->unk56;
             boost = 1;
         }
         else
         {
             bar->elapsed = elapsed + 1;
-            animMode = &bar->icon->animMode;
+            animMode = &bar->icon->unk56;
         }
         // 1 while boosted, else 0
         *animMode = boost;
-        bar->icon->x = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
+        bar->icon->unk18 = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
     }
     else
     {
-        bar->icon->animMode = 0;
+        bar->icon->unk56 = 0;
     }
-    if (bar->icon->animMode != bar->icon->prevAnimMode)
+    if (bar->icon->unk56 != bar->icon->unk58)
     {
-        mode = bar->icon->animMode;
+        mode = bar->icon->unk56;
         switch (mode)
         {
         case 0:
-            obj_load_record(bar->icon->sprite, 0xE, 0, 0, mode);
+            obj_load_record(((struct SubObj *)bar->icon->unk10), 0xE, 0, 0, mode);
             break;
         case 1:
-            obj_load_record(bar->icon->sprite, 0x14, 0, 0, 0);
+            obj_load_record(((struct SubObj *)bar->icon->unk10), 0x14, 0, 0, 0);
             break;
         }
     }
     update_obj_sprite_pos(bar->icon, 0, 0);
-    bar->icon->sprite->unkE = 0;
+    ((struct SubObj *)bar->icon->unk10)->unkE = 0;
     update_obj_sprite_pos(bar->label, 0, 0);
-    bar->label->sprite->unkE = 4;
+    ((struct SubObj *)bar->label->unk10)->unkE = 4;
 }
 
 void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)

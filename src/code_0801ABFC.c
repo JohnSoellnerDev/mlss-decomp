@@ -1,18 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct SysBlock
-{
-    u8 filler0[0x28];
-    u16 keys28;
-    u16 keys2A;
-    u8 filler2C[0x880 - 0x2C];
-    void *oamCur880;
-    u8 filler884[4];
-    u8 flags888;
-    u8 filler889;
-    u8 flags88A;
-};
+#include "struct/mode_bits.h"
+#include "struct/sys_block.h"
 
 struct Bits18
 {
@@ -31,13 +20,6 @@ struct Bits40
 {
     u8 lo1 : 1;
     u8 hi7 : 7;
-};
-
-struct ModeBits
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
 };
 
 struct AnimRec

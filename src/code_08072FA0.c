@@ -1,14 +1,15 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/flags79_bits.h"
+#include "struct/actor_world.h"
+#include "struct/flags77_bits.h"
+#include "struct/chain_node.h"
+#include "struct/flags76_bits.h"
+#include "struct/flags79_bit5.h"
 
 struct ActorPart
 {
@@ -22,98 +23,12 @@ struct ActorPart
     s16 unkF6;
 };
 
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
-};
-
 extern struct ActorWorld *gWorld;
-
-struct Flags77Bits
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct Flags79Bits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct Flags76Bits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct ChainNode
-{
-    struct ChainNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
-};
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
 extern u16 gUnk_03000E80[];
 extern u16 gUnk_03000E98[];
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    u8 filler5C[0x60 - 0x5C];
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 group;
-    u8 depth;
-    u8 flags76;
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C; /* slides (prepare_slide_timing, start_slide_to_owner): height arc factor per step² */
-    s32 paramA0; /* slides: number of steps */
-    s32 paramA4; /* slides: X distance to cover (1/256 px) */
-    s32 paramA8; /* slides: Y distance to cover (1/256 px) */
-    u16 timer;   /* slides: current step */
-    u16 dx;      /* slides: start X, Y and height in whole pixels */
-    s16 dy;
-    s16 dh;
-};
 
 u32 sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
@@ -180,28 +95,6 @@ void settle_to_data_target(struct ActorObj *obj);
 void step_child_chain(struct ActorObj *obj);
 void step_child_chain_b(struct ActorObj *obj);
 
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct Flags79Bit5
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 void notify_effect_unlink_finish(struct ActorObj *obj);
 void lookup_then_notify(struct ActorObj *obj);
 void settle_to_owner_data(struct ActorObj *obj);
@@ -224,11 +117,11 @@ void spawn_child_at_base(struct ActorObj *obj)
         child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0x20, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 3;
+        ((struct Flags78Bits *)&child->dir)->kind = 3;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         child->handler68 = on_arrive;
-        child->unk6C = obj->unk6C;
+        child->unk6C = (u32)obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler58 = notify_effect_unlink_finish;
@@ -237,11 +130,11 @@ void spawn_child_at_base(struct ActorObj *obj)
         child->targetX = obj->posX;
         child->targetY = obj->posY;
         child->targetH = obj->posH + 0x8000;
-        ((struct Flags79Bit5 *)&child->flags79)->bit5 = 1;
+        ((struct Flags79Bit5 *)&child->flags)->bit5 = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
-        child->group = obj->group;
+        child->byte74 = obj->byte74;
         child->state = settle_to_owner_data;
         set_slot_value(0x10B, -1);
         obj->state = pose_action0_then_idle;
@@ -262,9 +155,9 @@ void timer_then_target_from_owner(struct ActorObj *obj)
         obj->targetX = (ownerPart = obj->owner->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetH = ownerPart->targetH;
-        flags = obj->flags79;
+        flags = obj->flags;
         flags |= 0x20;
-        obj->flags79 = flags;
+        obj->flags = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
@@ -291,7 +184,7 @@ void prepare_slide_timing(struct ActorObj *obj)
     obj->dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseH / 0x100;
-    distX = obj->targetX - ((s16)obj->dx << 8);
+    distX = obj->targetX - ((s16)(u16)obj->dx << 8);
     distY = obj->targetY - ((s16)obj->dy << 8);
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY);
     if (dist < 0)
@@ -328,7 +221,7 @@ void slide_step(struct ActorObj *obj)
     s32 base;
 
     obj->pose->unkC += 0x400;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)(u16)obj->dx << 8);
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
     fromMid = (s16)obj->timer - obj->paramA0 / 2;
     arc = fromMid * fromMid * obj->param9C;
@@ -370,9 +263,9 @@ void wait_timer_then_settle(struct ActorObj *obj)
             obj->targetX = obj->posX;
             obj->targetY = obj->posY;
             obj->targetH = obj->posH + 0x8000;
-            flags79 = obj->flags79;
+            flags79 = obj->flags;
             flags79 |= 0x20;
-            obj->flags79 = flags79;
+            obj->flags = flags79;
             obj->motionSpeed = 0x400;
             obj->motionStart = 0;
             start_motion(obj);
@@ -401,7 +294,7 @@ void start_slide_to_owner(struct ActorObj *obj)
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseH / 0x100;
     part = obj->owner->part;
-    distX = part->targetX - ((s16)obj->dx << 8);
+    distX = part->targetX - ((s16)(u16)obj->dx << 8);
     distY = part->targetY - ((s16)obj->dy << 8);
     steps = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY) / 0x300;
     arcFactor = ((s16)obj->dh << 8) / (steps * steps);
@@ -439,7 +332,7 @@ void slide_step_with_pose(struct ActorObj *obj)
     }
     pose = obj->pose;
     pose->unkC = (-((s16)obj->timer << 14)) / obj->paramA0;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)(u16)obj->dx << 8);
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
     stepsLeft = (s16)obj->timer - obj->paramA0;
     obj->posH = (stepsLeft * stepsLeft) * obj->param9C;
@@ -495,7 +388,7 @@ void hover_bob_step(struct ActorObj *obj)
     }
     if (now <= 0x3FFF && obj->paramA0 != 0)
     {
-        if (((struct Flags76Bits *)&obj->owner->flags76)->mode != 1)
+        if (((struct Flags76Bits *)&obj->owner->mode)->mode != 1)
         {
             set_slot_value(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
@@ -536,9 +429,9 @@ void settle_to_data_target(struct ActorObj *obj)
         obj->targetX = (part = obj->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetH = part->targetH + 0x2000;
-        flags = obj->flags79;
+        flags = obj->flags;
         flags |= 0x20;
-        obj->flags79 = flags;
+        obj->flags = flags;
         obj->motionSpeed = 0x500;
         obj->motionStart = index;
         start_motion(obj);
@@ -554,7 +447,7 @@ void settle_to_data_target(struct ActorObj *obj)
 void step_child_chain(struct ActorObj *obj)
 {
     struct ChainNode *node = (struct ChainNode *)((u8 *)obj + 0x0C);
-    s32 dX = ((s16)obj->dx << 8) - obj->targetX;
+    s32 dX = ((s16)(u16)obj->dx << 8) - obj->targetX;
     s32 dY = ((s16)obj->dy << 8) - obj->targetY;
     s32 dH = (((s16)obj->dh + 8) << 8) - obj->targetH;
     s32 unit = 0x100;
@@ -595,7 +488,7 @@ void step_child_chain(struct ActorObj *obj)
 void step_child_chain_b(struct ActorObj *obj)
 {
     struct ChainNode *node = (struct ChainNode *)((u8 *)obj + 0x0C);
-    s32 dX = ((s16)obj->dx << 8) - obj->targetX;
+    s32 dX = ((s16)(u16)obj->dx << 8) - obj->targetX;
     s32 dY = ((s16)obj->dy << 8) - obj->targetY;
     s32 dH = (((s16)obj->dh + 8) << 8) - obj->targetH;
     s32 unit = 0x100;

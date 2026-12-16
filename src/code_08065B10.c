@@ -1,17 +1,7 @@
 #include "global.h"
+#include "struct/actor_pose.h"
 
 #define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd20;
-};
 
 struct ActorPart
 {
@@ -260,7 +250,7 @@ void obj_active_spawn_child_5(struct ActorObj *obj)
         childFlags |= 1;
         childFlags |= 8;
         *childFlagsp = childFlags;
-        obj->pose->cmd20 = obj->paramA4;
+        obj->pose->mode = obj->paramA4;
         obj_list_push_default(obj);
         obj->handler60 = (s32 (*)(struct ActorObj *))obj_link_lookup_action1;
         obj->state = obj_respawn_child_6;
@@ -323,7 +313,7 @@ void obj_respawn_child_7_move(struct ActorObj *obj)
         obj_release(obj->child);
         obj_list_remove(obj);
         sprite_set_action(obj, 7, 0, 0);
-        obj->pose->cmd20 = 0x10;
+        obj->pose->mode = 0x10;
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;

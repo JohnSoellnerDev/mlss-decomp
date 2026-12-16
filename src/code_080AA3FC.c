@@ -1,58 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    s16 scale;
-    u8 filler8[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F[0x20 - 0x1F];
-    u8 frame;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0x114 - 0xEE];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -135,22 +90,10 @@ struct WorldFlagsCBits
     u8 bit7 : 1;
 } __attribute__((packed));
 
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 /* HeroBody.flags: set by state_stack_advance_progress once progress passes 0x3FFF */
 #define HERO_MOTION_DONE 0x20
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
-};
 
 extern struct World *gWorld;
 extern struct KeyState gSys;
@@ -368,7 +311,7 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
     if (step_in_window(body_a, lead_step_5, end))
     {
         set_body_part(body_a, 1, -0x14, 0x14, 0);
-        if ((gSys.held & 1) != 0)
+        if ((gSys.unk3E & 1) != 0)
         {
             body_set_pose(2, body_a, -0x2A, 0x14);
             obj_free_parts(body_a);
@@ -404,9 +347,9 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
     if (body_a->progress > end)
         goto after_zero;
 
-    if ((gSys.held & 1) == 0)
+    if ((gSys.unk3E & 1) == 0)
     {
-        if ((gSys.held & 3) == 0)
+        if ((gSys.unk3E & 3) == 0)
             goto after_zero;
     }
 

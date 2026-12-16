@@ -1,6 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/bits12.h"
+#include "struct/rec_obj.h"
+#include "struct/gfx_obj.h"
+#include "struct/rec_flags29.h"
 
 struct HookObj14
 {
@@ -581,41 +585,6 @@ void setup_sprite_buffers(u8 mask)
     gUnk_03000D70 = mask;
 }
 
-/* A sprite animation object as obj_load_record sets it up from its record table (tab38: a header,
-   then the offset of each record). */
-struct RecObj
-{
-    u8 filler0[0x11];
-    u8 flags11;
-    u8 flags12;
-    u8 flags13;
-    u8 filler14[0x20 - 0x14];
-    s8 step20;
-    u8 id21;
-    u8 frame22;
-    u8 cell23;
-    u8 byte24;
-    u8 count25;
-    u8 byte26;
-    u8 byte27;
-    u8 byte28;
-    u8 flags29;
-    s16 remaining2A;
-    s16 travelled2C;
-    u8 filler2E[0x38 - 0x2E];
-    u8 *tab38;
-    u8 *table3C;
-    s32 result40;
-    u8 *ptr44;
-    u32 *ptr48;
-    u8 *buf4C;
-    u8 *data50;
-    s32 unk54;
-    u8 filler58[0x5C - 0x58];
-    void (*cb5C)(void *, s32);
-    s32 cbArg60;
-};
-
 extern u8 gSys[];
 extern u32 gUnk_03000C78;
 extern u32 gUnk_03000C84; /* the RAM copy of the decompressor */
@@ -632,16 +601,6 @@ struct SysBits888
     u8 bit4 : 1;
     u8 bit5 : 1;
     u8 hi2 : 2;
-} __attribute__((packed));
-
-/* RecObj.flags29 as bits: 5 keeps the record's graphics unpacked, 6 marks it loaded */
-struct RecFlags29
-{
-    u8 filler0[0x29];
-    u8 lo5 : 5;
-    u8 keep : 1;
-    u8 loaded : 1;
-    u8 bit7 : 1;
 } __attribute__((packed));
 
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
@@ -884,16 +843,6 @@ struct SpriteStepObj
     s32 cbArg60;
 };
 
-struct Bits12
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /*
  * Advances a sprite's record animation by its speed (step20; the sign is the direction). The record's
  * cell table holds (frame, duration) pairs: when the time left in the cell runs out, the animation moves
@@ -1017,42 +966,6 @@ tail:
         }
     }
 }
-
-struct GfxObj
-{
-    u8 filler0[4];
-    s16 h04;
-    s16 h06;
-    s16 h08;
-    s16 h0A;
-    u16 h0C;
-    u8 filler0E[2];
-    u8 b10;
-    u8 b11;
-    u8 b12;
-    u8 b13;
-    u16 h14;
-    u8 filler16[0xC];
-    u8 b22;
-    u8 filler23[3];
-    u8 b26;
-    u8 filler27;
-    u8 b28;
-    u8 b29;
-    u8 filler2A[4];
-    u16 h2E;
-    u16 h30;
-    u8 filler32[2];
-    u32 w34;
-    u8 filler38[8];
-    u8 *p40;
-    u8 *p44;
-    u32 *p48;
-    u8 *p4C;
-    u8 *p50;
-    u8 *p54;
-    u8 *p58;
-};
 
 typedef u32 (*GfxCmdFn)(u32 value, struct GfxObj *obj, u8 **cur, s32 arg, u8 *endp, s32 *slot, s32 k, u32 ctr);
 

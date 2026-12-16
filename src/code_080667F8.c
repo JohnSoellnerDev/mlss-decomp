@@ -1,16 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd20;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_world.h"
 
 struct ActorPart
 {
@@ -28,12 +19,6 @@ struct ActorPart
     s16 unkF6;
     u8 filler3[0x11E - 0xF8];
     u16 unk11E;
-};
-
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
 };
 
 /* The sprite node an object draws with (sprite_node_take). */

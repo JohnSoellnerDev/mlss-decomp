@@ -1,47 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct PoseBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct Pose
-{
-    u8 filler0[0x11];
-    u8 turn;
-    u8 flags;
-    u8 filler13[0x0D];
-    u8 result;
-    u8 filler21[0x02];
-    u8 count;
-};
-
-struct ObjFlagBits
-{
-    u8 phase : 3;
-    u8 unk3 : 2;
-    u8 switchA : 1;
-    u8 switchB : 1;
-    u8 unk7 : 1;
-};
-
-struct Data
-{
-    u8 filler0[0xE0];
-    s32 ground;
-    u8 fillerE4[0x08];
-    s16 slot;
-    u8 fillerEE[0x23];
-    u8 lock;
-    u8 fillerLock[0x02];
-    u32 slotValue;
-    u8 filler118[0x15];
-    u8 kind;
-};
+#include "struct/key_state.h"
+#include "struct/pose.h"
+#include "struct/pose_bits.h"
+#include "struct/data.h"
+#include "struct/obj_flag_bits.h"
 
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 /* obj->action bits that interrupt a move in progress (it then calls end_action) */
@@ -97,12 +61,6 @@ extern u8 *gWorld;
 extern u8 gAnim278[];
 extern u8 gAnim374[];
 extern u8 gAnim284[];
-struct KeyState
-{
-    u8 filler0[0x3C];
-    u16 held;
-};
-
 extern struct KeyState gSys;
 
 u32 mt19937_next(void);
@@ -357,7 +315,7 @@ void hold_charge_a(struct Obj *obj)
         sprite_set_action(obj, 0, 0x2025, 3);
     if (obj->step != 8)
     {
-        if ((gSys.held & obj->buttons) == 0)
+        if ((gSys.unk3C & obj->buttons) == 0)
         {
             obj->step *= 2;
             obj->state = charge_release_hold_release_a;
@@ -437,7 +395,7 @@ void charge_release_hold_idle_a(struct Obj *obj)
         end_action(obj);
         return;
     }
-    held = gSys.held & obj->buttons;
+    held = gSys.unk3C & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(5, mt19937_next()) + 0xA;
@@ -502,7 +460,7 @@ void charge_release_orbit_circle_a(struct Obj *obj)
     child->x = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseH + 0x1600;
     child->h = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if ((obj->pose->turn & 0x40) != 0)
+    if ((obj->pose->flags11 & 0x40) != 0)
         child->velocity += 0xC00;
     else
         child->velocity -= 0xC00;
@@ -592,7 +550,7 @@ void charge_release_hold_step_a(struct Obj *obj)
         sprite_set_action(obj, 0, 0x2054, 3);
     if (obj->step != 12)
     {
-        if ((gSys.held & obj->buttons) == 0)
+        if ((gSys.unk3C & obj->buttons) == 0)
         {
             obj->step *= 3;
             obj->state = hold_release_b;
@@ -668,7 +626,7 @@ void charge_release_hold_idle_b(struct Obj *obj)
         end_action(obj);
         return;
     }
-    held = gSys.held & obj->buttons;
+    held = gSys.unk3C & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(5, mt19937_next()) + 0xA;
@@ -733,7 +691,7 @@ void charge_release_orbit_circle_b(struct Obj *obj)
     child->x = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseH + 0x1A00;
     child->h = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if ((obj->pose->turn & 0x40) != 0)
+    if ((obj->pose->flags11 & 0x40) != 0)
         child->velocity += 0x998;
     else
         child->velocity -= 0x998;
@@ -1180,7 +1138,7 @@ void hold_charge_b(struct Obj *obj)
         sprite_set_action(obj, 0, ANIM_CHARGE_WINDUP, 3);
     if (obj->step != 8)
     {
-        if ((gSys.held & obj->buttons) == 0)
+        if ((gSys.unk3C & obj->buttons) == 0)
         {
             obj->step *= 2;
             obj->state = hold_release_c;
@@ -1256,7 +1214,7 @@ void hold_decay_hold_idle_a(struct Obj *obj)
         end_action(obj);
         return;
     }
-    held = gSys.held & obj->buttons;
+    held = gSys.unk3C & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(5, mt19937_next()) + 10;
@@ -1322,7 +1280,7 @@ void hold_decay_orbit_step_a(struct Obj *obj)
     child->x = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseH + 0x1600;
     child->h = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if ((obj->pose->turn & 0x40) != 0)
+    if ((obj->pose->flags11 & 0x40) != 0)
         child->velocity += 0xC00;
     else
         child->velocity -= 0xC00;

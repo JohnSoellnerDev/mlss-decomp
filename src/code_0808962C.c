@@ -1,50 +1,17 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd;
-    u8 unk21;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/flags79_bits.h"
+#include "struct/flags77_bits.h"
 
 struct PoseFlagBits
 {
     u8 bit0 : 1;
     u8 mode : 2;
     u8 high : 5;
-};
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct Flags77Bits
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct ActorPart
@@ -71,58 +38,6 @@ struct ActorPart
     u16 defenseScale; /* 8.8 multiplier on defense */
     u8 filler10E[0x114 - 0x10E];
     s32 damageScale;  /* 8.8 multiplier on the damage dealt, used only above 1.0 */
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    void (*savedState)(struct ActorObj *);
-    void (*handler54)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 acc94;
-    s32 unk98;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 /* The battle stats in an actor's part record (see code_0806F354.c), as the damage formula reads them. */
@@ -253,7 +168,7 @@ void timed_move_3800(struct ActorObj *obj)
             obj->targetX = obj->baseX + 0x3800;
             obj->targetY = obj->baseY;
             obj->targetH = obj->baseH;
-            ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion(obj);
@@ -354,13 +269,13 @@ void spawn_child_with_offsets(struct ActorObj *obj)
         child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0xD, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 1;
+        ((struct Flags78Bits *)&child->dir)->kind = 1;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         child->state = offset_and_move_child;
         child->handler68 = on_arrive;
         child->handler54 = hit_react;
-        child->unk6C = obj->unk6C;
+        child->unk6C = (u32)obj->unk6C;
         obj_list_push_default(child);
         child->handler5C = (void (*)(struct ActorObj *))contact_step_79e4;
         child->handler60 = (void (*)(struct ActorObj *))contact_step_75bc;
@@ -417,7 +332,7 @@ void offset_and_move_child(struct ActorObj *obj)
 
         spawner->state = (void (*)(struct ActorObj *))wait_pose_then_index;
         spawner->handler68 = on_arrive;
-        spawner->unk6C = obj->unk6C;
+        spawner->unk6C = (u32)obj->unk6C;
         sprite_set_action(spawner, 6, 0, 0);
         obj->unk6C = 0;
         obj_release(obj);
@@ -573,7 +488,7 @@ void tick_timer_then_move(struct ActorObj *obj)
     }
     else
     {
-        u8 flag = obj->pose->unk21;
+        u8 flag = obj->pose->busy;
 
         if (flag == 0)
         {
@@ -582,7 +497,7 @@ void tick_timer_then_move(struct ActorObj *obj)
             obj->targetX = part->baseX - 0xA00;
             obj->targetY = part->baseY;
             obj->targetH = part->baseH + 0xD00;
-            ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = flag;
             start_motion(obj);
@@ -603,7 +518,7 @@ void setup_motion_with_callbacks(struct ActorObj *obj)
     obj->targetX = owner->part->targetX;
     obj->targetY = owner->part->targetY;
     obj->targetH = obj->baseH;
-    ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -634,7 +549,7 @@ void timed_move_3400(struct ActorObj *obj)
             obj->targetX = obj->baseX + 0x3400;
             obj->targetY = obj->baseY;
             obj->targetH = obj->baseH;
-            ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = motionIndex;
             start_motion(obj);
@@ -652,7 +567,7 @@ void timed_move_3400(struct ActorObj *obj)
  */
 void drift_step(struct ActorObj *obj)
 {
-    obj->dh += obj->acc94;
+    obj->dh += obj->dhStep;
     obj->posX += obj->dx;
     obj->posY += obj->dy;
     obj->posH += obj->dh;
@@ -661,10 +576,10 @@ void drift_step(struct ActorObj *obj)
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posH = obj->targetH;
-        obj->pose->cmd = 0x10;
+        obj->pose->mode = 0x10;
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 0x20;
-        obj->unk98 = 0;
+        obj->ground = 0;
         obj->state = wait_then_spawn_part;
     }
 }
@@ -682,14 +597,14 @@ void wait_then_spawn_part(struct ActorObj *obj)
     if ((s16)timer <= 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        if (obj->unk98 < 0)
+        if (obj->ground < 0)
         {
             s32 hopDivisor;
 
             /* small hop in place: rise at 0x80, gravity -0x3BC0 / 0x880 */
             obj->dh = 0x80;
             hopDivisor = 0x880;
-            obj->acc94 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-0x3BC0, hopDivisor);
+            obj->dhStep = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-0x3BC0, hopDivisor);
             obj->state = bounce_step;
             set_slot_value(0x8D, -1);
         }
@@ -703,7 +618,7 @@ void wait_then_spawn_part(struct ActorObj *obj)
             obj->targetX = ((ownerPart = owner->part)->targetX + obj->baseX) / 2 + 0x100;
             obj->targetY = (ownerPart->targetY + obj->baseY) / 2;
             obj->targetH = (ownerPart->targetH + obj->baseH) / 2;
-            obj->acc94 = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+            obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                        obj->targetY - obj->baseY, obj->targetH - obj->baseH,
                                        0x400, 0x200, 0x100, 0);
             set_slot_value(0x8D, -1);

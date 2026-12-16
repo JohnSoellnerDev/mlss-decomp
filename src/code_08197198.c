@@ -1,4 +1,8 @@
 #include "global.h"
+#include "struct/model_ctx.h"
+#include "struct/obj_record.h"
+#include "struct/point1_obj.h"
+#include "struct/point1_local.h"
 
 // Spawns an effect object: the first three values are the position, the fourth is the kind;
 // the rest goes on the stack.
@@ -8,46 +12,8 @@ void fx_obj_spawn(u32 p0, u32 p1, u32 p2, u32 kind, void (*callback)(), u32 id, 
 extern u8 gSpawnStartPoint1Diff7a90[];
 extern u32 gDriverParams[];
 
-struct ObjRecord
-{
-    u8 filler0[4];
-    u16 unk4; /* sprite width / x scale (ObjRecord.width in code_08187938) */
-    u16 unk6; /* sprite height / y scale */
-    u8 filler8[4];
-    u16 unkC; /* rotation angle, 0x10000 = one turn */
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
-
 /* Point1Obj.flags: the object faces left, so x offsets and angles are mirrored. */
 #define POINT1_OBJ_MIRRORED 0x80
-
-struct Point1Obj
-{
-    u8 filler0[8];
-    struct ObjRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
-struct Point1Local
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
-    u32 model;
-};
 
 extern struct ModelCtx *gModelCtx;
 

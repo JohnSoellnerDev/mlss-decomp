@@ -1,5 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/sprite_mode_bits.h"
+#include "struct/map_obj.h"
+#include "struct/sprite_record.h"
+#include "struct/sprite_part.h"
 
 struct SpriteTask;
 struct SpriteObj;
@@ -23,22 +27,10 @@ struct SpriteRunner
     void (*handler)(struct SpriteRunner *runner);
 };
 
-struct SpriteRecord
-{
-    u8 filler0[0x12];
-    u8 unk12;
-};
-
 struct SpriteRecordBits
 {
     u8 unk0 : 1;
     u8 mode : 2;
-};
-
-struct SpriteModeBits
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
 };
 
 struct SpriteObj
@@ -88,30 +80,11 @@ struct SpriteHead
     u8 unk12B;
 };
 
-struct MapObj
-{
-    u8 filler0[0x18];
-    u32 descriptor;
-    u8 filler1C[0x774 - 0x1C];
-    s16 lastX;
-    s16 lastY;
-    u16 targetX;
-    u16 targetY;
-};
-
 struct ListEntry
 {
     u16 unk0;
     u16 unk2;
     void *block;
-};
-
-struct SpritePart
-{
-    u8 filler0[0x7E];
-    u8 flags7E;
-    u8 filler7F[0xE4 - 0x7F];
-    u16 *script;
 };
 
 struct SpriteStateBits
@@ -321,7 +294,7 @@ void move_slots_toward(struct SpriteObj *obj)
     {
         slotPart = gWorld->part58[slot];
         target = (struct SpriteObj *)((u8 *)slotPart + 8);
-        if ((slotPart->flags7E & 6) == 4)
+        if ((slotPart->mode & 6) == 4)
         {
             damage = hit_damage(obj->head->unk102, target->head->unk104);
             if (obj->unk9C != 0)
@@ -360,7 +333,7 @@ static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
     s32 ratio;
     s16 kind;
 
-    if ((part->flags7E & 6) == 4)
+    if ((part->mode & 6) == 4)
     {
         objSize = obj->head->size108;
         slotSize = slotObj->head->size108;
@@ -853,12 +826,12 @@ void run_slot_script(s32 slot)
         return;
     }
     part = gWorld->part58[slot];
-    if (((struct SpriteRecordBits *)&part->flags7E)->mode == 2
-        || ((struct SpriteRecordBits *)&part->flags7E)->mode == 1)
+    if (((struct SpriteRecordBits *)&part->mode)->mode == 2
+        || ((struct SpriteRecordBits *)&part->mode)->mode == 1)
     {
-        if (part->script != 0)
+        if ((u16 *)part->table != 0)
         {
-            load_table_entries(part->script[1]);
+            load_table_entries(((u16 *)part->table)[1]);
         }
     }
 }
@@ -1604,16 +1577,16 @@ s32 is_state_busy(void)
    last position to the target (in 16-bit units), then makes the target the new last position. */
 void sync_obj_impulse(struct MapObj *obj)
 {
-    u32 target = *(u32 *)&obj->targetX;
+    u32 target = *(u32 *)&obj->unk778;
 
     if (target != *(u32 *)&obj->lastX)
     {
-        s32 dx = (s16)(obj->targetX - *(u16 *)&obj->lastX);
-        s32 dy = (s16)(obj->targetY - *(u16 *)&obj->lastY);
+        s32 dx = (s16)(obj->unk778 - *(u16 *)&obj->lastX);
+        s32 dy = (s16)(obj->unk77A - *(u16 *)&obj->lastY);
 
         map_obj_set_impulse(obj, dx, dy);
-        obj->lastX = obj->targetX;
-        obj->lastY = obj->targetY;
+        obj->lastX = obj->unk778;
+        obj->lastY = obj->unk77A;
     }
 }
 
@@ -1725,15 +1698,15 @@ void write_entry_offsets(u8 *camera, u16 *entry, s32 x, s32 y, s32 z)
 /* Moves the object's target point by (dx, dy). */
 void add_obj_target_offset(struct MapObj *obj, s32 dx, s32 dy)
 {
-    obj->targetX += dx;
-    obj->targetY += dy;
+    obj->unk778 += dx;
+    obj->unk77A += dy;
 }
 
 /* Sets the position obj is moving toward (targetX/targetY). */
 void set_obj_target(struct MapObj *obj, s32 x, s32 y)
 {
-    obj->targetX = x;
-    obj->targetY = y;
+    obj->unk778 = x;
+    obj->unk77A = y;
 }
 
 /* Returns the Y position the object had at the previous frame. */
@@ -1751,6 +1724,6 @@ s32 obj_last_x(struct MapObj *obj)
 /* Destroys a map object: resets its descriptor to gMapObjDescriptor, then tears it down (map_loader_map_obj_destroy) under the given task kind. */
 void destroy_map_obj(struct MapObj *obj, u32 kind)
 {
-    obj->descriptor = (u32)gMapObjDescriptor;
+    obj->posH = (u32)gMapObjDescriptor;
     map_loader_map_obj_destroy(obj, kind);
 }

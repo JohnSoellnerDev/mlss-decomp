@@ -1,58 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    s16 scale;
-    u8 filler8[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F[0x20 - 0x1F];
-    u8 layer;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0x114 - 0xEE];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -119,12 +73,6 @@ struct World
     struct Hero *heroA;
     struct Hero *heroB;
     struct HeroBody *layers;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
 };
 
 extern struct World *gWorld;
@@ -227,7 +175,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 3;
+            p->sprite->frame = 3;
         p = p->next;
     }
 }
@@ -259,7 +207,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->layer = 0x10;
+            p->sprite->frame = 0x10;
         p = p->next;
     }
 }
@@ -289,7 +237,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     zLimit = body_b->ofsZ - 0xC;
     if (body_a->posZ / 0x100 < zLimit)
     {
-        if (body_b->sprite->scale == 0x100)
+        if ((s16)body_b->sprite->scale == 0x100)
             set_slot_value(0x7C, -1);
         body_b->sprite->scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body_a->posZ, zLimit);
     }
@@ -319,7 +267,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     if (step_in_window(body_a, stepNear, stepEnd))
     {
         set_body_part(body_b, 2, 0x18, 0, 0);
-        if ((gSys.held & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(1, body_b, 0x2E, 0);
             obj_free_parts(body_b);
@@ -355,7 +303,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     if (body_a->progress > stepEnd)
         goto after_zero;
 
-    if ((gSys.held & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto after_zero;
 
     world_mode_or2();

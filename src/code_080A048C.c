@@ -1,16 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct OrbitNode
-{
-    struct OrbitNode *next;
-    s32 unk4; /* X (8.8 fixed point) */
-    s32 unk8; /* Y */
-    s32 unkC; /* height */
-    u8 filler10[0x1B - 0x10];
-    u8 unk1B; /* bit 7 (OrbitFlagBits) toggled on every 5th node by place_members_on_orbit */
-};
+#include "struct/sprite_entry.h"
+#include "struct/body_data.h"
+#include "struct/cc_bits.h"
+#include "struct/orbit_node.h"
+#include "struct/body_flag_bits.h"
+#include "struct/sprite_mirror_byte.h"
 
 struct OrbitFlagBits
 {
@@ -18,52 +14,10 @@ struct OrbitFlagBits
     u8 bit7 : 1;
 } __attribute__((packed));
 
-struct SpriteEntry
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 8];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct BodyData
-{
-    u8 filler0[0x38];
-    struct Body *leader;
-    u8 filler3C[0xD8 - 0x3C];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 pose;
-    u8 filler0EE[0x114 - 0xEE];
-    u32 poseVal;
-    u8 filler118[0x11E - 0x118];
-    u16 flags;
-};
-
-struct SpriteMirrorByte
-{
-    u8 lo6 : 6;
-    u8 mirror : 1;
-    u8 hi : 1;
-};
-
 struct BodyFlag0Bits
 {
     u8 bit0 : 1;
     u8 hi : 7;
-};
-
-struct BodyFlagBits
-{
-    u8 lo5 : 5;
-    u8 active : 1;
-    u8 hi : 2;
 };
 
 /* A body's trail of sprite nodes (sprite_node_take). */
@@ -241,7 +195,7 @@ void place_chain_nodes(struct Body *body)
     do
     {
         node->unk4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->x;
-        node->unk8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->y;
+        node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->y;
         node->unkC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->z + 0x2000;
         node = node->next;
         step--;
@@ -265,7 +219,7 @@ void place_chain_nodes(struct Body *body)
     do
     {
         node->unk4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->x;
-        node->unk8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->y;
+        node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->y;
         node->unkC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->z + 0x2000;
         node = node->next;
         step--;
@@ -635,17 +589,17 @@ void place_members_on_orbit(struct Body *body)
         if (n == 9)
         {
             node->unk4 = leader->targetX;
-            node->unk8 = leader->targetY;
+            node->y = leader->targetY;
         }
         else if (n == 19)
         {
             node->unk4 = body->targetX;
-            node->unk8 = body->targetY;
+            node->y = body->targetY;
         }
         else
         {
             node->unk4 = node->next->unk4;
-            node->unk8 = node->next->unk8;
+            node->y = node->next->y;
         }
         node = node->next;
         n++;
@@ -975,12 +929,6 @@ struct WorldModeBits
     u8 f45 : 2;
     u8 hi2 : 2;
 } __attribute__((packed));
-
-struct CcBits
-{
-    u8 lo7 : 7;
-    u8 top : 1;
-};
 
 void set_cur_flags_both(u32 value);
 s32 resolve_contact_action(struct Body *a, struct Body *b, u32 c, u32 d, u32 e);

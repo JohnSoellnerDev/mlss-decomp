@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/voice.h"
+#include "struct/oam_entry.h"
+#include "struct/world_obj.h"
 
 struct Owner
 {
@@ -13,17 +16,6 @@ struct Owner
     s16 startX;
     u16 timer;
     u16 flag18;
-};
-
-struct OamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u16 attr2;
-    u16 unk6;
-    u32 unk8;
-    struct OamEntry *unkC;
-    struct OamEntry *unk10;
 };
 
 struct OamList
@@ -130,28 +122,6 @@ struct WorldEffect
     u16 unk10;
     u8 filler12[0x14 - 0x12];
     s16 unk14;
-};
-
-struct WorldObj
-{
-    u8 filler0[0x40];
-    s32 srcX;
-    s32 srcY;
-    s32 srcZ;
-    u8 filler4C[0x7E - 0x4C];
-    u8 ctrl;
-    u8 filler7F[0xE4 - 0x7F];
-    s8 *offsets;
-};
-
-struct Voice
-{
-    u8 filler0[0x8];
-    s32 textId;
-    s8 unkC;
-    u8 unkD;
-    u8 filler0E[0x12 - 0xE];
-    u8 flags12;
 };
 
 struct World
@@ -1202,7 +1172,7 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
         y = v >> 8;
         z = 4;
     }
-    else if ((fig->ctrl & 6) == 6)
+    else if ((fig->ctrl7E & 6) == 6)
     {
         v = fig->srcX;
         if (v < 0)

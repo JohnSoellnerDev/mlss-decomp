@@ -1,15 +1,6 @@
 #include "global.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd20;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 #define ACTOR_POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
@@ -29,56 +20,6 @@ struct ActorPart
     s16 unkF6;
     u8 filler3[0x11E - 0xF8];
     u16 unk11E;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*handler54)(struct ActorObj *);
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *, s32, s32);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;           /* MOTION_TARGET_ABSOLUTE */
-    s16 motionStart;    /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
-    s16 motionSpeed;
-    s32 index;          /* time of the move left, 8.8 frames (0: arrived) */
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;    /* arc moves (obj_lift_step_finish): height curve, < 0; else a mode/counter */
-    s32 paramA0;    /* arc length in frames */
-    s32 paramA4;    /* X distance to travel (8.8) */
-    s32 paramA8;    /* Y distance to travel (8.8) */
-    u16 timer;      /* frames into the arc */
-    s16 dx;         /* arc start, pixels */
-    s16 dy;
-    s16 dh;
 };
 
 /* ActorObj.flags: start_motion takes targetX/Y/H as a position instead of an offset from posX/Y/H
@@ -188,7 +129,7 @@ void obj_timer_next_action(struct ActorObj *obj)
             break;
         default:
             sprite_set_action(obj, 0xC, 0, 0);
-            obj->pose->cmd20 = 0x10;
+            obj->pose->mode = 0x10;
             obj->state = wait_for_index;
             break;
         }
@@ -389,7 +330,7 @@ void glide_obj_timer_action8(struct ActorObj *obj)
 void obj_action2_cmd10(struct ActorObj *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    obj->pose->cmd20 = 0x10;
+    obj->pose->mode = 0x10;
     obj->state = obj_active_move_to_owner;
 }
 

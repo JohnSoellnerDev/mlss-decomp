@@ -1,5 +1,13 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/flags8.h"
+#include "struct/sub_obj.h"
+#include "struct/owner_obj.h"
+#include "struct/entity.h"
+#include "struct/motion_slot.h"
+#include "struct/sprite_bits12.h"
+#include "struct/task_desc.h"
+#include "struct/task_node.h"
 
 struct ObjList
 {
@@ -18,34 +26,6 @@ struct Bit2Field
     u8 b1 : 1;
     u8 b2 : 1;
     u8 rest : 5;
-};
-
-struct SpriteBits12
-{
-    u8 bit0 : 1;
-    u8 field1 : 2;
-    u8 rest : 5;
-};
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-/* One motion slot, 0x20 bytes each: four at gEffectState + 0x2A0. target is the entity it moves
- * (its list index + 4), or gEffectState's +0x548 byte for the scene's own target. */
-struct MotionSlot
-{
-    u8 filler0[0x1C];
-    u8 target;
-    u8 filler1D[0x20 - 0x1D];
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -71,31 +51,10 @@ void obj_set_state(void *obj, u32 state);
 void obj_sync_sub_slot(void *obj, u32 value);
 void obj_set_cell_coord(void *ent, u32 cell, u32 arg);
 
-struct OwnerObj
-{
-    u8 filler0[0x14];
-    struct ObjList *list;
-};
-
 struct ObjEntry
 {
     u8 filler0[0x25C];
     u32 unk25C;
-};
-
-struct TaskNode
-{
-    u8 filler0[0x18];
-    void *desc;
-};
-
-struct TaskDesc
-{
-    u32 unk0;
-    u32 unk4;
-    u16 offset8;
-    u16 unkA;
-    void *callback;
 };
 
 extern const struct TaskDesc gTaskDescA;
@@ -216,26 +175,6 @@ struct MethodEntry
     ObjMethod fn;
 };
 
-struct SubObj
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x21 - 0x13];
-    u8 unk21;
-};
-
-struct Entity
-{
-    u8 filler0[0x214];
-    u8 unk214;
-    u8 unk215;
-    u8 filler216[0x294 - 0x216];
-    struct SubObj *sub294;
-    u8 filler298[0x338 - 0x298];
-    u8 *unk338;
-};
-
 struct ListEntryArgs
 {
     u32 index;
@@ -274,7 +213,7 @@ void task_slot_release(u8 *slot, u32 flags)
         node->desc = &local_desc;
         desc_words = (u16 *)&local_desc;
         node_base = (u8 *)node - 4;
-        desc_words[4] = (u16)(slot - node_base + gTaskDescA.offset8);
+        desc_words[4] = (u16)(slot - node_base + (u16)gTaskDescA.thisOffset);
     }
     if (flags & 2)
     {
@@ -308,7 +247,7 @@ void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u32 data)
         (*(struct TaskNode **)slot)->desc = &local_desc;
         desc_words = (u16 *)&local_desc;
         node_base = (u8 *)*(struct TaskNode **)slot - 4;
-        desc_words[4] = (u16)(slot - node_base + gTaskDescA.offset8);
+        desc_words[4] = (u16)(slot - node_base + (u16)gTaskDescA.thisOffset);
     }
     gUnk_03000FD4 = slot;
     return slot;
@@ -914,13 +853,13 @@ u32 find_motion_slot(void *unused, u8 *obj, u32 *dst)
         {
             if (obj != NULL)
             {
-                if (obj[ENTITY_LIST_INDEX] + 4 == slot->target)
+                if (obj[ENTITY_LIST_INDEX] + 4 == slot->unk1C)
                 {
                     dst[0] = dst[5];
                     return 0;
                 }
             }
-            else if (gEffectState[0x548] == slot->target)
+            else if (gEffectState[0x548] == slot->unk1C)
             {
                 dst[0] = dst[5];
                 return 0;

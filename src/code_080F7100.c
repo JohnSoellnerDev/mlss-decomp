@@ -1,11 +1,14 @@
 #include "global.h"
-
-struct Effect
-{
-    u8 filler0[8];
-    u16 unk8;
-    u16 unkA;
-};
+#include "struct/owner.h"
+#include "struct/lo3_bits.h"
+#include "struct/flags8.h"
+#include "struct/party_member.h"
+#include "struct/task_obj.h"
+#include "struct/slot.h"
+#include "struct/bit0_bits.h"
+#include "struct/obj_flags.h"
+#include "struct/effect.h"
+#include "struct/cam_target.h"
 
 struct OwnerState
 {
@@ -15,12 +18,6 @@ struct OwnerState
     u32 flags1798;
     u8 filler179C[0x179D - 0x179C];
     u8 state179D;
-};
-
-struct Owner
-{
-    u8 filler0[0x2C];
-    struct OwnerState *state;
 };
 
 struct SlotObj
@@ -69,77 +66,11 @@ struct RingBlock
     struct RingEntry *entries;
 };
 
-struct ObjFlags
-{
-    u8 filler0[0xA0];
-    u16 flagsA0;
-    u8 filler[0xFE - 0xA2];
-    u8 bitsFE;
-};
-
 struct HitRec
 {
     u8 filler0[0x24];
     u16 h24;
     u16 h26;
-};
-
-struct Slot
-{
-    u8 filler0[0x10];
-    u32 unk10;
-    u8 filler14[0x7E - 0x14];
-    u8 flags7E;         /* bits 1-2: lock bits (both set: scripts can't change its fields) */
-    u8 filler7F[0xA4 - 0x7F];
-    u32 unkA4;
-    u32 unkA8;
-    u32 unkAC;
-    u8 fillerB0[0xD8 - 0xB0];
-    u32 unkD8;
-    u32 unkDC;
-    u32 unkE0;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 keyEC;
-    struct HitRec *recF0;
-    u8 fillerF4[0xF6 - 0xF4];
-    s16 unkF6;
-    s16 unkF8;
-    u8 fillerFA[0xFC - 0xFA];
-    s16 unkFC;
-    u8 fillerFE[0x102 - 0xFE];
-    s16 unk102;
-    s16 unk104;
-    s16 unk106;
-    s16 unk108;
-    u8 filler10A[0x10E - 0x10A];
-    u16 unk10E;
-    u8 flag110;
-    u8 status111;       /* bit 1: busy this frame */
-    u8 filler112[0x11E - 0x112];
-    u16 unk11E;
-};
-
-/* A party member's record in gParty (0x3C bytes). */
-struct PartyMember
-{
-    u8 filler0[0x4];
-    u32 exp : 24;
-    u32 hi : 8;
-    u8 filler8[0x10 - 0x8];
-    u16 stat10;
-    u16 stat12;
-    u8 filler14[0x16 - 0x14];
-    u16 stat16;
-    u16 stat18;
-    u16 stat1A;
-    u16 stat1C;
-    u16 stat1E;
-    u16 stat20;
-    u8 filler22[0x28 - 0x22];
-    u16 stat28;
-    u8 filler2A[0x30 - 0x2A];
-    u8 level;
-    u8 filler31[0x3C - 0x31];
 };
 
 /* gLevelExpTable: per party member 99 records of 12 bytes; experience is 24 bits at byte 6. */
@@ -237,25 +168,11 @@ struct Cam
     struct CamTarget *target;
 };
 
-struct CamTarget
-{
-    u8 filler0[0x28];
-    u8 *ptr28;
-};
-
 struct CopyNode
 {
     u32 unk0;
     u8 filler4[0x14 - 0x4];
     u32 unk14;
-};
-
-struct TaskObj
-{
-    u8 filler0[0xE8];
-    u32 unkE8;
-    u8 filler[0xF4 - 0xEC];
-    u8 unkF4;
 };
 
 struct SubStartCmd
@@ -278,18 +195,6 @@ struct WorkHits
 };
 extern u8 *gParty;
 extern u8 gItemTable[];
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 /* A slot index below WORLD_SLOT_COUNT is an object of gWorld->slots; the others are objects of
    gWorkBuf, WORK_SLOT_OBJ_SIZE bytes each, indexed from gWorkBuf + WORK_SLOT_OBJS. */
@@ -570,21 +475,21 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
             switch (field)
             {
             case 0:
-                return member->stat10;
+                return member->hpMaxBase;
             case 1:
-                return member->stat1A;
+                return member->unk1A;
             case 2:
-                return member->stat1E;
+                return member->unk1E;
             case 3:
-                return member->stat16;
+                return member->bpMaxBase;
             case 4:
-                return member->stat12;
+                return member->hpMax;
             case 5:
-                return member->stat1C;
+                return member->unk1C;
             case 6:
                 return member->stat20;
             case 7:
-                return member->stat18;
+                return member->bpMax;
             case 0x15:
                 return member->level;
             case 0x16:
@@ -880,7 +785,7 @@ void record_slot_hit(struct Slot *slot, struct World *world)
    pending in the world are taken off the pending list and flag2F8 is raised. */
 void set_cur_flags_pending(u32 bits)
 {
-    struct OwnerState *state = gWorld->cur->state;
+    struct OwnerState *state = gWorld->cur->unk2C;
     state->flags1788 |= bits;
     state->flags1798 |= bits;
     if ((gWorld->pending2F4 & bits) != 0)
@@ -893,29 +798,23 @@ void set_cur_flags_pending(u32 bits)
 /* Clears the given flag bits in the current owner's state flags (offset 0x1788). */
 void clear_cur_flags(u32 bits)
 {
-    gWorld->cur->state->flags1788 &= ~bits;
+    gWorld->cur->unk2C->flags1788 &= ~bits;
 }
 
 /* Sets the given flag bits in the current owner's first flag word (flags1788). Unlike set_cur_flags_both, the
    second word (flags1798) and the pending list are left alone. */
 void set_cur_flags(u32 bits)
 {
-    gWorld->cur->state->flags1788 |= bits;
+    gWorld->cur->unk2C->flags1788 |= bits;
 }
 
 /* Sets the given flag bits in both flag words of the current owner's state. */
 void set_cur_flags_both(u32 bits)
 {
-    struct OwnerState *state = gWorld->cur->state;
+    struct OwnerState *state = gWorld->cur->unk2C;
     state->flags1788 |= bits;
     state->flags1798 |= bits;
 }
-
-struct Bit0Bits
-{
-    u8 b0 : 1;
-    u8 hi7 : 7;
-};
 
 /* Sets bit 0 (the flag at gWorld->flags2BF) to `active`. Turning it on refreshes the slot markers;
    turning it off releases the slot objects. */
@@ -925,7 +824,7 @@ void set_world_flag0(u8 active)
         update_slot_markers();
     else
         release_slot_objects();
-    ((struct Bit0Bits *)&gWorld->flags2BF)->b0 = active & 1;
+    ((struct Bit0Bits *)&gWorld->flags2BF)->bit0 = active & 1;
 }
 
 /* Starts the motion of slot object `index`: slots 0-7 live in the world's slot table, higher indices in the work buffer
@@ -1051,8 +950,8 @@ void obj_task_attach_idx(struct TaskObj *obj)
     s32 flags;
     args[0] = 1;
     args[1] = arg2;
-    ((struct PartRec *)task->state)[partIdx + 1].unkA0 = 0;
-    cmd_reset_obj_part(task, (u8 *)task->state, args, partIdx);
+    ((struct PartRec *)task->unk2C)[partIdx + 1].unkA0 = 0;
+    cmd_reset_obj_part(task, (u8 *)task->unk2C, args, partIdx);
     flags = gWorld->flags2BF;
     flags |= 4;
     gWorld->flags2BF = flags;
@@ -1449,7 +1348,7 @@ u32 owner_state_copy(struct Owner *owner, struct CopyNode *node)
 {
     /* Copy step: while the owner's state is busy (low 7 bits of state179D set), the node takes its saved
      * value (unk14) and the copy waits (returns 0); otherwise returns 1 to go on. */
-    if ((owner->state->state179D & 0x7F) != 0)
+    if ((owner->unk2C->state179D & 0x7F) != 0)
     {
         node->unk0 = node->unk14;
         return 0;
@@ -1466,7 +1365,7 @@ struct StateBits
 /* Marks the owner's state as busy: sets the low 2 bits of state179D to 1, which owner_state_copy waits on. Returns 1. */
 u32 owner_state_set(struct Owner *owner)
 {
-    ((struct StateBits *)&owner->state->state179D)->lo2 = 1;
+    ((struct StateBits *)&owner->unk2C->state179D)->lo2 = 1;
     return 1;
 }
 
@@ -1575,12 +1474,6 @@ u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
     }
     return 1;
 }
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
-};
 
 /* Script command on an object's flags. Sub-command 0 records a hit on the slot named by the next word
  * (gWorld's slot table at +0x58). Sub-command 1 sets the object's low 3 bits of bitsFE from the next

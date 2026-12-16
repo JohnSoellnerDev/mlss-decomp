@@ -1,58 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_node.h"
 
 #define KEY_A 1
 #define KEY_B 2
-
-struct HeroSprite
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirrorFlags;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroNode
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0x0E - 0x04];
-    u16 z;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 pose;
-    u8 fillerEE[0x114 - 0xEE];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags;
-};
 
 struct HeroBody
 {
@@ -214,7 +170,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
     node = heroBody->node;
     sprite_entry_update(node);
     node->x = heroBody->sprite->unk0 + 0x14;
-    node->y = heroBody->sprite->unk2 - 0xE;
+    node->y = (u16)heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;
     if (hero->body.progress < progressEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
@@ -292,7 +248,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
     node = heroBody->node;
     sprite_entry_update(node);
     node->x = heroBody->sprite->unk0 + 0x14;
-    node->y = heroBody->sprite->unk2 - 0xE;
+    node->y = (u16)heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;
     if (hero->body.progress < progressEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;

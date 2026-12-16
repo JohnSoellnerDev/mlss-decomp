@@ -1,6 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/party_member.h"
+#include "struct/entry.h"
+#include "struct/item_entry.h"
+#include "struct/menu.h"
 
 struct MsBits
 {
@@ -78,55 +82,12 @@ struct CurObj
     s16 notPartyIndex; // ~index of the hero's record in gParty
 };
 
-// A hero's record in gParty (0x3C bytes each).
-struct PartyMember
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u16 unk10;
-    u16 maxHp;
-    u16 bp;
-    u16 unk16;
-    u16 maxBp;
-    u8 filler1A[0x1C - 0x1A];
-    u16 stat1C; // POW, DEF, SPEED and STACHE are presumably these four
-    u8 filler1E[0x20 - 0x1E];
-    u16 stat20;
-    u8 filler22[0x24 - 0x22];
-    u16 stat24;
-    u8 filler26[0x28 - 0x26];
-    u16 stat28;
-    u8 filler2A[0x30 - 0x2A];
-    u8 level;
-    u8 filler31[0x35 - 0x31];
-    u8 unk35;
-    u8 filler36;
-    u8 unk37;
-    u8 unk38;
-    u8 filler39[0x3C - 0x39];
-};
-
 struct Pos38
 {
     u8 filler0[0x38];
     s32 x;
     s32 y;
     s32 z;
-};
-
-struct Menu
-{
-    u8 filler0[0x34];
-    u16 unk34;
-    u8 filler36[0x4A - 0x36];
-    u16 unk4A;
-};
-
-/* A task list_add_task adds; it runs its state with itself as the Owner */
-struct Entry
-{
-    u8 filler0[0xC];
-    void *target; /* Owner.target of the task */
 };
 
 struct Owner
@@ -262,12 +223,6 @@ struct Work
     u16 statusIcons[4]; /* kind << 7 | index, sorted */
 };
 
-struct ItemEntry
-{
-    u8 filler0[2];
-    u8 icon;
-    u8 filler3[0x10 - 0x3];
-};
 void menu_init_clear(void);
 void state_menu_clear_vram(struct Owner *owner);
 extern u8 gSceneTable0820218c[];
@@ -575,13 +530,13 @@ void state_apply_hero_stats(struct Owner *owner)
         hp = partyHp;
     }
     fig->hp = hp;
-    fig->maxHp = member->maxHp;
+    fig->maxHp = member->hpMax;
     fig->unk106 = member->stat20;
-    fig->unk102 = member->stat1C;
-    fig->unk104 = member->stat24;
+    fig->unk102 = member->unk1C;
+    fig->unk104 = member->unk24;
     fig->unk108 = member->stat28;
     fig->bp = member->bp;
-    fig->maxBp = member->maxBp;
+    fig->maxBp = member->bpMax;
     fig->unk12B = ((struct PartyMember *)recordEnd)[-1].unk35 + 1;
     fig->unk12C = ((struct PartyMember *)recordEnd)[-1].unk37 + 1;
     fig->unk12D = ((struct PartyMember *)recordEnd)[-1].unk38 + 1;
@@ -600,13 +555,13 @@ void state_apply_hero_stats(struct Owner *owner)
             hp = partyHp;
         }
         fig->hp = hp;
-        fig->maxHp = member->maxHp;
+        fig->maxHp = member->hpMax;
         fig->unk106 = member->stat20;
-        fig->unk102 = member->stat1C;
-        fig->unk104 = member->stat24;
+        fig->unk102 = member->unk1C;
+        fig->unk104 = member->unk24;
         fig->unk108 = member->stat28;
         fig->bp = member->bp;
-        fig->maxBp = member->maxBp;
+        fig->maxBp = member->bpMax;
         fig->unk12B = ((struct PartyMember *)recordEnd)[-1].unk35 + 1;
         fig->unk12C = ((struct PartyMember *)recordEnd)[-1].unk37 + 1;
         fig->unk12D = ((struct PartyMember *)recordEnd)[-1].unk38 + 1;

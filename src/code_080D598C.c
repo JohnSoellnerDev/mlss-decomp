@@ -1,65 +1,12 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    s16 scale;
-    u8 filler8[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 layer;
-    u8 unk21;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 pose;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 displayTimer;
-    u8 filler0F8[0x110 - 0xF8];
-    u8 flags110;
-    u8 flags111;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
 
 struct HeroBody
 {
@@ -171,12 +118,12 @@ void hero_b_link_partner_after_a(struct HeroBody *owner)
 
     // Grow A's sprite by 1/16 per frame up to 0x100 (full size).
     {
-        u16 scale = body_a->sprite->scale;
+        u16 scale = (s16)body_a->sprite->scale;
 
-        if ((s16)body_a->sprite->scale <= 0xFF)
+        if ((s16)(s16)body_a->sprite->scale <= 0xFF)
         {
             body_a->sprite->scale = scale + 0x10;
-            if ((s16)body_a->sprite->scale > 0xFF)
+            if ((s16)(s16)body_a->sprite->scale > 0xFF)
             {
                 body_a->sprite->scale = 0x100;
                 if (HERO_MODE_ACTIVE(body_a->mode))
@@ -198,7 +145,7 @@ void hero_b_link_partner_after_a(struct HeroBody *owner)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, (const u8 *)0x0483818D);
         body_b->count = body_b->count + 1;
-        if (partner->data->displayTimer > 0 || (partner->data->flags111 & 2) != 0)
+        if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
         {
             s32 effectX = partner->targetX / 0x100 + partner->ofsX;
             s32 effectY = partner->targetY / 0x100 + partner->ofsY;
@@ -277,7 +224,7 @@ void hero_pair_place_both_finish_step(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            if (body_a->data->pose == -1)
+            if (body_a->data->poseIndex == -1)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);
@@ -305,7 +252,7 @@ void hero_pair_place_both_finish_step(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            if (body_b->data->pose == -1)
+            if (body_b->data->poseIndex == -1)
                 sprite_set_action(body_b, 0, 0x2002, 0);
             else
                 sprite_set_action(body_b, 0, 0x204F, 0);

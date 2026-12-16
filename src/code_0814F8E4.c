@@ -1,11 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct Bits3
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
-};
+#include "struct/owner.h"
+#include "struct/cell.h"
+#include "struct/bits3.h"
+#include "struct/sensor.h"
 
 struct Bits
 {
@@ -20,19 +18,6 @@ struct Bits
 };
 
 #define SPRITE_FLAG_ANIM_DONE 0x08 /* Cell.flags12: the current animation has finished */
-
-struct Cell
-{
-    u8 filler0[0x4];
-    s16 scaleX4; /* 8.8 sprite scale, 0x100 = normal */
-    s16 scaleY6;
-    u8 filler8[0x12 - 0x8];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-    u8 filler21[0x2C - 0x21];
-    s16 unk2C;
-};
 
 struct Mode12
 {
@@ -120,29 +105,12 @@ struct ObjAi
     u8 flags17E;      /* obj->flags1D6 */
 };
 
-struct Sensor
-{
-    u8 filler0[0x18];
-    u16 h18;
-    u16 h1A;
-};
-
 struct Spr
 {
     u8 filler0[0x11];
     u8 flags11;
     u8 filler12[0x21 - 0x12];
     u8 record21;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Obj *entries[4];
-    u8 filler38[0x200 - 0x38];
-    struct Obj *focus200;
-    u8 filler204[0x4];
-    u8 flags208;
 };
 
 void reset_record_fields(struct Obj *obj);
@@ -243,9 +211,9 @@ void zone_entry_handler(struct Owner *parent, struct Obj *obj)
             pick = ((u32)parent->flags208 << 30) >> 31;
         entry = *(struct Obj **)((pick << 2) + (u32)parent + 0x28);
         {
-            register s32 lo asm("r0") = sensor->h18 << 8;
+            register s32 lo asm("r0") = sensor->unk18 << 8;
 
-            if (lo <= entry->z + entry->dz && (sensor->h1A << 8) >= entry->z + entry->dz)
+            if (lo <= entry->z + entry->dz && (sensor->unk1A << 8) >= entry->z + entry->dz)
             {
                 rnd = mt19937_next();
                 pick2 = rand_below(4, rnd);
@@ -267,14 +235,14 @@ void zone_entry_handler(struct Owner *parent, struct Obj *obj)
                 {
                     ((struct Spr *)obj->cell)->record21 = 1;
                     ((struct Bits *)&((struct Spr *)obj->cell)->flags11)->b6 = (u32)dx >> 31;
-                    ((struct Bits3 *)&obj->flags24)->lo3 = dx < 0 ? 6 : 2;
+                    ((struct Bits3 *)&obj->flags24)->field0 = dx < 0 ? 6 : 2;
                 }
                 else
                 {
                     ((struct Spr *)obj->cell)->record21 = ((~dy) >> 31) & 2;
                     four = 4;
                     fb = (struct Bits3 *)&obj->flags24;
-                    fb->lo3 = ((~dy) >> 31) & four;
+                    fb->field0 = ((~dy) >> 31) & four;
                 }
                 obj_load_record(obj->cell, ((struct Spr *)obj->cell)->record21, -1, 0, 0);
                 face = ((u32)obj->flags24 << 29) >> 30;
@@ -664,7 +632,7 @@ void obj_run_step(void *owner, struct Obj *obj, void **handler_slot)
     {
     case 0:
         cell = obj->cell;
-        if ((cell->flags12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        if ((cell->unk12 & SPRITE_FLAG_ANIM_DONE) != 0)
         {
             obj_start_walk(owner, obj, 1, 1);
             *stage = *stage + 1;
@@ -672,7 +640,7 @@ void obj_run_step(void *owner, struct Obj *obj, void **handler_slot)
         break;
     case 1:
         cell = obj->cell;
-        if ((cell->flags12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        if ((cell->unk12 & SPRITE_FLAG_ANIM_DONE) != 0)
         {
             obj_start_walk(owner, obj, 2, 1);
             *stage = *stage + 1;
@@ -684,7 +652,7 @@ void obj_run_step(void *owner, struct Obj *obj, void **handler_slot)
         {
             ((struct Bits *)&obj->flags20D)->b2 = 0;
             ((struct Bits *)&obj->linked->flags20D)->b2 = 0;
-            ((struct Bits3 *)&obj->flags214)->lo3 = 0;
+            ((struct Bits3 *)&obj->flags214)->field0 = 0;
             *handler_slot = (void *)obj_after_run;
         }
         break;
@@ -713,7 +681,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
 
     ai = (struct ObjAi *)((u8 *)obj + 0x58);
     table = (u16 *)obj->linked->tbl;
-    target = owner->focus200;
+    target = (struct Obj *)owner->unk200;
     switch (obj->phase1D4)
     {
     case 2:
@@ -727,7 +695,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             obj_advance_axes(obj->linked);
             obj_clear_flags_2b5_30(obj->linked);
             obj_clear_flags_2b5_c0(obj->linked);
-            ((struct Bits3 *)&obj->linked->flags214)->lo3 = 4;
+            ((struct Bits3 *)&obj->linked->flags214)->field0 = 4;
             obj->linked->cell->unk20 = table[rand_below(4, mt19937_next()) + 4];
             bits = (struct Bits *)&obj->linked->flags20C;
             bits->b5 = 0;
@@ -754,7 +722,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             obj_clear_flags_2b5_c0(obj->linked);
             obj->linked->rise2DC = table[rand_below(4, mt19937_next()) + 8];
             obj->linked->step248 = (s16)table[rand_below(4, mt19937_next()) + 12];
-            ((struct Bits3 *)&obj->linked->flags214)->lo3 = 0;
+            ((struct Bits3 *)&obj->linked->flags214)->field0 = 0;
             dx = target->x - obj->x;
             dy = target->y - obj->y;
             dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
@@ -773,13 +741,13 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             obj_set_motion_a_08046AA4(obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
             obj_set_motion_b(obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
             obj->index1D0 = 30;
-            ((struct Bits3 *)&obj->linked->flags214)->lo3 = 4;
+            ((struct Bits3 *)&obj->linked->flags214)->field0 = 4;
             obj->linked->cell->unk20 = table[rand_below(4, mt19937_next()) + 4];
             obj->wait1D2 = table[rand_below(4, mt19937_next()) + 20];
             slot[0] = (void *)tick_store;
             slot[3] = (void *)obj_after_run;
-            obj->linked->aimX2CC = owner->focus200->x;
-            obj->linked->aimY2D0 = owner->focus200->y;
+            obj->linked->aimX2CC = ((struct Obj *)owner->unk200)->x;
+            obj->linked->aimY2D0 = ((struct Obj *)owner->unk200)->y;
             obj->phase1D4++;
         }
         break;
@@ -886,7 +854,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
         }
         break;
     case 0x400:
-        if ((obj->linked->cell->flags12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        if ((obj->linked->cell->unk12 & SPRITE_FLAG_ANIM_DONE) != 0)
         {
             obj_set_sprite_link(obj->linked, 0);
             obj_set_active(obj->linked, 0);
@@ -898,8 +866,8 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
         break;
     case 0x401:
         obj_start_walk(owner, obj, 2, 0);
-        ((struct Bits3 *)&obj->flags214)->lo3 = 1;
-        ((struct Mode12 *)&obj->cell->flags12)->mode = 0;
+        ((struct Bits3 *)&obj->flags214)->field0 = 1;
+        ((struct Mode12 *)&obj->cell->unk12)->mode = 0;
         obj->wait1D2 = 60;
         slot[0] = (void *)tick_store;
         slot[3] = (void *)start_wander_b;
@@ -927,7 +895,7 @@ void obj_init_from_link(struct Obj *obj)
 
     tbl = obj->tbl;
     obj_set_or_add_pos(obj, obj->linked->x, obj->linked->y, obj->linked->z + obj->linked->dz, 1, 0);
-    ((struct Bits3 *)&obj->flags214)->lo3 = 4;
+    ((struct Bits3 *)&obj->flags214)->field0 = 4;
     obj_load_record(obj->cell, 0xC, -1, 0, 0);
     ((struct Bits *)&obj->flags20D)->b3 = 1;
     ((struct Bits *)&obj->flags20D)->b5 = 0;
@@ -977,7 +945,7 @@ void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 face_targ
     params = (u16 *)obj->tbl;
     pick = rand_below(4, mt19937_next());
     obj->cell->unk20 = params[pick + 4];
-    ((struct Bits3 *)&obj->flags214)->lo3 = 1;
+    ((struct Bits3 *)&obj->flags214)->field0 = 1;
     if (face_target != 0)
     {
         if (find_active_entry(owner, &activeIdx) != 0)
@@ -998,7 +966,7 @@ void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 face_targ
             /* face left or right, mirrored when the target is to the left */
             ((struct Spr *)obj->cell)->record21 = 1;
             ((struct Bits *)&((struct Spr *)obj->cell)->flags11)->b6 = (u32)dx >> 31;
-            ((struct Bits3 *)&obj->flags24)->lo3 = dx < 0 ? 6 : 2;
+            ((struct Bits3 *)&obj->flags24)->field0 = dx < 0 ? 6 : 2;
         }
         else
         {
@@ -1006,7 +974,7 @@ void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 face_targ
             ((struct Spr *)obj->cell)->record21 = ((~dy) >> 31) & 2;
             down = 4;
             dirBits = (struct Bits3 *)&obj->flags24;
-            dirBits->lo3 = ((~dy) >> 31) & down;
+            dirBits->field0 = ((~dy) >> 31) & down;
         }
     }
     switch (mode)
@@ -1027,7 +995,7 @@ void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 face_targ
         return;
     }
     obj_set_cell_coord(obj, frame, 0);
-    ((struct Mode12 *)&obj->cell->flags12)->mode = 1;
+    ((struct Mode12 *)&obj->cell->unk12)->mode = 1;
 }
 
 /* Shows the object's linked object in front of it, by the way it faces (gFrameAttrTable), 6 pixels

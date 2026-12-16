@@ -1,29 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/sub_obj.h"
+#include "struct/sub_bits12.h"
+#include "struct/seq_bits.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-
-struct SubObj
-{
-    u8 filler0[0x12];
-    u8 bits12;
-};
-
-struct SubBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-/* The u16 at LedgeObj.seqLo212: dir is the link sequence's state (0 off, 1 backward, else forward). */
-struct SeqBits
-{
-    u16 lo : 7;
-    u16 dir : 2;
-    u16 rest : 7;
-};
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
 #define SEQ_DIR_BACKWARD 0x080 /* SeqBits.dir == 1 */
@@ -834,7 +816,7 @@ void obj_step_sequence(struct LedgeObj *obj)
                 link = 1;
             obj_set_sprite_link(obj, link);
             ((struct SeqBits *)&obj->seqLo212)->dir = 0;
-            ((struct SubBits12 *)&obj->sub->bits12)->mode = obj->change213 >> 6;
+            ((struct SubBits12 *)&obj->sub->unk12)->mode = obj->change213 >> 6;
         }
     }
 }

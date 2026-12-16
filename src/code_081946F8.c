@@ -1,43 +1,8 @@
 #include "global.h"
-
-/* the sprite an effect object draws */
-struct ObjRecord
-{
-    u8 filler0[4];
-    u16 unk4;           /* sprite scale x, 8.8 fixed point (0x100 = normal size) */
-    u16 unk6;           /* sprite scale y */
-    u8 filler8[4];
-    u16 unkC;
-    u8 filler10[0x34 - 0x10];
-    u32 model;          /* first OAM node of the sprite's parts */
-};
-
-struct Point1Obj
-{
-    u8 filler0[8];
-    struct ObjRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
-struct Point1Local
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
-    u32 model;
-};
+#include "struct/model_ctx.h"
+#include "struct/obj_record.h"
+#include "struct/point1_obj.h"
+#include "struct/point1_local.h"
 
 extern struct ModelCtx *gModelCtx;
 

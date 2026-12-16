@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/party_member.h"
+#include "struct/sys_keys78.h"
 
 struct SyncSub
 {
@@ -19,19 +21,6 @@ struct SyncSub
     u8 filler359;
     u8 flags35A;
     u8 flags35B;
-};
-
-struct SysKeys78
-{
-    u8 filler0[0x78];
-    u16 keyEnable : 10;
-};
-
-struct PartyMember
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10[0x3C - 0x10];
 };
 
 struct Party
@@ -460,12 +449,12 @@ void update_sub_objects(struct SyncPair *pair)
     else
     {
         if ((pair->subs[0]->flags35B & 0x78) == 0 && pair->subs[0]->unk4 == 0
-            && ((struct Party *)gParty)->members[pair->subs[0]->group].unkE <= 1)
+            && ((struct Party *)gParty)->members[pair->subs[0]->group].hp <= 1)
             obj_start_state_4(pair->subs[0]);
         else if (pair->subs[0]->flags35A & 4)
             obj_update_stage3_id(pair->subs[0]);
         if ((pair->subs[1]->flags35B & 0x78) == 0 && pair->subs[1]->unk4 == 0
-            && ((struct Party *)gParty)->members[pair->subs[1]->group].unkE <= 1)
+            && ((struct Party *)gParty)->members[pair->subs[1]->group].hp <= 1)
             obj_start_state_4(pair->subs[1]);
         else if (pair->subs[1]->flags35A & 4)
             obj_update_stage3_id(pair->subs[1]);

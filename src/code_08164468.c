@@ -5,6 +5,8 @@
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
+#include "struct/obj_class.h"
+#include "struct/voice.h"
 
 struct Obj
 {
@@ -44,14 +46,6 @@ struct ObjList
     struct Obj *head;
     struct Obj *tail;
     u32 count;
-};
-
-struct ObjClass
-{
-    u8 filler0[8];
-    s16 unk8;
-    u16 unkA;
-    void (*unkC)(void *, u32);
 };
 
 struct Sprite
@@ -1756,16 +1750,6 @@ struct DlgInput
 #define DLG_KEY_B          0x02
 #define DLG_KEYS_PREVIOUS  0x60 // left, up
 #define DLG_KEYS_NEXT      0x90 // right, down
-
-/* text voice state embedded in the dialog object at +8 */
-struct Voice
-{
-    u32 unk0;
-    u32 unk4;
-    u32 unk8;
-    u32 unkC;
-    u32 unk10;
-};
 
 extern u8 gUnk_03000374[];
 extern const u8 *gDialogJumpTargetFlagNonzero;

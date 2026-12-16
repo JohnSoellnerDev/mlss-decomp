@@ -1,47 +1,15 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    s16 scale;
-    u8 filler8[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 pose;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
+#include "struct/world_flag_bits.h"
 
 struct HeroBody
 {
@@ -111,32 +79,6 @@ struct World
 };
 
 extern struct World *gWorld;
-
-struct WorldFlagBits
-{
-    u8 unk0 : 6;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
-};
 
 extern struct KeyState gSys;
 
@@ -526,7 +468,7 @@ void hero_b_go_to_a_speed(struct HeroBody *body)
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         /* pose -1 and -2 pick each hero's own sprite set */
-        if (body_b->data->pose == -1)
+        if (body_b->data->poseIndex == -1)
             sprite_set_action(body_b, 6, 0x2000, 0);
         else
             sprite_set_action(body_b, 6, 0x204D, 0);
@@ -597,7 +539,7 @@ void hero_b_step_scaled_flags(struct HeroBody *body)
     ofs_z = hero_a->body.ofsZ;
     if (z < ofs_z)
     {
-        if (body_a->sprite->scale == 0x100)
+        if ((s16)body_a->sprite->scale == 0x100)
         {
             set_slot_value(0x7C, -1);
             if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -669,7 +611,7 @@ void hero_b_go_to_partner_height_2(struct HeroBody *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            if (body_b->data->pose == -1)
+            if (body_b->data->poseIndex == -1)
                 sprite_set_action(body_b, 5, 0x2000, 0);
             else
                 sprite_set_action(body_b, 5, 0x204D, 0);
@@ -700,11 +642,11 @@ void hero_b_arrive_59a8(struct HeroBody *body)
     partner = body->partner;
     step_motion(b);
 
-    scale = a->sprite->scale;
-    if (a->sprite->scale <= 0xFF)
+    scale = (s16)a->sprite->scale;
+    if ((s16)a->sprite->scale <= 0xFF)
     {
         a->sprite->scale = scale + 0x10;
-        if (a->sprite->scale > 0xFF)
+        if ((s16)a->sprite->scale > 0xFF)
         {
             a->sprite->scale = 0x100;
             if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
@@ -721,7 +663,7 @@ void hero_b_arrive_59a8(struct HeroBody *body)
                 s16 *jumpX;
                 s32 mirror;
 
-                if (a->data->pose == -1)
+                if (a->data->poseIndex == -1)
                     sprite_set_action(a, 0, 0x2002, 0);
                 else
                     sprite_set_action(a, 0, 0x204F, 0);
@@ -743,7 +685,7 @@ void hero_b_arrive_59a8(struct HeroBody *body)
 
     if (step_reached_at(b, arc_mark(b->arcDist, b->arcTotal)) && BODY_ON_FIELD(b))
     {
-        if (b->data->pose == -1)
+        if (b->data->poseIndex == -1)
             sprite_set_action(b, 6, 0x2000, 0);
         else
             sprite_set_action(b, 6, 0x204D, 0);
@@ -775,7 +717,7 @@ void hero_b_arrive_59a8(struct HeroBody *body)
     if (step_in_window(b, near, end))
     {
         set_body_part(a, 1, 0, -0x22, 0);
-        if ((gSys.pressed & 1) != 0)
+        if ((gSys.unk3E & 1) != 0)
         {
             body_set_pose(1, a, -0x16, -0x22);
             obj_free_parts(a);
@@ -811,9 +753,9 @@ void hero_b_arrive_59a8(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.pressed & 1) == 0)
+    if ((gSys.unk3E & 1) == 0)
     {
-        if ((gSys.pressed & 3) == 0)
+        if ((gSys.unk3E & 3) == 0)
             goto after_zero;
     }
 
@@ -916,7 +858,7 @@ void hero_b_step_done_6274(struct HeroBody *body)
     if (step_in_window(b, lead7, end))
     {
         set_body_part(b, 2, 0x18, 0, 0);
-        if ((gSys.pressed & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(1, b, -0x2A, 0);
             obj_free_parts(b);
@@ -952,7 +894,7 @@ void hero_b_step_done_6274(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.pressed & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();
@@ -1013,7 +955,7 @@ after_zero:
     }
     if (BODY_ON_FIELD(a))
     {
-        if (a->data->pose == -1)
+        if (a->data->poseIndex == -1)
             sprite_set_action(a, 0, 0x2002, 0);
         else
             sprite_set_action(a, 0, 0x204F, 0);
@@ -1070,7 +1012,7 @@ void hero_a_go_to_b_target(struct HeroBody *body)
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             /* pose -1 and -2 pick each hero's own sprite set */
-            if (body_a->data->pose == -1)
+            if (body_a->data->poseIndex == -1)
                 sprite_set_action(body_a, 5, 0x2000, 0);
             else
                 sprite_set_action(body_a, 5, 0x204D, 0);
@@ -1217,7 +1159,7 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
     if (step_in_window(b, near, end))
     {
         set_body_part(b, 2, 0x18, 0, 0);
-        if ((gSys.pressed & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(2, b, -0x2A, 0);
             obj_free_parts(b);
@@ -1253,7 +1195,7 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.pressed & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

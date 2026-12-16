@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/menu_owner.h"
+#include "struct/menu_sub.h"
+#include "struct/menu_entry.h"
 
 struct MenuTask
 {
@@ -16,14 +19,6 @@ struct MenuTaskBits
     u8 bit0 : 1;
     u8 mode : 2;
     u8 rest : 5;
-};
-
-struct MenuSub
-{
-    u8 filler0[0xD8];
-    s32 unkD8;
-    s32 unkDC;
-    s32 unkE0;
 };
 
 struct MenuCursor
@@ -54,12 +49,6 @@ struct MenuScene
     u8 mode113;
 };
 
-struct MenuEntry
-{
-    u8 filler0[0x28];
-    struct MenuScene *scene;
-};
-
 struct MenuLink
 {
     u8 filler0[0x8];
@@ -78,12 +67,6 @@ struct MenuWorld
 };
 
 struct MenuObj;
-
-struct MenuOwner
-{
-    u8 filler0[0x30];
-    struct MenuObj *target;
-};
 
 struct MenuObj
 {

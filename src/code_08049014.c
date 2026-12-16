@@ -1,6 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/bits1_f.h"
+#include "struct/stage_bits.h"
+#include "struct/bit2_byte.h"
+#include "struct/bit6_byte.h"
 
 struct SlotBuf
 {
@@ -20,12 +24,6 @@ struct Flag7Byte
     u8 bit7 : 1;
 };
 
-struct StageBits
-{
-    u8 stage : 3;
-    u8 rest : 5;
-};
-
 // UnitObj.state4: what the unit is doing; picks its animation.
 enum UnitState
 {
@@ -36,13 +34,6 @@ enum UnitState
     UNIT_STATE_4 = 4, // stage 4 (obj_enter_stage4), sprite 0x103B/0x103C/0x1052
     UNIT_STATE_5 = 5, // obj_enter_stage4_slot
     UNIT_STATE_A = 0xA, // obj_enter_stage4_aux
-};
-
-struct Bit2Byte
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
 };
 
 struct Bit4Byte
@@ -69,13 +60,6 @@ struct Lo3Byte
 {
     u8 lo3 : 3;
     u8 rest : 5;
-};
-
-struct Bit6Byte
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 rest : 1;
 };
 
 struct Mode12Byte
@@ -116,13 +100,6 @@ struct SpriteObj
     u16 unk1C;
     u8 unk1E;
     u8 flags1F;
-};
-
-struct Bits1F
-{
-    u8 b01 : 2;
-    u8 b23 : 2;
-    u8 rest : 4;
 };
 
 /* SpriteObj.flags1F as sync_levels_with_list reads it: two 2-bit layer levels, byte-wide. */

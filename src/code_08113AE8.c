@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/chain_node.h"
+#include "struct/world_slots.h"
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
@@ -54,16 +57,6 @@ struct WorldEntry
     void (*cb54)(struct Obj *);
     u8 filler58[0x25];
     u8 level7D;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Scene *target;
-    u8 filler2C[0x49];
-    u8 level;
-    u8 filler76[0x32];
-    u32 unkA8;
 };
 
 struct KindBits
@@ -149,14 +142,6 @@ struct Obj
     u16 timerLong;
 };
 
-struct ChainNode
-{
-    struct ChainNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 struct SpreadPos
 {
     struct ChainNode *head;
@@ -178,13 +163,6 @@ struct ListItem
     s32 targetZ;
     u8 fillerE4[0x110 - 0xE4];
     u8 flags110;
-};
-
-/* the object pointers at world +0x58 (scene, ..., link a, link b) as a table */
-struct WorldSlots
-{
-    u8 filler0[0x58];
-    struct ListItem *slots[4];
 };
 
 /* bit 6 of a sprite's byte +0x11 (mirrored) and its copy in a list item */
@@ -321,7 +299,7 @@ void obj_setup_motion_from_scene(struct Obj *obj)
     s32 fall;
     s32 *phase;
 
-    target = obj->scene->entry->target;
+    target = obj->scene->entry->entry;
     obj->keyX = target->x;
     obj->keyY = target->y;
     obj->keyZ = 0x800;
@@ -583,7 +561,7 @@ u32 sprite_state_scene_mode0(struct Obj *obj)
  * otherwise 0x15, holds it for 2 frames and then runs obj_timer_countdown_anim17. */
 void obj_anim_slot_15_16(struct Obj *obj)
 {
-    u32 slot = (u16)~obj->owner->target->slot;
+    u32 slot = (u16)~obj->owner->entry->slot;
     u32 anim;
 
     anim = 0x15;
@@ -656,7 +634,7 @@ void obj_setup_world_links(struct Obj *obj)
         link->unkA4 = obj->unkA4;
         if (obj->scene->mode == 3)
         {
-            link->owner = (struct Owner *)(gWorld->entries[(s16)owner->target->slot + 2] + 8);
+            link->owner = (struct Owner *)(gWorld->entries[(s16)owner->entry->slot + 2] + 8);
         }
         if (((struct SpriteBits *)&link->filler76)->mode == 2)
         {
@@ -716,7 +694,7 @@ void obj_spread_chain_to_hold(struct Obj *obj)
     hold->level = obj->level - 12;
     originX = node->x;
     originY = node->y;
-    originZ = node->z;
+    originZ = node->h;
     deltaX = holdPos->x + (s32)((struct SpreadPos *)node)->px * 0x100 - originX;
     deltaY = holdPos->y + (s32)((struct SpreadPos *)node)->py * 0x100 - originY;
     deltaZ = holdPos->z + (s32)((struct SpreadPos *)node)->pz * 0x100 - originZ;
@@ -726,7 +704,7 @@ void obj_spread_chain_to_hold(struct Obj *obj)
     {
         node->x = (deltaX * step) / 4 + originX;
         node->y = (deltaY * step) / 4 + originY;
-        node->z = (deltaZ * step) / 4 + originZ;
+        node->h = (deltaZ * step) / 4 + originZ;
         node = node->next;
         step++;
     }
@@ -870,7 +848,7 @@ void obj_begin_effect(struct Obj *obj)
     obj->slot = 0;
     scene = obj->scene;
     mode = 0;
-    if (obj->owner->target->y > 0x6C00)
+    if (obj->owner->entry->y > 0x6C00)
     {
         mode = 1;
     }

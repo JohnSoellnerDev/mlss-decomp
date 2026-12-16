@@ -1,29 +1,15 @@
 #include "global.h"
 #include "structs.h"
-
-struct PairSpr
-{
-    u8 filler0[4];
-    u16 unk4;
-    s16 unk6;
-    u8 filler8[0x12 - 0x08];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 value20;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
-};
-
-/* An entry of a part's method table: call fn on the part plus offset. */
-struct VtSlot
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)();
-};
+#include "struct/vt_slot.h"
+#include "struct/bit5.h"
+#include "struct/pair_frames.h"
+#include "struct/pair_spr.h"
+#include "struct/bit1.h"
+#include "struct/bit0.h"
+#include "struct/bit3.h"
+#include "struct/bit6.h"
+#include "struct/bit2.h"
+#include "struct/bit4.h"
 
 struct PairVtbl
 {
@@ -42,13 +28,6 @@ struct PairAux
     u16 kind16;
     u8 filler18[0x21 - 0x18];
     u8 unk21;
-};
-
-struct PairFrames
-{
-    u8 byte0;
-    u8 filler1[3];
-    u16 half4; /* the keys that hold the current move */
 };
 
 /* The map cell under a part (PairSub.attr224). */
@@ -201,54 +180,6 @@ struct PairObj
     u8 flags2B8;
     u8 filler2B9[0x304 - 0x2B9];
     void *map304;
-};
-
-struct Bit0
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct Bit1
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
-struct Bit3
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct Bit6
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Bit5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
-struct Bit2
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
-struct Bit4
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
 };
 
 /* PairSub halfword 0x24 (input bits): a two-bit field at bit 7 */

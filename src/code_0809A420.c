@@ -1,29 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HalfBit0
-{
-    u16 bit0 : 1;
-    u16 hi : 15;
-};
-
-struct HeroSprite
-{
-    u16 unk0;
-    s16 unk2;
-    u8 filler04[0x0C - 0x04];
-    u16 unkC;
-    u16 unkE;
-    u8 filler10[0x12 - 0x10];
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 unk21;
-};
+#include "struct/hero_sprite.h"
+#include "struct/model_ctx.h"
+#include "struct/body_data.h"
+#include "struct/half_bit0.h"
+#include "struct/trail_node.h"
+#include "struct/body_flag_bits.h"
+#include "struct/sprite_bit4.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -44,25 +28,11 @@ struct PoseTimer
 #define BODY_FLAG_PROGRESS_DONE 0x20
 #define PROGRESS_FULL 0x4000
 
-struct SpriteBit4
-{
-    u8 low : 4;
-    u8 bit4 : 1;
-    u8 high : 3;
-};
-
 struct ModeByte
 {
     u8 bit0 : 1;
     u8 mode : 2;
     u8 rest : 5;
-};
-
-struct BodyFlagBits
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
 };
 
 /* HeroBody.style bits, read through the body pointer */
@@ -86,18 +56,6 @@ struct LinkBits11
 struct HeroBody;
 
 typedef void (*BodyFunc)(struct HeroBody *);
-
-struct BodyData
-{
-    u8 filler0[0xD8];
-    s32 unkD8;
-    s32 height;
-    s32 unkE0;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseOfs;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 hp;
-};
 
 struct HeroBody
 {
@@ -155,15 +113,6 @@ struct HeroBody
     u16 unkB2;
 };
 
-/* A sprite part in a trail's list. A body is a node too: HeroBody.parts is its next and x/y its
-   position, so the list walk starts at &body->parts. */
-struct TrailNode
-{
-    struct TrailNode *next;
-    s32 x;
-    s32 y;
-};
-
 void step_motion_scaled(struct HeroBody *body);
 u32 partner_link_update(struct HeroBody *obj, struct HeroBody *partner, u32 mode);
 u32 lookup_slot(struct HeroBody *body, u32 arg);
@@ -180,13 +129,6 @@ extern u16 gUnk_0200004A; /* WINOUT shadow in EWRAM (REG_BUF_WINOUT) */
 extern u16 gUnk_02000052; /* BLDALPHA shadow in EWRAM (REG_BUF_BLDALPHA) */
 extern const u16 gActionCodes[];
 extern u32 gPoseTable[];
-
-struct ModelCtx
-{
-    u8 filler0[0x28];
-    u16 unk28;
-    u16 unk2A;
-};
 
 extern struct ModelCtx *gModelCtx;
 extern u8 *gWorkBuf;
@@ -630,8 +572,8 @@ void child_jump_to_pose(struct HeroBody *body)
 {
     struct HeroBody *partner = body->partner;
     struct BodyData *partnerData = partner->data;
-    s32 dx = (partnerData->unkD8 - body->targetX) / 4;
-    s32 dy = (partnerData->height - body->targetY) / 4;
+    s32 dx = (partnerData->targetX - body->targetX) / 4;
+    s32 dy = (partnerData->targetY - body->targetY) / 4;
     s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
     s32 arcBias;
     s32 peakZ;
@@ -676,7 +618,7 @@ void child_jump_to_pose(struct HeroBody *body)
     }
     body->startX = body->targetX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
     body->startY = body->targetY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
-    body->unk8C = partner->data->unkE0 + 0x400;
+    body->unk8C = partner->data->targetZ + 0x400;
     switch ((s32)body->unk98 & 3)
     {
     case 0:
@@ -726,7 +668,7 @@ void apply_velocity_step(struct HeroBody *body)
     body->y += body->unkB0;
     body->z += (s16)body->unkB2;
     if (body->unk9C < 0)
-        body->sprite->unkC += 0xA00;
+        body->sprite->rotation += 0xA00;
     if (body->unk8C >= body->z)
     {
         /* the sprite's kind: unk16, plus the low 4 bits of unk1E as bits 12-15, plus 0x1000 */
@@ -792,7 +734,7 @@ u32 set_pose_mode_6_or_7(struct HeroBody *body)
 {
     body->state = anim2_then_play_flag1;
     body->spriteCallback = on_arrive;
-    if (body->partner->data->poseOfs == -1)
+    if (body->partner->data->pose == -1)
         body->unk98 = 6;
     else
         body->unk98 = 7;
@@ -808,7 +750,7 @@ u32 set_pose_mode_0_or_1(struct HeroBody *body)
     body->state = anim2_then_play_flag1;
     body->spriteCallback = on_arrive;
     mode = 1;
-    if (body->partner->data->poseOfs == -1)
+    if (body->partner->data->pose == -1)
         body->unk98 = 0;
     else
         body->unk98 = mode;
@@ -1151,10 +1093,10 @@ void place_at_focus_y(struct HeroBody *body)
     if (body->partner->child == NULL)
     {
         gUnk_02000052 = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action(body, 0, gActionCodes[(world->unkC >> 7) * 18] + ~body->data->poseOfs, 0);
+        sprite_set_action(body, 0, gActionCodes[(world->unkC >> 7) * 18] + ~body->data->pose, 0);
         spriteFlags = body->sprite->flags;
         body->sprite->flags = spriteFlags | 0x10;
-        body->targetZ = body->z = ((s32)(obj_last_y((*pworld)->focus) << 16) >> 8) + body->data->height;
+        body->targetZ = body->z = ((s32)(obj_last_y((*pworld)->focus) << 16) >> 8) + body->data->targetY;
         if (body->data->hp != 0)
         {
             place_targets(body, body->targetX / 0x100, body->targetY / 0x100, 0, -1);
@@ -1334,7 +1276,7 @@ void start_anim_by_partner(struct HeroBody *body)
         {
             body->progressStep = PROGRESS_FULL;
             body->progress = 0;
-            ((struct BodyFlagBits *)&body->flags)->bit5 = 0; /* BODY_FLAG_PROGRESS_DONE */
+            ((struct BodyFlagBits *)&body->flags)->active = 0; /* BODY_FLAG_PROGRESS_DONE */
         }
         body->state = fx_then_stop;
     }
@@ -1355,7 +1297,7 @@ void fx_then_stop(struct HeroBody *body)
         {
             body->progressStep = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(PROGRESS_FULL, 40);
             body->progress = 0;
-            ((struct BodyFlagBits *)&body->flags)->bit5 = 0; /* BODY_FLAG_PROGRESS_DONE */
+            ((struct BodyFlagBits *)&body->flags)->active = 0; /* BODY_FLAG_PROGRESS_DONE */
         }
         body->state = spawn_child_anim;
     }
@@ -1408,7 +1350,7 @@ void rise_stop(struct HeroBody *body)
     {
         body->progressStep = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(PROGRESS_FULL, 24);
         body->progress = 0;
-        ((struct BodyFlagBits *)&body->flags)->bit5 = 0; /* BODY_FLAG_PROGRESS_DONE */
+        ((struct BodyFlagBits *)&body->flags)->active = 0; /* BODY_FLAG_PROGRESS_DONE */
     }
     body->state = start_anim1;
 }

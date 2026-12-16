@@ -1,5 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/partner.h"
+#include "struct/mode3.h"
+#include "struct/owner_flags.h"
+#include "struct/sensor_box.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -30,32 +34,11 @@ struct Flags8
     u8 bit7 : 1;
 } __attribute__((packed));
 
-struct Mode3
-{
-    u8 mode : 3;
-    u8 rest : 5;
-};
-
 struct SpriteMode12
 {
     u8 bit0 : 1;
     u8 mode : 2;
     u8 rest : 5;
-};
-
-struct OwnerFlags
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 unk3 : 5;
-};
-
-struct Partner
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
 };
 
 struct Owner
@@ -75,18 +58,6 @@ struct RecBox
     s8 unk1B;
     s8 unk1C;
     s8 unk1D;
-};
-
-struct SensorBox
-{
-    u8 filler0[0x10];
-    s16 unk10;          /* unk10..unk16: the enemy's zone, left, top, right, bottom in 16 px tiles */
-    s16 unk12;
-    s16 unk14;
-    s16 unk16;
-    s16 unk18;
-    s16 unk1A;
-    s16 unk1C;
 };
 
 struct WaitScratch

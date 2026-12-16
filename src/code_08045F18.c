@@ -1,151 +1,10 @@
 #include "global.h"
 #include "ram_routines.h"
-
-/* the sprite drawn for a FieldObj; scales are 8.8 fixed point */
-struct FieldSub
-{
-    u8 filler0[4];
-    u16 scaleX;         /* sprite scale, applied before the rotation */
-    u16 scaleY;
-    u16 postScaleX;     /* screen scale, applied after the rotation */
-    u16 postScaleY;
-    u16 rotation;       /* high byte: angle 0-255 */
-    u8 filler0E[0x11 - 0x0E];
-    u8 flags11;
-    u8 flags12;
-    u8 count13;
-    u16 mask14;
-    u8 filler16[0x1C - 0x16];
-    u16 index1C;
-    u8 b1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 anim21;
-};
-
-struct ObjClass
-{
-    u8 filler0[0x38];
-    s16 thisOffset38;
-    u16 filler3A;
-    void (*fn3C)(void *self, u32 mode);
-};
-
-struct FieldObj
-{
-    u8 filler0[2];
-    u8 unk02;
-    u8 filler3[0x0C - 0x03];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 posZB;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;           /* bits 0-2: facing direction 0-7 (unk02 = direction * 32) */
-    u8 filler25[0x34 - 0x25];
-    s32 tgtX;
-    s32 tgtY;
-    s32 unk3C;
-    u8 filler40[0x4C - 0x40];
-    u8 unk4C;           /* bits 0-2: facing direction too */
-    u8 filler4D[0x4E - 0x4D];
-    u8 flags4E;
-    u8 filler4F[0x1EC - 0x4F];
-    s32 vec1EC[3];
-    u8 filler1F8[0x20C - 0x1F8];
-    u8 flags20C;
-    u8 flags20D;
-    u8 flags20E;
-    u8 flags20F;
-    u8 filler210[0x213 - 0x210];
-    u8 change213;
-    u8 state214;        /* struct StateBits214; bit 7: id218 was overridden, the old id is in nextId21A */
-    u8 flags215;        /* struct SlotBits; bit 0: id218 was overridden, the old id is in prevId21C */
-    u8 flags216;
-    u8 filler217;
-    u16 id218;
-    u16 nextId21A;      /* id218 to restore when state214 bit 7 is undone */
-    u16 prevId21C;      /* id218 to restore when flags215 bit 0 is undone */
-    u16 h21E;
-    u8 anim220;         /* sprite animation saved in slot 0 (obj_sync_sub_slot) */
-    u8 anim221;         /* sprite animation saved in slot 1 */
-    u8 unk222;
-    u8 filler223[0x23D - 0x223];
-    u8 unk23D;
-    u16 v23E;
-    u16 v240;
-    u16 v242;
-    u16 v244;
-    u8 filler246[0x24C - 0x246];
-    s32 v24C;
-    s32 v250;
-    u8 filler254[0x25C - 0x254];
-    s32 counter25C;
-    u8 filler260[0x266 - 0x260];
-    u16 v266;
-    u16 pending268;
-    u8 filler26A[2];
-    u16 unk26C;
-    u8 unk26E;
-    u8 filler26F[0x294 - 0x26F];
-    struct FieldSub *sub;
-    u8 filler298[0x2B5 - 0x298];
-    u8 moveFlags2B5;
-    u8 flags2B6;
-    u8 flags2B7;
-    u8 flags2B8;
-    u8 filler2B9[0x2BC - 0x2B9];
-    /* the current move (moveFlags2B5 bits 0-2): 1 steps by moveStep, 2 goes from moveStart to
-     * moveDest in moveDuration frames, 3-5 swing around a pivot (4 over moveDuration frames,
-     * 3/5 by arcStep a frame) */
-    s32 moveStartX;
-    s32 moveStartY;
-    s32 moveStartZ;
-    u8 filler2C8[0x2CC - 0x2C8];
-    s32 moveDestX;
-    s32 moveDestY;
-    s32 moveDestZ;
-    s16 moveStepX;
-    s16 moveStepY;
-    s16 moveStepZ;
-    u16 moveTime;
-    u16 moveDuration;
-    u8 filler2E2[0x2E4 - 0x2E2];
-    s32 pivotX;
-    s32 pivotY;
-    s32 pivotZ;
-    s32 arcAngle; /* how far to swing, 8.8 angle units */
-    s32 arcPos;   /* how far it has swung */
-    s16 arcStep;
-    u16 axisACur;
-    u16 axisBCur;
-    u16 axisCCur;
-    u16 axisDCur;
-    u16 axisATarget;
-    u16 axisBTarget;
-    u16 axisCTarget;
-    u16 axisDTarget;
-    u16 axisAStep;
-    u16 axisBStep;
-    u16 axisCStep;
-    u16 axisDStep;
-    u16 axisACount;
-    u16 axisBCount;
-    u16 axisCCount;
-    u16 axisDCount;
-    u16 axisASpeed;
-    u16 axisBSpeed;
-    u16 axisCSpeed;
-    u16 axisDSpeed;
-    s16 axisEBase;
-    s16 axisEStep;
-    u8 filler326[0x328 - 0x326];
-    s32 axisETarget;
-    s32 axisEOffset;
-    u16 axisECount;
-    u16 axisESpeed;
-    void *unk334;
-    struct ObjClass *klass338;
-};
+#include "struct/obj_class.h"
+#include "struct/sub_bits12.h"
+#include "struct/field_obj.h"
+#include "struct/field_sub.h"
+#include "struct/flags216_bits.h"
 
 /*
  * Sprite tweens: axis A moves sub->scaleX, B scaleY, C postScaleX, D postScaleY, E rotation
@@ -230,11 +89,11 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
     {
         target_x += obj->posX;
         target_y += obj->posY;
-        target_z += obj->posZ + obj->posZB;
+        target_z += obj->unk14 + obj->unk18;
     }
     obj->moveStartX = obj->posX;
     obj->moveStartY = obj->posY;
-    obj->moveStartZ = obj->posZ + obj->posZB;
+    obj->moveStartZ = obj->unk14 + obj->unk18;
     if (target_x == obj->moveStartX && target_y == obj->moveStartY && target_z == obj->moveStartZ)
         return 0;
     obj->pivotX = target_x;
@@ -255,7 +114,7 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
         if (move_mode == 3)
         {
             if (speed == 0)
-                speed = obj->v23E;
+                speed = (u16)obj->unk23E;
             dist_x = (obj->pivotX - obj->moveStartX) * (0x100 - skip_x) / 0x100;
             dist_y = (obj->pivotY - obj->moveStartY) * (0x100 - skip_y) / 0x100;
             dist_z = (obj->pivotZ - obj->moveStartZ) * (0x100 - skip_z) / 0x100;
@@ -338,14 +197,14 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
                 if (!(((struct MotionBits *)obj)->lock & 2) && obj->moveDestY != obj->moveStartY)
                     obj->posY += obj->moveStepY;
                 if (!(((struct MotionBits *)obj)->lock & 4) && obj->moveDestZ != obj->moveStartZ && obj->counter25C == -1)
-                    obj->posZB += obj->moveStepZ;
+                    obj->unk18 += obj->moveStepZ;
                 break;
             case 2:
                 obj->posX = obj->moveStartX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestX - obj->moveStartX) * obj->moveTime, obj->moveDuration);
                 obj->posY = obj->moveStartY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestY - obj->moveStartY) * obj->moveTime, obj->moveDuration);
                 if (!(obj->flags20D & 0x40) && obj->counter25C == -1)
                 {
-                    obj->posZB = obj->moveStartZ + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestZ - obj->moveStartZ) * obj->moveTime, obj->moveDuration) - obj->unk3C;
+                    obj->unk18 = obj->moveStartZ + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestZ - obj->moveStartZ) * obj->moveTime, obj->moveDuration) - obj->unk3C;
                 }
                 break;
             case 3:
@@ -380,13 +239,13 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
                 obj->posY = obj->pivotY + vy;
                 if (!(obj->flags20D & 0x40) && obj->counter25C == -1)
                 {
-                    obj->posZ = 0;
-                    obj->posZB = obj->pivotZ + vz;
+                    obj->unk14 = 0;
+                    obj->unk18 = obj->pivotZ + vz;
                 }
                 if (obj->tgtX != obj->posX || obj->tgtY != obj->posY)
                 {
-                    obj->v242 = obj->tgtX - obj->posX;
-                    obj->v244 = obj->tgtY - obj->posY;
+                    obj->unk242 = obj->tgtX - obj->posX;
+                    obj->unk244 = obj->tgtY - obj->posY;
                 }
                 if (obj->posY == obj->tgtY && obj->posX == obj->tgtX)
                     ang = -1;
@@ -413,10 +272,10 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
             }
             if (delta != 0)
             {
-                obj->posZ += delta;
-                obj->posZB -= delta;
-                if (obj->posZB < 0)
-                    obj->posZB = 0;
+                obj->unk14 += delta;
+                obj->unk18 -= delta;
+                if (obj->unk18 < 0)
+                    obj->unk18 = 0;
             }
         }
         if (obj->moveFlags2B5 & 8)
@@ -465,11 +324,11 @@ void obj_advance_motion(struct FieldObj *obj)
             }
             if (!(((struct MotionBits *)obj)->lock & 4) && !(obj->flags20D & 0x40) && obj->counter25C == -1)
             {
-                if ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= obj->posZ + obj->posZB)
-                    || (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= obj->posZ + obj->posZB))
+                if ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= obj->unk14 + obj->unk18)
+                    || (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= obj->unk14 + obj->unk18))
                 {
-                    obj->posZB = obj->moveDestZ;
-                    obj->posZ = 0;
+                    obj->unk18 = obj->moveDestZ;
+                    obj->unk14 = 0;
                     ((struct MotionBits *)obj)->lock |= 4;
                 }
             }
@@ -492,7 +351,7 @@ void obj_advance_motion(struct FieldObj *obj)
                 obj->posX = obj->moveDestX;
                 obj->posY = obj->moveDestY;
                 if (!(obj->flags20D & 0x40) && obj->counter25C == -1)
-                    obj->posZB = obj->moveDestZ - obj->posZ;
+                    obj->unk18 = obj->moveDestZ - obj->unk14;
                 obj_finish_move_step(obj);
             }
             break;
@@ -545,12 +404,12 @@ void obj_finish_move_step(struct FieldObj *obj)
         obj->posY = round_to_pixel(obj->posY);
         if (!(obj->flags20D & 0x40))
         {
-            obj->posZ = round_to_pixel(obj->posZ);
-            obj->posZB = round_to_pixel(obj->posZB);
+            obj->unk14 = round_to_pixel(obj->unk14);
+            obj->unk18 = round_to_pixel(obj->unk18);
         }
         obj->moveDuration = 0;
-        obj->v242 = 0;
-        obj->v244 = 0;
+        obj->unk242 = 0;
+        obj->unk244 = 0;
         ((struct MoveBits *)&obj->moveFlags2B5)->lo3 = 0;
     }
 }
@@ -573,15 +432,15 @@ void obj_stop_motion(struct FieldObj *obj)
     if (obj->moveFlags2B5 & 8)
     {
         obj->counter25C = -1;
-        ((struct ChangeBits *)&obj->change213)->bit5 = 0;
-        p24C = &obj->v24C;
-        obj->v250 = -1;
+        ((struct ChangeBits *)&obj->flags213)->bit5 = 0;
+        p24C = &obj->jumpStartZ;
+        obj->jumpStartHeight = -1;
         *p24C = -1;
-        obj->v23E = obj->v240;
+        obj->unk23E = obj->savedMoveSpeed;
         pendingStep = obj->pending268;
         if ((s16)obj->pending268 != -1)
         {
-            obj->v266 = pendingStep;
+            obj->unk266 = pendingStep;
             obj->pending268 = 0xFFFF;
         }
         ((struct MoveBits *)&obj->moveFlags2B5)->bit3 = 0;
@@ -939,7 +798,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         flipped = attr >> 7;
     }
     obj_load_record(obj->sub, groupStart + index, loadFlags, 0, 0);
-    ((struct Flags11 *)&obj->sub->flags11)->bit6 = flipped;
+    ((struct Flags11 *)&obj->sub->unk11)->bit6 = flipped;
 }
 
 struct SlotBits
@@ -960,15 +819,15 @@ void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
 
     if (slot == 0)
     {
-        obj->anim220 = obj->sub->anim21;
-        flip = ((u32)obj->sub->flags11 << 25) >> 31;
+        obj->anim220 = obj->sub->unk21;
+        flip = ((u32)obj->sub->unk11 << 25) >> 31;
         ((struct SlotBits *)&obj->flags215)->flip0 = flip;
         ((struct SlotBits *)&obj->flags215)->has0 = 1;
     }
     else
     {
-        obj->anim221 = obj->sub->anim21;
-        flip = ((u32)obj->sub->flags11 << 25) >> 31;
+        obj->anim221 = obj->sub->unk21;
+        flip = ((u32)obj->sub->unk11 << 25) >> 31;
         ((struct SlotBits *)&obj->flags215)->flip1 = flip;
         ((struct SlotBits *)&obj->flags215)->has1 = 1;
     }
@@ -1041,7 +900,7 @@ void obj_set_state(struct FieldObj *obj, u8 state)
             if (mask == 3)
             {
                 struct FieldSub *sub = obj->sub;
-                obj_load_record(sub, sub->anim21, 0, 0, 0);
+                obj_load_record(sub, sub->unk21, 0, 0, 0);
             }
         }
     }
@@ -1098,7 +957,7 @@ void obj_apply_state_a(struct FieldObj *obj)
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
     obj->state214 &= 0x7F;
     *(s8 *)&obj->flags215 &= -3;
-    obj->klass338->fn3C((u8 *)obj + obj->klass338->thisOffset38, 1);
+    ((void (*)(void *, u32))((struct ObjClass *)obj->data)->fn3C)((u8 *)obj + ((struct ObjClass *)obj->data)->thisOffset38, 1);
 }
 
 /*
@@ -1165,9 +1024,9 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     key = *(slot + gUnk_0203FFC4);
     kind = (key >> 10) & 0xf;
     id = key & 0x3ff;
-    obj->h21E = ((kind + 1) << 12) | id;
-    ((struct MoveBits *)&obj->sub->b1E)->hi4 = kind;
-    obj->sub->index1C = id;
+    obj->extra21E = ((kind + 1) << 12) | id;
+    ((struct MoveBits *)&obj->sub->unk1E)->hi4 = kind;
+    obj->sub->unk1C = id;
     obj->sub->mask14 = 0;
     for (i = 0; i < (obj->sub->count13 >> 4); i++, slot++)
     {
@@ -1188,29 +1047,15 @@ struct LinkBits20F
     u8 hi6 : 6;
 } __attribute__((packed));
 
-struct SubBits12
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
-} __attribute__((packed));
-
-struct Flags216Bits
-{
-    u8 lo6 : 6;
-    u8 entry : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 {
-    if (obj->unk26C != 0xFFFF)
+    if (obj->spriteId != 0xFFFF)
     {
         s32 shift = 0;
 
         while (((((u8)(obj->sub->mask14 >> shift)) ^ 1) & 1) != 0)
             shift++;
-        obj->unk26E = sprite_alloc(obj->unk334, mode, obj->unk26C, (u8)(shift + 0x10), 0xFFFF, 0xFFFF);
+        obj->entry = sprite_alloc(obj->table334, mode, obj->spriteId, (u8)(shift + 0x10), 0xFFFF, 0xFFFF);
         ((struct Flags216Bits *)&obj->flags216)->entry = 1;
     }
 }
@@ -1227,22 +1072,22 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
     ((struct LinkBits20F *)&obj->flags20F)->linked = linked;
     if (linked != 0)
     {
-        u32 mode = ((struct SubBits12 *)&obj->sub->flags12)->mode;
+        u32 mode = ((struct SubBits12 *)&obj->sub->unk12)->mode;
 
         obj_queue_update(obj->sub);
-        ((struct SubBits12 *)&obj->sub->flags12)->mode = mode;
+        ((struct SubBits12 *)&obj->sub->unk12)->mode = mode;
         if (obj->flags20E & 0x40)
         {
-            if (obj->unk26E != 0xFF)
-                menu_entry_mark_1(obj->unk334, obj->unk26E);
+            if (obj->entry != 0xFF)
+                menu_entry_mark_1(obj->table334, obj->entry);
             else
                 obj_alloc_entry_inl(obj, 0xFF);
         }
     }
     else
     {
-        if (obj->unk26E != 0xFF)
-            menu_entry_mark_2(obj->unk334, obj->unk26E);
+        if (obj->entry != 0xFF)
+            menu_entry_mark_2(obj->table334, obj->entry);
         obj->unk23D = linked;
         unlink_d54(obj->sub);
     }

@@ -1,17 +1,12 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/sys_bits88_a.h"
+#include "struct/scene_bits20_a.h"
 
 struct ObjListHeadX
 {
     u8 filler0[0x3C];
     void *buf3C;
-};
-
-struct SysBits88A
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
 };
 
 struct ModelCtx;
@@ -194,17 +189,6 @@ struct SceneBits209
     u8 mid4 : 4;
     u8 b5 : 1;
     u8 b6 : 1;
-    u8 b7 : 1;
-};
-
-struct SceneBits20A
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 hi2 : 2;
     u8 b7 : 1;
 };
 

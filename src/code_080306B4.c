@@ -1,16 +1,7 @@
 #include "global.h"
 #include "structs.h"
-
-struct PairSpr
-{
-    u8 filler0[4];
-    u16 unk4;
-    s16 unk6;
-    u8 filler8[0x12 - 0x8];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 value20;
-};
+#include "struct/bit5.h"
+#include "struct/pair_spr.h"
 
 struct PairSub
 {
@@ -89,13 +80,6 @@ struct PairObj
     s16 field26E;
     u8 filler270[0x272 - 0x270];
     u16 timer272;
-};
-
-struct Bit5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
 };
 
 struct Bit1Clear

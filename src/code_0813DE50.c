@@ -1,6 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/partner.h"
+#include "struct/behavior.h"
+#include "struct/flags20_c.h"
+#include "struct/flags20_d.h"
+#include "struct/flags1_d6.h"
 
 typedef void (*EnemyFn)();
 
@@ -17,23 +23,6 @@ struct Record
     u16 unk26; /* hover enemies: how fast the hover height is reached (24.8 per frame) */
     u8 filler28[0x36 - 0x28];
     s16 unk36;
-};
-
-struct Partner
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Partner *party[4];
-    u8 filler38[0x208 - 0x38];
-    u8 flags208;
 };
 
 struct OwnerBits
@@ -77,13 +66,6 @@ struct Flags24
     u8 rest : 5;
 };
 
-struct Flags1D6
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
 struct Flags214
 {
     u8 low3 : 3;
@@ -100,35 +82,11 @@ struct Flags33E
     u8 high3 : 3;
 };
 
-struct Flags20C
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct Flags210
 {
     u8 low5 : 5;
     u8 bit5 : 1;
     u8 high2 : 2;
-};
-
-// An Enemy seen from its behaviour block at +0x58 (the same memory as Enemy from 0x58 on).
-struct Behavior
-{
-    u8 filler0[0x158];
-    struct Record *rec; // Enemy.rec
-    u8 filler15C[0x178 - 0x15C];
-    u16 index;  // Enemy.index: random variant 0-3 picked for the current move
-    u16 timerB; // Enemy.unk1D2
-    u16 holdTimer; // Enemy.unk1D4: frames left in timed_step_state's hold
-    u8 filler17E[0x184 - 0x17E];
-    s32 homeX; // Enemy.homeX: where the current move started
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDZ;
 };
 
 struct Enemy
@@ -334,14 +292,6 @@ void enter_state_d6dc(void *ctx, struct Enemy *obj);
 void enter_state_dbc0(void *ctx, struct Enemy *obj);
 void enter_seek_state(void *ctx, struct Enemy *obj);
 void load_part_offsets(struct Enemy *obj, s16 index);
-
-struct Flags20D
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 high4 : 4;
-};
 
 /* Enemy state set by timer_overlap_state_c after a party member touched its hit box: if tiles block
  * the enemy's body where it stands, it drops the body's sprite, resets its cell and goes back to
@@ -975,7 +925,7 @@ void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out)
         *flags = *flags | 0x10;
         ((struct Flags12 *)&sprite->unk12)->mid2 = 1;
         ((struct Flags12b *)&sprite->unk12)->bit3 = 0;
-        ai->holdTimer = 0;
+        ai->timer = 0;
         next = timed_step_state;
         *out = next;
         next(ctx, obj, out);
@@ -1224,7 +1174,7 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out)
             }
         }
         checkInterval = rec->unk1A;
-        ai->holdTimer = checkInterval;
+        ai->timer = checkInterval;
     } else {
         ent->unk1D4 = ent->unk1D4 - 1;
     }
@@ -1531,7 +1481,7 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 
     ai->index = rand_below(4, mt19937_next());
     variant = ai->index;
-    jumpHeight = *(u8 *)((u8 *)ai->rec + (variant + 0x34));
+    jumpHeight = *(u8 *)((u8 *)(struct Record *)ai->anim158 + (variant + 0x34));
 
     // Jump high enough to clear the partner's top (posZ + unk18 is the height above ground).
     partnerTop = partner->posZ + partner->unk18;
@@ -1546,7 +1496,7 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     }
 
     variant2 = ai->index;
-    speed = *(u16 *)((u8 *)ai->rec + (variant2 * 2) + 0x2C);
+    speed = *(u16 *)((u8 *)(struct Record *)ai->anim158 + (variant2 * 2) + 0x2C);
     start_move_to_3d(ent, 0, 0, jumpDz, speed, one);
 
     dx = partner->posX - ent->posX;

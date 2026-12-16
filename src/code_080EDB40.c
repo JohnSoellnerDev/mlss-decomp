@@ -1,66 +1,15 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Entity
-{
-    u8 filler0[0xC];
-    s32 unkC;  /* x, 24.8 fixed point */
-    s32 unk10; /* y, 24.8 fixed point */
-    s32 unk14; /* z = unk14 + unk18, 24.8 fixed point */
-    s32 unk18;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 unk25;
-    u8 filler26[0x54 - 0x26];
-    u8 unk54;
-    u8 filler55[0xF8 - 0x55];
-    u16 unkF8;
-    u8 filler0FA[0x130 - 0xFA];
-    u8 unk130;
-    u8 unk131;
-    u8 filler132[0x134 - 0x132];
-    u16 unk134;
-    u8 unk136;
-    u8 unk137;
-    u8 filler138[0x146 - 0x138];
-          u16 unk146[8]; /* quad coordinates, set by set_quad_coords (four x/y pairs) */
-    u8 filler156[0x198 - 0x156];
-    void *unk198;
-    u8 filler19C[0x1B0 - 0x19C];
-    u32 unk1B0;
-    u32 unk1B4;
-    u8 filler1B8[0x1D6 - 0x1B8];
-    u8 unk1D6;
-    u8 filler1D7[0x20C - 0x1D7];
-    u8 unk20C;
-          u8 unk20D;
-      u8 filler20E[0x20F - 0x20E];
-    u8 unk20F;
-    u8 filler210[0x214 - 0x210];
-    u8 unk214;
-    u8 unk215;
-    u8 filler216[0x218 - 0x216];
-    u16 unk218;
-    u8 filler21A[0x21C - 0x21A];
-    u16 unk21C;
-          u8 filler21E[0x270 - 0x21E];
-      u16 unk270;
-      u8 filler272[0x283 - 0x272];
-      u8 unk283; /* height in pixels above its position (place_list_text puts text above it) */
-      u8 filler284[0x294 - 0x284];
-    struct SubObj *sub294;
-    u8 filler298[0x2B6 - 0x298];
-    u8 unk2B6;
-    u8 filler2B7[0x2F4 - 0x2B7];
-    u32 unk2F4;
-    u16 unk2F8;
-    u8 filler2FA[0x338 - 0x2FA];
-    u8 *unk338;
-    u8 unk33C;
-    u8 filler33D[0x344 - 0x33D];
-    struct Entity *link344;
-};
+#include "struct/lo3_bits.h"
+#include "struct/flags8.h"
+#include "struct/sub_obj.h"
+#include "struct/record.h"
+#include "struct/entity.h"
+#include "struct/bits1.h"
+#include "struct/mid3_bits.h"
+#include "struct/flags20_c.h"
+#include "struct/mid4_bits.h"
 
 /* View of the halfword parameter groups at Entity+0x100; fields are named by their Entity offset. */
 struct EntityParams
@@ -95,19 +44,6 @@ struct MethodEntry
     s16 offset;
     u16 unk2;
     ObjMethod fn;
-};
-
-struct Record
-{
-    u8 filler0[0xA0];
-    u16 unkA0;
-    u8 filler1A2[0x140 - 0xA2];
-    void *unk140;
-    u8 filler144[0x158 - 0x144];
-    u32 unk158;
-    u32 unk15C;
-    u8 filler160[0x17E - 0x160];
-    u8 unk17E;
 };
 
 /* Record.unkA0 flags */
@@ -146,15 +82,6 @@ struct Track
 
 extern void *const gEntityModeDataTable[];
 
-struct SubObj
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x21 - 0x13];
-    u8 unk21;
-};
-
 struct ObjList
 {
     u8 filler0[0x28];
@@ -168,35 +95,10 @@ struct OwnerObj
     struct ObjList *list;
 };
 
-struct Bits1
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
 struct SubFlags
 {
     u8 bit0 : 1;
     u8 mid : 2;
-    u8 rest : 5;
-};
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
     u8 rest : 5;
 };
 
@@ -219,13 +121,6 @@ struct Mid5Half
     u16 rest : 6;
 };
 
-struct Mid4Bits
-{
-    u8 lo1 : 1;
-    u8 mid4 : 4;
-    u8 rest : 3;
-};
-
 struct MotionSlot
 {
     u32 unk0[4];
@@ -244,13 +139,6 @@ struct Bits24
     u16 rest : 7;
 };
 
-struct Mid3Bits
-{
-    u8 lo1 : 1;
-    u8 mid3 : 3;
-    u8 rest : 4;
-};
-
 struct SubBits11b
 {
     u8 filler0[0x11];
@@ -258,16 +146,6 @@ struct SubBits11b
     u8 mid2 : 2;
     u8 rest : 4;
 };
-
-struct Flags20C
-{
-    u8 bit0 : 1;
-    u8 mode : 3;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
 
 struct Flags20D
 {
@@ -466,7 +344,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         ent = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
         {
             s32 value = args[0];
-            ((struct Flags20C *)((u8 *)ent + 0x20C))->mode = value & 7;
+            ((struct Flags20C *)((u8 *)ent + 0x20C))->mid = value & 7;
         }
         break;
     case 3:
@@ -759,7 +637,7 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         passed = (record->unkA0 & 1) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
         break;
     case 2:
-        passed = ((((u32)entity->unk24 << 25) >> 28) | (((u32)*(u16 *)&entity->unk24 << 23) >> 30)) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
+        passed = ((((u32)entity->byte24 << 25) >> 28) | (((u32)*(u16 *)&entity->byte24 << 23) >> 30)) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
         break;
     case 3:
         passed = (entity->unk25 & 0x78) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
@@ -973,7 +851,7 @@ u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Recor
         dir = *(u8 *)args;
         break;
     case 1:
-        dir = ((((u32)obj->unk24 << 29) >> 29) + *args) & 7; /* unk24 bits 0-2: current direction */
+        dir = ((((u32)obj->byte24 << 29) >> 29) + *args) & 7; /* unk24 bits 0-2: current direction */
         break;
     case 2:
         if (*args == -1)
@@ -1294,7 +1172,7 @@ u32 set_entity_mode(void *unused0, struct Entity *entity, void *unused2, u32 *cm
     {
         rec->unk140 = gEntityModeDataTable[cmds[0]];
         rec->unkA0 = rec->unkA0 | REC_MODE_SET;
-        ((struct Bits1 *)&rec->unk17E)->bit1 = 0;
+        ((struct Bits1 *)&rec->unk17E)->b1 = 0;
         ((struct Bits1 *)&rec->unk17E)->bit0 = 0;
     }
     else
@@ -1327,7 +1205,7 @@ u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2
     {
         rec->unk140 = gEntityModeDataTable[args[0]];
         rec->unkA0 = rec->unkA0 | REC_MODE_SET;
-        ((struct Bits1 *)&rec->unk17E)->bit1 = 0;
+        ((struct Bits1 *)&rec->unk17E)->b1 = 0;
         ((struct Bits1 *)&rec->unk17E)->bit0 = 0;
     }
     else

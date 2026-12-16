@@ -1,5 +1,7 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/key_state.h"
+#include "struct/lo3_bits.h"
 
 struct Obj;
 
@@ -342,11 +344,6 @@ u32 set_low3_bits(void *h, u32 idx);
 
 void obj_update_entities(struct EntObj *obj)
 {
-  struct Lo3Bits
-  {
-    u8 lo3 : 3;
-    u8 rest : 5;
-  };
   struct RecBits12
   {
     u8 b0 : 1;
@@ -597,13 +594,6 @@ u32 obj_collision_mask(struct Obj *owner, u32 idx)
 }
 
 extern u8 gUnk_02000100[];
-
-/* obj->record as read by obj_test_mode: the keys of the frame */
-struct KeyState
-{
-    u16 held;
-    u16 pressed; /* newly pressed this frame */
-};
 
 /* A bro's key table (SubObj.table) */
 struct BroKeyTable

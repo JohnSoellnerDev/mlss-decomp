@@ -1,0 +1,39 @@
+#ifndef GUARD_STRUCT_RECORD_H
+#define GUARD_STRUCT_RECORD_H
+
+#include "global.h"
+
+struct Record
+{
+    u8 filler0[0x14 - 0x0];
+    u16 unk14[3];
+    u16 unk1A;
+    u8 filler1C[0x22 - 0x1C];
+    u8 unk22;
+    u8 unk23;
+    u16 unk24;
+    u16 unk26;
+    u8 filler28[0x2E - 0x28];
+    u16 unk2E;
+    u16 unk30;
+    u16 unk32;
+    u16 unk34;
+    u16 speeds[4];
+    u8 unk3E;
+    u8 filler3F[0x46 - 0x3F];
+    u8 unk46;
+    u8 filler47[0x4A - 0x47];
+    u16 unk4A[1];
+    u8 filler4C[0xA0 - 0x4C];
+    u16 unkA0;
+    u8 fillerA2[0x140 - 0xA2];
+    void *unk140;
+    u8 filler144[0x158 - 0x144];
+    u32 unk158;
+    u32 unk15C;
+    u8 filler160[0x17E - 0x160];
+    u8 unk17E;
+    u8 filler17F;
+};
+
+#endif // GUARD_STRUCT_RECORD_H

@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/lo3_bits.h"
+#include "struct/entity.h"
+#include "struct/bit1_bits.h"
 
 struct ByteBit5
 {
@@ -195,13 +198,6 @@ struct KeyFlagBits
     u8 unk7 : 1;
 };
 
-struct Bit1Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
-};
-
 struct SceneStateBits
 {
     u8 bit0 : 1;
@@ -249,12 +245,6 @@ struct Mode246Bits
     u8 lo2 : 2;
     u8 mode : 3;
     u8 hi3 : 3;
-} __attribute__((packed));
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
 } __attribute__((packed));
 
 /* Sets the unit's animation state, or the state that follows while it is in state 1 or 2. */
@@ -307,28 +297,6 @@ struct EntryProc
     s16 offset;
     u8 fillerA[0xC - 0xA];
     void (*fn)(void *, u32);
-};
-
-struct Entity
-{
-    u8 filler0[0xC];
-    s32 x;
-    s32 y;
-    s32 yAdj1;
-    s32 yAdj2;
-    u8 filler1C[0x38 - 0x1C];
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    u8 filler44[0x24C - 0x44];
-    s32 unk24C;
-    u8 filler250[0x25C - 0x250];
-    s32 unk25C;
-    u8 filler260[0x282 - 0x260];
-    u8 width;
-    u8 height;
-    u8 filler284[0x338 - 0x284];
-    struct EntryProc *proc;
 };
 
 struct SpriteEntry
@@ -405,7 +373,7 @@ void camera_update(struct SceneObj *obj, s32 focus_idx)
     {
         focus = obj->entities[focus_idx];
         prev_cell_x = obj->unk274;
-        obj->unk274 = focus->x / 256;
+        obj->unk274 = focus->unkC / 256;
         rel_x = obj->unk274 - obj->scrollX - focus->width / 2;
         rel_right = focus->width;
         rel_right += rel_x;
@@ -423,17 +391,17 @@ void camera_update(struct SceneObj *obj, s32 focus_idx)
         }
 
         prev_y = obj->unk276;
-        top_y = focus->unk25C >= 0 ? focus->unk24C : focus->yAdj1 + focus->yAdj2;
+        top_y = focus->unk25C >= 0 ? focus->unk24C : focus->unk14 + focus->unk18;
         base_y = focus->unk25C >= 0 ? focus->unk24C : focus->unk3C + focus->unk40;
         low_y = (focus->unk38 - base_y) / 256;
-        obj->unk278 = (focus->y - top_y) / 256;
-        obj->unk276 = obj->unk278 - (focus->yAdj1 + focus->yAdj2 - top_y) / 256;
+        obj->unk278 = (focus->unk10 - top_y) / 256;
+        obj->unk276 = obj->unk278 - (focus->unk14 + focus->unk18 - top_y) / 256;
         rel_y = obj->unk276 - obj->scrollY;
         if (focus->unk25C >= 0)
         {
             dead_top = obj->unk28E;
             dead_bottom = obj->unk28F;
-            rel_y -= focus->height;
+            rel_y -= focus->unk283;
         }
         else
         {
@@ -448,23 +416,23 @@ void camera_update(struct SceneObj *obj, s32 focus_idx)
         }
         if (!scrolled_y)
         {
-            if (focus->y > focus->unk38)
+            if (focus->unk10 > focus->unk38)
             {
                 rel_y = obj->unk276 - obj->scrollY;
                 if ((s16)rel_y > (s16)dead_bottom)
                 {
-                    if (focus->yAdj2 > 0)
+                    if (focus->unk18 > 0)
                         obj->scrollY += obj->unk276 - prev_y;
                     else
                         obj->scrollY += obj->unk278 - low_y;
                 }
-                else if (focus->unk25C >= 0 && focus->yAdj1 == focus->unk24C)
+                else if (focus->unk25C >= 0 && focus->unk14 == focus->unk24C)
                 {
                     if ((s16)(obj->unk278 - obj->scrollY) > (s16)dead_bottom)
                         obj->scrollY += obj->unk278 - low_y;
                 }
             }
-            else if (focus->yAdj1 + focus->yAdj2 < focus->unk3C + focus->unk40)
+            else if (focus->unk14 + focus->unk18 < focus->unk3C + focus->unk40)
             {
                 rel_y = obj->unk276 - obj->scrollY;
                 if ((s16)rel_y > (s16)dead_bottom)
@@ -735,13 +703,13 @@ s32 obj_has_pending_bits(struct SceneObj *obj)
 void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY)
 {
     struct Entity *entity = (struct Entity *)obj->entities[index];
-    s32 x = entity->x;
+    s32 x = entity->unkC;
     s32 y;
 
     if (x < 0)
         x += 0xFF;
     *screenX = (x >> 8) - obj->camX;
-    y = entity->y - entity->yAdj1 - entity->yAdj2;
+    y = entity->unk10 - entity->unk14 - entity->unk18;
     if (y < 0)
         y += 0xFF;
     *screenY = (y >> 8) - obj->camY;
@@ -1027,7 +995,7 @@ void destroy_obj_children(struct SceneObj *obj)
 
         if (e != 0)
         {
-            struct EntryProc *p = e->proc;
+            struct EntryProc *p = (struct EntryProc *)e->unk338;
 
             p->fn((u8 *)e + p->offset, 3);
         }

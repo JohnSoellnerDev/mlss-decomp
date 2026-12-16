@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/status_scroll.h"
 
 struct GaugeGroup
 {
@@ -41,16 +42,6 @@ extern u8 gSys[];
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 void obj_list_pass_0a8c(void);
-
-// Per-scanline BG1/BG2 scroll table of the status screen, fed to the registers by HBlank DMA.
-struct StatusScroll
-{
-    u8 flags;
-    u8 filler1;
-    u16 top;
-    s32 scroll[4];
-    u16 lines[160][4];
-};
 
 extern struct StatusScroll *gUnk_03001008;
 extern u16 gUnk_0300100C;

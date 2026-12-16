@@ -1,17 +1,15 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/vt_slot.h"
+#include "struct/mode3.h"
+#include "struct/bit5.h"
+#include "struct/bit3.h"
+#include "struct/bit6.h"
+#include "struct/bit2.h"
+#include "struct/bit4.h"
 
 struct Enemy;
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Enemy *party[4];
-    u8 filler38[0x124 - 0x38];
-    u16 unk124;         // map id? (0x81, 0x83, 0x157, ... pick per-map edge rules)
-    u8 filler126[0x208 - 0x126];
-    u8 flags208;
-};
 
 struct DirBits
 {
@@ -19,56 +17,7 @@ struct DirBits
     u8 rest : 5;
 };
 
-struct Mode3
-{
-    u8 mode : 3;
-    u8 rest : 5;
-};
-
-struct Bit4
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-struct Bit3
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
-
-struct Bit6
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
-};
-
-struct Bit5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
-struct Bit2
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 hi5 : 5;
-};
-
 typedef void (*EnemyFn)(void);
-
-/* A slot of the table at Enemy.methods: the function and the offset to add to the object. */
-struct VtSlot
-{
-    s16 offset;
-    u16 filler2;
-    u32 (*fn)();
-};
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -321,7 +270,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     {
         struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
 
-        if ((entry->fn((u8 *)ent + entry->offset) & 1) == 0)
+        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 1) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
@@ -397,7 +346,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     {
         struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
 
-        if ((entry->fn((u8 *)ent + entry->offset) & 2) == 0)
+        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 2) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
@@ -468,7 +417,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     {
         struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
 
-        if ((entry->fn((u8 *)ent + entry->offset) & 4) == 0)
+        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 4) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);
@@ -562,7 +511,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     {
         struct VtSlot *entry = (struct VtSlot *)(ent->methods + 0x68);
 
-        if ((entry->fn((u8 *)ent + entry->offset) & 8) == 0)
+        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 8) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->x, 0x1000);

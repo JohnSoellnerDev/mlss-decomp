@@ -1,6 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/model_ctx.h"
+#include "struct/sprite_rec.h"
+#include "struct/part_template.h"
+#include "struct/sprite_part.h"
+#include "struct/task_node.h"
+#include "struct/rec_bits.h"
 
 struct TwBit4
 {
@@ -16,38 +22,11 @@ struct TwBit5
     u8 rest : 2;
 };
 
-/* A node in one of the task lists in TaskState (list40..list50). run_task_list calls fn(node) once per frame;
-   a node whose fn is 0 is taken off its list and returned to freeList. */
-struct TaskNode
-{
-    struct TaskNode *next;
-    void *fn;    /* per-frame callback */
-    void *obj;   /* object the callback works on */
-    void *data;
-    u16 timer;
-};
-
 /* A part's graphics info; tileBlockList is its list in the tile-block list table (load_table_entries). */
 struct PartTable
 {
     u8 filler0[2];
     u16 tileBlockList;
-};
-
-struct SpritePart
-{
-    u8 filler0[0x10];
-    u8 *ptr10;
-    u8 filler14[0x7E - 0x14];
-    u8 mode;
-    u8 filler7F[0xCD - 0x7F];
-    s8 unkCD;
-    u8 filler0CE[0xE4 - 0xCE];
-    struct PartTable *table;
-    u8 filler0E8[0xF0 - 0xE8];
-    struct PartRunner *runner;
-    u8 filler0F4[0x110 - 0xF4];
-    u8 flags110;
 };
 
 struct PartRunner
@@ -149,19 +128,6 @@ struct RingHead
     u8 flags;
 };
 
-struct SpriteRec
-{
-    u8 filler0[0x12];
-    u8 state;
-};
-
-struct RecBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
 struct SlideData
 {
     u8 filler0[4];
@@ -261,13 +227,6 @@ void *create_map_object(void *mem, u32 prio, const void *tag, u32 cfg, u32 a, u3
 extern const u8 gMapObjTag[];
 void task_init_map(struct TaskNode *task);
 extern u8 *gWorkBuf;
-struct ModelCtx
-{
-    u8 filler0[8];
-    u16 unk8;
-    u8 filler0A[0x3C - 0xA];
-    u8 *list3C;
-};
 extern struct ModelCtx *gModelCtx;
 struct ObjBit2
 {
@@ -608,7 +567,7 @@ void obj_start_anim(struct SpriteObj *obj)
             anim = 0x2068;
         }
         sprite_set_action(obj, 0xC, anim, 0);
-        ((struct RecBits *)&obj->rec->state)->mode = 1;
+        ((struct RecBits *)&obj->rec->bits12)->mode = 1;
         effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         obj->stateFn = (void *)obj_finish_anim;
     }
@@ -621,7 +580,7 @@ void task_finish_anim(struct TaskNode *task)
 {
     struct SpriteObj *obj = task->obj;
 
-    if ((obj->rec->state & 8) != 0)
+    if ((obj->rec->bits12 & 8) != 0)
     {
         if (obj->ring->kind == -1)
         {
@@ -633,7 +592,7 @@ void task_finish_anim(struct TaskNode *task)
             sprite_set_action(obj, 1, 0x2068, 0);
             set_slot_value(0x14E, -1);
         }
-        ((struct RecBits *)&obj->rec->state)->mode = 0;
+        ((struct RecBits *)&obj->rec->bits12)->mode = 0;
         set_cur_flags_pending(0x80000);
         ((struct RecBits *)&obj->ring->flags)->unk0 = 0;
         task->fn = 0;
@@ -707,7 +666,7 @@ void task_slide_step(struct TaskNode *task)
  * object's state callback. */
 void obj_finish_anim(struct SpriteObj *obj)
 {
-    if ((obj->rec->state & 8) != 0)
+    if ((obj->rec->bits12 & 8) != 0)
     {
         if (obj->ring->kind == -1)
         {
@@ -717,7 +676,7 @@ void obj_finish_anim(struct SpriteObj *obj)
         {
             sprite_set_action(obj, 1, 0x2068, 0);
         }
-        ((struct RecBits *)&obj->rec->state)->mode = 0;
+        ((struct RecBits *)&obj->rec->bits12)->mode = 0;
         obj->stateFn = 0;
     }
 }
@@ -864,13 +823,6 @@ struct PickMask
     u32 tiles2 : 10;
     u32 tiles4 : 10;
     u32 unk30 : 2;
-};
-/* A battle part's template (0x2C bytes); tiles points at its tile-block list id first. */
-struct PartTemplate
-{
-    u8 filler0[8];
-    u16 *tiles;
-    u8 fillerC[0x2C - 0xC];
 };
 extern const struct PartTemplate gPartTemplates[];
 extern const u16 gPartSetupA;

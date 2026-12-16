@@ -1,66 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x11];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;    /* hp */
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;  /* bit 1: damage that would defeat it doesn't */
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
 
 struct HeroBody
 {
@@ -131,12 +79,6 @@ struct World
     struct HeroBody *layers;
     u8 filler7C[0x24C - 0x7C];
     void *focus24C;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -661,7 +603,7 @@ void hero_b_step_window_bcd28(struct HeroBody *body)
     if (step_in_window(b_body, lead_near, step_end))
     {
         set_body_part(b_body, 2, 0x18, 0, 0);
-        if ((gSys.pressed & 2) != 0)
+        if ((gSys.unk3E & 2) != 0)
         {
             obj_free_parts(b_body);
             world_mode_or2();
@@ -696,7 +638,7 @@ void hero_b_step_window_bcd28(struct HeroBody *body)
     if (b_body->progress > step_end)
         goto after_zero;
 
-    if ((gSys.pressed & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto after_zero;
 
     world_mode_or2();
@@ -1168,7 +1110,7 @@ void hero_a_press_link_080bdbb0(struct HeroBody *body)
     partner = body->partner;
     step_motion(bodyA);
     set_body_part(bodyA, 1, 0x18, 4, 0);
-    if (gSys.pressed & 1)
+    if (gSys.unk3E & 1)
         bodyA->unkA4++;
     if ((bodyA->frame == 0x100 && bodyA->unkA4 > 0) || bodyA->unkA4 > 2)
     {

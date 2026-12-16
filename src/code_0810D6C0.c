@@ -1,4 +1,7 @@
 #include "global.h"
+#include "struct/contact_bits.h"
+#include "struct/sys_state.h"
+#include "struct/fig.h"
 
 struct Obj
 {
@@ -24,22 +27,6 @@ struct Obj
     s32 unkE0;
     u8 fillerE4[0xEC - 0xE4];
     s16 unkEC;
-};
-
-struct Fig
-{
-    u8 filler0[0x7E];
-    u8 unk7E;
-    u8 filler7F[0xEC - 0x7F];
-    s16 unkEC;
-};
-
-struct SysState
-{
-    u8 filler0[0x3E];
-    u16 held;
-    u8 filler40[0x880 - 0x40];
-    u16 *oamPtr;
 };
 
 struct MarkerPos
@@ -1076,14 +1063,6 @@ void apply_slot_reward(u32 value, u32 count);
 s32 action_factor(struct PartnerObj *a, struct PartnerObj *b, u32 flags);
 void body_set_pose(u32 art, struct PartnerObj *body, s32 x, s32 y);
 void apply_partner_effect(struct PartnerObj *a, struct PartnerObj *b, s32 strength, s32 c, s32 x, s32 z, s32 d);
-struct ContactBits
-{
-    u8 b0 : 1;
-    u8 stage : 1;
-    u8 running : 1;
-    u8 rest : 5;
-};
-
 /* The same flags (gWorld byte 0x2C1) reached as a field of the world itself */
 struct WorldContact
 {

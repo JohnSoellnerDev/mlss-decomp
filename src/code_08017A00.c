@@ -1,5 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/dma_channel.h"
+#include "struct/dma_regs.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000014[];
@@ -155,21 +157,6 @@ struct SysArea
 #define SYS_FLAG_OAM_BUF  0x08 /* the OAM buffer being filled */
 #define SYS_FLAG_OAM_SWAP 0x20 /* set: the buffers swap every frame (the other one is shown) */
 #define SYS_FLAG_CPU_COPY 0x40 /* copy OAM and palettes with the CPU instead of DMA3 */
-
-struct DmaChannel
-{
-    vu32 src;
-    vu32 dst;
-    vu16 cntL;
-    vu16 cntH;
-};
-
-struct DmaRegs
-{
-    vu32 src;
-    vu32 dst;
-    vu32 ctl;
-};
 
 /* Key state of one input slot (an array of them at gUnk_03000374), updated by update_key_state.
  * Key bits are the GBA's 10 KEYINPUT bits. */

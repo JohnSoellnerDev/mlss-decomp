@@ -1,6 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/action_bits.h"
+#include "struct/half_bit0.h"
+#include "struct/chain_node.h"
+#include "struct/pose_bits12.h"
 
 struct HalfBits1_2
 {
@@ -9,32 +15,9 @@ struct HalfBits1_2
     u16 hi : 13;
 };
 
-struct HalfBit0
-{
-    u16 bit0 : 1;
-    u16 hi : 15;
-};
-
-struct ChainNode
-{
-    struct ChainNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
-};
-
 /* gSys offsets: two 1 KiB OAM buffers, and the byte whose bit 3 picks the one being filled */
 #define SYS_OAM_BUFFER 0x80
 #define SYS_OAM_BANK 0x888
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 counter0C;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flip;
-    u8 flags;
-};
 
 struct ActorObj
 {
@@ -107,29 +90,6 @@ static inline void set_rebuild_flag(struct ActorObj *obj)
 
     *flags = *flags | 0x20;
 }
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct ActionBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct PoseBits12
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 /* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)
@@ -353,7 +313,7 @@ void obj_begin_chain(struct ActorObj *obj)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         child = obj_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
-                          obj->posH / 0x100 + 0x18, ((u32)obj->pose->flip << 25) >> 31, 1);
+                          obj->posH / 0x100 + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         child->dx = 0;
         ((struct HalfBit0 *)&child->flags79)->bit0 = 1;

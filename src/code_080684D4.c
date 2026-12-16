@@ -1,26 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0xC];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
-
-struct ActorData
-{
-    u8 filler0[0x38];
-    struct Actor *ref38;
-    u8 filler3C[0xD8 - 0x3C];
-    s32 targetX;
-    s32 targetY;
-    u8 fillerE0[0xEC - 0xE0];
-    s16 slot;
-};
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/pose.h"
+#include "struct/actor_data.h"
 
 struct Actor
 {
@@ -84,21 +68,6 @@ void actor_slide_left_to_target(struct Actor *obj);
 void obj_wait_child_then_place(struct Actor *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
 u32 query_contact(struct Actor *obj, u32 a, u32 b);
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -216,7 +185,7 @@ void obj_spawn_child_append(struct Actor *obj)
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         data = obj->data;
         spawned = obj_spawn(data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                            obj->baseH / 0x100 + 4, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+                            obj->baseH / 0x100 + 4, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
         if (tail != 0)
@@ -340,7 +309,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
-    if (other != other->data->ref38)
+    if (other != (struct Actor *)other->data->members)
     {
         result = 1;
     }
@@ -507,7 +476,7 @@ void obj_spawn_child_412b(struct Actor *obj)
     {
         part = obj->data;
         child = obj_spawn(part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 2,
-                          ((u32)obj->pose->unk11 << 25) >> 31, 1);
+                          ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
         inherit_flags_77(obj, child);

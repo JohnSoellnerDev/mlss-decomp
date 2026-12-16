@@ -1,68 +1,15 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x06];
-    u16 scale;
-    u8 filler08[0x11 - 0x08];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 flagsF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
+#include "struct/world_mode_bits.h"
 
 struct HeroBody
 {
@@ -129,19 +76,6 @@ struct World
     struct Hero *heroA;
     struct Hero *heroB;
     struct SpriteListItem *sprites;
-};
-
-struct WorldModeBits
-{
-    u8 unk0 : 4;
-    u8 field4 : 2;
-    u8 unk6 : 2;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 held;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -268,7 +202,7 @@ void hero_b_active_link_partner(struct HeroBody *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
         body_b->count++;
         partnerData = partner->data;
-        if (partnerData->flagsF6 > 0 || (partnerData->flags111 & 2) != 0)
+        if (partnerData->unkF6 > 0 || (partnerData->flags111 & 2) != 0)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             fxX = partner->targetX / 0x100 + partner->ofsX;
@@ -649,7 +583,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
         else if (kind == 0x40)
             set_body_part(a_body, 0xFF000000, -0x18, 0, 0);
 
-        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.held & 1) != 0)
+        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.unk3E & 1) != 0)
         {
             body_set_pose(7, a_body, -0x24, 0);
             obj_free_parts(b_body);
@@ -665,7 +599,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
             }
             a_body->timer = (a_body->timer & 0xFFF) | 0x3000;
         }
-        else if ((gSys.held & 2) != 0)
+        else if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(1, b_body, 0x2E, -8);
             obj_free_parts(b_body);
@@ -703,7 +637,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     if (a_body->progress > end)
         goto after_zero;
 
-    if ((gSys.held & 3) == 0)
+    if ((gSys.unk3E & 3) == 0)
         goto after_zero;
 
     pair_mode_set(2);
@@ -829,7 +763,7 @@ void sprite_fx_hero_a_active_link_partner(struct HeroBody *body)
         resolve_contact_action(body_a, partner, 0, 0, 0x0403218A);
         body_a->count++;
         partnerData = partner->data;
-        if (partnerData->flagsF6 > 0 || (partnerData->flags111 & 2) != 0)
+        if (partnerData->unkF6 > 0 || (partnerData->flags111 & 2) != 0)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             s32 fxX = partner->targetX / 0x100 + partner->ofsX - 0x14;
@@ -1227,7 +1161,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   if (step_in_window(heroA, windowStart, windowEnd))
   {
     set_body_part(heroA, 1, 0x18, 4, 1);
-    if ((gSys.held & KEY_A) != 0)
+    if ((gSys.unk3E & KEY_A) != 0)
     {
       body_set_pose(2, heroA, -8, -0x24);
       heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_HIT);
@@ -1257,9 +1191,9 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   {
     goto judged;
   }
-  if ((gSys.held & KEY_A) == 0)
+  if ((gSys.unk3E & KEY_A) == 0)
   {
-    if ((gSys.held & (KEY_A | KEY_B)) == 0)
+    if ((gSys.unk3E & (KEY_A | KEY_B)) == 0)
     {
       goto judged;
     }

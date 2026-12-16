@@ -1,62 +1,20 @@
 #include "global.h"
 #include "structs.h"
-
-struct TaskObj
-{
-    u8 filler0[0x18];
-    const void *cb18;
-};
+#include "struct/lo3_bits.h"
+#include "struct/byte_bits.h"
+#include "struct/task_obj.h"
+#include "struct/sub_bits12.h"
+#include "struct/field_sub.h"
+#include "struct/flags216_bits.h"
 
 extern const u8 gEntryUpdateTaskClass[];
 extern const u8 gObjUpdateOamTaskClass[];
-
-struct FieldSub
-{
-    s16 posX;
-    s16 posY;
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0xE - 0x8];
-    u16 unkE;
-    u8 filler10;
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16; /* sprite entry index in its bank */
-    u8 filler18[0x1C - 0x18];
-    u16 unk1C;
-    u8 unk1E;  /* bits 0-3: sprite bank (gTableEntryRows) */
-    u8 unk1F;
-    u8 unk20;
-    u8 unk21;
-    u8 unk22;
-    u8 unk23;
-    u8 filler24[0x28 - 0x24];
-    u16 unk28; /* struct SubBits28 */
-    u16 unk2A;
-    u16 unk2C;
-    u8 filler2E[0x48 - 0x2E];
-    u8 *gfx48; /* graphics; +4: the packed tiles */
-};
 
 struct SubBits28
 {
     u8 filler0[0x28];
     u16 width : 9;
     u16 hi7 : 7;
-};
-
-/* flags216 bits 2-4: the facing mode copied from the sprite entry word (see decode_coord_mode) */
-struct Flags216Bits
-{
-    u8 filler0[0x216];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 dirMode : 2;
-    u8 allDirsDrawn : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct Flags213Bits
@@ -66,28 +24,12 @@ struct Flags213Bits
     u8 hi2 : 2;
 };
 
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
 struct SubBits1F
 {
     u8 filler0[0x1F];
     u8 lo2 : 2;
     u8 mid2 : 2;
     u8 hi4 : 4;
-};
-
-struct SubBits12
-{
-    u8 filler0[0x12];
-    u8 bit0 : 1;
-    u8 pair12 : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
 };
 
 struct Flags213Dirty
@@ -118,18 +60,6 @@ struct Flags20EBits
     u8 lo3 : 3;
     u8 mid3 : 3;
     u8 hi2 : 2;
-};
-
-struct ByteBits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct Word214Bits
@@ -784,14 +714,14 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->vt338 = (struct FieldVtable *)gObjBaseClass;
     obj->unk01 = 0xFF;
     obj->unk29 = -1;
-    ((struct ByteBits *)&obj->flags20C)->bit0 = 1;
+    ((struct ByteBits *)&obj->flags20C)->b0 = 1;
     ((struct Flags20EBits *)&obj->flags20E)->mid3 = 1;
     ((struct ByteBits *)&obj->flags20F)->bit1 = 1;
-    ((struct ByteBits *)&obj->flags210)->bit0 = 0;
+    ((struct ByteBits *)&obj->flags210)->b0 = 0;
     ((struct ByteBits *)&obj->flags210)->bit1 = 1;
-    ((struct ByteBits *)&obj->flags210)->bit2 = 1;
-    ((struct ByteBits *)&obj->flags210)->bit3 = 1;
-    ((struct ByteBits *)&obj->flags210)->bit6 = 1;
+    ((struct ByteBits *)&obj->flags210)->b2 = 1;
+    ((struct ByteBits *)&obj->flags210)->b3 = 1;
+    ((struct ByteBits *)&obj->flags210)->b6 = 1;
     ((struct Lo3Bits *)&obj->flags2B5)->lo3 = 0;
     ((struct Lo3Bits *)&obj->flags2B7)->rest = 0x1F;
     ((struct Lo3Bits *)&obj->flags2B8)->lo3 = 7;
@@ -1130,8 +1060,8 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         ((struct SubBits12 *)sub)->bit4 = bits;
         sub->unk2A = ((struct SubSpriteSave *)obj)->unk2A;
         sub->unk2C = ((struct SubSpriteSave *)obj)->unk2C;
-        sub->unk4 = ((struct SubSpriteSave *)obj)->unk04;
-        sub->unk6 = ((struct SubSpriteSave *)obj)->unk06;
+        sub->scaleX = ((struct SubSpriteSave *)obj)->unk04;
+        sub->scaleY = ((struct SubSpriteSave *)obj)->unk06;
     }
     else
     {
@@ -1147,7 +1077,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     if (!(obj->flags212 & 0x20))
     {
         obj_load_part_shape(obj);
-        ((struct ByteBits *)&obj->flags212)->bit5 = 1;
+        ((struct ByteBits *)&obj->flags212)->b5 = 1;
     }
 }
 
@@ -1252,8 +1182,8 @@ void obj_copy_sub_fields(struct FieldObj *obj)
     save->frame = obj->sub->unk23;
     save->unk2A = obj->sub->unk2A;
     save->unk2C = obj->sub->unk2C;
-    save->unk04 = obj->sub->unk4;
-    save->unk06 = obj->sub->unk6;
+    save->unk04 = obj->sub->scaleX;
+    save->unk06 = obj->sub->scaleY;
     save->valid = 1;
 }
 
@@ -1409,7 +1339,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         + (s16)(obj->unk23B + 1);
     obj->sub->posX = subX;
     obj->sub->posY = subY;
-    obj->sub->unkE = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->unk10 / 256);
+    obj->sub->depth = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->unk10 / 256);
     if ((u32)((struct Word20CBits *)&obj->flags20C)->moveMode <= 2)
     {
         linked = obj->unk238 >= 0 ? objs[obj->unk238] : NULL;
@@ -1436,7 +1366,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     {
         if (obj->sub->unk12 & 0x20)
         {
-            ((struct ByteBits *)&obj->flags217)->bit0 = 1;
+            ((struct ByteBits *)&obj->flags217)->b0 = 1;
             pair = ((struct SubBits12 *)obj->sub)->pair12;
             obj_queue_update(obj->sub);
             ((struct SubBits12 *)obj->sub)->pair12 = pair;

@@ -1,6 +1,9 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "structs.h"
+#include "struct/gear_row.h"
+#include "struct/bro_stats.h"
+#include "struct/gear8_row.h"
 
 u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -13,33 +16,6 @@ extern u8 *gUnk_03000FF8;
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 extern u8 *gUnk_03000FC0;
-
-/* A bro's record in gParty (0x3C bytes each). */
-struct BroStats
-{
-    u8 filler0[4];
-    u32 exp : 24;
-    u32 unk7 : 8;
-    u8 filler8[0xE - 8];
-    u16 hp;
-    u16 maxHpBase;
-    u16 maxHp;
-    u16 bp;
-    u16 maxBpBase;
-    u16 maxBp;
-    u16 powBase;
-    u16 pow;
-    u16 defBase;
-    u16 def;
-    u16 speedBase;
-    u16 speed;
-    u16 stacheBase;
-    u16 stache;
-    u8 filler2A[0x30 - 0x2A];
-    u8 level;
-    u8 gear[3];
-    u8 filler34[0x3C - 0x34];
-};
 
 /* gParty: the two bros' records first. */
 struct Party
@@ -57,28 +33,9 @@ struct LevelExp
 } __attribute__((packed, aligned(2)));
 extern struct LevelExp gLevelExpTable[2][99];
 
-/* A row of gRowTable and gRowTableC (20 bytes): the stats of the gear's two bonuses and its icon
- * tile offset. */
-struct GearRow
-{
-    u8 filler0[6];
-    u8 stat1;
-    u8 filler7[0xA - 7];
-    u8 stat2;
-    u8 fillerB[0x11 - 0xB];
-    u8 icon;
-    u8 filler12[2];
-};
 extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
 
-/* A row of gRowTable8 (8 bytes): the stat of the gear's bonus at +4. */
-struct Gear8Row
-{
-    u8 filler0[4];
-    u8 stat;
-    u8 filler5[8 - 5];
-};
 extern struct Gear8Row gRowTable8[];
 
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
@@ -296,7 +253,7 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
     {
         /* kinds 3 and up leave the tile unset */
         if ((obj->mode & 0x7F) == 0)
-            iconTile = (u16)(0x1DA + gRowTable[obj->gear[obj->cursor]].icon);
+            iconTile = (u16)(0x1DA + gRowTable[obj->gear[obj->cursor]].wearers11);
         else if ((obj->mode & 0x7F) == 1)
             iconTile = 0x1DA;
         else if ((obj->mode & 0x7F) == 2)
@@ -373,7 +330,7 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
             mark = 0;
             if ((obj->mode & 0x7F) == 0)
             {
-                rowTile = (u16)(0x1DA + gRowTable[obj->gear[slot]].icon);
+                rowTile = (u16)(0x1DA + gRowTable[obj->gear[slot]].wearers11);
                 if (obj->gear[slot] == gParty->bros[0].gear[1] && obj->gear[slot] == gParty->bros[1].gear[1])
                     mark = 3;
                 else if (obj->gear[slot] == gParty->bros[0].gear[1])
@@ -518,7 +475,7 @@ u32 draw_member_status_page(struct StatusScreen *screen, u32 oam)
         /* raised by 6 with flag 0x222 and by 5 more with flag 0x220 */
         s32 y = 0x6C - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 5 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 6;
 
-        oam = draw_sprite(oam, 0xD, y, 0, 0, 0, (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].icon), 2, 2, 0, 0);
+        oam = draw_sprite(oam, 0xD, y, 0, 0, 0, (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].wearers11), 2, 2, 0, 0);
     }
     if (gParty->bros[screen->member].gear[0] != 0xFF)
     {

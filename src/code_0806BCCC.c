@@ -1,29 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 cmd;
-};
-
-struct Flags79Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct Flags77Bits
-{
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/flags79_bits.h"
+#include "struct/actor_world.h"
+#include "struct/flags77_bits.h"
 
 struct ActorPart
 {
@@ -37,78 +21,8 @@ struct ActorPart
     s16 unkF6;
 };
 
-struct ActorWorld
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
-};
-
 extern struct ActorWorld *gWorld;
 extern u32 gUnk_03000E3C;
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
@@ -340,10 +254,10 @@ void actor_spawn_motion_child(struct ActorObj *obj)
         child = obj_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseH / 0x100 + 0x20, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         obj->child = child;
-        ((struct Flags78Bits *)&child->flags78)->kind = 6;
+        ((struct Flags78Bits *)&child->dir)->kind = 6;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
-        child->unk6C = obj->unk6C;
+        child->unk6C = (u32)obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler58 = (void (*)(struct ActorObj *))actor_unlink_partners_and_release;
@@ -351,11 +265,11 @@ void actor_spawn_motion_child(struct ActorObj *obj)
         child->targetX = obj->owner->part->targetX;
         child->targetY = obj->owner->part->targetY;
         child->targetH = obj->owner->part->targetH + 0x8000;
-        ((struct Flags79Bits *)&child->flags79)->bit5 = 1;
+        ((struct Flags79Bits *)&child->flags)->bit5 = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
-        child->tag = obj->tag;
+        child->byte74 = obj->byte74;
         child->state = actor_wait_index_then_timer;
         obj->state = actor_idle_when_pose_active;
     }
@@ -376,7 +290,7 @@ void actor_retarget_to_owner_part(struct ActorObj *obj)
         obj->targetX = obj->owner->part->targetX;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->owner->part->targetH;
-        ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
@@ -544,12 +458,12 @@ void actor_spawn_counted_child(struct ActorObj *obj)
             child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100,
                               obj->baseH / 0x100, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             obj->child = child;
-            ((struct Flags79Bit0 *)&child->flags79)->bit0 = 1;
+            ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;
             copy_flags77_bits(obj, child);
             child->handler68 = on_arrive;
-            child->unk6C = obj->unk6C;
+            child->unk6C = (u32)obj->unk6C;
             child->owner = obj->owner;
-            child->counter = obj->counter + 1;
+            child->byte75 = obj->byte75 + 1;
             obj->state = actor_action8_or_10_timer;
         }
     }

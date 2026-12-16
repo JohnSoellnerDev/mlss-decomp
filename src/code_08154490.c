@@ -1,6 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/sub_obj.h"
+#include "struct/pickup.h"
+#include "struct/homing_obj.h"
+#include "struct/homing_sprite.h"
+#include "struct/step_vt.h"
 
 struct Char {
     u8 filler0[4];
@@ -71,21 +76,6 @@ struct TrackObj {
     s16 unk38;
 };
 
-struct SubObj {
-    u16 unk00;
-    u16 unk02;
-    u16 unk04;
-    u16 unk06;
-    u8 filler08[0x4];
-    u16 unkC;
-    u16 unkE;
-    u8 filler10;
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0xC];
-    u8 unk1F;
-};
-
 extern const u8 gTransitionClassE080[];
 struct SubObj *obj_get_sprite(void *obj);
 
@@ -142,57 +132,6 @@ enum {
 // Upward speed (-0x190 in velY's 8.8 fixed point) a pickup jumps with.
 #define PICKUP_JUMP_SPEED 0xFE70
 
-// A thing on the ground that one of the heroes collects (obj_behavior_e160, obj_behavior_e1a0).
-struct Pickup {
-    struct SubObj *unk00;
-    s32 x;
-    s32 y;
-    u8 filler0C[8];
-    s16 velX;
-    u8 filler16[2];
-    u16 velY;
-    u8 filler1A[2];
-    u16 accelX;
-    u8 filler1E[2];
-    u16 weight;       // added to the frame's gravity
-    u8 filler22[2];
-    u8 state;         // PICKUP_*
-    u8 filler25;
-    u8 collector;     // 0: hero A takes it, 1: hero B
-    u8 filler27[9];
-    struct E0E0Table *klass;
-    u8 filler34[4];
-    s32 unk38;
-    s32 unk3C;
-};
-
-/* An enemy that bobs in place, then flies at hero A once it is close (obj_behavior_e1e0, like
-   obj_cmd_seek_char in code_0815CA80.c); caught in the light it is stunned, then knocked away. */
-struct HomingObj {
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    u8 filler0C[8];
-    u16 vx;           /* 8.8 pixels a frame */
-    u8 filler16[2];
-    u16 vy;
-    u8 filler1A[2];
-    u16 heading;      /* HOMING_CHASE: 8.8 angle it flies at; HOMING_KNOCKED: x acceleration */
-    u8 filler1E[2];
-    u16 extraGravity; /* added to the frame's gravity while knocked away */
-    u8 filler22[2];
-    u8 state;         /* enum HomingState */
-    u8 filler25;
-    u8 waitBehind;    /* HOMING_WAIT: 0 = until hero A is 50 px past it, else until it is within 100 px */
-    u8 filler27[0x2E - 0x27];
-    u8 unk2E;         /* bit 0: still on screen */
-    u8 filler2F;
-    struct E0E0Table *klass;
-    u8 filler34[2];
-    u16 stunTimer;    /* HOMING_STUNNED: frames left */
-    u16 bobPhase;     /* index into gCosineTable for the up-and-down bob */
-};
-
 enum HomingState {
     HOMING_GONE,
     HOMING_CHASE,
@@ -200,15 +139,6 @@ enum HomingState {
     HOMING_KNOCKED,
     HOMING_STUNNED,
     HOMING_DONE,
-};
-
-struct HomingSprite {
-    u8 filler0[0xC];
-    u16 offsetY;
-    u8 fillerE[0x11 - 0xE];
-    u8 lo6 : 6;
-    u8 flipX : 1;
-    u8 bit7 : 1;
 };
 
 /* the hero it chases */
@@ -1450,14 +1380,6 @@ struct RecObj {
 extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
 
-/* The transition step running before, told to start (3) by transition_setup_scene. */
-struct StepVt {
-    u8 filler0[8];
-    s16 unk08; /* this offset */
-    u8 filler0A[2];
-    void (*unk0C)(void *, u32);
-};
-
 struct SceneStep {
     u8 filler0[4];
     const struct StepVt *klass;
@@ -1566,7 +1488,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     REG_IME = 1;
     if (step != NULL) {
         cls = step->klass;
-        cls->unk0C((u8 *)step + cls->unk08, 3);
+        cls->release((u8 *)step + cls->off8, 3);
     }
     if (scene->unk1F20 == 0) {
         mode = scene->unk1CC4 & 2;

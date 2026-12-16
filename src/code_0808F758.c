@@ -1,21 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct KeyState
-{
-    u8 filler0[0x3C];
-    u16 held;
-};
+#include "struct/key_state.h"
+#include "struct/action_bits.h"
+#include "struct/hold_actor.h"
 
 extern struct KeyState gSys;
-
-struct ActionBits
-{
-    u8 low : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
 
 struct PoseFlagBits
 {
@@ -25,54 +15,6 @@ struct PoseFlagBits
 };
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-
-struct HoldActor
-{
-    u8 filler0[0x8];
-    struct HoldPose *pose;
-    u8 filler0C[0x10 - 0xC];
-    s32 childX;
-    u8 filler14[0x18 - 0x14];
-    s32 height;
-    u8 filler1C[0x28 - 0x1C];
-    struct HoldData *data;
-    u8 filler2C[0x30 - 0x2C];
-    struct HoldActor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    s8 boxMinX; /* collision box, pixels from the base point */
-    s8 boxMaxX;
-    s8 boxMinY;
-    s8 boxMaxY;
-    s8 boxMinH;
-    s8 boxMaxH;
-    u8 filler4A[0x4C - 0x4A];
-    void (*state)(struct HoldActor *obj);
-    u8 filler50[0x68 - 0x50];
-    void (*callback)(struct HoldActor *obj);
-    const u8 *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 action;
-    u8 flags;
-    u8 filler78[0x79 - 0x78];
-    u8 childFlags;
-    u8 filler7A[0x84 - 0x7A];
-    s32 targetX;
-    u8 filler88[0x8C - 0x88];
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 speed;
-    u8 filler98[0x9C - 0x98];
-    s32 timer;
-    s32 childAngle;
-    s32 childSpeed;
-    u32 buttons;
-    u16 step;
-    u8 filler0AE[0xB2 - 0xAE];
-    u16 dh;
-};
 
 void sprite_set_action(struct HoldActor *obj, u32 action, u32 arg, u32 extra);
 void end_action(struct HoldActor *obj);
@@ -200,12 +142,12 @@ void jump_orbit_spawn_orbit_child_c(struct HoldActor *obj)
     child = obj_spawn(obj->data, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, 0, 1);
     obj->child = child;
     ((struct ActionBits *)&child->action)->mode = 3;
-    child->boxMinX = -10;
-    child->boxMaxX = 8;
-    child->boxMinY = -10;
-    child->boxMaxY = 10;
-    child->boxMinH = -3;
-    child->boxMaxH = 3;
+    child->unk44 = -10;
+    child->unk45 = 8;
+    child->unk46 = -10;
+    child->unk47 = 10;
+    child->unk48 = -3;
+    child->unk49 = 3;
     ((struct FlagsPhase *)&child->flags)->phase = 2;
     child->targetX = obj->baseX;
     child->targetH = child->baseH;
@@ -253,7 +195,7 @@ void orbit_step_e(struct HoldActor *obj)
     }
     if ((s16)*stepPtr != 4)
     {
-        if ((gSys.held & obj->buttons) == 0)
+        if ((gSys.unk3C & obj->buttons) == 0)
         {
             obj->state = orbit_wait_c;
             return;

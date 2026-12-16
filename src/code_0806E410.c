@@ -1,15 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
+#include "struct/actor_flag_bits.h"
 
 struct ActorPart
 {
@@ -21,63 +15,6 @@ struct ActorPart
     s16 slot;
     u8 filler2[0x11E - 0xEE];
     u16 unk11E;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *kind;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    u8 filler5C[0x60 - 0x5C];
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 phase;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
-struct ActorFlagBits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 high : 4;
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
@@ -109,8 +46,8 @@ void obj_pose_release_partner(struct ActorObj *obj)
     {
         register u32 action asm("r2");
 
-        obj_detach_active(obj->kind->pose);
-        ((struct ActorFlagBits *)&obj->kind->flags)->bit3 = 0;
+        obj_detach_active(obj->child->pose);
+        ((struct ActorFlagBits *)&obj->child->flags)->bit3 = 0;
         if (obj->paramA0 == 0)
         {
             if (obj->param9C == 0)
@@ -129,7 +66,7 @@ void obj_pose_release_partner(struct ActorObj *obj)
         obj->posY = obj->owner->part->targetY;
         obj->posH += 0x3000;
         obj->dh = 0;
-        obj->phase = 0x300; /* upward speed, slowed by 0x33 a frame */
+        obj->targetH = 0x300; /* upward speed, slowed by 0x33 a frame */
         obj->dx = obj->dir >> 5; /* obj_aim_at_owner puts it back */
         ((struct ActorFlagBits *)&obj->flags)->bit0 = 0;
         obj->dir = (obj->dir & 0x1F) | 0x60;
@@ -146,8 +83,8 @@ void obj_pose_release_partner(struct ActorObj *obj)
 void obj_drift_up_until_height(struct ActorObj *obj)
 {
     obj->posX += -0x300;
-    obj->posH += obj->phase;
-    obj->phase -= 0x33;
+    obj->posH += obj->targetH;
+    obj->targetH -= 0x33;
     obj->pose->unkC += 0x100;
     if (obj->posH <= 0x3000)
     {
@@ -183,7 +120,7 @@ void obj_timer_drift_left_exit(struct ActorObj *obj)
     {
         sound_stop_song(0x6C);
         set_slot_value(0x40, -1);
-        effect_spawn_at(0x1FCF, 0, obj->kind->kind->baseY / 0x100, obj->kind->kind->baseH / 0x100 - 0x30, obj);
+        effect_spawn_at(0x1FCF, 0, obj->child->child->baseY / 0x100, obj->child->child->baseH / 0x100 - 0x30, obj);
         obj->state = obj_aim_at_owner;
     }
 }
@@ -213,7 +150,7 @@ void obj_aim_at_owner(struct ActorObj *obj)
     *dirField = (*dirField & 0x1F) | facing;
     ((struct ActorFlagBits *)&obj->flags)->bit0 = 0;
     obj_list_remove(obj);
-    savedParam = &obj->phase;
+    savedParam = &obj->targetH;
     curve = &obj->param9C;
     *savedParam = *curve;
     obj->targetX = obj->owner->part->targetX;
@@ -264,39 +201,39 @@ void obj_arc_land(struct ActorObj *obj)
         {
             /* landed: restore the value obj_aim_at_owner saved in phase */
             obj->owner->posH = obj->owner->part->targetH;
-            obj->param9C = obj->phase;
+            obj->param9C = obj->targetH;
             obj->owner->state = 0;
             partner_link_update(obj, (u32)obj->owner, 0xFF);
-            sprite_entry_update(obj->kind->pose);
+            sprite_entry_update(obj->child->pose);
             if (obj->param9C == 0)
             {
                 sprite_set_action(obj, 0, 0x4112, 0);
                 sprite_set_action(obj, 0xE, 0, 0);
-                sprite_set_action(obj->kind, 0xE, 0, 0);
+                sprite_set_action(obj->child, 0xE, 0, 0);
             }
             else
             {
                 sprite_set_action(obj, 0, 0x4114, 0);
                 sprite_set_action(obj, 0xE, 0, 0);
-                sprite_set_action(obj->kind, 0xE, 0, 0);
+                sprite_set_action(obj->child, 0xE, 0, 0);
             }
             obj->pose->unkC = 0;
             /* place this object and its kind at x = 300 on the part's line */
             obj->posX = 0x12C00;
             obj->posY = obj->part->targetY;
             obj->posH = obj->part->targetH;
-            obj->kind->posX = 0x12C00;
-            obj->kind->posY = obj->posY;
-            obj->kind->posH = obj->posH;
-            ((struct ActorFlagBits *)&obj->kind->flags)->bit3 = 1;
+            obj->child->posX = 0x12C00;
+            obj->child->posY = obj->posY;
+            obj->child->posH = obj->posH;
+            ((struct ActorFlagBits *)&obj->child->flags)->bit3 = 1;
             obj->byte74 = obj->owner->byte74;
-            obj->kind->byte74 = obj->owner->byte74;
+            obj->child->byte74 = obj->owner->byte74;
             obj->byte75 = obj->owner->byte75;
-            obj->kind->byte75 = obj->owner->byte75 + 1;
+            obj->child->byte75 = obj->owner->byte75 + 1;
             /* then move to the part's target */
             obj->targetX = obj->part->targetX;
             obj->targetY = obj->part->targetY;
-            obj->phase = obj->part->targetH;
+            obj->targetH = obj->part->targetH;
             obj->motionSpeed = 0x180;
             ((struct ActorModeBits *)&obj->flags)->bit5 = 1;
             obj->motionStart = 0;

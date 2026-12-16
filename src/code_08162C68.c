@@ -1,33 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-struct EffectObj
-{
-    u32 unk00;
-    s32 unk04;
-    s32 unk08;
-    void *unk0C;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    s32 unk44;
-};
-struct SpritePos
-{
-    s16 x;
-    s16 y;
-};
-
+#include "struct/sprite_pos.h"
+#include "struct/sprite_bits12.h"
+#include "struct/effect_obj.h"
+#include "struct/sprite_bits11.h"
+#include "struct/big_obj.h"
 struct Timer
 {
     u16 limit;   /* frames to count to */
@@ -72,42 +50,6 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
         t = n;
     return from + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((to - from) * t, n);
 }
-
-struct BigObj
-{
-    u32 unk0;
-    u32 unk4;
-    u32 unk8;
-    u32 unkC;
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
-    u32 unk1C;
-    u32 unk20;
-    u32 unk24;
-    u32 unk28;
-    u32 unk2C;
-    u32 unk30;
-    u32 unk34;
-    u32 unk38;
-    u32 unk3C;      /* jump height offset (1/256 px, negative is up) */
-    u32 unk40;
-    u32 unk44;
-    u16 unk48;
-    u16 jumpLength; /* frames the jump lasts */
-    u16 jumpFrame;  /* frames into the jump */
-    u16 unk4E;
-    u16 unk50;
-    u16 unk52;
-    u16 unk54;
-    u16 unk56;      /* animation mode (BIGOBJ_ANIM_*), indexes the frame table at unk64 */
-    u16 unk58;
-    u16 jumpFlags;  /* BIGOBJ_JUMP_* */
-    u32 jumpPeak;   /* height offset at the top of the arc (1/256 px) */
-    u32 jumpCurve;  /* (half the arc's length)^2 * 256 / its height: unk3C = peak -/+ t^2 * 65536 / jumpCurve */
-    u32 unk64;
-    u32 unk68;
-};
 
 /* BigObj.unk56 while jumping */
 #define BIGOBJ_ANIM_JUMP_UP 2
@@ -325,20 +267,6 @@ void obj_set_anim_from_offset(struct BigObj *obj)
         obj_release_slots((void *)obj->unk14);
     }
 }
-
-struct SpriteBits11
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SpriteBits12
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi : 3;
-};
 
 /* byte 0x12 of a sprite, with its bits 1-2 */
 struct SpriteMode12

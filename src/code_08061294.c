@@ -1,15 +1,5 @@
 #include "global.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 mode;
-};
+#include "struct/actor_pose.h"
 
 struct ActorPart
 {

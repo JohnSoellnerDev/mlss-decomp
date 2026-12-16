@@ -1,17 +1,7 @@
 #include "global.h"
 #include "structs.h"
-
-struct Cell
-{
-    u8 filler0[0x12];
-    u8 unk12;
-    u8 filler13[0x20 - 0x13];
-    s8 unk20;
-    u8 filler21[0x23 - 0x21];
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
-};
+#include "struct/cell.h"
+#include "struct/bits33_e.h"
 
 struct Enemy
 {
@@ -83,13 +73,6 @@ struct Bits1D8
     u8 lo : 2;
     u8 b2 : 1;
     u8 rest : 5;
-};
-
-struct Bits33E
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 rest : 3;
 };
 
 void wander_to_edge(struct Enemy *ent, s32 steps, s32 dist);

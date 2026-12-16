@@ -1,5 +1,11 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/bits3.h"
+#include "struct/behavior.h"
+#include "struct/flags20_d.h"
+#include "struct/word20_c.h"
+#include "struct/flags1_d6.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -14,26 +20,11 @@ struct Sprite
     s16 unk2C;
 };
 
-struct Flags20D
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
 struct Bits2
 {
     u8 lo2 : 2;
     u8 bit2 : 1;
     u8 rest : 5;
-};
-
-struct Word20C
-{
-    u32 low15 : 15;
-    u32 f15 : 3;
-    u32 rest : 14;
 };
 
 struct Flag210
@@ -67,16 +58,6 @@ struct Bits1
 };
 
 struct Actor;
-
-struct Owner
-{
-    u8 filler0[0x28];
-    void *entries[4];
-    u8 filler38[0x200 - 0x38];
-    struct Actor *tgtA;
-    struct Actor *tgtB;
-    u8 flags208;
-};
 
 struct Rec
 {
@@ -168,22 +149,6 @@ struct Flag33E
     u8 bit3 : 1;
     u8 bit4 : 1;
     u8 rest : 3;
-};
-
-struct Flags1D6
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-struct Bits3
-{
-    u8 field0 : 3;
-    u8 rest : 5;
 };
 
 struct Flag2B6
@@ -964,12 +929,6 @@ void enemy_after_fall_check_box(void *owner, struct Actor *ent, void **handlers)
     }
 }
 
-struct Behavior
-{
-    u8 filler0[0x17A];
-    u16 timerB;
-};
-
 /* One frame of a hop's fall: the height drops by the fall speed (dz) and the speed grows by the acceleration while
    the actor is still in the air. When the fall timer (behavior timerB) runs out, the motion bit (flags33E bit 3)
    is cleared and the next state, out[1], becomes the current one, out[0]. */
@@ -1066,7 +1025,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Actor *ent, void **o
 
     if (owner == NULL)
         speed = 0;
-    target = owner->tgtA;
+    target = (struct Actor *)owner->unk200;
     self->homeX = (pos = self, pos->posX);
     self->homeY = pos->posY;
     speed = *(u16 *)((u8 *)self->rec + self->index * 2 + 0x2A);

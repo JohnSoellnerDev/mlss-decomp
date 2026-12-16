@@ -1,5 +1,10 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/pair_sprite.h"
+#include "struct/bits2_a9.h"
+#include "struct/bits35_b.h"
+#include "struct/bits20_a.h"
+#include "struct/sprite_bit4.h"
 
 struct PairFrames
 {
@@ -14,20 +19,6 @@ struct PairFrames
     u8 filler12[0x16 - 0x12];
     u8 lo16 : 7;
     u8 bit16_7 : 1;
-};
-
-struct PairSprite
-{
-    s16 posX;
-    s16 posY;
-    u8 filler4[2];
-    u16 half6;
-    u8 filler8[0x12 - 0x8];
-    u8 flags12;
-    u8 filler13[0x21 - 0x13];
-    u8 byte21;
-    u8 filler22;
-    u8 byte23;
 };
 
 struct PairMethod
@@ -117,20 +108,6 @@ struct PairSub
     struct PairCtl *ctl36C;
     u8 filler370[0x388 - 0x370];
     struct PairSub *partner388;
-};
-
-struct Bits35B
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-struct SpriteBit4
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
 };
 
 struct PairObj
@@ -683,7 +660,6 @@ offs:
    by the source's frame count. Otherwise it updates the pair's graphics and counts down. */
 void update_obj_pair_anim(struct PairObj *obj)
 {
-    struct Bits2A9 { u8 lo6 : 6; u8 bit6 : 1; u8 bit7 : 1; };
     struct PairFlagBits2A9 { u8 filler0[0x2A9]; u8 lo2 : 2; u8 st : 3; u8 bit5 : 1; u8 bit6 : 1; u8 bit7 : 1; };
     struct Flags291 *bits;
     struct PairSub *unit;
@@ -930,14 +906,6 @@ void step_sub_pair(struct PairObj *pair)
     }
 }
 
-/* the low byte of PairObj.half20A */
-struct Bits20A
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-} __attribute__((packed));
-
 struct RecPair
 {
     u16 frame;
@@ -1073,7 +1041,7 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
         step = gKindTable14a8[sub->field355 / 4];
         last = step & 0x80;
         recA = sub->sprite->byte21;
-        recB = sub->sprite->byte23;
+        recB = sub->sprite->unk23;
         entry = step & 0x7F;
         id = gIdTable14b4[entry + ((sub->field359 >> 5) << 1)];
         obj_set_id(sub, id);
@@ -1181,7 +1149,7 @@ void update_sub_pair_d6ec(struct PairObj *pair)
         frameCode = gPairSpriteCodeTable[pair->subA->field355 / 4];
         lastFrame = frameCode & 0x80;
         recordA = pair->subA->sprite->byte21;
-        recordB = pair->subA->sprite->byte23;
+        recordB = pair->subA->sprite->unk23;
         spriteIndex = frameCode & 0x7F;
         spriteId = gPairSpriteIdTable[spriteIndex + ((pair->subA->field359 >> 5) << 1)];
         obj_set_id(pair->subA, spriteId);
@@ -1239,7 +1207,7 @@ void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
     u8 step = gUnk_083A1538[unit->field355 / 4];
     u32 last = step & 0x80;
     u8 recA = unit->sprite->byte21;
-    u8 recB = unit->sprite->byte23;
+    u8 recB = unit->sprite->unk23;
     u32 entry = step & 0x7F;
     u16 id = gUnk_083A1544[entry + ((unit->field359 >> 5) << 1)];
     obj_set_id(unit, id);

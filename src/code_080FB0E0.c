@@ -1,4 +1,7 @@
 #include "global.h"
+#include "struct/owner.h"
+#include "struct/obj_list.h"
+#include "struct/spr_bits12.h"
 
 struct OwnerState
 {
@@ -21,23 +24,6 @@ struct Slot
     u8 flags;
     u8 unk3D;
     u8 filler3E[0x40 - 0x3E];
-};
-
-struct ObjList
-{
-    u8 filler0[0x158];
-    struct Slot *slots;
-};
-
-struct Owner
-{
-    u8 filler0[0x14];
-    struct ObjList *list;
-    u32 type;
-    u8 filler1C[0x20 - 0x1C];
-    u32 aux;
-    struct OwnerState *state;
-    u8 *entry;
 };
 
 extern u8 *gUnk_03000FC0;
@@ -72,13 +58,6 @@ struct SprBits11
     u8 lo : 6;
     u8 b6 : 1;
     u8 b7 : 1;
-};
-
-struct SprBits12
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 hi : 3;
 };
 
 // Sets the mirror bit (bit 6 of the sprite byte at +0x11).
@@ -157,7 +136,7 @@ u32 cmd_place_slot_flags(struct Owner *owner, u32 unused, u32 *cmd)
  * sets its mirror bit from cmd[2] and marks bit 0x10 of its flag byte at 0x12. Returns 1. */
 u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    u8 slot = owner->state->cur9A0 - 1;
+    u8 slot = owner->unk24->cur9A0 - 1;
 
     set_tween_anim(owner->list, slot, cmd[0], cmd[1]);
     spr_set_b6(owner->list->slots[slot].obj, cmd[2]);
@@ -169,7 +148,7 @@ u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
  * mirror bit from cmd[1] and then sets its flags state from cmd[2]. */
 u8 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
 {
-    u8 slot = owner->state->cur9A0 - 1;
+    u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;
 
     set_tween_anim(owner->list, slot, cmd[0], 0);
@@ -183,7 +162,7 @@ u8 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
  * its tween sprite and animation, stores it back, and marks its +0x12 flag bit 4. Returns 1. */
 u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    u8 index = owner->state->cur9A0 - 1;
+    u8 index = owner->unk24->cur9A0 - 1;
 
     slot_load_object(owner, index);
     ensure_tween_sprite(owner->list, index, cmd[0]);
@@ -198,7 +177,7 @@ u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
  * clears its 0x10 flag, sets the mirror bit from cmd[2] and then sets its flags state from cmd[3]. */
 u8 cmd_place_obj_flags3(struct Owner *owner, u32 rec, u32 *cmd)
 {
-    u8 slot = owner->state->cur9A0 - 1;
+    u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;
 
     slot_load_object(owner, slot);
@@ -224,7 +203,7 @@ u32 cmd_obj_setup_global(struct Owner *owner, u32 unused, u32 *cmd)
 u32 cmd_reset_next_record(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u32 idx = cmd[0];
-    u8 *rec = (u8 *)owner->state + idx * 0xA8;
+    u8 *rec = (u8 *)owner->unk24 + idx * 0xA8;
     u8 *nextRec = rec + 0xA8;
     u8 *obj = owner->list->slots[idx].obj;
     s32 v;

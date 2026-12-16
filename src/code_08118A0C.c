@@ -3,6 +3,9 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "ram_routines.h"
+#include "struct/sprite_rec.h"
+#include "struct/area_entry.h"
+#include "struct/menu_keys.h"
 
 struct WindowObj;
 
@@ -11,14 +14,6 @@ struct WindowChild
     u8 filler0[0x14];
     struct WindowObj *unk14;
     const void *cls18;
-};
-
-struct SpriteRec
-{
-    u16 x;
-    s16 y;
-    u8 filler4[0x12 - 0x4];
-    u8 b12;
 };
 
 struct WindowGfx
@@ -31,15 +26,6 @@ struct WindowGfx
     void *p70;
     u8 filler74[0x78 - 0x74];
     void *p78;
-};
-
-/* gUnk_03000388 seen as key state */
-struct MenuKeys
-{
-    u16 held;
-    u16 pressed;
-    u16 filler4;
-    u16 repeat;
 };
 
 struct WindowObj
@@ -199,14 +185,6 @@ struct SelEntry
     u8 filler8[0xC - 0x8];
     u8 page;
     u8 fillerD[0x10 - 0xD];
-};
-
-/* gAreaEntryTable: 0x18 bytes each */
-struct AreaEntry
-{
-    u8 unk0;
-    u8 layout;
-    u8 filler2[0x18 - 0x2];
 };
 
 /* gSys as window_obj_step uses it */
@@ -838,17 +816,17 @@ void window_obj_step(struct WindowObj *obj)
         }
         break;
     case 14:
-        if (obj->sprite38->b12 & 0x10)
+        if (obj->sprite38->bits12 & 0x10)
         {
             set_slot_value(0x64, -1);
             start_sub_obj_display(obj);
-            *(s8 *)&obj->sprite38->b12 &= ~0x10;
+            *(s8 *)&obj->sprite38->bits12 &= ~0x10;
             obj->b188 = 1;
         }
         obj->state = 15;
         break;
     case 15:
-        if (obj->sprite38->b12 & 8)
+        if (obj->sprite38->bits12 & 8)
         {
             obj_release_slots(obj->sprite38);
             obj->b188 = 0;
@@ -991,7 +969,7 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
         }
         else if (obj->b1A6 == 2)
         {
-            if (((struct SpriteRec *)obj->ptr84)->b12 & 8)
+            if (((struct SpriteRec *)obj->ptr84)->bits12 & 8)
                 obj->b1A6 = 0;
         }
         else
@@ -1020,7 +998,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
 {
     struct MenuKeys *menuKeys = (struct MenuKeys *)obj->settings180;
 
-    if (menuKeys->repeat & 0x40)
+    if (menuKeys->repeatKeys6 & 0x40)
     {
         if (obj->cursor189 == 0)
             obj->cursor189 = obj->count18A - 1;
@@ -1035,7 +1013,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         else
             obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, 0, 0);
     }
-    else if (menuKeys->repeat & 0x80)
+    else if (menuKeys->repeatKeys6 & 0x80)
     {
         if (obj->cursor189 == obj->count18A - 1)
             obj->cursor189 = 0;
@@ -1050,7 +1028,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         else
             obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, 0, 0);
     }
-    else if (menuKeys->pressed & 1)
+    else if (menuKeys->newKeys2 & 1)
     {
         if (obj->cursor189 == 0 && (*(u32 *)&obj->a18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
@@ -1223,7 +1201,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             set_slot_value(0x50, -1);
         }
     }
-    else if (menuKeys->pressed & 2)
+    else if (menuKeys->newKeys2 & 2)
     {
         set_slot_value(0x61, -1);
         return 2;

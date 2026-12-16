@@ -1,15 +1,9 @@
 #include "global.h"
+#include "struct/obj_list.h"
+#include "struct/vt_entry.h"
 
 /* Class runtime helpers: destructors that reset an object's class pointer and free it when
    asked (flags bit 0), and a doubly linked list of class objects. */
-
-// Class table entry: an adjustment for `this` and the method.
-struct VtEntry
-{
-    s16 delta;
-    s16 index;
-    void (*func)(void *self, u32 flags);
-};
 
 struct ClassObj
 {
@@ -29,14 +23,6 @@ struct ListNode
     struct ListNode *prev; // +0x00
     struct ListNode *next; // +0x04
     struct ClassObj obj;   // +0x08
-};
-
-struct ObjList
-{
-    struct ListNode *head; // +0x00
-    struct ListNode *tail; // +0x04
-    s32 count;             // +0x08
-    const void *vtable;    // +0x0C
 };
 
 // An object whose class pointer sits at +0x338.
@@ -178,7 +164,7 @@ void obj_list_clear(struct ObjList *list, u32 flags)
     {
         struct VtEntry *vt = node->obj.vtable;
         u8 *self = (u8 *)&node->obj;
-        vt[1].func(self + vt[1].delta, 2);
+        vt[1].fn(self + vt[1].off, 2);
         if (node != 0)
         {
             node->obj.vtable = gClassEa88;

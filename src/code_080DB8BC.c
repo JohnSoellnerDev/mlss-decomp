@@ -1,14 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11; /* POSE_MIRROR: the sprite faces the other way */
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 #define POSE_MIRROR 0x40 /* ActorPose.byte11 bit 6 */
 
@@ -21,58 +14,6 @@ struct ActorPart
     s32 targetX;
     s32 targetY;
     s32 targetH;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*savedState)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 spawnLeft;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 u32 is_state_busy(void);
@@ -181,7 +122,7 @@ void obj_link_partner_span_start(struct ActorObj *obj)
         u8 *flags;
 
         set_slot_value(SFX_HOP, -1);
-        obj->targetX = (data = obj->owner->data)->targetX + 0x2800;
+        obj->targetX = (data = obj->owner->part)->targetX + 0x2800;
         obj->targetY = data->targetY;
         obj->targetH = data->targetH;
         flags = &obj->flags;
@@ -253,7 +194,7 @@ void obj_begin_part_to_owner_x52(struct ActorObj *obj)
     struct ActorPart *ownerData;
     s32 groundH;
 
-    obj->targetX = (ownerData = obj->owner->data)->targetX + 0x3400;
+    obj->targetX = (ownerData = obj->owner->part)->targetX + 0x3400;
     obj->targetY = ownerData->targetY;
     obj->targetH = (groundH = ownerData->targetH);
     obj->ground = groundH;
@@ -281,7 +222,7 @@ void obj_settle_step_roll_bounces(struct ActorObj *obj)
     {
         obj->posH = obj->ground;
         sprite_set_action(obj, 4, 0, 0);
-        obj->spawnLeft = rand_below(3, mt19937_next());
+        obj->paramA8 = rand_below(3, mt19937_next());
         obj->timer = 8;
         obj->state = obj_settle_wait_bounce;
     }
@@ -299,15 +240,15 @@ void obj_settle_wait_bounce(struct ActorObj *obj)
         struct ActorPart *ownerData;
         s32 groundH;
 
-        obj->spawnLeft--;
-        if (obj->spawnLeft >= 0)
+        obj->paramA8--;
+        if (obj->paramA8 >= 0)
         {
             obj->state = obj_begin_settle;
         }
         else
         {
             obj_list_push_default(obj);
-            obj->targetX = (ownerData = obj->owner->data)->targetX;
+            obj->targetX = (ownerData = obj->owner->part)->targetX;
             obj->targetY = ownerData->targetY;
             obj->targetH = (groundH = ownerData->targetH);
             obj->ground = groundH;
@@ -353,7 +294,7 @@ void obj_wait_timer_hop_then_bd88(struct ActorObj *obj)
         struct ActorPart *ownerData;
         s32 groundH;
 
-        obj->targetX = (ownerData = obj->owner->data)->targetX;
+        obj->targetX = (ownerData = obj->owner->part)->targetX;
         obj->targetY = ownerData->targetY;
         obj->targetH = (groundH = ownerData->targetH);
         obj->ground = groundH;
@@ -398,7 +339,7 @@ void obj_wait_timer_release_hop_then_bed0(struct ActorObj *obj)
         s32 groundH;
 
         obj_list_remove(obj);
-        obj->targetX = (part = obj->data)->targetX;
+        obj->targetX = (part = obj->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetH = (groundH = part->targetH);
         obj->ground = groundH;
@@ -488,7 +429,7 @@ void obj_wait_then_follow_owner(struct ActorObj *obj)
         struct ActorPart *ownerPart;
         u8 *flags;
 
-        obj->targetX = (ownerPart = obj->owner->data)->targetX + 0x2C00;
+        obj->targetX = (ownerPart = obj->owner->part)->targetX + 0x2C00;
         obj->targetY = ownerPart->targetY;
         obj->targetH = ownerPart->targetH;
         flags = &obj->flags;
@@ -513,7 +454,7 @@ void obj_wait_then_follow_owner_speed(struct ActorObj *obj)
         u8 *flags;
 
         obj_list_push_default(obj);
-        obj->targetX = (data = obj->owner->data)->targetX;
+        obj->targetX = (data = obj->owner->part)->targetX;
         obj->targetY = data->targetY;
         obj->targetH = data->targetH;
         flags = &obj->flags;
@@ -543,7 +484,7 @@ void obj_wait_index_then_move_to_data(struct ActorObj *obj)
         if ((s16)obj->timer <= 0)
         {
             obj_list_remove(obj);
-            obj->targetX = (data = obj->data)->targetX;
+            obj->targetX = (data = obj->part)->targetX;
             obj->targetY = data->targetY;
             obj->targetH = data->targetH;
             flags = &obj->flags;
@@ -579,13 +520,13 @@ void obj_drop_until_ground(struct ActorObj *obj)
         sprite_set_action(obj, 2, 0, 0);
         /* toggle POSE_MIRROR */
         pose = obj->pose;
-        attr = pose->byte11;
+        attr = pose->unk11;
         mirror = ((u32)attr << 25) >> 31;
         mirror = mirror ^ 1;
         mirror = mirror << 6;
         rest = ~POSE_MIRROR & attr;
         rest = rest | mirror;
-        pose->byte11 = rest;
+        pose->unk11 = rest;
         set_slot_value(0x11A, -1);
         obj->timer = 32;
         obj->state = obj_wait_then_move_to_edge;
@@ -603,7 +544,7 @@ void obj_wait_then_move_to_edge(struct ActorObj *obj)
         struct ActorPart *ownerData;
         u8 *flags;
 
-        obj->targetX = (ownerData = obj->owner->data)->targetX + (obj->param9C << 8);
+        obj->targetX = (ownerData = obj->owner->part)->targetX + (obj->param9C << 8);
         obj->targetY = ownerData->targetY;
         obj->targetH = ownerData->targetH;
         obj->targetX = 0x11000;
@@ -637,7 +578,7 @@ void obj_wait_then_place_at_owner(struct ActorObj *obj)
         {
             obj_list_push_default(obj);
             obj->handler5C = (void (*)(struct ActorObj *))obj_await_part;
-            data = obj->owner->data;
+            data = obj->owner->part;
             startX = data->targetX + (obj->paramA0 << 8);
             obj->baseX = startX;
             obj->posX = startX;
@@ -674,7 +615,7 @@ void obj_setup_move_to_data(struct ActorObj *obj)
         u8 *flags;
 
         obj_list_remove(obj);
-        obj->targetX = (part = obj->data)->targetX;
+        obj->targetX = (part = obj->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetH = part->targetH;
         flags = &obj->flags;
@@ -692,7 +633,7 @@ u32 obj_await_part(struct ActorObj *obj, u32 a, u32 b)
 {
     u32 result;
 
-    obj->savedState = obj->state;
+    obj->handler54 = obj->state;
     result = lookup_part(obj, a, b);
     if (result == 0)
     {
@@ -708,7 +649,7 @@ void obj_await_part_done(struct ActorObj *obj)
     if (obj->pose->busy == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj->savedState;
+        obj->state = obj->handler54;
     }
 }
 
@@ -779,13 +720,13 @@ void obj_wait_index_pose_toggle(struct ActorObj *obj)
 
         sound_stop_song(0x11A);
         pose = obj->pose;
-        flags = pose->byte11;
+        flags = pose->unk11;
         mirrorBit = ((u32)flags << 25) >> 31;
         mirrorBit = mirrorBit ^ 1;
         mirrorBit = mirrorBit << 6;
         newFlags = ~POSE_MIRROR & flags;
         newFlags = newFlags | mirrorBit;
-        pose->byte11 = newFlags;
+        pose->unk11 = newFlags;
         on_arrive(obj);
     }
 }
@@ -815,7 +756,7 @@ void obj_begin_drop(struct ActorObj *obj)
 {
     s32 ground_h;
 
-    obj->ground = (ground_h = obj->data->targetH);
+    obj->ground = (ground_h = obj->part->targetH);
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseH, 0x1400, 0x4CC, HOP_DAMPING, 0);
     set_slot_value(0x30, -1);
     obj->state = obj_drop_until_ground;

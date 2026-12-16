@@ -1,12 +1,12 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
-
-struct ObjLists
-{
-    u8 filler0[0x3C];
-    u32 root;
-};
+#include "struct/obj_lists.h"
+#include "struct/gear_row.h"
+#include "struct/menu_obj.h"
+#include "struct/menu_keys.h"
+#include "struct/party_bro.h"
+#include "struct/menu_item_entry.h"
 
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
@@ -38,101 +38,11 @@ struct MenuSprite
     u8 b6_29 : 2;
 };
 
-/* The key input settings (gUnk_03000388) as the menu reads them. */
-struct MenuKeys
-{
-    u16 held0;
-    u16 newKeys2;    /* keys newly pressed this frame */
-    u16 unk4;
-    u16 repeatKeys6; /* keys newly pressed or repeating */
-};
-
-/* An entry of gItemTable (16 bytes). */
-struct MenuItemEntry
-{
-    u8 filler0;
-    u8 tile1;   /* its icon among the shop's tiles */
-    u8 tile2;   /* its icon among the bag's tiles */
-    u8 index3;
-    u8 filler4[0xA - 0x4];
-    u16 priceA;
-    u8 fillerC[0x10 - 0xC];
-};
-
 /* The screen that owns a menu (MenuObj.parent14). */
 struct MenuParent
 {
     u8 filler0[0x208];
     u8 flags208; /* bit 2: the bro in front (0 Mario, 1 Luigi); bits 4 and 6: a bro is missing */
-};
-
-/* A shop menu screen (menu_screen_init in code_0812A8F8): flagsBD set lists the stage's items
- * (flagsBE bit 0 for the gear and badge lists), clear lists the bros' items. */
-struct MenuObj
-{
-    u8 state0;
-    u8 filler1[0x14 - 0x1];
-    struct MenuParent *parent14;
-    u8 filler18[0x28 - 0x18];
-    void *anim28;
-    struct MenuSprite *cursor2C;
-    struct MenuSprite *hand30;
-    u8 filler34[0x3C - 0x34];
-    struct MenuKeys *keys3C;
-    u8 *unk40;    /* entries of the list: ids, bit 7 marks a new one */
-    u8 *unk44;
-    u8 *unk48;
-    u16 *unk4C;
-    u16 *unk50;
-    u16 *unk54;   /* per entry: a second value (the price box shows it divided by 4) */
-    u16 *unk58;   /* per entry: its price */
-    u8 filler5C[0x68 - 0x5C];
-    s32 path68;   /* start point of the hand's path */
-    s32 path6C;
-    s16 points70[6]; /* the hand's path: three points x, y */
-    u16 vram7C[9];   /* VRAM offsets of the loaded tile maps */
-    u8 filler8E[0xA8 - 0x8E];
-    u16 countA8;  /* entries */
-    u16 countAA;  /* items (the first entries) */
-    u16 countAC;  /* gRowTableC rows (the last entries) */
-    u16 countAE;  /* gRowTable rows (after the items) */
-    u16 valueB0;  /* menu_item_value of the entry under the cursor */
-    u16 priceB2;
-    u16 indexB4;
-    u16 kindB6;
-    u8 flagB8;    /* menu_redraw_step */
-    u8 stepB9;
-    u8 unkBA;
-    u8 modeBB;    /* 1: hand moving, 2: hand animating */
-    u8 broBC;     /* the bro who tries the gear on (0xFF: none) */
-    u8 flagsBD;
-    u8 flagsBE;
-    u8 newBF;
-    u8 unkC0;     /* gear screen: bits 0-6 the table (0 gRowTable, 1 gRowTableC), bit 7 chosen */
-    u8 unkC1;     /* gear screen: which of two tile maps is shown on BG1 */
-    u8 amountC2;  /* amount to buy or sell */
-    u8 maxC3;     /* the most that can be bought or sold */
-    u8 cursorC4;  /* bits 0-6: entry under the cursor, bit 7: choosing the amount */
-    u8 rowC5;     /* screen row of the cursor, 0-5 */
-    u8 unkC6;     /* gear screen: bits 0-6 the bro choice, bit 7 choosing the bro */
-};
-
-/* One bro's record in gParty: his stats and the rows of the gear tables he wears. */
-struct PartyBro
-{
-    u8 filler0[0x12];
-    u16 unk12;
-    u8 filler14[0x18 - 0x14];
-    u16 unk18;
-    u8 filler1A[0x1C - 0x1A];
-    u16 unk1C;
-    u8 filler1E[0x24 - 0x1E];
-    u16 unk24;
-    u8 filler26[0x31 - 0x26];
-    u8 gearC31; /* worn row of gRowTableC */
-    u8 gear32;  /* worn row of gRowTable */
-    u8 gear33;  /* worn row of gRowTable8 */
-    u8 filler34[0x3C - 0x34];
 };
 
 /* The party record (gParty): Mario's and Luigi's records, the coins and how many of each item
@@ -148,18 +58,6 @@ struct PartyItems
 };
 
 extern struct PartyItems *gParty;
-
-/* A row of gRowTable and gRowTableC (20 bytes). */
-struct GearRow
-{
-    u8 filler0[4];
-    u16 price4;
-    u8 filler6[0xE - 0x6];
-    u8 indexE;
-    u8 fillerF[0x11 - 0xF];
-    u8 wearers11; /* bit per bro who can wear it (gRowTable) */
-    u8 filler12[0x14 - 0x12];
-};
 
 extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
@@ -537,7 +435,7 @@ u8 menu_amount_input(struct MenuObj *obj)
  * BG1 while no entry is chosen. Returns 0 otherwise. */
 u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
 {
-    struct MenuParent *parent = obj->parent14;
+    struct MenuParent *parent = (struct MenuParent *)obj->parent14;
     u8 *carried[2];
     u32 chosen;
 
@@ -866,7 +764,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
         {
             obj->countA8 = obj->unkC0 != 0 ? obj->countAC : obj->countAE;
             obj->unk40 = obj->unkC0 != 0 ? obj->unk44 : obj->unk48;
-            obj->unk58 = obj->unkC0 != 0 ? obj->unk4C : obj->unk50;
+            obj->unk58 = obj->unkC0 != 0 ? (u16 *)obj->callback : obj->unk50;
             obj->cursorC4 = 0;
             obj->rowC5 = 0;
             obj->unkC0 |= 0x80;
@@ -1035,7 +933,7 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
             }
             else
             {
-                oam = draw_decimal_sprites(9, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].priceA,
+                oam = draw_decimal_sprites(9, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].amountA,
                                            oam, 0xA8, 8, 3, -1, -1);
             }
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);

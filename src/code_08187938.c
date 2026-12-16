@@ -1,16 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ObjRecord
-{
-    u8 filler0[4];
-    u16 width;
-    u16 height;
-    u8 filler8[4];
-    u16 angle;
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
+#include "struct/model_ctx.h"
+#include "struct/obj_record.h"
 
 struct PointObj
 {
@@ -33,12 +24,6 @@ struct PointLocal
     s32 x;
     s32 y;
     s32 z;
-    u32 model;
-};
-
-struct ModelCtx
-{
-    u8 filler0[0x38];
     u32 model;
 };
 
@@ -141,7 +126,7 @@ void obj_fall_spin_point_a(struct PointObj *obj)
     offY += velY;
     velY += 0x20;
     angle += -6;
-    rec->angle = ((obj->flags & 0x80) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & 0x80) ? -angle : angle) << 8;
     state = obj->data;
     *state++ = offX;
     *state++ = velX;
@@ -242,7 +227,7 @@ void obj_fall_spin_point_b(struct PointObj *obj)
     offY += velY;
     velY += 0x20;
     angle += 6;
-    rec->angle = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
     state = obj->data;
     *state++ = offX;
     *state++ = velX;
@@ -330,8 +315,8 @@ void obj_slide_speed_point(struct PointObj *obj)
         gModelCtx->model = pt.model;
     }
     offY += speedY;
-    rec->width = 0xC0;
-    rec->height = 0x180;
+    rec->unk4 = 0xC0;
+    rec->unk6 = 0x180;
     state = obj->data;
     *state++ = offY;
     *state = speedY;
@@ -415,8 +400,8 @@ void obj_drift_y_60c0_7d08(struct PointObj *obj)
         gModelCtx->model = l.model;
     }
     height += speed;
-    rec->width = 0x60;
-    rec->height = 0xC0;
+    rec->unk4 = 0x60;
+    rec->unk6 = 0xC0;
     words = obj->data;
     *words++ = height;
     *words = speed;
@@ -501,8 +486,8 @@ void obj_drift_y_3060_7e24(struct PointObj *obj)
         gModelCtx->model = pt.model;
     }
     drift += driftSpeed;
-    rec->width = 0x30;
-    rec->height = 0x60;
+    rec->unk4 = 0x30;
+    rec->unk6 = 0x60;
     state = obj->data;
     *state++ = drift;
     *state = driftSpeed;
@@ -694,7 +679,7 @@ void obj_bounce_spin_point_8050(struct PointObj *obj)
         velY = bounce << 8;
     }
     angle += 4;
-    rec->angle = ((obj->flags & 0x80) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & 0x80) ? -angle : angle) << 8;
     words = obj->data;
     *words++ = xOff;
     *words++ = velX;
@@ -807,7 +792,7 @@ void obj_bounce_spin16_point_81d0(struct PointObj *obj)
         fallVel = bounce << 8;
     }
     angle += 0x10;
-    rec->angle = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
     words = obj->data;
     *words++ = xOff;
     *words++ = sideVel;
@@ -921,7 +906,7 @@ void obj_bounce_spin16_point_8350(struct PointObj *obj)
         fallSpeed = rebound << 8;
     }
     angle += 0x10;
-    rec->angle = ((obj->flags & 0x80) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & 0x80) ? -angle : angle) << 8;
     state = obj->data;
     *state++ = xOff;
     *state++ = sideSpeed;
@@ -1022,10 +1007,10 @@ void obj_drift_spin_shrink_84d0(struct PointObj *obj)
     offX += velX;
     offY += velY;
     angle += 4;
-    rec->angle = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
     size -= 0xc;
-    rec->width = size;
-    rec->height = size;
+    rec->unk4 = size;
+    rec->unk6 = size;
     state = obj->data;
     *state++ = offX;
     *state++ = velX;
@@ -1235,8 +1220,8 @@ void obj_shrink_y_offset5_88f0(struct PointObj *obj)
     }
     yOffset += -0x400;
     scale -= 0x20;
-    rec->width = scale;
-    rec->height = scale;
+    rec->unk4 = scale;
+    rec->unk6 = scale;
     state = obj->data;
     *state++ = scale;
     *state = yOffset;
@@ -1325,8 +1310,8 @@ void obj_shrink_y_offset5_8a10(struct PointObj *obj)
     }
     yOff += -0x400;
     size -= 0x20;
-    rec->width = size;
-    rec->height = size;
+    rec->unk4 = size;
+    rec->unk6 = size;
     state = obj->data;
     *state++ = size;
     *state = yOff;
@@ -1412,8 +1397,8 @@ void obj_shrink_y_offset5_8b30(struct PointObj *obj)
     }
     yOffset += -0x400;
     scale -= 0x20;
-    rec->width = scale;
-    rec->height = scale;
+    rec->unk4 = scale;
+    rec->unk6 = scale;
     state = obj->data;
     *state++ = scale;
     *state = yOffset;
@@ -1734,7 +1719,7 @@ void obj_fall_x_spin_point_8ef8(struct PointObj *obj)
     offY += velY;
     velY += 0x40;
     angle += 2;
-    rec->angle = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
+    rec->unkC = ((obj->flags & POINT_OBJ_MIRRORED) ? -angle : angle) << 8;
     state = obj->data;
     *state++ = offX;
     *state++ = velX;
@@ -1833,8 +1818,8 @@ void obj_drift_shrink_9050(struct PointObj *obj)
     offX += velX;
     offY += velY;
     size += -0x10;
-    rec->width = size;
-    rec->height = size;
+    rec->unk4 = size;
+    rec->unk6 = size;
     state = obj->data;
     *state++ = offX;
     *state++ = velX;

@@ -1,25 +1,9 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct Pose
-{
-    u8 filler0[0xC];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
-
-struct ActorData
-{
-    u8 filler0[0x38];
-    struct Actor *ref38;
-    u8 filler3C[0xD8 - 0x3C];
-    s32 targetX;
-    s32 targetY;
-    u8 fillerE0[0xEC - 0xE0];
-    s16 slot;
-};
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/pose.h"
+#include "struct/actor_data.h"
 
 struct Actor
 {
@@ -83,21 +67,6 @@ void obj_list_push_default(struct Actor *obj);
 struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct Actor *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -242,7 +211,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
     obj->paramA0 = 2;
-    if (obj->owner->data->slot == -1)
+    if (obj->owner->data->partner == -1)
     {
         obj->param9C = 0;
     }
@@ -259,7 +228,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->paramA0 = 1;
-    if (obj->owner->data->slot == -1)
+    if (obj->owner->data->partner == -1)
     {
         obj->param9C = 0;
     }
@@ -276,7 +245,7 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->paramA0 = 0;
-    if (obj->owner->data->slot == -1)
+    if (obj->owner->data->partner == -1)
     {
         obj->param9C = 0;
     }
@@ -345,7 +314,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         child = obj_spawn(obj->data, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                          obj->baseH / 0x100 + 0x10, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+                          obj->baseH / 0x100 + 0x10, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         inherit_flags_77(obj, child);

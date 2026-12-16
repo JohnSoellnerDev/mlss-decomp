@@ -1,5 +1,9 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/owner.h"
+#include "struct/owner_obj.h"
+#include "struct/slot_table.h"
+#include "struct/slot_pos.h"
 
 u32 apply_obj_mode(void *, void *, void *);
 u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
@@ -198,20 +202,6 @@ enum RecordCmd
     RCMD_LIST_MODE = 0x5B,
 };
 
-struct OwnerObj
-{
-    u8 filler0[0x20];
-    u8 *textEntries[2]; /* text holders made by create_text_entry */
-    void *slotTable;    /* init_obj_slot_table, see setup_bg_entry */
-    u8 *state;
-    u8 *bgEntry;        /* the text entry setup_bg_entry gave a BG layer */
-};
-
-struct SlotTable
-{
-    u8 *entries;
-};
-
 struct SlotEntry
 {
     void *sprite;
@@ -223,14 +213,6 @@ struct SlotEntry
     u8 count0D;
     u8 follow;
     u8 flag0F;
-};
-
-struct SlotPos
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0xA];
-    u16 unkE;
 };
 
 struct PartCtl
@@ -1467,12 +1449,12 @@ void unknown_thumb_080f970e(struct SlotTable *table, u8 idx)
     base += off;
     entry = (struct SlotEntry *)base;
     sprite = entry->sprite;
-    sprite->unk0 = entry->unk4 + entry->unk8;
+    sprite->x = entry->unk4 + entry->unk8;
     pos = entry->unkA;
     base = (u8 *)(u32)entry->unk6;
     pos += (u32)base;
-    sprite->unk2 = pos;
-    sprite->unkE = 0x7FFF - pos;
+    sprite->y = pos;
+    sprite->depth = 0x7FFF - pos;
 }
 
 /* Counts down a slot entry's count0D one step. Returns 0 when the entry is free (flag0F clear) or its
@@ -1596,19 +1578,6 @@ struct ObjList
     struct SlotObjectEntry *slots; /* 12 slot objects */
 };
 
-// A script owner (struct Owner in code_080FB4E0.c): the object list, the slot table of the
-// text box's sprites (aux), the script state and the text entry.
-struct Owner
-{
-    u8 filler0[0x14];
-    struct ObjList *list;
-    u32 type;
-    u8 unk1C[0x20 - 0x1C]; /* handed to tick_obj_timer, which ignores it */
-    struct SlotTable *aux;
-    struct OwnerState *state;
-    struct TextEntry *entry;
-};
-
 u32 run_record(struct Owner *owner, struct ScriptThread *thread);
 u8 text_layer_step(u8 *owner);
 u32 slot_countdown(struct SlotTable *table, u8 idx);
@@ -1619,7 +1588,7 @@ void update_slot_bounds(struct SlotTable *table, u8 idx);
 // of the 4 text box sprites that follows one is moved onto it (raised by its unk3D).
 void owner_step(struct Owner *owner)
 {
-    struct OwnerState *state = owner->state;
+    struct OwnerState *state = owner->unk24;
     u8 *cur = &state->cur9A0;
     struct ScriptThread *thread;
     struct ScriptThread *end;
@@ -1641,23 +1610,23 @@ void owner_step(struct Owner *owner)
     {
         if ((thread->flags & (THREAD_WAIT_TWEEN | THREAD_PAUSED | THREAD_WAIT_TIMER | THREAD_WAIT_SLOT_TIMER)) == 0)
         {
-            owner->state->curSlot = *cur - 1;
+            owner->unk24->curSlot = *cur - 1;
             run_record(owner, thread);
         }
         thread++;
         *cur = *cur + 1;
     }
-    if (owner->entry->layer->busy != 0)
+    if (((struct TextEntry *)owner->entry)->layer->busy != 0)
     {
-        owner->entry->layer->busy = text_layer_step((u8 *)owner->entry);
+        ((struct TextEntry *)owner->entry)->layer->busy = text_layer_step((u8 *)(struct TextEntry *)owner->entry);
     }
-    if ((owner->state->flags9A3 & 1) != 0)
+    if ((owner->unk24->flags9A3 & 1) != 0)
     {
         i = 0;
-        entry = (struct SlotEntry *)owner->aux->entries;
+        entry = (struct SlotEntry *)((struct SlotTable *)owner->aux)->entries;
         do
         {
-            if ((u8)slot_countdown(owner->aux, (u8)i) != 0)
+            if ((u8)slot_countdown(((struct SlotTable *)owner->aux), (u8)i) != 0)
             {
                 if (entry->follow != 0)
                 {
@@ -1675,7 +1644,7 @@ void owner_step(struct Owner *owner)
                     }
                     entry->unkA = (v >> 8) - obj->unk3D;
                 }
-                update_slot_bounds(owner->aux, (u8)i);
+                update_slot_bounds(((struct SlotTable *)owner->aux), (u8)i);
             }
             i++;
             entry++;
@@ -1775,7 +1744,7 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
       attr = (u16) (attr | 0x40);
     }
   }
-  w = (lang_table_pair(owner->entry, arg) >> 16) & 0xFF;
+  w = (lang_table_pair(((struct TextEntry *)owner->entry), arg) >> 16) & 0xFF;
   if (x < 0)
   {
     sx16 = 0x20;
@@ -1849,7 +1818,7 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
   }
   len = ((s16) sx16) - x;
   attr = (u16) (attr - 0x100);
-  draw_text_prim(owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, arg);
+  draw_text_prim(((struct TextEntry *)owner->entry), 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, arg);
 }
 
 extern u8 *gCurObj;
@@ -1925,7 +1894,7 @@ void owner_tick_records(struct Owner *owner)
     u16 *flags;
 
     i = 1;
-    thread = owner->state->threads;
+    thread = owner->unk24->threads;
     do
     {
         if ((thread->flags & THREAD_WAIT_TIMER) != 0)
@@ -1969,7 +1938,7 @@ void owner_reset(struct Owner *owner)
     s16 count;
     u16 scale;
 
-    if (owner->state->flags9A3 & 1)
+    if (owner->unk24->flags9A3 & 1)
     {
         count = 12;
         slot = (u8 *)owner->list->slots;
@@ -1987,9 +1956,9 @@ void owner_reset(struct Owner *owner)
             count--;
         } while (count > 0);
     }
-    gMemRoutines(0, owner->state->params, sizeof(owner->state->params));
-    gMemRoutines(0, owner->state->vars, 0x99C - 0x908);
-    owner->state->mode9A1 = 0;
+    gMemRoutines(0, owner->unk24->params, sizeof(owner->unk24->params));
+    gMemRoutines(0, owner->unk24->vars, 0x99C - 0x908);
+    owner->unk24->mode9A1 = 0;
 }
 
 /* Saves the settings of a slot's sprite (halfword 0x0E, byte 0x20 and the four 2-bit fields of byte
@@ -2060,7 +2029,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
     flags = &thread->flags;
     if ((*flags & THREAD_RESUME_CALLER) != 0)
     {
-        u8 *caller = (u8 *)owner->state + thread->caller * 0xA8;
+        u8 *caller = (u8 *)owner->unk24 + thread->caller * 0xA8;
 
         ((struct ScriptThread *)caller)->flags &= 0xFFFB;
         *flags &= 0xFFF7;
@@ -2091,7 +2060,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
         }
         *flags = 0;
     }
-    state = owner->state;
+    state = owner->unk24;
     if (state->cur9A0 == 0 && state->mode9A1 != 1)
     {
         state->mode9A1 = 0;

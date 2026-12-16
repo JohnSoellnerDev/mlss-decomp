@@ -1,5 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/body_data.h"
 
 struct Sprite
 {
@@ -12,37 +15,6 @@ struct Sprite
     u8 b1E;
     u8 filler1F[0x21 - 0x1F];
     u8 state;
-};
-
-struct BodyData
-{
-    u8 filler0[0x10];
-    struct Sprite *group;
-    u8 filler14[0x34 - 0x14];
-    struct Body *member;
-    u8 filler38[0x40 - 0x38];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler4C[0xD8 - 0x4C];
-    /* limitX, height, targetH: the home spot (x, y, height), 24.8 fixed point */
-    s32 limitX;
-    s32 height;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    /* -1 / -2: first / second of a pair of BodyData 0x130 bytes apart; 0: empty */
-    s16 pose;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 fillerF8[0x102 - 0xF8];
-    s16 unk102;
-    s16 unk104;
-    u8 filler106[0x10A - 0x106];
-    u16 unk10A;
-    u16 unk10C;
-    u8 unk10E[0x113 - 0x10E];
-    u8 unk113;
-    u32 unk114;
 };
 
 struct Body
@@ -95,21 +67,6 @@ struct Body
     u16 unkB2;
     u8 fillerB4[0xB8 - 0xB4];
     u16 unkB8;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 extern struct Body *obj_spawn(struct BodyData *data, s32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
@@ -202,8 +159,8 @@ void move_between_poses(struct Body *body)
     {
         if (second->pose != 0)
         {
-            body->landX = (first->limitX + second->limitX) / 2 + body->unkA4 * 0x100;
-            body->landY = (first->height + second->height) / 2 + 0x200;
+            body->landX = (first->targetX + second->targetX) / 2 + body->unkA4 * 0x100;
+            body->landY = (first->targetY + second->targetY) / 2 + 0x200;
         }
         else
         {
@@ -216,7 +173,7 @@ void move_between_poses(struct Body *body)
         body->landX = second->posX + body->unkA4 * 0x100;
         body->landY = second->posY + 0x200;
     }
-    body->landZ = partner->data->targetH;
+    body->landZ = partner->data->targetZ;
     *((u8 *)body + 0x79) |= 0x20;
     body->unk7C = 0x600;
     body->unk7A = 0;
@@ -277,9 +234,9 @@ void spawn_child_part(struct Body *body)
         partner = body->partner;
         child->partner = partner;
         partnerData = partner->data;
-        dx = (partnerData->limitX - child->targetX) / 4;
-        dy = (partnerData->height - child->targetY) / 4;
-        dz = (partnerData->targetH - child->targetZ + 0x800) / 4;
+        dx = (partnerData->targetX - child->targetX) / 4;
+        dy = (partnerData->targetY - child->targetY) / 4;
+        dz = (partnerData->targetZ - child->targetZ + 0x800) / 4;
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
         child->jumpDX = body->unk9C;
         jumpDX = child->jumpDX;
@@ -311,9 +268,9 @@ void companion_jump_land_step_toward_partner(struct Body *body)
 
     *speed += body->jumpDY;
     move_step(&offsetX, &offsetY, &offsetZ,
-              partner->data->limitX - data->posX,
-              partner->data->height - data->posY,
-              partner->data->targetH - (data->posZ + aimHeight),
+              partner->data->targetX - data->posX,
+              partner->data->targetY - data->posY,
+              partner->data->targetZ - (data->posZ + aimHeight),
               *speed);
     body->posX = body->targetX + offsetX;
     body->posY = body->targetY + offsetY;

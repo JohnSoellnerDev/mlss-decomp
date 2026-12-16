@@ -1,6 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/entry.h"
+#include "struct/orbit_node.h"
 
 /* sprite flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -17,18 +21,6 @@ struct TileList
 {
     u8 filler0[0x0C];
     struct TileNode first;
-};
-
-struct HeroSprite
-{
-    s16 unk0;
-    s16 unk2;
-    u8 filler4[0x12 - 0x04];
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 unk21;
-    u8 filler22[0x30 - 0x22];
-    struct TileList *tiles;
 };
 
 struct HeroBody;
@@ -113,13 +105,6 @@ struct HeroFlag0Bits
     u8 unk1 : 7;
 };
 
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
 struct Flags77Packed
 {
     u8 unk0 : 3;
@@ -135,16 +120,6 @@ struct DataLow5Packed
     u8 lo5 : 5;
     u8 hi3 : 3;
 } __attribute__((packed));
-
-struct OrbitNode
-{
-    struct OrbitNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler10[0x1B - 0x10];
-    u8 flags1B;
-};
 
 struct OrbitFlags
 {
@@ -173,12 +148,6 @@ struct Part
 {
     u8 filler0[0x14];
     u16 flags; /* bit n set: OBJ palette n belongs to this part */
-};
-
-struct Entry
-{
-    u8 filler0[0x10];
-    struct Part *part;
 };
 
 struct World
@@ -730,13 +699,13 @@ void orbit_nodes_a(struct HeroBody *body)
     {
         angle = orbit_node_angle(i, 5);
         cosT = gCosineTable[angle & 0xFF];
-        node->x = body->centerX + radius * (cosT / 0x40);
+        node->unk4 = body->centerX + radius * (cosT / 0x40);
         sinT = gSineTable[angle & 0xFF];
         prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
-            ((struct OrbitFlags *)&node->flags1B)->bit7 = 1;
+            ((struct OrbitFlags *)&node->unk1B)->bit7 = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -897,13 +866,13 @@ void orbit_nodes_b(struct HeroBody *body)
         angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
         base = &body->centerX;
-        node->x = *base + radius * (cosT / 0x40);
+        node->unk4 = *base + radius * (cosT / 0x40);
         sinT = gSineTable[angle & 0xFF];
         prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
-            ((struct OrbitFlags *)&node->flags1B)->bit7 = 1;
+            ((struct OrbitFlags *)&node->unk1B)->bit7 = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -1057,13 +1026,13 @@ void orbit_nodes_c(struct HeroBody *body)
         angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
         base = &body->centerX;
-        node->x = *base + radius * (cosT / 0x40);
+        node->unk4 = *base + radius * (cosT / 0x40);
         sinT = gSineTable[angle & 0xFF];
         prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
-            ((struct OrbitFlags *)&node->flags1B)->bit7 = 1;
+            ((struct OrbitFlags *)&node->unk1B)->bit7 = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -1241,7 +1210,7 @@ void drop_to_focus(struct HeroBody *body)
         *counter = 0;
         effect_spawn_at(0xD1D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
     }
-    if (body->sprite->unk0 < -0x30)
+    if ((s16)body->sprite->unk0 < -0x30)
     {
         body->posX = ((s32)(s16)obj_last_x(gWorld->focus) << 8) + (0x120 << 8);
         body->posY = body->data->unkDC;
@@ -1404,7 +1373,7 @@ void drop_to_focus_b(struct HeroBody *body)
         *counter = 0;
         effect_spawn_at(0xD1D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
     }
-    if (body->sprite->unk0 < -0x30)
+    if ((s16)body->sprite->unk0 < -0x30)
     {
         body->posX = ((s32)(s16)obj_last_x(gWorld->focus) << 8) + (0x120 << 8);
         body->posY = body->data->unkDC;

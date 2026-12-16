@@ -1,5 +1,7 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/oam_node.h"
+#include "struct/contact_bits.h"
 
 struct PartShapeSrc
 {
@@ -13,18 +15,6 @@ struct PartShapeSrc
     u8 unk1F_4:4;
     u8 filler20[0x34 - 0x20];
     u32 *affine34; /* [2]: affine slot + 1 */
-};
-
-/* One sprite of an object's OAM list. */
-struct OamNode
-{
-    u16 attr0;
-    u16 attr1;
-    u16 attr2;
-    u16 pad6;
-    u32 attr8;
-    u8 fillerC[0x10 - 0xC];
-    struct OamNode *next;
 };
 
 /* An overhead icon: offset from the object's screen position and its OAM attributes. */
@@ -116,28 +106,6 @@ struct ContactObj
     u8 filler298[0x2B5 - 0x298];
     u8 moveFlags2B5;
     u8 axisFlags2B6;
-};
-
-/* The bit fields obj_resolve_contacts uses, laid over a ContactObj. */
-struct ContactBits
-{
-    u8 filler0[0x24];
-    u16 dir : 3;   /* dir24: facing, 0-7 */
-    u16 sides : 4; /* sides blocked this frame: 1, 2, 4, 8 */
-    u16 kind : 2;  /* 1 stands under, 2 stands on another object */
-    u16 rest24 : 7;
-    u8 filler26[0x20C - 0x26];
-    u32 active : 1;     /* flags20C bit 0 */
-    u32 unk20C_1 : 4;
-    u32 pushesLow : 1;  /* bit 5: pushes objects whose flags20E & 0x38 is clear */
-    u32 blockedLow : 1; /* bit 6 */
-    u32 unk20C_7 : 1;
-    u32 blocked : 1;    /* flags20D bit 0 */
-    u32 pushes : 1;     /* flags20D bit 1 */
-    u32 unk20D_2 : 22;
-    u32 unk210 : 29;
-    u32 change213_5 : 1; /* change213 bit 5, cleared when it lands on another object */
-    u32 unk213_6 : 2;
 };
 
 #define CONTACT_BITS(obj) ((struct ContactBits *)(obj))
@@ -356,16 +324,16 @@ struct OamNode *obj_emit_entry(struct ContactObj *obj, struct OamNode *oam, stru
                     prio = shape->prio1F_0;
                 if (prio > shape->prio1F_2)
                     prio = shape->prio1F_2;
-                oam->attr8 = shape->affine34[2] - 1;
+                oam->key = shape->affine34[2] - 1;
             }
             else
             {
-                oam->attr8 = (prio << 30) | 0x3FFFC000;
+                oam->key = (prio << 30) | 0x3FFFC000;
             }
             oam->attr0 = gOamEntryTemplateTable[obj->icon23D - 1].attr0 | (y & 0xFF);
             oam->attr1 = gOamEntryTemplateTable[obj->icon23D - 1].attr1 | (x & 0x1FF);
             oam->attr2 = (prio << 10) | 0xF000 | gOamEntryTemplateTable[obj->icon23D - 1].attr2;
-            oam->pad6 = 0;
+            oam->attr3 = 0;
             oam = oam->next;
         }
     }

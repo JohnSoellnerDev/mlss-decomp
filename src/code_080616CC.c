@@ -1,16 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct ActorPose
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags; /* bit 3 (8): the current pose has finished */
-    u8 filler13[0x20 - 0x13];
-    u8 mode;
-};
+#include "struct/actor_pose.h"
+#include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
 
 struct ActorPart
 {
@@ -76,21 +68,6 @@ struct ActorObj
     s16 dx;
     s16 dy;
     s16 dh;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Flags78Bits
-{
-    u8 low5 : 5;
-    u8 kind : 3;
 };
 
 // The spawned child takes over two flag bits of its parent (kind is set by the caller).

@@ -1,71 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x0E];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroDataFlagBits
-{
-    u8 unk0 : 1;
-    u8 partnerLinked : 1;
-    u8 unk2 : 6;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF0 - 0xEE];
-    struct HeroEffectDesc *effect;
-    u8 filler0F4[0xF6 - 0xF4];
-    s16 displayTimer; /* hp (see code_080AD9C4) */
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;      /* bit 1: damage that would defeat it doesn't */
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/hero_data_flag_bits.h"
 
 struct HeroBody
 {
@@ -585,7 +527,7 @@ void hero_pair_link_b_fx_rate20(struct HeroBody *body)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, target, 0, 0, 0x040322AB);
         body_b->count = body_b->count + 1;
-        if (target->data->displayTimer > 0 || (target->data->flags111 & 2) != 0)
+        if (target->data->unkF6 > 0 || (target->data->flags111 & 2) != 0)
         {
             s32 x = (target->targetX / 256) + target->ofsX;
             s32 y = (target->targetY / 256) + target->ofsY;
@@ -752,7 +694,7 @@ void hero_pair_link_b_fx_rate20_alt(struct HeroBody *body)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, target, 0, 0, 0x050323AB);
         body_b->count = body_b->count + 1;
-        if (target->data->displayTimer > 0 || (target->data->flags111 & 2) != 0)
+        if (target->data->unkF6 > 0 || (target->data->flags111 & 2) != 0)
         {
             s32 x = (target->targetX / 256) + target->ofsX;
             s32 y = (target->targetY / 256) + target->ofsY;

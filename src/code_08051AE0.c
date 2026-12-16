@@ -4,6 +4,10 @@
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
+#include "struct/sys_keys.h"
+#include "struct/sprite_pos.h"
+#include "struct/bg_req_bits.h"
+#include "struct/save_opts.h"
 
 void task_insert(void *node, u8 kind, u32 data);
 void task_remove(void *node, u32 kind);
@@ -112,16 +116,6 @@ struct SysOpts
     u8 rest : 7;
 };
 
-/* Byte 8 of the EEPROM save image (gUnk_03000FFC): language and option bits. */
-struct SaveOpts
-{
-    u8 lang : 3;
-    u8 opt0 : 1;
-    u8 opt1 : 1;
-    u8 opt2 : 1;
-    u8 rest : 2;
-};
-
 struct TextBox
 {
     u8 state;
@@ -150,13 +144,6 @@ struct TextBox
     void *unk50;
 };
 
-/* The start of a sprite object: its screen position. */
-struct SpritePos
-{
-    u16 x;
-    u16 y;
-};
-
 struct TextChild
 {
     u8 filler0[0x14];
@@ -182,15 +169,6 @@ struct AnimWinFlags
     u8 rest : 7;
 };
 
-/* DISPCNT in the buffered I/O copy (gBgRequestPtr). */
-struct BgReqBits
-{
-    u8 filler0;
-    u8 lo5 : 5;
-    u8 win0On : 1; /* DISPCNT_WIN0_ON */
-    u8 rest : 2;
-};
-
 /* The text printer (struct TextPrinter in sound_0819A4F0.c; voice_setup_params sets it up,
    voice_set_data_ptr starts a string, track_run draws its next glyph). */
 struct TextPrinter
@@ -203,15 +181,6 @@ struct SysBusy
 {
     u8 filler0[0x888];
     u8 busy; /* bits 1-2: link mode (1: serial link, see serial_link_enable) */
-};
-
-/* gSys key state: buttons pressed this frame, and with key repeat. */
-struct SysKeys
-{
-    u8 filler0[0x2A];
-    u16 pressed;
-    u8 filler2C[0x2E - 0x2C];
-    u16 repeat;
 };
 
 struct WinObj
@@ -748,14 +717,14 @@ void textbox_task_step(struct TextBox *tb)
             tb->state = 6;
             break;
         }
-        if (((struct SysKeys *)gSys)->repeat & 0x40)
+        if (((struct SysKeys *)gSys)->unk2E & 0x40)
         {
             tb->unk3D--;
             if ((s8)tb->unk3D < 0)
                 tb->unk3D = 3;
             set_slot_value(0x5F, -1);
         }
-        else if (((struct SysKeys *)gSys)->repeat & 0x80)
+        else if (((struct SysKeys *)gSys)->unk2E & 0x80)
         {
             tb->unk3D++;
             if ((s8)tb->unk3D > 3)
@@ -861,7 +830,7 @@ void textbox_task_step(struct TextBox *tb)
                 obj_release_slots(tb->unk50);
                 break;
             }
-            if (((struct SysKeys *)gSys)->repeat & 0x40)
+            if (((struct SysKeys *)gSys)->unk2E & 0x40)
             {
                 if ((s8)tb->unk3E == 0)
                     tb->unk3E = 4;
@@ -869,7 +838,7 @@ void textbox_task_step(struct TextBox *tb)
                     tb->unk3E--;
                 set_slot_value(0x5F, -1);
             }
-            else if (((struct SysKeys *)gSys)->repeat & 0x80)
+            else if (((struct SysKeys *)gSys)->unk2E & 0x80)
             {
                 if ((s8)tb->unk3E == 4)
                     tb->unk3E = 0;

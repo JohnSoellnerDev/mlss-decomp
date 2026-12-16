@@ -1,29 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct BodyData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 pose;
-    u8 filler0EE[0x114 - 0xEE];
-    u32 poseVal;
-    u8 filler118[0x11E - 0x118];
-    u16 flags;
-};
-
-struct SpriteEntry
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
+#include "struct/sprite_entry.h"
+#include "struct/body_data.h"
+#include "struct/cc_bits.h"
+#include "struct/body_flag_bits.h"
+#include "struct/sprite_mirror_byte.h"
 
 #define BODY_FLAG_MOTION_DONE 0x20 /* Body.flags: step_motion has reached the end of its motion */
 
@@ -85,20 +67,6 @@ struct Body
     u8 cc;
 };
 
-struct SpriteMirrorByte
-{
-    u8 lo6 : 6;
-    u8 mirror : 1;
-    u8 hi : 1;
-};
-
-struct BodyFlagBits
-{
-    u8 lo5 : 5;
-    u8 active : 1;
-    u8 hi : 2;
-};
-
 struct Hero
 {
     u8 filler0[8];
@@ -124,11 +92,6 @@ void enter_finish_rebuild(struct Body *body);
 void obj_slot_update(struct Body *body);
 void set_motion_offsets(struct Body *body, u32 a);
 s32 resolve_contact_action(struct Body *a, struct Body *b, u32 c, u32 d, u32 e);
-struct CcBits
-{
-    u8 lo7 : 7;
-    u8 top : 1;
-};
 void hero_a_link_when_ready(struct Body *body);
 void hero_a_begin_step_rate6(struct Body *body);
 void hero_a_place_at_data_target(struct Body *body);

@@ -1,75 +1,16 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct HalfBit0
-{
-    u16 bit0 : 1;
-    u16 hi : 15;
-};
-
-struct PoseBits11
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
-struct Pose
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10;
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F;
-    u8 amount20;
-    u8 waitFlag21;
-          u8 filler22;
-      u8 unk23;
-      u8 filler24[0xBA - 0x24];
-              u16 unkBA;
-};
+#include "struct/pose.h"
+#include "struct/pose_bits.h"
+#include "struct/rec.h"
+#include "struct/half_bit0.h"
+#include "struct/slot_table.h"
+#include "struct/cand_mgr.h"
+#include "struct/pose_bits11.h"
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE    0x20 // Pose.flags12: the record has been released
-
-struct Rec
-{
-    struct Rec *ringNext;
-          u8 filler4[0x10 - 0x4];
-      struct Pose *pose10;
-      u8 filler14[0x38 - 0x14];
-      struct Actor *field38;
-          u8 filler3C[0x48 - 0x3C];
-      s32 unk48;
-      void (*state)(struct Actor *);
-      u8 filler50[0x78 - 0x50];
-      u16 arrive78;
-    u8 filler7A[0x7C - 0x7A];
-    u8 unk7C;
-    u8 unk7D;
-    u8 flags7E;
-    u8 filler7F[0x81 - 0x7F];
-    u8 flags81;
-    u8 filler82[0xD8 - 0x82];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 slot;
-          u8 fillerEE[0xF0 - 0xEE];
-      struct SlotTable *table;
-      u8 fillerF4[0xF6 - 0xF4];
-      s16 timer;
-      u8 filler0F8[0x110 - 0xF8];
-      u8 status110;
-      u8 status111;
-};
 
 /* one entry of a record's slot table; an actor attached to it runs its routine */
 struct SlotEntry
@@ -81,32 +22,6 @@ struct SlotEntry
     s16 offE;
     s16 off10;
     u16 unk12;
-};
-
-struct SlotTable
-{
-    u8 filler0[0xC];
-    struct SlotEntry *entries;
-};
-
-struct CandMgr
-{
-    u8 filler0[0x8];
-    u8 status08;
-    u8 filler09[0xC - 0x9];
-    u8 flags0C;
-    u8 filler0D[0x58 - 0x0D];
-    struct Rec *slotTab[6];
-    struct Rec *candA;
-    struct Rec *candB;
-          struct Rec *list78;
-      struct Rec *cand7C;
-    u8 filler80[0x84 - 0x80];
-    s32 unk84;
-    u8 filler88[0x2BF - 0x88];
-    u8 unk2BF;
-    u8 filler2C0[0x2F9 - 0x2C0];
-    u8 unk2F9; /* 1: a contacted part waits for its pose instead of linking to the partner */
 };
 
 struct Actor
@@ -176,13 +91,6 @@ struct Actor
 
 void on_arrive(struct Actor *obj);
 void poll_link_routine(struct Actor *obj);
-
-struct PoseBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 struct CandBits
 {
@@ -499,7 +407,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, s32 entryIndex)
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
-    slot = &obj->data->table->entries[entryIndex];
+    slot = &obj->data->table->unkC[entryIndex];
     /* entry flag bits 5 and 6 that are clear */
     unset = (slot->flags8 & 0x60) ^ 0x60;
     ((struct ObjFlags77 *)obj)->bit6 = (unset >> 5) & 1;
@@ -577,7 +485,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
-    ent = &obj->data->table->entries[index];
+    ent = &obj->data->table->unkC[index];
     /* entry flag bits 5 and 6 that are clear */
     cleared = (ent->flags8 & 0x60) ^ 0x60;
     ((struct ObjFlags77 *)obj)->bit6 = (cleared >> 5) & 1;
@@ -768,7 +676,7 @@ void obj_slot_update(struct Actor *obj)
     if (*slot == -1)
     {
         second = obj->data;
-        if (gWorld->unk84 != 0)
+        if ((s32)gWorld->target != 0)
             first = gWorld->slotTab[*slot + 8];
         else
             first = NULL;
@@ -776,7 +684,7 @@ void obj_slot_update(struct Actor *obj)
     else
     {
         first = obj->data;
-        if (gWorld->unk84 != 0)
+        if ((s32)gWorld->target != 0)
             second = gWorld->slotTab[*slot + 8];
         else
             second = NULL;
@@ -871,7 +779,7 @@ void effect_follow(struct Actor *obj)
     const u8 *row;
 
     pose = obj->child->pose;
-    if (pose == NULL || pose->waitFlag21 != obj->motionSpeed || (pose->flags12 & POSE_FREE) != 0)
+    if (pose == NULL || pose->waitFlag21 != obj->motionSpeed || (pose->flags & POSE_FREE) != 0)
     {
         obj_release(obj);
         return;
@@ -890,7 +798,7 @@ void effect_follow(struct Actor *obj)
     }
     /* the row starts with a 6-halfword header, then (x, y, z) per frame */
     row = (const u8 *)gOffsetRows + (obj->motionStart << 1);
-    frameOff = pose->unk23 * 6 + 12;
+    frameOff = pose->count * 6 + 12;
     offset = (const s16 *)(row + frameOff);
     anchorX = obj->targetX;
     if ((pose->flags11 & POSE_FLIPPED) != 0)
@@ -914,7 +822,7 @@ void obj_place_start(struct Actor *obj)
     if (obj->data->slot == -2)
         action += 1;
     sprite_set_action(obj, 0, action, 0);
-    ((struct PoseBits *)&obj->pose->flags12)->mode = 0;
+    ((struct PoseBits *)&obj->pose->flags)->mode = 0;
     obj->waitCount = 3;
     x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->data->targetX + obj->baseX * 2) / 0x100, 3);
     y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->data->targetY + obj->baseY * 2) / 0x100, 3);
@@ -965,7 +873,7 @@ void obj_finish_placement(struct Actor *obj)
     struct Rec *hero;
     s32 action;
 
-    if ((obj->pose->flags12 & 8) != 0)
+    if ((obj->pose->flags & 8) != 0)
     {
         hero = obj->data;
         place_targets(obj, hero->targetX / 0x100, hero->targetY / 0x100, hero->targetH / 0x100, 0x100);
@@ -973,7 +881,7 @@ void obj_finish_placement(struct Actor *obj)
         action = (hero->slot == -1) ? 0x2002 : 0x204F;
         sprite_set_action(obj, 0, action, 0);
         ((struct PoseFlags11 *)&obj->pose->flags11)->bit6 = 1;
-        ((struct PoseBits *)&obj->pose->flags12)->mode = 0;
+        ((struct PoseBits *)&obj->pose->flags)->mode = 0;
         obj->state = NULL;
         enter_finish_rebuild(obj);
     }
@@ -1341,8 +1249,8 @@ void start_placement(struct Actor *obj)
     place_targets(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
     set_step_and_offsets(obj, 0x700, (obj->baseH / 0x100) + 0x18);
     sprite_set_action(obj, 0, gActionCodes[0] + ~obj->data->slot, 0);
-    flags = obj->pose->flags12;
-    obj->pose->flags12 = flags | 0x10;
+    flags = obj->pose->flags;
+    obj->pose->flags = flags | 0x10;
     obj->state = finish_step_and_place;
 }
 
@@ -1374,7 +1282,7 @@ void timed_wait_step(struct Actor *obj)
             return;
         }
         sprite_set_action(obj, 0, -1, 0);
-        ((struct PoseBits *)&obj->pose->flags12)->mode = 0;
+        ((struct PoseBits *)&obj->pose->flags)->mode = 0;
         nextState = NULL;
     }
     obj->state = nextState;
@@ -1430,12 +1338,12 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
             duration = 1;
         if (duration > 0x7E)
             duration = 0x7F;
-        pose->amount20 = duration;
-        ((struct PoseBits *)&pose->flags12)->mode = 1;
+        pose->result = duration;
+        ((struct PoseBits *)&pose->flags)->mode = 1;
     }
     else
     {
-        ((struct PoseBits *)&pose->flags12)->mode = 0;
+        ((struct PoseBits *)&pose->flags)->mode = 0;
     }
     obj->state = timed_motion_done;
 }
@@ -1521,7 +1429,7 @@ void on_arrive(struct Actor *obj)
 
     if (rec != NULL && obj == (struct Actor *)((u8 *)rec + 8) && obj->pose != NULL)
     {
-        rec->arrive78 = 0;
+        rec->count78 = 0;
         sprite_set_action(obj, -1, -1, 0);
     }
     obj_list_remove(obj);

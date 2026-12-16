@@ -1,6 +1,14 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/flags8.h"
+#include "struct/partner.h"
+#include "struct/mode3.h"
+#include "struct/record.h"
+#include "struct/sprite_bits12.h"
+#include "struct/owner_flags.h"
+#include "struct/sprite_bits11.h"
 
 struct Sprite
 {
@@ -16,91 +24,11 @@ struct Sprite
     s16 unk2A;
 };
 
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SpriteBits11
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 rest : 1;
-};
-
 struct MotionBits
 {
     u8 lo4 : 4;
     u8 xMode : 2;
     u8 yMode : 2;
-};
-
-struct Mode3
-{
-    u8 mode : 3;
-    u8 rest : 5;
-};
-
-struct SpriteBits12
-{
-    u8 bit0 : 1;
-    u8 field1 : 2;
-    u8 rest : 5;
-};
-
-struct OwnerFlags
-{
-    u8 unk0 : 2;
-    u8 bit2 : 1;
-    u8 unk3 : 5;
-};
-
-struct Partner
-{
-    u8 filler0[0x4];
-    s16 unk4;
-    u8 filler6[0xC - 0x6];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
-    u8 filler1C[0x242 - 0x1C];
-    s16 vx;
-    s16 vy;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Partner *party[4];
-          u8 filler38[0x200 - 0x38];
-      void *unk200;
-      void *unk204;
-    struct OwnerFlags flags208;
-};
-
-struct Record
-{
-    u8 filler0[0x1A];
-    u16 unk1A;
-    u8 filler1C[0x2E - 0x1C];
-    u16 unk2E;
-    u16 unk30;
-    u16 unk32;
-    u16 unk34;
-    u16 speeds[4];
-    u8 unk3E;
-    u8 filler3F[0x46 - 0x3F];
-    u8 unk46;
-    u8 filler47[0x4A - 0x47];
-    u16 unk4A[1];
 };
 
 struct Enemy
@@ -576,7 +504,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
         index = idx;
     *slot = index;
     partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
-    if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)owner->unk204)->unk4 == 4)
+    if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)(void *)owner->tgtB)->unk4 == 4)
     {
         blocked = *(u8 *)tile_query(ent->layer290, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39,
                                     &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
@@ -1241,7 +1169,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
     else
     {
         /* target height and speed depend on whether a brother is in state 4 */
-        if (((struct Partner *)owner->unk200)->unk4 != 4 && ((struct Partner *)owner->unk204)->unk4 != 4)
+        if (((struct Partner *)owner->unk200)->unk4 != 4 && ((struct Partner *)(void *)owner->tgtB)->unk4 != 4)
         {
             targetZ = ((struct Partner *)owner->unk200)->posZ + ((struct Partner *)owner->unk200)->unk18 + 0x2900;
             speed = *(u16 *)((u8 *)((u16 *)rec + *(u16 *)(ai + 0x178)) + 0x3A);

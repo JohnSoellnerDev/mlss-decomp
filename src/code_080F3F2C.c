@@ -1,5 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/entry.h"
+#include "struct/slot.h"
+#include "struct/sys_pal.h"
 
 struct Obj
 {
@@ -13,17 +16,6 @@ struct Obj
     u16 unkA0;
     u8 fillerA2[0xFD - 0xA2];
     u8 unkFD;
-};
-
-struct Slot
-{
-    u8 filler0[0x7F];
-    u8 unk7F : 7;
-    u8 flag7F7 : 1;
-    u8 flag80 : 1;
-    u8 unk80 : 7;
-    u8 filler81[0xC6 - 0x81];
-    s16 unkC6;
 };
 
 struct World
@@ -94,21 +86,6 @@ struct SlotActionWaitCmd
 struct Words7
 {
     s32 w[7];
-};
-
-struct Entry
-{
-    u8 filler0[8];
-    struct Obj *obj8;
-    u8 filler0C[0x74 - 0x0C];
-    s8 unk74;       /* -1, 0 or 1: set by entry_value_command */
-    u8 filler75[0x7A - 0x75];
-    u16 unk7A;
-    u16 unk7C;
-    u8 filler7E[0x90 - 0x7E];
-    u16 unk90;
-    u16 unk92;      /* move speed (8.8 px per frame), set by cmd_slot_set_step */
-    s32 unk94;      /* speed change per frame that stops the move; 0 when not moving */
 };
 
 struct StatusBits
@@ -1184,14 +1161,6 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
-/* gSys as cmd_slot_copy_tile uses it. */
-struct SysPal
-{
-    u16 objPalDirty; /* OBJ palettes (bit per palette) to upload from gUnk_02000280 */
-    u8 filler2[0x888 - 2];
-    u8 unk888;       /* bits 1-2 set: pictures use the next gTileHalfTable entry */
-};
-
 extern struct SysPal gSys;
 extern u8 gUnk_02000280[];
 extern const u16 gTileHalfTable[];

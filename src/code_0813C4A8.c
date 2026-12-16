@@ -1,6 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/owner.h"
+#include "struct/mode_bits.h"
+#include "struct/flag_bits.h"
+#include "struct/vec3.h"
+#include "struct/sensor_box.h"
 struct Obj
 {
     u8 filler0[0x2];
@@ -64,40 +69,6 @@ struct Flags1D6Bits
     u8 bit0 : 1;
     u8 bit1 : 1;
     u8 rest : 6;
-};
-
-struct ModeBits
-{
-    u8 mode : 3;
-    u8 rest : 5;
-};
-
-struct FlagBits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-/* The actor's sensor area at Actor + 0x100: pixel bounds of the box the active entry must stand in. */
-struct SensorBox
-{
-    u8 filler0[0x38];
-    u16 minY;
-    u16 maxY;
-    u16 minX;
-    u16 maxX;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    void *entries[0];
 };
 
 struct Actor
@@ -593,13 +564,6 @@ void vec2_scale(s32 *src, s32 scale, s32 *dst)
     dst[1] = src[1] * scale;
 }
 
-struct Vec3
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 /* out = a - b, component by component. */
 void vec3_sub(struct Vec3 *a, struct Vec3 *b, struct Vec3 *out)
 {
@@ -840,7 +804,7 @@ void entity_mode_50(s32 unused, struct Actor *obj)
     u8 *flags = &child->unk11;
 
     *flags = *flags | 0x40;
-    ((struct ModeBits *)&obj->mode)->mode = 4;
+    ((struct ModeBits *)&obj->mode)->low3 = 4;
 }
 
 /* Empty callback: a slot in a handler table that does nothing (same as stub_nop_080514BE). */
@@ -856,7 +820,7 @@ void entity_mode_49(s32 unused, struct Actor *obj)
 
     *flags = *flags | 0x10;
     obj->update = (void *)entity_mode_49_noop;
-    ((struct ModeBits *)&obj->mode)->mode = 4;
+    ((struct ModeBits *)&obj->mode)->low3 = 4;
 }
 
 /* Initialises an actor from record 0: loads its field words and hit box, installs
@@ -869,7 +833,7 @@ void set_update_dispatch(s32 unused, struct Actor *obj)
     obj->update = (void *)run_handler_1a0;
     obj->handler = (void *)setup_random_offset_state;
     obj->collide = (void *)active_hit_state;
-    ((struct ModeBits *)&obj->mode)->mode = 3;
+    ((struct ModeBits *)&obj->mode)->low3 = 3;
 }
 
 /* Puts the actor in its no-op dispatch: sets flags33E bit 4, reloads its record fields and hit
@@ -885,7 +849,7 @@ void set_update_dispatch_noop(s32 unused, struct Actor *obj)
     obj->update = (void *)run_handler_1a0_b;
     obj->handler = (void *)setup_random_offset_state;
     obj->collide = (void *)setup_random_offset_state;
-    ((struct ModeBits *)&obj->mode)->mode = 3;
+    ((struct ModeBits *)&obj->mode)->low3 = 3;
 }
 
 // Update of no-op mode 4 (set by the function above): the actor does nothing each frame.
@@ -960,7 +924,7 @@ void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *handlerSlot)
         ((struct Flags1D6Bits *)&ent->flags1D6)->bit1 = 0;
         if (ent->waitTimer != 0)
         {
-            ((struct ModeBits *)&ent->mode)->mode = 0;
+            ((struct ModeBits *)&ent->mode)->low3 = 0;
             handlerSlot[0] = (u32)tick_store;
             *(u32 *)&ent->afterWait = handlerSlot[1];
         }
@@ -1082,7 +1046,7 @@ void flags_then_start_d385(s32 owner, struct Actor *obj)
    current cell, jumps, and stores random_step_pick as the handler in *handlerSlot. */
 void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *handlerSlot)
 {
-    ((struct ModeBits *)&obj->mode)->mode = 4;
+    ((struct ModeBits *)&obj->mode)->low3 = 4;
     obj_random_offset(obj, (u16)obj_pick_dir_toward_owner(arg, obj));
     obj_start_move_to_target(obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump(obj);
@@ -1110,7 +1074,7 @@ void setup_mode4_with_index(s32 owner, struct Actor *obj, s32 *handlerSlot)
 {
     /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
        jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
-    ((struct ModeBits *)&obj->mode)->mode = 4;
+    ((struct ModeBits *)&obj->mode)->low3 = 4;
     obj_pick_move_vector(obj, owner_entry(owner, 0xFF));
     obj_start_move_to_target(obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump(obj);
@@ -1220,7 +1184,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Actor *ent)
     {
         /* Hit box bytes in 1/16 units: x0, y0, z above, x1, y1, z below. */
         hitRect = sub->rect + 0x30;
-        ((struct ModeBits *)&ent->mode)->mode = 3;
+        ((struct ModeBits *)&ent->mode)->low3 = 3;
         box[0] = hitRect[0] << 4;
         hitRect++;
         box[2] = hitRect[0] << 4;
@@ -1360,7 +1324,7 @@ void aim_and_box_state(struct Owner *owner, struct Actor *ent)
         boxPtr[1] = (v << 4) + 8;
         v = sensor[7];
         boxPtr[2] = (v << 4) + 8;
-        ((struct ModeBits *)&ent->mode)->mode = 3;
+        ((struct ModeBits *)&ent->mode)->low3 = 3;
         if (point_in_box(box, target, 0x7FFF, 0) != 0)
         {
             rect = sub->rect;
@@ -1457,7 +1421,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     set_half_23e(child, params->speeds[pick]);
     obj_set_active(child, 1);
     obj_set_sprite_link(child, 1);
-    ((struct ModeBits *)&child->mode)->mode = 1;
+    ((struct ModeBits *)&child->mode)->low3 = 1;
     ((struct FlagBits *)&child->flags210)->bit3 = 0;
     ((struct FlagBits *)&child->flags20D)->bit3 = 0;
     ((struct FlagBits *)&child->flags20D)->bit5 = 0;
@@ -1484,7 +1448,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     }
     obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
     obj_set_cell_coord(ent, (((u32)ent->sector << 29) >> 30) + 4, 0);
-    ((struct ModeBits *)&ent->mode)->mode = 1;
+    ((struct ModeBits *)&ent->mode)->low3 = 1;
     sub->waitTimer = params->waitTimes[pick];
     if (sub->waitTimer != 0)
     {

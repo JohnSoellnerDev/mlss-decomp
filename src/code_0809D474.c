@@ -1,12 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct ByteBit7
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
-};
+#include "struct/mode_bits.h"
+#include "struct/sprite_flag_bits.h"
+#include "struct/byte_bit7.h"
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 
@@ -97,21 +94,6 @@ struct UnkFlagBits
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 high : 1;
-};
-
-struct SpriteFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct ModeBits
-{
-    u8 low : 3;
-    u8 mode : 3;
-    u8 high : 2;
 };
 
 struct World

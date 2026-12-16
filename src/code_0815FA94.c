@@ -1,12 +1,8 @@
 #include "global.h"
 #include "structs.h"
-struct SubObj
-{
-    u16 unk00;
-    u16 unk02;
-    u8 filler04[0xE];
-    u8 unk12;
-};
+#include "struct/sub_obj.h"
+#include "struct/class_vt.h"
+#include "struct/obj_class.h"
 // TileRing.cursor: where the next tile goes in the 32x32 ring
 struct RingCursor
 {
@@ -105,14 +101,6 @@ struct Attr1F
     u8 f6 : 2;
 };
 
-struct ClassVt
-{
-    u8 filler0[8];
-    s16 thisOffset;
-    u16 filler0A;
-    void (*fn0C)(void *self, u32 mode);
-};
-
 /* One object's init data from the level table; obj_init_from_record copies it into the TransObj. */
 struct InitRecord
 {
@@ -135,17 +123,6 @@ struct ChildPtrs
     void *c04;
     void *c08;
     void *c0C;
-};
-
-struct ObjClass
-{
-    u8 filler0[0x30];
-    s16 thisOffset30;
-    u16 filler32;
-    void (*fn34)(void *self);
-    s16 thisOffset38;
-    u16 filler3A;
-    void (*fn3C)(void *self);
 };
 
 struct ChildRec

@@ -1,6 +1,13 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/party_member.h"
+#include "struct/gear_row.h"
+#include "struct/window_obj.h"
+#include "struct/spr_flags12.h"
+#include "struct/screen_view.h"
+#include "struct/view_owner.h"
+#include "struct/sys_view.h"
 
 struct SpriteObj;
 
@@ -88,12 +95,6 @@ struct StatsCtx
     u16 displayShadow17E;
 };
 
-struct WindowObj
-{
-    u8 filler0[0x18];
-    const void *klass;
-};
-
 struct SpriteObj
 {
     u16 oam0; // x
@@ -142,58 +143,6 @@ struct SlideObj
     u8 state;
 };
 
-struct ScreenView
-{
-    u8 state;
-    u8 filler1[0x30 - 1];
-    struct SpriteObj *cursor;
-    struct SpriteObj *slider;
-    u8 *waveSrc;
-    void *item;
-    u8 filler40[0x44 - 0x40];
-    struct SpriteObj *sideL;
-    struct SpriteObj *sideR;
-    void *texts[2];
-    void *objE;
-    void *four[4];
-    void *seven[7];
-    u8 filler84[0x88 - 0x84];
-    struct SlideObj *slide;
-    u8 filler8C[0x14A - 0x8C];
-    u8 slideMax;
-    u8 slideStep;
-    s8 slideMin;
-    u8 blendLo;
-    u8 blendHi;
-    u8 mode;
-    u8 filler150;
-    u8 entryMark;
-    u8 transPending;
-    u8 filler153;
-    u8 transActive;
-    u8 filler155;
-    u8 waveActive;
-    u8 filler157;
-    struct TweenEntry *tweens;
-    u8 filler15C[0x168 - 0x15C];
-    u8 waveTimer;
-    u8 filler169[0x188 - 0x169];
-    u8 waveFlag;
-    u8 cursorIdx;
-    u8 count;
-    u8 filler18B[0x18E - 0x18B];
-    u8 values[3];
-    u8 flagsTbl[3];
-    u8 index;
-    u8 filler195[0x19E - 0x195];
-    u8 category;
-    u8 page;
-    u8 filler1A0[0x1BC - 0x1A0];
-    u8 member;
-    u8 filler1BD;
-    u8 pick;
-};
-
 // ScreenView.mode: which page of the screen is shown, named after the function
 // that draws it.
 enum ScreenMode
@@ -210,12 +159,6 @@ enum SlideState
 {
     SLIDE_MOVE_LEFT = 1,
     SLIDE_MOVE_RIGHT = 3,
-};
-
-struct ViewOwner
-{
-    u8 filler0[0x14];
-    struct ScreenView *screen;
 };
 
 extern u16 gUnk_02000008;
@@ -542,29 +485,9 @@ void unknown_thumb_08121e42(struct ScreenView *screen)
     }
 }
 
-struct SysView
-{
-    u8 filler0[0x880];
-    u32 oam880;
-    u8 filler884[0x888 - 0x884];
-    u8 flags888;
-    u8 filler889[0x8C0 - 0x889];
-    u8 lang8C0;
-};
-
 #define SYS_VIEW ((struct SysView *)gSys)
 
 #define SYS_FLAG_NO_DRAW 0x10 // SysView.flags888: skip drawing the screen this frame
-
-struct SprFlags12
-{
-    u8 b0 : 1;
-    u8 b12 : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b67 : 2;
-};
 
 /* Draws the level of both brothers (party entries 0x3C bytes apart). */
 static inline u32 bro_levels_draw(u32 oam)
@@ -717,7 +640,7 @@ void screen_view_update(struct ViewOwner *owner)
                 screen->cursor->oam1 = screen->cursorIdx * 0x18 + 0x46 - screen->count * 8;
                 sprite_update_cd0(screen->cursor);
                 ((struct SprFlags12 *)&screen->cursor->flags12)->b4 = 0;
-                ((struct SprFlags12 *)&screen->cursor->flags12)->b12 = 0;
+                ((struct SprFlags12 *)&screen->cursor->flags12)->mode = 0;
                 screen->sideL->oam0 = 0xCC;
                 screen->sideR->oam0 = 0x6C;
                 screen->sideL->oam1 = 0x50;
@@ -975,7 +898,7 @@ void window_irq_callback(void)
 struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind)
 {
     task_insert(window, kind);
-    window->klass = gWindowChildClass;
+    window->cls18 = gWindowChildClass;
     return window;
 }
 
@@ -1173,47 +1096,8 @@ u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     return (u32)oam;
 }
 
-/* A row of gRowTable (20 bytes): gear with two stat bonuses (as in code_081171F8.c). */
-struct GearRow
-{
-    u8 filler0[6];
-    u8 stat1;     /* stat kind of the first bonus */
-    u8 filler7;
-    u16 amount1;
-    u8 stat2;     /* stat kind of the second bonus */
-    u8 fillerB;
-    u16 amount2;
-    u8 fillerE[0x11 - 0xE];
-    u8 wearers;   /* bit per bro (0: Mario, 1: Luigi) who can wear it */
-    u8 filler12[0x14 - 0x12];
-};
-
 extern const struct GearRow gRowTable[];
 u16 *draw_markers(u16 *oam, u8 cur, u8 other);
-
-/* One bro's record in gParty (0x3C bytes, as in code_081233BC.c). */
-struct PartyMember
-{
-    u8 filler0[0xE];
-    u16 hp;         /* never above hpMax */
-    u16 hpMaxBase;  /* hpMax without gear */
-    u16 hpMax;
-    u16 bp;         /* never above bpMax */
-    u16 bpMaxBase;  /* bpMax without gear */
-    u16 bpMax;
-    u16 unk1A;      /* unk1C without gear */
-    u16 unk1C;
-    u16 unk1E;      /* unk20 without gear */
-    u16 unk20;
-    u16 unk22;      /* unk24 without gear */
-    u16 unk24;
-    u16 unk26;      /* unk28 without gear */
-    u16 unk28;
-    u8 filler2A[0x31 - 0x2A];
-    u8 unk31;       /* a gRowTableC row, or 0xFF */
-    u8 unk32;       /* a gRowTable row */
-    u8 filler33[0x3C - 0x33];
-};
 
 struct PartyState
 {
@@ -1266,7 +1150,7 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     if (PARTY->unkF2[gear] == 1 && PARTY->members[bro ^ 1].unk32 == gear && !forceDraw)
         return oam;
-    if (((gRowTable[gear].wearers >> bro) & 1) == 0)
+    if (((gRowTable[gear].wearers11 >> bro) & 1) == 0)
         return oam;
 
     if (gRowTable[gear].stat1 == GEAR_STAT_HP_MAX)

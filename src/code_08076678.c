@@ -1,17 +1,7 @@
 #include "global.h"
 #include "structs.h"
-
-struct ActorPose
-{
-    u8 filler0[0x04];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x0C - 0x08];
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 unk11;
-    u8 flags;
-};
+#include "struct/actor_pose.h"
+#include "struct/actor_cands.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -92,16 +82,6 @@ struct ActorCand
 {
     u8 filler0[0x08];
     struct ActorObj obj;
-};
-
-struct ActorCands
-{
-    u8 filler0[0x58];
-    u32 actors[6];
-    struct ActorCand *cand70;
-    struct ActorCand *cand74;
-    u8 filler78[0x24C - 0x78];
-    u32 item;
 };
 
 extern struct ActorCands *gWorld;

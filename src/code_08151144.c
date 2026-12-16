@@ -1,40 +1,15 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct Bit4Bits
-{
-    u8 low4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-struct Bit2Bits
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
-struct Bit5Bits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
-struct SeqBits
-{
-    u16 low7 : 7;
-    u16 mid2 : 2;
-    u16 rest : 7;
-};
-
-struct Cell
-{
-    u8 filler0[0x2C];
-    s16 v2C;
-};
+#include "struct/lo3_bits.h"
+#include "struct/bit5_bits.h"
+#include "struct/cell.h"
+#include "struct/bit3_bits.h"
+#include "struct/bit4_bits.h"
+#include "struct/bit2_bits.h"
+#include "struct/seq_bits.h"
+#include "struct/sys_keys28.h"
+#include "struct/sys_pal_dirty.h"
 
 struct SceneState
 {
@@ -83,19 +58,6 @@ struct SceneState
     s16 unk1F2C;
     u8 filler1F2E[0x1F30 - 0x1F2E];
     void *gameTask;
-};
-
-struct Bit3Bits
-{
-    u8 low3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct Lo3Bits
-{
-    u8 low3 : 3;
-    u8 rest : 5;
 };
 
 struct Obj
@@ -276,7 +238,7 @@ extern const u8 gHeapTagSceneKind4[];
  * entry is nonzero, or to the zone move handler when entry is 0. */
 void obj_halt(struct Obj *obj, u8 entry)
 {
-    ((struct SeqBits *)&obj->seq)->mid2 = 0;
+    ((struct SeqBits *)&obj->seq)->dir = 0;
     obj->unk2B4 = 0;
     if (entry == 0)
     {
@@ -343,7 +305,7 @@ void obj_random_cell(struct Obj *obj, s32 baseKind)
     cell = (u8 *)obj->cell294;
     value = table[idx + 4];
     cell[0x20] = value;
-    ((struct Lo3Bits *)&obj->flags214)->low3 = 1;
+    ((struct Lo3Bits *)&obj->flags214)->lo3 = 1;
     obj_set_cell_coord(obj, kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8], 0);
 }
 
@@ -407,7 +369,7 @@ void obj_load_kind_record(s32 unused, struct Obj *obj, void **handler)
         obj_load_record(obj->cell294, 7, -1, 0, 0);
         break;
     }
-    ((struct Lo3Bits *)&obj->flags214)->low3 = 1;
+    ((struct Lo3Bits *)&obj->flags214)->lo3 = 1;
     handler[0] = follow_entry_axis;
 }
 
@@ -419,9 +381,9 @@ void obj_roll_spawn(s32 unused, struct Obj *obj, void **slot)
     struct Obj *linked = obj->linked;
     u32 rnd;
 
-    if (((struct Cell *)obj->cell294)->v2C > 0xDF)
+    if (((struct Cell *)obj->cell294)->unk2C > 0xDF)
     {
-        ((struct Lo3Bits *)&obj->flags214)->low3 = 0;
+        ((struct Lo3Bits *)&obj->flags214)->lo3 = 0;
         ((struct Bit2Bits *)&obj->flags20D)->bit2 = 0;
         ((struct Bit5Bits *)&linked->unk216)->bit5 = 0;
         rnd = mt19937_next();
@@ -658,12 +620,6 @@ struct Obj *obj_init_table(struct Obj *obj)
         table[row] = emptyRow;
     return obj;
 }
-
-struct SysKeys28
-{
-    u8 filler0[0x28];
-    u16 keys;
-};
 
 extern u16 gUnk_02000052; /* BLDALPHA shadow: EVB << 8 | EVA */
 
@@ -1152,12 +1108,6 @@ extern u16 gUnk_0200000A;
 extern u16 gUnk_02000080;
 extern const u8 gUnk_08002D2C[];
 
-/* gSys: the BG palette rows to upload (u16 at 2) and the mode flags at 0x888 */
-struct SysPalDirty
-{
-    u8 filler0[2];
-    u16 bgPalDirty;
-};
 /* gSys + 0x888 as bits: bit 5 picks the palette bank of freshly loaded sprite records */
 struct SysFlags888Bits
 {

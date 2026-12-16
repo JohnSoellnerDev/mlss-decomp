@@ -1,5 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/state_owner.h"
+#include "struct/status_row.h"
 
 struct FigWorld
 {
@@ -60,17 +62,6 @@ struct FigBits
     u8 mode : 2;
     u8 bit2 : 1;
 } __attribute__((packed));
-
-struct StateOwner
-{
-    u8 filler0[4];
-    u32 callback;
-    u8 filler8[0x12 - 8];
-    u16 unk12;
-    u16 unk14;
-    u8 filler16[0x18 - 0x16];
-    s16 unk18;
-};
 
 struct ObjCounter121
 {
@@ -821,14 +812,6 @@ struct PartyBits
     u16 bitsB : 6;
     u16 bitsC : 6;
     u16 hi8 : 4;
-};
-
-/* An entry of gStatusRowA (hero A) or gStatusRowB (hero B), 0x18 bytes */
-struct StatusRow
-{
-    u8 filler0[0x11];
-    u8 cost;            /* compared with the bro's BP */
-    u8 filler12[0x18 - 0x12];
 };
 
 extern struct StatusRow gStatusRowA[];

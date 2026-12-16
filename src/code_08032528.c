@@ -1,16 +1,16 @@
 #include "global.h"
 #include "structs.h"
-
-struct PairSpr
-{
-    u8 filler0[2];
-    s16 half2;
-    u8 filler4[0x12 - 0x04];
-    u8 flags12;
-    u8 filler13[0x1F - 0x13];
-    u8 flags1F;
-    u8 value20;
-};
+#include "struct/bit5_bits.h"
+#include "struct/bit1_bits.h"
+#include "struct/bit3_bits.h"
+#include "struct/bit6_bits.h"
+#include "struct/bit4_bits.h"
+#include "struct/bit2_bits.h"
+#include "struct/pair_spr.h"
+#include "struct/pair_vt_slot.h"
+#include "struct/mid3_bits.h"
+#include "struct/bit0_bits.h"
+#include "struct/bits45.h"
 
 /* The routine table of a sub object: +0x68 is the per-frame routine and the offset of its argument. */
 struct PairVtbl
@@ -19,14 +19,6 @@ struct PairVtbl
     s16 frameOffset;
     u16 filler6A;
     void (*frame)(void *self);
-};
-
-/* One routine of a sub object's table: the offset of its argument, then the routine. */
-struct PairVtSlot
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)(void *self);
 };
 
 /* bits 5-7, read as a byte */
@@ -165,54 +157,6 @@ struct PairObj
     void *map304;
 };
 
-struct Bit0Bits
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
-
-struct Bit1Bits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
-struct Bit2Bits
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
-struct Bit3Bits
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct Bit4Bits
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-struct Bit5Bits
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
-struct Bit6Bits
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
-};
-
 /* bits 5-7 of the pair object byte +0x246 (state246) */
 struct PairState246Bits
 {
@@ -246,14 +190,6 @@ struct ModeBits
     u8 rest : 5;
 };
 
-/* bits 2-4 */
-struct Mid3Bits
-{
-    u8 lo2 : 2;
-    u8 mid3 : 3;
-    u8 rest : 3;
-};
-
 /* bits 0-1 and 2-3 of the sprite byte +0x1F */
 struct SprLayerBits
 {
@@ -269,14 +205,6 @@ struct SprLayerP
     u8 b23 : 2;
     u8 rest : 4;
 } __attribute__((packed));
-
-/* bits 4-5 */
-struct Bits45
-{
-    u8 lo4 : 4;
-    u8 b45 : 2;
-    u8 rest : 2;
-};
 
 /* the flag word at +0x24 of a sub object */
 struct Sub24Bits

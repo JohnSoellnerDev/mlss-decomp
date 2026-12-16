@@ -1,67 +1,14 @@
 #include "global.h"
 #include "ram_routines.h"
-
-struct HeroSprite
-{
-    u8 filler0[0x0E];
-    u16 unkE;
-    u8 filler10[0x11 - 0x10];
-    u8 mirror;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 frame;
-};
-
-struct HeroMirrorBits
-{
-    u8 unk0 : 6;
-    u8 flip : 1;
-    u8 unk7 : 1;
-};
-
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
-
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-};
-
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
-
-struct HeroData
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 poseIndex;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 unk111;
-    u8 filler112[0x114 - 0x112];
-    u32 poseValue;
-    u8 filler118[0x11E - 0x118];
-    u16 flags11E;
-};
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/key_state.h"
+#include "struct/draw_node.h"
 
 struct HeroBody
 {
@@ -115,19 +62,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct DrawNode
-{
-    struct DrawNode *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
-};
-
-struct KeyState
-{
-    u8 filler0[0x3E];
-    u16 pressed;
 };
 
 struct World
@@ -238,7 +172,7 @@ void hero_b_link_partner_step16(struct HeroBody *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0801808D);
         body_b->count = body_b->count + 1;
         data = partner->data;
-        if (data->unkF6 > 0 || (data->unk111 & 2) != 0)
+        if (data->unkF6 > 0 || (data->flags111 & 2) != 0)
         {
             /* partner's target position, 8.8 fixed point, plus its offset */
             fixedX = partner->targetX;

@@ -1,5 +1,8 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/lo3_bits.h"
+#include "struct/sprite_mode_bits.h"
+#include "struct/key_ram.h"
 
 struct ScriptObj
 {
@@ -69,21 +72,6 @@ struct ListEntry
     u8 id;
     u8 filler1[2];
     u8 active;
-};
-
-struct KeyRam
-{
-    u8 filler0[0x28];
-    u16 keys28;
-    u16 keys2A;
-    u8 filler2C[2];
-    u16 keys2E;
-    u8 filler30[0x78 - 0x30];
-    u16 enable78;
-    u16 setByGame7A;
-    u16 oneFrame7C;
-    u8 filler7E[0x8C0 - 0x7E];
-    u8 lang8C0;
 };
 
 struct KeyGroupRecord
@@ -603,13 +591,6 @@ void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, 
     set_obj_params_b(ctx, obj, word0, word4, halfA0, byteA4);
 }
 
-struct SpriteModeBits
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
-};
-
 struct FlagRecBits
 {
     u8 filler0[0x11];
@@ -951,7 +932,7 @@ u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
     u32 kind;
 
     if (((s32)rec->flag >> 1) == 0)
-        keys = gSys.keys2A;
+        keys = gSys.held;
     mask = rec->mask;
     want = mask;
     kind = rec->kind + 0xB;
@@ -995,7 +976,7 @@ u32 set_var_from_key_group(void *ctx, struct ScriptObj *obj, struct KeyGroupReco
 
     if (keys == 0)
     {
-        keys = gSys.keys2A;
+        keys = gSys.held;
     }
     else if (keys == 1)
     {
@@ -1678,12 +1659,6 @@ struct ObjSubState
     u8 unk214;
     u8 filler215[0x294 - 0x215];
     struct FlagRec *sub;
-};
-
-struct Lo3Bits
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
 };
 
 void obj_apply_state_b(void *obj);

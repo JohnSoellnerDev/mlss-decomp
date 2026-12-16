@@ -2,6 +2,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/sys_block.h"
+#include "struct/dma_regs.h"
+#include "struct/obj_a.h"
 
 struct SpinTask
 {
@@ -13,25 +16,11 @@ struct SpinTask
     u16 unk16;
 };
 
-struct DmaRegs
-{
-    vu32 sad;
-    vu32 dad;
-    vu16 cntL;
-    vu16 cntH;
-};
-
 struct FlagsB
 {
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 hi2 : 2;
-};
-
-struct ObjA
-{
-    u8 filler0[0xA];
-    u16 unkA;
 };
 
 struct WorldRef
@@ -68,14 +57,6 @@ struct PendingCtx
     u16 pending[16]; /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
     u8 filler2C[0x38 - 0x2C];
     struct OamRec *cursor; /* next free OAM record */
-};
-
-struct SysBlock
-{
-    s16 unk0;
-    u16 unk2;
-    u8 filler4[0x880];
-    s32 unk884;
 };
 
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */

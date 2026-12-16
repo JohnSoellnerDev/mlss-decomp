@@ -1,23 +1,9 @@
 #include "global.h"
 #include "structs.h"
+#include "struct/actor_pose.h"
+#include "struct/actor_flag_bits.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
-struct ActorPose
-{
-    u8 filler0[0x11];
-    u8 byte11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 busy;
-};
-
-struct ActorFlagBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
 
 struct ActorPart
 {

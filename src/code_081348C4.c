@@ -1,5 +1,12 @@
 #include "global.h"
 #include "ram_routines.h"
+#include "struct/obj_flags77.h"
+#include "struct/model_ctx.h"
+#include "struct/obj_record.h"
+#include "struct/obj_list.h"
+#include "struct/vt_slot.h"
+#include "struct/mat4.h"
+#include "struct/rec_flags11.h"
 struct MotionObj
 {
     u8 filler0[0x10];
@@ -47,22 +54,9 @@ struct ListOwner
 };
 extern u8 gSys[];
 
-struct ModelCtx
-{
-    u8 filler0[0x28];
-    u16 unk28;
-    u16 unk2A;
-};
-
 extern struct ModelCtx *gModelCtx;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
-
-struct Mat4
-{
-    s32 m[16];
-    const void *cb40;
-};
 
 // Constructs r from its 16 entries, row by row (the callback word first).
 static inline void mat4_build(struct Mat4 *r,
@@ -87,21 +81,6 @@ struct ListNode
     struct ListNode *next;
 };
 
-struct ObjList
-{
-    struct ListNode *head;
-    struct ListNode *tail;
-    u32 count;
-    const void *vtable;
-};
-
-struct VtSlot
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)(void *);
-};
-
 struct ObjVt
 {
     u8 filler0[0x10];
@@ -122,17 +101,6 @@ struct ObjCallback8
     u16 unk4;  /* total frames the blend runs for */
     u8 filler6[0x8 - 0x6];
     const void *vtable;
-};
-
-struct ObjRecord
-{
-    u16 unk00;
-    u16 unk02;
-    u8 filler04[0xC - 0x04];
-    u16 unk0C;
-    u16 unk0E;
-    u8 filler10[0x12 - 0x10];
-    u8 flags12;
 };
 
 struct ItemObj
@@ -212,15 +180,6 @@ struct Pair7A
     u16 a;
     u16 filler2;
     u16 b;
-};
-
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 void init_appear_obj_base(struct AnimSub *sub);
@@ -307,12 +266,12 @@ void part_fade_2(struct AppearObj *obj)
  * to part_fade_2. */
 void part_fade_3(struct AppearObj *obj)
 {
-    obj->unk08->unk0C = obj->unk08->unk0C + 0x1400;
+    obj->unk08->unkC = obj->unk08->unkC + 0x1400;
     obj->unkA8 = obj->unkA8 + 1;
     if (obj->unkA8 >= obj->unkA4)
     {
         obj->unkAC = obj->unkAC + 1;
-        obj->unk08->unk0C = 0;
+        obj->unk08->unkC = 0;
         obj->unkA8 = 0;
         obj->unk18 = obj->unk18 + 0xFFFFF000;
         obj->unk4C = part_fade_2;
@@ -767,14 +726,6 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
     ((struct FxRecE *)sub->unk08)->unkE = 0;
 }
 
-struct RecFlags11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 /* Advances a sub-object's animation: when its mode or frame position changed, loads the sprite
    record for the current mode and frame (frame byte: low 7 bits the record, top bit the mirror flag). */
 void anim_update_frame(struct AnimSub *sub)
@@ -840,7 +791,7 @@ void scene_obj_list_pass(struct ObjList *head)
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->link.next)
     {
-        obj->vt40->slot10.fn((u8 *)obj + obj->vt40->slot10.offset);
+        ((void (*)(void *))obj->vt40->slot10.fn)((u8 *)obj + obj->vt40->slot10.offset);
     }
     update_obj_list();
     obj_list_pass_0a8c();

@@ -1,6 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/scene_world.h"
+#include "struct/stage_bits.h"
 
 struct SpriteUnk11Bits
 {
@@ -65,17 +67,6 @@ struct SceneSignedCount
 {
     u8 filler0[0x75];
     s8 count;
-};
-
-struct SceneWorld
-{
-    u8 filler0[0x40];
-    u32 unk40;
-    u8 filler44[0x58 - 0x44];
-    u8 *unk58;
-    u8 filler5C[0x80 - 0x5C];
-    struct SceneObj *unk80;
-    struct SceneObj *unk84;
 };
 
 extern struct SceneWorld *gWorld;
@@ -261,12 +252,6 @@ void obj_countdown_then_place(struct SceneObj *obj)
         }
     }
 }
-
-struct StageBits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-};
 
 struct SpriteActiveBits
 {

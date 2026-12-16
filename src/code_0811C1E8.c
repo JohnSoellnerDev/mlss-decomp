@@ -2,6 +2,9 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/obj_list.h"
+#include "struct/bits12.h"
+#include "struct/bits1_f.h"
 
 extern u8 *gParty;
 extern u8 *gUnk_03000FF8;
@@ -316,23 +319,6 @@ struct SpriteObj
     u8 unk29;
 };
 
-struct Bits1F
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-} __attribute__((packed));
-
-struct Bits12
-{
-    u8 b0 : 1;
-    u8 b1_2 : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5_7 : 3;
-} __attribute__((packed));
-
 static inline struct Bits1F *bits1F(struct SpriteObj *p)
 {
     return (struct Bits1F *)&p->unk1F;
@@ -368,12 +354,6 @@ struct BroSprite
     u8 record;
     u8 frame;
     u8 filler4[4];
-};
-
-struct ObjList
-{
-    u8 filler0[0x3C];
-    void *unk3C;
 };
 
 /* The window object whose sprites window_obj_create_sprites makes. */
@@ -442,20 +422,20 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         {
             obj->cursor->x = 0x18;
             obj->cursor->y = obj->cursor189 * 24 + 0x46 - obj->count18A * 8;
-            bits1F(obj->cursor)->f0 = 1;
-            bits1F(obj->cursor)->f2 = 1;
-            bits1F(obj->cursor)->f4 = 1;
-            bits1F(obj->cursor)->f6 = 1;
+            bits1F(obj->cursor)->b01 = 1;
+            bits1F(obj->cursor)->b23 = 1;
+            bits1F(obj->cursor)->bits45 = 1;
+            bits1F(obj->cursor)->top = 1;
         }
     }
     else
     {
         obj->cursor->x = 0x18;
         obj->cursor->y = obj->cursor189 * 24 + 0x46 - obj->count18A * 8;
-        bits1F(obj->cursor)->f0 = 1;
-        bits1F(obj->cursor)->f2 = 1;
-        bits1F(obj->cursor)->f4 = 1;
-        bits1F(obj->cursor)->f6 = 1;
+        bits1F(obj->cursor)->b01 = 1;
+        bits1F(obj->cursor)->b23 = 1;
+        bits1F(obj->cursor)->bits45 = 1;
+        bits1F(obj->cursor)->top = 1;
     }
     obj->cursor->attr2 = 0xEFFF;
     bits10(obj->cursor)->b1_5 = 0;
@@ -479,10 +459,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         obj->page->y = obj->cursor189 * 24 + 0x46 - obj->count18A * 8;
     }
     obj->page->attr2 = 0xEFFF;
-    bits1F(obj->page)->f0 = 1;
-    bits1F(obj->page)->f2 = 1;
-    bits1F(obj->page)->f4 = 1;
-    bits1F(obj->page)->f6 = 1;
+    bits1F(obj->page)->b01 = 1;
+    bits1F(obj->page)->b23 = 1;
+    bits1F(obj->page)->bits45 = 1;
+    bits1F(obj->page)->top = 1;
     bits10(obj->page)->b1_5 = 0;
     bits29(obj->page)->b1 = 0;
     bits29(obj->page)->b5 = 0;
@@ -492,14 +472,14 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->badge->x = 0x6C;
     obj->badge->y = 0x10;
     obj->badge->attr2 = 0xEFFF;
-    bits1F(obj->badge)->f0 = 0;
-    bits1F(obj->badge)->f2 = 0;
-    bits1F(obj->badge)->f4 = 0;
-    bits1F(obj->badge)->f6 = 0;
+    bits1F(obj->badge)->b01 = 0;
+    bits1F(obj->badge)->b23 = 0;
+    bits1F(obj->badge)->bits45 = 0;
+    bits1F(obj->badge)->top = 0;
     bits10(obj->badge)->b1_5 = 0;
     bits29(obj->badge)->b1 = 0;
     bits29(obj->badge)->b5 = 0;
-    bits12(obj->badge)->b1_2 = 2;
+    bits12(obj->badge)->b12 = 2;
 
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->mode151 == 0xFF && obj->form1BE != 0xFF)
     {
@@ -540,10 +520,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
                 obj->marks[i]->attr2 = 0xDFFF;
             else
                 obj->marks[i]->attr2 = 0xEFFF;
-            bits1F(obj->marks[i])->f0 = 0;
-            bits1F(obj->marks[i])->f2 = 0;
-            bits1F(obj->marks[i])->f4 = 0;
-            bits1F(obj->marks[i])->f6 = 0;
+            bits1F(obj->marks[i])->b01 = 0;
+            bits1F(obj->marks[i])->b23 = 0;
+            bits1F(obj->marks[i])->bits45 = 0;
+            bits1F(obj->marks[i])->top = 0;
             bits10(obj->marks[i])->b1_5 = 0;
             bits29(obj->marks[i])->b1 = 0;
             bits29(obj->marks[i])->b5 = 0;
@@ -573,10 +553,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
                         obj->keys[j]->x = gLayoutTable[slot].x;
                         obj->keys[j]->y = gLayoutTable[slot].y;
                     }
-                    bits1F(obj->keys[j])->f0 = 1;
-                    bits1F(obj->keys[j])->f2 = 1;
-                    bits1F(obj->keys[j])->f4 = 1;
-                    bits1F(obj->keys[j])->f6 = 1;
+                    bits1F(obj->keys[j])->b01 = 1;
+                    bits1F(obj->keys[j])->b23 = 1;
+                    bits1F(obj->keys[j])->bits45 = 1;
+                    bits1F(obj->keys[j])->top = 1;
                     obj->keys[j]->attr2 = 0xEFFF;
                     bits10(obj->keys[j])->b1_5 = 0;
                     bits29(obj->keys[j])->b1 = 0;
@@ -590,10 +570,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             obj_load_record(obj->mark, 0, -1, 0, 0);
             obj->mark->x = gLayoutTable[read_var(0x1BC8)].x;
             obj->mark->y = gLayoutTable[read_var(0x1BC8)].y;
-            bits1F(obj->mark)->f0 = 1;
-            bits1F(obj->mark)->f2 = 1;
-            bits1F(obj->mark)->f4 = 1;
-            bits1F(obj->mark)->f6 = 1;
+            bits1F(obj->mark)->b01 = 1;
+            bits1F(obj->mark)->b23 = 1;
+            bits1F(obj->mark)->bits45 = 1;
+            bits1F(obj->mark)->top = 1;
             obj->mark->attr2 = 0xEFFF;
             bits10(obj->mark)->b1_5 = 0;
             bits29(obj->mark)->b1 = 0;
@@ -616,10 +596,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
                     obj_load_record(obj->beans[j], j, -1, 0, 0);
                     obj->beans[j]->x = gLayoutTable[slot].x;
                     obj->beans[j]->y = gLayoutTable[slot].y;
-                    bits1F(obj->beans[j])->f0 = 1;
-                    bits1F(obj->beans[j])->f2 = 1;
-                    bits1F(obj->beans[j])->f4 = 1;
-                    bits1F(obj->beans[j])->f6 = 1;
+                    bits1F(obj->beans[j])->b01 = 1;
+                    bits1F(obj->beans[j])->b23 = 1;
+                    bits1F(obj->beans[j])->bits45 = 1;
+                    bits1F(obj->beans[j])->top = 1;
                     obj->beans[j]->attr2 = 0xEFFF;
                     bits10(obj->beans[j])->b1_5 = 0;
                     bits29(obj->beans[j])->b1 = 0;
@@ -645,10 +625,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->bro->x = 0x28;
     obj->bro->y = 0x2E;
     obj->bro->attr2 = 0xEFFF;
-    bits1F(obj->bro)->f0 = 1;
-    bits1F(obj->bro)->f2 = 1;
-    bits1F(obj->bro)->f4 = 1;
-    bits1F(obj->bro)->f6 = 1;
+    bits1F(obj->bro)->b01 = 1;
+    bits1F(obj->bro)->b23 = 1;
+    bits1F(obj->bro)->bits45 = 1;
+    bits1F(obj->bro)->top = 1;
     bits10(obj->bro)->b1_5 = 0;
     bits29(obj->bro)->b1 = 0;
     bits29(obj->bro)->b5 = 0;
@@ -660,10 +640,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         obj->item->x = 0xC8;
         obj->item->y = 0x34;
         obj->item->attr2 = 0xEFFF;
-        bits1F(obj->item)->f0 = 1;
-        bits1F(obj->item)->f2 = 1;
-        bits1F(obj->item)->f4 = 1;
-        bits1F(obj->item)->f6 = 1;
+        bits1F(obj->item)->b01 = 1;
+        bits1F(obj->item)->b23 = 1;
+        bits1F(obj->item)->bits45 = 1;
+        bits1F(obj->item)->top = 1;
         bits10(obj->item)->b1_5 = 0;
         bits29(obj->item)->b1 = 0;
         bits29(obj->item)->b5 = 0;
@@ -681,10 +661,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->attr2 = 0xEFFF;
-            bits1F(obj->bros[k])->f0 = 3;
-            bits1F(obj->bros[k])->f2 = 3;
-            bits1F(obj->bros[k])->f4 = 3;
-            bits1F(obj->bros[k])->f6 = 3;
+            bits1F(obj->bros[k])->b01 = 3;
+            bits1F(obj->bros[k])->b23 = 3;
+            bits1F(obj->bros[k])->bits45 = 3;
+            bits1F(obj->bros[k])->top = 3;
             bits10(obj->bros[k])->b1_5 = 0;
             bits29(obj->bros[k])->b1 = 0;
             bits29(obj->bros[k])->b5 = 0;
@@ -699,15 +679,15 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->attr2 = 0xEFFF;
-            bits1F(obj->bros[k])->f0 = 3;
-            bits1F(obj->bros[k])->f2 = 3;
-            bits1F(obj->bros[k])->f4 = 3;
-            bits1F(obj->bros[k])->f6 = 3;
+            bits1F(obj->bros[k])->b01 = 3;
+            bits1F(obj->bros[k])->b23 = 3;
+            bits1F(obj->bros[k])->bits45 = 3;
+            bits1F(obj->bros[k])->top = 3;
             bits10(obj->bros[k])->b1_5 = 0;
             bits29(obj->bros[k])->b1 = 0;
             bits29(obj->bros[k])->b5 = 0;
             bits12(obj->bros[k])->b4 = 1;
-            bits12(obj->bros[k])->b1_2 = 1;
+            bits12(obj->bros[k])->b12 = 1;
         }
     }
 
@@ -717,14 +697,14 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->title->x = 0x78;
     obj->title->y = 0x20;
     obj->title->attr2 = 0xEFFF;
-    bits1F(obj->title)->f0 = 0;
-    bits1F(obj->title)->f2 = 0;
-    bits1F(obj->title)->f4 = 0;
-    bits1F(obj->title)->f6 = 0;
+    bits1F(obj->title)->b01 = 0;
+    bits1F(obj->title)->b23 = 0;
+    bits1F(obj->title)->bits45 = 0;
+    bits1F(obj->title)->top = 0;
     bits10(obj->title)->b1_5 = 0;
     bits29(obj->title)->b1 = 0;
     bits29(obj->title)->b5 = 0;
-    bits12(obj->title)->b1_2 = 1;
+    bits12(obj->title)->b12 = 1;
     bits12(obj->title)->b4 = 1;
     update_obj_list();
     obj_list_pass_0a8c();

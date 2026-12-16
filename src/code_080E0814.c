@@ -1,6 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/chain_node.h"
 
 struct StripObj
 {
@@ -77,22 +78,6 @@ extern const u8 gTagYbtb[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void *task_push_list_50(void *next, void *obj);
 
-/* One link of a chain (0x28 bytes): sub_080E48C0 moves the active ones and keeps neighbours
-   within `len` of each other. Positions and velocities are 24.8 fixed point. */
-struct ChainNode
-{
-    s16 len;
-    u8 flags;
-    u8 filler3;
-    s32 vx;
-    s32 vy;
-    s32 vz;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-};
-
 struct ChainSpr
 {
     u16 unk0;
@@ -132,12 +117,12 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
 
     for (i = 0; i < count; i++)
     {
-        nodes[i].vz -= 0x56;
-        if (nodes[i].z < 0 && nodes[i].vz < 0)
+        nodes[i].h -= 0x56;
+        if (nodes[i].z < 0 && nodes[i].h < 0)
         {
-            nodes[i].vx = 0;
-            nodes[i].vy = 0;
-            nodes[i].vz = 0;
+            nodes[i].x = 0;
+            nodes[i].y = 0;
+            nodes[i].h = 0;
             nodes[i].z = 0;
         }
     }
@@ -149,8 +134,8 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
         u32 bits = flags & 0x3FF;
         u16 zero = 0;
 
-        pos[0] = nodes[i].x / 256;
-        pos[1] = nodes[i].y / 256;
+        pos[0] = nodes[i].unk10 / 256;
+        pos[1] = nodes[i].unk14 / 256;
         pos[2] = nodes[i].z / 256;
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         pos[0] -= 4;
