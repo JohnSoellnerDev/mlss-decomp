@@ -3,19 +3,11 @@
 #include "struct/obj_lists.h"
 #include "struct/lang_text.h"
 #include "struct/sys_block.h"
+#include "struct/sys_flags888.h"
+#include "struct/overlay_obj.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
-
-struct SysFlags888
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 /* TextboxObj.unk3C */
 struct TextboxFlags
@@ -1100,35 +1092,6 @@ struct OverlayChoice
     u8 **text;                      /* 0x0C: one per language */
 };
 
-/* The Game Over screen; overlay_update and overlay_free are in code_080554E4.c. */
-struct OverlayObj
-{
-    u8 state;                       /* 0x00 */
-    u8 filler1[0x13];
-    u8 *owner14;                    /* 0x14 */
-    const void *vtable;             /* 0x18 */
-    u16 timer1C;                    /* 0x1C */
-    u8 filler1E[2];
-    void *heap20;                   /* 0x20 */
-    void *tiles24;                  /* 0x24: heap20 aligned to 32 bytes */
-    void *heap28;                   /* 0x28 */
-    void *heap2C;                   /* 0x2C: the text voice */
-    void *task30;                   /* 0x30 */
-    u8 hasSave : 1;                 /* 0x34 */
-    u8 notFirst : 1;                /* a choice other than the first is selected */
-    u8 rest34 : 6;
-    u8 style35;                     /* 0x35 */
-    s8 sel36;                       /* 0x36: selected choice */
-    u8 selMin37;                    /* 0x37 */
-    u8 selMax38;                    /* 0x38 */
-    u8 unk39[4];                    /* 0x39 */
-    u8 filler3D[3];
-    u8 *save40;                     /* 0x40: the save slot in use, or NULL */
-    struct OverlaySprite *cursor44; /* 0x44 */
-    struct OverlaySprite *sprites48[4];
-    struct OverlaySprite *sprites58[4];
-};
-
 /* x and y of the four sprites at OverlayObj.sprites58 */
 struct OverlayXY
 {
@@ -1216,7 +1179,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     u32 zero;
 
     task_insert(obj, kind, tag);
-    obj->vtable = gOverlayVtable;
+    obj->vtable = (void *)gOverlayVtable;
     {
         register vu16 *p asm("r1") = &gUnk_02000050;
 
@@ -1242,7 +1205,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->notFirst = obj->hasSave ^ 1;
     child = heap_alloc2(0x1C, 0, gTagGodr, 0);
     task_insert(child, 8, gTagGodr);
-    child->vtable = gChildVtable;
+    child->vtable = (void *)gChildVtable;
     obj->task30 = child;
     child->owner14 = (u8 *)obj;
     gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
@@ -1291,7 +1254,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
         {
-            u8 b = obj->owner14[0x208];
+            u8 b = ((u8 *)obj->owner14)[0x208];
 
             if ((b & 0x50) == 0 && (((u32)b << 29) >> 31) != (i & 1))
                 hide = 1;

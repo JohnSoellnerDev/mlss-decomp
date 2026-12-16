@@ -4,58 +4,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/body_data.h"
 #include "struct/sprite.h"
-
-struct Body
-{
-    u8 filler0[0x4];
-    void *unk4;
-    struct Sprite *sprite;
-    void *unkC;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x28 - 0x1C];
-    struct BodyData *data;
-    struct Body *partner;
-    struct Body *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void *state;
-    void *unk50;
-    void *unk54;
-    void *unk58;
-    void *unk5C;
-    void *unk60;
-    u8 filler64[0x68 - 0x64];
-    void *unk68;
-    u32 unk6C;
-    u8 filler70[0x78 - 0x70];
-    u8 flags78;
-    u8 flags;
-    u16 unk7A;
-    u16 unk7C;
-    u16 unk7E;
-    u32 unk80;
-    s32 landX;
-    s32 landY;
-    s32 landZ;
-    u8 filler90[0x92 - 0x90];
-    u16 unk92;
-    u8 filler94[0x9C - 0x94];
-    s32 unk9C;
-    u32 unkA0;
-    u32 unkA4;
-    s32 unkA8;
-    u16 counter;
-    s16 jumpDX;
-    s16 jumpDY;
-    u16 unkB2;
-    u8 fillerB4[0xB8 - 0xB4];
-    u16 unkB8;
-};
+#include "struct/body.h"
 
 extern struct Body *obj_spawn(struct BodyData *data, s32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
 extern void contact_effect(void);
@@ -95,19 +44,19 @@ void anim_b_then_wait(struct Body *body)
         struct Sprite *spr;
 
         sprite_set_action(body, 0xB, 0, 0);
-        spr = body->sprite;
+        spr = (struct Sprite *)body->sprite;
         flags = spr->flags;
         bits = -7;
         bits &= flags;
         spr->flags = bits;
-        body->state = (void *)stop_anim_when_shown;
+        body->state = (u32)(void *)stop_anim_when_shown;
     }
 }
 
 /* Part step: hands the body to spawn_hero_children, which spawns the hero's child objects. Returns 1 (step done). */
 s32 part_step_spawn_hero_children(struct Body *body)
 {
-    body->state = (void *)spawn_hero_children;
+    body->state = (u32)(void *)spawn_hero_children;
     return 1;
 }
 
@@ -115,7 +64,7 @@ s32 part_step_spawn_hero_children(struct Body *body)
    the state. */
 void stop_anim_when_shown(struct Body *body)
 {
-    if ((body->sprite->flags & 8) != 0)
+    if ((((struct Sprite *)body->sprite)->flags & 8) != 0)
     {
         sprite_set_action(body, 0, -1, 0);
         body->state = 0;
@@ -161,13 +110,13 @@ void move_between_poses(struct Body *body)
         body->landX = second->posX + body->unkA4 * 0x100;
         body->landY = second->posY + 0x200;
     }
-    body->landZ = partner->data->targetZ;
+    body->swing = partner->data->targetZ;
     *((u8 *)body + 0x79) |= 0x20;
-    body->unk7C = 0x600;
-    body->unk7A = 0;
+    body->speed = 0x600;
+    body->rate = 0;
     start_motion(body);
     sprite_set_action(body, 0xF, 0, 0);
-    body->state = (void *)start_timed_motion_if_free;
+    body->state = (u32)(void *)start_timed_motion_if_free;
 }
 
 /* If the body's sprite has flag 8, spawns a child part that jumps toward the partner: the child
@@ -175,7 +124,7 @@ void move_between_poses(struct Body *body)
  * the body is reset to idle with the child linked to it. */
 void spawn_child_part(struct Body *body)
 {
-    struct Sprite *spr = body->sprite;
+    struct Sprite *spr = (struct Sprite *)body->sprite;
     struct Body *child;
     struct Body *partner;
     struct BodyData *partnerData;
@@ -208,7 +157,7 @@ void spawn_child_part(struct Body *body)
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)body)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)body)->bit5;
-        child->state = (void *)companion_jump_land_step_toward_partner;
+        child->state = (u32)(void *)companion_jump_land_step_toward_partner;
         child->unk68 = (void *)on_arrive;
         child->unk54 = (void *)reset_to_counter_state;
         child->unk6C = body->unk6C;
@@ -226,8 +175,8 @@ void spawn_child_part(struct Body *body)
         dy = (partnerData->targetY - child->targetY) / 4;
         dz = (partnerData->targetZ - child->targetZ + 0x800) / 4;
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
-        child->jumpDX = body->unk9C;
-        jumpDX = child->jumpDX;
+        child->timer = body->unk9C;
+        jumpDX = (s16)child->timer;
         span = jumpDX + (distance << 3);
         divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
         child->jumpDY = divide(-jumpDX * jumpDX + span / 2, span);
@@ -248,7 +197,7 @@ void companion_jump_land_step_toward_partner(struct Body *body)
 {
     struct BodyData *data = body->data;
     struct Body *partner = body->partner;
-    s16 *speed = &body->jumpDX;
+    s16 *speed = &body->timer;
     s16 offsetX;
     s16 offsetY;
     s16 offsetZ;
@@ -260,14 +209,14 @@ void companion_jump_land_step_toward_partner(struct Body *body)
               partner->data->targetY - data->posY,
               partner->data->targetZ - (data->posZ + aimHeight),
               *speed);
-    body->posX = body->targetX + offsetX;
-    body->posY = body->targetY + offsetY;
-    body->posZ = body->targetZ + offsetZ;
+    body->x = body->targetX + offsetX;
+    body->y = body->targetY + offsetY;
+    body->z = body->targetZ + offsetZ;
     if (*speed <= -body->unk9C)
     {
         struct Body *owner = (struct Body *)((u8 *)data + 8);
 
-        owner->state = (void *)set_state_when_shown;
+        owner->state = (u32)(void *)set_state_when_shown;
         owner->unk68 = (void *)on_arrive;
         owner->unk6C = body->unk6C;
         sprite_set_action(owner, 0x13, 0, 0);

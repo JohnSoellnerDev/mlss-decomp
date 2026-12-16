@@ -5,6 +5,7 @@
 #include "struct/effect_obj.h"
 #include "struct/tile_obj.h"
 #include "struct/sys_bg_dirty.h"
+#include "struct/obj_vtable.h"
 
 /* Per-column surface entry (obj_build_tile_table): the first tilemap row from the top whose
  * tile is ground, and what shape its top has. */
@@ -74,14 +75,6 @@ struct EffectWorld
     struct TileObj *tilesB;
     u8 filler34[0x3C - 0x34];
     struct EffectChild *child;
-};
-
-struct ObjVtable
-{
-    u8 filler0[8];
-    s16 thisOffset;
-    u16 filler0A;
-    void (*update)(void *self, u32 mode);
 };
 
 extern u32 gClassEa88[];
@@ -594,7 +587,7 @@ static inline void obj_task_teardown(struct EffectObj *obj)
     child = (struct ChildVt4 *)obj->unk20;
     if (child != NULL)
     {
-        child->vtable->update((u8 *)child + child->vtable->thisOffset, 3);
+        child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
     task_remove(obj, 3);
 }
@@ -670,7 +663,7 @@ void effect_release_cls980(struct EffectObj *obj, u32 kind)
     child = (struct ChildVt4 *)obj->unk20;
     if (child != NULL)
     {
-        child->vtable->update((u8 *)child + child->vtable->thisOffset, 3);
+        child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
     task_remove(obj, kind);
 }
@@ -1080,7 +1073,7 @@ void obj_set_class_ea78(struct EffectObj *obj, u32 flags)
     child = (struct ChildObj *)obj->unk00;
     if (child != NULL)
     {
-        child->vtable->update((u8 *)child + child->vtable->thisOffset, 3);
+        child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
     if (flags & 1)
     {

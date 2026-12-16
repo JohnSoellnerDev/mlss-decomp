@@ -11,12 +11,7 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

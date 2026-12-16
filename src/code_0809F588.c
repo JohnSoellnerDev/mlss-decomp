@@ -401,7 +401,7 @@ void build_part_chain(struct Body *body)
         link = &part->unkC;
         chainHead = sprite_node_take();
         part->unk4 = chainHead;
-        chainHead->callback = (void (*)(void *))part->sprite;
+        chainHead->callback = (void (*))part->sprite;
         chainHead->unk8 = (struct SpriteNode **)link;
         for (i = 0; i < 8; i++)
         {

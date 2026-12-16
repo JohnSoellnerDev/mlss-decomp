@@ -65,12 +65,12 @@ struct Actor
     u16 heightStep;
     s32 speed; /* vertical velocity, added to dh every step */
     s32 mode;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 buttons;
-    u16 step;
-    s16 dx;
+    s32 param9C; /* arc flight: height curve (negative); else a mode / spin value */
+    s32 paramA0; /* arc flight: its length in frames */
+    s32 paramA4; /* arc flight: x distance to the target (8.8) */
+    s32 buttons; /* arc flight: y distance to the target (8.8) */
+    u16 step; /* arc flight: frames flown */
+    s16 dx; /* arc flight: start x, y, h in whole units */
     s16 dy;
     s16 dh; /* height offset above baseH; negative once the arc is falling */
     u8 fillerB4[0xC3 - 0xB4];

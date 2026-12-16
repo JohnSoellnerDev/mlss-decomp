@@ -5,6 +5,7 @@
 #include "struct/sprite_mode_bits.h"
 #include "struct/obj_lists.h"
 #include "struct/lang_text.h"
+#include "struct/sys_state.h"
 
 extern const u8 gClassEb10[];
 extern const u8 gClassEb28[];
@@ -52,16 +53,6 @@ void obj_upload_tiles(void *grid);
 struct RopePath
 {
     struct RopePoint pts[15];
-};
-
-struct SysState
-{
-    u8 filler0[0x2A];
-    u16 rawKeysPressed;
-    u8 filler2C[0x880 - 0x2C];
-    u32 oamCurrent;
-    u8 filler884[0x8C0 - 0x884];
-    u8 lang;
 };
 
 extern struct SysState gSys;
@@ -725,7 +716,7 @@ void obj_frame_update(struct GridObj *obj)
     listFn = &gUnk_03000D48;
     root = gUnk_0203FFB8.root;
     (*listFn)((void *)root, (void *)(root + 0xA14));
-    gSys.oamCurrent = gUnk_03000D4C((void *)gUnk_0203FFB8.root, gSys.oamCurrent);
+    gSys.oamPtr = (u16 *)gUnk_03000D4C((void *)gUnk_0203FFB8.root, gSys.oamPtr);
     grid_lines_obj_draw_grid(child);
 }
 

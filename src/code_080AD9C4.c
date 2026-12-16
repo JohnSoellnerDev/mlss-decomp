@@ -11,12 +11,7 @@
 #include "struct/key_state.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 extern struct KeyState gSys;
 
@@ -158,7 +153,7 @@ void hero_b_fall_and_land(struct HeroBody *body)
     body_b->unkAE = slowed >> 8;
     body_b->jitterY -= 0x80;
     body_b->posX += (s16)body_b->unkAE;
-    body_b->posZ += (s16)(u16)body_b->jitterY;
+    body_b->posZ += (s16)body_b->jitterY;
     if (body_b->posZ <= -0x400)
     {
         set_slot_value(0x47, -1);

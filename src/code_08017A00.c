@@ -2,6 +2,7 @@
 #include "ram_routines.h"
 #include "struct/dma_channel.h"
 #include "struct/dma_regs.h"
+#include "struct/sys_flags888.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000014[];
@@ -199,19 +200,6 @@ struct SysBusyLine
     u16 line : 7;
     u16 unk10 : 6;
 } __attribute__((packed));
-
-struct SysFlags888
-{
-    u32 unk0 : 3;
-    u32 oamBuf : 1;
-    u32 oamHold : 1;
-    u32 oamSwap : 1;
-    u32 unk6 : 2;
-    u32 tickOn : 1;
-    u32 keyTimer : 4;
-    u32 keyPeriod : 4;
-    u32 unk17 : 15;
-};
 
 struct OamSlot
 {

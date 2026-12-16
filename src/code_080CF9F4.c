@@ -12,12 +12,7 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 extern struct World *gWorld;
 extern u8 *gParty;
@@ -144,7 +139,7 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x4C;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct DrawNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -176,7 +171,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct DrawNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -310,7 +305,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
 
     if (body_a->unkA0 > 0)
     {
-        if (step_reached(body, stepEnd) && (u32)body->unkA8 != 0)
+        if (step_reached(body, stepEnd) && body->unkA8 != 0)
         {
             body->unkA8 = 0;
             if (HERO_MODE_ACTIVE(body_a->mode))

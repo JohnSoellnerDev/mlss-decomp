@@ -124,7 +124,7 @@ enum ZoneHit
  */
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
 {
-    s16 *p = (s16 *)(struct RomBox *)zone->sensor;
+    s16 *p = (s16 *)zone->sensor;
     s16 box[8];
     s8 code = -1;
 
@@ -376,7 +376,7 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
 
 s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed)
 {
-    s16 *p = (s16 *)(struct RomBox *)obj->sensor;
+    s16 *p = (s16 *)obj->sensor;
     s32 x = obj->x;
     s32 y = obj->y;
     s32 step = dist << 8;
@@ -457,7 +457,7 @@ s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed)
  */
 s8 wander_diag(struct Obj *obj, u16 dist, s32 speed)
 {
-    s16 *box = (s16 *)(struct RomBox *)obj->sensor;
+    s16 *box = (s16 *)obj->sensor;
     s32 cur_x = obj->x;
     s32 cur_y = obj->y;
     s32 reach = dist << 8;

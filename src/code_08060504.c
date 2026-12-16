@@ -344,8 +344,8 @@ void obj_pose_active_spawn_child_b(struct ActorObj *obj)
         shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
-        shot->handler58 = (void (*)(struct ActorObj *))obj_place_sprite_1118_and_finish;
-        shot->handler5C = (void (*)(struct ActorObj *))obj_query_part_place_and_finish;
+        shot->handler58 = (void (*))obj_place_sprite_1118_and_finish;
+        shot->handler5C = (void (*))obj_query_part_place_and_finish;
         shot->byte74 = obj->byte74;
         set_slot_value(0x114, -1);
         obj->state = obj_pose_active_aim_part_action3;
@@ -446,7 +446,7 @@ void obj_index_zero_setup_action4(struct ActorObj *obj)
     {
         sound_stop_song(0x5C);
         obj_list_push_default(obj);
-        obj->handler60 = (void (*)(struct ActorObj *))obj_query_link_slot_wait;
+        obj->handler60 = (void (*))obj_query_link_slot_wait;
         sprite_set_action(obj, 4, 0, 0);
         obj->state = obj_pose_active_action5;
     }

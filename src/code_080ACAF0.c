@@ -8,18 +8,13 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
 /* HeroSprite.flags bit 3: the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
 
 extern struct World *gWorld;
 extern u8 *gParty;

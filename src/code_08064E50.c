@@ -138,7 +138,7 @@ void parts_obj_spawn_child_b(struct ActorObj *obj)
         ((struct ObjFlags77 *)shot)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)shot)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         shot->handler68 = on_arrive;
-        shot->unk6C = (u32)obj->unk6C;
+        shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->byte74 = obj->byte74;

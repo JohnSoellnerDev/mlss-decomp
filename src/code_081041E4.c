@@ -202,7 +202,7 @@ void state_figure_land(struct Owner *owner)
     s32 points;
 
     fig = owner->fig;
-    fig->stepZ += (s32)fig->jumpTime;
+    fig->stepZ += fig->jumpTime;
     fig->x += fig->dx;
     fig->posY += fig->dy;
     fig->z += (s16)fig->stepZ;

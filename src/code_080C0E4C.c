@@ -7,17 +7,12 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 /* HeroSprite.flags: the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
 
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
 
 extern struct World *gWorld;
 

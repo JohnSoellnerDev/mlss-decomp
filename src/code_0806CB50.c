@@ -236,7 +236,7 @@ void actor_spawn_lift_child(struct ActorObj *obj)
             ((struct ObjFlags77 *)shot)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
             ((struct ObjFlags77 *)shot)->bit5 = 0;
             shot->handler68 = on_arrive;
-            shot->unk6C = (u32)obj->unk6C;
+            shot->unk6C = obj->unk6C;
             shot->owner = obj->owner;
             shot->byte74 = obj->byte74;
             obj_list_push_default(shot);

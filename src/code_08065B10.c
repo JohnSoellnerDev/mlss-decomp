@@ -101,7 +101,7 @@ void obj_pose_active_effect_c(struct ActorObj *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         gUnk_03000E3C = effect_from_table_obj(obj, 0x151D);
-        obj->handler5C = (void (*)(struct ActorObj *))obj_query_contact;
+        obj->handler5C = (void (*))obj_query_contact;
         obj->state = obj_pose_active_finish;
     }
 }
@@ -203,7 +203,7 @@ void obj_active_spawn_child_5(struct ActorObj *obj)
         *childFlagsp = childFlags;
         obj->pose->mode = obj->paramA4;
         obj_list_push_default(obj);
-        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_link_lookup_action1;
+        obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->state = obj_respawn_child_6;
     }
 }
@@ -221,7 +221,7 @@ void obj_respawn_child_6(struct ActorObj *obj)
     if (obj->param9C == 1)
     {
         obj_list_push_default(obj);
-        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_link_lookup_action1;
+        obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->param9C++;
     }
     if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
@@ -256,7 +256,7 @@ void obj_respawn_child_7_move(struct ActorObj *obj)
     if (obj->param9C == 0x11)
     {
         obj_list_push_default(obj);
-        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_link_lookup_action1;
+        obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->param9C++;
     }
     if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)

@@ -257,7 +257,7 @@ void actor_spawn_motion_child(struct ActorObj *obj)
         ((struct Flags78Bits *)&child->dir)->kind = 6;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
-        child->unk6C = (u32)obj->unk6C;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler58 = (void (*)(struct ActorObj *))actor_unlink_partners_and_release;
@@ -461,7 +461,7 @@ void actor_spawn_counted_child(struct ActorObj *obj)
             ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;
             copy_flags77_bits(obj, child);
             child->handler68 = on_arrive;
-            child->unk6C = (u32)obj->unk6C;
+            child->unk6C = obj->unk6C;
             child->owner = obj->owner;
             child->byte75 = obj->byte75 + 1;
             obj->state = actor_action8_or_10_timer;

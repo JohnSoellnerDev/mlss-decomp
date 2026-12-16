@@ -10,12 +10,7 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -209,7 +204,7 @@ void hero_a_spawn_linked_child(struct HeroBody *body)
     u16 height;
 
     ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 1;
-    body_a->unkA0 = (u32)body_a->unkA0 - 1;
+    body_a->unkA0 = body_a->unkA0 - 1;
     child = obj_spawn_linked(body_a, 0, 0);
     /* drawn right above hero A, 14 px ahead and 16 px up */
     child->unk75 = body_a->unk75 + 1;

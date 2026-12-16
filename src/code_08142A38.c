@@ -1015,7 +1015,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Actor *ent, void **o
 
     if (owner == NULL)
         speed = 0;
-    target = (struct Actor *)owner->unk200;
+    target = owner->unk200;
     self->homeX = (pos = self, pos->posX);
     self->homeY = pos->posY;
     speed = *(u16 *)((u8 *)self->rec + self->index * 2 + 0x2A);

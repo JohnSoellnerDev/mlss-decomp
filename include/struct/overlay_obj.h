@@ -1,0 +1,35 @@
+#ifndef GUARD_STRUCT_OVERLAY_OBJ_H
+#define GUARD_STRUCT_OVERLAY_OBJ_H
+
+#include "global.h"
+
+/* The Game Over screen; overlay_update and overlay_free are in code_080554E4.c. */
+struct OverlayObj
+{
+    u8 state; /* 0x00 */
+    u8 filler1[0x14 - 0x1];
+    void *owner14; /* 0x14 */
+    void *vtable; /* 0x18 */
+    u16 timer1C; /* 0x1C */
+    u8 filler1E[0x20 - 0x1E];
+    void *heap20; /* 0x20 */
+    void *tiles24; /* 0x24: heap20 aligned to 32 bytes */
+    void *heap28; /* 0x28 */
+    void *heap2C; /* 0x2C: the text voice */
+    void *task30; /* 0x30 */
+    u8 hasSave : 1; /* 0x34 */
+    u8 notFirst : 1; /* a choice other than the first is selected */
+    u8 rest34 : 6;
+    u8 style35; /* 0x35 */
+    s8 sel36; /* 0x36: selected choice */
+    u8 selMin37; /* 0x37 */
+    u8 selMax38; /* 0x38 */
+    u8 unk39[4]; /* 0x39 */
+    u8 filler3D[0x40 - 0x3D];
+    u8 *save40; /* 0x40: the save slot in use, or NULL */
+    struct OverlaySprite *cursor44; /* 0x44 */
+    struct OverlaySprite *sprites48[4];
+    struct OverlaySprite *sprites58[4];
+};
+
+#endif // GUARD_STRUCT_OVERLAY_OBJ_H

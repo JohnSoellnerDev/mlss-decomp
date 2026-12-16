@@ -326,7 +326,7 @@ void step_end_action_23(struct Actor *obj)
     }
     else
     {
-        step = (s16)obj->step;
+        step = obj->step;
         obj->step = step + 1;
         if ((s16)step > 0x17)
         {
@@ -379,7 +379,7 @@ void step_end_action_19(struct Actor *obj)
     }
     else
     {
-        previousStep = (s16)obj->step;
+        previousStep = obj->step;
         obj->step = previousStep + 1;
         if ((s16)previousStep > 0x13)
         {
@@ -603,8 +603,8 @@ void hold_decay_jump_timer_arc_b(struct Actor *obj)
 void hold_decay_arc_rise_a(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_a;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -622,8 +622,8 @@ void hold_decay_arc_rise_a(struct Actor *obj)
 void hold_decay_arc_rise_b(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_b;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -642,7 +642,7 @@ void hold_decay_arc_land_a(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->speed;
-    height = obj->baseH + (s16)(u16)obj->dh;
+    height = obj->baseH + (s16)obj->dh;
     obj->h = height;
     if (height <= obj->data->ground)
     {
@@ -662,7 +662,7 @@ void hold_decay_arc_land_b(struct Actor *obj)
     s32 newH;
 
     obj->dh += obj->speed;
-    newH = obj->baseH + (s16)(u16)obj->dh;
+    newH = obj->baseH + (s16)obj->dh;
     obj->h = newH;
     if (newH <= obj->data->ground)
     {
@@ -836,8 +836,8 @@ u32 dispatch_slot_random_jump_a(struct Actor *obj)
 void hold_decay_arc_rise_c(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_c;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -855,8 +855,8 @@ void hold_decay_arc_rise_c(struct Actor *obj)
 void hold_decay_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_d;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -875,7 +875,7 @@ void hold_decay_arc_land_c(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->speed;
-    height = obj->baseH + (s16)(u16)obj->dh;
+    height = obj->baseH + (s16)obj->dh;
     obj->h = height;
     if (height <= obj->data->ground)
     {
@@ -895,7 +895,7 @@ void hold_decay_arc_land_d(struct Actor *obj)
     s32 newH;
 
     obj->dh += obj->speed;
-    newH = obj->baseH + (s16)(u16)obj->dh;
+    newH = obj->baseH + (s16)obj->dh;
     obj->h = newH;
     if (newH <= obj->data->ground)
     {
@@ -1068,8 +1068,8 @@ u32 dispatch_slot_random_jump_b(struct Actor *obj)
 void hold_decay_arc_rise_e(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_e;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -1088,8 +1088,8 @@ void hold_decay_arc_rise_e(struct Actor *obj)
 void hold_decay_arc_rise_f(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = charge_release_arc_land_d;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -1108,7 +1108,7 @@ void hold_decay_arc_land_e(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->speed;
-    height = obj->baseH + (s16)(u16)obj->dh;
+    height = obj->baseH + (s16)obj->dh;
     obj->h = height;
     if (height <= obj->data->ground)
     {
@@ -1128,7 +1128,7 @@ void charge_release_arc_land_d(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->speed;
-    height = obj->baseH + (s16)(u16)obj->dh;
+    height = obj->baseH + (s16)obj->dh;
     obj->h = height;
     if (height <= obj->data->ground)
     {
@@ -1300,8 +1300,8 @@ u32 dispatch_slot_random_pause_jump(struct Actor *obj)
 void charge_release_arc_rise_c(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = charge_release_arc_land_c;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -1319,8 +1319,8 @@ void charge_release_arc_rise_c(struct Actor *obj)
 void charge_release_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->speed;
-    obj->h = obj->baseH + (s16)(u16)obj->dh;
-    if ((s16)(u16)obj->dh <= 0)
+    obj->h = obj->baseH + (s16)obj->dh;
+    if ((s16)obj->dh <= 0)
     {
         obj->state = jump_arc_land;
         if ((u8)try_park_in_slot(obj) == 0)
@@ -1340,7 +1340,7 @@ void charge_release_arc_land_c(struct Actor *obj)
     s32 newH;
 
     obj->dh += obj->speed;
-    newH = obj->baseH + (s16)(u16)obj->dh;
+    newH = obj->baseH + (s16)obj->dh;
     obj->h = newH;
     if (newH <= obj->data->ground)
     {
@@ -1360,7 +1360,7 @@ void jump_arc_land(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->speed;
-    height = obj->baseH + (s16)(u16)obj->dh;
+    height = obj->baseH + (s16)obj->dh;
     obj->h = height;
     if (height <= obj->data->ground)
     {

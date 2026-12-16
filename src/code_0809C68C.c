@@ -7,14 +7,9 @@
 #include "struct/world.h"
 #include "struct/sprite_node.h"
 #include "struct/actor_body.h"
+#include "struct/hero.h"
 
 struct ActorBody;
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct ActorBody body;
-};
 
 extern struct World *gWorld;
 
@@ -764,7 +759,7 @@ void float_parts_spawn_part_child(struct ActorBody *body)
         *((u8 *)child + 0x79) |= 1; /* child->flags */
         child->timeLink = 0;
         child->node = sprite_node_take();
-        child->node->callback = (void (*)(void *))child->sprite;
+        child->node->callback = (void (*))child->sprite;
         child->node->unk8 = &child->parts;
         child->unk6C = body->unk6C;
         child->partner = body->partner;

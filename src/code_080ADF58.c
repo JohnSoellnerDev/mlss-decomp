@@ -9,6 +9,7 @@
 #include "struct/obj_flags.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 struct HeroLowFlagBits
 {
@@ -16,12 +17,6 @@ struct HeroLowFlagBits
     u8 bit1 : 1;
     u8 bit2 : 1;
     u8 unk3 : 5;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
 };
 
 extern struct KeyState gSys;

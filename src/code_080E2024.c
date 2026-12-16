@@ -335,7 +335,7 @@ void release_or_update_rec(struct StreamObj *obj)
     u32 doneFlag = rec->flags12 & 8;
     if (doneFlag == 0)
     {
-        write_entry_offsets_camera(rec, ((s16)obj->unk12), ((s16)obj->unk14), obj->unk16, doneFlag);
+        write_entry_offsets_camera(rec, obj->unk12, obj->unk14, obj->unk16, doneFlag);
     }
     else
     {
@@ -355,7 +355,7 @@ void run_command_stream(struct StreamObj *obj)
         do
         {
             cmd = obj->stream;
-            effect_spawn_at(cmd[0], ((s16)obj->unk12), ((s16)obj->unk14), obj->unk16, obj->rec);
+            effect_spawn_at(cmd[0], obj->unk12, obj->unk14, obj->unk16, obj->rec);
             obj->unk10 = cmd[1];
             obj->stream = cmd + 2;
         } while (obj->unk10 == 0);

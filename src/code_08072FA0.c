@@ -121,7 +121,7 @@ void spawn_child_at_base(struct ActorObj *obj)
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         child->handler68 = on_arrive;
-        child->unk6C = (u32)obj->unk6C;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler58 = notify_effect_unlink_finish;
@@ -184,7 +184,7 @@ void prepare_slide_timing(struct ActorObj *obj)
     obj->dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseH / 0x100;
-    distX = obj->targetX - ((s16)(u16)obj->dx << 8);
+    distX = obj->targetX - ((s16)obj->dx << 8);
     distY = obj->targetY - ((s16)obj->dy << 8);
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY);
     if (dist < 0)
@@ -221,7 +221,7 @@ void slide_step(struct ActorObj *obj)
     s32 base;
 
     obj->pose->unkC += 0x400;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)(u16)obj->dx << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
     fromMid = (s16)obj->timer - obj->paramA0 / 2;
     arc = fromMid * fromMid * obj->param9C;
@@ -294,7 +294,7 @@ void start_slide_to_owner(struct ActorObj *obj)
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseH / 0x100;
     part = obj->owner->part;
-    distX = part->targetX - ((s16)(u16)obj->dx << 8);
+    distX = part->targetX - ((s16)obj->dx << 8);
     distY = part->targetY - ((s16)obj->dy << 8);
     steps = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY) / 0x300;
     arcFactor = ((s16)obj->dh << 8) / (steps * steps);
@@ -332,7 +332,7 @@ void slide_step_with_pose(struct ActorObj *obj)
     }
     pose = obj->pose;
     pose->unkC = (-((s16)obj->timer << 14)) / obj->paramA0;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)(u16)obj->dx << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
     stepsLeft = (s16)obj->timer - obj->paramA0;
     obj->posH = (stepsLeft * stepsLeft) * obj->param9C;
@@ -447,7 +447,7 @@ void settle_to_data_target(struct ActorObj *obj)
 void step_child_chain(struct ActorObj *obj)
 {
     struct ChainNode *node = (struct ChainNode *)((u8 *)obj + 0x0C);
-    s32 dX = ((s16)(u16)obj->dx << 8) - obj->targetX;
+    s32 dX = ((s16)obj->dx << 8) - obj->targetX;
     s32 dY = ((s16)obj->dy << 8) - obj->targetY;
     s32 dH = (((s16)obj->dh + 8) << 8) - obj->targetH;
     s32 unit = 0x100;
@@ -488,7 +488,7 @@ void step_child_chain(struct ActorObj *obj)
 void step_child_chain_b(struct ActorObj *obj)
 {
     struct ChainNode *node = (struct ChainNode *)((u8 *)obj + 0x0C);
-    s32 dX = ((s16)(u16)obj->dx << 8) - obj->targetX;
+    s32 dX = ((s16)obj->dx << 8) - obj->targetX;
     s32 dY = ((s16)obj->dy << 8) - obj->targetY;
     s32 dH = (((s16)obj->dh + 8) << 8) - obj->targetH;
     s32 unit = 0x100;

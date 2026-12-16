@@ -552,7 +552,7 @@ void advance_path(struct StreamObj *obj)
     u16 *stream;
     u16 frames;
 
-    if ((s16)(u16)obj->unk10 == 0)
+    if ((s16)obj->unk10 == 0)
     {
         do
         {
@@ -564,8 +564,8 @@ void advance_path(struct StreamObj *obj)
             obj->stream = stream + 3;
         } while ((u16)obj->unk10 == 0);
     }
-    frames = (u16)obj->unk10;
-    if ((s16)(u16)obj->unk10 < 0)
+    frames = obj->unk10;
+    if ((s16)obj->unk10 < 0)
     {
         add_obj_target_offset((u32)gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
         ((struct WorldBit1 *)&gWorld->flags)->bit1 = 0;

@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/vt_slot.h"
 
+/* The routine table of a sub object: +0x68 is the per-frame routine and the offset of its argument. */
 struct PairVtbl
 {
     u8 filler0[0x38 - 0x0];

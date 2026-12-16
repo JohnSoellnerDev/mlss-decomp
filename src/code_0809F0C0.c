@@ -1,58 +1,7 @@
 #include "global.h"
 #include "struct/body_data.h"
 #include "struct/sprite.h"
-
-struct Body
-{
-    u8 filler0[0x4];
-    void *unk4;
-    struct Sprite *sprite;
-    void *unkC;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x28 - 0x1C];
-    struct BodyData *data;
-    struct Body *partner;
-    struct Body *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void *state;
-    void *unk50;
-    void *unk54;
-    void *unk58;
-    void *unk5C;
-    void *unk60;
-    u8 filler64[0x68 - 0x64];
-    void *unk68;
-    u32 unk6C;
-    u8 filler70[0x78 - 0x70];
-    u8 flags78;
-    u8 flags;
-    u16 unk7A;        /* motion start (start_motion shifts it by 8) */
-    u16 unk7C;        /* motion speed, divided by 16 when the motion is timed */
-    u16 unk7E;        /* motion progress, 0x100 = 1.0 */
-    u32 unk80;
-    s32 landX;
-    s32 landY;
-    s32 landZ;
-    u8 filler90[0x92 - 0x90];
-    u16 unk92;
-    u8 filler94[0x9C - 0x94];
-    s32 unk9C;
-    u32 unkA0;
-    u32 unkA4;
-    s32 unkA8;
-    u16 counter;      /* frames left to wait before the drop starts */
-    u16 jumpDX;
-    s16 jumpDY;
-    u16 unkB2;        /* falling speed: adds to posZ each frame in fall_step_then_remove */
-    u8 fillerB4[0xB8 - 0xB4];
-    u16 unkB8;
-};
+#include "struct/body.h"
 
 extern void spawn_hero_children(void);
 extern void move_between_poses(void);
@@ -168,9 +117,9 @@ s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
         {
             damage = 1;
         }
-        apply_partner_effect(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
+        apply_partner_effect(attacker, target, damage, 0, attacker->x / 0x100, attacker->z / 0x100, 0);
         reset_to_counter_state(target);
-        target->counter = 8;
+        target->stepLen = 8;
     }
     return contact;
 }
@@ -236,9 +185,9 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
         {
             damage = 1;
         }
-        apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        apply_partner_effect(other, body, damage, 0, other->x / 0x100, other->z / 0x100, 0);
         reset_to_counter_state(body);
-        body->counter = 8;
+        body->stepLen = 8;
     }
     return slot;
 }
@@ -248,15 +197,15 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
    fall_step_then_remove. */
 void counter_then_begin_motion(struct Body *body)
 {
-    u16 waitFrames = body->counter;
+    u16 waitFrames = body->stepLen;
 
-    if ((s16)body->counter != 0)
+    if ((s16)body->stepLen != 0)
     {
-        body->counter = waitFrames - 1;
+        body->stepLen = waitFrames - 1;
     }
     else
     {
-        u8 spriteState = body->sprite->unk21;
+        u8 spriteState = ((struct Sprite *)body->sprite)->unk21;
 
         if (spriteState == 0)
         {
@@ -265,16 +214,16 @@ void counter_then_begin_motion(struct Body *body)
 
             body->landX = data->posX - 0xA00;
             body->landY = data->posY;
-            body->landZ = data->posZ + 0xD00;
+            body->swing = data->posZ + 0xD00;
             flags = body->flags;
             flags |= 0x20;
             body->flags = flags;
-            body->unk7C = 0x400;
-            body->unk7A = spriteState;
+            body->speed = 0x400;
+            body->rate = spriteState;
             start_motion(body);
             body->jumpDY = data->posZ + 0x680;
-            body->unkB2 = spriteState;
-            body->state = (void *)fall_step_then_remove;
+            body->speedZ = spriteState;
+            body->state = (u32)(void *)fall_step_then_remove;
         }
     }
 }
@@ -284,7 +233,7 @@ void counter_then_begin_motion(struct Body *body)
    shows its landing pose or stops, and this body is released. */
 void fall_step_then_remove(struct Body *body)
 {
-    u16 *fallSpeed = &body->unkB2;
+    u16 *fallSpeed = &body->speedZ;
     s32 heightGap = body->jumpDY - body->targetZ;
     u32 pending;
 
@@ -293,7 +242,7 @@ void fall_step_then_remove(struct Body *body)
         heightGap += 7;
     }
     *fallSpeed = (heightGap >> 3) + *fallSpeed;
-    body->posZ += (s16)*fallSpeed;
+    body->z += (s16)*fallSpeed;
     pending = body->unk80;
     if (pending == 0)
     {
@@ -304,7 +253,7 @@ void fall_step_then_remove(struct Body *body)
         body->unk6C = pending;
         if (linked->data->hp != 0)
         {
-            linked->state = (void *)set_state_when_shown;
+            linked->state = (u32)(void *)set_state_when_shown;
             sprite_set_action(linked, 0x13, 0, 0);
         }
         else
@@ -319,16 +268,16 @@ void fall_step_then_remove(struct Body *body)
 void reset_to_counter_state(struct Body *body)
 {
     body->unk80 = 0;
-    body->state = (void *)counter_then_begin_motion;
-    body->counter = 0;
+    body->state = (u32)(void *)counter_then_begin_motion;
+    body->stepLen = 0;
 }
 
 /* Once body's sprite has finished its animation (flag 8), body waits for its index. */
 void set_state_when_shown(struct Body *body)
 {
-    if ((body->sprite->flags & 8) != 0)
+    if ((((struct Sprite *)body->sprite)->flags & 8) != 0)
     {
-        body->state = (void *)wait_for_index;
+        body->state = (u32)(void *)wait_for_index;
     }
 }
 
@@ -341,9 +290,9 @@ void start_timed_motion_if_free(struct Body *body)
     {
         struct Body *partner = body->partner;
 
-        body->counter = body->unkA0;
+        body->stepLen = body->unkA0;
         motion_timed(body, 0xF - partner->data->pose, 0);
-        body->unk50 = (void *)anim_by_partner_pose;
+        body->slot50 = (u32)(void *)anim_by_partner_pose;
         set_slot_value(0x62, -1);
     }
 }
@@ -352,7 +301,7 @@ void start_timed_motion_if_free(struct Body *body)
  * two poses. Returns 1. */
 s32 part_step_move_between_poses(struct Body *body)
 {
-    body->state = (void *)move_between_poses;
+    body->state = (u32)(void *)move_between_poses;
     return 1;
 }
 
@@ -370,14 +319,14 @@ void anim_by_partner_pose(struct Body *body)
     {
         sprite_set_action(body, 0x15, 0, 0);
     }
-    body->state = (void *)spawn_child_part;
+    body->state = (u32)(void *)spawn_child_part;
 }
 
 // Picks where effect 0x2622 appears relative to the body (landX/Y/Z, in pixels) from its object
 // type 0x4018-0x401E, then plays action 3 with sprite mode 1 and waits in anim4_with_effect_rate.
 void anim_by_sprite_key(struct Body *body)
 {
-    struct Sprite *sprite = body->sprite;
+    struct Sprite *sprite = (struct Sprite *)body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
     u32 type = sprite->key16 | ((((u32)sprite->b1E << 28) >> 16) + 0x1000);
     s32 newFlags;
@@ -388,52 +337,52 @@ void anim_by_sprite_key(struct Body *body)
     {
         body->landX = -1;
         body->landY = 1;
-        body->landZ = 0x18;
+        body->swing = 0x18;
     }
     else if (type == 0x401A)
     {
         body->landX = -1;
         body->landY = 1;
-        body->landZ = 0x13;
+        body->swing = 0x13;
     }
     else if (type == 0x401E)
     {
         body->landX = -3;
         body->landY = 1;
-        body->landZ = 0x13;
+        body->swing = 0x13;
     }
     else if (type == 0x401D)
     {
         body->landX = -2;
         body->landY = 1;
-        body->landZ = 0x1A;
+        body->swing = 0x1A;
     }
     else if (type == 0x401C)
     {
         body->landX = -4;
         body->landY = 1;
-        body->landZ = 0x16;
+        body->swing = 0x16;
     }
     else if (type == 0x4019)
     {
         body->landX = -3;
         body->landY = 1;
-        body->landZ = 0x16;
+        body->swing = 0x16;
     }
     else if (type == 0x401B)
     {
         body->landX = -5;
         body->landY = 1;
-        body->landZ = 0x15;
+        body->swing = 0x15;
     }
     sprite_set_action(body, 3, 0, 0);
 
     /* sprite mode (flags bits 1-2) = 1 */
-    spr = body->sprite;
+    spr = (struct Sprite *)body->sprite;
     oldFlags = spr->flags;
     newFlags = ~6;
     newFlags &= oldFlags;
     newFlags |= 2;
     spr->flags = newFlags;
-    body->state = (void *)anim4_with_effect_rate;
+    body->state = (u32)(void *)anim4_with_effect_rate;
 }

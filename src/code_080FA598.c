@@ -524,7 +524,7 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     }
     drawW = (s16)boxX - x;
     attr = (u16)(attr - 0x100);
-    draw_text_prim(((u8 *)owner->entry), (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
+    draw_text_prim(owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
                    (u8)args[4], args[5]);
     return 1;
 }

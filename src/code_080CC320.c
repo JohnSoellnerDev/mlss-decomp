@@ -6,16 +6,7 @@
 #include "struct/hero_span.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-    u8 filler0D8[0xE4 - 0xD8];
-    struct HeroExt *ext;
-    u8 filler0E8[0x110 - 0xE8];
-    u8 flags110;
-};
+#include "struct/hero.h"
 
 extern struct World *gWorld;
 

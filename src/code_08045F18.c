@@ -115,7 +115,7 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
         if (move_mode == 3)
         {
             if (speed == 0)
-                speed = (u16)obj->unk23E;
+                speed = obj->unk23E;
             dist_x = (obj->pivotX - obj->moveStartX) * (0x100 - skip_x) / 0x100;
             dist_y = (obj->pivotY - obj->moveStartY) * (0x100 - skip_y) / 0x100;
             dist_z = (obj->pivotZ - obj->moveStartZ) * (0x100 - skip_z) / 0x100;

@@ -4,6 +4,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/actor_cands.h"
 #include "struct/actor_obj.h"
+#include "struct/actor_cand.h"
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -31,12 +32,6 @@ static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *chil
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
-
-struct ActorCand
-{
-    u8 filler0[0x08];
-    struct ActorObj obj;
-};
 
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */
@@ -354,7 +349,7 @@ void place_steps_spawn_random_child(struct ActorObj *obj)
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default(child);
-    child->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, u32))kind_place_or_finish;
+    child->handler58 = (void (*))(s32 (*)(struct ActorObj *, u32))kind_place_or_finish;
     child->state = slide_step_to_target;
     child->targetX = sx;
     child->targetY = sy;
@@ -560,8 +555,8 @@ void effect_timer_step(struct ActorObj *obj)
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x2470, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             gUnk_03000E3C = effect_from_table_obj(obj, 0x183E);
-            obj->handler58 = (void (*)(struct ActorObj *))unlink_then_step_64c8;
-            obj->handler60 = (void (*)(struct ActorObj *))lookup_part_b_then_prep;
+            obj->handler58 = (void (*))unlink_then_step_64c8;
+            obj->handler60 = (void (*))lookup_part_b_then_prep;
             obj->state = pose_action7_place_then_move;
         }
     }

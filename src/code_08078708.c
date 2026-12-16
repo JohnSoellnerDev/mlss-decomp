@@ -201,7 +201,7 @@ void unlink_actor_pair(struct SpriteObj *shot)
     if (shot->child != 0)
         return;
     set_slot_fields(1, 0xFF, 0);
-    ((u8 *)(void *)gWorld->camera)[0x770] = zero;
+    ((u8 *)gWorld->camera)[0x770] = zero;
     bodyA = (struct SpriteObj *)((u8 *)gWorld->slots[6] + 8);
     bodyB = (struct SpriteObj *)((u8 *)gWorld->slots[7] + 8);
     if (bodyA->callback == actor_link_anim_steps)

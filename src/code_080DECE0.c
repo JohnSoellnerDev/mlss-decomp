@@ -8,6 +8,7 @@
 #include "struct/frame_rec.h"
 #include "struct/actor_obj.h"
 #include "struct/pose_flag_bits.h"
+#include "struct/frame_obj.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -80,17 +81,6 @@ struct SysFlagArea
 {
     u8 filler0[0x888];
     u8 sysFlags; /* bits 1-2: the serial link mode, 0 when not linked */
-};
-
-struct FrameObj
-{
-    u8 filler0[4];
-    u32 callback;
-    s32 value8;
-    struct FrameRec *rec;
-    u16 delay;
-    u8 filler12[6];
-    u16 zero18;
 };
 
 /* The script effect_obj_frame runs: a header, then the data its node functions read. */
@@ -392,7 +382,7 @@ void obj_state_spawn_child(struct ActorObj *obj)
             item->unk6C = obj->unk6C;
             item->owner = obj->owner;
             obj_list_push_default(item);
-            item->handler58 = (void (*)(struct ActorObj *))obj_unlink_release_code;
+            item->handler58 = (void (*))obj_unlink_release_code;
             item->param9C = obj->param9C;
             item->paramA0 = obj->paramA0;
             item->paramA4 = obj->paramA4;
@@ -519,7 +509,7 @@ void obj_timer_begin_move_to_data(struct ActorObj *obj)
     {
         set_slot_value(0x11A, -1);
         obj_list_push_default(obj);
-        obj->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))part_unlink_clear_11a;
+        obj->handler58 = (void (*))(s32 (*))part_unlink_clear_11a;
         obj->handler5C = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, s32, s32))part_lookup_clear_11a;
         obj->targetX = ((struct ActorData *)obj->owner->part)->targetX;
         obj->targetY = ((struct ActorData *)obj->owner->part)->targetY;
@@ -1126,7 +1116,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
             owner->unk72 = attr;
             owner->pose->callback5C = flush_pending_count;
             ((struct PoseBits29 *)owner->pose)->bit1 = 0;
-            owner->pose->data60 = (struct ActorData *)owner->part;
+            owner->pose->data60 = owner->part;
             return 0;
         case 9:
             routine = start_obj_frame;
@@ -1223,7 +1213,7 @@ void fx_script_step(struct FxSpawnList *fx)
             }
             break;
         case FX_OP_OWNER_DETACH:
-            if (fx->owner != 0 && (struct ActorData *)fx->owner->part != 0)
+            if (fx->owner != 0 && fx->owner->part != 0)
                 obj_detach_active(fx->owner->pose);
             break;
         case FX_OP_TIMED_SPRITE:
@@ -1407,7 +1397,7 @@ void fx_tick_move_records(struct FxMove *fx)
     actionTrack = fx->h;
     move_record_by_table(owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
-    if ((struct ActorData *)owner->part != 0 && (u8 *)(struct ActorData *)owner->part + 8 == (u8 *)owner)
+    if ((struct ActorData *)owner->part != 0 && (u8 *)owner->part + 8 == (u8 *)owner)
     {
         child = owner->child;
         if (child != 0)
@@ -1421,7 +1411,7 @@ void fx_tick_move_records(struct FxMove *fx)
                 child = child->child;
             } while (child != 0);
         }
-        listHead = (struct MoveNode *)(struct ActorData *)owner->part;
+        listHead = (struct MoveNode *)owner->part;
         first = listHead->next;
         if (first != 0)
         {
@@ -1736,7 +1726,7 @@ void start_obj_frame(struct FrameObj *obj)
     ((struct { u16 dirtyPalettes; } *)gSys)->dirtyPalettes |= 1 << 15;
     zero = 0;
     ((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4++;
-    obj->value8 = zero;
+    obj->pose = (struct FramePose *)zero;
     obj->delay = rec->delay;
     obj->zero18 = zero;
     obj->callback = (u32)effect_obj_frame;

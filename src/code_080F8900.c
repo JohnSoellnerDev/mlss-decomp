@@ -4,6 +4,7 @@
 #include "struct/owner_obj.h"
 #include "struct/slot_table.h"
 #include "struct/slot_pos.h"
+#include "struct/script_thread.h"
 
 u32 apply_obj_mode(void *, void *, void *);
 u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
@@ -1530,21 +1531,6 @@ enum ScriptThreadFlags
     THREAD_UNK80 = 0x80,           /* like THREAD_PAUSED, stops a slot thread's waits counting down */
 };
 
-struct ScriptThread
-{
-    u32 pc;      /* next command */
-    u32 end;     /* end of the script */
-    u32 nextPc;  /* script queued to run once this one ends (0: none) */
-    u32 nextEnd;
-    u8 filler10[0x9C - 0x10];
-    u32 waitTimer; /* frames left of a THREAD_WAIT_TIMER or THREAD_WAIT_SLOT_TIMER wait */
-    u16 flags;     /* enum ScriptThreadFlags */
-    u16 nextFlags; /* flags of the queued script */
-    u8 caller;     /* thread to unpause, with THREAD_RESUME_CALLER */
-    u8 nextCaller;
-    u8 fillerA6[0xA8 - 0xA6];
-};
-
 // A script owner's state: thread 0 runs the main script, threads 1-12 one slot object each.
 struct OwnerState
 {
@@ -1618,7 +1604,7 @@ void owner_step(struct Owner *owner)
     }
     if (((struct TextEntry *)owner->entry)->layer->busy != 0)
     {
-        ((struct TextEntry *)owner->entry)->layer->busy = text_layer_step((u8 *)(struct TextEntry *)owner->entry);
+        ((struct TextEntry *)owner->entry)->layer->busy = text_layer_step((u8 *)owner->entry);
     }
     if ((owner->unk24->flags9A3 & 1) != 0)
     {
@@ -1818,7 +1804,7 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
   }
   len = ((s16) sx16) - x;
   attr = (u16) (attr - 0x100);
-  draw_text_prim(((struct TextEntry *)owner->entry), 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, arg);
+  draw_text_prim(owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, arg);
 }
 
 extern u8 *gCurObj;
@@ -2022,7 +2008,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
     u16 *flags;
     register u32 waits asm("r4");
 
-    if (thread->pc != thread->end)
+    if ((u32)thread->start != thread->end)
     {
         return 0;
     }
@@ -2045,7 +2031,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
             u8 zero;
             u16 nextFlags;
 
-            thread->pc = thread->nextPc;
+            thread->start = (u8 *)thread->nextPc;
             thread->end = thread->nextEnd;
             nextFlags = *(u16 *)((u8 *)thread + 0xA2);
             zero = 0;

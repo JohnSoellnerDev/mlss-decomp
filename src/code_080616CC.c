@@ -183,7 +183,7 @@ void obj_begin_idle_at_base(struct ActorObj *obj)
         start_motion(obj);
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
-        obj->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, u32))obj_unlink_reset;
+        obj->handler58 = (void (*))(s32 (*)(struct ActorObj *, u32))obj_unlink_reset;
         bits = obj->flags77;
         bits |= 0x20;
         obj->flags77 = bits;
@@ -1076,7 +1076,7 @@ void obj_begin_linked_wait(struct ActorObj *obj)
     {
         obj_list_push_default(obj);
         obj->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, u32))obj_release_link_idle;
-        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_try_link_slot;
+        obj->handler60 = (void (*))(s32 (*))obj_try_link_slot;
         obj->targetX = (ownerPart = obj->owner->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetH = obj->baseH;

@@ -5,54 +5,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/pose.h"
 #include "struct/actor_data.h"
-
-struct Actor
-{
-    u8 filler0[0x8];
-    struct Pose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorData *data;
-    struct Actor *owner;
-    struct Actor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct Actor *);
-    u8 filler50[0x58 - 0x50];
-    u32 (*cb58)();
-    u32 (*cb5C)();
-    u32 (*cb60)();
-    u8 filler64[0x68 - 0x64];
-    void (*callback68)(struct Actor *);
-    u32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 filler75[0x77 - 0x75];
-    u8 flags77;
-    u8 flags78;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    u16 dx;
-    s16 dy;
-    s16 dh;
-};
+#include "struct/actor.h"
 
 void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
 u32 is_state_busy(void);
@@ -113,17 +66,17 @@ void obj_child_arc_land(struct Actor *obj)
     s32 ph;
 
     obj->pose->unkC += obj->targetH;
-    obj->x = obj->paramA4 * (s16)obj->timer / obj->paramA0 + ((s16)obj->dx << 8);
-    obj->y = obj->paramA8 * (s16)obj->timer / obj->paramA0 + ((s16)obj->dy << 8);
-    fromMid = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posY = obj->paramA4 * (s16)obj->step / obj->paramA0 + ((s16)obj->dx << 8);
+    obj->posZ = obj->buttons * (s16)obj->step / obj->paramA0 + ((s16)obj->dy << 8);
+    fromMid = (s16)obj->step - obj->paramA0 / 2;
     drop = (fromMid * fromMid) * obj->param9C;
     peakH = ((s16)obj->dh << 8) + 0x3000;
     obj->h = drop + peakH;
-    obj->timer++;
+    obj->step++;
     if (base_to_px(obj->h) <= 8)
     {
         obj->h = 8;
-        obj->y = obj->owner->data->targetY + 2;
+        obj->posZ = ((struct ActorData *)obj->owner->data)->targetY + 2;
         effect = 0x10A5;
         px = base_to_px(obj->baseX);
         py = base_to_px(obj->baseY);
@@ -157,15 +110,15 @@ void obj_wait_free_action5(struct Actor *obj)
     {
         u8 *flags;
         sprite_set_action(obj, 5, 0, 0);
-        obj->targetX = obj->owner->data->targetX + 0x3800;
-        obj->targetY = obj->owner->data->targetY;
+        obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x3800;
+        obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = busy;
         start_motion(obj);
-        obj->timer = obj->param9C;
+        obj->step = obj->param9C;
         set_slot_value(0x81, -1);
         obj->state = obj_wait_index_then_dx;
     }
@@ -183,7 +136,7 @@ void obj_spawn_child_append(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        data = obj->data;
+        data = (struct ActorData *)obj->data;
         spawned = obj_spawn(data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseH / 0x100 + 4, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
@@ -198,12 +151,12 @@ void obj_spawn_child_append(struct Actor *obj)
         tail->child = spawned;
         ((struct Flags78Bits *)&spawned->flags78)->kind = 1;
         inherit_flags_77(obj, spawned);
-        spawned->callback68 = on_arrive;
-        spawned->link = obj->link;
+        spawned->callback = on_arrive;
+        spawned->anim = obj->anim;
         spawned->owner = obj->owner;
         obj_list_push_default(spawned);
-        spawned->cb58 = obj_link_owner_callback;
-        spawned->cb5C = obj_contact_callback;
+        spawned->field58 = (s32)obj_link_owner_callback;
+        spawned->field5C = (s32)obj_contact_callback;
         spawned->tag = obj->tag;
         spawned->state = obj_drift_left_child;
         obj->dx = obj->paramA0;
@@ -219,7 +172,7 @@ void obj_timer_dx_steps(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
     {
-        if ((s16)obj->timer == 0)
+        if ((s16)obj->step == 0)
         {
             goto wait_state;
         }
@@ -230,8 +183,8 @@ void obj_timer_dx_steps(struct Actor *obj)
     {
         return;
     }
-    obj->timer--;
-    if ((s16)obj->timer > 0)
+    obj->step--;
+    if ((s16)obj->step > 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = obj_spawn_child_append;
@@ -277,10 +230,10 @@ u32 obj_link_owner_callback(struct Actor *obj)
 void obj_drift_left_child(struct Actor *obj)
 {
     s32 x;
-    s32 oldX = obj->x;
+    s32 oldX = obj->posY;
 
     x = oldX + -0x133;
-    obj->x = x;
+    obj->posY = x;
     if (x < 0)
     {
         x = oldX - 0x34;
@@ -309,7 +262,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
-    if (other != (struct Actor *)other->data->members)
+    if (other != (struct Actor *)((struct ActorData *)other->data)->members)
     {
         result = 1;
     }
@@ -330,8 +283,8 @@ u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
  * released once that offset puts it more than 32 pixels past the left edge. */
 void obj_drift_by_target_x(struct Actor *obj)
 {
-    s32 x = obj->x - obj->targetX;
-    obj->x = x;
+    s32 x = obj->posY - obj->targetX;
+    obj->posY = x;
     if (x < 0)
     {
         x += 0xFF;
@@ -375,14 +328,14 @@ u32 obj_arc_init_wait(struct Actor *obj)
    is off the left edge or has dropped to the floor. */
 void obj_fall_and_remove(struct Actor *obj)
 {
-    s32 xOld = obj->x;
+    s32 xOld = obj->posY;
     s32 xNew = xOld - 0x133;
     s32 hOld;
     s32 hNew;
     s32 xChk;
     s32 hChk;
 
-    obj->x = xNew;
+    obj->posY = xNew;
     hOld = obj->h;
     hNew = hOld - 0x200;
     obj->h = hNew;
@@ -474,20 +427,20 @@ void obj_spawn_child_412b(struct Actor *obj)
     busy = is_state_busy();
     if (busy == 0)
     {
-        part = obj->data;
+        part = (struct ActorData *)obj->data;
         child = obj_spawn(part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 2,
                           ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
         inherit_flags_77(obj, child);
-        child->callback68 = on_arrive;
-        child->link = obj->link;
+        child->callback = on_arrive;
+        child->anim = obj->anim;
         child->owner = obj->owner;
         child->tag = obj->tag;
         child->targetX = obj->baseX + 0x2200;
-        child->timer = 0;
+        child->step = 0;
         child->state = actor_slide_left_to_target;
-        if (obj->paramA8 == 0)
+        if (obj->buttons == 0)
         {
             set_slot_value(0x81, -1);
         }

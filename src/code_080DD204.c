@@ -7,6 +7,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/trail_node.h"
 #include "struct/obj_flags79.h"
+#include "struct/sprite_node.h"
 
 struct ActorPart
 {
@@ -26,14 +27,6 @@ struct PoseMirrorBits
     u8 low6 : 6;
     u8 mirror : 1;  // the sprite faces the other way
     u8 high : 1;
-};
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    u32 unk4;
-    u32 unk8;
-    u32 unkC;
 };
 
 // TrailNode.flags1B
@@ -450,8 +443,8 @@ void obj_spawn_aimed_child_pair(struct ActorObj *obj)
     ((struct ObjFlags79Bit0 *)trail)->bit0 = 1;
     node = sprite_node_take();
     trail->node = node;
-    node->unk4 = (u32)trail->pose;
-    node->unk8 = (u32)&trail->nodes;
+    node->callback = (void (*))(u32)trail->pose;
+    node->unk8 = (struct SpriteNode **)(u32)&trail->nodes;
     trail->fxLife = 20;
     trail->timer = 1;
     trail->paramA8 = 5;

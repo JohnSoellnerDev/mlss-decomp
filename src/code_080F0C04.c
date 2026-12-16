@@ -207,7 +207,7 @@ void task_slot_release(u8 *slot, u32 flags)
         node->desc = &local_desc;
         desc_words = (u16 *)&local_desc;
         node_base = (u8 *)node - 4;
-        desc_words[4] = (u16)(slot - node_base + (u16)gTaskDescA.thisOffset);
+        desc_words[4] = (slot - node_base + gTaskDescA.thisOffset);
     }
     if (flags & 2)
     {
@@ -241,7 +241,7 @@ void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u32 data)
         (*(struct TaskNode **)slot)->desc = &local_desc;
         desc_words = (u16 *)&local_desc;
         node_base = (u8 *)*(struct TaskNode **)slot - 4;
-        desc_words[4] = (u16)(slot - node_base + (u16)gTaskDescA.thisOffset);
+        desc_words[4] = (slot - node_base + gTaskDescA.thisOffset);
     }
     gUnk_03000FD4 = slot;
     return slot;

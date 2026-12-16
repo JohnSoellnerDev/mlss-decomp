@@ -12,12 +12,7 @@
 #include "struct/hero_node.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -179,7 +174,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x33;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct HeroNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -211,7 +206,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct HeroNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)

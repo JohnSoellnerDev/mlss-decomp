@@ -8,12 +8,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 extern struct World *gWorld;
 

@@ -727,7 +727,7 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     ((struct SpreadPos *)tail)->pz = 0;
     spriteNode = sprite_node_take();
     chainObj->nodeTake4 = spriteNode;
-    spriteNode->callback = (void (*)(void *))chainObj->sprite;
+    spriteNode->callback = (void (*))chainObj->sprite;
     spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
     for (i = 0; i < 4; i++)
     {
@@ -791,7 +791,7 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     ((struct SpreadPos *)tail)->pz = 0;
     spriteNode = sprite_node_take();
     chainObj->nodeTake4 = spriteNode;
-    spriteNode->callback = (void (*)(void *))chainObj->sprite;
+    spriteNode->callback = (void (*))chainObj->sprite;
     spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
     for (i = 0; i < 4; i++)
     {

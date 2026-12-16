@@ -248,7 +248,7 @@ void obj_pose_active_timer_action7_effect(struct ActorObj *obj)
         {
             sprite_set_action(obj, 7, 0, 0);
             gUnk_03000E3C = effect_from_table_obj(obj, 0x1428);
-            obj->handler60 = (void (*)(struct ActorObj *))obj_query_link_slot_wait;
+            obj->handler60 = (void (*))obj_query_link_slot_wait;
             set_slot_value(0x83, -1);
             obj->state = obj_pose_active_action2;
         }

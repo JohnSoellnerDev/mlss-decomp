@@ -8,67 +8,11 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/key_state.h"
 #include "struct/world.h"
+#include "struct/hero_body.h"
+#include "struct/hero.h"
 
 /* HeroSprite.flags: the current animation has finished */
 #define HERO_SPRITE_ANIM_DONE 8
-
-struct HeroBody
-{
-    struct HeroBody *next;
-    u8 filler04[0x08 - 0x04];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *child;
-    struct HeroNode *node;
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    const u8 *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    s16 spanA;
-    s16 spanB;
-    u8 filler88[0x92 - 0x88];
-    s16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    u8 fillerB0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 fillerC6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-    u8 fillerD8[0x110 - 0xD8];
-    u8 flags110;
-};
 
 extern struct World *gWorld;
 extern u8 *gParty;
@@ -252,7 +196,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
         {
             sprite_set_action(heroB, 0, 0x204F, 0);
         }
-        ((struct HeroMirrorBits *)&heroB->sprite->mirror)->flip = (span = &heroB->spanA)[0] >= span[1];
+        ((struct HeroMirrorBits *)&heroB->sprite->mirror)->flip = (span = &heroB->span.a)[0] >= span[1];
         ((struct HeroSpriteBits *)&heroB->sprite->flags)->mode = 0;
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
@@ -278,7 +222,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
         {
             sprite_set_action(heroA, 0, 0x204F, 0);
         }
-        ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = (span = &heroA->spanA)[0] >= span[1];
+        ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = (span = &heroA->span.a)[0] >= span[1];
         ((struct HeroSpriteBits *)&heroA->sprite->flags)->mode = 0;
     }
     body->state = hero_a_active_anim_none;
@@ -298,7 +242,7 @@ void hero_a_rate_wait(struct HeroBody *body)
     {
         if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            bodyA->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            bodyA->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
             bodyA->progress = bStateValue;
             ((struct HeroFlagBits *)&bodyA->flags)->active = 0;
         }
@@ -325,11 +269,11 @@ void hero_a_rate_anim(struct HeroBody *body)
         }
         if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
         {
-            heroA->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
+            heroA->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
             heroA->progress = 0;
             ((struct HeroFlagBits *)&heroA->flags)->active = 0;
         }
-        heroA->timer &= 0xFFF;
+        heroA->unkAE &= 0xFFF;
         body->state = hero_a_move_ba294;
     }
 }
@@ -358,7 +302,7 @@ void hero_a_move_ba294(struct HeroBody *body)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
     }
 
-    if ((heroA->timer >> 12) != 0)
+    if ((heroA->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, stepStart))
@@ -386,17 +330,17 @@ void hero_a_move_ba294(struct HeroBody *body)
                     frames_full(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->timer = (heroA->timer & 0xFFF) | 0x2000;
+            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->timer >> 12) != 0)
+    if ((heroA->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, stepEnd))
     {
         world_mode_or1();
-        heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
+        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             frames_full(heroA, heroB, partner);
         else
@@ -417,7 +361,7 @@ void hero_a_move_ba294(struct HeroBody *body)
     if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
         goto after_zero;
 
-    heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
+    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
         frames_full(heroA, heroB, partner);
     else
@@ -428,10 +372,10 @@ void hero_a_move_ba294(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timerMode = heroA->timer >> 12;
+        s32 timerMode = heroA->unkAE >> 12;
         if (timerMode != 0 && step_in_window(heroA, stepStart, stepEnd) && timerMode > 1)
         {
-            heroA->timer &= 0xFFF;
+            heroA->unkAE &= 0xFFF;
             nextState = hero_pair_fx_anim_a_b;
             body->state = nextState;
             nextState(body);
@@ -453,6 +397,6 @@ after_zero:
         sprite_set_action(heroB, 6, 0x2062, 0);
         ((struct HeroSpriteBits *)&heroB->sprite->flags)->mode = 1;
     }
-    effect_spawn_at(0, heroA->x / 0x100, heroA->y / 0x100, heroA->z / 0x100, heroB);
+    effect_spawn_at(0, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroB);
     body->state = hero_pair_anim_start;
 }

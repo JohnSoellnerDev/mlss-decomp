@@ -4,54 +4,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/pose.h"
 #include "struct/actor_data.h"
-
-struct Actor
-{
-    u8 filler0[0x8];
-    struct Pose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorData *data;
-    struct Actor *owner;
-    struct Actor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct Actor *);
-    u8 filler50[0x58 - 0x50];
-    u32 (*cb58)();
-    u32 (*cb5C)();
-    u32 (*cb60)();
-    u8 filler64[0x68 - 0x64];
-    void (*callback68)(struct Actor *);
-    u32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 filler75[0x77 - 0x75];
-    u8 flags77;
-    u8 flags78;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;    // arc flight: height curve (negative); else a mode / spin value
-    s32 paramA0;    // arc flight: its length in frames
-    s32 paramA4;    // arc flight: x distance to the target (8.8)
-    s32 paramA8;    // arc flight: y distance to the target (8.8)
-    u16 timer;      // arc flight: frames flown
-    u16 dx;         // arc flight: start x, y, h in whole units
-    s16 dy;
-    s16 dh;
-};
+#include "struct/actor.h"
 
 void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
 u32 is_state_busy(void);
@@ -109,17 +62,17 @@ void obj_idle_when_pose_active(struct Actor *obj);
  * start it plays action 7 and waits in wait_for_index. */
 void obj_drift_step(struct Actor *obj)
 {
-    obj->x = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
-    obj->y = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
+    obj->posY = (obj->paramA4 * (s16)obj->step) / obj->paramA0 + ((s16)obj->dx << 8);
+    obj->posZ = (obj->buttons * (s16)obj->step) / obj->paramA0 + ((s16)obj->dy << 8);
     {
-        s32 fromPeak = (s16)obj->timer - obj->paramA0 / 2;
+        s32 fromPeak = (s16)obj->step - obj->paramA0 / 2;
         s32 fromPeakSq = fromPeak * fromPeak;
         s32 drop = obj->param9C * fromPeakSq;
         s32 peakH = ((s16)obj->dh << 8) + 0x3000;
         obj->h = drop + peakH;
     }
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    obj->step--;
+    if ((s16)obj->step < 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
@@ -156,8 +109,8 @@ u32 obj_find_link_or_wait(struct Actor *obj, u32 key)
 /* Counts the object's timer down a frame; once it runs out, the object is released. */
 void obj_timer_remove(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    obj->step--;
+    if ((s16)obj->step <= 0)
     {
         obj_release(obj);
     }
@@ -174,7 +127,7 @@ void obj_child_lost_recover(struct Actor *obj)
         sprite_entry_update(obj->pose);
         sprite_entry_update(obj->owner->pose);
         sprite_set_action(obj, 6, 0, 0);
-        obj->timer--;
+        obj->step--;
         partner_link_update(obj, obj->owner, 0xFF);
         obj->state = obj_drift_step;
     }
@@ -193,8 +146,8 @@ void obj_restart_follow(struct Actor *obj)
     if (index == 0)
     {
         u8 *flags;
-        obj->targetX = obj->owner->data->targetX + 0x1600;
-        obj->targetY = obj->owner->data->targetY;
+        obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x1600;
+        obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
         *flags |= 0x20;
@@ -211,7 +164,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
     obj->paramA0 = 2;
-    if (obj->owner->data->partner == -1)
+    if (((struct ActorData *)obj->owner->data)->partner == -1)
     {
         obj->param9C = 0;
     }
@@ -228,7 +181,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->paramA0 = 1;
-    if (obj->owner->data->partner == -1)
+    if (((struct ActorData *)obj->owner->data)->partner == -1)
     {
         obj->param9C = 0;
     }
@@ -245,7 +198,7 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->paramA0 = 0;
-    if (obj->owner->data->partner == -1)
+    if (((struct ActorData *)obj->owner->data)->partner == -1)
     {
         obj->param9C = 0;
     }
@@ -285,7 +238,7 @@ void obj_wait_free_action2_follow(struct Actor *obj)
    targetH, which gains gravity 0x66 each frame; on touching the ground (h <= 0) it lands and waits. */
 void obj_fall_bounce_step(struct Actor *obj)
 {
-    obj->x += 0x200;
+    obj->posY += 0x200;
     obj->h -= obj->targetH;
     obj->targetH += 0x66;
     if (obj->h <= 0)
@@ -313,22 +266,22 @@ void obj_spawn_arc_child(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        child = obj_spawn(obj->data, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        child = obj_spawn((struct ActorData *)obj->data, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0x10, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         inherit_flags_77(obj, child);
-        child->callback68 = on_arrive;
-        child->link = obj->link;
+        child->callback = on_arrive;
+        child->anim = obj->anim;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->cb60 = obj_owner_check_place;
         child->tag = obj->tag;
-        child->timer = 0;
+        child->step = 0;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
-        child->targetX = obj->owner->data->targetX + 0x3600;
-        child->targetY = obj->owner->data->targetY;
+        child->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x3600;
+        child->targetY = ((struct ActorData *)obj->owner->data)->targetY;
         child->targetH = child->baseH;
         child->dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
@@ -348,8 +301,8 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->param9C = -curve;
         child->paramA0 = duration;
         child->paramA4 = dx;
-        child->paramA8 = dy;
-        child->timer = 0;
+        child->buttons = dy;
+        child->step = 0;
         child->state = obj_child_arc_land;
         child->targetH = obj->param9C; // spin per frame while in flight
         set_slot_value(0x57, -1);

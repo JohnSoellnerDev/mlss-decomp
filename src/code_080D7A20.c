@@ -11,17 +11,12 @@
 #include "struct/key_state.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 #define HERO_SPRITE_ANIM_DONE 8 // HeroSprite.flags: the current animation has finished
 
 // HeroBody.mode: the body is shown and can be animated.
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
 
 extern struct World *gWorld;
 extern u8 *gParty;

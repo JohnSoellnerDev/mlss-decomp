@@ -7,63 +7,8 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    struct HeroNode *node;
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    const u8 *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    u16 progress;
-    u8 filler80[0x84 - 0x80];
-    s16 spanA;
-    s16 spanB;
-    u8 filler88[0x92 - 0x88];
-    s16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    u8 fillerB0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 fillerC6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-    u8 fillerD8[0x110 - 0xD8];
-    u8 flags110;
-};
+#include "struct/hero_body.h"
+#include "struct/hero.h"
 
 extern struct World *gWorld;
 extern u8 *gParty;
@@ -203,7 +148,7 @@ void hero_a_pair_finish(void)
                 sprite_set_action(hero_a, 0, HERO_ACTION_STAND_POSED, 0);
             sprite = hero_a->sprite;
             mirror = 0;
-            span = &hero_a->spanA;
+            span = &hero_a->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -376,8 +321,8 @@ s32 hero_pair_start_c(struct HeroBody *body)
     heroB->partner = partner;
     heroA->partner = partner;
     anim = body->anim;
-    heroB->anim = anim;
-    heroA->anim = anim;
+    heroB->anim = (void *)anim;
+    heroA->anim = (void *)anim;
     partner->unk50 = 0;
     heroB->unk50 = 0;
     heroA->unk50 = 0;

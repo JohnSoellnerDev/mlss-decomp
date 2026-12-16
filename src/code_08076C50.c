@@ -319,8 +319,8 @@ u32 anim_sets_spawn_random_child(struct ActorObj *obj, u32 lastKindArg)
     obj_list_push_default(child);
 
     /* Hitting a hero links and removes it; hit back, it flies to the home position. */
-    child->handler58 = (void (*)(struct ActorObj *))link_place_and_remove;
-    child->handler60 = (void (*)(struct ActorObj *))move_to_target_if_found;
+    child->handler58 = (void (*))link_place_and_remove;
+    child->handler60 = (void (*))move_to_target_if_found;
     child->dx = obj->part->targetX / 0x100;
     child->dy = obj->part->targetY / 0x100;
     child->state = place_and_remove_when_index_zero;
@@ -704,7 +704,7 @@ void step_timer_anim_then_remove(struct ActorObj *obj)
         obj->param9C = 0x3C;
         obj->timer--;
         sprite_set_action(obj, (s16)obj->timer, 0, 0);
-        wait = (s16)obj->timer;
+        wait = obj->timer;
         if (wait == 0)
         {
             obj->part->unkAC = wait;

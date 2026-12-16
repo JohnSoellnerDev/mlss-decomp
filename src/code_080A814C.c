@@ -10,18 +10,13 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 struct HeroSpriteFlagBits
 {
     u8 unk0 : 4;
     u8 bit4 : 1;
     u8 unk5 : 3;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
 };
 
 extern struct World *gWorld;
@@ -72,7 +67,7 @@ void hero_b_sprite_grow_a_place(struct HeroBody *body)
     s32 y;
     s32 z;
 
-    scale = (s16)body_b->sprite->scale;
+    scale = body_b->sprite->scale;
     if ((s16)body_b->sprite->scale <= 255)
     {
         body_b->sprite->scale = scale + 0x10;

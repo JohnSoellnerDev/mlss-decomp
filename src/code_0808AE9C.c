@@ -427,7 +427,7 @@ s32 travel_aim_at_target(struct Actor *obj)
 
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
         pathLength = dist << 3;
-        speed = (s16)(u16)obj->dx;
+        speed = (s16)obj->dx;
         stepX *= speed;
         stepY *= speed;
         stepH *= speed;
@@ -626,7 +626,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->buttons = obj->buttons;
         link = (void **)&walker->posX;
         head = sprite_node_take();
-        walker->routine4 = (void (*)(struct Actor *))head;
+        walker->routine4 = (void (*))head;
         head->pose = walker->pose;
         head->link = link;
         head->index = ((struct Counter *)gWorld)->cnt--;
@@ -680,7 +680,7 @@ void walk_then_spawn_home(struct Actor *obj)
 
     obj->dx += 0x300;
     pathLength = travel_aim_at_target(obj);
-    if (((s16)(u16)obj->dx << 1) < pathLength)
+    if (((s16)obj->dx << 1) < pathLength)
         return;
     data = obj->data;
     template = (struct Template *)((u8 *)data + 8);
@@ -963,9 +963,9 @@ void jump_arc_step(struct Actor *obj)
     s32 dist;
 
     obj->dh += obj->speed;
-    obj->posY += (s16)(u16)obj->dx;
+    obj->posY += (s16)obj->dx;
     obj->posZ += obj->dy;
-    obj->h += (s16)(u16)obj->dh;
+    obj->h += (s16)obj->dh;
     if (obj->targetH >= obj->h)
     {
         obj->posY = obj->targetX;
@@ -1049,11 +1049,11 @@ void part_landing_step(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->speed;
-    pos_x = obj->posY + (s16)(u16)obj->dx;
+    pos_x = obj->posY + (s16)obj->dx;
     obj->posY = pos_x;
     pos_y = obj->posZ + obj->dy;
     obj->posZ = pos_y;
-    height = obj->h + (s16)(u16)obj->dh;
+    height = obj->h + (s16)obj->dh;
     obj->h = height;
     if (obj->targetH >= height)
     {

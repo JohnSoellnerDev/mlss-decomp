@@ -5,6 +5,7 @@
 #include "struct/metatile_map_obj.h"
 #include "struct/map_loader_obj.h"
 #include "struct/track_obj.h"
+#include "struct/map_obj.h"
 
 struct SceneObj
 {
@@ -12,21 +13,6 @@ struct SceneObj
     u8 *unk18;             /* class pointer, gSceneStepClass once freed (scene_step_free) */
     u8 filler1C[0x3C - 0x1C];
     void *unk3C;           /* child task, removed with kind 3 before the object itself */
-};
-
-struct MapObj
-{
-    u8 filler0[0x18];
-          void *unk18; /* class pointer, gMapObjClass once released */
-      u8 filler1C[0x94 - 0x1C];
-      void *unk94; /* heap buffers freed by obj_release_parts (unk94-unkA8) */
-    void *unk98;
-    void *unk9C;
-    void *unkA0;
-    void *unkA4;
-    void *unkA8;
-    u8 fillerAC[0xB8 - 0xAC];
-    void *unkB8;
 };
 
 /* Task holding a number as decimal digits (set_obj_digits), most significant digit first. */
@@ -235,7 +221,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     u16 zero;
     u16 oldFlags;
 
-    obj->unk18 = gMapSceneClass;
+    obj->posH = (s32)gMapSceneClass;
     dma0 = (vu16 *)REG_ADDR_DMA0SAD;
     dma0[5] = dma0[5] & 0xC5FF;
     dma0[5] = dma0[5] & 0x7FFF;
@@ -619,35 +605,35 @@ struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 se
  * pending VRAM DMA, frees the six heap buffers it owns and removes its task. */
 void obj_release_parts(struct MapObj *obj, u32 mode)
 {
-    obj->unk18 = gMapObjClass;
+    obj->posH = (s32)gMapObjClass;
     if (((u8 *)obj)[0x584] != 0)
     {
         obj_stop_line_scroll((u8 *)obj);
     }
     dma_cancel_request(0x06000000);
-    if (obj->unkA4 != NULL)
+    if ((void *)obj->wait != NULL)
     {
-        heap_free_a(obj->unkA4);
+        heap_free_a((void *)obj->wait);
     }
-    if (obj->unkA0 != NULL)
+    if ((void *)obj->radius != NULL)
     {
-        heap_free_a(obj->unkA0);
+        heap_free_a((void *)obj->radius);
     }
-    if (obj->unk9C != NULL)
+    if ((void *)obj->param9C != NULL)
     {
-        heap_free_a(obj->unk9C);
+        heap_free_a((void *)obj->param9C);
     }
-    if (obj->unkA8 != NULL)
+    if ((void *)obj->angle != NULL)
     {
-        heap_free_a(obj->unkA8);
+        heap_free_a((void *)obj->angle);
     }
     if (obj->unk98 != NULL)
     {
         heap_free_a(obj->unk98);
     }
-    if (obj->unk94 != NULL)
+    if (obj->bgMap != NULL)
     {
-        heap_free_a(obj->unk94);
+        heap_free_a(obj->bgMap);
     }
     task_remove(obj, mode);
 }
@@ -1233,12 +1219,12 @@ void load_map_tilemap_layers(struct MapObj *obj)
     src = (const u16 *)(base + sets[layers[map].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->unkA8)[i] = src[i];
+        ((u16 *)obj->angle)[i] = src[i];
     }
     src = (const u16 *)(base + sets[((const struct MapLayerPair *)gTblMapLayers)[map].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->unkA8)[0x800 + i] = src[i];
+        ((u16 *)obj->angle)[0x800 + i] = src[i];
     }
     variant = gUnk_03000DD0[0xA];
     if (variant != 0)
@@ -1246,7 +1232,7 @@ void load_map_tilemap_layers(struct MapObj *obj)
         src = (const u16 *)((const u8 *)gLayer3Sets + gLayer3Sets[gLayer3Table[variant].set]);
         for (i = 0; i <= 0x3FF; i++)
         {
-            ((u16 *)obj->unkA8)[0x1000 + i] = src[i];
+            ((u16 *)obj->angle)[0x1000 + i] = src[i];
         }
     }
 }

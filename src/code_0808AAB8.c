@@ -137,7 +137,7 @@ void spawn_child_4059(struct ActorObj *obj)
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
-        shot->unk6C = (u32)obj->unk6C;
+        shot->unk6C = obj->unk6C;
         obj_list_push_arg(shot, 0);
         shot->state = remove_if_no_index;
     }
@@ -178,7 +178,7 @@ void spawn_child_4059_b(struct ActorObj *obj)
         child->motionSpeed = 0x300;
         child->motionStart = 0;
         start_motion(child);
-        child->unk6C = (u32)obj->unk6C;
+        child->unk6C = obj->unk6C;
         obj_list_push_arg(child, 0);
         child->state = remove_if_no_index;
     }

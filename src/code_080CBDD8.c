@@ -10,16 +10,7 @@
 #include "struct/key_state.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-    u8 filler0D8[0xE4 - 0xD8];
-    struct HeroExt *ext;
-    u8 filler0E8[0x110 - 0xE8];
-    u8 flags110;
-};
+#include "struct/hero.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

@@ -9,18 +9,13 @@
 #include "struct/key_pad.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 struct ListNode
 {
     struct ListNode *next;
     u8 filler4[0x08 - 0x04];
     struct HeroSprite *sprite;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
 };
 
 extern struct World *gWorld;
@@ -121,7 +116,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x4C;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct ListNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -153,7 +148,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct ListNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)

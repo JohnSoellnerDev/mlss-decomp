@@ -273,7 +273,7 @@ void height_step_finish(struct ActorObj *obj)
         struct ActorObj *partner = (struct ActorObj *)((u8 *)obj->part + 8);
 
         partner->handler68 = on_arrive;
-        partner->unk6C = (u32)obj->unk6C;
+        partner->unk6C = obj->unk6C;
         obj->unk6C = index;
         if (partner->part->timerF6 != 0)
         {

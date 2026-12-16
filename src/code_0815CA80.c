@@ -680,11 +680,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)(u16)obj->velX;
+        obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
@@ -726,11 +726,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)(u16)obj->velX;
+        obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Gone once it has fallen below the screen.
         if (obj->y > 0x10000)
@@ -741,11 +741,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)(u16)obj->velX;
+        obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
         if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
@@ -798,11 +798,11 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)(u16)obj->velX;
+        obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
@@ -844,11 +844,11 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)(u16)obj->velX;
+        obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Gone once it has fallen below the screen.
         if (obj->y > 0x10000)
@@ -859,11 +859,11 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
-        obj->x += (s16)(u16)obj->velX;
+        obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
         if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)

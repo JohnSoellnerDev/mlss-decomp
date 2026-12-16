@@ -7,6 +7,7 @@
 #include "struct/bits1_f.h"
 #include "struct/sys_keys78.h"
 #include "struct/sys_bits888.h"
+#include "struct/sys_flags888.h"
 
 struct ScreenObj
 {
@@ -190,16 +191,6 @@ struct MenuChild
     u8 filler0[0x14];
     void *parent;
     void *vtable;
-};
-
-struct SysFlags888
-{
-    u8 filler0[0x888];
-    struct SysBits888 bits;
-    u8 filler889;
-    struct SysBits888 bits88A;
-    u8 filler88B;
-    struct SysBits888 bits88C;
 };
 
 void set_slot_value(u32 id, s32 value);

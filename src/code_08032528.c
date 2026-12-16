@@ -11,15 +11,7 @@
 #include "struct/mid3_bits.h"
 #include "struct/bit0_bits.h"
 #include "struct/bits45.h"
-
-/* The routine table of a sub object: +0x68 is the per-frame routine and the offset of its argument. */
-struct PairVtbl
-{
-    u8 filler0[0x68];
-    s16 frameOffset;
-    u16 filler6A;
-    void (*frame)(void *self);
-};
+#include "struct/pair_vtbl.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -560,7 +552,7 @@ void pair_frame4_step(struct PairObj *obj)
     obj_advance_motion(obj->subA);
     {
         struct PairSub *sub = obj->subA;
-        struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->frameOffset;
+        struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->step68.offset;
 
         entry->fn((u8 *)sub + entry->offset);
     }
@@ -602,7 +594,7 @@ void pair_frame4_step(struct PairObj *obj)
         obj_advance_motion(obj->subB);
         {
             struct PairSub *sub = obj->subB;
-            struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->frameOffset;
+            struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->step68.offset;
 
             entry->fn((u8 *)sub + entry->offset);
         }

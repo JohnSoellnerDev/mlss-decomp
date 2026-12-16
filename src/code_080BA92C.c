@@ -471,7 +471,7 @@ static inline void pair_frames_soft(struct HeroBody *a, struct HeroBody *b, stru
         p->frame = 0x66;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -503,7 +503,7 @@ static inline void pair_frames_full(struct HeroBody *a, struct HeroBody *b, stru
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -1060,7 +1060,7 @@ static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x80;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -1092,7 +1092,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)

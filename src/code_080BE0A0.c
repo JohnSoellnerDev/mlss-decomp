@@ -11,6 +11,7 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 struct HeroSlot
 {
@@ -20,15 +21,6 @@ struct HeroSlot
 };
 
 struct Hero;
-
-struct Hero
-{
-    struct Hero *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroBody body;
-    u8 filler0D8[0xF0 - 0xD8];
-    struct HeroSlot *slot;
-};
 
 extern struct World *gWorld;
 extern u8 gSys[];

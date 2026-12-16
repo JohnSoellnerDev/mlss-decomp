@@ -8,51 +8,8 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/hero_node.h"
 #include "struct/world.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x24 - 0x0C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    u8 filler30[0x34 - 0x30];
-    struct HeroNode *node;
-    s32 targetX;
-    s32 targetY;
-    u8 filler40[0x4C - 0x40];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    const u8 *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    u16 progress;
-    u8 filler80[0x84 - 0x80];
-    s16 spanA;
-    s16 spanB;
-    u8 filler88[0xAC - 0x88];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    u8 filler0C5[0xCA - 0xC5];
-    u16 scale;
-    u8 cc;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero_body.h"
+#include "struct/hero.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -114,7 +71,7 @@ void hero_a_release_node(struct HeroBody *body)
     }
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
-        body_a->rate = HERO_RATE_FRAMES(2);
+        body_a->handle = HERO_RATE_FRAMES(2);
         body_a->progress = 0;
         ((struct HeroFlagBits *)&body_a->flags)->active = 0;
     }
@@ -132,7 +89,7 @@ void hero_a_begin_step_sprite_15_b(struct HeroBody *body)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
         {
-            hero->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0xF);
+            hero->body.handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0xF);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -161,7 +118,7 @@ void hero_a_prepare_step_b(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->rate = HERO_RATE_FRAMES(2);
+            body_a->handle = HERO_RATE_FRAMES(2);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
@@ -221,7 +178,7 @@ void hero_a_advance_place_pair_5d20(struct HeroBody *body)
                 sprite_set_action(bodyA, 0, 0x204F, 0);
             sprite = bodyA->sprite;
             mirror = 0;
-            span = &bodyA->spanA;
+            span = &bodyA->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -262,7 +219,7 @@ void hero_a_advance_place_pair_5d20(struct HeroBody *body)
                 sprite_set_action(bodyB, 0, 0x204F, 0);
             sprite = bodyB->sprite;
             mirror = 0;
-            span = &bodyB->spanA;
+            span = &bodyB->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -294,7 +251,7 @@ void hero_a_drop_node_5f18(struct HeroBody *body)
     }
     if (HERO_MODE_ACTIVE(bodyA->mode))
     {
-        bodyA->rate = HERO_RATE_FRAMES(2);
+        bodyA->handle = HERO_RATE_FRAMES(2);
         bodyA->progress = 0;
         ((struct HeroFlagBits *)&bodyA->flags)->active = 0;
     }
@@ -311,7 +268,7 @@ void hero_a_sprite_step_18_5fcc(struct HeroBody *body)
     {
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
-            hero->body.rate = HERO_RATE_FRAMES(0x12);
+            hero->body.handle = HERO_RATE_FRAMES(0x12);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -338,7 +295,7 @@ void hero_a_ready_step_6044(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            bodyA->rate = HERO_RATE_FRAMES(2);
+            bodyA->handle = HERO_RATE_FRAMES(2);
             bodyA->progress = 0;
             ((struct HeroFlagBits *)&bodyA->flags)->active = 0;
         }
@@ -395,7 +352,7 @@ void hero_a_advance_place_pair_6100(struct HeroBody *body)
                 sprite_set_action(body_a, 0, 0x204F, 0);
             sprite = body_a->sprite;
             mirror = 0;
-            span = &body_a->spanA;
+            span = &body_a->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -434,7 +391,7 @@ void hero_a_advance_place_pair_6100(struct HeroBody *body)
                 sprite_set_action(body_b, 0, 0x204F, 0);
             sprite = body_b->sprite;
             mirror = 0;
-            span = &body_b->spanA;
+            span = &body_b->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -513,8 +470,8 @@ s32 hero_pair_pose_start_63d0(struct HeroBody *body)
     heroB->partner = partner;
     heroA->partner = partner;
     anim = body->anim;
-    heroB->anim = anim;
-    heroA->anim = anim;
+    heroB->anim = (void *)anim;
+    heroA->anim = (void *)anim;
     partner->unk50 = 0;
     heroB->unk50 = 0;
     heroA->unk50 = 0;
@@ -607,7 +564,7 @@ void hero_b_pose_to_partner_rand_6464(struct HeroBody *body)
             sprite_set_action(heroB, 0, 0x204F, 0);
         sprite = heroB->sprite;
         mirror = 0;
-        span = &heroB->spanA;
+        span = &heroB->span.a;
         if (!(span[0] < span[1]))
             mirror = 1;
         ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -636,11 +593,11 @@ void hero_b_spawn_node_66c8(struct HeroBody *body)
         heroB->node = spawn_obj_by_id(0x208B, 0, 2, 1);
         if (HERO_MODE_ACTIVE(heroB->mode))
         {
-            heroB->rate = HERO_RATE_FRAMES(82);
+            heroB->handle = HERO_RATE_FRAMES(82);
             heroB->progress = 0;
             ((struct HeroFlagBits *)&heroB->flags)->active = 0;
         }
-        heroB->timer &= 0xFFF;
+        heroB->unkAE &= 0xFFF;
         body->state = hero_b_node_input_step_67a8;
     }
 }

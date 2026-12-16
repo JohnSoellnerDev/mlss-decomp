@@ -9,12 +9,7 @@
 #include "struct/key_state.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 struct WorldNode
 {

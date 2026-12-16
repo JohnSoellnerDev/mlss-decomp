@@ -576,7 +576,7 @@ u8 companion_in_sight(struct Owner *owner, struct Enemy *ent)
         u32 slot = find_active_entry(owner, &activeIdx) ? activeIdx : ((u32)owner->flags208 << 30) >> 31;
         companion = *(struct Partner **)((u8 *)owner + slot * 4 + 0x28);
     }
-    sides = (u8)sensor->kind;
+    sides = sensor->kind;
     if (((sides ^ 1) & 1) != 0 && companion->posY - ent->unk10 <= 0)
     {
         return 0;

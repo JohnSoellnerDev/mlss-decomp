@@ -65,7 +65,7 @@ void obj_spawn_linked_child(struct ActorObj *obj)
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default(child);
-    child->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_lookup_slot_or_finish;
+    child->handler60 = (void (*))(s32 (*))obj_lookup_slot_or_finish;
     child->byte74 = obj->byte74;
     child->targetX = obj->owner->part->targetX;
     child->dx = child->baseX / 0x100;

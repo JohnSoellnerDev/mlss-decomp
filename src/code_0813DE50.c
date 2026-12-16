@@ -1333,7 +1333,7 @@ void enemy_hop_state_runner(u8 *owner, struct Enemy *ent)
     bob = gSineTable[ent->unk2F4 & 0xFF] / 0x40;
     ent->unk18 = baseHeight + amplitude * bob;
     bobSpeed = (s16)ent->unk2F8;
-    animSpeed = (s8)ent->sprite->unk20;
+    animSpeed = ent->sprite->unk20;
     phaseStep = animSpeed * bobSpeed + 8;
     ent->unk2F4 = ((phaseStep / 0x10) + ent->unk2F4) & 0xFF;
     height = rec->unk24;
@@ -1469,7 +1469,7 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 
     ai->index = rand_below(4, mt19937_next());
     variant = ai->index;
-    jumpHeight = *(u8 *)((u8 *)(struct Record *)ai->anim158 + (variant + 0x34));
+    jumpHeight = *(u8 *)((u8 *)ai->anim158 + (variant + 0x34));
 
     // Jump high enough to clear the partner's top (posZ + unk18 is the height above ground).
     partnerTop = partner->posZ + partner->unk18;
@@ -1484,7 +1484,7 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     }
 
     variant2 = ai->index;
-    speed = *(u16 *)((u8 *)(struct Record *)ai->anim158 + (variant2 * 2) + 0x2C);
+    speed = *(u16 *)((u8 *)ai->anim158 + (variant2 * 2) + 0x2C);
     start_move_to_3d(ent, 0, 0, jumpDz, speed, one);
 
     dx = partner->posX - ent->posX;

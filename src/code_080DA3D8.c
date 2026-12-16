@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_flag_bits.h"
+#include "struct/actor_obj.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -15,58 +16,6 @@ struct ActorPart
     s16 targetIndex;
     u8 fillerEE[0xF6 - 0xEE];
     s16 unkF6;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    void (*handler50)(struct ActorObj *);
-    s32 savedState;
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    void (*handler64)(struct ActorObj *);
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 filler75[0x77 - 0x75];
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    u16 progress;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 unkA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 u32 is_state_busy(void);
@@ -176,7 +125,7 @@ static inline void pose_set_mode_2(struct ActorObj *obj)
  * its pose to hold the last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
 void obj_anim_2_6_step_a(struct ActorObj *obj)
 {
-    sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 2 : 6, 0, 0);
+    sprite_set_action(obj, obj->owner->part->targetIndex == -1 ? 2 : 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_anim_3_7_wait_a;
 }
@@ -185,7 +134,7 @@ void obj_anim_2_6_step_a(struct ActorObj *obj)
    switches its pose to mode 2, and moves on to obj_anim_3_7_wait_b. */
 void obj_anim_2_6_step_b(struct ActorObj *obj)
 {
-    sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 2 : 6, 0, 0);
+    sprite_set_action(obj, obj->owner->part->targetIndex == -1 ? 2 : 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_anim_3_7_wait_b;
 }
@@ -196,7 +145,7 @@ void obj_anim_3_7_wait_a(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
     {
-        sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 3 : 7, 0, 0);
+        sprite_set_action(obj, obj->owner->part->targetIndex == -1 ? 3 : 7, 0, 0);
         obj->timer = 0x18;
         obj->state = obj_anim_4_8_wait_a;
     }
@@ -208,7 +157,7 @@ void obj_anim_3_7_wait_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
     {
-        sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 3 : 7, 0, 0);
+        sprite_set_action(obj, obj->owner->part->targetIndex == -1 ? 3 : 7, 0, 0);
         obj->timer = 0x18;
         obj->state = obj_anim_4_8_wait_b;
     }
@@ -223,7 +172,7 @@ void obj_anim_4_8_wait_a(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 4 : 8, 0, 0);
+        sprite_set_action(obj, obj->owner->part->targetIndex == -1 ? 4 : 8, 0, 0);
         pose_set_mode_2(obj);
         obj->state = owner_moves_obj_spawn_child_b;
     }
@@ -238,7 +187,7 @@ void obj_anim_4_8_wait_b(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        sprite_set_action(obj, obj->owner->data->targetIndex == -1 ? 4 : 8, 0, 0);
+        sprite_set_action(obj, obj->owner->part->targetIndex == -1 ? 4 : 8, 0, 0);
         pose_set_mode_2(obj);
         obj->state = obj_spawn_child_a;
     }
@@ -253,9 +202,9 @@ void obj_load_target_motion(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        obj->targetX = obj->owner->data->targetX;
-        obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->targetH;
+        obj->targetX = obj->owner->part->targetX;
+        obj->targetY = obj->owner->part->targetY;
+        obj->targetH = obj->owner->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
@@ -280,12 +229,12 @@ void obj_wait_then_effect(struct ActorObj *obj)
         obj->timer = timer;
         if ((s16)timer < 0)
         {
-            obj->unkA8 = index;
+            obj->paramA8 = index;
             sprite_set_action(obj, 9, 0, 0);
             effect_from_table_obj(obj, 0x138A);
             set_slot_value(0xAF, -1);
             obj->handler5C = (void (*)(struct ActorObj *))obj_lookup_part_then_check;
-            obj->savedState = index;
+            obj->handler54 = (void (*))index;
             obj->timer = index;
             obj->state = obj_wait_then_state_78c;
         }
@@ -296,7 +245,7 @@ void obj_wait_then_effect(struct ActorObj *obj)
  * runs obj_state_if_part_active on that link. Returns the lookup result. */
 u32 obj_lookup_part_then_check(struct ActorObj *obj, u32 a, u32 b)
 {
-    struct ActorObj *link = (struct ActorObj *)((u8 *)obj->data + 0x08);
+    struct ActorObj *link = (struct ActorObj *)((u8 *)obj->part + 0x08);
     u32 found = lookup_part(link, a, b);
 
     if (found == 0)
@@ -367,7 +316,7 @@ void obj_clear_timer_action2_notify(struct ActorObj *obj)
 /* If obj's data has its unkF6 flag set (the part is active), moves obj on to obj_state_when_pose_byte_zero. */
 void obj_state_if_part_active(struct ActorObj *obj)
 {
-    if (obj->data->unkF6 != 0)
+    if (obj->part->unkF6 != 0)
     {
         obj->state = obj_state_when_pose_byte_zero;
     }
@@ -379,7 +328,7 @@ void obj_action_a_or_b_then_state(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
     {
-        s32 flag = obj->unkA8;
+        s32 flag = obj->paramA8;
 
         if (flag != 0)
         {
@@ -390,7 +339,7 @@ void obj_action_a_or_b_then_state(struct ActorObj *obj)
             sprite_set_action(obj, 0xB, 0, 0);
             effect_from_table_obj(obj, 0x13CA);
             obj->handler5C = (void (*)(struct ActorObj *))obj_lookup_part_then_check;
-            obj->savedState = flag;
+            obj->handler54 = (void (*))flag;
         }
         obj->timer = 0x18;
         obj->state = obj_wait_then_notify_action2;
@@ -403,9 +352,9 @@ void obj_pose_reset_target_motion(struct ActorObj *obj)
     if (obj->pose->flags & 0x08)
     {
         obj_detach_active(obj->pose);
-        obj->targetX = obj->owner->data->targetX + 0x2000;
-        obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->targetH;
+        obj->targetX = obj->owner->part->targetX + 0x2000;
+        obj->targetY = obj->owner->part->targetY;
+        obj->targetH = obj->owner->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -422,9 +371,9 @@ void obj_pose_reset_target_motion_b(struct ActorObj *obj)
     if (obj->pose->flags & 0x08)
     {
         obj_detach_active(obj->pose);
-        obj->targetX = obj->owner->data->targetX + 0x2000;
-        obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->targetH;
+        obj->targetX = obj->owner->part->targetX + 0x2000;
+        obj->targetY = obj->owner->part->targetY;
+        obj->targetH = obj->owner->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -496,9 +445,9 @@ void obj_pose_reset_part_motion(struct ActorObj *obj)
     if (obj->pose->flags & 0x08)
     {
         obj_detach_active(obj->pose);
-        obj->targetX = obj->data->targetX;
-        obj->targetY = obj->data->targetY;
-        obj->targetH = obj->data->targetH;
+        obj->targetX = obj->part->targetX;
+        obj->targetY = obj->part->targetY;
+        obj->targetH = obj->part->targetH;
         ((struct ActorFlagBits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -573,7 +522,7 @@ void obj_anim5_if_active_then_state(struct ActorObj *obj)
    is updated if it is active (obj_state_if_part_active). Returns the lookup's result. */
 u32 obj_lookup_part_b(struct ActorObj *obj, u32 slot)
 {
-    struct ActorObj *link = (struct ActorObj *)((u8 *)obj->data + 0x08);
+    struct ActorObj *link = (struct ActorObj *)((u8 *)obj->part + 0x08);
     u32 result = lookup_link_slot(link, slot);
 
     if (result == 0)
@@ -658,7 +607,7 @@ void obj_wait_action8_notify_effect(struct ActorObj *obj)
         pose_set_mode_2(obj);
         effect_from_table_obj(obj, 0x1349);
         obj->handler60 = (void (*)(struct ActorObj *))obj_lookup_part_b;
-        obj->savedState = 0;
+        obj->handler54 = 0;
         obj->state = obj_clear_timer_to_acbc_if_active;
     }
 }

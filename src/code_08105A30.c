@@ -409,7 +409,7 @@ void state_build_hero_sprites(struct Owner *owner)
     {
         return;
     }
-    if (((struct CurObj *)(struct Obj *)owner->fig)->notPartyIndex == -1)
+    if (((struct CurObj *)owner->fig)->notPartyIndex == -1)
     {
         copy_map_rect_add(gWorld->mapSrc250, 1, 8, 4, 0xE, 0xD,
                           (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);

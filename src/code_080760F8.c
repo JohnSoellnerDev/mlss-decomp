@@ -4,6 +4,7 @@
 #include "struct/actor_cands.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_flags77.h"
+#include "struct/actor_cand.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -23,12 +24,6 @@ struct ActorPart
     u8 filler2[0xF6 - 0xEE];
     s16 cursorX;
     s16 cursorY;
-};
-
-struct ActorCand
-{
-    u8 filler0[0x08];
-    struct ActorObj obj;
 };
 
 extern struct ActorCands *gWorld;
@@ -88,8 +83,8 @@ void place_then_start_move(struct ActorObj *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default(obj);
-        obj->handler58 = (void (*)(struct ActorObj *))unlink_then_move_end;
-        obj->handler5C = (void (*)(struct ActorObj *))lookup_part_then_wait;
+        obj->handler58 = (void (*))unlink_then_move_end;
+        obj->handler5C = (void (*))lookup_part_then_wait;
         obj->param9C = 0;
         obj->timer = 10;
         obj->state = drift_then_wait_index;
@@ -302,7 +297,7 @@ void pose_action5_prep_then_effect(struct ActorObj *obj)
         ((struct ActorFlags77 *)&obj->flags77)->bit5 = 0;
         obj->handler68 = on_arrive;
         obj_list_push_default(obj);
-        obj->handler60 = (void (*)(struct ActorObj *))lookup_part_b_then_prep;
+        obj->handler60 = (void (*))lookup_part_b_then_prep;
         obj->state = effect_timer_step;
     }
 }

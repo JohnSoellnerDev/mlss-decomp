@@ -217,7 +217,7 @@ void obj_wait_ready_setup_offsets(struct ActorObj *obj)
     if (!is_state_busy())
     {
         obj_list_push_default(obj);
-        obj->handler60 = (void (*)(struct ActorObj *))obj_lookup_slot_free_heap_then_wait;
+        obj->handler60 = (void (*))obj_lookup_slot_free_heap_then_wait;
         obj->dh = obj->posH / 0x100;
         obj->dx = obj->posX / 0x100;
         obj->dy = obj->posY / 0x100;

@@ -1070,7 +1070,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
         break;
     default:
         /* obj->angle holds the ground height under the object here (24.8 fixed point) */
-        obj->angle = (s32)((s16)view_coord(ground, ((s32)obj->unk04)) << 8);
+        obj->angle = ((s16)view_coord(ground, ((s32)obj->unk04)) << 8);
         switch (obj->state)
         {
         case DROP_STATE_IDLE:

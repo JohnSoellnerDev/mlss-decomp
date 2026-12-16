@@ -887,7 +887,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
     s32 freeSlot;
     u8 *rec;
 
-    ent = (struct SpriteEnt *)(struct SpriteEntry *)task->unk8;
+    ent = (struct SpriteEnt *)task->unk8;
     if (ent->flags12 & 0x20)
     {
         task->callback = NULL;
@@ -940,7 +940,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
     s32 freeSlot;
     u8 *rec;
 
-    ent = (struct SpriteEnt *)(struct SpriteEntry *)task->unk8;
+    ent = (struct SpriteEnt *)task->unk8;
     if (ent->flags12 & 0x20)
     {
         task->callback = NULL;
@@ -955,7 +955,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    key = (u32)(void *)task->z;
+    key = (u32)task->z;
     palIndex = 0;
     while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;

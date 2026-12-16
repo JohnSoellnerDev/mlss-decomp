@@ -351,7 +351,7 @@ void obj_update_sub_pos_e2c0(struct SceneObj *obj, u32 cam)
         sprite = obj_get_sprite(obj);
         obj->unk40->unk00 = sprite->unk00;
         sprite = obj_get_sprite(obj);
-        obj->unk40->unk02 = (u16)sprite->y;
+        obj->unk40->unk02 = sprite->y;
     }
 }
 

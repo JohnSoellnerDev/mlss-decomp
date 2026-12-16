@@ -280,7 +280,7 @@ void load_anim_tables_plain(struct Obj *obj)
     s8 *rec;
 
     tbl = obj->tbl;
-    rec = (s8 *)obj->boxTab;
+    rec = obj->boxTab;
     cpu_set(rec, tbl, 4);
     rec += 8;
     tbl[4] = rec[0];
@@ -615,7 +615,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
 
     ai = (struct ObjAi *)((u8 *)obj + 0x58);
     table = (u16 *)obj->linked->tbl;
-    target = (struct Obj *)owner->unk200;
+    target = owner->unk200;
     switch (obj->phase1D4)
     {
     case 2:
@@ -839,7 +839,7 @@ void obj_init_from_link(struct Obj *obj)
     *(u32 *)&obj->flags20C = (*(u32 *)&obj->flags20C & 0xFFFC7FFF) | 0x8000;
     ((struct Bits *)&obj->flags20F)->b2 = 1;
 
-    rec = (s8 *)obj->boxTab;
+    rec = obj->boxTab;
     cpu_set(rec + 0x1C, &obj->tbl[8], 4);
     tbl[12] = rec[0x24];
     tbl[13] = rec[0x25];

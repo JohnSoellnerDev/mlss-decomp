@@ -920,8 +920,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
     case 0:
         if (scene->sceneIndex > 3)
         {
-            ((struct TransCharSprite *)(void *)scene->heroA->sprite)->unk0C = 0;
-            ((struct TransCharSprite *)(void *)scene->heroB->sprite)->unk0C = 0;
+            ((struct TransCharSprite *)scene->heroA->sprite)->unk0C = 0;
+            ((struct TransCharSprite *)scene->heroB->sprite)->unk0C = 0;
             step->group = obj_create_group_e890(heap_alloc2(0x40, 1, gTransitionTagClea, 0));
             step->state = 3;
             break;

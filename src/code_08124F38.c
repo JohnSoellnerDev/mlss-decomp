@@ -6,6 +6,7 @@
 #include "struct/dma_channel.h"
 #include "struct/sys_bits888.h"
 #include "struct/save_file.h"
+#include "struct/sys_flags888.h"
 
 struct ByteBit1
 {
@@ -21,12 +22,6 @@ struct SaveHdrBits
     u8 bit4 : 1;
     u8 bit5 : 1;
     u8 hi : 2;
-};
-
-struct SysFlags888
-{
-    u8 filler0[0x888];
-    struct SysBits888 bits;
 };
 
 struct SysSlots

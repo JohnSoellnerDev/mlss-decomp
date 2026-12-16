@@ -124,7 +124,7 @@ void obj_spawn_part_child(struct ActorObj *obj)
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = 0;
         child->handler68 = on_arrive;
-        child->unk6C = (u32)obj->unk6C;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);
         child->handler58 = (void (*)(struct ActorObj *))obj_pair_link_state;
@@ -171,7 +171,7 @@ void unknown_code_0806b3ba(struct ActorObj *obj)
             ((struct Flags78Bits *)&child->dir)->kind = 4;
             obj_child_flags(obj, child);
             child->handler68 = on_arrive;
-            child->unk6C = (u32)obj->unk6C;
+            child->unk6C = obj->unk6C;
             child->owner = obj->owner;
             child->targetX = obj->baseX;
             child->byte74 = obj->byte74;
@@ -230,7 +230,7 @@ void obj_spawn_child_by_slot(struct ActorObj *obj)
             ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
             ((struct ObjFlags77 *)child)->bit5 = 0;
             child->handler68 = on_arrive;
-            child->unk6C = (u32)obj->unk6C;
+            child->unk6C = obj->unk6C;
             child->owner = obj->owner;
             child->byte74 = obj->byte74;
             obj_list_push_default(child);

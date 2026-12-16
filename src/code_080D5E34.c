@@ -11,18 +11,13 @@
 #include "struct/key_pad.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 struct ListNode
 {
     struct ListNode *next;
     u8 filler4[0x08 - 0x04];
     struct HeroSprite *sprite;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -158,7 +153,7 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x80;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct ListNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -190,7 +185,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct ListNode *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -267,7 +262,7 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     b_body->child->posY = b_body->posY;
     b_body->child->posZ = b_body->posZ;
 
-    scale = (s16)a_body->sprite->scale;
+    scale = a_body->sprite->scale;
     if ((s16)a_body->sprite->scale <= 0xFF)
     {
         a_body->sprite->scale = scale + 0x10;

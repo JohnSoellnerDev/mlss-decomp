@@ -8,6 +8,7 @@
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
 #include "struct/hero_body.h"
+#include "struct/task.h"
 
 struct SpriteNode;
 struct SpriteObj;
@@ -72,15 +73,6 @@ struct SpriteObj
 /* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: the s16 hero index at
    ring + 0xEC (-1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) (*(s16 *)((u8 *)(obj)->ring + 0xEC) + 2)
-
-struct Task
-{
-    struct Task *next;
-    void *fn;
-    struct SpriteObj *obj;
-    struct TaskData *data;
-    s16 timer;
-};
 
 extern struct SpriteState *gWorld;
 extern u8 *gWorkBuf;
@@ -871,7 +863,7 @@ void obj_start_pose(struct SpriteObj *obj)
  * effect 0x33 at its position and makes the task wait for the animation to finish. */
 void obj_update_pose(struct Task *task)
 {
-    struct SpriteObj *obj = task->obj;
+    struct SpriteObj *obj = (struct SpriteObj *)task->data;
 
     if (step_motion(obj) == 0)
     {
@@ -881,7 +873,7 @@ void obj_update_pose(struct Task *task)
             sprite_set_action(obj, 0, 0x2068, 0);
         ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
         effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
-        task->fn = (void *)task_finish_anim;
+        task->fn = (u32)(void *)task_finish_anim;
     }
 }
 
@@ -889,7 +881,7 @@ void obj_update_pose(struct Task *task)
  * air any more) the task goes on to task_begin_obj; while still in the air it keeps stepping in task_step_z. */
 void obj_step_task(struct Task *task)
 {
-    struct SpriteObj *obj = task->obj;
+    struct SpriteObj *obj = (struct SpriteObj *)task->data;
     u8 inAir = obj_step_z(obj);
 
     if (obj->record->unk12 & 8)
@@ -897,7 +889,7 @@ void obj_step_task(struct Task *task)
         if (inAir == 0)
             task_begin_obj(task);
         else
-            task->fn = (void *)task_step_z;
+            task->fn = (u32)(void *)task_step_z;
     }
 }
 
@@ -906,10 +898,10 @@ void obj_step_task(struct Task *task)
    to action 0 and the task is finished (fn = NULL). */
 void obj_timer_task(struct Task *task)
 {
-    struct SpriteObj *obj = task->obj;
+    struct SpriteObj *obj = (struct SpriteObj *)task->data;
     u16 timer = task->timer;
 
-    if (task->timer > 0)
+    if ((s16)task->timer > 0)
     {
         s32 t = timer - 1;
 
@@ -920,7 +912,7 @@ void obj_timer_task(struct Task *task)
     else if (obj->posZ >= obj->unk18 && obj->posZ <= 0xC00)
     {
         sprite_set_action(obj, 0, 0, 0);
-        task->fn = NULL;
+        task->fn = (u32)NULL;
     }
 }
 
@@ -999,7 +991,7 @@ void oam_write_tiles(u32 digits, u32 x, s32 y, u32 prio, u32 rightAlign)
  * task_slide_step. */
 void task_anim_countdown(struct Task *task)
 {
-    struct TaskData *data = task->data;
+    struct TaskData *data = (struct TaskData *)task->node;
 
     {
         int flags = gWorld->flags0B;
@@ -1014,7 +1006,7 @@ void task_anim_countdown(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0x14;
-            task->fn = (void *)task_slide_step;
+            task->fn = (u32)(void *)task_slide_step;
         }
     }
 }
@@ -1023,8 +1015,8 @@ void task_anim_countdown(struct Task *task)
  * and counts down data->count frames. When they run out it hands the task to popup_rise_step_b. */
 void task_draw_step_a(struct Task *task)
 {
-    struct TaskData *data = task->data;
-    struct SpriteObj *digits = task->obj;
+    struct TaskData *data = (struct TaskData *)task->node;
+    struct SpriteObj *digits = (struct SpriteObj *)task->data;
 
     oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
@@ -1040,7 +1032,7 @@ void task_draw_step_a(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
-            task->fn = (void *)(popup_rise_step_b);
+            task->fn = (u32)(void *)(popup_rise_step_b);
         }
     }
 }
@@ -1050,8 +1042,8 @@ void task_draw_step_a(struct Task *task)
    popup_rise_step. */
 void task_draw_step_b(struct Task *task)
 {
-    struct TaskData *data = task->data;
-    struct SpriteObj *obj = task->obj;
+    struct TaskData *data = (struct TaskData *)task->node;
+    struct SpriteObj *obj = (struct SpriteObj *)task->data;
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
@@ -1067,7 +1059,7 @@ void task_draw_step_b(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
-            task->fn = (void *)(popup_rise_step);
+            task->fn = (u32)(void *)(popup_rise_step);
         }
     }
 }

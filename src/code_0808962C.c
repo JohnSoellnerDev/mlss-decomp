@@ -269,7 +269,7 @@ void spawn_child_with_offsets(struct ActorObj *obj)
         child->state = offset_and_move_child;
         child->handler68 = on_arrive;
         child->handler54 = hit_react;
-        child->unk6C = (u32)obj->unk6C;
+        child->unk6C = obj->unk6C;
         obj_list_push_default(child);
         child->handler5C = (void (*)(struct ActorObj *))contact_step_79e4;
         child->handler60 = (void (*)(struct ActorObj *))contact_step_75bc;
@@ -326,7 +326,7 @@ void offset_and_move_child(struct ActorObj *obj)
 
         spawner->state = (void (*)(struct ActorObj *))wait_pose_then_index;
         spawner->handler68 = on_arrive;
-        spawner->unk6C = (u32)obj->unk6C;
+        spawner->unk6C = obj->unk6C;
         sprite_set_action(spawner, 6, 0, 0);
         obj->unk6C = 0;
         obj_release(obj);

@@ -167,11 +167,11 @@ void timer_30_when_idle(struct ActorObj *obj)
 void count_dx_and_notify(struct ActorObj *obj)
 {
     obj->dx++;
-    if ((s16)(u16)obj->dx == 0x46)
+    if ((s16)obj->dx == 0x46)
     {
         set_slot_value(0xA7, -1);
     }
-    if ((s16)(u16)obj->dx == 0x14)
+    if ((s16)obj->dx == 0x14)
     {
         set_slot_value(0x6C, -1);
     }
@@ -352,7 +352,7 @@ void begin_fx_wait(struct ActorObj *obj)
 void advance_offset_then_notify(struct ActorObj *obj)
 {
     obj->dx++;
-    if ((s16)(u16)obj->dx == 0x37)
+    if ((s16)obj->dx == 0x37)
     {
         set_slot_value(0x9D, -1);
     }

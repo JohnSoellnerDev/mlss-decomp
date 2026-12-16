@@ -6,12 +6,7 @@
 #include "struct/hero_span.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 extern struct World *gWorld;
 
@@ -42,8 +37,8 @@ void hero_a_step_range_pose_fx(struct HeroBody *body)
     heroA = gWorld->heroA;
     bodyA = &heroA->body;
     step_motion(bodyA);
-    motionX = (s32)heroA->body.arcSpeed;
-    motionY = (s32)heroA->body.unk98;
+    motionX = heroA->body.arcSpeed;
+    motionY = heroA->body.unk98;
     turnPoint = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(motionY << 14, motionX);
     if (heroA->body.step <= turnPoint)
     {

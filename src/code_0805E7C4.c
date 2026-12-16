@@ -1,15 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/obj_flags77.h"
+#include "struct/chain_node.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
-
-struct ChainNode
-{
-    struct ChainNode *next;
-    struct MapPose *pose;
-    struct ChainNode **slot;
-};
 
 struct MapObj
 {
@@ -190,8 +184,8 @@ void map_obj_action5_spawn(struct MapObj *obj)
         tail = (struct ChainNode *)&head->chain0C;
         node = sprite_node_take();
         head->node4 = node;
-        node->pose = head->pose;
-        node->slot = &head->chain0C;
+        node->x = (s32)head->pose;
+        node->y = (s32)(&head->chain0C);
         for (i = 0; i < 11; i++)
         {
             tail->next = sprite_node_alloc(head->posX, head->posY, head->posH);

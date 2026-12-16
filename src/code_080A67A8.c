@@ -8,15 +8,10 @@
 #include "struct/hero_node.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 #define KEY_A 1
 #define KEY_B 2
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
 
 extern struct World *gWorld;
 
@@ -116,7 +111,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
     node = heroBody->node;
     sprite_entry_update(node);
     node->x = heroBody->sprite->unk0 + 0x14;
-    node->y = (u16)heroBody->sprite->unk2 - 0xE;
+    node->y = heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;
     if (hero->body.progress < progressEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
@@ -194,7 +189,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
     node = heroBody->node;
     sprite_entry_update(node);
     node->x = heroBody->sprite->unk0 + 0x14;
-    node->y = (u16)heroBody->sprite->unk2 - 0xE;
+    node->y = heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;
     if (hero->body.progress < progressEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;

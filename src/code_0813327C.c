@@ -64,7 +64,7 @@ void part_rest_idle_b(struct Part *obj);
  * the task itself with taskKind. */
 void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
 {
-    obj->classData = (const u8 *)gClassStatusObj;
+    obj->classData = gClassStatusObj;
     run_pending_obj_callbacks();
     heap_free_b(obj->driver);
     heap_free_b(obj->small);

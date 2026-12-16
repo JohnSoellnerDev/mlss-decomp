@@ -1,41 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/key_ram.h"
-
-struct EffectObj
-{
-    u32 unk0;
-    u32 unk4;
-    u8 filler8[0x4];
-    u32 unkC;
-    u8 filler10[0x4];
-    u32 unk14;
-    u32 unk18;        /* class: gPartClass, gStageClass, ... */
-    u32 unk1C;
-    u32 unk20;
-    u32 unk24;
-    u32 unk28;
-    u8 filler2C[0x8];
-    u32 unk34;
-    u32 unk38;
-    u32 unk3C;
-    u32 unk40;        /* the tween obj_start_tween runs and obj_tween_step advances */
-    u8 filler44[0x8];
-    u32 unk4C;
-    u32 unk50;
-    u32 unk54;
-    u32 unk58;
-    u8 filler5C[0xC];
-    u16 unk68;        /* step of obj_tween_state's sequence */
-    u8 filler6A[0x2];
-    u32 unk6C;
-    u32 unk70;        /* vertical speed: obj_step_bounce adds it to unk78 every frame */
-    u32 unk74;
-    u32 unk78;        /* height, kept between 0x5800 (floor) and 0x7800 (ceiling) */
-    u32 unk7C;
-    u8 filler80[0x8];
-    u32 unk88;
-};
+#include "struct/effect_obj.h"
 
 extern const u8 gParticleClass[];
 extern const u8 gStackClass[];
@@ -256,18 +222,18 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
     {
         free_if_bit0((void *)obj->unk40, 3);
     }
-    if (obj->unk28 != 0)
+    if ((u32)obj->unk28 != 0)
     {
         window_destroy((void *)obj->unk28, 3);
     }
     sprite = (struct EffectObj *)obj->unk1C;
     if (sprite != 0)
     {
-        sprite_cls = (struct ClassB *)sprite->unkC;
+        sprite_cls = (struct ClassB *)sprite->unk0C;
         sprite_cls->update((u32)sprite + sprite_cls->thisOffset, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3(obj->unk14);
+    set_flags_2_3((u32)obj->unk14);
     free_if_bit0_b((void *)&obj->unk4C, 2);
     task_remove(obj, flags);
 }
@@ -275,7 +241,7 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
 /* Switches a particle puff to the particle class, then destroys its sprites (flags as in obj_destroy_sprites). */
 void obj_destroy_ec08(struct EffectObj *obj, u32 flags)
 {
-    obj->unkC = (u32)gParticleClass;
+    obj->unk0C = (void *)(u32)gParticleClass;
     obj_destroy_sprites(obj, flags);
 }
 
@@ -284,7 +250,7 @@ void obj_destroy_ec08(struct EffectObj *obj, u32 flags)
 struct EffectObj *init_vt_08cdec08(struct EffectObj *puff, u32 kind)
 {
     obj_init_big(puff, 6);
-    puff->unkC = (u32)gParticleClass;
+    puff->unk0C = (void *)(u32)gParticleClass;
     puff->unk74 = kind;
     puff->unk78 = 0;
     obj_create_sprite_10(puff, 4, 0x5007, 0, kind + 5, 2);
@@ -321,7 +287,7 @@ u32 obj_flag78_is_zero(struct EffectObj *obj)
 /* Gives obj the gStackClass class and destroys its sprites (flags as in obj_destroy_sprites). */
 void obj_destroy_ec18(struct EffectObj *obj, u32 flags)
 {
-    obj->unkC = (u32)gStackClass;
+    obj->unk0C = (void *)(u32)gStackClass;
     obj_destroy_sprites(obj, flags);
 }
 
@@ -348,7 +314,7 @@ void obj_set_flag88_slot97(struct EffectObj *obj)
 /* Switches an effect object to the pair class, then destroys its sprites (flags as in obj_destroy_sprites). */
 void obj_destroy_ec28(struct EffectObj *obj, u32 flags)
 {
-    obj->unkC = (u32)gPairClass;
+    obj->unk0C = (void *)(u32)gPairClass;
     obj_destroy_sprites(obj, flags);
 }
 
@@ -408,7 +374,7 @@ void obj_step70_sub20(struct EffectObj *obj)
 /* Switches obj to the pair-part class (gPairPartClass), then destroys its sprites (flags as in obj_destroy_sprites). */
 void obj_destroy_ec38(struct EffectObj *obj, u32 flags)
 {
-    obj->unkC = (u32)gPairPartClass;
+    obj->unk0C = (void *)(u32)gPairPartClass;
     obj_destroy_sprites(obj, flags);
 }
 
@@ -417,7 +383,7 @@ void obj_destroy_ec38(struct EffectObj *obj, u32 flags)
 struct EffectObj *init_vt_08cdec38(struct EffectObj *part, u32 frame, u32 x)
 {
     obj_init_big(part, 1);
-    part->unkC = (u32)gPairPartClass;
+    part->unk0C = (void *)(u32)gPairPartClass;
     obj_create_sprite_10(part, 4, 0x5007, 0, frame, 2);
     part->unk70 = 0;
     part->unk6C = 0;
@@ -465,11 +431,11 @@ void obj_free_flag_e924(void *obj, u32 flags)
 /* Returns 1 when the effect's unk18 is clear and both of its child objects (unk0 and unk4) report done, else 0. */
 u32 obj_both_children_done(struct EffectObj *obj)
 {
-    if (obj->unk18 == 0)
+    if ((u32)obj->unk18 == 0)
     {
-        if (obj_is_done((void *)obj->unk0))
+        if (obj_is_done((void *)obj->unk00))
         {
-            if (obj_is_done((void *)obj->unk4))
+            if (obj_is_done((void *)obj->unk04))
             {
                 return 1;
             }
@@ -503,10 +469,10 @@ struct EffectObj *obj_init_pair_e990(struct EffectObj *countdown, void *list)
 
     for (i = 0; i < 2; i++)
     {
-        (&countdown->unk0)[i] = (u32)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSceneBlock, 0), 9);
-        list_insert(list, (void *)(&countdown->unk0)[i]);
-        obj_create_sprite_10((void *)(&countdown->unk0)[i], 4, 0x5007, 0, 0x1B, 3);
-        digit = (struct EffectObj *)(&countdown->unk0)[i];
+        (&countdown->unk00)[i] = (u32)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSceneBlock, 0), 9);
+        list_insert(list, (void *)(&countdown->unk00)[i]);
+        obj_create_sprite_10((void *)(&countdown->unk00)[i], 4, 0x5007, 0, 0x1B, 3);
+        digit = (struct EffectObj *)(&countdown->unk00)[i];
         digit->unk18 = 0x7000 + i * 0x1000;
         digit->unk1C = 0x3000;
     }

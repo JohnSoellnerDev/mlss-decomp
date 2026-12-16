@@ -12,6 +12,7 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/pose_flag_bits.h"
+#include "struct/hero.h"
 
 #define HERO_SPRITE_ANIM_DONE 0x08 /* HeroSprite.flags: the current animation has finished */
 
@@ -24,12 +25,6 @@ struct PoseRecord
     u8 byte46;
     u8 filler47;
     struct PoseFlagBits word48;
-};
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
 };
 
 extern struct World *gWorld;

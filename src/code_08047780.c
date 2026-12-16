@@ -913,8 +913,8 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
                 obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
                 sy = (obj->posY - obj->unk14) / 0x100 - (s16)camY - 3;
                 obj->screenY = sy;
-                obj->sub->x = (u16)obj->screenX + (s8)obj->unk23A;
-                obj->sub->y = (u16)obj->screenY - obj->unk18 / 0x100 + ((s8)obj->unk23B + 4);
+                obj->sub->x = obj->screenX + (s8)obj->unk23A;
+                obj->sub->y = obj->screenY - obj->unk18 / 0x100 + ((s8)obj->unk23B + 4);
                 obj->sub->depth = 0xFFFF;
                 obj->unkA = 0;
             }

@@ -949,7 +949,7 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
         {
             release_block((void *)old);
         }
-        block = lookup_or_alloc_13b4(*(u16 *)(u8 *)gPartTemplates[args[1]].tiles, value, -1, 1);
+        block = lookup_or_alloc_13b4(*(u16 *)gPartTemplates[args[1]].tiles, value, -1, 1);
         gWorld->partGfx[args[0]] = block;
         break;
     case 1:

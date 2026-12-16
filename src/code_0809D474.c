@@ -242,7 +242,7 @@ void spawn_small_child(struct ActorBody *body)
         ((struct ByteBit0 *)&orbit->flags)->bit0 = 1;
         orbit->timeLink = 0;
         orbit->node = sprite_node_take();
-        orbit->node->callback = (void (*)(void *))orbit->sprite;
+        orbit->node->callback = (void (*))orbit->sprite;
         orbit->node->unk8 = &orbit->parts;
         orbit->unk6C = body->unk6C;
         orbit->partner = body->partner;
@@ -874,7 +874,7 @@ void spawn_twelve_parts(struct ActorBody *body)
         prev = (struct PartNode *)&child->parts;
         headNode = sprite_node_take();
         child->node = headNode;
-        headNode->callback = (void (*)(void *))child->sprite;
+        headNode->callback = (void (*))child->sprite;
         headNode->unk8 = &child->parts;
         for (i = 0; i < 12; i++)
         {
@@ -903,7 +903,7 @@ void pose_offset_place(struct ActorBody *body)
     body->onHit = tick_timer_or_remove;
     ((struct UnkFlagBits *)&body->unk77)->bit6 = 0;
     ((struct UnkFlagBits *)&body->unk77)->bit5 = 0;
-    body->vspeed = (s32)body->timeLink;
+    body->vspeed = body->timeLink;
     sprite_set_action(body, 0, 0, 0);
     ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 0;
     body->state = focus_follow_fall_step;

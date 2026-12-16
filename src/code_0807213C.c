@@ -239,10 +239,10 @@ void obj_fall_and_split(struct ActorObj *obj)
         ((struct Flags77Bits *)&leftA->flags77)->bit6 = 0;
         ((struct Flags77Bits *)&leftA->flags77)->bit5 = 0;
         leftA->handler68 = on_arrive;
-        leftA->unk6C = (u32)obj->unk6C;
+        leftA->unk6C = obj->unk6C;
         leftA->owner = obj->owner;
         obj_list_push_default(leftA);
-        leftA->handler58 = (void (*)(struct ActorObj *))bind_part_then_step;
+        leftA->handler58 = (void (*))bind_part_then_step;
         leftA->handler5C = 0;
         leftA->timer = 0x3C;
         leftA->state = timer_then_step_2b35;
@@ -270,10 +270,10 @@ void obj_fall_and_split(struct ActorObj *obj)
         ((struct Flags77Bits *)&leftB->flags77)->bit6 = 0;
         ((struct Flags77Bits *)&leftB->flags77)->bit5 = 0;
         leftB->handler68 = on_arrive;
-        leftB->unk6C = (u32)obj->unk6C;
+        leftB->unk6C = obj->unk6C;
         leftB->owner = obj->owner;
         obj_list_push_default(leftB);
-        leftB->handler58 = (void (*)(struct ActorObj *))roll_action_chance;
+        leftB->handler58 = (void (*))roll_action_chance;
         leftB->handler5C = 0;
 
         rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,

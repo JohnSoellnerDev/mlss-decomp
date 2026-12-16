@@ -9,12 +9,7 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -56,12 +51,12 @@ void hero_b_link_partner_after_a(struct HeroBody *owner)
 
     // Grow A's sprite by 1/16 per frame up to 0x100 (full size).
     {
-        u16 scale = (s16)body_a->sprite->scale;
+        u16 scale = body_a->sprite->scale;
 
-        if ((s16)(s16)body_a->sprite->scale <= 0xFF)
+        if ((s16)body_a->sprite->scale <= 0xFF)
         {
             body_a->sprite->scale = scale + 0x10;
-            if ((s16)(s16)body_a->sprite->scale > 0xFF)
+            if ((s16)body_a->sprite->scale > 0xFF)
             {
                 body_a->sprite->scale = 0x100;
                 if (HERO_MODE_ACTIVE(body_a->mode))

@@ -2,14 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/part.h"
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
-};
+#include "struct/sprite_node.h"
 
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
@@ -356,7 +349,7 @@ void part_refresh_tiles(struct PartTileTask *task)
             /* the chain itself starts like a node (spriteNodes, then its position) */
             for (node = (struct SpriteNode *)&chain->spriteNodes; node != 0; node = node->next)
             {
-                place_layer_tile(node->x / 0x100, node->y / 0x100, node->h / 0x100, 1, tile);
+                place_layer_tile((s32)node->callback / 0x100, (s32)node->unk8 / 0x100, node->z / 0x100, 1, tile);
                 tile += 2;
             }
         }
@@ -464,9 +457,9 @@ void part_update_nodes(struct Part *obj)
     while (node != 0)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
-        node->x = obj->targetA + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (node->y <= 0x4000)
+        node->callback = (void (*))(obj->targetA + radius * (gCosineTable[angle & 0xFF] / 0x40));
+        node->unk8 = (struct SpriteNode **)(*centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2);
+        if ((s32)node->unk8 <= 0x4000)
         {
             prev->next = 0;
             if (node != 0)

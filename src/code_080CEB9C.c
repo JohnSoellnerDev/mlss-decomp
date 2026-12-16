@@ -12,12 +12,7 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
+#include "struct/hero.h"
 
 extern struct World *gWorld;
 
@@ -274,7 +269,7 @@ after_zero:
 
         if (timer_mode != 0 && step_in_window(hero_a->child, lead22, step_end) && timer_mode == 2)
         {
-            if ((s32)(u32)hero_b->unkA4 <= 1)
+            if ((s32)hero_b->unkA4 <= 1)
             {
                 hero_b->unkA4++;
                 body_set_pose(1, hero_b, 0, -0x28);

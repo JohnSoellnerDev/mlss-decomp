@@ -11,7 +11,7 @@ struct MapObj
     struct ChainNode *chain0C;
     s32 posX;
     s32 posY;
-    s32 posH;
+    s32 posH; /* class pointer, gMapObjClass once released */
     u16 loadPhase;
     u16 loadSel;
     u8 filler20[0x28 - 0x20];
@@ -41,7 +41,7 @@ struct MapObj
     s32 targetY;
     s32 targetH;
     u8 filler90[0x94 - 0x90];
-    void *bgMap;
+    void *bgMap; /* heap buffers freed by obj_release_parts (unk94-unkA8) */
     void *unk98;
     s32 param9C;
     s32 radius;

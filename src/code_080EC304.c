@@ -1,6 +1,7 @@
 #include "global.h"
 #include "struct/scene_bits20_a.h"
 #include "struct/flag_bit0.h"
+#include "struct/script_thread.h"
 
 extern u8 *gEffectState;
 
@@ -32,19 +33,6 @@ struct EntryKindFC
     u32 kind : 8;
     u32 rest : 24;
 } __attribute__((packed));
-
-/* One of the 4 script threads at the start of gEffectState (0xA8 bytes each) */
-struct ScriptThread
-{
-    u8 *start;                  /* the thread's script */
-    u8 *pc;                     /* where it reads next; NULL while unused */
-    u8 filler8[0xA0 - 0x8];
-    u16 flags;                  /* bit 0: running */
-    u8 fillerA2[0xA4 - 0xA2];
-    u8 kind;
-    u8 fillerA5[0xA7 - 0xA5];
-    u8 command;                 /* the command obj_command_dispatch runs */
-};
 
 /* a u8 argument passed in a byte stack slot */
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -899,13 +887,13 @@ u32 reset_state_slot_kind(u8 *owner, struct ScriptThread *thread, s32 *args)
         thread = (struct ScriptThread *)gEffectState + 2;
         break;
     }
-    thread->pc = thread->start;
+    thread->end = (u32)thread->start;
     thread->flags = 1;
     other = (struct ScriptThread *)gEffectState;
     for (i = 4; i > 0; i--)
     {
-        if (other->kind == kind && other->pc != 0)
-            other->pc = other->start;
+        if (other->caller == kind && other->end != 0)
+            other->end = (u32)other->start;
         other++;
     }
     /* the owner's entry list: count at +0x10B, entry pointers from +0x28 */

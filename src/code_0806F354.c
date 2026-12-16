@@ -3,6 +3,7 @@
 #include "struct/actor_pose.h"
 #include "struct/actor_world.h"
 #include "struct/pose_bits.h"
+#include "struct/actor_obj.h"
 
 struct ActorPart
 {
@@ -32,58 +33,6 @@ extern struct ActorWorld *gWorld;
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*handler54)(struct ActorObj *);
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    struct ActorPose *link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    /* per-state parameters; for obj_arc_step_clamped: the arc's curvature, its length in
-     * frames, and the whole X and Y distance (8.8 fixed point) */
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx; /* obj_arc_step_clamped: the start position in pixels */
-    s16 dy;
-    s16 dh;
-};
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
@@ -252,7 +201,7 @@ void obj_countdown_place_and_setup(struct ActorObj *obj)
             sprite_set_action(obj, 4, 0, 0);
             effect_spawn_at(0x2059, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             owner = obj->owner;
-            power = obj->link->unkC;
+            power = ((struct ActorPose *)obj->unk6C)->unkC;
             part = obj->part;
             powScale = part->powScale;
             ownerPart = owner->part;
@@ -392,7 +341,7 @@ void obj_spawn_child_seq(struct ActorObj *obj)
             child->timer = 0;
             child->targetH = 0;
             child->targetX = pick;
-            child->link = obj->link;
+            child->unk6C = obj->unk6C;
             effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             set_slot_value(0x85, -1);
         }

@@ -4,6 +4,7 @@
 #include "struct/actor_cands.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_flags77.h"
+#include "struct/actor_cand.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -23,12 +24,6 @@ struct ActorPart
     u8 filler2[0xF6 - 0xEE];
     s16 cursorX;
     s16 cursorY;
-};
-
-struct ActorCand
-{
-    u8 filler0[0x08];
-    struct ActorObj obj;
 };
 
 extern struct ActorCands *gWorld;
@@ -356,7 +351,7 @@ void spawn_actor_children(struct ActorObj *obj)
             children[i]->unk6C = obj->unk6C;
             children[i]->owner = obj->owner;
             obj_list_push_default(children[i]);
-            children[i]->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, u32))step_countdown_notify_or_place;
+            children[i]->handler58 = (void (*))(s32 (*)(struct ActorObj *, u32))step_countdown_notify_or_place;
             children[i]->timer = obj->param9C;
             children[i]->state = 0;
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,

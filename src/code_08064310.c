@@ -224,7 +224,7 @@ void obj_spawn_part_sprite(struct ActorObj *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
-            shot->unk6C = (u32)obj->unk6C;
+            shot->unk6C = obj->unk6C;
             shot->owner = obj->owner;
             obj_list_push_default(shot);
             shot->handler5C = (void (*)(struct ActorObj *))obj_query_part_then_state;
@@ -239,7 +239,7 @@ void obj_spawn_part_sprite(struct ActorObj *obj)
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
-            shot->unk6C = (u32)obj->unk6C;
+            shot->unk6C = obj->unk6C;
             shot->owner = obj->owner;
             obj_list_push_default(shot);
             shot->handler60 = (void (*)(struct ActorObj *))obj_lookup_slot_then_state;
@@ -309,7 +309,7 @@ void parts_obj_spawn_child_launch(struct ActorObj *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 0x20);
         shot->handler68 = on_arrive;
-        shot->unk6C = (u32)obj->unk6C;
+        shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->handler60 = (void (*)(struct ActorObj *))obj_slot_check_action1;

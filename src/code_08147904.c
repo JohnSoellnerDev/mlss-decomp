@@ -485,7 +485,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
         index = idx;
     *slot = index;
     partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
-    if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)(void *)owner->tgtB)->unk4 == 4)
+    if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)owner->tgtB)->unk4 == 4)
     {
         blocked = *(u8 *)tile_query(ent->layer290, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39,
                                     &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
@@ -605,7 +605,7 @@ void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
     bob = gSineTable[ent->unk2F4 & 0xFF] / 0x40;
     ent->unk18 = hoverHeight + bob * 2;
     bobSpeed = ent->unk2F8;
-    animSpeed = (s8)ent->sprite->unk20;
+    animSpeed = ent->sprite->unk20;
     phaseStep = animSpeed * bobSpeed + 8;
     ent->unk2F4 = ((phaseStep / 0x10) + ent->unk2F4) & 0xFF;
     target = 0x2000;
@@ -1150,7 +1150,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
     else
     {
         /* target height and speed depend on whether a brother is in state 4 */
-        if (((struct Partner *)owner->unk200)->unk4 != 4 && ((struct Partner *)(void *)owner->tgtB)->unk4 != 4)
+        if (((struct Partner *)owner->unk200)->unk4 != 4 && ((struct Partner *)owner->tgtB)->unk4 != 4)
         {
             targetZ = ((struct Partner *)owner->unk200)->posZ + ((struct Partner *)owner->unk200)->unk18 + 0x2900;
             speed = *(u16 *)((u8 *)((u16 *)rec + *(u16 *)(ai + 0x178)) + 0x3A);

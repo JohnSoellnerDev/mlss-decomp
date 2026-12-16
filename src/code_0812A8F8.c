@@ -7,6 +7,8 @@
 #include "struct/menu_sprite.h"
 #include "struct/save_ctl.h"
 #include "struct/save_screen.h"
+#include "struct/sub_obj.h"
+#include "struct/sys_view.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -18,13 +20,6 @@ struct KeyBlock
     u8 repeatRate9;
     u8 filler10[0x3C - 0x0A];
     u16 enableMask3C;
-};
-
-struct SubObj
-{
-    u8 filler0[0x14];
-    void *owner14;
-    const void *cb18;
 };
 
 struct MenuSpriteBits12
@@ -120,14 +115,6 @@ struct StatusCtx
 {
     u8 filler0[0x14];
     struct StatusView *view14;
-};
-
-struct SysView
-{
-    u8 filler0[0x880];
-    void *oam880;
-    u8 filler884[0x888 - 0x884];
-    u8 flags888;
 };
 
 /* A sprite of the status screen's sliding window (window_state_update). */
@@ -763,7 +750,7 @@ void window_state_update(struct StatusView *view)
 void status_screen_update(struct StatusCtx *ctx)
 {
     struct StatusView *view = ctx->view14;
-    void *oam = ((struct SysView *)gSys)->oam880;
+    void *oam = (void *)((struct SysView *)gSys)->oam880;
 
     if (view->state0 > 4)
     {
@@ -794,10 +781,10 @@ void status_screen_update(struct StatusCtx *ctx)
             update_obj_list();
             obj_list_pass_0a8c();
             ((void (*)(void *, void *))gUnk_03000D48)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root),
-                (u8 *)(void *)((struct ObjLists *)gUnk_0203FFB8)->root + 0xA14);
+                (u8 *)((struct ObjLists *)gUnk_0203FFB8)->root + 0xA14);
             oam = ((void *(*)(void *, void *))gUnk_03000D4C)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root), oam);
             oam = member_panel_draw(view, oam);
-            ((struct SysView *)gSys)->oam880 = oam;
+            ((struct SysView *)gSys)->oam880 = (u32)oam;
         }
     }
 }
@@ -897,7 +884,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u8 prio, const void *tag, 
     obj->flagsBE = flagsBE;
     subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
     task_insert(subTask, 8, gScreenTagTask);
-    subTask->cb18 = gSubCallbacks;
+    subTask->h = (s32)gSubCallbacks;
     obj->sub1C = subTask;
     menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
     obj->sub20 = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);

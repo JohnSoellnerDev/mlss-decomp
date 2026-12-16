@@ -9,6 +9,7 @@
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
+#include "struct/sys_flags888.h"
 
 struct OverlayObj
 {
@@ -121,14 +122,6 @@ struct CfgFlags8
     u8 b4 : 1;
     u8 b5 : 1;
     u8 hi : 2;
-} __attribute__((packed));
-
-/* gSys[0x888] */
-struct SysFlags888
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi : 5;
 } __attribute__((packed));
 
 void obj_release_slots(void *slots);

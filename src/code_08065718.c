@@ -68,7 +68,7 @@ void obj_timer_spawn_child_a(struct ActorObj *obj)
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
     child->handler68 = on_arrive;
-    child->unk6C = (u32)obj->unk6C;
+    child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->handler60 = (void (*)(struct ActorObj *))obj_lookup_slot_then_state_bc0;
@@ -95,7 +95,7 @@ void obj_timer_spawn_child_b(struct ActorObj *obj)
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
     child->handler68 = on_arrive;
-    child->unk6C = (u32)obj->unk6C;
+    child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default(child);
     child->timer = 8;
