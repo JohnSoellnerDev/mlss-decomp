@@ -959,23 +959,9 @@ void sub_080E3294(struct OwnerObj *obj, u32 flags)
     }
 }
 
-/* Remaining difference: register allocation only. The cosine/column value c gets r2 instead of
-   r4, and in the draw loop c, the cell number n and the column counter sit in r2/r4/r1 instead of
-   r4/r1/r2. c takes r2 because q = c - 0x100 is a block-local value in r2. Storing the determinant
-   in c as well (the original keeps it in r4 like the cosine) makes c live across the divide calls,
-   so it lands in r4, but then nothing prefers r2 any more and n<<9 and the unroll remainder take
-   it, which shifts the reload registers of the whole function. The original needs one draw value
-   that does not cross a call (column counter, row value, attr2 or a hoisted constant) to prefer
-   r2; no C form for that was found. With the determinant in c and an r2 preference forced onto the
-   column counter in a patched compiler, every register role matches and only the start of the draw
-   branch differs: the original loads gSys and 0x880 into r2/r3, one reload register earlier in
-   the round-robin, so its store to *obj->unk1C probably does not take a reload register. Ruled
-   out: sharing the draw counters with tween variables, count-down loops, other orders of the
-   attr2/yacc/n expressions, gSys used directly, an inline helper for the reset branch, storing 0
-   instead of mask, and declaring everything at function scope. The cell writes go through a
-   volatile pointer because the original reads each halfword before storing it (dead ldrh), which
-   only a volatile access keeps. */
-NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellObj *obj))
+/* Spin the grid one diagonal at a time. Cells on the same diagonal share an
+   affine matrix. Once no diagonals remain, clear the completion flag. */
+void spin_cell_grid(struct CellObj *obj)
 {
     u8 *sys;
     s32 frame;
@@ -993,6 +979,7 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
     s32 c;
     s32 b;
     s32 i;
+    s32 tmp;
 
     sys = gSys;
     frame = obj->unk20;
@@ -1020,18 +1007,20 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
             s32 pa;
             s32 pd;
 
-            pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, cellW);
+            tmp = (s32)gMathRoutines;
+            pa = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)(0x2000, cellW);
             cell[0].affine = pa;
             cell[1].affine = 0;
             cell[2].affine = 0;
-            pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, cellH);
+            tmp = (s32)gMathRoutines;
+            pd = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)(0x2000, cellH);
             cell[3].affine = pd;
             mask |= 1 << k;
         }
         else if (t <= 0x3F)
         {
             volatile struct CellOamEntry *cell;
-            s32 q, a, cc, d, det;
+            s32 q, a, cc, d;
 
             c = gCosineTable[t & 0xFF] / 0x40;
             i = c + 0x100;
@@ -1040,11 +1029,16 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
             cc = (q * cellH) / 2;
             d = (cellW * q) / 2;
             b = (i * cellH) / 2;
-            det = (a * b - cc * d) / 0x100;
-            b = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((b * 31) << 8, det);
-            d = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((d * -31) << 8, det);
-            cc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((cc * -31) << 8, det);
-            a = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((a * 31) << 8, det);
+            /* Invert the transform using its 8.8 determinant. */
+            c = (a * b - cc * d) / 0x100;
+            tmp = (s32)gMathRoutines;
+            b = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((b * 31) << 8, c);
+            tmp = (s32)gMathRoutines;
+            d = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((d * -31) << 8, c);
+            tmp = (s32)gMathRoutines;
+            cc = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((cc * -31) << 8, c);
+            tmp = (s32)gMathRoutines;
+            a = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((a * 31) << 8, c);
             cell = (volatile struct CellOamEntry *)(((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10) + (u32)&sys[(k << 5) + 0x80]);
             cell[0].affine = b;
             cell[1].affine = d;
@@ -1060,7 +1054,7 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
             obj->vtable = gCellVtable;
             if (obj->unk1C != 0)
             {
-                *obj->unk1C = mask;
+                *obj->unk1C = 0;
             }
             task_remove(obj, 3);
         }
@@ -1070,17 +1064,17 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
         u32 attr2;
         s32 yacc;
         s32 n;
-        s32 j;
 
-        b = *(s32 *)(sys + 0x880);
+        tmp = (s32)gSys;
+        b = *(s32 *)(tmp + 0x880);
         attr2 = palette << 12;
         attr2 |= base;
         for (i = 0, yacc = (cellH - 0x20) / 2; i < rows; i++, yacc += cellH)
         {
             yacc &= 0xFF;
-            for (j = 0, c = (cellW - 0x20) / 2; j < cols; j++, c += cellW)
+            for (tmp = 0, c = (cellW - 0x20) / 2; tmp < cols; tmp++, c += cellW)
             {
-                n = 0x1F - (i + j);
+                n = 0x1F - (i + tmp);
                 if ((1 << n) & mask)
                 {
                     c &= 0x1FF;
@@ -1091,10 +1085,10 @@ NONMATCH("asm/code_080E2024/spin_cell_grid.s", void spin_cell_grid(struct CellOb
                 }
             }
         }
-        *(s32 *)(sys + 0x880) = b;
+        tmp = (s32)gSys;
+        *(s32 *)(tmp + 0x880) = b;
     }
 }
-END_NONMATCH
 
 /* Resets a cell object to the cell vtable, clears the flag word at unk1C if it has one, and removes the object from task list `kind`. */
 void reset_obj_hook(struct CellObj *obj, u32 kind)

@@ -16,7 +16,8 @@ extern u8 iwram_div[];            // (a, b) -> a / b
 extern u8 iwram_math_08199424[];  // (a, b) -> a % b
 
 #define MEM_ROUTINE(type, name) ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
-#define MATH_ROUTINE(type, name) ((type)(gMathRoutines + ((u32)name - (u32)iwram_sqrt)))
+#define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
+#define MATH_ROUTINE(type, name) MATH_ROUTINE_AT(gMathRoutines, type, name)
 
 // Sine and cosine over 256 steps (1.0 = 0x1000). The two tables overlap in ROM (the cosine
 // table starts 64 entries into the sine table) but the code always uses them by name. Not const:
