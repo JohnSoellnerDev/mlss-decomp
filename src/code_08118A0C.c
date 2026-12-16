@@ -470,14 +470,6 @@ static inline u8 *layout_text(u16 layout)
  *   label, and grouping the three break conditions into one `if` (3540), the first two (3144)
  *   or the last two (409). Helpers for the other table reads move their loads ahead of the
  *   store address.
- * - case 9: the slot pointer gets obj + 0x1E0 before i * 4; the original computes i * 4 first,
- *   as an array store would, but a plain array store expands the call first (calls in the
- *   right-hand side are expanded before a non-variable target); only hiding the call from
- *   that, e.g. in a statement expression, keeps the address first
- *   (`obj->p1E0[i] = ({ heap_alloc(...); });` matches this part). A static inline helper
- *   returning the block, or a u16 * screen-block field type, gives the plain array store and
- *   moves code all over the function (then 206 -> 368 diff lines); a helper taking the slot
- *   (`alloc(&obj->p1E0[i])`) computes i * 4 first but adds obj before 0x1E0 (208).
  * The 0x02000080 / 0x02000014 pool words are plain numbers in the original
  *   (config/pool_numbers.txt): with gUnk_02000080 the palette address is loaded before the cpu_set arguments (+29 diff
  *   lines), and gUnk_02000014 is addressed with offsets instead of the adds #2 walk the
@@ -816,9 +808,10 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         }
         for (i = 0; i <= 10; i++, k++)
         {
-            void **slot = obj->p1E0;
+            u32 offset = i * sizeof(obj->p1E0[0]);
+            u8 *slots = (u8 *)obj->p1E0;
+            void **slot = (void **)(slots + offset);
 
-            slot += i;
             *slot = heap_alloc(0x800, 1, gTagMscr, 1);
             if (i == 10)
             {

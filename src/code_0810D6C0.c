@@ -120,12 +120,14 @@ struct PartnerState
     u8 *unkE4;
     u8 fillerE8[0xEC - 0xE8];
     s16 unkEC;
-    u8 fillerEE[0xF6 - 0xEE];
+    u8 fillerEE[0xF5 - 0xEE];
+    s8 level;
     s16 unkF6;
     s16 unkF8;
     u8 filler0FA[0x104 - 0xFA];
     s16 unk104;
-    u8 filler106[0x10A - 0x106];
+    u8 filler106[0x108 - 0x106];
+    s16 strength;
     u16 unk10A;
     u16 unk10C;
     u8 filler10E[0x111 - 0x10E];
@@ -1105,17 +1107,13 @@ struct ActionDrops
 /* A partner's strength (s16 at +0x108) as 8.8 fixed point. */
 static inline s32 strength_8_8(struct PartnerState *p)
 {
-    return *(s16 *)((u8 *)p + 0x108) << 8;
+    return p->strength << 8;
 }
 
-/* Not matching yet: only registers in the two strength reads differ. The original builds both
-   addresses in r4 (constant in r0); here the first address stays in r0 (constant in r1), which
-   swaps r0 and r4 in the second read as well. Cause: local-alloc puts the first address in r0
-   and reload finds two free registers for that add, so it never moves the address out of r0
-   (it does so for the second address, which then becomes an in/out reload). Ruled out: field
-   access, a shared pointer or reads without the helper (the 0x108 constant is loaded once),
-   other helper bodies, merged or block-local temporaries, a separate variable for the power
-   value, if/else instead of the goto, /256 forms, u32 roll, other declaration orders. */
+/* Only the target strength read differs. The original adds 0x108 to the pointer in r4
+   and reads into r0. Here the address goes in r0 and the value in r4. Keeping the raw
+   strength in code lets the next read match. With direct accesses for both partners
+   the compiler shares the constant across the two reads. */
 NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags))
 {
     struct BounceFields
@@ -1197,7 +1195,7 @@ NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_actio
     }
     if ((flags & 6) == 0)
     {
-        if (((u8 *)actor->unk28)[0x12B] == 2 || (flags & 0x10000) != 0)
+        if (actor->unk28->unk12B == 2 || (flags & 0x10000) != 0)
         {
             goto l_e5fc;
         }
@@ -1337,8 +1335,8 @@ strength:
     else if ((flags & 0x18) == 0 && effect == 0)
     {
         roll = rand_below(0x64, mt19937_next());
-        kind = *(s16 *)((u8 *)aPart + 0x108);
-        if (((u8 *)aPart)[0x12B] == 7)
+        kind = aPart->strength;
+        if (aPart->unk12B == 7)
         {
             power = kind * 0x133;
         }
@@ -1353,9 +1351,10 @@ strength:
             s32 range;
             s32 q;
 
-            val = (s8)((u8 *)aPart)[0xF5] << 8;
-            tgtF58 = (s8)((u8 *)tPart)[0xF5] << 8;
-            tgt108 = strength_8_8(tPart);
+            val = aPart->level << 8;
+            tgtF58 = tPart->level << 8;
+            code = tPart->strength;
+            tgt108 = code << 8;
             kval = strength_8_8(aPart);
             if (tgtF58 == 0x6300)
             {
@@ -1474,7 +1473,7 @@ l_e9ea:
 
     if ((flags & 0x18) == 0 && effect != 1)
     {
-        kind = ((u8 *)aPart)[0x12B];
+        kind = aPart->unk12B;
         if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2)
             || (kind == 6 && (flags &= 6) == 4))
         {
