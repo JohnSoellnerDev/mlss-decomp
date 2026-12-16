@@ -637,6 +637,7 @@ void init_sub_pair(struct PairObj *obj)
 {
     struct PairPart **partA;
     struct PairPart **partB;
+    u16 zero = 0;
 
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
@@ -669,10 +670,7 @@ void init_sub_pair(struct PairObj *obj)
     ((struct Bits8 *)&(*partB)->flags20D)->b5 = 1;
     ((struct Bits8 *)&(*partB)->flags35A)->b1 = 1;
     obj_setup_aux_sprite(*partB, 2);
-    {
-        register u16 zero asm("r0") = 0;
-        obj->field26E = zero;
-    }
+    obj->field26E = zero;
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
     ((struct Bits8 *)&obj->flags20A)->b3 = 1;
 

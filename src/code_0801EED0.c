@@ -661,7 +661,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct RecObj *obj,
             dx += obj->x;
             dy += obj->y;
             if (dx >= -w && dx <= 0xEF && dy >= -h && dy <= 0x9F) {
-                register struct OamNode *oam asm("r4");
+                struct OamNode *oam;
                 s32 key = (prio << 20) | (obj->group << 14);
                 key = key | (*ctr << 7);
                 key = key | partIndex;
@@ -669,7 +669,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct RecObj *obj,
                 (*ctr)++;
 
                 if (oamMode != 0) {
-                    s32 form = (u32)partFlags >> 2;
+                    u8 form = (u32)partFlags >> 2;
                     slotIdx = (form & 3) ^ (((struct RecObjCtrl *)obj)->hflip
                                             | (((struct RecObjCtrl *)obj)->vflip << 1));
                     if (slotTable[slotIdx] == -1) {

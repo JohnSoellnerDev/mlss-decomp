@@ -505,13 +505,14 @@ struct CounterRec
 u32 counter_step_and_branch(void *ctx, struct ScriptObj *obj, struct CounterRec *rec)
 {
     u8 *counterIdx = &obj->countA6;
-    register u8 *slot asm("r0");
+    u8 *slot;
     u32 *counter;
     u32 mode;
     u32 cmpResult;
 
     slot = (u8 *)obj + (*counterIdx << 2);
-    counter = (u32 *)(slot + 0x54);
+    slot += 0x54;
+    counter = (u32 *)slot;
     mode = rec->word0 & ~0x18;
     mode = (u8)mode;
 

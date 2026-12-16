@@ -642,11 +642,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u8 prio)
     obj->unk34 = 0x75;
     ((struct { u8 b0 : 1; u8 rest : 7; } *)&obj->flags1D)->b0 = 1;
     obj->flags0 = 0;
-    {
-        register u16 dispcnt asm("r0") = 0x1140;
-
-        *(u16 *)0x02000000 = dispcnt;
-    }
+    *(u16 *)0x02000000 = 0x1140;
     return obj;
 }
 
