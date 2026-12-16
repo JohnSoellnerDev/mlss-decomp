@@ -391,25 +391,25 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
 }
 
 void *heap_alloc(u32 size, u32 a, const void *tag, u32 b);
-u8 build_menu_list(void *buf, u32 a, u32 b);
-u8 char_menu_list(u32 kind, void *buf, u32 b);
+u8 build_menu_list(u8 *out, u8 mask, u8 mode);
+u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn);
 void **table_085213b8(u32 id);
 u16 read_var(u16 id);
-u8 *area_ptr_lookup(u8 id);
+u8 *area_ptr_lookup(u16 id);
 u8 *area_table_lookup_081240AC(u16 id);
-void draw_text_line(void *dst, u32 width, u32 a, u32 b, u8 *text, u32 c);
+void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
 void *rom_table_entry(u32 id, s32 *size);
-s32 read_varlen_plus1(void);
+u32 read_varlen_plus1(u8 *src);
 void *heap_alloc_raw(u32 a, s32 size, const void *tag);
-s32 unpack_to_block(void *src, void *dst, u32 a);
+s32 unpack_to_block(const u8 *src, void *dst, u32 a);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void heap_free(void *p);
-void init_obj_09a8(u16 a, u32 b, u32 c, u32 d);
+void init_obj_09a8(u16 a, u8 b, u8 c, u8 d);
 void window_obj_create_sprites(struct WindowObj *obj);
 struct WindowChild *owner_create(void *obj, u32 a, const void *tag);
-void *owner_init_entry(void *owner, u32 a, u32 b, void *vram, u32 c, void *buf, u32 d, u32 e, u32 f, u32 g);
+void *owner_init_entry(void *owner, u8 a, u8 b, void *vram, u32 c, void *buf, u16 d, u32 e, u8 f, u8 g);
 void screen_pending_redraw(struct WindowObj *obj);
-struct WindowGfx *obj_init_task_and_buffers(void *obj, u32 a, const void *tag, u32 b, u32 c);
+struct WindowGfx *obj_init_task_and_buffers(void *obj, u8 a, const void *tag, u16 b, u16 c);
 void *memcpy(void *dst, const void *src, unsigned long n);
 void begin_state_mode(void *owner, void *script);
 void start_sub_obj_display(struct WindowObj *obj);
@@ -442,6 +442,17 @@ extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000160[];
+/* The items tab accepts both item flags. Equipment lists include worn gear. */
+static inline u8 menu_items(u8 mode, u8 *out)
+{
+    return build_menu_list(out, mode == 0 ? 3 : 1, mode);
+}
+
+static inline u8 menu_gear(u8 kind, u8 *out)
+{
+    return char_menu_list(kind, out, 0);
+}
+
 /* Name text of a map layout (gLayoutTable) */
 static inline u8 *layout_text(u16 layout)
 {
@@ -456,20 +467,8 @@ static inline u8 *layout_text(u16 layout)
  *   a label sits) somewhere between the count18A and byte154 stores there. An if/else or a
  *   store-3-then-4 form for count18A, a chained 0xFF branch, an entry pointer, an if chain or an
  *   assignment inside the switch for the page do not help.
- * - label loop (u32 `side` bitfield, second layout text read through layout_text with a u16
- *   layout): the loop itself matches (n in r9, the 0x1BC8 constant and n + 1 in r8). What is
- *   left is the stack slots of the eight obj + constant pointers hoisted at the top
- *   (sp+0x38..0x54): without the extensions of a u8 `side` the gcse expression table has 867
- *   buckets instead of 877 and the slots come out rotated (877..887 or 825..835 buckets keep
- *   the original order). With a u8 `side` (206 diff lines) n is allocated before the constant
- *   and they swap r8/r9; a u32 `side` alone hoists obj + 0x1C1 in the second loop pass (207
- *   insns instead of 209), which takes r10 from parent. Tried on top of this: layout_text for
- *   the first text read too (236), other parameter types (u8 194, s16 192, u32/s32 190), u32
- *   for the other 0x208 or 0x2D8 bitfields (sameArea 3322, kind2D8 196 with a rotation one slot
- *   short and a shift pair instead of the and), `!side` (3258) or `side ^ 1` (220) for the other
- *   label, and grouping the three break conditions into one `if` (3540), the first two (3144)
- *   or the last two (409). Helpers for the other table reads move their loads ahead of the
- *   store address.
+ * The map labels and the eight hoisted addresses at sp+0x38..0x54 now match. The item and
+ * equipment helpers keep the gcse expression table at 877 buckets and the stack slots in order.
  * The 0x02000080 / 0x02000014 pool words are plain numbers in the original
  *   (config/pool_numbers.txt): with gUnk_02000080 the palette address is loaded before the cpu_set arguments (+29 diff
  *   lines), and gUnk_02000014 is addressed with offsets instead of the adds #2 walk the
@@ -537,9 +536,9 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->byte153 = 0;
         obj->byte154 = 0;
         obj->b155 = 0;
-        obj->menuCounts[0] = build_menu_list(obj->list8C, 3, 0);
-        obj->menuCounts[1] = build_menu_list(obj->listA6, 1, 1);
-        obj->menuCounts[2] = build_menu_list(obj->listDA, 1, 2);
+        obj->menuCounts[0] = menu_items(0, obj->list8C);
+        obj->menuCounts[1] = menu_items(1, obj->listA6);
+        obj->menuCounts[2] = menu_items(2, obj->listDA);
         obj->b194 = 0;
         {
         s32 i;
@@ -571,9 +570,9 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->b1A6 = 0;
         obj->b1A4 = 0x2D;
         obj->b1A5 = 0;
-        obj->b1A1 = char_menu_list(0, obj->textDE, 0);
-        obj->b1A2 = char_menu_list(1, obj->text10C, 0);
-        obj->b1A3 = char_menu_list(2, obj->text138, 0);
+        obj->b1A1 = menu_gear(0, obj->textDE);
+        obj->b1A2 = menu_gear(1, obj->text10C);
+        obj->b1A3 = menu_gear(2, obj->text138);
         obj->b1BC = 0;
         obj->b1BD = 0;
         obj->sub156 = 0;
@@ -731,7 +730,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         gUnk_03000C78 = NULL;
         gSys.unk884 = 0;
         obj->p170 = rom_table_entry(0, NULL);
-        obj->size16C = read_varlen_plus1();
+        obj->size16C = read_varlen_plus1(obj->p170);
         obj->p174 = heap_alloc_raw(1, obj->size16C, gTagWork);
         gUnk_03000C84(obj->p170, obj->p174);
         obj->p170 = rom_table_entry(gSys.language + 1, NULL);
@@ -774,7 +773,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
     case 7:
         obj->vram17C = 0;
         obj->p170 = rom_table_entry(0xD, NULL);
-        obj->size178 = read_varlen_plus1();
+        obj->size178 = read_varlen_plus1(obj->p170);
         obj->p174 = heap_alloc_raw(1, obj->size178, gTagWork);
         gUnk_03000C84(obj->p170, obj->p174);
         obj->p170 = rom_table_entry(gSys.language + 0xE, NULL);
