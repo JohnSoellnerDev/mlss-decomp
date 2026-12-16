@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct Bits2A8
 {
@@ -22,19 +23,6 @@ struct SpriteEntry
 {
     u8 filler0[0x12];
     u8 flags12; /* bit 5: taken off the sprite list (unlink_d54) */
-};
-
-struct EntrySlot
-{
-    struct SpriteEntry *sprite;
-    u16 x;
-    u16 y;
-};
-
-struct SceneTable
-{
-    u8 filler0[0x25C];
-    struct EntrySlot entries25C[4];
 };
 
 /* a member of the party (bro) and its body, as obj_reset_sprites_and_state sees them */
@@ -152,25 +140,6 @@ struct Entity
     void *layer290;
     u8 filler294[0x338 - 0x294];
     struct EntityClass *cls;
-};
-
-/* bits 0-2 of Entity.byte24 */
-struct Low3Bits
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
-
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
 };
 
 struct Bits12D
@@ -1363,13 +1332,6 @@ void scene_transition_step(struct SceneObj *obj)
     }
 }
 
-// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 void follow_anchor(struct SceneObj *obj, u32 mode);

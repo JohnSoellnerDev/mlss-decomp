@@ -1,15 +1,9 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
-// A byte stack argument whose slot address is formed before the value: a BLKmode one-byte
-// aggregate (the zero-length array keeps it out of a register), stored straight into the slot.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 struct Flags8

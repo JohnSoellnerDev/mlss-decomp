@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -72,7 +73,6 @@ extern const u8 gDescTextbox[];
 extern const u8 gTaskDescrTextbox[];
 extern u16 gUnk_02000050;
 extern u8 gSys[];
-struct SysKeys2A { u8 filler0[0x2A]; u16 keys; };
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
@@ -559,32 +559,6 @@ struct SaveTextbox
     u8 filler0[0x3C];
     u32 saveIndex : 16;
     u32 rest3E : 16;
-};
-
-/* What shows in a window: one byte of WININ / WINOUT in the buffered I/O copy (gBgRequestPtr) */
-struct WinLayerBits
-{
-    u8 bg0 : 1;
-    u8 bg1 : 1;
-    u8 bg2 : 1;
-    u8 bg3 : 1;
-    u8 obj : 1;
-    u8 effects : 1;
-    u8 rest : 2;
-} __attribute__((packed));
-
-/* Window bounds in the buffered I/O copy (WIN0H/WIN1H at 0x40, WIN0V/WIN1V at 0x44). */
-struct BgReqWin
-{
-    u8 filler0[0x40];
-    u8 win0Right;
-    u8 win0Left;
-    u8 win1Right;
-    u8 win1Left;
-    u8 win0Bottom;
-    u8 win0Top;
-    u8 win1Bottom;
-    u8 win1Top;
 };
 
 /* DISPCNT's high byte in the buffered I/O copy (gBgRequestPtr + 1) */

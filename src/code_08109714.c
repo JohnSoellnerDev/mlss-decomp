@@ -1,17 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct AnimPose
-{
-    u8 filler0[0x12];
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;   /* animation index within its bank */
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;    /* low nibble: animation bank (see POSE_ANIM_ID) */
-    u8 filler1F[0x21 - 0x1F];
-    u8 kind21;
-};
 
 /* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
 #define POSE_ANIM_ID(pose) ((pose)->unk16 | ((((u32)(pose)->unk1E << 28) >> 16) + 0x1000))
@@ -26,13 +15,6 @@ struct AnimPose
 /* each hero's first animation id; a jump only starts from it */
 #define MARIO_ANIM_BASE 0x2000
 #define LUIGI_ANIM_BASE 0x204D
-
-struct AnimPic
-{
-    struct AnimPose *sprite;
-    u8 filler4[4];
-    struct AnimPose *pose;
-};
 
 /* A battle status slot's object (obj_spawn 0x7001): kind is the status it shows. */
 struct StatusSlot
@@ -91,13 +73,6 @@ struct World
     u16 scroll316;
 };
 
-struct WorldFlags
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
 struct AnimObj
 {
     u8 filler0[8];
@@ -139,27 +114,6 @@ struct AnimObj
     u8 unk12A;
     u8 filler12B;
     u8 unk12C;
-};
-struct AnimPoseFlags
-{
-    u8 low0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct AnimFlags77
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
-
-struct AnimFlags
-{
-    u8 low2 : 2;
-    u8 mode : 3;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 /* AnimObj.bits: the battle statuses a figure has (see code_08108AC8.c). */

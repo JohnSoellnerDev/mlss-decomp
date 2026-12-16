@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct TwBit4
@@ -13,12 +14,6 @@ struct TwBit5
     u8 lo : 5;
     u8 b5 : 1;
     u8 rest : 2;
-};
-
-struct Lo2Bits
-{
-    u8 lo2 : 2;
-    u8 rest : 6;
 };
 
 /* A node in one of the task lists in TaskState (list40..list50). run_task_list calls fn(node) once per frame;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct MenuTask
@@ -645,13 +646,6 @@ static inline struct TableEntry *sprite_slot(struct MenuTable *obj, u8 slot)
 #define SLOT_NIB(obj, slot, field) ((struct TableNib *)&sprite_slot(obj, slot)->field)
 #define SLOT_BITS0_R(obj, slot) ((struct TableBits0Packed *)&sprite_slot(obj, slot)->byte0)
 #define SLOT_NIB_R(obj, slot, field) ((struct TableNibPacked *)&sprite_slot(obj, slot)->field)
-
-/* gSys[0x888]: bits 1-2 select the language set (see code_080554E4.c) */
-struct SysFlags888View
-{
-    u8 filler0[0x888];
-    u8 flags888;
-};
 
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr)
 {

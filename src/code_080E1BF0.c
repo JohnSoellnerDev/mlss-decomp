@@ -1,39 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ScrollSlot
-{
-    u8 filler0[0x10];
-    u16 unk10;
-    s16 unk12;
-    u8 filler14[2];
-    u16 unk16;
-};
-
-struct SlotSource
-{
-    u8 filler0[0x10];
-    u16 unk10;
-};
-
-struct ObjParams
-{
-    u8 filler0[8];
-    u32 unk8;
-    u8 filler0C[4];
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-    u16 unk18;
-};
-
-struct ObjParamSrc
-{
-    s16 a;
-    s16 b;
-    s16 c;
-};
 
 struct StreamObj
 {
@@ -76,26 +43,8 @@ struct World
     struct ScrollBlock *scrollBlock;
 };
 
-/* A special-mode point, 8.8 fixed point. */
-struct RecXYZ
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 /* Offset in gWorkBuf of the special mode's RecXYZ point list (World.pointCount entries). */
 #define WORKBUF_SPECIAL_POINTS 0x52F0
-
-struct ScrollBlock
-{
-    u8 filler0[0x10];
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u8 filler16[2];
-    u16 unk18;
-};
 
 extern struct World *gWorld;
 extern u8 *gWorkBuf;

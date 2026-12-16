@@ -1,44 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct SceneSprite
-{
-    u8 filler0[0x04];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x08];
-    u8 unk11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-};
-
-struct SceneFlag79Bits
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
-    u8 unk6 : 2;
-};
-
-struct SceneData
-{
-    u8 filler0[0x40];
-    u8 filler40[0xB0 - 0x40];
-    u32 unkB0;
-    s16 unkB4;
-    u8 filler0B6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x113 - 0xF8];
-    u8 modeByte;
-    u8 filler114[0x124 - 0x114];
-    u16 unk124;
-};
 
 struct SceneObj
 {
@@ -101,13 +63,6 @@ struct SceneWorld
     u8 filler5C[0x80 - 0x5C];
     struct SceneObj *unk80;
     struct SceneObj *unk84;
-};
-
-struct SceneSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
 };
 
 extern struct SceneWorld *gWorld;
@@ -236,7 +191,6 @@ u32 obj_blend_position(struct SceneObj *obj)
     return 0;
 }
 
-
 /* If the object's sprite is active (flags12 bit 3), play action 4 and arm a
  * 32-frame timer; obj_timer_anim5 then plays action 5 when it runs out. */
 void obj_start_anim4_if_active(struct SceneObj *obj)
@@ -249,7 +203,6 @@ void obj_start_anim4_if_active(struct SceneObj *obj)
     }
 }
 
-
 /* Waits while the scene's mode byte is nonzero; once it is 0, waits 16 frames and then runs obj_wait_scene_b4_then_anim4. */
 void obj_wait_scene_mode(struct SceneObj *obj)
 {
@@ -259,7 +212,6 @@ void obj_wait_scene_mode(struct SceneObj *obj)
         obj->state = obj_wait_scene_b4_then_anim4;
     }
 }
-
 
 /* Places obj at its owner's target point (x and y in whole pixels, z from obj's own position), starts
    the motion from keys 0x380 / 0xA4 and waits in obj_wait_blend_then_detach. The _b variant uses
@@ -271,7 +223,6 @@ void obj_place_owner_target_a(struct SceneObj *obj)
     obj->state = obj_wait_blend_then_detach;
 }
 
-
 /* Places the object at its owner's target point (targets are 8.8 fixed point, so /0x100 gives
  * pixels; the object keeps its own Z), starts a 0x280-speed move of 0x3C frames, and then waits
  * for the blend to finish and detaches. The _a variant moves at 0x380 for 0xA4 frames. */
@@ -281,7 +232,6 @@ void obj_place_owner_target_b(struct SceneObj *obj)
     obj_set_motion_from_keys(obj, 0x280, 0x3C);
     obj->state = obj_wait_blend_then_detach;
 }
-
 
 /* While the object's timer is running, switches it to action 0xD, holds the sprite's last frame
  * (mode 1) and moves on to obj_anim_stop_timer_up. Does nothing when the timer is zero. */
@@ -294,7 +244,6 @@ void obj_anim_d_if_timer(struct SceneObj *obj)
         obj->state = obj_anim_stop_timer_up;
     }
 }
-
 
 /* Counts the scene object's phase down each frame. Phase 0 spawns effect 0x264C at the object's position (in 0x100 units,
    one unit less in y and z) and restarts the count at 4. Once the object's motion is done (flags79 bit 5), it is
@@ -315,7 +264,6 @@ void obj_phase_countdown(struct SceneObj *obj)
     }
 }
 
-
 /* Once the world's unk40 flag is clear, places the object on the scene's target point (the data's
  * target in pixels), starts its motion and action 2, and hands it on to obj_release_when_idle_a.
  * It also clears slot 0x11B. */
@@ -331,7 +279,6 @@ void obj_place_scene_target(struct SceneObj *obj)
     }
 }
 
-
 /* Once the object is no longer held, resolves its contact with its owner (code 0x13 when the
  * owner's slot is set, else 0x12), sets its unkB8 timer to 0x1B45 and moves it on to
  * obj_place_scene_target. Plays song 0xAD at its last volume. */
@@ -346,7 +293,6 @@ void obj_link_owner_part(struct SceneObj *obj)
     }
 }
 
-
 /* Once the object's sprite is active (flags12 bit 3), plays action 0xD, sets the sprite's mode to 1 and moves
    on to obj_anim_e_if_active. */
 void obj_anim_d_if_active(struct SceneObj *obj)
@@ -358,7 +304,6 @@ void obj_anim_d_if_active(struct SceneObj *obj)
         obj->state = obj_anim_e_if_active;
     }
 }
-
 
 /* Plays action 1 on the scene object with the image that matches its slot (0x2057 unless the slot
  * is -1, which uses 0x2028), then makes the state a no-op. */
@@ -374,7 +319,6 @@ void obj_anim1_for_slot(struct SceneObj *obj)
     }
     obj->state = callback_noop;
 }
-
 
 /* Sets link54 to callback on the world's two linked objects (unk80 and unk84, if any) that are in motion state 2
  * (bits 1-2 of unk7E); the others keep their callback. */
@@ -392,7 +336,6 @@ void world_set_link_callback(void (*callback)(struct SceneObj *obj))
     }
 }
 
-
 /* Returns the link slot that obj can use. When there is none, obj's state becomes obj_place_scene_anim_c
  * (it is placed in the scene instead) and 0 is returned. */
 u32 obj_link_or_cancel(struct SceneObj *obj)
@@ -405,7 +348,6 @@ u32 obj_link_or_cancel(struct SceneObj *obj)
     obj->state = obj_place_scene_anim_c;
     return 0;
 }
-
 
 /* Empty callback for a scene object's handler slot: does nothing and returns 0. */
 u32 callback_return_0(struct SceneObj *obj)
@@ -424,7 +366,6 @@ void obj_start_scene_move(struct SceneObj *obj)
     obj->state = obj_idle_anim_b_part;
 }
 
-
 /* State entry: switches the object to obj_place_fixed_a and clears the scene's mode byte
  * (data->modeByte), then returns 1 to go on. */
 u32 sprite_state_pair_c(struct SceneObj *obj)
@@ -434,7 +375,6 @@ u32 sprite_state_pair_c(struct SceneObj *obj)
     return 1;
 }
 
-
 u32 obj_start_stored_xy(struct SceneObj *obj)
 {
     /* Step handler: hands the object over to obj_place_stored_xy at normal speed (0x100). */
@@ -443,14 +383,12 @@ u32 obj_start_stored_xy(struct SceneObj *obj)
     return 1;
 }
 
-
 /* Entry step: moves the actor into obj_anim9_slot_value, which plays sprite action 9 and clears slot 0x86. */
 u32 obj_start_anim9(struct SceneObj *obj)
 {
     obj->state = obj_anim9_slot_value;
     return 1;
 }
-
 
 /* Counts the object's timer down. When it reaches zero, starts animation 5, sets the sprite's mode
  * bits to 1, moves on to obj_anim6_owner_flag and sets slot 0xA3 to -1. */
@@ -466,7 +404,6 @@ void obj_timer_anim5(struct SceneObj *obj)
     }
 }
 
-
 /* Once the sprite's flag 8 is set (its animation has finished), counts the timer up, stops the
  * sprite's action (-1) and moves the object to obj_place_scene_hold. */
 void obj_anim_stop_timer_up(struct SceneObj *obj)
@@ -479,7 +416,6 @@ void obj_anim_stop_timer_up(struct SceneObj *obj)
     }
 }
 
-
 /* Sends obj to the fixed spot (138, 108) at height 0, starts its motion at speed 0x380 and plays
    action 0xA. Then it waits in obj_idle_anim_b and clears slot 0x11B. */
 void obj_place_fixed_a(struct SceneObj *obj)
@@ -490,7 +426,6 @@ void obj_place_fixed_a(struct SceneObj *obj)
     obj->state = obj_idle_anim_b;
     set_slot_value(0x11B, -1);
 }
-
 
 /* Steps the object's motion (step_motion returns 1 while it is still moving). Once the motion is done,
    clears the sprite action, drops the state handler and stops song 0x11B. */
@@ -505,7 +440,6 @@ void obj_release_when_idle_a(struct SceneObj *obj)
     }
 }
 
-
 /* Once the object's sprite is active (flags12 bit 3), plays action 0xE with its default image and moves
  * on to obj_random_chance_or_wait. */
 void obj_anim_e_if_active(struct SceneObj *obj)
@@ -517,7 +451,6 @@ void obj_anim_e_if_active(struct SceneObj *obj)
     }
 }
 
-
 /* Scene state: places the object at the position stored in its unk9C/unkA0 words, starts its motion
  * at 0x300, plays action 2, sets slot 0x11B to -1, and moves on to obj_idle_anim_3. */
 void obj_place_stored_xy(struct SceneObj *obj)
@@ -528,7 +461,6 @@ void obj_place_stored_xy(struct SceneObj *obj)
     obj->state = obj_idle_anim_3;
     set_slot_value(0x11B, -1);
 }
-
 
 /* Idle state: does nothing each frame. obj_anim1_for_slot parks the object here after it starts its animation. */
 void callback_noop(struct SceneObj *obj)
@@ -544,7 +476,6 @@ void obj_place_scene_anim_c(struct SceneObj *obj)
     sprite_set_action(obj, 0xC, 0, 0);
     obj->state = obj_release_when_idle_c;
 }
-
 
 /* Once the object's step motion has finished, it switches to action 0xB and spawns effect 0x2689 at its
  * position. The first time it gets here (while the world is not busy) it registers obj_detach_from_scene as
@@ -568,7 +499,6 @@ void obj_idle_anim_b_part(struct SceneObj *obj)
     }
 }
 
-
 /* Plays sprite animation 9 on obj, switches it to obj_place_at_slot_offset, and plays sound 0x86. */
 void obj_anim9_slot_value(struct SceneObj *obj)
 {
@@ -576,7 +506,6 @@ void obj_anim9_slot_value(struct SceneObj *obj)
     obj->state = obj_place_at_slot_offset;
     set_slot_value(0x86, -1);
 }
-
 
 /* Once the sprite's flags12 bit 3 is set, starts action 6 and sets the sprite's mode to 1. Then sets
  * bit 7 of the owner's unk76 to whether the owner's data key (unkF6) is zero, and moves the object on
@@ -604,7 +533,6 @@ void obj_anim6_owner_flag(struct SceneObj *obj)
     }
 }
 
-
 /* If nothing holds this object, place it at its target (the data's targets are 8.8 fixed point,
  * so divide by 0x100 for pixels), start its move, play its action 0xA, and hand it over to
  * obj_release_when_idle_b. */
@@ -620,7 +548,6 @@ void obj_place_scene_hold(struct SceneObj *obj)
     }
 }
 
-
 /* Waits for the object's step motion to finish. Then it plays action 0xB, sets the sprite's mode
  * to 1, hands over to obj_anim_c_link_pair and stops song 0x11B (the one obj_place_fixed_a started). */
 void obj_idle_anim_b(struct SceneObj *obj)
@@ -633,7 +560,6 @@ void obj_idle_anim_b(struct SceneObj *obj)
         sound_stop_song(0x11B);
     }
 }
-
 
 /* Idle step 3 of a scene object: while its motion runs it does nothing; once step_motion is done it plays
    sprite action 3, sets the sprite's mode to 1, hands over to obj_place_part_timer and stops song 0x11B. */
@@ -648,7 +574,6 @@ void obj_idle_anim_3(struct SceneObj *obj)
     }
 }
 
-
 /* Detaches the object from the scene: stops its sprite action, clears its state and unlinks it from
  * the world's link list (partner_link_update with 0xFF). Also the world's link callback once the
  * world is free (see obj_wait_world_then_flags). */
@@ -658,7 +583,6 @@ void obj_detach_from_scene(struct SceneObj *obj)
     obj->state = 0;
     partner_link_update(gWorld->unk58 + 8, obj, 0xFF);
 }
-
 
 /* Steps the object's motion; once the motion has finished, drops its sprite action and state. */
 void obj_release_when_idle_c(struct SceneObj *obj)
@@ -670,7 +594,6 @@ void obj_release_when_idle_c(struct SceneObj *obj)
         obj->state = 0;
     }
 }
-
 
 /* Waits in the idle-after-motion state. obj->phase bit 0 means obj_detach_from_scene is registered as the
    world's link callback (done once the world is free); bit 1 means the sprite's finished flag (8) was
@@ -696,7 +619,6 @@ void obj_wait_world_then_flags(struct SceneObj *obj)
     }
 }
 
-
 /* Follows the owner: while the owner is not flagged 0x80 and is at or above this object, links it to the owner
    (partner_link_update, value 0xFF). When this object's sprite has finished, spawns effect 0x2764 where it is,
    releases it and plays sounds 0x88 and 0xA3. */
@@ -720,7 +642,6 @@ void obj_move_toward_owner(struct SceneObj *obj)
     }
 }
 
-
 /* Steps the object's motion (step_motion returns 1 while it is still moving). Once the motion is done,
    clears the sprite action, drops the state handler and stops song 0x11B. */
 void obj_release_when_idle_b(struct SceneObj *obj)
@@ -733,7 +654,6 @@ void obj_release_when_idle_b(struct SceneObj *obj)
         sound_stop_song(0x11B);
     }
 }
-
 
 /* Once the part's sprite has its flag 8 set (its animation has reached the end), the part plays
  * action 4 and spawns effect 0x2700 at its own tile position (positions are 8.8 fixed point, so
@@ -751,7 +671,6 @@ void obj_place_part_timer(struct SceneObj *obj)
         set_slot_value(0x116, -1);
     }
 }
-
 
 /* Starts obj's move (speed 0x100, action 0x19) to a spot beside its owner's target position:
  * 0x2E pixels right and 2 up when obj's data modeByte is set, 0x40 pixels right otherwise.
@@ -776,7 +695,6 @@ void obj_set_scene_state(struct SceneObj *obj)
     obj->phase = 0;
     obj->state = obj_track_scene_part;
 }
-
 
 /* Runs the move obj_set_scene_state started: while obj's x still differs from its move's packed x
  * (unk84, compared above the low byte), it leaves a trail effect every 10 frames, 0x297A left of
@@ -811,7 +729,6 @@ void obj_track_scene_part(struct SceneObj *obj)
     }
 }
 
-
 /* Once the sprite's animation has finished, counts the timer down. At zero it starts animation 6 for the object's mode, spawns the matching effect (0x18A6, or 0x18BA when mode is not 0), stops song 0x8A, sets slot 0x119 and moves on to obj_place_part_mode_anim7. */
 void obj_timer_anim_6(struct SceneObj *obj)
 {
@@ -841,7 +758,6 @@ void obj_timer_anim_6(struct SceneObj *obj)
     }
 }
 
-
 /* Scene object after obj_timer_anim_6, once its sprite is shown (flags12 bit 3): plays action
  * modeByte + 7, spawns effect 0x27F5 at its position (0x2803 when modeByte is set), clears slot 0x55
  * and goes on to obj_scene_move_or_stop. */
@@ -866,7 +782,6 @@ void obj_place_part_mode_anim7(struct SceneObj *obj)
         set_slot_value(0x55, -1);
     }
 }
-
 
 /*
  * When the sprite's flags12 has 0x08 set: if unk9C is set, the object moves to its data's

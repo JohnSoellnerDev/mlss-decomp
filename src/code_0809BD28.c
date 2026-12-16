@@ -1,14 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ActorSprite
-{
-    s16 unk0;
-    u8 filler2[0x12 - 0x2];
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 kind;
-};
 
 struct SpriteFlagBits
 {
@@ -32,15 +24,6 @@ struct ActorFlagBits
     u8 low : 5;
     u8 active : 1;
     u8 high : 2;
-};
-
-struct ActorFlagByte
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 rest : 4;
 };
 
 struct ActorData

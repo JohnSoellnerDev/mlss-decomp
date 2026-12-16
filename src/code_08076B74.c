@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ActorPose
 {
@@ -80,14 +81,6 @@ struct ActorObj
     s16 phase;
     s16 linkB0;
     u16 linkB2;
-};
-
-struct ActorFlags79
-{
-    u8 bit0 : 1;
-    u8 unk1 : 4;
-    u8 bit5 : 1;
-    u8 unk6 : 2;
 };
 
 struct ActorFlags77

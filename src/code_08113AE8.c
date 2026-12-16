@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
@@ -69,13 +70,6 @@ struct KindBits
 {
     u8 low : 5;
     u8 kind : 3;
-};
-
-struct SpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
 };
 
 struct SpriteNode
@@ -208,16 +202,6 @@ struct ItemFlags110
     u8 lo6 : 6;
     u8 mirror : 1;
     u8 bit7 : 1;
-};
-
-/* one entry of the motion table: three signed 10-bit values and a flag */
-struct MotionEntry
-{
-    s32 x : 10;
-    s32 y : 10;
-    s32 z : 10;
-    u32 flag : 1;
-    u32 bit31 : 1;
 };
 
 extern struct World *gWorld;

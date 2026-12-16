@@ -1,12 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-struct RomBox
-{
-    s16 left;
-    s16 bottom;
-    s16 right;
-    s16 top;
-};
 struct Obj
 {
     u8 filler0[0x2];
@@ -58,7 +52,6 @@ struct Obj
     u8 filler2E0[0x344 - 0x2E0];
     struct Actor *child;
 };
-
 
 struct ActorChild
 {
@@ -259,13 +252,6 @@ void link_to_owner_entry(void);
 u16 angle_of_vector16(s32 x, s32 y);
 void obj_set_stage(struct Actor *obj, u8 stage);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct FrameTable
@@ -181,18 +182,6 @@ struct Bit6Bits
 
 /* Bits 3-6 of a map tile's first byte (tile_ptr_at): the tile's kind. */
 #define TILE_KIND_MASK 0x78
-
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
 
 /* The same eight bits of a flag byte, declared as u16 bit fields: the stores still use ldrb/strb,
  * but the masks are built as words, so a store of 1 shares its register with the other masks. */

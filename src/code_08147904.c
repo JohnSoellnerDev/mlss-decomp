@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Sprite
@@ -213,13 +214,6 @@ void run_state_handler(void);
 void tick_store(void);
 void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// A byte the caller builds straight in its stack slot (slot address first, then the value):
-// the zero-length array makes this one-byte union BLKmode, so it never goes through a register.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, SlotFlagArg zero);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);

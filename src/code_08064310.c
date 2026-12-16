@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
@@ -18,13 +19,6 @@ struct PoseBits
     u8 mode : 2;
     u8 high : 5;
 };
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
 
 struct Flags78Bits
 {

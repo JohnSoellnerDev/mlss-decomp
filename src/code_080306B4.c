@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct PairSpr
 {
@@ -10,13 +11,6 @@ struct PairSpr
     u8 filler13[0x20 - 0x13];
     u8 value20;
 };
-
-/* A byte whose low 3 bits are a direction. */
-struct DirByte
-{
-    u8 dir : 3;
-    u8 rest : 5;
-} __attribute__((packed));
 
 struct PairSub
 {
@@ -97,25 +91,6 @@ struct PairObj
     u16 timer272;
 };
 
-struct StateLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct Bits352
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Bit7
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
 struct Bit5
 {
     u8 lo5 : 5;
@@ -128,13 +103,6 @@ struct Bit1Clear
     u8 b0 : 1;
     u8 b1 : 1;
     u8 rest : 6;
-};
-
-struct ModeBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 struct Bit3Set

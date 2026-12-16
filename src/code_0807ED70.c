@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SpriteNode;
@@ -242,13 +243,6 @@ struct SysHalves
 {
     u16 w0;
     u16 w2;
-};
-
-/* gSys + 0x880: the next free OAM entry of the buffer being filled */
-struct SysOam
-{
-    u8 filler0[0x880];
-    u16 *oamPtr;
 };
 
 extern u8 gUnk_02000080[];
@@ -657,7 +651,6 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
         }
     }
 }
-
 
 extern const u8 gHeroCounterTable[];
 extern const u8 gHeroThresholdTable[];

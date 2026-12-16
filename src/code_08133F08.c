@@ -1,23 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct SysHead0
-{
-    u16 unk0;
-};
-
-struct PartSprite
-{
-    u8 filler0[0xC];
-    u16 anim;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 frame20;
-    u8 filler21[0x2C - 0x21];
-    s16 unk2C;
-};
 
 struct Part
 {
@@ -502,7 +485,6 @@ void part_spawn_timed(struct Part *obj)
         }
     }
 }
-
 
 struct SpriteNode *sprite_node_release(struct SpriteNode *node);
 void partner_link_update(struct Part *obj, struct Part *other, u32 mode);

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct SpriteLink
 {
@@ -333,12 +334,6 @@ struct MaskEntry
 {
     u8 filler0[0x14];
     u16 mask;
-};
-
-struct Bit0Byte
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
 };
 
 struct SpriteFlags12

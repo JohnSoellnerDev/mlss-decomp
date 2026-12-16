@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct SceneObj
 {
@@ -149,12 +150,6 @@ void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagObjBgLayers[];
 extern u8 gUnk_0200000A[];
-/* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
-struct MapLayerPair
-{
-    u16 layer1;
-    u16 layer2;
-};
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const u32 gLayer3Sets[];
@@ -691,7 +686,6 @@ struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 se
   obj->flag578 = 0;
   return obj;
 }
-
 
 /* Releases a map object: resets its class, stops its line scroll if one runs, cancels its
  * pending VRAM DMA, frees the six heap buffers it owns and removes its task. */

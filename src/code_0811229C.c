@@ -1,50 +1,12 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct SceneSprite
-{
-    u8 filler0[0x04];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x08];
-    u8 unk11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-};
-
-struct SceneFlag79Bits
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
-    u8 unk6 : 2;
-};
 
 struct SpriteUnk11Bits
 {
     u8 unk0 : 6;
     u8 bit6 : 1;
     u8 unk7 : 1;
-};
-
-struct SceneData
-{
-    u8 filler0[0x40];
-    u8 filler40[0xB0 - 0x40];
-    u32 unkB0;
-    s16 unkB4;
-    u8 filler0B6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x113 - 0xF8];
-    u8 modeByte;
-    u8 filler114[0x124 - 0x114];
-    u16 unk124;
 };
 
 struct SceneObj
@@ -114,13 +76,6 @@ struct SceneWorld
     u8 filler5C[0x80 - 0x5C];
     struct SceneObj *unk80;
     struct SceneObj *unk84;
-};
-
-struct SceneSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
 };
 
 extern struct SceneWorld *gWorld;
@@ -257,7 +212,6 @@ void obj_wave_step_b(struct SceneObj *obj)
     obj->stepY--;
 }
 
-
 /* Places obj on its orbit for this frame and advances orbitAngle by unk94: an ellipse 0x30 px wide
    and 0x24 px high around (centerX, 0x6C), its center X swinging by unkAE px between 0x19 and 0x30
    as the angle goes round. */
@@ -280,7 +234,6 @@ void obj_update_orbit_pos(struct SceneObj *obj)
     obj->dispY = (gSineTable[angle] / 0x40) * 0x24 + 0x6C00;
     obj->orbitAngle += obj->unk94;
 }
-
 
 /* Once the object's sprite has finished its animation (flags12 bit 3), counts its phase down. While
  * phases are left, spawns effect 0x2700 at the object's position every 1000 frames (timer 0x3E7);
@@ -308,7 +261,6 @@ void obj_countdown_then_place(struct SceneObj *obj)
         }
     }
 }
-
 
 struct StageBits
 {
@@ -376,7 +328,6 @@ void obj_anim6_spawn_child(struct SceneObj *obj)
     }
 }
 
-
 /*
  * Waits for the part obj holds to land: once the part has reached its X target and its motion
  * progress (unk7E as an s16, 0 to 0x4000) is within four steps of the end, rolls 0-99 against
@@ -415,7 +366,6 @@ void obj_random_chance_or_wait(struct SceneObj *obj)
         obj->state = obj_link_owner_part;
     }
 }
-
 
 /*
  * Throws a part (chosen by obj_random_chance_or_wait): plays action 0x10 (mode 1) and takes the part
@@ -464,8 +414,6 @@ void obj_spawn_and_place_part(struct SceneObj *obj)
     set_slot_value(0x6A, -1);
 }
 
-
-
 /* A thrown part's first step: it flies to its owner's data target, 8 px left of it and 16 px
    up, at the chain speed for its kind (data->unkB0) with an arc of 0x50. The kind's tables also
    give data->unk124 and both sprite scales (unk4, unk6). Sets sprite bit 6 of unk11, then the
@@ -489,7 +437,6 @@ void obj_place_by_owner_kind(struct SceneObj *part)
     part->phase = 0;
     part->state = obj_phase_countdown;
 }
-
 
 /* Hit callback (callback60) of a thrown part: when `hitter` strikes it from the front (lookup_slot
    returns 0), the part flies back to its thrower's spot (4 px right, 1 px down and 40 px up from the
@@ -516,7 +463,6 @@ u32 obj_lookup_slot_or_place(struct SceneObj *part, struct SceneObj *hitter)
     }
     return result;
 }
-
 
 /* Once obj's animation has finished (sprite flags bit 3), starts its action 0xC and throws a
    linked pair (obj_spawn_two_linked) at each of the two objects at gWorld+0x80/+0x84 that is in
@@ -558,7 +504,6 @@ void obj_anim_c_link_pair(struct SceneObj *obj)
     }
 }
 
-
 /* Waiting state: eases the object's blend level toward its owner's count (two steps away, on the side
  * given by phase). When the blend reaches zero, the object is removed from the list and the owner's
  * mode counter drops by one. */
@@ -588,7 +533,6 @@ void obj_wait_blend_then_detach(struct SceneObj *obj)
     }
 }
 
-
 /* Scene wait: while the scene's unkB4 flag is 0, counts the object's timer down and sets the flag to 1 when it
  * runs out. Once the flag is 1 nothing happens. Any other value starts action 3, sets the sprite's mode to 1,
  * plays sound 0x88 and moves to obj_start_anim4_if_active. */
@@ -614,7 +558,6 @@ void obj_wait_scene_b4_then_anim4(struct SceneObj *obj)
         set_slot_value(0x88, -1);
     }
 }
-
 
 /* Spawns the two halves (0x4041 and 0x4042) of a linked pair at the first one's spawn point moved
    by (dx, dy, dz) px, both owned by `owner` and running `state`. Half B draws one layer above
@@ -680,7 +623,6 @@ void obj_spawn_two_linked(struct SceneObj *obj, void *owner, s32 dx, s32 dy, s32
     }
     ((struct Flag79Low *)&childB->flags79)->bit0 = 1;
 }
-
 
 /* Clamps the Y key pair (obj + 0x88, low / high s16 halves) with clamp_reflect_offsets (the result
    goes to unk92, the two offsets to unk94 / orbitAngle) and sets the step speed from the length of the

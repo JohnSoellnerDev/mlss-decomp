@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -830,13 +831,6 @@ void menu_screen_open(u32 flags_bd, u32 flags_be)
 }
 
 extern const u8 gClassStatusObj[];
-
-/* The start of gSys: the shadow of the display control register at +2. */
-struct SysDisplay
-{
-    u16 unk0;
-    u16 dispcnt;
-};
 
 void clear_anim_record(void *rec);
 void slot_reset(u32 a);

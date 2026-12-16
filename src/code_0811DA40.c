@@ -1,19 +1,10 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 
 u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
 void *memcpy(void *dst, const void *src, unsigned long n);
 
-/* A row of gItemTable (16 bytes per item): its kind, its icon and the amount it adds to a stat. */
-struct ItemRow
-{
-    u8 kind;
-    u8 unk1;
-    u8 icon;
-    u8 filler3[8 - 3];
-    u16 bonus;
-    u8 fillerA[0x10 - 0xA];
-};
 extern struct ItemRow gItemTable[];
 extern const u16 gListRowTileTable[];
 extern const u16 gMaxValueTable[];

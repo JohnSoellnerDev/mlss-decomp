@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct AttrBits
 {
@@ -218,19 +219,6 @@ struct SceneBits8
     u8 b7 : 1;
 } __attribute__((packed));
 
-/* the same eight flags as unsigned int bit fields (a value read comes out word-sized) */
-struct SceneBitsW
-{
-    u32 b0 : 1;
-    u32 b1 : 1;
-    u32 b2 : 1;
-    u32 b3 : 1;
-    u32 b4 : 1;
-    u32 b5 : 1;
-    u32 b6 : 1;
-    u32 b7 : 1;
-} __attribute__((packed));
-
 /* SceneObj.flags246: the pair formation */
 struct SceneField246
 {
@@ -256,12 +244,6 @@ struct SceneBits2A9
     u8 b7 : 1;
 } __attribute__((packed));
 
-struct SceneBits2D8
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
 struct SceneBitsFA
 {
     u32 lo5 : 5;
@@ -282,12 +264,6 @@ struct SceneBitsF8
 /* SceneObj.flags208 read as a word and masked to the field that says which lead is in front
    (bits 15-16): 0x8000 means lead 1, 0x10000 means lead 2 */
 #define SCENE_LEAD_BITS(obj) (*(u32 *)&(obj)->flags208 & 0x18000)
-
-struct SysDisplay
-{
-    u16 unk0;
-    u16 dispcnt;
-};
 
 /* the bytes at offset off of o seen as a struct type, accessed as a member of a padded struct
    (so the address is formed at the access, after the value is computed) */

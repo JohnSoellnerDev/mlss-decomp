@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct TaskObj
@@ -63,21 +64,6 @@ struct Quad
     u32 w[4];
 };
 
-struct SpriteListEnt
-{
-    u16 kind;
-    u8 record;
-    u8 frame;
-    u8 filler4[4];
-};
-
-struct SpriteListRow
-{
-    struct SpriteListEnt ent[3];
-    u8 mode;
-    u8 filler19[3];
-};
-
 struct SpriteListObj
 {
     u8 filler0[0x1C];
@@ -118,13 +104,6 @@ struct Bits1F
     u8 f6 : 2;
 } __attribute__((packed));
 
-struct Bits10
-{
-    u8 b0 : 1;
-    u8 b1_5 : 5;
-    u8 b6_7 : 2;
-} __attribute__((packed));
-
 struct Bits12
 {
     u8 b0 : 1;
@@ -132,15 +111,6 @@ struct Bits12
     u8 b3 : 1;
     u8 b4 : 1;
     u8 b5_7 : 3;
-} __attribute__((packed));
-
-struct Bits29
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2_4 : 3;
-    u8 b5 : 1;
-    u8 b6_7 : 2;
 } __attribute__((packed));
 
 static inline struct Bits1F *bits1F(void *p)

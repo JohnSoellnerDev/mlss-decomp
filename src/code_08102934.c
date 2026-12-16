@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Sprite
@@ -121,7 +122,6 @@ struct Owner
     u16 phase18;
 };
 
-
 struct ListNode
 {
     u8 filler0[0x4];
@@ -159,18 +159,6 @@ struct World
     void *spriteChain;
     void *scrollObj;
     struct ListNode *entry380[6];
-};
-
-struct OamAffineParams
-{
-    u8 filler0[0x6];
-    vu16 pa : 16;
-    u8 filler8[0x6];
-    vu16 pb : 16;
-    u8 filler10[0x6];
-    vu16 pc : 16;
-    u8 filler18[0x6];
-    vu16 pd : 16;
 };
 
 struct WorldDigitBits

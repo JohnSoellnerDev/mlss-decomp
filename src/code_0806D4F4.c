@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -69,14 +70,6 @@ struct ActorObj
     s16 dx;
     s16 dy;
     s16 dh;
-};
-
-struct ActorModeBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);

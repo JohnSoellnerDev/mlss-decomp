@@ -1,13 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct RomBox
-{
-    s16 left;
-    s16 bottom;
-    s16 right;
-    s16 top;
-};
 
 struct Box6
 {
@@ -93,20 +86,7 @@ struct State
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-/* A flag byte the caller builds straight in its stack slot (slot address first, then the value):
- * the zero-length array makes the one-byte struct BLKmode, so it never goes through a register. */
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-
-struct Lo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
 
 struct Flags8
 {

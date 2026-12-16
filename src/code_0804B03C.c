@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 /* A field object with a collision box. Positions are 8.8 fixed point. */
 struct BoxObj
@@ -65,16 +66,6 @@ struct Tile
     u8 unk31 : 1;
 };
 
-/* StepObj.ground26 */
-struct GroundBits
-{
-    u8 bit0 : 1;
-    u8 onTile : 1;      /* standing on the top of a cell instead of its floor */
-    u8 side : 2;        /* slant of the cell it stands on (kind - 3) */
-    u8 art : 2;         /* layer of the cell it stands on */
-    u8 hi : 2;
-} __attribute__((packed));
-
 /* StepObj.sides25 */
 struct SideBits
 {
@@ -94,14 +85,6 @@ struct ByteBits
     u8 b6 : 1;
     u8 b7 : 1;
 } __attribute__((packed));
-
-/* StepObj.w24 */
-struct Word24
-{
-    u32 lo : 15;
-    u32 mode : 2;       /* 1: bounced off a ceiling, 2: landed */
-    u32 hi : 15;
-};
 
 /* A field object moved against the map by obj_step_tile_collide. Positions are fixed point,
  * 0x1000 is one map cell. */
@@ -153,13 +136,6 @@ struct StepObj
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-/* tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
- * the value): a BLKmode one-byte aggregate does that. */
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 struct Tile *tile_ptr_at(u8 *world, s16 x, s16 y);

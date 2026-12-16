@@ -1,11 +1,5 @@
 #include "global.h"
-
-struct HalfBit6
-{
-    u16 lo : 6;
-    u16 bit6 : 1;
-    u16 hi : 9;
-};
+#include "structs.h"
 
 struct PairFrames
 {
@@ -34,16 +28,6 @@ struct PairSprite
     u8 byte21;
     u8 filler22;
     u8 byte23;
-};
-
-struct PairCtl
-{
-    u16 half0;
-    u16 half2;
-    u8 filler4[0x12 - 0x4];
-    u8 byte12;
-    u8 filler13[0x21 - 0x13];
-    u8 byte21;
 };
 
 struct PairMethod
@@ -142,37 +126,11 @@ struct Bits35B
     u8 rest : 3;
 };
 
-struct Bits352
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct SpriteBit4
 {
     u8 lo4 : 4;
     u8 bit4 : 1;
     u8 rest : 3;
-};
-
-struct Bit0Only
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct StateLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct ModeBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 struct PairObj
@@ -971,13 +929,6 @@ void step_sub_pair(struct PairObj *pair)
         }
     }
 }
-
-/* PairSub.byte2: bits 5-7 are the facing the member turns back to */
-struct Hi3Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
 
 /* the low byte of PairObj.half20A */
 struct Bits20A

@@ -1,12 +1,7 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ListHeadX
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
@@ -140,13 +135,6 @@ extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_0200000A[];
-
-/* gSys + 0x2A: the keys newly pressed this frame (A_BUTTON, DPAD_UP, ...) */
-struct SysKeys2A
-{
-    u8 filler0[0x2A];
-    u16 keys;
-};
 
 struct SysBgDirty
 {
@@ -328,7 +316,6 @@ u32 sub_obj_running(struct MenuObj *menu)
     }
     return 1;
 }
-
 
 /* Moves entry `index` of the menu's entry table from mode 2 to mode 1 (other modes are left alone). Entries are 0x1C bytes. */
 void menu_entry_mark_1(struct MenuObj *obj, u8 index)
@@ -745,7 +732,6 @@ u32 text_block_state(void)
     return marioPercent > luigiPercent;
 }
 
-
 u32 text_block_busy(void)
 {
     u8 **party = &gParty;
@@ -1070,13 +1056,6 @@ struct BroStatsBlock
 #define BRO(i) (((struct BroStatsBlock *)gParty)->bro[i])
 
 #define STAT_MAX 999
-
-// The item counts in gParty, indexed by item id. 0xFF: the item can't be used.
-struct ItemCounts
-{
-    u8 filler0[0x8A];
-    u8 count[1];
-};
 
 // An entry of gItemTable (16 bytes per item id).
 struct ItemDef

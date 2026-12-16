@@ -1,15 +1,11 @@
 #include "global.h"
+#include "structs.h"
 
 struct AreaEntry
 {
     u8 area;
     u8 unk1;
     u8 filler2[22];
-};
-
-struct Block24
-{
-    u8 bytes[24];
 };
 
 struct SysWords
@@ -97,20 +93,6 @@ struct MapLayers
     u16 *metatileMap;
 };
 
-struct SelRecord
-{
-    u8 animIndex;
-    u8 metatileIndex;
-    u8 chunkIndex0;
-    u8 chunkSet;
-    u8 filler4;
-    u8 spriteIndex;
-    u8 filler6;
-    u8 waveFlags; /* bit 7: the map scrolls in a wave; bits 0-2: gWaveX/gWaveY index; bits 4-5: scale */
-    u8 origin;    /* bits 4-7: base x in 32 pixels, bits 0-3: base y in 16 pixels */
-    u8 bgBits;    /* bits 4-7, 0-3: gBgShadowBits index of BG0CNT, BG1CNT */
-    u8 filler10[2];
-};
 extern const struct SelRecord gSelTable[];
 extern const u8 gObjectPalettesA[];
 extern const u8 gObjectPalettesB[];
@@ -675,12 +657,6 @@ void redraw_track_tiles(u8 *obj)
     }
 }
 
-/* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
-struct MapLayerPair
-{
-    u16 layer1;
-    u16 layer2;
-};
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 /* Draws one metatile (four tiles, 2x2) into the layer's top and bottom tile rows at window cell

@@ -1,11 +1,5 @@
 #include "global.h"
-
-// One track of a player: 0x20 bytes, 12 per player.
-struct ByteBit0
-{
-    u8 bit0 : 1;
-    u8 hi : 7;
-};
+#include "structs.h"
 
 struct SndTrack
 {

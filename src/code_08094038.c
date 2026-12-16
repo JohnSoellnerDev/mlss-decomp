@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 /* The actor's animated sprite, stepped by sprite_step_e6a0. */
@@ -21,13 +22,6 @@ struct PoseMode
     u8 unk12_3 : 1;     /* set when the animation has reached its end */
     u8 hold : 1;        /* freezes the animation on its current frame */
     u8 unk12_5 : 3;
-};
-
-struct DataLockBits
-{
-    u8 unk0 : 2;
-    u8 locked : 1;
-    u8 unk3 : 5;
 };
 
 struct Data

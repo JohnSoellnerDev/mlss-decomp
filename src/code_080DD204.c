@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -22,21 +23,6 @@ struct ActorPart
     s16 partner;
     u8 filler0EE[0x113 - 0xEE];
     u8 unk113;
-};
-
-struct ActorPoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
-struct ActorModeBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
 };
 
 // ActorPose.byte11
@@ -144,13 +130,6 @@ struct ActorObj
     s8 unkC5;
 };
 
-struct ObjFlags79Bit0
-{
-    u8 filler0[0x79];
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
-
 struct ObjFlags79
 {
     u8 filler0[0x79];
@@ -160,17 +139,6 @@ struct ObjFlags79
     u8 bit7 : 1;
 };
 
-struct FxTask
-{
-    u8 filler0[4];
-    void *unk4;
-    void *unk8;
-    u8 filler0C[0x10 - 0x0C];
-    u16 counter;
-    u8 filler12[0x18 - 0x12];
-    u16 unk18;
-};
-
 struct ObjFlags77
 {
     u8 filler0[0x77];
@@ -178,31 +146,6 @@ struct ObjFlags77
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct FxRec
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0xE - 0x4];
-    u16 unkE;
-};
-
-struct FxBit12
-{
-    u8 filler0[0x12];
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-struct FxBits1F
-{
-    u8 filler0[0x1F];
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 d : 2;
 };
 
 void obj_release(struct ActorObj *obj);

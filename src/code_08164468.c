@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -68,12 +69,6 @@ struct Triples
     struct Obj *kids[2][3];
 };
 
-struct Lo2Bits
-{
-    u8 lo2 : 2;
-    u8 rest : 6;
-};
-
 /* The four 2-bit priority fields of a sprite's attribute byte (Sprite.unk1F). */
 struct Prio4Bits
 {
@@ -81,13 +76,6 @@ struct Prio4Bits
     u8 f2 : 2;
     u8 f4 : 2;
     u8 f6 : 2;
-};
-
-struct Triple
-{
-    s32 x;
-    s32 y;
-    s32 z;
 };
 
 /* sprite position; written through the union, so the stores may alias any field */

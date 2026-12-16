@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 
 struct SlotObj
 {
@@ -47,14 +48,6 @@ struct TextPair
     void *unkC;
 };
 
-struct FlagPairs
-{
-    u8 b01 : 2;
-    u8 b23 : 2;
-    u8 b45 : 2;
-    u8 b67 : 2;
-};
-
 /* The text printer (struct TextPrinter in sound_0819A4F0.c): voice_setup_params sets it up. */
 struct TextPrinter
 {
@@ -75,16 +68,6 @@ struct TextLevels
 {
     u8 base : 4;
     s8 hi : 4;
-} __attribute__((packed));
-
-struct TextFlags
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 align : 2;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
 } __attribute__((packed));
 
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)

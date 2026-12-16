@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 extern u8 *gEffectState;
@@ -342,14 +343,6 @@ struct SlotEntry
     u8 lifetime;  /* frames left, 0: until cleared */
     u8 follow;
     u8 inUse;
-};
-
-struct FlagPairs
-{
-    u8 b01 : 2;
-    u8 b23 : 2;
-    u8 b45 : 2;
-    u8 b67 : 2;
 };
 
 /* Puts a new sprite into the first free slot of a slot table: loads its record, places it at

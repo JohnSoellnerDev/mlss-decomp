@@ -1,24 +1,5 @@
 #include "global.h"
-
-struct MapPose
-{
-    u8 filler0[0x4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x8];
-    u8 flip;
-    u8 flags;
-};
-
-struct MapPart
-{
-    u8 filler0[0xB4];
-    s16 flagB4;
-    u8 fillerB6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
+#include "structs.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
@@ -28,12 +9,6 @@ struct ChainNode
     struct MapPose *pose;
     struct ChainNode **slot;
 };
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-} __attribute__((packed));
 
 struct ObjFlags77
 {

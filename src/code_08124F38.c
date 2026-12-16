@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ByteBit1
@@ -76,23 +77,6 @@ struct SlotSprite
     u8 b2_4_29 : 3;
     u8 b5_29 : 1;
     u8 b6_7_29 : 2;
-};
-
-/* A party member shown for a save slot. */
-struct SpriteListEnt
-{
-    u16 kind;
-    u8 record;
-    u8 frame;
-    u8 filler4[4];
-};
-
-/* What a save slot shows: its party and which members (2 = both). */
-struct SpriteListRow
-{
-    struct SpriteListEnt ent[3];
-    u8 mode;
-    u8 filler19[3];
 };
 
 struct ScreenObj

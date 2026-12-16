@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -35,13 +36,6 @@ struct HeroCcBits
 {
     u8 low : 7;
     u8 high : 1;
-};
-
-struct HeroFlag111Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
 };
 
 struct HeroSpan
@@ -148,28 +142,6 @@ struct KeyState
     u8 filler0[0x3E];
     u16 pressed;
 };
-
-struct HeroActiveBits
-{
-    u8 unk0 : 1;
-    u8 unk1 : 4;
-    u8 active : 1;
-    u8 unk6 : 2;
-} __attribute__((packed));
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
-struct PartyByteA
-{
-    u8 low2 : 2;
-    u8 high6 : 6;
-} __attribute__((packed));
 
 extern struct World *gWorld;
 extern u8 *gParty;

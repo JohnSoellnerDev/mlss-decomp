@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Sprite
@@ -209,13 +210,6 @@ struct ByteArg
 void start_move_to_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 arg4, struct ByteArg arg5);
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 z, struct ByteArg arg4);
 void obj_set_or_add_pos(struct Enemy *ent, s32 x, s32 y, s32 z, u32 arg5, u32 arg6);
-// A byte the caller builds straight in its stack slot (slot address first, then the value):
-// the zero-length array makes this one-byte union BLKmode, so it never goes through a register.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
 u8 probe_body_hit(struct Owner *owner, struct Enemy *body, s32 x, s32 y, s32 z, u32 a, u32 b);
@@ -574,7 +568,6 @@ void enemy_start_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *s
     ai->unk17A = 20; /* wait timer */
     state_out->state = enemy_wait_count;
 }
-
 
 /* Enemy state after enemy_start_wait: counts the wait timer unk1D2 down. When it runs out the
    enemy turns to its facing's cell, reloads the timer from its record (the byte at 0x40 + index

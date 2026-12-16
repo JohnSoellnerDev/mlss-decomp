@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -90,19 +91,6 @@ struct Flags78Bits
     u8 low5 : 5;
     u8 kind : 3;
 };
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
 
 // The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
 static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)

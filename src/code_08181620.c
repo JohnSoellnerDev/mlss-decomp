@@ -1,28 +1,5 @@
 #include "global.h"
-
-struct PtRecord
-{
-    u8 filler0[4];
-    u16 unk4;           /* sprite scale x, 8.8 fixed point (0x100 = normal size) */
-    u16 unk6;           /* sprite scale y */
-    u8 filler8[4];
-    u16 unkC;
-    u8 fillerE[0x34 - 0xE];
-    u32 model;
-};
-
-struct PtObj
-{
-    u8 filler0[8];
-    struct PtRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
+#include "structs.h"
 
 struct PtLocal
 {

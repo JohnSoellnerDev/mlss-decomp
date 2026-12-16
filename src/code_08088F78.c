@@ -1,13 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct Frame
-{
-    u8 filler0[0x2];
-    u16 count;
-    u8 filler4[0x6 - 0x4];
-    s8 k6;
-};
 
 struct Pose
 {

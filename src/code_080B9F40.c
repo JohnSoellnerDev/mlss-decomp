@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -152,20 +153,6 @@ void sprite_objects_draw_obj_tiles(u32 a, u32 b);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
 void hero_pair_anim_start(struct HeroBody *body);
 void hero_pair_fx_anim_a_b(struct HeroBody *body);
-
-struct PartyByteA
-{
-    u8 low2 : 2;
-    u8 high6 : 6;
-} __attribute__((packed));
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 /* World mode bits 4-5: set bit 4. */
 static inline void world_mode_or1(void)
@@ -358,7 +345,6 @@ void hero_pair_place_mirror(struct HeroBody *body)
     }
     body->state = hero_a_active_anim_none;
 }
-
 
 /* Waits for hero B to go idle, then (if A is in one of its two walking modes, mode & 6 of 2 or 4)
    restarts A's move at rate 0x4000 / 0x10 from progress 0 and clears its active flag; this body then

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ObjNode
 {
@@ -117,12 +118,6 @@ struct ObjFlags12
     u8 b34 : 2;
     u8 bit5 : 1;
     u8 b67 : 2;
-};
-
-struct Lo2Bits
-{
-    u8 lo2 : 2;
-    u8 rest : 6;
 };
 
 struct Flags13Bits
@@ -574,7 +569,6 @@ void unlink_d54(struct ObjNode *obj)
         list->count--;
     }
 }
-
 
 struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
 {

@@ -1,44 +1,11 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ScrollSlot
-{
-    u8 filler0[0x10];
-    u16 unk10;
-    s16 unk12;
-    u8 filler14[2];
-    u16 unk16;
-};
-
-struct SlotSource
-{
-    u8 filler0[0x10];
-    u16 unk10;
-};
 
 struct StripObj
 {
     u8 filler0[0x4C];
     u8 *dst;
-};
-
-struct ObjParams
-{
-    u8 filler0[8];
-    u32 unk8;
-    u8 filler0C[4];
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-    u16 unk18;
-};
-
-struct ObjParamSrc
-{
-    s16 a;
-    s16 b;
-    s16 c;
 };
 
 struct ObjStripRec
@@ -82,52 +49,6 @@ struct World
     u8 count270;
     u8 filler271[0x274 - 0x271];
     struct ScrollBlock *scrollBlock;
-};
-
-struct SysHead
-{
-    u8 filler0[2];
-    u16 unk2;
-};
-
-struct RecXYZ
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
-/* World byte 7: the next free OAM affine matrix, counted down. */
-struct WorldAffineBits
-{
-    u8 filler0[0x7];
-    u8 affineNext : 5;
-    u8 hi3 : 3;
-};
-
-/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
-struct OamAffineParams
-{
-    u8 filler0[0x6];
-    vu16 pa : 16;
-    u8 filler8[0x6];
-    vu16 pb : 16;
-    u8 filler10[0x6];
-    vu16 pc : 16;
-    u8 filler18[0x6];
-    vu16 pd : 16;
-};
-
-struct ScrollBlock
-{
-    u8 filler0[4];
-    u32 unk4;
-    u8 filler8[8];
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u8 filler16[2];
-    u16 unk18;
 };
 
 extern struct World *gWorld;
@@ -267,15 +188,6 @@ struct WorldBit1
 
 struct WorldBit5
 {
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
-/* World.flags0B as bits, laid out at its offset (byte reads) */
-struct WorldFlags0B
-{
-    u8 filler0[0xB];
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 hi2 : 2;

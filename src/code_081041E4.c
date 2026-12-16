@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Sprite
@@ -129,14 +130,6 @@ struct Owner
     void *block;
 };
 
-struct Scroll
-{
-    u8 filler0[0x8];
-    struct Sprite *sprite8;
-    u8 filler0C[0x10 - 0xC];
-    s32 pos10; /* x position, 8.8 fixed point */
-};
-
 struct World
 {
     u8 filler0[0x48];
@@ -175,12 +168,6 @@ extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 extern struct ResultGlyphIndex gGlyphIndexTable;
 extern u32 gMapTable[]; /* offsets from its own start to the map data */
 
-/* gSys + 0x880: the next free OAM entry of the buffer being filled */
-struct SysOam
-{
-    u8 filler0[0x880];
-    u16 *oamPtr;
-};
 extern u8 *gParty;
 extern u8 *gWorkBuf;
 
@@ -369,8 +356,6 @@ void state_figure_land(struct Owner *owner)
         owner->state = state_tally_hero_stats;
     }
 }
-
-
 
 // Level-up tally for one hero, one step per frame: counts owner->timer down, then, once the hero's
 // exp reaches the next threshold, raises its level, adds the gains to the six stats in the work

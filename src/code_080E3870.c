@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SpinTask
@@ -22,15 +23,6 @@ struct DmaRegs
 
 struct FlagsB
 {
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
-/* WorldRef.flagsB as bits, laid out at its offset (byte reads) */
-struct WorldFlags0B
-{
-    u8 filler0[0xB];
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 hi2 : 2;
@@ -84,16 +76,6 @@ struct SysBlock
     u16 unk2;
     u8 filler4[0x880];
     s32 unk884;
-};
-
-/* An entry of the shadow OAM at gSys + 0x80 (two banks of 0x400 bytes; gSys[0x888] bit 3 picks
-   the one being built). The fourth halfword of each entry holds one affine parameter. */
-struct ShadowOamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u32 attr2 : 16;
-    u32 affine : 16;
 };
 
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */

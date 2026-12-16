@@ -1,24 +1,5 @@
 #include "global.h"
-
-struct WavePose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-};
-
-struct WavePart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 cursorX;
-    s16 cursorY;
-};
+#include "structs.h"
 
 struct WaveObj
 {
@@ -71,14 +52,6 @@ struct WaveObj
     s16 unkB6;
     u16 unkB8;
     s16 unkBA;
-};
-
-struct WaveWorld
-{
-    u8 filler0[0x18];
-    u16 unk18;
-    u8 filler1A[0x58 - 0x1A];
-    struct WaveObj *slots[8];
 };
 
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);

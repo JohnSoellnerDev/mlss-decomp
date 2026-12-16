@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SpriteObj
@@ -11,30 +12,6 @@ struct SpriteObj
     u16 unk0C;
     u8 filler0E[0x12 - 0x0E];
     u8 unk12;
-};
-
-struct Pos16
-{
-    u16 x;
-    u16 y;
-};
-
-struct CamPos
-{
-    s32 x;
-    s32 y;
-};
-
-struct ObjPair
-{
-    s32 first;
-    s32 second;
-};
-
-struct ScrollSub
-{
-    s32 unk00;
-    s32 unk04;
 };
 
 struct ObjClass

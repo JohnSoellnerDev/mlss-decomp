@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
@@ -26,13 +27,6 @@ struct PoseFlagBits
     u8 unk0_5 : 3;
 };
 
-struct PoseDirBits
-{
-    u8 unk0_0 : 6;
-    u8 turn : 1;
-    u8 unk0_7 : 1;
-};
-
 struct Lo3Bits
 {
     u8 lo3 : 3;
@@ -52,13 +46,6 @@ struct SlotEntry
     u8 filler0[0x2C];
     u16 v2C;
     u8 filler2E[0x3C - 0x2E];
-};
-
-struct DataLockBits
-{
-    u8 unk0 : 2;
-    u8 locked : 1;
-    u8 unk3 : 5;
 };
 
 struct Data
@@ -282,15 +269,6 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj);
 void orbit_slots_orbit_step_c(struct Actor *obj);
 void orbit_slots_orbit_step_d(struct Actor *obj);
 s32 dispatch_slot_by_flags(struct Actor *obj);
-
-// flags76: action mode and kind
-struct ActBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 kind : 3;
-    u8 unk6 : 2;
-};
 
 // Shared epilogue of an action: unlock the data slot, drop the child, reset the pose and
 // return to action 0. Inlined into its callers (the argument order of the call differs from
@@ -1139,8 +1117,6 @@ void slot_wait_then_resume(struct Actor *hero)
     }
 }
 
-
-
 /*
  * Sets up a hero's orbit move with the handler for the battle's current mode and the hero's
  * status, like dispatch_slot_by_flags: gWorld flags0C bit 7 (0x80) picks the handler set, and the
@@ -1177,7 +1153,6 @@ s32 setup_slot_by_flags(struct Actor *hero)
     hero->callback = end_action;
     return 1;
 }
-
 
 /* Ends the actor's current action if its action kind is set. Returns 1 when an
    action was ended this call, 0 when there was none to end. */
@@ -1317,7 +1292,6 @@ void orbit_slots_orbit_step_b(struct Actor *obj)
     ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->timer -= 2;
 }
-
 
 /* Charge state after orbit_slots_orbit_step_a: while the button (obj->mask) is held the timer counts
    up and the pose's hold flag goes off after 24 frames. Letting go starts the orbit (child angle

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
@@ -470,8 +471,6 @@ u32 set_var_from_entry(u8 *owner, u8 *thread, s16 *cmd)
     return 1;
 }
 
-struct SignedId7 { s8 id : 7; u8 top : 1; };
-
 /* Script command: read one property of a field entity into a script variable */
 struct EntityPropCmd
 {
@@ -828,17 +827,11 @@ void update_object_effects(u8 **obj)
     }
 }
 
-
 extern u8 gTextWidthTable[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
 extern u8 gSys[];
 
-struct SysDisplay
-{
-    u16 unk0;
-    u16 dispcnt;
-};
 u32 text_run_layout(u8 *obj, void *dataPtr, u32 mode);
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
 void cpu_fast_set(const void *src, void *dst, u32 control);
@@ -1050,7 +1043,6 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     flags_vars_setup_bg_layer(gUnk_03000FCC, 0, 0xF, *(u8 **)(gEffectState + 0x4AC), 2, 0x180, state + 0x540, state + 0x538, state + 0x528);
 }
 
-
 void cpu_set(const void *src, void *dst, u32 ctl);
 /* CpuSet control: fill `count` halfwords with the value at src (bit 24: fixed source). */
 #define CPU_SET_FILL_16(count) (0x01000000 | (count))
@@ -1091,17 +1083,6 @@ void reset_effect_state(void)
     ((s8 *)gEffectState)[0x55B] &= ~0x60;
     ((s8 *)gEffectState)[0x55F] &= ~0x60;
 }
-
-/* Screen shake in gEffectState: the offset swings between -amp and +amp by step per frame. */
-struct BobbingState
-{
-    u8 filler0[0x55D];
-    s8 step;
-    u16 count : 6;  /* swings left; 0 shakes until mode is set to BOB_MODE_SETTLE */
-    u16 amp : 7;
-    u16 mode : 2;
-    u16 useAlt : 1; /* shake the y offset instead of x */
-};
 
 #define BOB_MODE_SETTLE 1 /* stop once the offset is back within one step of 0 */
 

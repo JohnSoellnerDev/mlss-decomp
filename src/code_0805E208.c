@@ -1,24 +1,5 @@
 #include "global.h"
-
-struct MapPose
-{
-    u8 filler0[0x4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x8];
-    u8 flip;
-    u8 flags;
-};
-
-struct MapPart
-{
-    u8 filler0[0xB4];
-    s16 flagB4;
-    u8 fillerB6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
+#include "structs.h"
 
 struct MapObj
 {

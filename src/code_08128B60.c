@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ScreenObj
@@ -1270,13 +1271,6 @@ struct Bits1F
     u8 f6 : 2;
 } __attribute__((packed));
 
-struct Bits10
-{
-    u8 b0 : 1;
-    u8 b1_5 : 5;
-    u8 b6_7 : 2;
-} __attribute__((packed));
-
 struct Bits12
 {
     u8 b0 : 1;
@@ -1284,15 +1278,6 @@ struct Bits12
     u8 b3 : 1;
     u8 b4 : 1;
     u8 b5_7 : 3;
-} __attribute__((packed));
-
-struct Bits29
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2_4 : 3;
-    u8 b5 : 1;
-    u8 b6_7 : 2;
 } __attribute__((packed));
 
 static inline struct Bits1F *bits1F(void *p)
@@ -1323,13 +1308,6 @@ struct SaveStateBits208
     u8 rest : 5;
 } __attribute__((packed));
 
-/* A ROM table entry (rom_table_ptr): bits 0-8 are the object's tile count. */
-struct RomTableEntry
-{
-    u32 tiles : 9;
-    u32 rest : 23;
-};
-
 /* Five sprite coordinates (the save menu's four slot markers use the first four). */
 struct Quint
 {
@@ -1354,7 +1332,6 @@ u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 u32 *rom_table_ptr(u32 bank, u32 index);
 void update_obj_list(void);
 void obj_list_pass_0a8c(void);
-
 
 extern struct SaveMenuSprite *gSaveMenuSprites;
 extern struct SaveMenuSprite *gUnk_03000FF8;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -129,21 +130,7 @@ void hero_a_sprite_set_targets(struct HeroBody *body);
 void hero_a_step_stage_fx(struct HeroBody *body);
 void active_targets_hero_pair_place_finish_b(struct HeroBody *body);
 
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
-
 extern u8 gSys[];
-
-struct StepWorldMode
-{
-    u8 low2 : 2;
-    u8 mid2 : 2;
-    u8 mode : 2;
-    u8 high2 : 2;
-} __attribute__((packed));
 
 struct StepFlagBits
 {
@@ -157,12 +144,6 @@ struct StepSpriteBits
     u8 unk0 : 1;
     u8 mode : 2;
     u8 unk3 : 5;
-} __attribute__((packed));
-
-struct StepCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
 } __attribute__((packed));
 
 void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);

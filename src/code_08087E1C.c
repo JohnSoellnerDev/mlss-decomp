@@ -1,13 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct Frame
-{
-    u8 filler0[0x2];
-    u16 count;
-    u8 filler4[0x6 - 0x4];
-    s8 k6;
-};
 
 struct Pose
 {
@@ -38,32 +31,11 @@ struct HalfPair
     s16 hi;
 };
 
-struct PoseFlagsBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
 struct PoseFlags12Bit4
 {
     u8 lo4 : 4;
     u8 bit4 : 1;
     u8 hi3 : 3;
-};
-
-struct PoseFlags11Bits
-{
-    u8 unk0 : 6;
-    u8 mirror : 1;
-    u8 unk7 : 1;
-};
-
-struct FlagsBits
-{
-    u8 unk0 : 5;
-    u8 rebuild : 1;
-    u8 unk6 : 2;
 };
 
 /* Actor.flags bit (FlagsBits.rebuild) the step_motion functions set when the motion is done */

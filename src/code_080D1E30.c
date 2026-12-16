@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct BodyData
@@ -44,12 +45,6 @@ struct SpriteEntry
     u8 anim;
 };
 
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
-
 struct ActiveBit
 {
     u8 lo5 : 5;
@@ -62,14 +57,6 @@ struct SpriteMirrorByte
     u8 lo6 : 6;
     u8 mirror : 1;
     u8 hi : 1;
-};
-
-struct SpriteModeByte
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 active : 1;
-    u8 hi : 4;
 };
 
 struct Body

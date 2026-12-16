@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 void heap_free_b(void *p);
@@ -23,13 +24,6 @@ void obj_set_pos(void *obj, u32 x, u32 y);
 void update_obj_sprite_pos(void *obj, u32 a, u32 b);
 void obj_load_scaled_anims(u32 a, u32 b);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// obj_setup_slot's byte flag is built straight in its stack slot (slot address first, then the
-// value): a BLKmode one-byte aggregate, kept out of a register by the zero-length array.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
 void obj_list_pass_0a8c(void);

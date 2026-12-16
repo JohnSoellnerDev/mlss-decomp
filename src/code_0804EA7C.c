@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct HalfBit4
 {
@@ -234,13 +235,6 @@ extern u8 gUnk_02000001[];
 extern const u8 gFacingTable[];
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 

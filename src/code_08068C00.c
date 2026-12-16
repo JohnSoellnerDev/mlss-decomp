@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -18,16 +19,6 @@ struct ActorPart
     s16 unkF6;
     u8 filler0F8[0x111 - 0xF8];
     u8 flags111;
-};
-
-struct ActorFlags79Bits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 high : 2;
 };
 
 struct ObjFlags77

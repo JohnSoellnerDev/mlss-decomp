@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 #define POSE_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
@@ -24,13 +25,6 @@ struct ActorPart
     s16 partner;
     u8 filler0EE[0x113 - 0xEE];
     u8 unk113;
-};
-
-struct ActorPoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
 };
 
 struct SpriteNode

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Sprite
@@ -51,13 +52,6 @@ struct SpriteModeBits
     u8 lo1 : 1;
     u8 mode : 2;
     u8 hi5 : 5;
-};
-
-struct FlagBit5
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
 };
 
 struct FlagBit1

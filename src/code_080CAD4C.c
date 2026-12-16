@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -40,24 +41,10 @@ struct HeroCcBits
     u8 high : 1;
 };
 
-struct HeroFlag111Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
-};
-
 struct HeroSpan
 {
     s16 a;
     s16 b;
-};
-
-struct HeroExt
-{
-    u8 filler0[0x04];
-    s8 ofsA;
-    s8 ofsB;
 };
 
 struct HeroData
@@ -196,13 +183,6 @@ struct WorldModeBits
     u8 lo4 : 4;
     u8 f45 : 2;
     u8 hi2 : 2;
-} __attribute__((packed));
-
-struct WorldMode2Bits
-{
-    u8 lo2 : 2;
-    u8 g23 : 2;
-    u8 hi4 : 4;
 } __attribute__((packed));
 
 static inline void world_mode_set_bit5(void)
@@ -576,7 +556,6 @@ void hero_a_jitter_apply_partner(struct HeroBody *body)
     }
 }
 
-
 /*
  * Slides hero A, with hero B on top of it, along X: the velocity decays to 90% a frame, but
  * while 10% of the distance from A's target + 0x3C pixels to the partner's target is further
@@ -623,7 +602,6 @@ void hero_a_jitter_dx_step_anim(struct HeroBody *body)
         body->state = hero_b_step_window_cb508;
     }
 }
-
 
 void obj_stop(struct HeroBody *body);
 void hero_b_step_in_range_pose_fx(struct HeroBody *body);

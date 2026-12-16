@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -155,20 +156,6 @@ struct World
     struct HeroBody *layers;
     u8 filler7C[0x24C - 0x7C];
     void *trackedObj;
-};
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
-struct HeroSysKeys
-{
-    u8 filler0[0x3E];
-    u16 keys;
 };
 
 extern struct World *gWorld;

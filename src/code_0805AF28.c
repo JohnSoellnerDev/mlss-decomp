@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct MapAnimSlot
@@ -123,20 +124,6 @@ struct BgSlotEntry
 
 extern const struct BgSlotEntry gBgSlotTable[];
 
-struct MapAnimEntry
-{
-    u8 flag;
-    u8 type;
-    u16 unk2;
-    void *chunks;
-};
-
-struct MapAnimChunk
-{
-    u16 x;
-    u16 y;
-};
-
 extern const void *gAnimListTable[];
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 extern const u16 gMetatileIndexTable[][2];
@@ -173,16 +160,6 @@ struct Layer3Flags
     u16 top : 1;
 };
 
-struct SelRecord
-{
-    u8 animIndex;
-    u8 metatileIndex;
-    u8 chunkIndex0;
-    u8 chunkSet;
-    u8 filler4;
-    u8 spriteIndex;
-    u8 filler6[6];
-};
 extern const struct SelRecord gSelTable[];
 
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);

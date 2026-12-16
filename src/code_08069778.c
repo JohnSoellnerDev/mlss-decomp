@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -27,32 +28,8 @@ struct ActorCands
     u8 *cand74;
 };
 
-struct PoseModeBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
-
-struct ActorFlags79Bits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
 
 struct ObjFlags77
 {

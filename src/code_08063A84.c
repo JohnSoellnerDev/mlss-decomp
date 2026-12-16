@@ -1,11 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ActorDesc
-{
-    u8 filler0[0x0C];
-    u8 order;
-};
 
 struct ActorPose
 {
@@ -103,13 +98,6 @@ struct Flags78Bits
     u8 low5 : 5;
     u8 kind : 3;
 };
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
 
 // The child takes over bits 5 and 6 of the flag byte at +0x7F of its part.
 static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *part)

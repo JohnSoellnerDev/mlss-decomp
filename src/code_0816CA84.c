@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct RawKeys
@@ -221,13 +222,6 @@ void obj_step_children(struct ChildObj *obj);
 void obj_script_step(void *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *part, s32 pos, s32 a, s32 b, s32 c, ByteArg d);
-// Some calls build obj_setup_slot's byte flag straight in its stack slot (slot address first,
-// then the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 #define OBJ_SETUP_SLOT_FLAG ((void (*)(void *, s32, s32, s32, s32, SlotFlagArg))obj_setup_slot)
 u32 obj_is_done(void *obj);

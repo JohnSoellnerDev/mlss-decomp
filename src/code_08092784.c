@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct PoseBits
@@ -26,13 +27,6 @@ struct ObjFlagBits
     u8 switchA : 1;
     u8 switchB : 1;
     u8 unk7 : 1;
-};
-
-struct DataLockBits
-{
-    u8 unk0 : 2;
-    u8 locked : 1;
-    u8 unk3 : 5;
 };
 
 struct Data

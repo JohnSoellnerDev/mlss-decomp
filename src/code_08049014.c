@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SlotBuf
@@ -115,12 +116,6 @@ struct SpriteObj
     u16 unk1C;
     u8 unk1E;
     u8 flags1F;
-};
-
-struct Bit0Byte
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
 };
 
 struct Bits1F
@@ -358,13 +353,6 @@ struct ContactLink
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
@@ -469,7 +457,6 @@ void flags_obj_update_stage(struct UnitObj *obj, u8 switchStage)
     obj_set_id(obj, spriteId);
     ((struct StageBits *)&obj->bits214)->stage = 3;
 }
-
 
 // Puts the bro in stage 4 and state UNIT_STATE_4: on entering it, body sprite 0x103B for Mario
 // (variant54 0; 0x103C with flags35B bit 3) or 0x1052 for Luigi; already in it, the animation
@@ -642,7 +629,6 @@ void obj_setup_aux_sprite(struct UnitObj *obj, u32 offsetSet)
     obj->aux36C->unkE = obj->auxOfs374 + obj->sub->unkE;
     ((struct Mode12Byte *)&obj->aux36C->flags12)->mode = 0;
 }
-
 
 /* Shows sprite 0x1045 (animation 1) as the unit's attached sprite (aux36C): it takes bits 0-3 of the
  * unit's sprite's flags1F and sits at the unit sprite's position, offset by (0, 0, -4), animation
@@ -987,7 +973,6 @@ u8 *find_table_entry(struct UnitObj *obj, u8 *boxTable)
     return 0;
 }
 
-
 struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY, ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
@@ -1147,7 +1132,6 @@ void obj_reset_anim_code(struct UnitObj *unit)
     code >>= 1;
     ((struct Bits6Low *)&unit->flags352)->b5 = code & one;
 }
-
 
 void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 count, u8 flag)
 {

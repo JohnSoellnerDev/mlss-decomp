@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -175,14 +176,6 @@ void display_flush(void);
 void sprite_objects_draw_obj_tiles(u32 a, u32 b);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct HeroBody *owner);
 void hero_b_sprite_grow_a_place(struct HeroBody *body);
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 static inline void world_mode_or1(void)
 {

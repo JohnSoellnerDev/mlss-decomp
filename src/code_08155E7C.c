@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "transition.h"
 
 extern u8 *gGamePtr;
@@ -135,13 +136,6 @@ extern u8 gUnk_02000050[];
 extern u16 gUnk_02000008;
 extern u16 gUnk_02000004;
 extern u16 gUnk_02000080;
-/* per scene state (game[GAME_STATE]): its tilemap at +0x14 */
-struct SceneStateEntry
-{
-    u8 filler0[0x14];
-    const void *tilemap;
-    u8 filler18[0x20 - 0x18];
-};
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
 /* gUnk_03001014: the iris window hblank_iris_window draws */
@@ -475,12 +469,6 @@ struct TransDf00
     s32 iris;                       /* 0x40 */
     struct DdfPos savedFocus;       /* 0x44 */
     struct DdfChar *focus;          /* 0x4C */
-};
-
-struct SysKeys2A
-{
-    u8 filler0[0x2A];
-    u16 keys;
 };
 
 #define DDF_TEXT(ofs) (((const struct LangText *)(gText + (ofs)))->text[gSys[0x8C0]])

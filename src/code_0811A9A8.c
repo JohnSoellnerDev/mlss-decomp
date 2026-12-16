@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 /* Key state of the menu (gUnk_03000388): pressed keys at +2, repeating keys at +6 */
@@ -49,27 +50,6 @@ struct PageSpriteBits
     u8 mode : 2;
     u8 bit3 : 1;
     u8 rest : 4;
-};
-
-/* One scrolling layer of a WindowSlide (0x10 bytes) */
-struct SlideLayer
-{
-    u16 tile;
-    u16 x;
-    u16 y;
-    u8 dx;
-    u8 dy;
-    u8 on;
-    u8 unkD;
-    u8 fillerA[0x10 - 0xA];
-};
-
-struct WindowSlide
-{
-    u8 filler0[0xC];
-    u8 state;
-    u8 fillerD[0x14 - 0xD];
-    struct SlideLayer layers[3];
 };
 
 /* The menu window object (as in code_08118A0C.c) */
@@ -145,15 +125,6 @@ struct ItemEntry
     u8 filler5[0x10 - 0x5];
 };
 
-/* gSymbolTable: 0xC bytes per entry kind */
-struct SymbolEntry
-{
-    u32 unk0;
-    u16 sprite;
-    u16 filler6;
-    u32 record;
-};
-
 /* A bro's record in gParty (0x3C bytes) */
 struct PartyStats
 {
@@ -214,7 +185,6 @@ void setup_obj_10bc(void *obj, u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 /* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
 #define place_category(obj) \
     ((obj)->sprite30->y = 0x2C - ((u8)menu_flag(0x220) << 4) - ((u8)menu_flag(0x222) << 3) + (obj)->sel19E * (0x20 - ((u8)menu_flag(0x222) << 3)))
-
 
 /* After the entries of the current place were collected again: clamps the chosen entry and the
  * cursor row to the new count (oldCount is the count before). */

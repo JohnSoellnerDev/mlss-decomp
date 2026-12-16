@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct Obj;
 
@@ -48,13 +49,6 @@ struct Owner
     u8 level;
     u8 filler76[0x32];
     u32 unkA8;
-};
-
-struct SpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
 };
 
 struct World

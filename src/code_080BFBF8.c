@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -48,12 +49,6 @@ struct HeroDataFlagBits
     u8 unk0 : 1;
     u8 bit1 : 1;
     u8 unk2 : 6;
-};
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
 };
 
 struct HeroData
@@ -131,14 +126,6 @@ struct Hero
     u8 filler0[0x08];
     struct HeroBody body;
 };
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 struct World
 {
@@ -655,10 +642,6 @@ void hero_b_step_and_release(struct HeroBody *body)
         body->state = hero_pair_timer_step_06f0;
     }
 }
-
-
-
-
 
 /* World mode bits 4-5: set bit 4. */
 static inline void world_mode_or1(void)

@@ -1,10 +1,5 @@
 #include "global.h"
-
-struct ActorDesc
-{
-    u8 filler0[0x0C];
-    u8 order;
-};
+#include "structs.h"
 
 struct ActorPose
 {
@@ -104,13 +99,6 @@ struct Flags78Bits
     u8 low5 : 5;
     u8 kind : 3;
 };
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
 
 // The spawned child takes over the kind and two flag bits of its parent.
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 struct EffectObj
 {
@@ -26,7 +27,6 @@ struct SpritePos
     s16 x;
     s16 y;
 };
-
 
 struct Timer
 {
@@ -358,13 +358,6 @@ struct SpriteFlags11
     u32 bit7 : 1;
 };
 
-struct Triple
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 static inline void vec3_set(s32 *v, s32 x, s32 y, s32 z)
 {
     v[0] = x;
@@ -388,13 +381,6 @@ static inline void triple_add(struct Triple *a, struct Triple *b)
     a->z += b->z;
 }
 
-/* A flag byte the caller builds straight in its stack slot (slot address first, then the value):
- * the zero-length array makes the one-byte struct BLKmode, so it never goes through a register. */
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 extern s16 gUnk_0300102C;

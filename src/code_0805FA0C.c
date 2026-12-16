@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -73,13 +74,6 @@ struct ActorObj
     s16 dx;
     s16 dy;
     s16 dh;
-};
-
-struct PoseModeBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 // A trail node (as in code_080DD204.c); ActorObj embeds the head of its chain at 0x0C.

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Sprite
@@ -254,29 +255,6 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 tx, s32 ty);
 void obj_move_interp(struct Enemy *ent);
 void move_handler_timed_callback(void);
 extern const u8 gFrameAttrTable[];
-
-/* obj + 0x100: the enemy's four moves and the path it walks (load_path_points fills the path). */
-struct EnemyRoute
-{
-    u16 speed[4];   /* 0x100 */
-    u16 palette[4]; /* 0x108 */
-    u8 filler10[0x30 - 0x10];
-    u8 lo2 : 2;     /* 0x130: what happens at the path's end */
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    s8 count;       /* 0x131: number of points */
-    s16 x[16];      /* 0x132 */
-    s16 y[16];      /* 0x152 */
-    u8 filler72[0x92 - 0x72];
-    s8 cur;         /* 0x192 */
-    s8 next;        /* 0x193 */
-};
-
-struct SysKeys2A
-{
-    u8 filler0[0x2A];
-    u16 keys;
-};
 
 /* One frame of the fade prompt: fades the screen in from black (unk2E, written to the BLDY shadow),
  * moves the two-choice cursor (unk28) with Up and Down, wrapping round, and ends the fade

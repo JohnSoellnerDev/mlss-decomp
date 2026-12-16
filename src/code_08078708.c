@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 #include "pair_shot.h"
 
@@ -133,34 +134,6 @@ struct Flags79Bits
     u8 low5 : 5;
     u8 bit5 : 1;
     u8 high : 2;
-};
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
-
-struct Lo5Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
-/* a position along a shot's path (the list at SpriteObj + 0xC) */
-struct PathNode
-{
-    struct PathNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
 };
 
 struct SpriteWorld

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ActorPose
 {
@@ -7,13 +8,6 @@ struct ActorPose
     u8 flags;
     u8 filler13[0x21 - 0x13];
     u8 busy;
-};
-
-struct ActorPoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
 };
 
 struct ActorFlagBits

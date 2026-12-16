@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SysRam
@@ -67,18 +68,6 @@ struct PartyState
     u8 unk13A[0x38];
     u8 unk172[0x38];
     u8 unk1AA[0x10];
-};
-
-struct RowEntry
-{
-    u8 filler0[6];
-    u8 unk6;        /* stat kind of the first bonus (0x64-0x67) */
-    u8 filler7;
-    u16 unk8;       /* amount of the first bonus */
-    u8 unkA;        /* stat kind of the second bonus */
-    u8 fillerB;
-    u16 unkC;       /* amount of the second bonus */
-    u8 fillerE[0x14 - 0xE];
 };
 
 #define PARTY ((struct PartyState *)gParty)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -187,29 +188,6 @@ struct BgReqBits
     u8 filler0;
     u8 lo5 : 5;
     u8 win0On : 1; /* DISPCNT_WIN0_ON */
-    u8 rest : 2;
-};
-
-/* Window bounds in the buffered I/O copy (WIN0H at 0x40, WIN0V at 0x44). */
-struct BgReqWin
-{
-    u8 filler0[0x40];
-    u8 win0Right;
-    u8 win0Left;
-    u8 filler42[2];
-    u8 win0Bottom;
-    u8 win0Top;
-};
-
-/* What shows in a window: one byte of WININ / WINOUT in the buffered I/O copy (gBgRequestPtr) */
-struct WinLayerBits
-{
-    u8 bg0 : 1;
-    u8 bg1 : 1;
-    u8 bg2 : 1;
-    u8 bg3 : 1;
-    u8 obj : 1;
-    u8 effects : 1;
     u8 rest : 2;
 };
 

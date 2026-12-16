@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -8,13 +9,6 @@ struct HeroSprite
     u8 flags;
     u8 filler13[0x20 - 0x13];
     u8 layer;
-};
-
-struct HeroLayer
-{
-    struct HeroLayer *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
 };
 
 struct KeyState

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct PairSpr
 {
@@ -31,13 +32,6 @@ struct PairVtbl
     u8 filler40[0x68 - 0x40];
     struct VtSlot step68;
 };
-
-/* A byte whose low 3 bits are a direction. */
-struct DirByte
-{
-    u8 dir : 3;
-    u8 rest : 5;
-} __attribute__((packed));
 
 /* The helper sprite attached to a part (PairSub.attached36C). */
 struct PairAux
@@ -209,12 +203,6 @@ struct PairObj
     void *map304;
 };
 
-struct StateLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
 struct Bit0
 {
     u8 b0 : 1;
@@ -242,19 +230,6 @@ struct Bit6
     u8 bit7 : 1;
 };
 
-struct Bit7
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
-struct ModeBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 struct Bit5
 {
     u8 lo5 : 5;
@@ -276,29 +251,6 @@ struct Bit4
     u8 rest : 3;
 };
 
-struct BitsLo5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-/* Byte flags cleared through a halfword view (keeps the mask constant for the second byte). */
-struct HalfBit3
-{
-    u16 lo : 3;
-    u16 bit3 : 1;
-    u16 hi : 12;
-};
-
-struct HalfBit6
-{
-    u16 lo : 6;
-    u16 bit6 : 1;
-    u16 hi : 9;
-};
-
 /* PairSub halfword 0x24 (input bits): a two-bit field at bit 7 */
 struct Input24Half
 {
@@ -306,24 +258,6 @@ struct Input24Half
     u32 b7 : 2;
     u32 hi : 7;
 } __attribute__((packed, aligned(2)));
-
-/* PairSub word 0x24: two-bit fields at bits 7 and 15 */
-struct Input24Bits
-{
-    u32 lo : 7;
-    u32 b7 : 2;
-    u32 mid : 6;
-    u32 b15 : 2;
-    u32 hi : 15;
-};
-
-/* PairSub word 0x20C: bits 15-17 */
-struct Move20CBits
-{
-    u32 lo : 15;
-    u32 kind : 3;
-    u32 hi : 14;
-};
 
 /* Party counters read by the pair moves. */
 struct PartyCounts

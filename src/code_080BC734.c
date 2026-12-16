@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -35,13 +36,6 @@ struct HeroCcBits
 {
     u8 low : 7;
     u8 high : 1;
-};
-
-struct HeroFlag111Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
 };
 
 struct HeroSpan
@@ -497,14 +491,6 @@ void hero_pair_b_follow_partner(struct HeroBody *body)
     }
 }
 
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 static inline void world_mode_or2(void)
 {
     ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 2;
@@ -623,7 +609,6 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
         p = p->link;
     }
 }
-
 
 void sprite_objects_draw_obj_tiles(u32 a, u32 b);
 void hero_b_link_partner_fx_rate(struct HeroBody *body);

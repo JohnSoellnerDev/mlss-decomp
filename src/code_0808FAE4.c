@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct LockBits
@@ -23,70 +24,13 @@ struct ActionBits
     u8 high : 5;
 };
 
-struct ActionBit6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct ChildFlagBits
-{
-    u8 first : 1;
-    u8 rest : 7;
-};
-
-struct WorldMode
-{
-    u8 filler0[0x9];
-    u8 mode;
-};
-
 extern struct WorldMode *gWorld;
-
-struct PoseHoldBit
-{
-    u8 low : 4;
-    u8 hold : 1;
-    u8 high : 3;
-};
 
 struct PoseFlagBits
 {
     u8 unk0 : 1;
     u8 mode : 2;
     u8 rest : 5;
-};
-
-struct FlagsPhase
-{
-    u8 phase : 3;
-    u8 rest : 5;
-};
-
-struct HoldPose
-{
-    u8 filler0[0x11];
-    u8 turn;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 result;
-    u8 filler21[0x23 - 0x21];
-    u8 count;
-};
-
-struct HoldData
-{
-    u8 filler0[0xE0];
-    s32 ground;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0x111 - 0xEE];
-    u8 lock;
-    u8 filler112[0x114 - 0x112];
-    u32 slotValue;
-    u8 filler118[0x12D - 0x118];
-    u8 kind;
 };
 
 struct HoldActor

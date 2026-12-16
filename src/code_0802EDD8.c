@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C, 0x570 bytes */
@@ -123,19 +124,6 @@ struct Bit2Bits
     u8 lo2 : 2;
     u8 bit2 : 1;
     u8 rest : 5;
-};
-
-struct Half20A
-{
-    u16 lo7 : 7;
-    u16 b78 : 2;
-    u16 rest : 7;
-};
-
-struct Bit7Bits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
 };
 
 struct Bit1Bits
@@ -934,13 +922,6 @@ struct PairTile
     u32 unk24 : 8;
 };
 
-// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 struct PairTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 u8 obj_on_tile_18(void *sub);

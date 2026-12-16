@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -32,14 +33,6 @@ struct HeroSpriteBits
 {
     u8 unk0 : 1;
     u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct HeroChildFlagBits
-{
-    u8 bit0 : 1;
-    u8 unk1 : 1;
-    u8 bit2 : 1;
     u8 unk3 : 5;
 };
 
@@ -180,13 +173,6 @@ struct WorldModeBits
     u8 lo4 : 4;
     u8 f45 : 2;
     u8 hi2 : 2;
-} __attribute__((packed));
-
-struct WorldMode2Bits
-{
-    u8 lo2 : 2;
-    u8 g23 : 2;
-    u8 hi4 : 4;
 } __attribute__((packed));
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */

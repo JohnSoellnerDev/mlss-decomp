@@ -1,5 +1,6 @@
 /* agbcc: -funroll-loops -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 extern void *gUnk_03001074;
@@ -38,17 +39,6 @@ struct TextLevels
 {
     u8 base : 4;
     u8 cur : 4;
-} __attribute__((packed));
-
-/* TextPrinter.flags */
-struct TextFlags
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 align : 2; // TEXT_ALIGN_*
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
 } __attribute__((packed));
 
 /* TextPrinter.flags and .width as one u16 */
@@ -675,7 +665,6 @@ struct Mt19937
 
 /* The game's random number generator. */
 extern struct Mt19937 *gUnk_03001078;
-
 
 /*
  * Returns the next 32-bit random number of the Mersenne Twister (MT19937),

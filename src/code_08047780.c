@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 /* The object's main sprite */
 struct FieldSub
@@ -218,14 +219,6 @@ struct FieldBit7
 {
     u8 low : 7;
     u8 b7 : 1;
-};
-
-struct FlagPairs
-{
-    u8 b01 : 2;
-    u8 b23 : 2;
-    u8 b45 : 2;
-    u8 b67 : 2;
 };
 
 struct FieldTail

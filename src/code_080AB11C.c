@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -143,20 +144,11 @@ u32 find_frame_entry(struct HeroBody *obj, u32 index);
 void hero_a_on_partner(struct HeroBody *body);
 void hero_a_link_to_partner_fx(struct HeroBody *body);
 
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /* World mode bits 4-5: set bit 5. */
 static inline void world_mode_or2(void)
 {
     ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 2;
 }
-
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct HeroBody *a, s32 x)

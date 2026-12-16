@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct Cell
 {
@@ -75,19 +76,6 @@ struct Enemy
     u8 unk33E;
     u8 filler33F[0x344 - 0x33F];
     struct Enemy *unk344;
-};
-
-struct BitsMode
-{
-    u8 low : 3;
-    u8 high : 5;
-};
-
-struct BitsFlag1D6
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
 };
 
 struct Bits1D8

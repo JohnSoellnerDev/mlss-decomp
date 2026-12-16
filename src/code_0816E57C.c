@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct EffectObj
 {
@@ -93,14 +94,6 @@ void free_if_bit0_b(void *ptr, u32 flags);
 void window_destroy(void *window, u32 flags);
 void obj_run_callbacks(void);
 void set_flags_2_3(u32 hook);
-// The original builds the byte flags of obj_setup_slot and obj_setup_move straight in their
-// stack slots (slot address first, then the value): a BLKmode one-byte aggregate (see
-// code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -14,13 +15,6 @@ struct HeroSprite
 
 // HeroBody.mode: the body is shown and can be animated.
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-struct HeroLayer
-{
-    struct HeroLayer *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
-};
 
 struct KeyState
 {

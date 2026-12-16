@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "rope_jump.h"
 
 extern u8 fill_rect_4bpp_clip[];
@@ -611,14 +612,6 @@ extern const u8 gHeapTagRaw[];
 extern u16 gUnk_0200000E[];
 extern u16 gUnk_02000080[];
 
-// One of the rope's 15 points (the path object's table).
-struct RopePoint
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 // init_vt_08cdeb38 (code_08167E7C.c), inlined: a rope turner.
 static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *table)
 {
@@ -1060,9 +1053,6 @@ static inline void phase4_set_tables_28_2c(struct Phase4Obj *obj, const void *ta
     obj_set_table_fields(obj->unk28, table_a);
     obj_set_table_fields(obj->unk2C, table_b);
 }
-
-// One of the rope's 15 points (as in code_08167E7C.c).
-struct AvgSample { s32 v; s32 pad[2]; };
 
 // The mean x (rope + 0) or z (rope + 8) of the rope's 15 points (avg_fields_sdiv15_b/_a).
 static inline s32 rope_mean_x(void *rope)

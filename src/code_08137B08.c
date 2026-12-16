@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Enemy;
@@ -137,23 +138,6 @@ struct Bits20D
     u8 lo3 : 3;
     u8 bit3 : 1;
     u8 hi4 : 4;
-};
-
-/* obj + 0x100: the enemy's four moves and the path it walks (see code_08137510.c). */
-struct EnemyRoute
-{
-    u16 speed[4];   /* 0x100 */
-    u16 palette[4]; /* 0x108 */
-    u8 filler10[0x30 - 0x10];
-    u8 lo2 : 2;     /* 0x130: what happens at the path's end */
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    s8 count;       /* 0x131: number of points */
-    s16 x[16];      /* 0x132 */
-    s16 y[16];      /* 0x152 */
-    u8 filler72[0x92 - 0x72];
-    s8 cur;         /* 0x192 */
-    s8 next;        /* 0x193 */
 };
 
 /* obj + 0x138: the area the enemy stays in (unk138-unk13E), at route + 0x38. */
@@ -361,7 +345,6 @@ void obj_random_pose_short(struct Owner *owner, struct Enemy *obj, u32 *out)
     out[0] = (u32)move_step_handler;
 }
 
-
 /* Shows and activates `anchor` and puts it on top of `obj`, unless it is hidden (unk20C bit 0) or
    busy (unk33C bits 1-2). Returns whether it did. */
 static inline u32 obj_try_link_anchor(struct Enemy *anchor, struct Enemy *obj)
@@ -406,7 +389,6 @@ void obj_link_sprites(struct Owner *owner, struct Enemy *obj)
         *(u16 *)(fields58 + 0x17A) = 120; /* obj->unk1D2 */
     }
 }
-
 
 /* Picks a random move for obj: a length from unk130, a speed and palette from unk100/unk108, and the
  * point it moves back to (unk1B8/unk1BA). side 0-3 is that side of the area; a larger value picks one
@@ -491,7 +473,6 @@ void obj_random_offset(struct Enemy *obj, u16 side)
     moveBack->unk164 = zero;
 }
 
-
 /* Picks one of the enemy's four moves at random (speed, palette, start point), then steps the route
    one point along its path: forward or back, and the path's end follows lo2. */
 void obj_random_offset_step(struct Enemy *obj)
@@ -560,7 +541,6 @@ void obj_random_offset_step(struct Enemy *obj)
     }
 }
 
-
 /*
  * Picks a random move: a length from unk130, a speed (and its palette) from unk100/unk108, and a new
  * facing at right angles to the current one (up or down when facing sideways, else left or right).
@@ -619,7 +599,6 @@ void obj_random_facing_target(struct Enemy *obj)
         break;
     }
 }
-
 
 /* Picks a random move for obj that keeps it inside the area around center: a length from unk130, a
    direction among the sides that still have room, and a speed and palette from unk100/unk108. */
@@ -776,7 +755,6 @@ void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
     obj->unk23E = speed << 4;
 }
 
-
 /* Starts a straight move at unk23E speed towards (targetX, targetY), relative to the current position
  * when mode is 1: records the start and target, sets the per-axis velocity (+-speed or 0), the heading
  * (0xFF when not moving), the move's length, and the moving flag 0x800 in unkF8. */
@@ -860,7 +838,6 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
     flagValue = *flagp | 0x800;
     *flagp = flagValue;
 }
-
 
 // Starts a straight move of obj to (targetX, targetY), an offset from its position when mode
 // is 1, that obj_move_interp then plays out: stores the start and target, the distance in

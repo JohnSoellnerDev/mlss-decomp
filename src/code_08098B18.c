@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 /* sprite flags: the current animation has finished */
@@ -180,11 +181,6 @@ struct Entry
     struct Part *part;
 };
 
-struct SysHead0
-{
-    u16 unk0;
-};
-
 struct World
 {
     u8 filler0[0x0C];
@@ -219,12 +215,6 @@ extern u8 gUnk_02000460[];
 extern u8 gUnk_02000280[];         /* OBJ palette shadow: 16 palettes of 0x20 bytes */
 extern const u16 gTileHalfTable[]; /* archive entry numbers of the pictures in gUnk_089F46B0 */
 extern const u8 gUnk_089F46B0[];   /* picture archive: u32 offsets (from its start) to its entries */
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
 
 static inline void *focus_obj(void)
 {

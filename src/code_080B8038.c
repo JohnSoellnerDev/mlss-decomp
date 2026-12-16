@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -23,13 +24,6 @@ struct HeroCcBits
 {
     u8 low : 7;
     u8 high : 1;
-};
-
-struct SpriteListItem
-{
-    struct SpriteListItem *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
 };
 
 struct WorldFlagBits

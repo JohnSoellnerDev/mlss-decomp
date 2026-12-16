@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Pose
@@ -74,14 +75,6 @@ struct Actor
     s16 dh;
 };
 
-struct ActBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 kind : 3;
-    u8 unk6 : 2;
-};
-
 #define ACT_MODE_MASK 0x06 // ActBits.mode
 #define ACT_KIND_MASK 0x38 // ActBits.kind: set when the action is interrupted
 
@@ -105,20 +98,6 @@ struct PoseFlagBits
 
 #define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-
-struct PoseDirBits
-{
-    u8 unk0_0 : 6;
-    u8 turn : 1;
-    u8 unk0_7 : 1;
-};
-
-struct DataLockBits
-{
-    u8 unk0 : 2;
-    u8 locked : 1;
-    u8 unk3 : 5;
-};
 
 struct ListEntry
 {
@@ -308,7 +287,6 @@ void orbit_position_b(struct Actor *obj)
     *(u8 *)&obj->pose->flags |= 0x10; // PoseFlagBits.hold
     obj->step = obj->step + 1;
 }
-
 
 static inline void finish_pose_and_action(struct Actor *obj)
 {
@@ -1122,7 +1100,6 @@ void jump_orbit_hold_b(struct Actor *obj)
     obj->step = obj->step + 1;
 }
 
-
 /* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
  * (angle += angle speed, the speed bent towards obj's facing), steps obj's animation 0x2054
  * through frames 1-5, and at step 9 releases the child and goes on to jump_orbit_end_b. */
@@ -1178,7 +1155,6 @@ void jump_orbit_circle_b(struct Actor *obj)
     *(u8 *)&obj->pose->flags |= 0x10; /* PoseFlagBits.hold = 1 */
     obj->step = obj->step + 1;
 }
-
 
 /* Ends the jump-orbit action's second half: unlocks the object's data, then ends the action at once
  * when its action bits (0x38) are set. Otherwise it counts the step up and ends the action after 24 steps. */

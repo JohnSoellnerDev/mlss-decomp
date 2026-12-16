@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Entity
@@ -193,24 +194,10 @@ struct Flags8
     u8 bit7 : 1;
 };
 
-struct SubBits11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct Lo3Bits
 {
     u8 lo3 : 3;
     u8 rest : 5;
-};
-
-struct Lo2Bits
-{
-    u8 lo2 : 2;
-    u8 rest : 6;
 };
 
 /* Bitfield view of the Entity flag bytes at +0x130 and +0x137 (set_entity_field). */
@@ -255,12 +242,6 @@ struct Bits24
     u16 mid4 : 4;
     u16 hi2 : 2;
     u16 rest : 7;
-};
-
-struct SignedId7
-{
-    s8 id : 7;
-    u8 top : 1;
 };
 
 struct Mid3Bits
@@ -1442,17 +1423,6 @@ u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmd)
     slot->unk12 = p[2];
     return 1;
 }
-
-/* Screen shake in gEffectState (see code_080EF3BC.c): the offset swings between -amp and +amp. */
-struct BobbingState
-{
-    u8 filler0[0x55D];
-    s8 step;
-    u16 count : 6;
-    u16 amp : 7;
-    u16 mode : 2;
-    u16 useAlt : 1;
-};
 
 /* Command that starts the screen shake in gEffectState: args are useAlt (shake y instead of x), amp,
    step and count, then the shake's mode is set to 2. Returns 1. */

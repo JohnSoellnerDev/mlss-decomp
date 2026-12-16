@@ -1,30 +1,11 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ByteBit0
-{
-    u8 bit0 : 1;
-    u8 hi : 7;
-};
 
 struct ByteBit7
 {
     u8 low7 : 7;
     u8 bit7 : 1;
-};
-
-struct ActorSprite
-{
-    s16 unk0;
-    u8 filler2[0x6 - 0x2];
-    s16 scale; /* 0x100 = full size */
-    u8 filler8[0xC - 0x8];
-    s16 unkC;
-    u8 filler0E[0x11 - 0xE];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x21 - 0x13];
-    u8 kind;
 };
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
@@ -131,12 +112,6 @@ struct ModeBits
     u8 low : 3;
     u8 mode : 3;
     u8 high : 2;
-};
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
 };
 
 struct World

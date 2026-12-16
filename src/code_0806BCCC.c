@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -94,13 +95,6 @@ struct ActorObj
     s16 dh;
 };
 
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
-
 struct Flags78Bits
 {
     u8 low5 : 5;
@@ -118,12 +112,6 @@ struct ObjFlags77
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
 
 // The spawned child takes over flag bits 5 and 6 of its parent.
 static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct VtSlot
 {
@@ -73,12 +74,6 @@ struct MainObj
     struct SpriteObj *sprite;
 };
 
-struct ListHeadX
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
-
 struct Bit0
 {
     u8 bit0 : 1;
@@ -138,13 +133,6 @@ struct MapWindow
     u8 *fader;          /* fades the screen in and out */
 };
 
-struct Lo4Bits
-{
-    u8 lo2 : 2;
-    u8 b23 : 2;
-    u8 rest : 4;
-};
-
 struct Mid8Bits
 {
     u16 b0 : 1;
@@ -172,18 +160,6 @@ struct SpriteFlags
     u8 b23 : 2;
     u8 b45 : 2;
     u8 b67 : 2;
-};
-
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
 };
 
 struct Word20C

@@ -1,12 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct HalfBit5
-{
-    u16 lo : 5;
-    u16 bit5 : 1;
-    u16 hi : 10;
-};
 
 struct ActorPose
 {

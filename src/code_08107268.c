@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct Sprite
 {
@@ -135,12 +136,6 @@ struct Pos
     s32 x;
     s32 y;
     s32 z;
-};
-
-struct Scroll
-{
-    u8 filler0[0x10];
-    s32 pos10;
 };
 
 struct Callback

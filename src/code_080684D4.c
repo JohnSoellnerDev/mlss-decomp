@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Pose
@@ -83,13 +84,6 @@ void actor_slide_left_to_target(struct Actor *obj);
 void obj_wait_child_then_place(struct Actor *obj);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
 u32 query_contact(struct Actor *obj, u32 a, u32 b);
-
-struct ObjFlags79Bit0
-{
-    u8 filler0[0x79];
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 
 struct Flags78Bits
 {

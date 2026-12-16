@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -67,15 +68,6 @@ struct Tile
     u8 unk31 : 1;
 };
 
-struct GroundBits
-{
-    u8 bit0 : 1;
-    u8 onTile : 1;
-    u8 side : 2;
-    u8 art : 2;
-    u8 hi : 2;
-} __attribute__((packed));
-
 struct ByteBits
 {
     u8 b0 : 1;
@@ -87,13 +79,6 @@ struct ByteBits
     u8 b6 : 1;
     u8 b7 : 1;
 } __attribute__((packed));
-
-struct Word24
-{
-    u32 lo : 15;
-    u32 mode : 2;
-    u32 hi : 15;
-};
 
 struct SettleObj
 {
@@ -902,12 +887,6 @@ enum MoveKind
 
 /* v / d rounded to nearest (d a power of two) */
 #define DIV_ROUND(v, d) ((v) / (d) + (((v) / ((d) / 2)) & 1))
-
-struct Lo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
 
 u32 arc_tan2(s32 y, s32 x);
 

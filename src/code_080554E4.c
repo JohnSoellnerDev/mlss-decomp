@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct OverlayObj
@@ -122,29 +123,10 @@ struct SysFlags888
     u8 hi : 5;
 } __attribute__((packed));
 
-struct Lo4Bits
-{
-    u8 lo2 : 2;
-    u8 b23 : 2;
-    u8 rest : 4;
-};
-
 struct Bit5Bits
 {
     u8 lo5 : 5;
     u8 bit5 : 1;
-    u8 rest : 2;
-};
-
-/* What shows in a window: one byte of WININ / WINOUT in the buffered I/O copy (gBgRequestPtr) */
-struct WinLayerBits
-{
-    u8 bg0 : 1;
-    u8 bg1 : 1;
-    u8 bg2 : 1;
-    u8 bg3 : 1;
-    u8 obj : 1;
-    u8 effects : 1;
     u8 rest : 2;
 };
 

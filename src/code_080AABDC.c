@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -105,13 +106,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct SpriteListItem
-{
-    struct SpriteListItem *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
 };
 
 struct World

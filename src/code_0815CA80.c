@@ -1,21 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-// Class table of the objects obj_cmd_drop handles: each slot is a this-offset and a function.
-struct E0E0Table
-{
-    u8 filler0[0x10];
-    s16 unk10;
-    u8 filler12[2];
-    void (*unk14)(void *, u32, u32, u32, u32);
-    u8 filler18[0x18];
-    s16 unk30;
-    u8 filler32[2];
-    void (*unk34)(void *);
-    s16 unk38;
-    u8 filler3A[2];
-    void (*unk3C)(void *);
-};
 
 struct VtSlot
 {
@@ -408,7 +393,6 @@ struct ApproachObj
 void obj_init_state3(void *obj, s32 arg);
 void obj_set_dir_to_char_a(void *obj);
 u32 cam_target_within_range(void *iris, s32 *a, s32 *b);
-
 
 /* Approaching object: bobs in place until the lead character comes near, then walks at it and jumps, lands and
  * bounces, and finally goes away. Mode 3 starts it and mode 4 releases its sprite. Returns 1 once it is gone. */

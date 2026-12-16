@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ScriptObj
 {
@@ -1012,11 +1013,6 @@ u32 set_var_from_key_group(void *ctx, struct ScriptObj *obj, struct KeyGroupReco
  * polled. Returns 1 (done). */
 u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
 {
-    struct KeyWord
-    {
-        u16 low : 10;
-        u16 high : 6;
-    };
     struct SysKeysRam
     {
         u8 filler0[0x78];

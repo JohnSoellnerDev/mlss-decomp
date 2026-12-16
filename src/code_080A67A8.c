@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 #define KEY_A 1
@@ -126,12 +127,6 @@ void sprite_entry_update(struct HeroNode *node);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 extern u8 gSys[];
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct HeroBody *a, s32 x)

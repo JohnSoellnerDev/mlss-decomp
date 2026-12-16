@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -127,13 +128,6 @@ struct World
     struct WorldLink *list;
     u8 filler7C[0x24C - 0x7C];
     void *trackedObj;
-};
-
-struct WorldLink
-{
-    struct WorldLink *next;
-    u32 unk4;
-    void *obj;
 };
 
 struct ObjFlags

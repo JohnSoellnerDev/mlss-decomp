@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SpriteObj
@@ -11,36 +12,6 @@ struct SpriteObj
     u16 unk0C;
     u8 filler0E[0x12 - 0x0E];
     u8 unk12;
-};
-
-struct Bits12Field
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-};
-
-struct Pos16
-{
-    u16 x;
-    u16 y;
-};
-
-struct CamPos
-{
-    s32 x;
-    s32 y;
-};
-
-struct ObjPair
-{
-    s32 first;
-    s32 second;
-};
-
-struct ScrollSub
-{
-    s32 unk00;
-    s32 unk04;
 };
 
 struct ObjClass
@@ -261,17 +232,6 @@ struct TransChar
     s32 limitY;
 };
 
-struct TransClass
-{
-    u8 filler0[0x10];
-    s16 thisOffset10;
-    u16 filler12;
-    void (*fn14)(void *self, void *view, s32 speed, void *cam, u32 seq);
-    s16 thisOffset18;
-    u16 filler1A;
-    void (*fn1C)(void *self, void *cam);
-};
-
 struct TransRec
 {
     u32 state;
@@ -334,11 +294,6 @@ extern vu16 gUnk_02000080;
 #define IRQ_HBLANK          0x02 // REG_IE, REG_IF
 #define IRQ_SLOT_HBLANK     4    // set_irq_callback
 
-struct LineScroll
-{
-    s16 y;
-    s16 x;
-};
 extern const u8 gHeapTagTransitionObjDf60[];
 extern const u8 gTransitionClassDf60[];
 void slot_reset(u32 id);

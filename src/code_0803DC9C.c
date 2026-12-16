@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct PairSprite
@@ -8,18 +9,6 @@ struct PairSprite
     u16 half6;
     u8 filler8[0x20 - 0x8];
     u8 frame20;
-};
-
-struct PairCtl
-{
-    u8 filler0[0x20];
-    u8 frame20;
-};
-
-struct StateLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 struct Flag351Bits
@@ -203,11 +192,6 @@ struct PointVertex
     s16 y;
     s16 z;
 };
-
-struct CullFlag
-{
-    u8 enabled;
-} __attribute__((packed));
 
 void update_pair_facing(void *obj, u32 a, u32 b);
 void obj_set_id(void *sub, u32 id);

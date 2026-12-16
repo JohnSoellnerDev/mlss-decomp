@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -116,13 +117,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct SpriteListItem
-{
-    struct SpriteListItem *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
 };
 
 struct World
@@ -1066,14 +1060,6 @@ void hero_a_place_jump_arc(struct HeroBody *body)
 
 /* HeroBody.progress at which a jump lands. */
 #define STEP_LANDING 0x4000
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 static inline void world_mode_or1(void)
 {

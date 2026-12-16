@@ -1,35 +1,11 @@
 #include "global.h"
-
-struct MapPose
-{
-    u8 filler0[0x4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x8];
-    u8 flip;
-    u8 flags;
-};
-
-struct MapPart
-{
-    u8 filler0[0xB4];
-    s16 flagB4;
-    u8 fillerB6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
+#include "structs.h"
 
 struct AreaEntry
 {
     u8 area;
     u8 unk1;
     u8 filler2[22];
-};
-
-struct Block24
-{
-    u8 bytes[24];
 };
 
 struct MapObj
@@ -87,12 +63,6 @@ extern const struct AreaEntry gAreaEntryTable[];
 extern u8 gUnk_03000DD0[];
 extern const u32 gObjectTilesets[];
 extern const u8 gMapObjLoaderClass[];
-/* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
-struct MapLayerPair
-{
-    u16 layer1;
-    u16 layer2;
-};
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const s16 gCosineTable[];

@@ -1,17 +1,11 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HalfBit0
 {
     u16 bit0 : 1;
     u16 hi : 15;
-};
-
-struct HalfBit6
-{
-    u16 lo : 6;
-    u16 bit6 : 1;
-    u16 hi : 9;
 };
 
 struct PoseBits11
@@ -43,7 +37,6 @@ struct Pose
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE    0x20 // Pose.flags12: the record has been released
-
 
 struct Rec
 {

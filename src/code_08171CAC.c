@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct HudObj
 {
@@ -147,14 +148,6 @@ void obj_set_table_44(void *obj, const void *table);
 void obj_set_frame_table(void *obj, const void *table);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// The original builds obj_setup_slot's byte flag straight in its stack slot (slot address
-// first, then the value). That happens for a BLKmode one-byte aggregate: the zero-length
-// array keeps SlotFlag (and the union) out of a register, so the u8 lands in place.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
 extern const u8 gSlidePartCTimerScript[];

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct PartShapeSrc
 {
@@ -117,7 +118,6 @@ struct ContactObj
     u8 axisFlags2B6;
 };
 
-
 /* The bit fields obj_resolve_contacts uses, laid over a ContactObj. */
 struct ContactBits
 {
@@ -180,11 +180,6 @@ struct LevelTile
 
 struct LevelTile *tile_ptr_at(u8 *map, s16 x, s16 y);
 
-struct Bit0Byte
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 extern u8 gUnk_02001000[];
 
 void obj_update_cell_levels(struct ContactObj *obj)

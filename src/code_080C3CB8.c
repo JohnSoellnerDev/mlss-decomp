@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -152,28 +153,6 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
 void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
 void sprite_objects_draw_obj_tiles(u32 x, u32 y);
 void hero_a_jitter_place_near_partner(struct HeroBody *body);
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
-struct HeroActiveBits
-{
-    u8 unk0 : 1;
-    u8 unk1 : 4;
-    u8 active : 1;
-    u8 unk6 : 2;
-} __attribute__((packed));
-
-struct HeroSysKeys
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
 
 static inline void world_mode_or2(void)
 {

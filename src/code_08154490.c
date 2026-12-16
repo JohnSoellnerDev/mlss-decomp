@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Char {
@@ -88,12 +89,6 @@ struct SubObj {
 extern const u8 gTransitionClassE080[];
 struct SubObj *obj_get_sprite(void *obj);
 
-struct FlagBit5 {
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
 struct SubFlagBits {
     u8 f0 : 2;
     u8 f2 : 2;
@@ -118,20 +113,6 @@ void obj_release_sprite(void *obj);
 u32 hitboxes_overlap(void *a, void *b);
 void obj_add_value(void *a, s32 b);
 u32 view_coord(u32 a, s32 b);
-
-struct E0E0Table {
-    u8 filler0[0x10];
-    s16 unk10;
-    u8 filler12[2];
-    void (*unk14)(void *, u32, u32, u32, u32);
-    u8 filler18[0x18];
-    s16 unk30;
-    u8 filler32[2];
-    void (*unk34)(void *);
-    s16 unk38;
-    u8 filler3A[2];
-    void (*unk3C)(void *);
-};
 
 /* Messages an object's behavior gets besides the per-frame update (0). */
 enum {
@@ -621,18 +602,6 @@ u32 obj_behavior_e160(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
     return OBJ_KEEP;
 }
 
-
-struct Bits8 {
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
 /* An enemy (class E380, made by obj_init_e380) that floats towards hero A and vanishes
    when it stays in the light circle around hero A. Positions are 8.8 pixels. 0x44 bytes. */
 struct LightChaser {
@@ -692,7 +661,6 @@ struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind
     ((struct SubFlagBits *)&obj->poof->unk1F)->f6 = obj->unk2D;
     return obj;
 }
-
 
 /* Behavior of the light chaser: grows in, then floats towards hero A (bobbing, facing its
    way, sending hero A message 5 on touch). Caught in the light it shakes, and after 30
@@ -1424,7 +1392,6 @@ struct FallObj {
     u8 filler18[4];
     u32 unk1C;            /* x acceleration (8.8) */
 };
-
 
 /* Steps a sliding sprite: state 1 slides in, slowing down until it turns back; state 2 holds for
  * 60 frames, then plays song 0x4B and returns 3; state 3 speeds up to the right and, once past

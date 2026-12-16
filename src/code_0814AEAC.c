@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 /* The enemy's animated sprite, stepped by sprite_step_e6a0. */
@@ -123,13 +124,6 @@ struct Bit2Byte
 
 typedef void (*StateFn)(struct Obj *parent, struct Obj *obj, u32 *slot);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-// A byte the caller builds straight in its stack slot (slot address first, then the value):
-// the zero-length array makes this one-byte union BLKmode, so it never goes through a register.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 u8 step_pos_xy_plain(struct Obj *obj);
@@ -527,7 +521,6 @@ void aim_ahead_step(struct Obj *parent, struct Obj *obj)
     }
     obj->y += vy + (targetVy >> 2);
 }
-
 
 /* State 7, after a hop lands: plays out the landing animation. In phase 1 the flags20C bits 5-7
  * are cleared from animation frame 3 on, and when frame 4 or later ends the sprite is set up for

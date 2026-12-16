@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct FollowFrame
 {
@@ -165,12 +166,6 @@ struct Bits246
     u8 mid3 : 3;
     u8 hi3 : 3;
 } __attribute__((packed));
-
-struct Low3Bits
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
 
 struct Bits351
 {
@@ -749,13 +744,6 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         break;
     }
 }
-
-/* a count355 value and the record to load when the counter reaches it */
-struct CountRecord
-{
-    u16 count;
-    u16 record;
-};
 
 /* unk33C bits 0-6: the index of the entry (obj->subs) the part touches */
 struct Bits33C

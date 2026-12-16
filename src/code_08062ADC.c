@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HalfBits1_2
@@ -14,14 +15,6 @@ struct HalfBit0
     u16 hi : 15;
 };
 
-struct ActorDesc
-{
-    u8 filler0[0x04];
-    struct ActorPose *pose;
-    void *node;
-    u8 order;
-};
-
 struct ChainNode
 {
     struct ChainNode *next;
@@ -30,28 +23,9 @@ struct ChainNode
     s32 h;
 };
 
-struct Lo5Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
 /* gSys offsets: two 1 KiB OAM buffers, and the byte whose bit 3 picks the one being filled */
 #define SYS_OAM_BUFFER 0x80
 #define SYS_OAM_BANK 0x888
-
-/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
-struct OamAffineParams
-{
-    u8 filler0[0x6];
-    vu16 pa : 16;
-    u8 filler8[0x6];
-    vu16 pb : 16;
-    u8 filler10[0x6];
-    vu16 pc : 16;
-    u8 filler18[0x6];
-    vu16 pd : 16;
-};
 
 struct ActorPose
 {
@@ -141,12 +115,6 @@ struct ObjFlags77
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
 };
 
 struct ActionBits

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 #include "world_shake.h"
 
@@ -329,16 +330,6 @@ void obj_attach(u8 *obj, u8 *target, u32 arg);
 void obj_attach_entry(u8 *obj, u8 *target, u32 arg);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-
-/* one entry of the motion table: three signed 10-bit values and a flag */
-struct MotionEntry
-{
-    s32 x : 10;
-    s32 y : 10;
-    s32 z : 10;
-    u32 flag : 1;
-    u32 bit31 : 1;
-};
 
 extern const struct MotionEntry gRomMotionTable[][6];
 void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
@@ -852,7 +843,6 @@ u32 cmd_slot_move_step(u32 unused0, struct ScriptThread *thread, u32 *cmd)
     return 1;
 }
 
-
 /* Script command: cmd[0] 0 or 2 sets, 1 or 3 clears flag 0x10 on the current object (gWorld->curObj).
  * The object's sprite object starts at +8, so +0x80 is that sprite object's flags byte (+0x78) and
  * +0x10 its pose (+8), whose flags byte is at +0x12; +0x38 is the sprite object's child (+0x30), which
@@ -915,7 +905,6 @@ u32 cmd_slot_set_bits(u32 unused0, u32 unused1, u32 *cmd)
     }
     return 1;
 }
-
 
 /* Script command: sets flag bits in a slot's bytes 0x7F-0x80. cmd[0] is the slot index (0x3F means
  * "the low nibble of dst's byte 0xFD"), cmd[1] packs the value in bit 0 and the mode in bit 1.
@@ -1032,7 +1021,6 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
     }
     return 1;
 }
-
 
 /*
  * Runs one command from a script's command list, cmd[0] being the opcode and the rest its arguments:
@@ -1195,7 +1183,6 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
     return 1;
 }
 
-
 /* Script command: starts the world shake from its four args (vertical flag, length, amplitude, swings).
  * A negative length is made positive; the frames per swing are length / amplitude. */
 u32 cmd_set_ctx_fields(struct Owner *owner, u8 *unused, s32 *args)
@@ -1212,7 +1199,6 @@ u32 cmd_set_ctx_fields(struct Owner *owner, u8 *unused, s32 *args)
     owner->state->shakeCtrl.stop = 2;
     return 1;
 }
-
 
 /* Script command: scroll the camera cmd[1] pixels in direction cmd[0] (0-7, the odd ones
  * diagonal, where each axis gets distance * sqrt(2) / 2). cmd[2] is the speed: whole pixels per

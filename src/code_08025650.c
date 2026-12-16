@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct Obj;
 
@@ -22,38 +23,6 @@ struct PartnerBits
     u8 lo5 : 5;
     u8 dir : 3;
 } __attribute__((packed));
-
-/* A bro's place in a save slot's field state */
-struct SaveBro
-{
-    u16 room;
-    u32 dir : 3;
-    u32 rest2 : 13;
-    s16 x;
-    s16 y;
-    s16 z;
-    s16 h;
-};
-
-/* The field state a save slot keeps (save slot + 4, see obj_fill_sprite_entry) */
-struct SaveField
-{
-    u32 bitF8 : 1;
-    u32 bit208_0 : 1;
-    u32 bit208_1 : 1;
-    u32 bit208_2 : 1;
-    u32 bit208_3 : 1;
-    u32 bit208_4 : 1;
-    u32 hi26B : 3;
-    u32 unk9 : 1;
-    u32 mid246 : 3;
-    u32 midFA : 5;
-    u32 bit208_6 : 1;
-    u32 bit208_7 : 1;
-    u32 keys : 10;
-    u32 unk30 : 2;
-    struct SaveBro bros[2];
-};
 
 struct Obj
 {
@@ -273,18 +242,6 @@ struct EntObj
 void obj_set_sprite_link(void *ent, u32 zero);
 void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
 void obj_update_flags_from_child(void *ent);
-
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
 
 struct Word22C
 {
@@ -1262,7 +1219,6 @@ void build_scene_children(struct SceneObj *obj, u32 def)
     for (slot = 0; slot < 8; slot++)
         obj->slotsA8[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
 }
-
 
 extern const u8 gTagSblk[];
 void *obj_init_from_entry(void *rec, u8 *entry, u16 blockId, s32 a, s32 b);

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -24,13 +25,6 @@ struct HeroSpriteBits
     u8 unk0 : 1;
     u8 mode : 2;
     u8 unk3 : 5;
-};
-
-struct HeroSpriteFlag4Bits
-{
-    u8 unk0 : 4;
-    u8 bit4 : 1;
-    u8 unk5 : 3;
 };
 
 struct HeroSpan

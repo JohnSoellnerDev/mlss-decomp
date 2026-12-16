@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 u32 apply_obj_mode(void *, void *, void *);
 u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
@@ -197,7 +198,6 @@ enum RecordCmd
     RCMD_LIST_MODE = 0x5B,
 };
 
-
 struct OwnerObj
 {
     u8 filler0[0x20];
@@ -237,12 +237,6 @@ struct PartCtl
 {
     u8 filler0[0x1A0];
     u16 unk1A0;
-};
-
-struct KeyWord
-{
-    u16 low : 10;
-    u16 high : 6;
 };
 
 struct SysKeys78
@@ -381,12 +375,6 @@ struct CurFlags28
     u8 lo2 : 2;
     u8 mid4 : 4;
     u8 hi2 : 2;
-};
-
-struct Lo7Bits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
 };
 
 /* Script command: picks the slot entry by args[0], then sets its halfword at +0xD0 to args[1], its 7-bit field
@@ -1875,12 +1863,6 @@ struct Bit1Byte
     u8 lo1 : 1;
     u8 bit1 : 1;
     u8 hi6 : 6;
-};
-
-struct Bit0Byte
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
 };
 
 /* Sets up the owner's text entry: a text holder (VRAM destination vramAddr, textSize bytes, mode 0xA)

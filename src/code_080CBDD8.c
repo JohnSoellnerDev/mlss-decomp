@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -37,13 +38,6 @@ struct HeroSpan
 {
     s16 a;
     s16 b;
-};
-
-struct HeroExt
-{
-    u8 filler0[0x04];
-    s8 ofsA;
-    s8 ofsB;
 };
 
 struct HeroData
@@ -301,7 +295,6 @@ void hero_a_sprite_active_place_finish(void)
         }
     }
 }
-
 
 /*
  * Chooses the target the Bros aim at (body->partner) among the 6 slots of gWorld->objList.

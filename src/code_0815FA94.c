@@ -1,11 +1,5 @@
 #include "global.h"
-struct ObjCore
-{
-    u8 filler0[0xC];
-    u16 unk0C;
-    u8 filler0E[4];
-    u8 unk12;
-};
+#include "structs.h"
 struct SubObj
 {
     u16 unk00;
@@ -86,7 +80,6 @@ struct GameVars
     u16 unk1F2A;
 };
 
-
 struct SpriteObj
 {
     u16 x;
@@ -110,12 +103,6 @@ struct Attr1F
     u8 f2 : 2;
     u8 f4 : 2;
     u8 f6 : 2;
-};
-
-struct Bits12Field
-{
-    u8 b0 : 1;
-    u8 mode : 2;
 };
 
 struct ClassVt
@@ -167,12 +154,6 @@ struct ChildRec
     const void *klass04;
     u8 filler08[0x18 - 0x08];
     const void *vt18;
-};
-
-struct CamPos
-{
-    s32 x;
-    s32 y;
 };
 
 struct TransObj
@@ -233,12 +214,6 @@ struct TransObj
     s32 unk44;
 };
 
-struct LayerSetupRec
-{
-    u8 filler0[0x1C];
-    u16 unk1C;
-    u8 filler1E[2];
-};
 extern const struct LayerSetupRec gSceneLayerSetupTable[];
 
 extern const u8 gClassE940[];

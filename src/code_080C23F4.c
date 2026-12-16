@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -167,14 +168,6 @@ void hero_a_sprite_active_anim8_to_2520(struct HeroBody *body);
 void hero_pair_mode_and_ready_anims(struct HeroBody *body);
 void hero_b_sprite_active_anim3_to_2f20(struct HeroBody *body);
 void sprite_objects_draw_obj_tiles(u32 a, u32 b);
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 /* World mode bits 4-5: set bit 4. */
 static inline void world_mode_or1(void)

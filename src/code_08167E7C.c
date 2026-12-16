@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 #include "rope_jump.h"
 
@@ -45,20 +46,11 @@ void obj_set_offset(void *grid, s32 x, s32 y);
 void obj_child_ram_call(void *grid, s32 *args, u32 kind);
 void obj_upload_tiles(void *grid);
 
-// The rope's 15 points (24.8), from turner A's hand (pts[0]) to turner B's (pts[14]).
-struct RopePoint
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 struct RopePath
 {
     struct RopePoint pts[15];
 };
 
-struct AvgSample { s32 v; s32 pad[2]; };
 struct SysState
 {
     u8 filler0[0x2A];

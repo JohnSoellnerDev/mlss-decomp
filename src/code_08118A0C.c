@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 #include "ram_routines.h"
 
@@ -18,27 +19,6 @@ struct SpriteRec
     s16 y;
     u8 filler4[0x12 - 0x4];
     u8 b12;
-};
-
-/* One scrolling layer of a WindowSlide (0x10 bytes) */
-struct SlideLayer
-{
-    u16 tile;
-    u16 x;
-    u16 y;
-    u8 dx;
-    u8 dy;
-    u8 on;
-    u8 unkD;
-    u8 fillerA[0x10 - 0xA];
-};
-
-struct WindowSlide
-{
-    u8 filler0[0xC];
-    u8 state;
-    u8 fillerD[0x14 - 0xD];
-    struct SlideLayer layers[3];
 };
 
 struct WindowGfx
@@ -227,15 +207,6 @@ struct AreaEntry
     u8 unk0;
     u8 layout;
     u8 filler2[0x18 - 0x2];
-};
-
-/* gLayoutTable: label position and text id of a map layout */
-struct LayoutPos
-{
-    u8 x;
-    u8 y;
-    u8 text;
-    u8 filler3;
 };
 
 /* gSys as window_obj_step uses it */

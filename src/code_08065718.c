@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ActorPose
 {
@@ -96,13 +97,6 @@ struct ActorObj *obj_spawn(struct ActorPart *part, u32 kind, s32 x, s32 y, s32 h
 void obj_list_push_default(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
 void obj_no_sprite_idle_b(struct ActorObj *obj);
-
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
 
 struct ObjFlags77
 {

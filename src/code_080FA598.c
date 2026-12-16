@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct OwnerState
 {
@@ -85,13 +86,6 @@ struct SlotFlagBits
     u8 b0 : 1;
     u8 rest : 7;
 };
-
-/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles (cmd_push_handle). */
-struct HandleCount
-{
-    u8 busy : 1;
-    u8 count : 7;
-} __attribute__((packed));
 
 struct SprBits12
 {

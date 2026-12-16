@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct SubBits12
@@ -188,13 +189,6 @@ void obj_place_pair(void *obj, u32 mode);
 void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel);
 void obj_copy_mode_fields(void *obj);
 
-/* The start of gSys. */
-struct SysHead
-{
-    u16 unk0;
-    u16 unk2; // set to 0xFFFF when a screen starts
-};
-
 /* The screen's text window (window_obj_setup). */
 struct ScreenWindow
 {
@@ -246,7 +240,6 @@ void obj_run_substates(void *obj);
 void child_states_obj_state4_if_flag8(void *obj);
 void obj_update_children(void *obj);
 
-
 extern const u8 gClassEb68[];
 void set_irq_callback(u32 kind, void *cb);
 void free_if_bit0(void *ptr, u32 flags);
@@ -281,7 +274,6 @@ struct NodeAttr
     u8 bit4 : 1;
     u8 hi3 : 3;
 };
-
 
 // The sprite of an orbiter (obj_node_update).
 struct OrbiterSprite

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct TaskObj
 {
@@ -54,14 +55,6 @@ struct Flags216Bits
     u8 dirMode : 2;
     u8 allDirsDrawn : 1;
     u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SubBits11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
 };
@@ -506,16 +499,6 @@ struct OamPartSub
     u8 flags352;        /* bit 7: faces the other way */
     u8 filler353[0x368 - 0x353];
     struct OamPartDesc *desc;
-};
-
-/* An entry of the shadow OAM at gSys + 0x80 (two banks of 0x400 bytes; gSys[0x888] bit 3 picks
-   the one being built). The fourth halfword of each entry holds one affine parameter. */
-struct ShadowOamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u32 attr2 : 16;
-    u32 affine : 16;
 };
 
 /* gSys seen from the start of a shadow OAM bank: gSys + bank * 0x400 */

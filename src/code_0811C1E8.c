@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 extern u8 *gParty;
@@ -42,27 +43,6 @@ struct SlotGroup
     void *lists[5];
 };
 
-/* One scrolling layer of a WindowSlide (as in code_08118A0C.c). */
-struct SlideLayer
-{
-    u16 tile;
-    u16 x;
-    u16 y;
-    u8 dx;
-    u8 dy;
-    u8 on;
-    u8 unkD;
-    u8 fillerA[0x10 - 0xA];
-};
-
-/* The window's slide state at obj+0x88. */
-struct WindowSlide
-{
-    u8 filler0[0xC];
-    u8 state;
-    u8 fillerD[0x14 - 0xD];
-    struct SlideLayer layers[3];
-};
 void *memcpy(void *dst, const void *src, unsigned long n);
 void obj_release_slots(void *slots);
 void sub_08115F54(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
@@ -344,13 +324,6 @@ struct Bits1F
     u8 f6 : 2;
 } __attribute__((packed));
 
-struct Bits10
-{
-    u8 b0 : 1;
-    u8 b1_5 : 5;
-    u8 b6_7 : 2;
-} __attribute__((packed));
-
 struct Bits12
 {
     u8 b0 : 1;
@@ -358,15 +331,6 @@ struct Bits12
     u8 b3 : 1;
     u8 b4 : 1;
     u8 b5_7 : 3;
-} __attribute__((packed));
-
-struct Bits29
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2_4 : 3;
-    u8 b5 : 1;
-    u8 b6_7 : 2;
 } __attribute__((packed));
 
 static inline struct Bits1F *bits1F(struct SpriteObj *p)
@@ -396,30 +360,6 @@ struct PartyBits208
     u8 row : 1;
     u8 rest : 5;
 } __attribute__((packed));
-
-/* A ROM table entry (rom_table_ptr): bits 0-8 are the object's tile count. */
-struct RomTableEntry
-{
-    u32 tiles : 9;
-    u32 rest : 23;
-};
-
-/* Screen positions (x, y) of the window's sprites. */
-struct LayoutPos
-{
-    u8 x;
-    u8 y;
-    u8 filler2[2];
-};
-
-/* An item's sprite: create_obj_de4 index and obj_load_record record. */
-struct SymbolEntry
-{
-    u32 unk0;
-    u16 sprite;
-    u16 filler6;
-    u32 record;
-};
 
 /* The bros' sprites in gUnk_03000FF8 (as in code_08128B60.c). */
 struct BroSprite

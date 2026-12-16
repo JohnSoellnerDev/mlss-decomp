@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ActorPose
 {
@@ -11,13 +12,6 @@ struct ActorPose
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
-
-struct ActorPoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
 
 struct ActorPart
 {

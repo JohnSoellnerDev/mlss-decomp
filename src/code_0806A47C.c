@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -66,13 +67,6 @@ struct ActorObj
     s16 dx; /* arc: start x in px */
     s16 dy; /* arc: start y in px */
     s16 dh; /* arc: base height in px */
-};
-
-struct PoseModeBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 void obj_release(struct ActorObj *obj);

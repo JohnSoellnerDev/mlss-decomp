@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 #define ANIM_SET_HERO_A 0x2022
 #define ANIM_SET_HERO_B 0x2051
@@ -143,12 +144,6 @@ struct PairTuning
 #define MOTION_RATE(frames) \
     ((frames) != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, (frames)) : 0x4000)
 
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
-
 struct Hero
 {
     u8 filler0[0x08];
@@ -242,7 +237,6 @@ s32 rand_below(s32 range, u32 seed);
 void obj_free_parts(struct Actor *obj);
 void place_targets(struct Actor *obj, s32 x, s32 y, s32 z, s32 w);
 void set_motion_offsets(struct Actor *obj, u32 value);
-
 
 s32 find_frame_entry(struct Actor *obj, s32 index);
 

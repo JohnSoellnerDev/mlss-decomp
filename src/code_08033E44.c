@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ByteBit6
 {
@@ -12,20 +13,6 @@ struct HalfBit7
     u16 lo : 7;
     u16 bit7 : 1;
     u16 hi : 8;
-};
-
-struct HalfBit3
-{
-    u16 lo : 3;
-    u16 bit3 : 1;
-    u16 hi : 12;
-};
-
-struct HalfBit6
-{
-    u16 lo : 6;
-    u16 bit6 : 1;
-    u16 hi : 9;
 };
 
 struct PairSprite
@@ -58,13 +45,6 @@ struct PairFrames
     u8 byte16;
 };
 
-/* A 7-bit field in the low bits of a byte. */
-struct Lo7Bits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
 struct VtSlot
 {
     s16 offset;
@@ -78,13 +58,6 @@ struct PairVtbl
     struct VtSlot step38;
     u8 filler40[0x68 - 0x40];
     struct VtSlot step68;
-};
-
-struct PairEntry
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
 };
 
 struct PairPart
@@ -205,14 +178,6 @@ struct ModeBits
     u8 mode : 2;
 };
 
-struct BitsLo5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct BitsLo6
 {
     u8 lo6 : 6;
@@ -258,25 +223,6 @@ struct Input24Half
     u32 b7 : 2;
     u32 hi : 7;
 } __attribute__((packed, aligned(2)));
-
-/* PairPart.input24 read as a word: two-bit fields at bits 7 and 15 */
-struct Input24Bits
-{
-    u32 lo : 7;
-    u32 b7 : 2;
-    u32 mid : 6;
-    u32 b15 : 2;
-    u32 hi : 15;
-};
-
-/* PairPart word 0x20C: bits 15-17 */
-struct Move20CBits
-{
-    u32 lo : 15;
-    u32 kind : 3;
-    u32 hi : 14;
-};
-
 
 /* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's defaults). */
 void motion_obj_set_move_target(void *obj, s32 height, s32 gravity, s32 speed);
@@ -858,7 +804,6 @@ void sub_08034A70(struct PairObj *obj)
     set_slot_value(0x2B, -1);
 }
 
-
 void unlink_d54(void *ctl);
 void pair_b_state_4d_64_step(struct PairObj *obj);
 /*
@@ -1049,13 +994,6 @@ void sub_08034FFC(struct PairObj *obj)
     ((u8 *)obj)[0x20B] |= 0x80;
     set_slot_value(0x2B, -1);
 }
-
-/* a count355 value and the record to load when the counter reaches it */
-struct CountRecord
-{
-    u16 count;
-    u16 record;
-};
 
 extern const u8 gNibbleDirTable[];
 extern const struct CountRecord gCountRecordTable[];

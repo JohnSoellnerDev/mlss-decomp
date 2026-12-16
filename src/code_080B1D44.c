@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 /* sprite_set_action() arg for a hero whose pose is set (normal images), and for one with no pose (-1). */
@@ -42,13 +43,6 @@ struct HeroCcBits
 {
     u8 low : 7;
     u8 bit7 : 1;
-};
-
-struct HeroFlag111Bits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
 };
 
 /* The two possible drops: their chance weights and the items they give (kind << 7 | index). */
@@ -161,14 +155,6 @@ struct Hero
     struct HeroBody body;
 };
 
-/* An entry of the world's layer list: the sprites drawn on the background layers. */
-struct HeroLayer
-{
-    struct HeroLayer *next;
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
-};
-
 struct World
 {
     u8 filler0[0x0A];
@@ -189,14 +175,6 @@ struct Hero78Bits
     u8 lo : 5;
     u8 hi : 3;
 };
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 struct KeyState
 {

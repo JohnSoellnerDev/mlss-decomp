@@ -1,10 +1,5 @@
 #include "global.h"
-struct ListHeadX
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
-
+#include "structs.h"
 
 struct TileObj
 {
@@ -168,7 +163,6 @@ extern u8 gUnk_02000080[];
 extern u8 gUnk_0200000A[];
 extern u32 gClassE9a0[];
 extern struct EffectWorld *gUnk_03001024;
-
 
 struct ChildVt4
 {

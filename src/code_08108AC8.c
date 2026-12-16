@@ -1,23 +1,5 @@
 #include "global.h"
-
-struct AnimPose
-{
-    u8 filler0[0x12];
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 kind21;
-};
-
-struct AnimPic
-{
-    struct AnimPose *sprite;
-    u8 filler4[4];
-    struct AnimPose *pose;
-};
+#include "structs.h"
 
 struct World
 {
@@ -28,13 +10,6 @@ struct World
     struct AnimObj *fig80[2];
     u8 filler88[0x2C1 - 0x88];
     u8 flags2C1;
-};
-
-struct WorldFlags
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
 };
 
 struct AnimObj
@@ -79,55 +54,6 @@ struct AnimObj
     u8 unk12A;
     u8 filler12B;
     u8 unk12C;
-};
-struct AnimPoseFlags
-{
-    u8 low0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
-struct AnimFlags77
-{
-    u8 low3 : 3;
-    u8 rest : 5;
-};
-
-struct AnimMode120
-{
-    u8 low3 : 3;
-    u8 mode : 3;
-    u8 rest : 2;
-};
-
-struct AnimMode120Wide
-{
-    u16 low6 : 6;
-    u16 mode : 3;
-    u16 rest : 7;
-};
-
-struct AnimMode121Low
-{
-    u8 low1 : 1;
-    u8 mode : 3;
-    u8 rest : 4;
-};
-
-struct AnimMode121
-{
-    u8 low4 : 4;
-    u8 mid : 3;
-    u8 top : 1;
-};
-
-struct AnimFlags
-{
-    u8 low2 : 2;
-    u8 mode : 3;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 /* An AnimObj with its 3-bit fields at 0x120-0x122 spelled out (unk120, unk121, flags) */
@@ -447,7 +373,6 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
     ((struct AnimFlags77 *)&obj->unk120)->low3 = 0;
     return 1;
 }
-
 
 extern s8 gAnimPhaseBasePct[];
 s32 anim_bit100_step(struct AnimObj *obj, s32 value)

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Pose
@@ -57,12 +58,6 @@ struct Flags79Bits
     u8 unk0 : 5;
     u8 rebuild : 1;
     u8 unk6 : 2;
-};
-
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
 };
 
 struct ActionBits
@@ -159,15 +154,6 @@ struct Actor
     u16 dx;
     s16 dy;
     u16 dh;
-};
-
-// A point of the actor's path; the actor's own position (nodes, x, y, h) is the first one.
-struct PathNode
-{
-    struct PathNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
 };
 
 struct ObjFlags77

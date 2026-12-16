@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Owner
@@ -254,34 +255,6 @@ s32 number_right_edge(u32 digits, s32 x);
 #define SYS_OAM_BUFFER 0x80
 #define SYS_OAM_CURSOR 0x880
 #define SYS_OAM_BANK 0x888
-
-/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
-struct OamAffineParams
-{
-    u8 filler0[0x6];
-    vu16 pa : 16;
-    u8 filler8[0x6];
-    vu16 pb : 16;
-    u8 filler10[0x6];
-    vu16 pc : 16;
-    u8 filler18[0x6];
-    vu16 pd : 16;
-};
-
-/* gSys + 0x880: the next free OAM entry of the buffer being filled */
-struct SysOam
-{
-    u8 filler0[SYS_OAM_CURSOR];
-    u16 *oamPtr;
-};
-
-/* World byte 7: the next free OAM affine matrix, counted down. */
-struct WorldAffineBits
-{
-    u8 filler0[0x7];
-    u8 affineNext : 5;
-    u8 hi3 : 3;
-};
 
 /* Like oam_write_tiles (code_0807ED70.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is

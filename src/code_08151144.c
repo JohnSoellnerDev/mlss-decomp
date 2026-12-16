@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Bit4Bits
@@ -182,7 +183,6 @@ struct Obj
     u8 filler33F[0x344 - 0x33F];
     void *linked;
 };
-
 
 /* The facing direction (0-7) in unk24's low 3 bits. */
 static inline u32 obj_facing(struct Obj *obj)
@@ -708,10 +708,6 @@ void cam_update(struct Obj *cam)
     }
 }
 
-
-
-
-
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 
 struct CamXY
@@ -1095,7 +1091,6 @@ void hblank_iris_window(void)
     }
 }
 
-
 /* Returns 1 when the hitboxes of a and b overlap, 0 when they are apart horizontally or vertically.
    Each box is centred on the object's position; its half sizes come from field28. */
 u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
@@ -1128,8 +1123,6 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
     }
     return 1;
 }
-
-
 
 /* One 32-byte record of gSceneStateTable_083CCAC0, picked by the scene's stateIndex. */
 struct SceneStateRec
@@ -1165,7 +1158,6 @@ struct SysPalDirty
     u8 filler0[2];
     u16 bgPalDirty;
 };
-struct SysFlags888View { u8 filler0[0x888]; u8 flags888; };
 /* gSys + 0x888 as bits: bit 5 picks the palette bank of freshly loaded sprite records */
 struct SysFlags888Bits
 {

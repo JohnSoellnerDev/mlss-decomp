@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct MsBits
@@ -103,12 +104,6 @@ struct PartyMember
     u8 unk37;
     u8 unk38;
     u8 filler39[0x3C - 0x39];
-};
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
 };
 
 struct Pos38
@@ -265,13 +260,6 @@ struct Work
     u8 filler0[0x8E4A];
     u8 statusValue[4];
     u16 statusIcons[4]; /* kind << 7 | index, sorted */
-};
-
-struct RowEntry
-{
-    u8 filler0[0x11];
-    u8 icon;
-    u8 filler12[0x14 - 0x12];
 };
 
 struct ItemEntry

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 typedef void (*EnemyFn)();
@@ -291,13 +292,6 @@ void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u32 speed, ByteArg flag);
-// tile_query's byte `flag` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
 u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z);
@@ -326,7 +320,6 @@ void load_record_words_128(struct Enemy *obj, s16 index);
 s32 rand_below(s32 n, u32 value);
 u32 mt19937_next(void);
 
-
 void timer_overlap_state(void);
 void timer_overlap_state_b(void);
 void timer_overlap_state_c(void);
@@ -342,9 +335,6 @@ void enter_state_dbc0(void *ctx, struct Enemy *obj);
 void enter_seek_state(void *ctx, struct Enemy *obj);
 void load_part_offsets(struct Enemy *obj, s16 index);
 
-
-
-
 struct Flags20D
 {
     u8 low2 : 2;
@@ -352,7 +342,6 @@ struct Flags20D
     u8 bit3 : 1;
     u8 high4 : 4;
 };
-
 
 /* Enemy state set by timer_overlap_state_c after a party member touched its hit box: if tiles block
  * the enemy's body where it stands, it drops the body's sprite, resets its cell and goes back to
@@ -380,7 +369,6 @@ void child_box_state(void *ctx, struct Enemy *obj)
         obj->unk19C = enter_state_dbc0;      /* state once the move is done */
     }
 }
-
 
 static inline s32 half_dist(s32 d)
 {
@@ -424,7 +412,6 @@ void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot)
     ((struct Flags1D6 *)&obj->unk1D6)->bit1 = 1;
     *slot = bounce_and_check;
 }
-
 
 /*
  * Enemy step: while any bit of 0x78 in unk25 is set, adds accel to the body's speed (unk2D8) and
@@ -575,7 +562,6 @@ void probe_contact_move(struct Owner *owner, struct Enemy *ent)
     *(EnemyFn *)(behavior + 0x140) = enter_seek_state; /* ent->unk198 */
 }
 
-
 /* Enters the seek state: loads the enemy's record fields and hit box, sets its timer from
  * table entry 0xB, reloads the body's record fields, then makes seek_partner the state (both
  * stored state slots fall back to setup_random_offset_state) and runs it once. */
@@ -594,7 +580,6 @@ void enter_seek_state(void *ctx, struct Enemy *obj)
     run(ctx, obj);
 }
 
-
 /* Prepares an enemy for the seek state: sets flag 0x10 in unk33E, clears bit 2 of the body's flags at 0x20D, sets flag 0x40 in unk2B6, then enters the seek state. */
 void set_flags_enter_seek(void *ctx, struct Enemy *obj)
 {
@@ -608,7 +593,6 @@ void set_flags_enter_seek(void *ctx, struct Enemy *obj)
     *flags = *flags | 0x40;
     enter_seek_state(ctx, obj);
 }
-
 
 /*
  * When the body's sprite cell (sprite unk23) equals the cell in bits 1-2 of obj->unk24, the
@@ -638,7 +622,6 @@ void refresh_cell_if_changed(void *ctx, struct Enemy *obj)
     }
 }
 
-
 /* Enters the timer-overlap state (timer_overlap_state_c): loads the enemy's record fields and hit box,
  * sets its timer from table entry 0xB, reloads the body's record fields, makes timer_overlap_state_c
  * the state (both stored state slots fall back to setup_random_offset_state) and runs it once. */
@@ -657,7 +640,6 @@ void enter_state_dbc0(void *ctx, struct Enemy *obj)
     run(ctx, obj);
 }
 
-
 /* Sets the enemy's 0x33E flag 0x10, its body's 0x20D bits 2 and 3, and the 0x2B6 flag 0x40, then
    enters the dbc0 state. */
 void set_flags_enter_dbc0(void *ctx, struct Enemy *obj)
@@ -671,7 +653,6 @@ void set_flags_enter_dbc0(void *ctx, struct Enemy *obj)
     *flagByte = *flagByte | 0x40;
     enter_state_dbc0(ctx, obj);
 }
-
 
 /* Enters the timed-wait state: loads the record's fields and hit box, arms the
    countdown from record table entry 0xB, points the state and wait handlers at
@@ -690,9 +671,6 @@ void enter_state_d8f4(void *ctx, struct Enemy *obj)
     state(ctx, obj);
 }
 
-
-
-
 /* Sets flag 0x10 in unk33E and flag 0x40 in unk2B6, then enters the timed-wait state (enter_state_d8f4). */
 void set_flags_enter_d8f4(void *ctx, struct Enemy *obj)
 {
@@ -703,7 +681,6 @@ void set_flags_enter_d8f4(void *ctx, struct Enemy *obj)
     *flags = *flags | 0x40;
     enter_state_d8f4(ctx, obj);
 }
-
 
 /* Runs the enemy's current sub-state. Once that has finished (flag bit 0 of unk1D6 set),
    it rolls 0-99 against the record's threshold (unk36): under it, the enemy starts a glide
@@ -732,8 +709,6 @@ void random_branch_state(void *ctx, struct Enemy *obj)
     }
 }
 
-
-
 /* Moves an enemy into its queued next state: loads record fields 0xF, makes the queued state
    current, points both sub-state slots at obj_random_target_b, sets the state flag to 1 and runs
    the new state once. */
@@ -746,7 +721,6 @@ void advance_to_next_state(void *ctx, struct Enemy *obj)
     ((struct Flags214 *)&obj->unk214)->low3 = 1;
     obj->unk198(ctx, obj);
 }
-
 
 /* Enters the timer-overlap state (timer_overlap_state): loads the enemy's record fields and hit box,
  * sets its timer from table entry 0xB, makes timer_overlap_state the state (both stored state slots
@@ -765,9 +739,6 @@ void enter_state_d6dc(void *ctx, struct Enemy *obj)
     run(ctx, obj);
 }
 
-
-
-
 /* Sets the enemy's 0x33E flag 0x10 and its 0x2B6 flag 0x40, then enters the timer-overlap state
  * (timer_overlap_state). */
 void set_flags_enter_d6dc(void *ctx, struct Enemy *obj)
@@ -779,8 +750,6 @@ void set_flags_enter_d6dc(void *ctx, struct Enemy *obj)
     *flags = *flags | 0x40;
     enter_state_d6dc(ctx, obj);
 }
-
-
 
 /* Runs the enemy's current sub-state handler. When that handler sets done flag bit 0 (unk1D6),
    reloads record 0x20 into the enemy and makes both handler slots obj_random_pose_short, with
@@ -799,7 +768,6 @@ void obj_sub_state_then_flag(void *ctx, struct Enemy *obj)
         obj->unk198 = obj_state_run_advance;
     }
 }
-
 
 /* Enemy sub-state: looks for the active party member inside a box of +-0x2000 around the enemy
  * (built from posX/posY in 8.8 fixed point but stored as s16, while point_in_box compares pixels).
@@ -835,7 +803,6 @@ found:
     ((struct Flags1D6 *)&obj->unk1D6)->bit0 = 0;
     ((struct Flags1D6 *)&obj->unk1D6)->bit1 = 1;
 }
-
 
 /* If the active partner stands inside the enemy's zone (its box, in 16 px tiles, tested at each tile's
  * centre), the enemy switches to tile_step_probe and flags1D6 is set to bit 1 (bit 0 cleared). */
@@ -956,11 +923,6 @@ void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
     }
 }
 
-
-
-
-
-
 /* Once the current animation has ended, turns the enemy towards the active party member
  * (8-way facing in the low 3 bits of unk24), plays the matching 4-way cell and hands over to
  * timed_step_state, running it at once. owner_entry(ctx, 0xFF) is the active party member. */
@@ -1019,14 +981,6 @@ void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out)
         next(ctx, obj, out);
     }
 }
-
-
-
-
-
-
-
-
 
 /*
  * Enemy wind-up/hold state. While the wind-up animation plays, unk274 is set from the
@@ -1092,8 +1046,6 @@ void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out)
     next(ctx, obj, out);
 }
 
-
-
 /*
  * Closing part of timed_step_state's wind-up/hold/close move: while the closing animation
  * plays, unk274 follows the sprite's progress (0xC past 0x40; past 0x80 it is 4 and the move's
@@ -1135,7 +1087,6 @@ void finish_state(void *ctx, struct Enemy *enemy, EnemyFn *state)
     }
 }
 
-
 /* Resets an enemy's move flags before a new move: clears the flags in unk33E, unk20D and unk20C, sets
  * the flag in unk210, sets the move state unk274 to 4, drops the sprite link, then enters state c188. */
 void reset_move_state(void *ctx, struct Enemy *obj)
@@ -1150,8 +1101,6 @@ void reset_move_state(void *ctx, struct Enemy *obj)
     obj_set_sprite_link(obj, 0);
     enter_state_c188(ctx, obj);
 }
-
-
 
 /* Counts the seek countdown (holdTimer, unk1D4) down one frame. When it runs out, sets unk239 to
    0x7F and moves the enemy on to partner_seek_after_countdown. */
@@ -1174,7 +1123,6 @@ void set_flag_0x40_then_call(void *ctx, struct Enemy *ent)
     ent->unk2B6 = 0x40 | flags;
     enter_hop_phase(ctx, ent);
 }
-
 
 /* Enters the run state: loads record 0's fields (scaled) and part offsets 9, points the enemy's state at
  * run_state_handler with probe_zone_point as its zone probes, then runs the state once right away. */
@@ -1215,9 +1163,6 @@ void enter_hop_phase(void *ctx, struct Enemy *ent)
     run(ctx, ent);
 }
 
-
-
-
 /* Move state: picks a random animation speed, then has collide_react step the enemy a random
  * distance at a random speed near the active partner (or the default one), along an axis the
  * partner's box leaves free. Next: step_with_box_check. */
@@ -1251,8 +1196,6 @@ void random_collide(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     collide_react(owner, ent, ((struct Partner **)((u8 *)owner + 0x28))[index], dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
     *out = step_with_box_check;
 }
-
-
 
 /* Move state after random_collide: steps the enemy along its move. Every Record.unk1A frames it looks
  * for the active partner in its sight box (and, when the enemy has a second box, in that one too) and
@@ -1294,7 +1237,6 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out)
     }
 }
 
-
 /* Enters the record-driven wait state of an enemy: picks one of the record's four entries at
  * random as the enemy's index, sets the sprite's animation from that entry (record byte 0x22 +
  * index), loads animation 3 on the sprite and steps it once. The next state waits for the
@@ -1312,7 +1254,6 @@ void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out)
     ((struct Flags12 *)&ent->sprite->unk12)->mid2 = 1;
     out[0] = enemy_wait_sprite_flag_then_load;
 }
-
 
 /* Starts a hover enemy's wait: plays sprite record 4 at this variant's step, sets the wait timer
  * from the record, and makes tick_store the handler that counts the wait down, with
@@ -1388,7 +1329,6 @@ void aim_and_start_move(void *ctx, struct Enemy *obj, EnemyFn *out)
     start_move_to(obj, ai->homeX, ai->homeY, speed, zero);
     *out = enemy_box_point_then_collide;
 }
-
 
 /* Enemy entry state for hovering hoppers: sets flag bit 4 of unk33E, reloads the record fields and
  * starts the hover bob at the current height (phase 0, bob speed Record.unk23). Parameter word 5
@@ -1514,7 +1454,6 @@ void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     collide_react(owner, ent, partner, dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
     *out = enemy_hop_wait_partner;
 }
-
 
 /* Hop enemy waiting between moves. Counts unk1D4 down, reloading it from Record.unk1A
  * when it reaches zero. Once a partner is in sensor range it turns to the jump; when the

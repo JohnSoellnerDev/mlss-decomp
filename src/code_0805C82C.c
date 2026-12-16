@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 // A map tile animation (map_anim2_start_0805E018 starts one, map_anim_slots_update plays it).
 struct MapAnimSlot
 {
@@ -70,18 +71,6 @@ struct MapLoaderObj
     u8 spriteSlots[4];
     u8 animLock;
 };
-struct MapAnimEntry
-{
-    u8 flag;
-    u8 type;
-    u16 unk2;
-    void *chunks;
-};
-struct MapAnimChunk
-{
-    u16 x;
-    u16 y;
-};
 struct SysHeadPal
 {
     u8 filler0[2];
@@ -106,7 +95,6 @@ struct MetatileMapObj
     u8 filler9C[0xA8 - 0x9C];
     u16 (*metatiles)[4];
 };
-
 
 void heap_free_b(void *p);
 void menu_entry_refresh(void *ctx, u32 id, u32 value);
@@ -782,7 +770,6 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
     return obj;
 }
 
-
 void upload_map_palettes(u8 *obj);
 void anim_slots_load(struct MapLoaderObj *obj);
 void map_anim_slots_update(u8 *obj);
@@ -1024,7 +1011,6 @@ void load_layer_columns(u8 *obj)
     }
 }
 
-
 /* Draws the three layers of the map object's 32x16 metatile view. A layer whose column entry for the
    current selector is 0xFFFF has nothing to draw; it is recorded in obj's 0xA5A byte instead. */
 void draw_layer_metatiles(u8 *obj)
@@ -1161,7 +1147,6 @@ void map_anim_slots_update(u8 *obj)
     }
 }
 
-
 // Resets the map animation slots: each slot's state, tile and frame fields and its 16
 // frame tile/time pairs go back to zero. The loop bound is 0x20, although anim[] holds
 // 16 slots, so the last 16 iterations also zero the struct fields after anim[]; the
@@ -1247,7 +1232,6 @@ void anim_slots_load(struct MapLoaderObj *obj)
         } while (!((last = list[i++].flag) & 0x80));
     }
 }
-
 
 extern const void *gAnimListTable[];
 // Starts map tile animation entryId of the current map's list (gAnimListTable[gUnk_03000DD0[7]])

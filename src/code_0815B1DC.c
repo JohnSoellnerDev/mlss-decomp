@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct LayerSetup
 {
@@ -151,18 +152,7 @@ extern u8 gClassE7a0[];
 extern u8 gClassE7e0[];
 extern u8 *gUnk_03001020;
 extern u8 gSys[];
-struct SysKeys2A
-{
-    u8 filler0[0x2A];
-    u16 keys;
-};
 extern u8 gUnk_0203FFB8[];
-/* gUnk_0203FFB8: the object list, its head at 0x3C */
-struct ListHeadX
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u16 gUnk_02000010;
@@ -844,7 +834,6 @@ void *obj_spawn_by_kind(void *game, u8 *record)
         return NULL;
     }
 }
-
 
 /* Per-frame scroll update of the transition scene: runs the object list passes, refreshes the
    three tile rings from the camera scroll, and writes the BG0/BG1/BG3 scroll and BLDCNT shadows. */

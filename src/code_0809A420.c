@@ -1,12 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct HalfBit2
-{
-    u16 lo : 2;
-    u16 bit2 : 1;
-    u16 hi : 13;
-};
 
 struct HalfBit0
 {
@@ -432,7 +426,6 @@ void begin_tile_update(struct HeroBody *body)
     body->state = update_pose_if_shown;
 }
 
-
 /* Saves the hero's current state as its sub-state, then looks up the part. If nothing is found, the hero waits in
    run_sub_state, which keeps running the saved sub-state until the state changes. Returns the lookup result. */
 u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2)
@@ -756,7 +749,6 @@ void apply_velocity_step(struct HeroBody *body)
     }
 }
 
-
 /* Looks up the body's slot. When there is none, the body is dropped: it moves off screen and
    removes itself (state move_and_remove_offscreen), its unkAE is halved, its unkB0 and unkB2 are
    cleared, and it leaves the object list. Returns 0 in either case. */
@@ -775,7 +767,6 @@ u32 try_lookup_slot(struct HeroBody *body, u32 arg)
     return 0;
 }
 
-
 /* Last step of a hero body that has reached its target: gives the player back the item it carries
  * (the low 7 bits of unk9C), plays the effect at the target, sets slot 0x152 and releases the body. */
 u32 finish_and_remove(struct HeroBody *body)
@@ -787,7 +778,6 @@ u32 finish_and_remove(struct HeroBody *body)
     obj_release(body);
     return 0;
 }
-
 
 /* Once the sprite's current animation has ended, the body has arrived: calls on_arrive. */
 void update_pose_if_shown_b(struct HeroBody *body)
@@ -809,7 +799,6 @@ u32 set_pose_mode_6_or_7(struct HeroBody *body)
     return 1;
 }
 
-
 /* Sets the body to play its arrival animation (anim2_then_play_flag1). Its unk98 is 1 unless the
    partner has no pose offset (-1), in which case it is 0. Always returns 1. */
 u32 set_pose_mode_0_or_1(struct HeroBody *body)
@@ -825,7 +814,6 @@ u32 set_pose_mode_0_or_1(struct HeroBody *body)
         body->unk98 = mode;
     return mode;
 }
-
 
 /* Moves a thrown body by its x and z speeds (z loses 0x5E a frame) and releases it once it is
  * below the bottom edge (screen y > 0x110) or left of the screen (screen x < -0x10). */
@@ -845,7 +833,6 @@ void move_and_remove_offscreen(struct HeroBody *body)
     else if (screen[0] < -0x10)
         obj_release(body);
 }
-
 
 /* Plays sprite action 2 on body, then moves body on to play_anim_by_flag1. */
 void anim2_then_play_flag1(struct HeroBody *body)
@@ -869,7 +856,6 @@ void play_anim_by_flag1(struct HeroBody *body)
     }
 }
 
-
 /* Once the body's sprite has reached the end of its animation (flags bit 3), plays action 5, or action 7
  * when unk98 bit 1 is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct HeroBody *body)
@@ -883,7 +869,6 @@ void play_anim_by_flag2(struct HeroBody *body)
         body->state = spawn_child_pose;
     }
 }
-
 
 /* Once start_anim4_fx's animation has finished: holds action 5 of 0x40BE and spawns two linked
  * children with art 0x40C0, one per hero (unk20 = 0 / 1), each starting on its hero's first pose
@@ -1007,7 +992,6 @@ void update_pose_timers(struct HeroBody *body)
     }
 }
 
-
 /* Sets the hero body up to wait: no partner, sprite action 0 with flags 0x40C0, mode 1, and a
    random timer in unk1C (0x14 plus a random value from mt19937). Its state becomes
    hide_and_reset_slot, with unk74 at 0x7F. */
@@ -1022,7 +1006,6 @@ void init_random_timer(struct HeroBody *body)
     body->unk74 = 0x7F;
     body->state = hide_and_reset_slot;
 }
-
 
 /* Looks for a free hero close to this body (in the two hero slots 6 and 7): when one is near enough and not yet attached, it pairs with the hero and spawns the link sprite. Without a partner, a body with the pose flag set rolls a new pose from its pose table, or starts its pose-change action once the countdown runs out. */
 void seek_hero(struct HeroBody *body)
@@ -1155,7 +1138,6 @@ void fall_and_release(struct HeroBody *body)
     }
 }
 
-
 /* Waits until the partner's child is gone, then sets BLDALPHA (gUnk_02000052) to an even 8/8 blend,
    starts the body's idle action (gActionCodes row 1 when World.unkC bit 7, the two-hero mode, is set),
    lifts the body to the focus object's y plus its data height and, while it has HP, aims it at its
@@ -1182,7 +1164,6 @@ void place_at_focus_y(struct HeroBody *body)
     }
 }
 
-
 /* Body state that waits for its progress to finish, then links the body to its partner
    (partner_link_update with mode 0xFF) and switches the body to clear_state. */
 void update_pair_link(struct HeroBody *body)
@@ -1196,7 +1177,6 @@ void update_pair_link(struct HeroBody *body)
         body->state = clear_state;
     }
 }
-
 
 /* Once the hero's sprite has finished its animation (flag 8), the hero's body is released. */
 void draw_if_visible(struct HeroBody *body)
@@ -1227,7 +1207,6 @@ void follow_focus_then_pose(struct HeroBody *body)
     body->state = seek_hero;
 }
 
-
 /* If the body's sprite has flag bit 3 set, it gets action 1 (code 0x40C0) and its mode is
    cleared, slot 0x8C is set to -1, the window shadow gUnk_0200004A (WINOUT) becomes 0xC0FF,
    and the body goes on to follow_focus_then_pose. */
@@ -1243,7 +1222,6 @@ void hide_and_reset_slot(struct HeroBody *body)
     }
 }
 
-
 /* Once the body's sprite is idle (flags bit 3), sets it to sprite 0x40BE in mode 0 and picks
    two random pose timers: unkAE in 30..69 and unkA8 in 50..59. Then the body goes to
    update_pose_timers. */
@@ -1258,7 +1236,6 @@ void random_timers_init(struct HeroBody *body)
         body->state = update_pose_timers;
     }
 }
-
 
 /* Part step: resets the body's sub-state and its progress speed (unk7C, 0x100 = one step a frame), then starts the animation (start_anim_mode2). */
 u32 part_step_start_anim_mode2(struct HeroBody *body)
@@ -1284,7 +1261,6 @@ void start_anim_mode2(struct HeroBody *body)
     body->state = start_anim_mode3;
 }
 
-
 /* When the body's sprite has flag bit 3 set, starts action 3 (argument 0x40BE), sets the sprite's mode
  * to 1 and hands the body over to start_anim4_fx. */
 void start_anim_mode3(struct HeroBody *body)
@@ -1296,7 +1272,6 @@ void start_anim_mode3(struct HeroBody *body)
         body->state = start_anim4_fx;
     }
 }
-
 
 /* Body state: once the current animation has finished (sprite flags bit 3), plays action 4, sets the
    sprite's mode to 1, spawns effect 0x11B8 at the body and hands the body to spawn_two_children. */
@@ -1310,7 +1285,6 @@ void start_anim4_fx(struct HeroBody *body)
         body->state = spawn_two_children;
     }
 }
-
 
 /* Starts a hero body's animation: if its unk9C is set, plays action 2 when its partner is hero A and
  * action 5 otherwise (sprite mode 1). Then spawns effect 0x11E6 on the body and hands over to
@@ -1336,7 +1310,6 @@ void start_anim_by_hero(struct HeroBody *body)
     effect_spawn_at(0x11E6, body->x / 0x100, body->y / 0x100, body->z / 0x100, body);
     body->state = follow_hero_anim;
 }
-
 
 /* Starts the attack or hit animation on the sprite that body's partner is pushing, when that sprite is active
  * and the partner is still alive: player A's partner plays action 4, anyone else's plays action 7. */
@@ -1367,7 +1340,6 @@ void start_anim_by_partner(struct HeroBody *body)
     }
 }
 
-
 /*
  * State after start_anim_by_partner: steps the timed progress; once it is done it spawns effect
  * 0x11F0 and, while the body still has HP, starts a new progress run of 40 frames, then goes on to
@@ -1388,7 +1360,6 @@ void fx_then_stop(struct HeroBody *body)
         body->state = spawn_child_anim;
     }
 }
-
 
 /* Steps the timed progress and, once a finished animation is due, goes back to action 0. When the
  * progress is done (flags bit 5) it turns to the other hero, if that one is still in play (unk76
@@ -1427,7 +1398,6 @@ void choose_hero_target(struct HeroBody *body)
     }
 }
 
-
 /* End of a hero's rise: nudges y by 0x100 and sets z to the 0x2600 hover height. A living hero
    (data->hp != 0) restarts its progress, which runs over 24 frames, then it moves on to start_anim1. */
 void rise_stop(struct HeroBody *body)
@@ -1442,7 +1412,6 @@ void rise_stop(struct HeroBody *body)
     }
     body->state = start_anim1;
 }
-
 
 /* Waits for the body's sprite to be set up (unk21 != 0) and its animation to end (flags bit 3), then
  * resets it to action 0. Once the body has no child left, it goes idle (state 0). */

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -31,34 +32,12 @@ struct ActorPart
     u8 filler114[0x130 - 0x114];
 };
 
-struct ActorPoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
-struct ActorModeBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
 struct ItemEntry
 {
     u8 unk0;
     u8 unk1;
     u8 unk2;
     u8 filler3[0x10 - 0x3];
-};
-
-/* The item counts in gParty, indexed by item id. */
-struct ItemCounts
-{
-    u8 filler0[0x8A];
-    u8 count[1];
 };
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
@@ -139,13 +118,6 @@ struct ActorObj
     s8 unkC5;
 };
 
-struct ObjFlags79Bit0
-{
-    u8 filler0[0x79];
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
-
 struct ObjFlags79
 {
     u8 filler0[0x79];
@@ -163,17 +135,6 @@ struct ObjFlags76
     u8 rest : 5;
 };
 
-struct FxTask
-{
-    u8 filler0[4];
-    void *unk4;
-    void *unk8;
-    u8 filler0C[0x10 - 0x0C];
-    u16 counter;
-    u8 filler12[0x18 - 0x12];
-    u16 unk18;
-};
-
 struct ObjFlags77
 {
     u8 filler0[0x77];
@@ -181,31 +142,6 @@ struct ObjFlags77
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct FxRec
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0xE - 0x4];
-    u16 unkE;
-};
-
-struct FxBit12
-{
-    u8 filler0[0x12];
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-struct FxBits1F
-{
-    u8 filler0[0x1F];
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 d : 2;
 };
 
 u32 is_state_busy(void);

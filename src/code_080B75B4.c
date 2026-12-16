@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -282,14 +283,6 @@ void hero_a_join_b(struct HeroBody *body)
         body->state = hero_b_step_frames_7954;
     }
 }
-
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 static inline void world_mode_or2(void)
 {

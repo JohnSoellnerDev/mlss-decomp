@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HookObj14
@@ -8,11 +9,6 @@ struct HookObj14
     u8 filler8[0xC];
     void (*hook)(s32, s32, s32);
 };
-
-struct CullFlag
-{
-    u8 enabled;
-} __attribute__((packed));
 
 u8 clip_to_screen_rows(void *ctx, s16 *x0, s16 *y0, s16 *x1, s16 *y1);
 
@@ -668,7 +664,6 @@ struct RecObjBits
     u16 len28 : 9;
     u16 rest28 : 7;
 };
-
 
 void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg)
 {

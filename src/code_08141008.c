@@ -1,19 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct HalfBit5
-{
-    u16 lo : 5;
-    u16 bit5 : 1;
-    u16 hi : 10;
-};
-
-struct HalfBit2
-{
-    u16 lo : 2;
-    u16 bit2 : 1;
-    u16 hi : 13;
-};
 
 struct HalfBits7
 {
@@ -226,13 +213,6 @@ u8 probe_body_hit(struct Owner *owner, struct Actor *body, s32 x, s32 y, s32 z, 
 u8 boxes_overlap(s16 *bounds, struct Actor *a, struct Actor *b, s32 zAbove, s32 zBelow);
 void obj_set_or_add_pos(struct Actor *ent, s32 x, s32 y, s32 z, u32 a, u32 b);
 void start_z_move(struct Actor *ent, s32 z, u16 speed, u8 rel, s32 zLimit);
-// A byte the caller builds straight in its stack slot (slot address first, then the value):
-// the zero-length array makes this one-byte union BLKmode, so it never goes through a register.
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
 u8 *obj_probe_tile_heights(struct Actor *obj, s32 x, s32 y, s32 *h0, s32 *h1, s32 *h2);

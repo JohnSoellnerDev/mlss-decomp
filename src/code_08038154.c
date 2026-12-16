@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 /* What a part's sprite (PairPart.sprite) and record (PairPart.rec) point at. */
 struct PairSprite
@@ -138,41 +139,11 @@ struct PairObj
     void *layer304;
 };
 
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
 struct Lo3Bits
 {
     u8 lo3 : 3;
     u8 rest : 5;
 };
-
-struct Bits8P
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-struct Lo3BitsP
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-} __attribute__((packed));
 
 struct Lo4BitsP
 {

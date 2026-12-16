@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct Obj
@@ -140,30 +141,11 @@ struct GameModeFlags
     u16 bit15 : 1;
 };
 
-struct LayerSetupRec
-{
-    u8 filler0[0x1C];
-    u16 unk1C;
-    u8 filler1E[2];
-};
-
 /* An x, y pair (8.8), as TransChar keeps its position */
 struct TransPos
 {
     s32 x;
     s32 y;
-};
-
-/* The heroes' (and the scene objects') class: two virtual calls with this-adjustments */
-struct TransClass
-{
-    u8 filler0[0x10];
-    s16 thisOffset10;
-    u16 filler12;
-    void (*fn14)(void *self, void *view, s32 speed, void *cam, u32 seq);
-    s16 thisOffset18;
-    u16 filler1A;
-    void (*fn1C)(void *self, void *cam);
 };
 
 struct TransChar
@@ -821,12 +803,6 @@ struct TransFadeStep
 
 extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
 extern vu16 gUnk_02000054; /* shadow of REG_BLDY */
-/* An entry of the hblank line table (gUnk_0300101C) */
-struct LineScroll
-{
-    s16 y;
-    s16 x;
-};
 extern u16 *gUnk_0300101C;
 extern const u8 gClassE4c0[];
 void obj_move_by_speed(struct TransChar *obj, s32 speed);

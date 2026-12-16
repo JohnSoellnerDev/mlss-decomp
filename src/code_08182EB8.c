@@ -1,28 +1,5 @@
 #include "global.h"
-
-// The affine sprite an effect object draws.
-struct PtRecord
-{
-    u8 filler0[4];
-    u16 unk4;  // scale X (0x100 = 1.0)
-    u16 unk6;  // scale Y (0x100 = 1.0)
-    u8 filler8[0x34 - 0x8];
-    u32 model; // the sprite's OAM row list
-};
-
-// An effect object that draws copies of its sprite at points of a model.
-struct PtObj
-{
-    u8 filler0[8];
-    struct PtRecord *rec;
-    u32 *data;  // state words, then the model's points (x, y, z each)
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;   // 0x80: mirrored horizontally
-};
+#include "structs.h"
 
 struct PtLocal
 {
@@ -48,7 +25,6 @@ u32 block_flag_byte(struct PtRecord *rec);
 void oam_list_rows_b(u32 model, u32 h);
 void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
 void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
-
 
 /*
  * Draws 2 sprites that bob on a spring. obj->data holds a scale, the spring's displacement and
@@ -177,8 +153,6 @@ void obj_spring_turn_points_2eb8(struct PtObj *obj)
     *data++ = spring;
     *data = springVel;
 }
-
-
 
 /*
  * Draws 2 sprites that bob on a spring (same as obj_spring_turn_points_2eb8). obj->data holds a
@@ -309,7 +283,6 @@ void obj_spring_turn_points_3120(struct PtObj *obj)
     *data = springVel;
 }
 
-
 /*
  * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a
  * fixed zoom, turned by a yaw angle that swings back and forth like a spring
@@ -439,7 +412,6 @@ void obj_spring_turn_points_3388(struct PtObj *obj)
     *state = angleVel;
 }
 
-
 /*
  * Same as obj_spring_turn_points_2eb8: draws 2 sprites bobbing on a spring. obj->data holds a
  * scale, the spring's displacement and its velocity, then 2 x/y/z points; each is scaled, turned
@@ -566,7 +538,6 @@ void obj_spring_turn_points_35f0(struct PtObj *obj)
     *data = springVel;
 }
 
-
 /*
  * Draws 1 sprite that drifts sideways while it grows. obj->data holds the drift and the sprite's
  * scale, then 1 x/y/z point. The point is moved by the drift, mirrored when the object is flipped,
@@ -656,7 +627,6 @@ void obj_scroll_point_3858(struct PtObj *obj)
     *data++ = drift;
     *data = scale;
 }
-
 
 /*
  * Draws 1 sprite that drifts sideways while it bounces and grows. obj->data holds the drift, the
@@ -763,7 +733,6 @@ void obj_scroll_bounce_point_3978(struct PtObj *obj)
     *data++ = bounceVel;
     *data = scale;
 }
-
 
 /*
  * Draws 3 sprites that grow, spin and sink. obj->data holds a scale, a turn angle (256 to a turn)
@@ -893,8 +862,6 @@ void obj_grow_turn_points_3ac0(struct PtObj *obj)
     *data = height;
 }
 
-
-
 /* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
    spin around the vertical axis, are tilted by a fixed angle (12/256) and rise steadily;
    state is 4 words in obj->data. */
@@ -1021,8 +988,6 @@ void obj_damped_zoom_turn_points_3d24(struct PtObj *obj)
     *state = yOffset;
 }
 
-
-
 /*
  * Draws 1 sprite that bounces to rest. obj->data holds the bounce height (negative is up), its
  * velocity and a launch counter (counts up to 0), then 1 x/y/z point. The point is raised by the
@@ -1122,7 +1087,6 @@ void obj_bounce_point_3fb0(struct PtObj *obj)
     *data++ = velocity;
     *data = launch;
 }
-
 
 /*
  * Draws 1 sprite that bounces to a stop (same as obj_bounce_point_3fb0). obj->data holds a height,
@@ -1224,7 +1188,6 @@ void obj_bounce_point_40dc(struct PtObj *obj)
     *data++ = heightVel;
     *data = rebound;
 }
-
 
 /*
  * Draws 1 sprite that bounces while it zooms. obj->data holds a scale, its per-frame step, a
@@ -1358,7 +1321,6 @@ void obj_bounce_zoom_point_a(struct PtObj *obj)
     *data = bounce;
 }
 
-
 /* Bouncing effect: draws the sprite at one model point, zoomed and tilted by angle 12, at a height
  * that falls under gravity. Each time it lands it bounces back up a little less high and zooms half
  * as fast, until it comes to rest. */
@@ -1488,8 +1450,6 @@ void obj_bounce_zoom_point_b(struct PtObj *obj)
     *data++ = fallVel;
     *data = bounce;
 }
-
-
 
 /*
  * Draws 10 sprites that bounce while they zoom. obj->data holds a scale, its per-frame step, a
@@ -1622,5 +1582,4 @@ void obj_bounce_zoom_model10(struct PtObj *obj)
     *data++ = fallVel;
     *data = bounce;
 }
-
 

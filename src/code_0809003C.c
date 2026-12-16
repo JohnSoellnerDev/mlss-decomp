@@ -1,13 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-/* The data's lock byte: locked is set while an actor holds it (see DataLockBits in code_0808C6F0.c). */
-struct DataLockBits
-{
-    u8 unk0 : 2;
-    u8 locked : 1;
-    u8 unk3 : 5;
-};
 
 struct KeyState
 {
@@ -24,20 +17,7 @@ struct ActionBits
     u8 high : 5;
 };
 
-struct WorldMode
-{
-    u8 filler0[0x9];
-    u8 mode;
-};
-
 extern struct WorldMode *gWorld;
-
-struct PoseHoldBit
-{
-    u8 low : 4;
-    u8 hold : 1;
-    u8 high : 3;
-};
 
 struct PoseFlagBits
 {
@@ -46,46 +26,7 @@ struct PoseFlagBits
     u8 rest : 5;
 };
 
-struct FlagsSwitch
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct FlagsPhase
-{
-    u8 phase : 3;
-    u8 rest : 5;
-};
-
-struct HoldPose
-{
-    u8 filler0[0x11];
-    u8 turn;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 result;
-    u8 filler21[0x23 - 0x21];
-    u8 count;
-};
-
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
-
-struct HoldData
-{
-    u8 filler0[0xE0];
-    s32 ground;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0x111 - 0xEE];
-    u8 lock;
-    u8 filler112[0x114 - 0x112];
-    u32 slotValue;
-    u8 filler118[0x12D - 0x118];
-    u8 kind;
-};
 
 struct HoldActor
 {

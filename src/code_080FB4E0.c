@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct OwnerState
 {
@@ -88,13 +89,6 @@ void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, 
 void release_obj_131c(u32 handle);
 u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
 void update_slot_bounds(u32 table, u32 index);
-
-/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles. */
-struct HandleCount
-{
-    u8 busy : 1;
-    u8 count : 7;
-} __attribute__((packed));
 
 struct SprBits11
 {

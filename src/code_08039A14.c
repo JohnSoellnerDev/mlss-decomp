@@ -1,11 +1,5 @@
 #include "global.h"
-
-struct PairEntry
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-};
+#include "structs.h"
 
 /* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
 struct PairVt
@@ -129,29 +123,11 @@ struct PairFrames
     u16 half4;
 };
 
-struct Lo3BitsP
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-} __attribute__((packed));
-
 struct Lo3BitsU
 {
     u32 lo3 : 3;
     u32 rest : 5;
 } __attribute__((packed));
-
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
 
 struct Bits246
 {
@@ -159,18 +135,6 @@ struct Bits246
     u8 mid3 : 3;
     u8 hi3 : 3;
 };
-
-struct Bits8P
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
 
 /* PairPart's flag bytes seen as bitfields. */
 struct PairPartBits

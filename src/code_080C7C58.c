@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct HeroSprite
@@ -155,13 +156,6 @@ struct WorldModeBits
     u8 hi2 : 2;
 } __attribute__((packed));
 
-struct WorldMode2Bits
-{
-    u8 lo2 : 2;
-    u8 g23 : 2;
-    u8 hi4 : 4;
-} __attribute__((packed));
-
 static inline void world_mode_set_bit4(void)
 {
     struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
@@ -286,12 +280,6 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p = p->link;
     }
 }
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
 
 /* Steps hero B's state stack and hero A's motion. Once hero B's flags bit 5 (active) is set: if hero A
  * is in mode 1 or 2 (mode bits 1-2), sends it to the partner's target point offset by the partner's

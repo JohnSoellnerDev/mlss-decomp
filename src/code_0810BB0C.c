@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct FigBody
@@ -192,13 +193,6 @@ u32 vcount_store(u32 *p);
 void copy_gauge_tiles(void *obj);
 void fill_slot(void *slot, u32 idx, u32 v);
 void draw_obj_display(void *obj);
-/* A gItemTable row (16 bytes): its kind, and at +0xC its names per language. */
-struct ItemRow
-{
-    u8 kind;
-    u8 filler1[0x0C - 0x01];
-    u32 **names;
-};
 
 extern const struct ItemRow gItemTable[];
 extern u32 *gTextLangTable[];
@@ -207,13 +201,6 @@ extern u8 gSlotTableX[];
 extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
-
-/* The item counts in gParty, indexed by item id. 0xFF: the item can't be used. */
-struct ItemCounts
-{
-    u8 filler0[0x8A];
-    u8 count[1];
-};
 
 struct EffRow
 {

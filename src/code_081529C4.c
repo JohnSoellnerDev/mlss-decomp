@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 void obj_clear_offset_14(void *obj);
 void obj_set_char_offset(void *obj);
@@ -260,12 +261,6 @@ struct HeroObj
     u8 savedSpriteByte21;
     u8 filler43;
     s32 floorY;
-};
-
-struct SysKeys2A
-{
-    u8 filler0[0x2A];
-    u16 keys;
 };
 
 /* The class table of a hero's child object as obj_tick_state calls it. */

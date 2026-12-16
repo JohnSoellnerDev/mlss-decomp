@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ClassVt
@@ -7,14 +8,6 @@ struct ClassVt
     s16 unk08;
     u8 filler0A[2];
     void (*unk0C)(void *, s32);
-};
-
-struct ObjCore
-{
-    u8 filler0[0xC];
-    u16 unk0C;
-    u8 filler0E[4];
-    u8 unk12;
 };
 
 struct ObjBit5
@@ -151,13 +144,6 @@ struct HblankTable
     s16 unk0;               /* first scanline of the water effect (water line plus its bob) */
     u16 unk2;               /* height of the black bars at the top and bottom of the screen, scanlines */
     struct HblankLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
-};
-
-struct SceneStateEntry
-{
-    u8 filler0[0x1C];
-    u16 unk1C;
-    u8 filler1E[2];
 };
 
 struct ClassObj

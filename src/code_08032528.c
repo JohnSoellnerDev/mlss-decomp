@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct PairSpr
 {
@@ -164,12 +165,6 @@ struct PairObj
     void *map304;
 };
 
-struct StateLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
 struct Bit0Bits
 {
     u8 bit0 : 1;
@@ -216,18 +211,6 @@ struct Bit6Bits
     u8 lo6 : 6;
     u8 bit6 : 1;
     u8 hi1 : 1;
-};
-
-struct Bit7Bits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
-struct Hi3Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
 };
 
 /* bits 5-7 of the pair object byte +0x246 (state246) */
@@ -286,13 +269,6 @@ struct SprLayerP
     u8 b23 : 2;
     u8 rest : 4;
 } __attribute__((packed));
-
-struct Half20A
-{
-    u16 lo7 : 7;
-    u16 b78 : 2;
-    u16 rest : 7;
-};
 
 /* bits 4-5 */
 struct Bits45

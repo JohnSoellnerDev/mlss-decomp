@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 
 struct ObjList
 {
@@ -9,12 +10,6 @@ struct ObjList
     u32 unk25C;
     u8 filler260[0x304 - 0x260];
     void *table304;
-};
-
-struct Bit0Only
-{
-    u8 b0 : 1;
-    u8 rest : 7;
 };
 
 struct Bit2Field
@@ -40,14 +35,6 @@ struct Flags8
     u8 bit3 : 1;
     u8 bit4 : 1;
     u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SubBits11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
 };
@@ -1061,7 +1048,6 @@ u32 reinit_object_block(struct OwnerObj *owner, void *unused, struct ReinitBlock
     return 0;
 }
 
-
 /* Script command: re-initialises an object from a parameter block, like reinit_object_block but with
    the position in 12-bit fixed point (z scaled by 2048 / 5). A w of -1 becomes 0. The block's flags
    bit 0 is passed as obj_reinit's flag argument and bit 1 as its last argument. Returns 0. */
@@ -1077,7 +1063,6 @@ u32 reinit_object_block_scaled(struct OwnerObj *owner, void *unused, struct Rein
     obj_reinit(owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
     return 0;
 }
-
 
 /* Script command 132: copies a parameter block into the entity's fields at +0x2BC..+0x2D0. Block words:
    [0] nonzero: write into the entity linked at +0x344 instead; [1] kind, where bit 0 set means the three

@@ -1,11 +1,6 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
-
-struct ActorDesc
-{
-    u8 filler0[0x0C];
-    u8 order;
-};
 
 struct ActorPose
 {

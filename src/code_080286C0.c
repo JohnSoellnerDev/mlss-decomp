@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ByteBit5
@@ -6,13 +7,6 @@ struct ByteBit5
     u8 lo : 5;
     u8 bit5 : 1;
     u8 hi : 2;
-};
-
-struct EntrySlot
-{
-    struct SpriteEntry *sprite;
-    u16 x;
-    u16 y;
 };
 
 /* What a pair unit's sprite (SubObjA.sprite) holds at 4 and 6. */
@@ -87,19 +81,6 @@ struct DmaSource
 {
     u8 filler0[8];
     void *data;
-};
-
-struct SceneTable
-{
-    /* 0x00-0x28: the 11 tile blocks of gLookup13b4Ids (load_table_13b4) */
-    struct DmaSource *unk0;
-    u8 filler4[0x0C - 0x04];
-    struct DmaSource *unk0C;
-    u8 filler10[0x2C - 0x10];
-    void *ids2C[12];
-    void *ids5C[64];
-    void *ids15C[64];
-    struct EntrySlot entries25C[4];
 };
 
 struct ObjSlot
@@ -270,12 +251,6 @@ struct Mode246Bits
     u8 hi3 : 3;
 } __attribute__((packed));
 
-struct Hi3Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
 struct Lo3Bits
 {
     u8 lo3 : 3;
@@ -302,7 +277,6 @@ static inline void unit_reset_scale(struct SubSprite *sprite)
     sprite->scale6 = 0x100;
     sprite->scale4 = 0x100;
 }
-
 
 struct KeyRegs
 {

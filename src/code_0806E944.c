@@ -1,4 +1,5 @@
 #include "global.h"
+#include "structs.h"
 #include "ram_routines.h"
 
 struct ActorPose
@@ -69,14 +70,6 @@ struct ActorObj
     s16 dx;       /* jump arc: start x in pixels */
     s16 dy;       /* jump arc: start y in pixels */
     s16 dh;       /* jump arc: start height in pixels */
-};
-
-struct ActorModeBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
 };
 
 struct ActorFlagBits
