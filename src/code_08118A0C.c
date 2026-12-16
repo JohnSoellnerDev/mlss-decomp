@@ -442,15 +442,10 @@ extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000160[];
-/* The items tab accepts both item flags. Equipment lists include worn gear. */
+/* Fills a menu tab's item list; the items tab (mode 0) accepts both item flags. */
 static inline u8 menu_items(u8 mode, u8 *out)
 {
     return build_menu_list(out, mode == 0 ? 3 : 1, mode);
-}
-
-static inline u8 menu_gear(u8 kind, u8 *out)
-{
-    return char_menu_list(kind, out, 0);
 }
 
 /* Name text of a map layout (gLayoutTable) */
@@ -459,21 +454,13 @@ static inline u8 *layout_text(u16 layout)
     return area_ptr_lookup(gLayoutTable[layout].text);
 }
 
-/* Not matching yet:
- * - case 0, flags151 != 0xFF: the original reloads 0x14F for the page store into r6, this build
- *   into r4 (two reload registers fewer used since the 0xFF branch), so the reload registers
- *   rotate differently up to the b194 loop. The original also loads 0x154 into r5 afresh where
- *   the post-reload constant pass would turn it into a subtract from 0x18A, so r5 is written (or
- *   a label sits) somewhere between the count18A and byte154 stores there. An if/else or a
- *   store-3-then-4 form for count18A, a chained 0xFF branch, an entry pointer, an if chain or an
- *   assignment inside the switch for the page do not help.
- * The map labels and the eight hoisted addresses at sp+0x38..0x54 now match. The item and
- * equipment helpers keep the gcse expression table at 877 buckets and the stack slots in order.
+/* Steps the menu window object through its states (obj->state): sets up its buffers, menu lists,
+ * graphics and map labels, then runs the open menu.
  * The 0x02000080 / 0x02000014 pool words are plain numbers in the original
  *   (config/pool_numbers.txt): with gUnk_02000080 the palette address is loaded before the cpu_set arguments (+29 diff
  *   lines), and gUnk_02000014 is addressed with offsets instead of the adds #2 walk the
  *   constant gets (1062 lines; walking a pointer over it: 290..350). */
-NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct WindowObj *obj))
+void window_obj_step(struct WindowObj *obj)
 {
     struct WindowParent *parent = (struct WindowParent *)obj->unk14;
     s32 size;
@@ -515,6 +502,7 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         {
             obj->state14F = 0;
             obj->cursor189 = 0;
+            obj->count18A = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) ? 4 : 3;
         }
         else
         {
@@ -528,8 +516,8 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
                 obj->cursor189 = 0;
                 break;
             }
+            obj->count18A = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) ? 4 : 3;
         }
-        obj->count18A = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) ? 4 : 3;
         obj->unk164 = 1;
         obj->unk167 = 0;
         obj->byte152 = 0;
@@ -570,9 +558,9 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         obj->b1A6 = 0;
         obj->b1A4 = 0x2D;
         obj->b1A5 = 0;
-        obj->b1A1 = menu_gear(0, obj->textDE);
-        obj->b1A2 = menu_gear(1, obj->text10C);
-        obj->b1A3 = menu_gear(2, obj->text138);
+        obj->b1A1 = char_menu_list(0, obj->textDE, 0);
+        obj->b1A2 = char_menu_list(1, obj->text10C, 0);
+        obj->b1A3 = char_menu_list(2, obj->text138, 0);
         obj->b1BC = 0;
         obj->b1BD = 0;
         obj->sub156 = 0;
@@ -956,7 +944,6 @@ NONMATCH("asm/code_08118A0C/window_obj_step.s", void window_obj_step(struct Wind
         break;
     }
 }
-END_NONMATCH
 
 /*
  * Runs one frame of the screen-helper window. While a menu is opening or closing (sub156) it waits for the
