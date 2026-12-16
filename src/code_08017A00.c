@@ -10,6 +10,11 @@ extern u8 gUnk_02000C8C[];
 extern u8 end[];
 extern const u16 gKeyRepeatMaskPairs[];
 extern const u8 gHeapTags[];
+extern const u8 gHeapTagBootTextbox[];
+extern const u8 gHeapTagBootScene[];
+extern const u8 gHeapTagBootGfx[];
+extern const u8 gHeapTagBootFree[];
+extern u8 iwram_math_start[];
 extern const u32 gRomBootWords[];
 void cpu_set(const void *src, void *dst, u32 ctl);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
@@ -192,7 +197,7 @@ struct HeapBlock
 };
 
 #define HEAP_BLOCK_FREE 1
-#define HEAP_FREE_TAG (gHeapTags + 0x40) /* tag of a free block */
+#define HEAP_FREE_TAG gHeapTagBootFree /* tag of a free block */
 
 struct SysBusyBits
 {
@@ -313,7 +318,7 @@ static inline void flags_and(u8 *p, u32 m)
     *p = t;
 }
 
-NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
+void agb_main(void)
 {
   u32 tmp;
   s32 i;
@@ -370,9 +375,8 @@ NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
   SYSCTL->keyTimer = 0;
   if ((*((u8 **) (gSys + 0x8C8))) == NULL)
   {
-    /* start of the math block (iwram_sqrt) taken from iwram_div: the original names it
-       through a second symbol, so the literal pool holds it twice */
-    *((u8 **) (gSys + 0x8C8)) = heap_alloc(((u32) gSineTable) - ((u32) (iwram_div - 0x10C)), 0, gHeapTags + 0x10, 0);
+    /* iwram_math_start: second name of iwram_sqrt, the start of the math block */
+    *((u8 **) (gSys + 0x8C8)) = heap_alloc(((u32) gSineTable) - ((u32) iwram_math_start), 0, gHeapTags + 0x10, 0);
   }
   math_routines_init(*((u8 **) (gSys + 0x8C8)));
   if ((*((u8 **) (gSys + 0x8CC))) == NULL)
@@ -418,19 +422,17 @@ NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
     RESET_INFO->bootMode = 0;
     if (!RESET_INFO->warmReset)
     {
-      register const u8 *tag asm("r2");
       RESET_INFO->warmReset = 0;
-      tag = gHeapTags + 0x28;
-      textbox_create(heap_alloc2(0x40, 0, tag, 0), 8, gHeapTags + 0x30);
+      textbox_create(heap_alloc2(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
     }
     else
     {
-      scene_start_task(heap_alloc2(0xE4, 0, gHeapTags + 0x30, 0), 8, gHeapTags + 0x30, 2);
+      scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene, 2);
     }
   }
   else
   {
-    obj_init_gfx(heap_alloc2(0x30, 0, gHeapTags + 0x38, 0), 1, gHeapTags + 0x38, start_scene_or_textbox);
+    obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, gHeapTagBootGfx, start_scene_or_textbox);
   }
   for (;;)
   {
@@ -440,7 +442,6 @@ NONMATCH("asm/code_08017A00/agb_main.s", void agb_main(void))
   }
 
 }
-END_NONMATCH
 
 extern u8 gUnk_03000C28;
 extern void *gUnk_03000D0C;

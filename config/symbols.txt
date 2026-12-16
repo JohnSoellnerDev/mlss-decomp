@@ -7000,7 +7000,7 @@
 0819919C table_085213b8 thumb
 081991AC iwram_fill data size=7C
 08199228 iwram_copy data size=CC
-081992F4 iwram_sqrt data size=10C
+081992F4 iwram_sqrt data size=10C dup=iwram_math_start
 08199400 iwram_div data size=24
 08199424 iwram_math_08199424 data size=1B4
 081995D8 gSineTable data size=80
@@ -7666,6 +7666,10 @@
 081DE850 rand_below thumb
 081DE854 sub_081DE854 arm
 081DE858 gHeapTags data size=6C
+081DE880 gHeapTagBootTextbox data
+081DE888 gHeapTagBootScene data
+081DE890 gHeapTagBootGfx data
+081DE898 gHeapTagBootFree data
 081DE8C4 gObjInitBgPalette data size=200
 081DEAC4 gObjInitBgTiles data size=2800
 081E12C4 gObjInitBgMaps data size=1800
