@@ -120,7 +120,9 @@ struct PartnerState
     u8 *unkE4;
     u8 fillerE8[0xEC - 0xE8];
     s16 unkEC;
-    u8 fillerEE[0xF5 - 0xEE];
+    u8 fillerEE[2];
+    struct ActionDrops *action;
+    u8 fillerF4;
     s8 level;
     s16 unkF6;
     s16 unkF8;
@@ -135,7 +137,8 @@ struct PartnerState
     u8 filler112[0x11E - 0x112];
     u16 unk11E;
     u8 unk120;
-    u8 filler121[0x124 - 0x121];
+    u8 filler121;
+    s16 rewardFlags;
     u16 unk124;   /* 8.8 scale for the next hit dealt, then cleared */
     u8 filler126[0x12B - 0x126];
     u8 unk12B;
@@ -1097,7 +1100,9 @@ struct WorldContact
    item id. */
 struct ActionDrops
 {
-    u8 filler0[0x28];
+    u8 filler0[0x1E];
+    u8 modifiers;
+    u8 filler1F[0x28 - 0x1F];
     u16 weight0 : 5;
     u16 item0 : 11;
     u16 weight1 : 5;
@@ -1110,11 +1115,9 @@ static inline s32 strength_8_8(struct PartnerState *p)
     return p->strength << 8;
 }
 
-/* Only the target strength read differs. The original adds 0x108 to the pointer in r4
-   and reads into r0. Here the address goes in r0 and the value in r4. Keeping the raw
-   strength in code lets the next read match. With direct accesses for both partners
-   the compiler shares the constant across the two reads. */
-NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags))
+/* Resolve a contact between partners, including any reward and the strength
+   and position of the resulting effect. */
+s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags)
 {
     struct BounceFields
     {
@@ -1136,13 +1139,12 @@ NONMATCH("asm/code_0810D6C0/resolve_contact_action.s", s32 resolve_contact_actio
     s32 mode;
     s32 roll;
     struct PartnerObj *own;
-    u8 *actionData;
+    void *data;
     s32 code;
     s32 val;
     s32 power;
     s32 kind;
     s32 cap;
-    u32 act;
     s32 x;
     s32 z;
     s32 factor;
@@ -1257,7 +1259,7 @@ l_e68a:
     }
 
 strength:
-    actionData = *(u8 **)((u8 *)tPart + 0xF0);
+    data = tPart->action;
     mode = 0;
     if (power > 0)
     {
@@ -1273,7 +1275,7 @@ strength:
     }
     else
     {
-        s32 n = (flags >> 8) & 0xF;
+        u8 n = (flags >> 8) & 0xF;
 
         if (n == 1)
         {
@@ -1288,21 +1290,20 @@ strength:
     switch (flags & 0x3F00000)
     {
     case 0x2000000:
-        if ((*(u16 *)((u8 *)target->unk28 + 0x122) & 0x180) == 0)
+        if ((target->unk28->rewardFlags & 0x180) == 0)
         {
-            struct ActionDrops *drops = (struct ActionDrops *)actionData;
+            struct ActionDrops *drops = data;
 
             if (drops->weight0 <= (s32)rand_below(drops->weight0 + drops->weight1, mt19937_next()))
             {
-                *(s16 *)((u8 *)target->unk28 + 0x122) = (*(s16 *)((u8 *)target->unk28 + 0x122) & ~0x180) | 0x100;
-                act = drops->item0;
+                target->unk28->rewardFlags = (target->unk28->rewardFlags & ~0x180) | 0x100;
+                apply_slot_reward(drops->item0, 1);
             }
             else
             {
-                *(s16 *)((u8 *)target->unk28 + 0x122) = (*(s16 *)((u8 *)target->unk28 + 0x122) & ~0x180) | 0x80;
-                act = drops->item1;
+                target->unk28->rewardFlags = (target->unk28->rewardFlags & ~0x180) | 0x80;
+                apply_slot_reward(drops->item1, 1);
             }
-            apply_slot_reward(act, 1);
         }
         break;
     case 0x100000:
@@ -1322,13 +1323,13 @@ strength:
         break;
     }
 
-    if (((flags & 0x4000) != 0 && (actionData[0x1E] & 0xC0) == 0x40)
-        || ((flags & 0x8000) != 0 && (actionData[0x1E] & 0x30) == 0x10))
+    if (((flags & 0x4000) != 0 && (((struct ActionDrops *)data)->modifiers & 0xC0) == 0x40)
+        || ((flags & 0x8000) != 0 && (((struct ActionDrops *)data)->modifiers & 0x30) == 0x10))
     {
         mode = 2;
     }
-    else if (((flags & 0x4000) != 0 && (actionData[0x1E] & 0xC0) == 0x80)
-             || ((flags & 0x8000) != 0 && (actionData[0x1E] & 0x30) == 0x20))
+    else if (((flags & 0x4000) != 0 && (((struct ActionDrops *)data)->modifiers & 0xC0) == 0x80)
+             || ((flags & 0x8000) != 0 && (((struct ActionDrops *)data)->modifiers & 0x30) == 0x20))
     {
         mode = 3;
     }
@@ -1345,27 +1346,27 @@ strength:
             power = kind << 8;
         }
         {
-            s32 tgtF58;
-            s32 tgt108;
-            s32 kval;
+            s32 targetLevel;
+            s32 targetStrength;
+            s32 actorStrength;
             s32 range;
             s32 q;
 
             val = aPart->level << 8;
-            tgtF58 = tPart->level << 8;
-            code = tPart->strength;
-            tgt108 = code << 8;
-            kval = strength_8_8(aPart);
-            if (tgtF58 == 0x6300)
+            targetLevel = tPart->level << 8;
+            data = &tPart->strength;
+            targetStrength = *(s16 *)data << 8;
+            actorStrength = strength_8_8(aPart);
+            if (targetLevel == 0x6300)
             {
                 cap = 0;
                 goto l_e99e;
             }
-            range = tgtF58 * 25;
+            range = targetLevel * 25;
             code = range / 256;
-            if (val <= code + tgtF58 + 1 && val >= tgtF58 - code - 1)
+            if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
             {
-                q = kval * 0xA00 / tgt108;
+                q = actorStrength * 0xA00 / targetStrength;
                 if (q < 0)
                 {
                     q += 0xFF;
@@ -1382,10 +1383,10 @@ strength:
             }
             else
             {
-                range = tgtF58 / 4;
-                if (val <= range + tgtF58 + 2 && val >= tgtF58 - range - 2)
+                range = targetLevel / 4;
+                if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
                 {
-                    q = kval * 0xC00 / tgt108;
+                    q = actorStrength * 0xC00 / targetStrength;
                     if (q < 0)
                     {
                         q += 0xFF;
@@ -1402,7 +1403,7 @@ strength:
                 }
                 else
                 {
-                    q = kval * 0x600 / tgt108;
+                    q = actorStrength * 0x600 / targetStrength;
                     if (q < 0)
                     {
                         q += 0xFF;
@@ -1419,7 +1420,7 @@ strength:
                 }
             }
             cap = q;
-            if (power != kval)
+            if (power != actorStrength)
             {
                 cap += 0xF;
                 if (cap > 0x19)
@@ -1489,7 +1490,6 @@ l_e9ea:
     }
     return 0;
 }
-END_NONMATCH
 
 void apply_partner_effect(struct PartnerObj *a, struct PartnerObj *b, s32 strength, s32 c, s32 x, s32 z, s32 d);
 // Hits `partner` (only while its state bits 1-2 say 2 or 4) with an amount worked out like damage:
