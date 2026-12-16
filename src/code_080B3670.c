@@ -7,6 +7,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -77,20 +78,6 @@ struct Hero
     struct HeroBody body;
 };
 
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B;
-    u8 flagsC;
-    u8 filler0D;
-    u8 unk0E;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *nodes;
-};
-
 extern struct World *gWorld;
 extern u8 *gParty;
 
@@ -118,24 +105,24 @@ void hero_a_place_at_b(struct HeroBody *body);
 
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->mode;
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
     bits->f45 = bits->f45 | 2;
 }
 
 static inline u32 world_mode_bit2_or_more(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->mode)->g23 & ~2) != 0;
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
 }
 
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->mode;
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
     bits->f45 = bits->f45 | 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->mode)->g23 & ~1) != 0;
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
 }
 
 /* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
@@ -235,7 +222,7 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x4C;
         p = p->chain;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -267,7 +254,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->chain;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -495,10 +482,10 @@ void hero_a_start_anim_2032(struct HeroBody *body)
     struct HeroBody *bodyA;
 
     {
-        s32 mode = world->mode;
+        s32 mode = world->modeByte;
 
         mode |= 0xC0;
-        world->mode = mode;
+        world->modeByte = mode;
     }
     bodyA = &gWorld->heroA->body;
     if (HERO_MODE_ACTIVE(bodyA->mode))
@@ -674,7 +661,7 @@ void hero_pair_place_offset(struct HeroBody *body)
     set0_bit = ((struct PartyFlags44 *)gParty)->set0 & 1;
     set3_bit = ((struct PartyFlags44 *)gParty)->set3 & 1;
     mode_bits = (set0_bit + (set3_bit << 1)) << 6;
-    world->mode = (world->mode & 0x3F) | mode_bits;
+    world->modeByte = (world->modeByte & 0x3F) | mode_bits;
 
     hero_a = gWorld->heroA;
     body_a = &hero_a->body;
@@ -875,13 +862,13 @@ void hero_b_step_window_4008(struct HeroBody *owner)
         u32 kind;
 
         set_body_part(b_body, 2, 0x18, 0, 0);
-        kind = gWorld->mode & 0xC0;
+        kind = gWorld->modeByte & 0xC0;
         if (kind == 0x80)
             set_body_part(a_body, 1, 0x18, 0, 0);
         else if (kind == 0x40)
             set_body_part(a_body, 0xFF000000, 0x18, 0, 0);
 
-        if ((gWorld->mode & 0xC0) != 0 && (((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gWorld->modeByte & 0xC0) != 0 && (((struct SysKeys3E *)gSys)->keys & 1) != 0)
         {
             body_set_pose(7, a_body, 0x2E, 0);
             obj_free_parts(b_body);

@@ -6,6 +6,7 @@
 #include "struct/bro_stats.h"
 #include "struct/gear8_row.h"
 #include "struct/sys_bg_dirty.h"
+#include "struct/menu_table.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
@@ -68,17 +69,6 @@ struct MenuEntry
     void *unk10;
     void *unk14;
     u8 filler18[0x1C - 0x18];
-};
-
-struct MenuTable
-{
-    u8 filler0[0x18];
-    void *unk18;
-    void *unk1C;
-    void *unk20;
-    u8 unk24;
-    u8 filler25[0x2C - 0x25];
-    struct MenuEntry *unk2C;
 };
 
 struct EntryBits
@@ -329,9 +319,9 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
     s32 index;
     u8 entryFlags;
 
-    menu->unk18 = gMenuTableVtable;
-    entry = menu->unk2C;
-    for (index = 0; index < menu->unk24; index++, entry++)
+    menu->vtable = gMenuTableVtable;
+    entry = menu->entries2C;
+    for (index = 0; index < menu->count24; index++, entry++)
     {
         entryFlags = entry->flags;
         if ((entryFlags & 3) != 0)
@@ -347,17 +337,17 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
             heap_free_b(entry->unkC);
         }
     }
-    if (menu->unk2C != 0)
+    if (menu->entries2C != 0)
     {
-        heap_free_a(menu->unk2C);
+        heap_free_a(menu->entries2C);
     }
-    if (menu->unk20 != 0)
+    if (menu->buf20 != 0)
     {
-        heap_free_a(menu->unk20);
+        heap_free_a(menu->buf20);
     }
-    if (menu->unk1C != 0)
+    if (menu->buf1C != 0)
     {
-        heap_free_a(menu->unk1C);
+        heap_free_a(menu->buf1C);
     }
     task_remove(menu, taskKind);
 }

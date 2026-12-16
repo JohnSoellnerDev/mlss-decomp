@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "struct/status_sprite.h"
+#include "struct/status_group.h"
 
 /* The buffered copy of the I/O registers (gBgRequestPtr), offsets as in the I/O area. */
 struct IoShadow
@@ -92,14 +93,6 @@ struct StatusRec
     u16 a;
     u16 b;
     u16 c;
-};
-
-struct StatusGroup
-{
-    u8 x;
-    u8 y;
-    u8 count;
-    u8 filler3;
 };
 
 /* The status screen task (status_obj_init). */

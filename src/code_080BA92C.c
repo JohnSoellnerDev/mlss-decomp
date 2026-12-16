@@ -10,6 +10,7 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/key_state.h"
 #include "struct/world_mode_bits.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -64,18 +65,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 layerFlags;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct SpriteListItem *sprites;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -482,7 +471,7 @@ static inline void pair_frames_soft(struct HeroBody *a, struct HeroBody *b, stru
         p->frame = 0x66;
         p = p->child;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -514,7 +503,7 @@ static inline void pair_frames_full(struct HeroBody *a, struct HeroBody *b, stru
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -565,7 +554,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
 
     if (pair_step_reached(a_body, lead_far))
     {
-        if ((gWorld->layerFlags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             pair_frames_soft(a_body, b_body, partner);
         else
             pair_frames_full(a_body, b_body, partner);
@@ -591,7 +580,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
             pair_mode_set(1);
             if (!pair_mode_other(1))
             {
-                if ((gWorld->layerFlags & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     pair_frames_full(a_body, b_body, partner);
                 else
                     pair_frames_full(a_body, b_body, partner);
@@ -607,7 +596,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
             pair_mode_set(2);
             if (!pair_mode_other(2))
             {
-                if ((gWorld->layerFlags & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     pair_frames_full(a_body, b_body, partner);
                 else
                     pair_frames_full(a_body, b_body, partner);
@@ -624,7 +613,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     {
         pair_mode_set(2);
         a_body->timer = (a_body->timer & 0xFFF) | 0x1000;
-        if ((gWorld->layerFlags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             pair_frames_full(a_body, b_body, partner);
         else
             pair_frames_full(a_body, b_body, partner);
@@ -646,7 +635,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
 
     a_body->timer = (a_body->timer & 0xFFF) | 0x1000;
     obj_free_parts(a_body);
-    if ((gWorld->layerFlags & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         pair_frames_full(a_body, b_body, partner);
     else
         pair_frames_full(a_body, b_body, partner);
@@ -1071,7 +1060,7 @@ static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x80;
         p = p->child;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -1103,7 +1092,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct SpriteListItem *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -1115,7 +1104,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
 /* frames_slow or frames_full, by the world's slow-timing flag. */
 static inline void frames_by_speed(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
 {
-    if ((gWorld->layerFlags & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
         frames_slow(a, b, partner);
     else
         frames_full(a, b, partner);
@@ -1175,7 +1164,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   {
     world_mode_or1();
     heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
-    if ((gWorld->layerFlags & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
     {
       frames_full(heroA, heroB, partner);
     }
@@ -1204,7 +1193,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
     goto judged;
   }
   heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
-  if ((gWorld->layerFlags & WORLD_SLOW_TIMING) != 0)
+  if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
   {
     frames_full(heroA, heroB, partner);
   }

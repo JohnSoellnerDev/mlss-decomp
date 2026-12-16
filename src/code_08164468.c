@@ -7,6 +7,7 @@ void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 #include "struct/obj_class.h"
 #include "struct/voice.h"
+#include "struct/sprite.h"
 
 struct Obj
 {
@@ -46,14 +47,6 @@ struct ObjList
     struct Obj *head;
     struct Obj *tail;
     u32 count;
-};
-
-struct Sprite
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10[0x1F - 0x10];
-    u8 unk1F; /* attribute byte: the four 2-bit priorities (Prio4Bits) */
 };
 
 /* two groups of three child objects after the first word */

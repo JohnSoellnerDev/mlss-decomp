@@ -4,22 +4,14 @@
 #include "struct/owner.h"
 #include "struct/chain_node.h"
 #include "struct/world_slots.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "struct/sprite_flags11.h"
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
 
 struct Obj;
-
-struct Sprite
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x03];
-    u8 flags11;
-    u8 mode;
-    u8 filler13[0x0D];
-    u8 unk20;
-};
 
 struct Scene
 {
@@ -63,13 +55,6 @@ struct KindBits
 {
     u8 low : 5;
     u8 kind : 3;
-};
-
-struct SpriteNode
-{
-    u8 filler0[0x04];
-    struct Sprite *sprite;
-    struct SpreadPos *pos;
 };
 
 struct World
@@ -165,15 +150,6 @@ struct ListItem
     u8 flags110;
 };
 
-/* bit 6 of a sprite's byte +0x11 (mirrored) and its copy in a list item */
-struct SpriteFlags11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 mirror : 1;
-    u8 bit7 : 1;
-};
-
 struct ItemFlags110
 {
     u8 filler0[0x110];
@@ -263,7 +239,7 @@ void obj_spawn_child(struct Obj *obj)
 {
     struct Obj *thrown;
 
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->flags & 8)
     {
         sprite_set_action(obj, 0x18, 0, 0);
         thrown = obj_spawn_linked(obj, 0x403E, 0);
@@ -470,7 +446,7 @@ u32 obj_query_contact_step(struct Obj *obj)
 /* Callback: when the sprite's mode has bit 3 (0x8) set, stops the object's animation and clears its callback. */
 void obj_stop_anim_clear_cb(struct Obj *obj)
 {
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->flags & 8)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->callback = NULL;
@@ -523,7 +499,7 @@ void obj_phase_wait_idle(struct Obj *obj)
  * timer to 3, moves on to obj_timer_anim_6 and sets slot 0x8A to -1. */
 void obj_anim_mode5_timer3(struct Obj *obj)
 {
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->flags & 8)
     {
         sprite_set_action(obj, obj->scene->mode + 5, 0, 0);
         obj->timer = 3;
@@ -580,7 +556,7 @@ void obj_timer_countdown_anim17(struct Obj *obj)
 {
     u16 timer;
 
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->flags & 8)
     {
         timer = obj->timer;
         if (obj->timer != 0)
@@ -590,7 +566,7 @@ void obj_timer_countdown_anim17(struct Obj *obj)
         else
         {
             sprite_set_action(obj, 0x17, 0, 0);
-            ((struct SpriteBits *)&obj->sprite->mode)->mode = 1;
+            ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
             obj->callback = obj_spawn_child;
         }
     }
@@ -611,7 +587,7 @@ void obj_setup_world_links(struct Obj *obj)
     struct Owner *owner;
     u32 zero;
 
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->flags & 8)
     {
         sprite_set_action(obj, 0x1C, 0, 0);
         link = (struct Obj *)(gWorld->linkA + 8);
@@ -666,7 +642,7 @@ void obj_timer_release_hold(struct Obj *obj)
         owner = obj->owner;
         obj->level = owner->level - 1;
         sprite_set_action(obj, 5, 0, 0);
-        ((struct SpriteBits *)&obj->sprite->mode)->mode = 1;
+        ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
         effect_spawn_at(0x2ABF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         effect_from_table_obj(obj, 0x18CE);
         obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
@@ -751,8 +727,8 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     ((struct SpreadPos *)tail)->pz = 0;
     spriteNode = sprite_node_take();
     chainObj->nodeTake4 = spriteNode;
-    spriteNode->sprite = chainObj->sprite;
-    spriteNode->pos = (struct SpreadPos *)tail;
+    spriteNode->callback = (void (*)(void *))chainObj->sprite;
+    spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
     for (i = 0; i < 4; i++)
     {
         node = sprite_node_alloc(chainObj->dispX, chainObj->dispY, chainObj->dispZ);
@@ -815,8 +791,8 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     ((struct SpreadPos *)tail)->pz = 0;
     spriteNode = sprite_node_take();
     chainObj->nodeTake4 = spriteNode;
-    spriteNode->sprite = chainObj->sprite;
-    spriteNode->pos = (struct SpreadPos *)tail;
+    spriteNode->callback = (void (*)(void *))chainObj->sprite;
+    spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
     for (i = 0; i < 4; i++)
     {
         node = sprite_node_alloc(chainObj->dispX, chainObj->dispY, chainObj->dispZ);
@@ -844,7 +820,7 @@ void obj_begin_effect(struct Obj *obj)
     s32 mode;
 
     sprite_set_action(obj, 0x1E, 0, 0);
-    ((struct SpriteBits *)&obj->sprite->mode)->mode = 1;
+    ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
     obj->slot = 0;
     scene = obj->scene;
     mode = 0;
@@ -867,10 +843,10 @@ void obj_spawn_effect_part(struct Obj *obj)
     struct Obj *piece;
     u8 *sceneMode;
 
-    if ((obj->sprite->mode & 8) != 0)
+    if ((obj->sprite->flags & 8) != 0)
     {
         sprite_set_action(obj, 0x1F, 0, 0);
-        ((struct SpriteBits *)&obj->sprite->mode)->mode = 1;
+        ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
         piece = obj_spawn_linked(obj, 0x4036, 0);
         piece->dispX = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->dispY = piece->posY = gModeStartY[*sceneMode] << 8;
@@ -902,9 +878,9 @@ void obj_circle_step(struct Obj *obj)
     s32 next;
     s32 mask;
 
-    if ((obj->sprite->mode & 6) == 2)
+    if ((obj->sprite->flags & 6) == 2)
     {
-        if ((obj->sprite->mode & 8) != 0)
+        if ((obj->sprite->flags & 8) != 0)
         {
             obj_release(obj);
             sound_stop_song(0x10C);
@@ -971,7 +947,7 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     if (obj->slot >= obj->unk9C)
     {
         sprite_set_action(obj, 3, 0, 0);
-        ((struct SpriteBits *)&obj->sprite->mode)->mode = 1;
+        ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
     }
     effect_spawn_at(0x2AFB, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
     set_slot_value(0x119, -1);
@@ -987,9 +963,9 @@ void obj_finish_motion(struct Obj *obj)
     s32 sceneMode;
     u32 startAngle;
 
-    if ((obj->sprite->mode & 6) == 2)
+    if ((obj->sprite->flags & 6) == 2)
     {
-        if ((obj->sprite->mode & 8) != 0)
+        if ((obj->sprite->flags & 8) != 0)
         {
             obj_release(obj);
             sound_stop_song(0x10C);
@@ -1024,7 +1000,7 @@ void obj_release_when_motion_done(struct Obj *obj)
    out, obj_timer_show places the object. Does nothing otherwise. */
 void obj_start_anim1_timer(struct Obj *obj)
 {
-    if (obj->sprite->mode & 8)
+    if (obj->sprite->flags & 8)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x28;
@@ -1036,7 +1012,7 @@ void obj_start_anim1_timer(struct Obj *obj)
  * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
 void obj_stop_anim(struct Obj *obj)
 {
-    if (obj->sprite->mode & SPRITE_MODE_ANIM_DONE)
+    if (obj->sprite->flags & SPRITE_MODE_ANIM_DONE)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->callback = NULL;

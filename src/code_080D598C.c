@@ -7,75 +7,13 @@
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x75 - 0x70];
-    u8 order;
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    s16 rate;
-    u16 speed;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    s32 unk94;
-    s32 unk98;
-    u8 filler9C[0xAC - 0x9C];
-    s16 prevProgress;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    u8 filler0C5[0xCA - 0xC5];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 viewByte;
-    u8 filler0D[0x58 - 0x0D];
-    struct Hero *objList[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *trackedObj;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -197,7 +135,7 @@ void hero_b_place_at_target_h(struct HeroBody *body)
             body_b->height = body_b->targetZ / 0x100 + 0xC;
             set_motion_offsets(body_b, 0x400);
         }
-        body_b->rate = 0x2E8; /* 0x4000 / 22 */
+        body_b->handle = 0x2E8; /* 0x4000 / 22 */
         body->state = hero_pair_place_both_finish_step;
     }
 }

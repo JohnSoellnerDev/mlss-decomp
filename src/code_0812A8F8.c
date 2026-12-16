@@ -5,6 +5,8 @@
 #include "struct/menu_item_entry.h"
 #include "struct/menu_row_entry.h"
 #include "struct/menu_sprite.h"
+#include "struct/save_ctl.h"
+#include "struct/save_screen.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -216,14 +218,6 @@ struct SaveSlot
     u8 fillerAA[0x6F0 - 0xAA];
     u32 playTime;
     u8 tail[4];
-};
-
-/* gUnk_03000D40: save/session state bits (see code_081233BC.c). */
-struct SaveCtl
-{
-    u8 lo2 : 2;
-    u8 slot : 2;
-    u8 rest : 4;
 };
 
 /* The EEPROM save image. */
@@ -807,17 +801,6 @@ void status_screen_update(struct StatusCtx *ctx)
         }
     }
 }
-
-/* The save menu (code_08128B60.c) as the three helpers below see it. */
-struct SaveScreen
-{
-    u8 filler0[0x20];
-    struct SubObj *sub20;
-    u8 filler24[0x69 - 0x24];
-    u8 flag69;
-    u8 filler6A[0xA2 - 0x6A];
-    u16 dispcntCopyA2;
-};
 
 /* Returns 1 while the save menu's palette fade on its fader (sub20) is still running. Once the fade has
  * finished, clears flag69 and returns 0. */

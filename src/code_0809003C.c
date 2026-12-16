@@ -4,17 +4,11 @@
 #include "struct/key_state.h"
 #include "struct/action_bits.h"
 #include "struct/hold_actor.h"
+#include "struct/pose_flag_bits.h"
 
 extern struct KeyState gSys;
 
 extern struct WorldMode *gWorld;
-
-struct PoseFlagBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 

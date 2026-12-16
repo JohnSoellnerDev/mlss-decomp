@@ -8,6 +8,7 @@
 #include "struct/bit6.h"
 #include "struct/bit2.h"
 #include "struct/bit4.h"
+#include "struct/sprite.h"
 
 struct Enemy;
 
@@ -20,14 +21,6 @@ struct DirBits
 typedef void (*EnemyFn)(void);
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-
-struct Sprite
-{
-    u8 filler0[0x12];
-    u8 unk12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-};
 
 struct Enemy
 {

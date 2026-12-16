@@ -4,13 +4,8 @@
 #include "ram_routines.h"
 #include "struct/menu_keys.h"
 #include "struct/menu_parent.h"
-
-/* A sprite record of the window (cursor position at +2) */
-struct SpriteRec
-{
-    u16 x;
-    s16 y;
-};
+#include "struct/sprite_rec.h"
+#include "struct/item_entry.h"
 
 /* The page sprite of the character menu */
 struct PageSprite
@@ -94,15 +89,6 @@ struct WindowObj
     s16 anim1B0[6];
     u8 filler1BC[0x1C8 - 0x1BC];
     u16 attr1C8[12];
-};
-
-/* gItemTable: 0x10 bytes per item */
-struct ItemEntry
-{
-    u8 kind;
-    u8 filler1[3];
-    u8 flags4; /* bit 0: can be used */
-    u8 filler5[0x10 - 0x5];
 };
 
 /* A bro's record in gParty (0x3C bytes) */

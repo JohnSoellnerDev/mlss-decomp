@@ -9,18 +9,14 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
 #include "struct/hero_node.h"
+#include "struct/world.h"
+#include "struct/hero_body.h"
+#include "struct/pose_flag_bits.h"
 
 #define HERO_SPRITE_ANIM_DONE 0x08 /* HeroSprite.flags: the current animation has finished */
 
 /* HeroBody.mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-struct PoseFlagBits
-{
-    u16 unk0 : 5;
-    u16 field5 : 5;
-    u16 unk10 : 6;
-};
 
 struct PoseRecord
 {
@@ -30,73 +26,10 @@ struct PoseRecord
     struct PoseFlagBits word48;
 };
 
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x75 - 0x70];
-    u8 unk75;
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    s16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    s16 jitterX;
-    s16 jitterY;
-    u8 filler0B4[0xC3 - 0xB4];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
-
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flagsC;
-    u8 filler0D;
-    u8 byte0E;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroNode *nodes;
 };
 
 extern struct World *gWorld;
@@ -496,7 +429,7 @@ void hero_pair_pose_setup_place_finish(struct HeroBody *body)
     s32 y;
     s32 z;
 
-    gWorld->byte0E = 6;
+    gWorld->unk0E = 6;
     world = gWorld;
     party = (struct PoseRecord *)gParty;
     lowFlag = (party->byte46 >> 3) & 1;
@@ -581,7 +514,7 @@ void hero_b_step_rate_16_when_a_idle(struct HeroBody *body)
     {
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
-            hero_b->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            hero_b->body.handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
             hero_b->body.progress = a_state;
             ((struct HeroFlagBits *)&hero_b->body.flags)->active = 0;
         }
@@ -641,11 +574,11 @@ void hero_b_visible_set_rate_20(struct HeroBody *body)
         }
                   if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            bodyB->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
+            bodyB->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
             bodyB->progress = 0;
             ((struct HeroFlagBits *)&bodyB->flags)->active = 0;
         }
-        bodyB->timer = bodyB->timer & 0xFFF;
+        bodyB->unkAE = bodyB->unkAE & 0xFFF;
         body->state = hero_b_step_c94a0;
     }
 }

@@ -6,53 +6,8 @@
 #include "struct/hero_data.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    u8 filler30[0x38 - 0x30];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -64,19 +19,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x0E - 0x0B];
-    u8 enableByte;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *trackedObj;
 };
 
 extern struct World *gWorld;

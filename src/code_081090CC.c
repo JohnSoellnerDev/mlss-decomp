@@ -1,17 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/anim_task.h"
-
-struct World
-{
-    u8 filler0[0x0B];
-    u8 flags0B;
-    u8 filler0C[0x7C - 0x0C];
-    u8 *active;
-    struct AnimObj *fig80[2];
-    u8 filler88[0x2C1 - 0x88];
-    u8 flags2C1;
-};
+#include "struct/world.h"
 
 struct AnimObj
 {

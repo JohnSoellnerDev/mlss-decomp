@@ -9,6 +9,7 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/key_state.h"
 #include "struct/hero_data_flag_bits.h"
+#include "struct/world.h"
 
 struct HeroStepBits
 {
@@ -77,22 +78,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x0C - 0x0B];
-    u8 view;
-    u8 filler0D[0x0E - 0x0D];
-    u8 unk0E;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *nodes;
-    u8 filler7C[0x24C - 0x7C];
-    void *trackedObj;
 };
 
 extern struct World *gWorld;
@@ -218,7 +203,7 @@ static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct He
         p->speed = 0x80;
         p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -250,7 +235,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->speed = 0x100;
         p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -282,7 +267,7 @@ static inline void frames_slower(struct HeroBody *a, struct HeroBody *b, struct 
         p->speed = 0x4C;
         p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -550,7 +535,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
 
     if (step_reached(heroA->child, lead24))
     {
-        if ((gWorld->view & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_slow(heroA, heroB, partner);
         else
             frames_full(heroA, heroB, partner);
@@ -567,7 +552,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
             world_mode_or2();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
             {
-                if ((gWorld->view & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     frames_full(heroA, heroB, partner);
                 else
                     frames_full(heroA, heroB, partner);
@@ -586,7 +571,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
         world_mode_or2();
         heroA->child->timer &= 0xFFF;
         heroA->child->timer |= 0x1000;
-        if ((gWorld->view & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(heroA, heroB, partner);
         else
             frames_full(heroA, heroB, partner);
@@ -607,7 +592,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
 
     heroA->child->timer &= 0xFFF;
     heroA->child->timer |= 0x1000;
-    if ((gWorld->view & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(heroA, heroB, partner);
     else
         frames_full(heroA, heroB, partner);
@@ -954,7 +939,7 @@ void body_step_window_d16c0(struct HeroBody *body)
 
     if (step_reached(hero_a, lead_mark))
     {
-        if ((gWorld->view & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_slower(hero_a, hero_b, partner);
         else
             frames_full(hero_a, hero_b, partner);
@@ -971,7 +956,7 @@ void body_step_window_d16c0(struct HeroBody *body)
             world_mode_or1();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
             {
-                if ((gWorld->view & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     frames_full(hero_a, hero_b, partner);
                 else
                     frames_full(hero_a, hero_b, partner);
@@ -988,7 +973,7 @@ void body_step_window_d16c0(struct HeroBody *body)
     {
         world_mode_or1();
         hero_a->timer = (hero_a->timer & 0xFFF) | 0x1000;
-        if ((gWorld->view & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(hero_a, hero_b, partner);
         else
             frames_full(hero_a, hero_b, partner);
@@ -1011,7 +996,7 @@ void body_step_window_d16c0(struct HeroBody *body)
         goto after_zero;
 
     hero_a->timer = (hero_a->timer & 0xFFF) | 0x1000;
-    if ((gWorld->view & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(hero_a, hero_b, partner);
     else
         frames_full(hero_a, hero_b, partner);

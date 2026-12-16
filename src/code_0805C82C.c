@@ -2,61 +2,7 @@
 #include "structs.h"
 #include "struct/metatile_map_obj.h"
 #include "struct/map_anim_slot.h"
-struct MapLoaderObj
-{
-    u8 filler0[0x18];
-    void *desc;
-    s16 phase;
-    u16 selector;
-    s16 impulseX;
-    s16 impulseY;
-    s16 baseX;
-    s16 baseY;
-    s16 scaleX;
-    s16 scaleY;
-    u8 filler2C[0x2D - 0x2C];
-    u8 wavePhase;
-    u8 waveStep;
-    u8 filler2F[0x30 - 0x2F];
-    u16 posX;
-    u16 accX;
-    u16 posY;
-    u16 accY;
-    void *tilemap;
-    void *chunks;
-    void *gfx;
-    void *metatiles;
-    u8 filler48[0x5A - 0x48];
-    s16 dstA[3]; /* per-layer scroll targets (struct TrackObj's dstA/dstB) */
-    s16 dstB[3];
-    u8 filler66[0xAC - 0x66];
-    struct MapAnimSlot anim[16];
-    u8 filler56C[0x579 - 0x56C];
-    u8 layer3Flag579;
-    u8 filler57A[0x57C - 0x57A];
-    void *stateSpriteCtx;
-    u8 stateSpriteSlots[4];
-    u8 displayFlag584;
-    u8 displayIndex585;
-    u8 display586;
-    u8 display587;
-    u8 display588;
-    u8 filler589;
-    u16 display58A;
-    u16 display58C;
-    u16 display58E;
-    u16 display590;
-    u16 display592;
-    u16 display594;
-    u8 display596;
-    u8 display597;
-    u8 display598;
-    u8 layer3Flag599;
-    u8 filler59A[0x768 - 0x59A];
-    void *spriteCtx;
-    u8 spriteSlots[4];
-    u8 animLock;
-};
+#include "struct/map_loader_obj.h"
 struct SysHeadPal
 {
     u8 filler0[2];

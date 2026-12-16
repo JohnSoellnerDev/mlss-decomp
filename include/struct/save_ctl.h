@@ -1,0 +1,16 @@
+#ifndef GUARD_STRUCT_SAVE_CTL_H
+#define GUARD_STRUCT_SAVE_CTL_H
+
+#include "global.h"
+
+/* gUnk_03000D40: save/session state bits. */
+struct SaveCtl
+{
+    u8 serial : 1;
+    u16 bit1 : 1; /* the game was loaded from a save */
+    u8 slot : 2; /* selected save slot */
+    u8 rest : 4;
+    u8 filler1;
+};
+
+#endif // GUARD_STRUCT_SAVE_CTL_H

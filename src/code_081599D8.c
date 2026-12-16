@@ -4,20 +4,13 @@
 #include "struct/key_state.h"
 #include "struct/sub_obj.h"
 #include "struct/class_vt.h"
+#include "struct/sprite.h"
 
 struct ObjBit5
 {
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 hi2 : 2;
-};
-
-struct Sprite
-{
-    u16 unk00;
-    u16 unk02;
-    u16 unk04;
-    u16 unk06;
 };
 
 struct SceneObj
@@ -358,7 +351,7 @@ void obj_update_sub_pos_e2c0(struct SceneObj *obj, u32 cam)
         sprite = obj_get_sprite(obj);
         obj->unk40->unk00 = sprite->unk00;
         sprite = obj_get_sprite(obj);
-        obj->unk40->unk02 = sprite->unk02;
+        obj->unk40->unk02 = (u16)sprite->y;
     }
 }
 

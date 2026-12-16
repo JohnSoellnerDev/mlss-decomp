@@ -9,27 +9,8 @@
 #include "struct/sprite_bits12.h"
 #include "struct/owner_flags.h"
 #include "struct/sprite_bits11.h"
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x20 - 0x13];
-    s8 unk20; // animation speed, 0x10 = normal
-    u8 unk21;
-    u8 filler22[0x23 - 0x22];
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
-};
-
-struct MotionBits
-{
-    u8 lo4 : 4;
-    u8 xMode : 2;
-    u8 yMode : 2;
-};
+#include "struct/sprite.h"
+#include "struct/motion_bits.h"
 
 struct Enemy
 {
@@ -624,7 +605,7 @@ void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
     bob = gSineTable[ent->unk2F4 & 0xFF] / 0x40;
     ent->unk18 = hoverHeight + bob * 2;
     bobSpeed = ent->unk2F8;
-    animSpeed = ent->sprite->unk20;
+    animSpeed = (s8)ent->sprite->unk20;
     phaseStep = animSpeed * bobSpeed + 8;
     ent->unk2F4 = ((phaseStep / 0x10) + ent->unk2F4) & 0xFF;
     target = 0x2000;
@@ -912,7 +893,7 @@ void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out)
     obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8], 0);
     ((struct Mode3 *)&ent->unk214)->mode = 3;
     ent->sprite->unk20 = kick[4];
-    ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 0;
+    ((struct SpriteBits12 *)&ent->sprite->flags)->field1 = 0;
     *out = (u32)enemy_idle_walk;
 }
 
@@ -958,7 +939,7 @@ void enemy_idle_walk(struct Owner *owner, struct Enemy *ent, u32 *out)
         /* the standing cell for (unk216 bits 2-3, direction) */
         obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 0x10, 0);
         ((struct Mode3 *)&ent->unk214)->mode = 1;
-        ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 0;
+        ((struct SpriteBits12 *)&ent->sprite->flags)->field1 = 0;
     }
     else
     {
@@ -987,7 +968,7 @@ void enemy_pose_a(struct Owner *owner, struct Enemy *ent, u32 *out)
     /* the pose cell for (unk216 bits 2-3, direction) */
     obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 4, 0);
     ((struct Mode3 *)&ent->unk214)->mode = 4;
-    ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 1;
+    ((struct SpriteBits12 *)&ent->sprite->flags)->field1 = 1;
     /* animation speed: the record's byte at 0x22 + variant */
     ent->sprite->unk20 = *((u8 *)(*variantIndex + (u32)rec) + 0x22);
     ((struct Flags8 *)&ent->unk1D6)->bit0 = 1;
@@ -1018,12 +999,12 @@ void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
 
     if (((struct Flags8 *)&ent->unk1D6)->bit0 != 0)
     {
-        if ((ent->sprite->unk12 & 8) != 0)
+        if ((ent->sprite->flags & 8) != 0)
         {
             ent->unk1D2 = *(s8 *)((u8 *)(ent->index + recBase) + 0x26);
             /* the animation cell for (unk216 bits 2-3, direction) */
             obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 8, 0);
-            ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 0;
+            ((struct SpriteBits12 *)&ent->sprite->flags)->field1 = 0;
             ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
         }
     }
@@ -1058,7 +1039,7 @@ void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
         }
         obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 0xC, 0);
         ((struct Mode3 *)&ent->unk214)->mode = 1;
-        ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 1;
+        ((struct SpriteBits12 *)&ent->sprite->flags)->field1 = 1;
         out[0] = (u32)enemy_place_on_owner;
     }
 }
@@ -1079,7 +1060,7 @@ void enemy_place_on_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
     s32 pick;
     u16 timer;
 
-    if ((ent->sprite->unk12 & 8) == 0)
+    if ((ent->sprite->flags & 8) == 0)
     {
         return;
     }
@@ -1124,7 +1105,7 @@ void enemy_place_on_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
     ai[0xBD] = timer;
     obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 0x10, 0);
     ((struct Mode3 *)&ent->unk214)->mode = 1;
-    ((struct SpriteBits12 *)&ent->sprite->unk12)->field1 = 0;
+    ((struct SpriteBits12 *)&ent->sprite->flags)->field1 = 0;
     *out = (u32)enemy_after_step_906c;
 }
 

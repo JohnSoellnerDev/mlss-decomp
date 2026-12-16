@@ -6,47 +6,13 @@
 #include "struct/sys_keys.h"
 #include "struct/bits11.h"
 #include "struct/bits7_e.h"
+#include "struct/fig.h"
 
 struct FigBody
 {
     u8 filler0[4];
     s8 ofsX;
     s8 ofsY;
-};
-
-struct Fig
-{
-    u8 filler0[0x28];
-    struct Fig *part;
-    u8 filler2C[0x34 - 0x2C];
-    struct Fig *target;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    s32 unk44;
-    u8 filler48[0x7E - 0x48];
-    u8 unk7E;
-    u8 filler7F[0xD8 - 0x7F];
-    s32 unkD8;
-    s32 unkDC;
-    s32 unkE0;
-    struct FigBody *body;
-    u8 filler0E8[0xEC - 0xE8];
-    s16 unkEC;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    s16 unkF8;
-    s16 unkFA;
-    s16 unkFC;
-    s16 unkFE;
-    s16 unk100;
-    u8 filler102[0x110 - 0x102];
-    u8 unk110;
-    u8 filler111[0x11E - 0x111];
-    u16 unk11E;
-    u32 unk120;
-    u8 filler124[0x12C - 0x124];
-    u8 unk12C;
 };
 
 struct Unit24
@@ -275,8 +241,8 @@ void draw_world_effect_rows(struct EffRow *obj)
             struct Fig *active = gWorld->active;
             u32 pal;
 
-            if ((row == 0 && (active->unk11E & 0x1000)) || (row == 1 && (active->unk11E & 0x2000))
-                || (row == 2 && (active->unk11E & 0x4000)))
+            if ((row == 0 && (active->h11E & 0x1000)) || (row == 1 && (active->h11E & 0x2000))
+                || (row == 2 && (active->h11E & 0x4000)))
             {
                 pal = 3;
             }
@@ -304,7 +270,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 frame = rec->unk10;
             }
             if ((s32)frame > active->unkFC
-                || (((active->unk11E & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+                || (((active->h11E & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
                 pal = 3;
             }
@@ -343,7 +309,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 switch (gItemTable[item].kind)
                 {
                 case 1:
-                    if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->unkF8)
+                    if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->hpMaxF8)
                     {
                         marked = 1;
                     }
@@ -355,13 +321,13 @@ void draw_world_effect_rows(struct EffRow *obj)
                     }
                     break;
                 case 11:
-                    if ((fig->unk7E & 6) == 2 && fig->unkFC < fig->unkFE)
+                    if ((fig->unk7E & 6) == 2 && fig->unkFC < fig->spMaxFE)
                     {
                         marked = 1;
                     }
                     break;
                 case 12:
-                    if ((fig->unk7E & 6) == 2 && (fig->unkF6 < fig->unkF8 || fig->unkFC < fig->unkFE))
+                    if ((fig->unk7E & 6) == 2 && (fig->unkF6 < fig->hpMaxF8 || fig->unkFC < fig->spMaxFE))
                     {
                         marked = 1;
                     }
@@ -369,28 +335,28 @@ void draw_world_effect_rows(struct EffRow *obj)
                 case 2:
                     if ((fig->unk7E & 6) == 2)
                     {
-                        switch (fig->unk12C)
+                        switch (fig->status12C)
                         {
                         default:
-                            if ((fig->unk11E & 0xC00) != 0 && (fig->unk120 & 0x38000) != 0)
+                            if ((fig->h11E & 0xC00) != 0 && (fig->status120 & 0x38000) != 0)
                             {
                                 marked = 1;
                             }
                             break;
                         case 0x13:
-                            if ((fig->unk11E & 0x800) == 0)
+                            if ((fig->h11E & 0x800) == 0)
                             {
                                 marked = 1;
                             }
                             break;
                         case 0x14:
-                            if ((fig->unk11E & 0x400) == 0)
+                            if ((fig->h11E & 0x400) == 0)
                             {
                                 marked = 1;
                             }
                             break;
                         }
-                        if ((fig->unk11E & 0xF1AB) != 0)
+                        if ((fig->h11E & 0xF1AB) != 0)
                         {
                             marked = 1;
                         }
@@ -909,7 +875,7 @@ void draw_panel_values(struct Obj *obj)
     if (gWorld->flags0B & 0x80)
         return;
     oam = gSys.oamPtr;
-    bits = fig->unk11E & 0xFC;
+    bits = fig->h11E & 0xFC;
     if (bits != 0)
     {
         u16 idx;
@@ -987,13 +953,13 @@ void draw_counter_display(struct Obj *obj)
     if ((s16)obj->unk16 == 1)
     {
         cur = fig->unkFC;
-        max = fig->unkFE;
+        max = fig->spMaxFE;
         shown = fig->unk100;
     }
     else if ((s16)obj->unk16 == 2)
     {
         cur = fig->unkF6;
-        max = fig->unkF8;
+        max = fig->hpMaxF8;
         shown = fig->unkFA;
     }
     if (shown != cur)
@@ -1179,11 +1145,11 @@ void update_slot_display(u32 index)
     state = gWorld->stateByte;
     if (state == 2)
     {
-        frame = (fig->unk11E & 0x2000) ? 0x1D : 0x19;
+        frame = (fig->h11E & 0x2000) ? 0x1D : 0x19;
     }
     else
     {
-        frame = (fig->unk11E & 0x1000) ? 0x1B : 0x17;
+        frame = (fig->h11E & 0x1000) ? 0x1B : 0x17;
     }
     if (frame > 3)
     {
@@ -1212,7 +1178,7 @@ void update_slot_display(u32 index)
     ((struct Bits1F *)&rec->unk1F)->bits45 = 1;
     ((struct Bits1F *)&rec->unk1F)->b23 = 1;
     ((struct Bits1F *)&rec->unk1F)->b01 = 1;
-    if ((fig->unk11E & 0x300) != 0)
+    if ((fig->h11E & 0x300) != 0)
     {
         ((struct Bits11 *)&rec->unk11)->mode = 1;
     }
@@ -1271,7 +1237,7 @@ void clear_slot_entry(struct Obj *obj)
         }
         fig = gWorld->figs[slot];
         sprite = (struct SlotChild *)obj->unk8;
-        if ((gWorld->flags2BF & 1) == 0 || (fig->unk11E & 0x300) != 0)
+        if ((gWorld->flags2BF & 1) == 0 || (fig->h11E & 0x300) != 0)
         {
             translucent = 1;
         }
@@ -1356,7 +1322,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     s32 distSq;
     s32 score;
 
-    target = actor->target;
+    target = (struct Fig *)actor->target34;
 
     for (i = 0; i < 8; i++)
     {
@@ -1448,9 +1414,9 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                 {
                     continue;
                 }
-                along = targetY - cand->unk44 / 0x100 - cand->body->ofsY;
-                across = cand->unk40 / 0x100 + cand->body->ofsX - targetX;
-                if ((cand->unk110 & 0x20) == 0 && state == 4)
+                along = targetY - cand->y44 / 0x100 - cand->body->ofsY;
+                across = cand->x40 / 0x100 + cand->body->ofsX - targetX;
+                if ((cand->flags110 & 0x20) == 0 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -1484,9 +1450,9 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                 {
                     continue;
                 }
-                along = cand->unk44 / 0x100 + cand->body->ofsY - targetY;
-                across = cand->unk40 / 0x100 + cand->body->ofsX - targetX;
-                if ((cand->unk110 & 0x20) == 0 && state == 4)
+                along = cand->y44 / 0x100 + cand->body->ofsY - targetY;
+                across = cand->x40 / 0x100 + cand->body->ofsX - targetX;
+                if ((cand->flags110 & 0x20) == 0 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -1526,9 +1492,9 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                     {
                         continue;
                     }
-                    along = targetX - cand->unk40 / 0x100 - cand->body->ofsX;
-                    across = cand->unk44 / 0x100 + cand->body->ofsY - targetY;
-                    if ((cand->unk110 & 0x20) == 0 && state == 4)
+                    along = targetX - cand->x40 / 0x100 - cand->body->ofsX;
+                    across = cand->y44 / 0x100 + cand->body->ofsY - targetY;
+                    if ((cand->flags110 & 0x20) == 0 && state == 4)
                     {
                         distSq = along * along + across * across;
                         if (along > 0)
@@ -1563,9 +1529,9 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                 {
                     continue;
                 }
-                along = cand->unk40 / 0x100 + cand->body->ofsX - targetX;
-                across = cand->unk44 / 0x100 + cand->body->ofsY - targetY;
-                if ((cand->unk110 & 0x20) == 0 && state == 4)
+                along = cand->x40 / 0x100 + cand->body->ofsX - targetX;
+                across = cand->y44 / 0x100 + cand->body->ofsY - targetY;
+                if ((cand->flags110 & 0x20) == 0 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -1600,6 +1566,6 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
     }
 
-    actor->target = target;
+    actor->target34 = (u8 *)target;
     return 1;
 }

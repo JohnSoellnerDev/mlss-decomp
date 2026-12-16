@@ -4,6 +4,7 @@
 #include "rope_jump.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/obj_lists.h"
+#include "struct/lang_text.h"
 
 extern const u8 gClassEb10[];
 extern const u8 gClassEb28[];
@@ -118,12 +119,6 @@ extern const u32 gPhase4ChildCTable[];
 extern const u32 gPhase4ChildDTable[];
 
 #define PHASE4_TABLE(off) ((const u32 *)(gText + (off)))
-
-// One text in each of the five languages.
-struct LangText
-{
-    u32 text[5];
-};
 
 // The current language's text of the LangText at gText + off. As a struct member the array
 // is indexed with an ARRAY_REF, which loads the table's address before the language.

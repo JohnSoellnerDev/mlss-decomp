@@ -4,6 +4,8 @@
 #include "struct/key_state.h"
 #include "struct/save_slot.h"
 #include "struct/dma_channel.h"
+#include "struct/sys_bits888.h"
+#include "struct/save_file.h"
 
 struct ByteBit1
 {
@@ -19,18 +21,6 @@ struct SaveHdrBits
     u8 bit4 : 1;
     u8 bit5 : 1;
     u8 hi : 2;
-};
-
-struct SysBits888
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
 };
 
 struct SysFlags888
@@ -125,16 +115,6 @@ struct ScreenObj
     struct ScreenObj *childTask158;
     struct ScreenObj *childObj15C;
     void *auxObj160;
-};
-
-/* The EEPROM save image. */
-struct SaveFile
-{
-    u8 magic[6];
-    u8 valid;
-    u8 unk7;
-    u8 filler8[8];
-    struct SaveSlot slots[3];
 };
 
 /* gUnk_03000D40: save/session state bits (its low halfword; slot is the selected save file). */

@@ -7,6 +7,7 @@
 #include "struct/orbit_node.h"
 #include "struct/body_flag_bits.h"
 #include "struct/sprite_mirror_byte.h"
+#include "struct/world.h"
 
 struct OrbitFlagBits
 {
@@ -97,15 +98,6 @@ struct Hero
 {
     u8 filler0[8];
     struct Body body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x70 - 0x0B];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 extern struct World *gWorld;

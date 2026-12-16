@@ -7,6 +7,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/key_state.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -68,21 +69,6 @@ struct Hero
     struct HeroBody body;
 };
 
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x0C - 0x0B];
-    u8 flags;
-    u8 filler0D[0x58 - 0x0D];
-    struct Hero *slots[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *layers;
-    u8 filler7C[0x24C - 0x7C];
-    void *trackedObj;
-};
-
 extern struct KeyState gSys;
 
 #define KEY_A 1
@@ -123,7 +109,7 @@ s32 obj_last_y(void *obj);
 
 static inline void *tracked_obj(void)
 {
-    return gWorld->trackedObj;
+    return gWorld->focus24C;
 }
 
 void hero_a_active_anims(struct HeroBody *body);
@@ -371,7 +357,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
 
     if (step_reached(body_b, promptStart))
     {
-        if ((gWorld->flags & WORLD_SLOW_TIMING) != 0)
+        if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
             frames_slow(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -396,7 +382,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
     {
         world_mode_or1();
         body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_MISSED);
-        if ((gWorld->flags & WORLD_SLOW_TIMING) != 0)
+        if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -418,7 +404,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
         goto judged;
 
     body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_MISSED);
-    if ((gWorld->flags & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
         frames_full(body_a, body_b, partner);
     else
         frames_full(body_a, body_b, partner);

@@ -7,71 +7,13 @@
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    u8 filler30[0x38 - 0x30];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x0E - 0x0B];
-    u8 enableByte;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *trackedObj;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -164,7 +106,7 @@ void hero_a_link_to_partner_fx(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+            body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
@@ -375,7 +317,7 @@ void hero_a_active_step_12(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0xC);
+            body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0xC);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
@@ -403,7 +345,7 @@ void hero_a_active_follow_b_aux(struct HeroBody *body)
                           (partner->targetZ / 0x100) + partner->ofsZ - 4, -1);
             set_motion_speed_aux(body_a, 0, 0xCC); /* start speed 0, acceleration 0xCC */
         }
-        body_a->timer &= 0xFFF;
+        body_a->unkAE &= 0xFFF;
         body->state = hero_a_step_threshold_c16c;
     }
 }

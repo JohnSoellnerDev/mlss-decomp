@@ -5,6 +5,7 @@
 #include "struct/class_vt.h"
 #include "struct/class_obj.h"
 #include "struct/step_vt.h"
+#include "struct/game_mode_flags.h"
 
 struct LayerSetup
 {
@@ -23,16 +24,6 @@ struct LayerSetup
 extern const struct LayerSetup gSceneLayerSetupTable[];
 
 extern u8 gGameMode;
-
-struct GameModeFlags
-{
-    u16 mode : 5;
-    u16 bit5 : 1;
-    u16 bit6 : 1;
-    u16 sub7 : 3;
-    u16 sub10 : 5;
-    u16 bit15 : 1;
-};
 
 struct CamChar
 {

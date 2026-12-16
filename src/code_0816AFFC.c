@@ -3,6 +3,9 @@
 #include "ram_routines.h"
 #include "struct/obj_list.h"
 #include "struct/child_obj.h"
+#include "struct/vt_slot8.h"
+#include "struct/obj_vtable.h"
+#include "struct/lang_text.h"
 
 void heap_free_b(void *p);
 void task_insert(void *node, u8 kind);
@@ -48,12 +51,6 @@ struct SysVars
 
 extern struct SysVars gSys;
 
-// One text in each of the five languages.
-struct LangText
-{
-    u32 text[5];
-};
-
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
 extern u8 *gUnk_03001030;
@@ -61,19 +58,6 @@ extern u32 (*gUnk_03000D48)(u32, u32);
 extern u32 (*gUnk_03000D4C)(u32, u32);
 
 extern struct ObjList gUnk_0203FFB8;
-
-struct VtSlot8
-{
-    s16 offset;
-    u16 filler2;
-    void (*fn)(void *, u32);
-};
-
-struct ObjVtable
-{
-    u8 filler0[8];
-    struct VtSlot8 slot8;
-};
 
 struct ObjChildren
 {

@@ -7,6 +7,7 @@
 #include "struct/sprite_record.h"
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
+#include "struct/hero_body.h"
 
 struct SpriteNode;
 struct SpriteObj;
@@ -477,18 +478,6 @@ struct PartyHero
     u8 filler10[0x3C - 0x10];
 } __attribute__((packed, aligned(4)));
 
-/* A hero's body object (body_set_pose): position in 1/256 pixels, and its hero data, whose byte
-   at 0xF4 is the unit of its sprite in gWorld->partsByUnit. */
-struct HeroBody
-{
-    u8 filler0[0x10];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-    u8 *data;
-};
-
 extern const u8 gPartUnitByArt[];
 extern const u16 gSlotIdByArt[];
 extern const u8 gPoseXLimitByArt[];
@@ -509,16 +498,16 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
     s32 xLimit;
     u8 *sys = (u8 *)&gSys;
 
-    part = gWorld->partsByUnit[body->data[0xF4]];
+    part = gWorld->partsByUnit[((u8 *)body->data)[0xF4]];
     if (art == 6 && (part->flags12 & 0x20) == 0)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);
     memcpy(slotByArt, gSlotIdByArt, 0x10);
     memcpy(limitByArt, gPoseXLimitByArt, 8);
     memcpy(poseKeys, gPoseKeyRows, 0x50);
-    z = body->z / 0x100 - y + 0x40;
-    x += body->x / 0x100;
-    y = body->y / 0x100 + 0x40;
+    z = body->posZ / 0x100 - y + 0x40;
+    x += body->posX / 0x100;
+    y = body->posY / 0x100 + 0x40;
     xLimit = limitByArt[art];
     offset_three_words(gWorld->camera, (u32)&x, (u32)&y, (u32)&z, 0);
     if (x < xLimit)

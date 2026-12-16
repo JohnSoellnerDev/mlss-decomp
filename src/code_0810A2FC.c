@@ -4,6 +4,7 @@
 #include "struct/voice.h"
 #include "struct/oam_entry.h"
 #include "struct/world_obj.h"
+#include "struct/status_obj.h"
 
 struct Owner
 {
@@ -106,12 +107,6 @@ struct ActiveObj
 #define CMD_BLOCK_STATE_DISABLED 1     /* greyed out: a jump bounces off it but can't pick it */
 #define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
 #define CMD_BLOCK_TOP_Z 0x3000    /* height (8.8) a bro's head reaches when it hits a command block */
-
-struct StatusObj
-{
-    u8 filler0[0x10];
-    s16 index;
-};
 
 struct WorldEffect
 {

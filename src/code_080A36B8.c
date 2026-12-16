@@ -6,57 +6,13 @@
 #include "struct/hero_data.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x24 - 0x0C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    u8 filler30[0x38 - 0x30];
-    s32 targetX;
-    s32 targetY;
-    u8 filler40[0x4C - 0x40];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0xAC - 0x88];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    u8 filler0C5[0xCA - 0xC5];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x70 - 0x0B];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -161,7 +117,7 @@ void hero_a_begin_step(struct HeroBody *body)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
         {
-            hero->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+            hero->body.handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -180,7 +136,7 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
     {
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
-            hero->body.rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
+            hero->body.handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -209,11 +165,11 @@ void hero_a_begin_slow_step(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
+            body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
-        body_a->timer = body_a->timer & 0xFFF;
+        body_a->unkAE = body_a->unkAE & 0xFFF;
         body->state = hero_a_step_with_input;
     }
 }
@@ -239,16 +195,16 @@ void hero_a_step_with_input(struct HeroBody *body)
     state_stack_advance_progress(hero_body);
     if (hero->body.progress < step_end)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
-    if ((hero->body.timer >> 12) != 0)
+    if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
     if (step_in_window(&hero->body, step_start, step_end) && (((struct SysKeys3E *)gSys)->keys & 1))
-        hero_body->timer = (hero_body->timer & 0xFFF) | 0x2000;
-    if ((hero_body->timer >> 12) != 0)
+        hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x2000;
+    if ((hero_body->unkAE >> 12) != 0)
         goto after_zero;
     if (step_reached(hero_body, step_end))
     {
         world_mode_set_bit4();
-        hero_body->timer = (hero_body->timer & 0xFFF) | 0x1000;
+        hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x1000;
         goto after_zero;
     }
     if (hero_body->progress > step_end)
@@ -258,12 +214,12 @@ void hero_a_step_with_input(struct HeroBody *body)
     world_mode_set_bit4();
     if (world_mode_bit3())
         goto after_zero;
-    hero_body->timer = (hero_body->timer & 0xFFF) | 0x1000;
+    hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x1000;
 after_zero:
-    timer_mode = hero_body->timer >> 12;
+    timer_mode = hero_body->unkAE >> 12;
     if (timer_mode != 0 && step_in_window(hero_body, step_start, step_end) && timer_mode > 1)
     {
-        hero_body->timer &= 0xFFF;
+        hero_body->unkAE &= 0xFFF;
         fn = hero_a_step_once;
         body->state = fn;
         fn(body);
@@ -278,7 +234,7 @@ after_zero:
     }
     if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
     {
-        hero_body->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+        hero_body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
         hero_body->progress = 0;
         ((struct HeroFlagBits *)&hero_body->flags)->active = 0;
     }

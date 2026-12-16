@@ -3,16 +3,9 @@
 #include "ram_routines.h"
 #include "struct/owner.h"
 #include "struct/bits20_d.h"
+#include "struct/sprite.h"
 
 struct Enemy;
-
-struct Sprite
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-};
 
 struct Enemy
 {
@@ -365,7 +358,7 @@ void obj_link_sprites(struct Owner *owner, struct Enemy *obj)
     u8 *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 
     fields58 = (u8 *)obj + 0x58;
-    if ((obj->sprite->flags12 & 8) != 0)
+    if ((obj->sprite->flags & 8) != 0)
     {
         obj_apply_state_a(obj);
         obj->unk198 = start_linked_state;

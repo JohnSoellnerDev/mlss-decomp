@@ -5,76 +5,15 @@
 #include "struct/actor_data.h"
 #include "struct/actor_flag_bits.h"
 #include "struct/sprite_flag_bits.h"
+#include "struct/world.h"
+#include "struct/actor_body.h"
 
 struct ActorBody;
-
-struct ActorBody
-{
-    u8 filler0[0x04];
-    struct SpriteNode *node;
-    struct ActorSprite *sprite;
-    struct SpriteNode *parts;
-    s32 x;
-    s32 y;
-    s32 z;
-    /* wander_step's shot timers. timerA and timerB: shots left at hero A / hero B (high byte) and
-     * frames to the next one (low byte); timerC: frames to the next untargeted shot. */
-    s16 timerA;
-    s16 timerB;
-    s16 timerC;
-    u8 filler22[0x28 - 0x22];
-    struct ActorData *data;
-    struct ActorBody *partner;
-    struct ActorBody *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x45 - 0x44];
-    s8 unk45;
-    u8 filler46[0x4C - 0x46];
-    void (*state)(struct ActorBody *body);
-    u32 unk50;
-    void (*unk54)(struct ActorBody *body);
-    u32 unk58;
-    void (*unk5C)(struct ActorBody *body);
-    void (*unk60)(struct ActorBody *body);
-    u8 filler64[0x6C - 0x64];
-    s32 unk6C;
-    u8 filler70[0x75 - 0x70];
-    u8 index;
-    u8 mode;
-    u8 filler77;
-    u8 unk78;
-    u8 flags;
-    u16 handle;
-    u16 unk7C;
-    u16 handleB;
-    u8 filler80[0x84 - 0x80];
-    s32 baseX;
-    s32 baseY;
-    u8 filler8C[0x9C - 0x8C];
-    u32 timeLink;
-    u32 unkA0;
-    u32 unkA4;
-    s32 link;
-    u8 fillerAC[0xAE - 0xAC];
-    u16 vspeed;
-};
 
 struct Hero
 {
     u8 filler0[0x08];
     struct ActorBody body;
-};
-
-struct World
-{
-    u8 filler0[0x70];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *focus;
 };
 
 extern struct World *gWorld;
@@ -596,7 +535,7 @@ void set_focus_pos_a(struct ActorBody *body)
     s32 startX;
     s32 keepVolume;
 
-    startX = (s16)obj_last_x(gWorld->focus) * 0x100 + 0x10000;
+    startX = (s16)obj_last_x(gWorld->focus24C) * 0x100 + 0x10000;
     body->x = startX;
     body->targetX = startX;
     body->z = 0x7800;
@@ -604,8 +543,8 @@ void set_focus_pos_a(struct ActorBody *body)
     body->unk78 = (body->unk78 & 0x1F) | 0x20;
     if (body->data->effect != 0)
     {
-        destX = (s16)obj_last_x(gWorld->focus) + 0xE0;
-        destY = (s16)obj_last_y(gWorld->focus) + 0x5C;
+        destX = (s16)obj_last_x(gWorld->focus24C) + 0xE0;
+        destY = (s16)obj_last_y(gWorld->focus24C) + 0x5C;
         place_targets(body, destX, destY, 0x3C, -1);
         set_motion_start(body, 0x140);
     }

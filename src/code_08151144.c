@@ -10,6 +10,7 @@
 #include "struct/seq_bits.h"
 #include "struct/sys_keys28.h"
 #include "struct/sys_pal_dirty.h"
+#include "struct/game_mode_flags.h"
 
 struct SceneState
 {
@@ -156,16 +157,6 @@ u32 read_var(u16 id);
 void write_var(u16 id, u16 value);
 u8 game_var_read(s32 index);
 extern u8 gGameMode;
-
-struct GameModeFlags
-{
-    u32 mode : 5;
-    u32 bit5 : 1;
-    u32 bit6 : 1;
-    u32 sub7 : 3;
-    u32 sub10 : 5;
-    u32 bit15 : 1;
-};
 
 void *scene_init_display(void *obj, u32 kind, const void *table);
 void run_pending_obj_callbacks(void);

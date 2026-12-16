@@ -1,17 +1,8 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-
-struct StreamObj
-{
-    u8 filler0[4];
-    void (*state)(void);
-    u8 filler8[4];
-    u16 *stream;
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-};
+#include "struct/world.h"
+#include "struct/stream_obj.h"
 
 /* One node of the array effect_node_spawn_type3 allocates (0x28 bytes). */
 struct EffectNode
@@ -23,24 +14,6 @@ struct EffectNode
     s32 y;
     s32 z;
     u8 filler1C[0x28 - 0x1C];
-};
-
-struct World
-{
-    u8 filler0[0xB];
-    u8 flags0B;
-    u8 filler0C;
-    u8 flags;
-    u8 filler0E[0x24C - 0xE];
-    u32 item24C;
-    u8 filler250[0x260 - 0x250];
-    u32 savedIrq2;    /* IRQ 2 callback saved by enter_special_mode; nonzero while that mode is on */
-    u8 filler264[0x26C - 0x264];
-    u16 tile26C;
-    u16 tile26E;
-    u8 pointCount;    /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
-    u8 filler271[0x274 - 0x271];
-    struct ScrollBlock *scrollBlock;
 };
 
 /* Offset in gWorkBuf of the special mode's RecXYZ point list (World.pointCount entries). */
@@ -81,7 +54,7 @@ void stream_next_halfword(struct StreamObj *obj)
         obj->unk14 = 0;
         obj->unk10 = *stream++;
         obj->stream = stream;
-        obj->state = (void (*)(void))advance_path;
+        obj->state = (void (*)())(void (*)(void))advance_path;
     }
 }
 
@@ -93,10 +66,10 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
     s32 count;
     s32 i;
 
-    if (world->savedIrq2 != 0)
+    if (world->saved260 != 0)
     {
         points = (struct RecXYZ *)(gWorkBuf + WORKBUF_SPECIAL_POINTS);
-        count = world->pointCount;
+        count = world->count270;
         for (i = 0; i < count; i++)
         {
             points[i].x += dx << 8;
@@ -116,11 +89,11 @@ void load_records_from_stream(s16 *stream)
     s32 i;
 
     world = gWorld;
-    if (world->savedIrq2 != 0)
+    if (world->saved260 != 0)
     {
         points = (struct RecXYZ *)(gWorkBuf + WORKBUF_SPECIAL_POINTS);
         count = *stream++;
-        world->pointCount = count;
+        world->count270 = count;
         for (i = 0; i < count; i++)
         {
             points[i].x = *stream++ << 8;
@@ -134,7 +107,7 @@ void load_records_from_stream(s16 *stream)
    registers, refills the 0x500-byte block at VRAM 0x0600F000 and puts itself back for the next frame. */
 void reset_display_step(void)
 {
-    ((void (*)(void))gWorld->savedIrq2)();
+    ((void (*)(void))gWorld->saved260)();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
     ((void (*)(u32, u8 *, u32))gMemRoutines)(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);

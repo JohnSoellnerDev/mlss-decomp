@@ -6,6 +6,9 @@
 #include "struct/homing_obj.h"
 #include "struct/homing_sprite.h"
 #include "struct/step_vt.h"
+#include "struct/sprite.h"
+#include "struct/sprite_mode12.h"
+#include "struct/game_state.h"
 
 struct Char {
     u8 filler0[4];
@@ -24,30 +27,7 @@ struct CharSpeedS {
     s16 unk14;
 };
 
-struct GameState {
-    u8 filler0[0x1C98];
-    struct Char *charA;
-    struct Char *charB;
-    u8 filler1CA0[0x1CAC - 0x1CA0];
-    void *unk1CAC;
-    void *unk1CB0;
-    void *unk1CB4;
-    s32 unk1CB8;
-    s32 unk1CBC;
-    u8 filler1CC0[0x1CC4 - 0x1CC0];
-    u16 unk1CC4;
-    u8 filler1CC6[0x1F1C - 0x1CC6];
-    u16 unk1F1C; /* initial jump speed of the walker (StateObj), 500 */
-    u8 filler1F1E[2];
-    u8 unk1F20;
-};
-
 extern struct GameState *gGamePtr;
-
-struct Sprite {
-    u16 unk00; /* screen x */
-    u16 unk02; /* screen y */
-};
 
 /* A three-digit counter on screen (obj_create_digits, obj_add_value, obj_update_digits). */
 struct DigitObj {
@@ -240,7 +220,7 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 ((struct HomingSprite *)obj_get_sprite(obj))->flipX = 0;
             else
                 ((struct HomingSprite *)obj_get_sprite(obj))->flipX = 1;
-            if (obj_point_in_iris(gGamePtr->unk1CB4, &obj->x, &HOMING_TARGET->x) != 0)
+            if (obj_point_in_iris(gGamePtr->camTarget, &obj->x, &HOMING_TARGET->x) != 0)
                 obj_enter_state4(obj);
             if ((obj->unk2E & 1) == 0)
             {
@@ -348,7 +328,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         if (obj->collector == 0) {
             if (hitboxes_overlap(obj, gGamePtr->charA) != 0) {
                 set_slot_value(SE_PICKUP, -1);
-                obj_add_value(gGamePtr->unk1CB0, 1);
+                obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
                 obj->velX = gGamePtr->charA->unk14;
                 obj->x = gGamePtr->charA->unk04;
@@ -362,7 +342,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         } else if (obj->collector == 1) {
             if (hitboxes_overlap(obj, gGamePtr->charB) != 0) {
                 set_slot_value(SE_PICKUP, -1);
-                obj_add_value(gGamePtr->unk1CB0, 1);
+                obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
                 obj->velX = gGamePtr->charB->unk14;
                 obj->x = gGamePtr->charB->unk04;
@@ -376,7 +356,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         } else {
             return OBJ_KEEP;
         }
-        if ((s32)hero->unk04 - obj->x > 0x3000 && (game->unk1CC4 & 0x20) != 0)
+        if ((s32)hero->unk04 - obj->x > 0x3000 && (game->flags & 0x20) != 0)
             return OBJ_MISSED;
         return OBJ_KEEP;
     }
@@ -478,7 +458,7 @@ u32 obj_behavior_e160(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             if (hitboxes_overlap(obj, gGamePtr->charA) == 0)
                 return OBJ_KEEP;
             set_slot_value(SE_PICKUP, -1);
-            obj_add_value(gGamePtr->unk1CB0, 1);
+            obj_add_value(gGamePtr->mainObj, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = gGamePtr->charA->unk14;
             obj->x = gGamePtr->charA->unk04;
@@ -489,7 +469,7 @@ u32 obj_behavior_e160(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             if (hitboxes_overlap(obj, gGamePtr->charB) == 0)
                 return OBJ_KEEP;
             set_slot_value(SE_PICKUP, -1);
-            obj_add_value(gGamePtr->unk1CB0, 1);
+            obj_add_value(gGamePtr->mainObj, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = gGamePtr->charB->unk14;
             obj->x = gGamePtr->charB->unk04;
@@ -632,7 +612,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         break;
     }
     case LIGHT_CHASER_IN_LIGHT:
-        if (obj_point_in_iris(gGamePtr->unk1CB4, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) == 0) {
+        if (obj_point_in_iris(gGamePtr->camTarget, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) == 0) {
             obj_set_sprite_kind(obj, 2);
             obj->state = LIGHT_CHASER_CHASE;
             return 0;
@@ -662,7 +642,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (obj_point_in_iris(gGamePtr->unk1CB4, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) != 0) {
+        if (obj_point_in_iris(gGamePtr->camTarget, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) != 0) {
             obj->lightTimer = 0;
             obj_set_sprite_kind(obj, 7);
             obj->state = LIGHT_CHASER_IN_LIGHT;
@@ -775,12 +755,6 @@ struct SpriteMode11 {
     u8 low2 : 2;
     u8 mode : 2;
     u8 high : 4;
-};
-
-struct SpriteMode12 {
-    u8 low1 : 1;
-    u8 mode : 2;
-    u8 high : 5;
 };
 
 /* obj_behavior_e0e0's states (E0E0Char.unk24) */
@@ -1251,7 +1225,7 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
         obj_load_record(*digit, 0xA, -1, 0, 0);
         sprite_update_cd0(*digit);
         (*digit)->unk00 = 0xD8 + i * 8;
-        (*digit)->unk02 = 0x10;
+        (*digit)->y = 0x10;
     }
 
     obj_update_digits(obj);
@@ -1419,7 +1393,7 @@ void obj_create_sprite_record(struct RecObj *obj)
     }
     sprite_update_cd0(obj->unk04);
     obj->unk04->unk00 = (s32)obj->unk0C >> 8;
-    obj->unk04->unk02 = (s32)obj->unk10 >> 8;
+    obj->unk04->y = (s32)obj->unk10 >> 8;
     obj->unk08 = 1;
 }
 
@@ -1467,12 +1441,12 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     ref.x = 0x7800;
     ref.y = scene->charB->unk08;
     *&pos = *(struct CharXY *)&scene->charA->unk04;
-    pos.x -= scene->unk1CB8;
+    pos.x -= scene->camX;
     rel = &pos;
-    rel->y -= scene->unk1CBC;
-    obj_set_iris(scene->unk1CB4, (s32 *)&ref, (s32 *)rel, 0x32);
-    obj_set_value_steps(scene->unk1CB4, 0xFE01);
-    obj_set_flag_01(scene->unk1CB4);
+    rel->y -= scene->camY;
+    obj_set_iris(scene->camTarget, (s32 *)&ref, (s32 *)rel, 0x32);
+    obj_set_value_steps(scene->camTarget, 0xFE01);
+    obj_set_flag_01(scene->camTarget);
     set_slot_target(0, 0x16, -1);
     REG_IME = 0;
     gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
@@ -1491,7 +1465,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
         cls->release((u8 *)step + cls->off8, 3);
     }
     if (scene->unk1F20 == 0) {
-        mode = scene->unk1CC4 & 2;
+        mode = scene->flags & 2;
         if (mode != 0) {
             register vu16 *p asm("r1");
 
@@ -1517,7 +1491,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
             p += 2;
             *p = mode;
         }
-        obj_clear_flag_01(scene->unk1CB4);
+        obj_clear_flag_01(scene->camTarget);
         scene->unk1CAC = obj_init_find_type13(heap_alloc2(0x50, 1, gHeapTagTransitionSprite, 0));
     } else {
         scene->unk1CAC = obj_init_basic(heap_alloc2(0x28, 1, gHeapTagTransitionBasic, 0));

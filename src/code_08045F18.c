@@ -5,6 +5,7 @@
 #include "struct/field_obj.h"
 #include "struct/field_sub.h"
 #include "struct/flags216_bits.h"
+#include "struct/motion_bits.h"
 
 /*
  * Sprite tweens: axis A moves sub->scaleX, B scaleY, C postScaleX, D postScaleY, E rotation
@@ -159,22 +160,6 @@ struct ModeBits23P
     u8 mode : 2;
     u8 hi4 : 4;
 } __attribute__((packed));
-
-/* motion mode, pending-axis pairs and axis lock bits at +0x2B5..+0x2B7 */
-struct MotionBits
-{
-    u8 filler0[0x2B5];
-    u32 mode : 3;
-    u32 bit3 : 1;
-    u8 axisA : 2;
-    u8 axisB : 2;
-    u8 axisC : 2;
-    u8 axisD : 2;
-    u8 axisE : 2;
-    u8 hi6 : 2;
-    u32 lock : 3;
-    u32 hi3 : 5;
-};
 
 void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
 {

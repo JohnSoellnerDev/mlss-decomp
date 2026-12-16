@@ -4,6 +4,7 @@
 #include "struct/flags79_bits.h"
 #include "struct/actor_world.h"
 #include "struct/flags77_bits.h"
+#include "struct/actor_obj.h"
 
 struct ActorPart
 {
@@ -18,55 +19,6 @@ struct ActorPart
 };
 
 extern struct ActorWorld *gWorld;
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    u32 (*handler58)();
-    s32 (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 field6C;
-    u8 filler70[0x74 - 0x70];
-    u8 group;
-    u8 depth;
-    u8 filler76[0x77 - 0x76];
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
 
 /* flags79 bit 5: start_motion takes targetX/Y/H as an absolute point (else as an offset from
    posX/Y/H) and clears the bit again */
@@ -151,14 +103,14 @@ void reset_height_motion(struct ActorObj *obj)
 
     obj->posH = 0;
     sprite_set_action(obj, 5, 0x40AE, 0);
-    obj->depth = obj->owner->depth;
+    obj->byte75 = obj->owner->byte75;
     obj->targetX = (part = obj->part)->targetX;
     obj->targetY = part->targetY;
     obj->targetH = obj->posH;
     obj->motionSpeed = 0x200;
-    flags = obj->flags79;
+    flags = obj->flags;
     flags |= MOTION_TARGET_ABSOLUTE;
-    obj->flags79 = flags;
+    obj->flags = flags;
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 8;
@@ -184,10 +136,10 @@ void spawn_child_and_place(struct ActorObj *obj)
         child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseH / 0x100, (((u32)obj->pose->unk11 << 25) >> 31), 1);
         obj->child = child;
-        child->group = obj->group;
+        child->byte74 = obj->byte74;
         zero = 0;
-        child->depth = obj->depth - 1;
-        ((struct Flags79Bits *)&child->flags79)->bit3 = 1;
+        child->byte75 = obj->byte75 - 1;
+        ((struct Flags79Bits *)&child->flags)->bit3 = 1;
         child->state = (void (*)(struct ActorObj *))zero;
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -213,9 +165,9 @@ void place_and_move_fixed(struct ActorObj *obj)
         obj->targetY = 0x6800;
         obj->targetH = 0xA000;
         obj->motionSpeed = 0x500;
-        flags = obj->flags79;
+        flags = obj->flags;
         flags |= MOTION_TARGET_ABSOLUTE;
-        obj->flags79 = flags;
+        obj->flags = flags;
         obj->motionStart = 0;
         start_motion(obj);
         set_slot_value(0x69, -1);
@@ -242,9 +194,9 @@ void timer_spawn_grandchild(struct ActorObj *obj)
         rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseH / 0x100, (((u32)obj->pose->unk11 << 25) >> 31), 1);
         obj->child->child = rider;
-        rider->group = obj->group;
-        rider->depth = obj->depth + 10;
-        ((struct Flags79Bits *)&rider->flags79)->bit3 = 0;
+        rider->byte74 = obj->byte74;
+        rider->byte75 = obj->byte75 + 10;
+        ((struct Flags79Bits *)&rider->flags)->bit3 = 0;
         rider->state = NULL;
         obj->state = obj_fall_and_split;
     }
@@ -279,18 +231,18 @@ void obj_fall_and_split(struct ActorObj *obj)
         leftA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                           obj->posH / 0x100, 1, 1);
         obj->child->child = leftA;
-        leftA->group = obj->group;
-        leftA->depth = 0x7F;
+        leftA->byte74 = obj->byte74;
+        leftA->byte75 = 0x7F;
         leftA->param9C = 0;
         leftA->paramA0 = 0;
-        ((struct Flags79Bits *)&leftA->flags79)->bit0 = 1;
+        ((struct Flags79Bits *)&leftA->flags)->bit0 = 1;
         ((struct Flags77Bits *)&leftA->flags77)->bit6 = 0;
         ((struct Flags77Bits *)&leftA->flags77)->bit5 = 0;
         leftA->handler68 = on_arrive;
-        leftA->field6C = obj->field6C;
+        leftA->unk6C = (u32)obj->unk6C;
         leftA->owner = obj->owner;
         obj_list_push_default(leftA);
-        leftA->handler58 = bind_part_then_step;
+        leftA->handler58 = (void (*)(struct ActorObj *))bind_part_then_step;
         leftA->handler5C = 0;
         leftA->timer = 0x3C;
         leftA->state = timer_then_step_2b35;
@@ -298,8 +250,8 @@ void obj_fall_and_split(struct ActorObj *obj)
         rightA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                            obj->posH / 0x100, 0, 1);
         leftA->child = rightA;
-        rightA->group = obj->group;
-        rightA->depth = 0x7F;
+        rightA->byte74 = obj->byte74;
+        rightA->byte75 = 0x7F;
         rightA->param9C = 1;
         rightA->paramA0 = 0;
         rightA->timer = 0x3C;
@@ -308,27 +260,27 @@ void obj_fall_and_split(struct ActorObj *obj)
         leftB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                           obj->posH / 0x100, 1, 1);
         rightA->child = leftB;
-        leftB->group = obj->group;
-        leftB->depth = 0x7F;
+        leftB->byte74 = obj->byte74;
+        leftB->byte75 = 0x7F;
         leftB->param9C = 0;
         leftB->paramA0 = 0x33;
         leftB->pose->unk4 = 0x80;
-        ((struct Flags79Bits *)&leftB->flags79)->bit0 = 1;
+        ((struct Flags79Bits *)&leftB->flags)->bit0 = 1;
         leftB->state = scroll_obj_out;
         ((struct Flags77Bits *)&leftB->flags77)->bit6 = 0;
         ((struct Flags77Bits *)&leftB->flags77)->bit5 = 0;
         leftB->handler68 = on_arrive;
-        leftB->field6C = obj->field6C;
+        leftB->unk6C = (u32)obj->unk6C;
         leftB->owner = obj->owner;
         obj_list_push_default(leftB);
-        leftB->handler58 = roll_action_chance;
+        leftB->handler58 = (void (*)(struct ActorObj *))roll_action_chance;
         leftB->handler5C = 0;
 
         rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                            obj->posH / 0x100, 0, 1);
         leftB->child = rightB;
-        rightB->group = obj->group;
-        rightB->depth = 0x7F;
+        rightB->byte74 = obj->byte74;
+        rightB->byte75 = 0x7F;
         rightB->param9C = 1;
         rightB->paramA0 = 0x33;
         rightB->state = scroll_obj_out;

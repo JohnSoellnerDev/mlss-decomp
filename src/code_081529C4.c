@@ -4,6 +4,7 @@
 #include "struct/child_obj.h"
 #include "struct/sprite_bits1_f.h"
 #include "struct/cam_target.h"
+#include "struct/sprite_flags11.h"
 
 void obj_clear_offset_14(void *obj);
 void obj_set_char_offset(void *obj);
@@ -326,12 +327,6 @@ struct BobSprite
     u8 lo6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct SpriteFlags11
-{
-    u8 filler0[0x11];
-    u8 flags11; /* 0x40: flipped */
 };
 
 u32 obj_point_in_iris(void *iris, s32 *a, s32 *b);

@@ -2,18 +2,9 @@
 #include "structs.h"
 #include "struct/owner.h"
 #include "struct/scene.h"
+#include "struct/sprite.h"
 
 struct Obj;
-
-struct Sprite
-{
-    u8 filler0[0x0C];
-    u16 unkC;
-    u8 filler0E[0x04];
-    u8 mode;
-    u8 filler13[0x0D];
-    u8 unk20;
-};
 
 struct World
 {
@@ -185,10 +176,10 @@ void obj_wait_target_anim6(struct Obj *obj)
 {
     struct Obj *target = obj->chain->chain;
 
-    if (target->sprite->mode & 8)
+    if (target->sprite->flags & 8)
     {
         sprite_set_action(target, 6, 0, 0);
-        ((struct SpriteBits *)&target->sprite->mode)->mode = 1;
+        ((struct SpriteBits *)&target->sprite->flags)->mode = 1;
         obj->callback = obj_wait_then_callback;
     }
 }
@@ -424,7 +415,7 @@ void obj_wait_then_callback(struct Obj *obj)
 {
     struct Obj *target = obj->chain->chain;
 
-    if (target->sprite->mode & 8)
+    if (target->sprite->flags & 8)
     {
         obj->unkA0 -= 1;
         obj->callback = (obj->unkA0 != 0) ? obj_begin_wait : obj_remove_target;

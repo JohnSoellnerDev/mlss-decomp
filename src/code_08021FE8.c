@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "struct/sys_bits88_a.h"
 #include "struct/scene_bits20_a.h"
+#include "struct/save_ctl.h"
 
 struct ObjListHeadX
 {
@@ -270,14 +271,6 @@ struct SceneHalfFA
     u16 mid5 : 5;
     u16 hi6 : 6;
 } __attribute__((packed, aligned(2)));
-
-/* gUnk_03000D40: save/session state bits; bits 2-3 pick the save slot. */
-struct SaveCtl
-{
-    u8 lo2 : 2;
-    u8 slot : 2;
-    u8 rest : 4;
-};
 
 /* The selected save slot's field state (slots sit 0x6F8 apart from 0x10, field at +4). */
 #define CUR_SAVE_FIELD ((struct SaveField *)((u8 *)gUnk_03000FFC + ((struct SaveCtl *)&gUnk_03000D40)->slot * 0x6F8 + 0x14))

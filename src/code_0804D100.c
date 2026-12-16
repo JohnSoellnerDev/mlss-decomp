@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "struct/sprite_flags12.h"
 #include "struct/tile_obj.h"
+#include "struct/sprite_flags11.h"
 
 /* TileObj.unk0: bit 6 set when the object has a real sprite; bits 3-5 its kind
    (kind - 2 indexes gAttachedSpriteProtoTable). TileObj.unk1 bits 3-5: its facing. */
@@ -17,14 +18,6 @@
 /* gFrameAttrTable row for eight directions with mirrored ones sharing frames
    (see obj_set_cell_coord): frame in bits 0-6, drawn flipped in bit 7. */
 #define FRAME_ATTR_8DIR_MIRRORED 0x20
-
-struct SpriteFlags11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 struct SpriteFlags1F
 {
@@ -792,7 +785,7 @@ void attached_sprite_obj_setup_sprite(struct TileObj *obj)
         }
         obj_load_record(obj->unk44, anim, frame, 0, 0);
     }
-    ((struct SpriteFlags11 *)obj->unk44)->bit6 = flipped;
+    ((struct SpriteFlags11 *)obj->unk44)->mirror = flipped;
 }
 
 extern const s16 gAttachedSpriteZOffsetTable[];
@@ -835,7 +828,7 @@ void obj_init_from_table(struct TileObj *obj, u32 kind, struct TileObj *src, s32
             frame -= obj->unk44[SPRITE_FRAME_COUNT];
         obj_load_record(obj->unk44, anim, frame, 0, 0);
     }
-    ((struct SpriteFlags11 *)obj->unk44)->bit6 = flipped;
+    ((struct SpriteFlags11 *)obj->unk44)->mirror = flipped;
 
     /* start position: the source object's, plus the kind's z offset */
     x = src->unkC;

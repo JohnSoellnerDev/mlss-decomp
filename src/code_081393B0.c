@@ -4,6 +4,7 @@
 #include "struct/partner.h"
 #include "struct/record.h"
 #include "struct/owner_flags.h"
+#include "struct/sprite.h"
 
 struct Owner
 {
@@ -15,20 +16,6 @@ struct Owner
     u8 flags208;
     u8 filler209[0x246 - 0x209];
     u8 unk246;
-};
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x20 - 0x13];
-    s8 unk20;
-    u8 unk21;
-    u8 filler22[0x23 - 0x22];
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
 };
 
 typedef void (*EnemyFn)();

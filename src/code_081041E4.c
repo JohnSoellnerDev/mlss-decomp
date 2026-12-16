@@ -9,20 +9,7 @@
 #include "struct/figure.h"
 #include "struct/level_up_buf.h"
 #include "struct/display_entry.h"
-
-struct Sprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0xE - 0x4];
-    u16 unkE;
-    u8 filler10[0x12 - 0x10];
-    u8 flags;
-    u8 filler13[0x1F - 0x13];
-    u8 bits1F;
-    u8 frame;
-    u8 action;
-};
+#include "struct/sprite.h"
 
 struct Owner;
 
@@ -237,7 +224,7 @@ void state_figure_land(struct Owner *owner)
         widget = spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
         gWorld->menuObj = (struct Widget *)widget;
         sprite_entry_update(widget);
-        widget->x = 0x78;
+        widget->unk00 = 0x78;
         widget->y = 0x1C;
         language = ((u8 *)gSys)[langOffset];
         if (language <= 4)
@@ -264,7 +251,7 @@ void state_figure_land(struct Owner *owner)
         widget = spawn_obj_by_id((u16)labelId, 0, 0, 1);
         gWorld->obj36C = (struct Widget *)widget;
         sprite_entry_update(widget);
-        widget->x = 0x78;
+        widget->unk00 = 0x78;
         widget->y = 0x40;
         ((struct SpriteFlags12 *)&widget->flags)->bit4 = 1;
         {
@@ -471,9 +458,9 @@ void task_draw_sprite_row(struct Owner *owner)
         return;
     }
     sprite = owner->sprite;
-    x = (sprite->x - 4) & 0x1FF;
+    x = ((s16)sprite->unk00 - 4) & 0x1FF;
     rowLen = sprite->y - owner->posY - 0x12;
-    if (sprite->action == 4)
+    if (sprite->unk21 == 4)
         rowLen = sprite->y - owner->posY - 0xE;
     oam = ((struct SysOam *)gSys)->oamPtr;
     for (i = 0; i < 7; i++)
@@ -705,7 +692,7 @@ void state_select_pose(struct Owner *owner)
         sprite_set_action((struct Owner *)arrows, 0, 0, 0);
     if (gSys[0x1F] & A_BUTTON)
     {
-        if (arrows->sprite8->action != 0)
+        if (arrows->sprite8->unk21 != 0)
             sprite_set_action((struct Owner *)arrows, 0, 0, 0);
         sprite_set_action(cursor, 6, 0, 0);
         set_slot_value(0x60, -1);
@@ -995,7 +982,7 @@ void state_digit_input_wait(struct Owner *owner)
     else if (gSys[0x1F] & B_BUTTON)
     {
         sprite_set_action(cursor, 6, 0, 0xB);
-        cursor->sprite->frame = 0xF0;
+        cursor->sprite->unk20 = 0xF0;
         set_slot_value(0x61, -1);
         owner->state = state_obj_anim_5_when_active;
         sound_stop_song(0x123);
@@ -1017,7 +1004,7 @@ void state_draw_value_step(struct Owner *owner)
     {
         sprite = spawn_obj_by_id(0x7003, 8, 0, 1);
         sprite_entry_update(sprite);
-        sprite->x = 0xB8;
+        sprite->unk00 = 0xB8;
         sprite->y = rowY + 0xA;
         sprite->unkE = 0;
         owner->sprite = sprite;

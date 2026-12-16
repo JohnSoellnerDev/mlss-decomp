@@ -7,64 +7,18 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/key_state.h"
 #include "struct/hero_node.h"
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 extern struct KeyState gSys;
 
 #define KEY_A 1
 #define KEY_B 2
 
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x24 - 0x0C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    u8 filler30[0x34 - 0x30];
-    struct HeroNode *node;
-    s32 targetX;
-    s32 targetY;
-    u8 filler40[0x4C - 0x40];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    const u8 *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    s16 spanA;
-    s16 spanB;
-    u8 filler88[0xAC - 0x88];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    u8 filler0C5[0xCA - 0xC5];
-    u16 scale;
-    u8 cc;
-};
-
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x70 - 0x0B];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 extern struct World *gWorld;
@@ -84,13 +38,13 @@ struct WorldModeBits
 
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->mode;
+    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
     bits->f45 = bits->f45 | 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->mode)->g23 & ~1) != 0;
+    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
 }
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
@@ -170,16 +124,16 @@ void hero_a_node_step_with_input(struct HeroBody *body)
     node->z = body_a->sprite->unkE - 1;
     if (hero->body.progress < progress_end)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
-    if ((hero->body.timer >> 12) != 0)
+    if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
     if (step_in_window(&hero->body, progress_start, progress_end) && (gSys.unk3E & KEY_A))
-        body_a->timer = (body_a->timer & 0xFFF) | 0x2000;
-    if ((body_a->timer >> 12) != 0)
+        body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x2000;
+    if ((body_a->unkAE >> 12) != 0)
         goto after_zero;
     if (step_reached(body_a, progress_end))
     {
         world_mode_set_bit4();
-        body_a->timer = (body_a->timer & 0xFFF) | 0x1000;
+        body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
         goto after_zero;
     }
     if (body_a->progress > progress_end)
@@ -189,12 +143,12 @@ void hero_a_node_step_with_input(struct HeroBody *body)
     world_mode_set_bit4();
     if (world_mode_bit3())
         goto after_zero;
-    body_a->timer = (body_a->timer & 0xFFF) | 0x1000;
+    body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
 after_zero:
-    timer_action = body_a->timer >> 12;
+    timer_action = body_a->unkAE >> 12;
     if (timer_action != 0 && step_in_window(body_a, progress_start, progress_end) && timer_action > 1)
     {
-        body_a->timer &= 0xFFF;
+        body_a->unkAE &= 0xFFF;
         next_state = hero_a_release_node;
         body->state = next_state;
         next_state(body);
@@ -210,11 +164,11 @@ after_zero:
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        body_a->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x78);
+        body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x78);
         body_a->progress = 0;
         ((struct HeroFlagBits *)&body_a->flags)->active = 0;
     }
-    body_a->timer &= 0xFFF;
+    body_a->unkAE &= 0xFFF;
     body->state = hero_a_node_step_with_input_b;
 }
 
@@ -244,16 +198,16 @@ void hero_a_node_step_with_input_b(struct HeroBody *body)
     node->z = heroBody->sprite->unkE - 1;
     if (hero->body.progress < windowEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
-    if ((hero->body.timer >> 12) != 0)
+    if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
     if (step_in_window(&hero->body, windowStart, windowEnd) && (gSys.unk3E & 1))
-        heroBody->timer = (heroBody->timer & 0xFFF) | 0x2000;
-    if ((heroBody->timer >> 12) != 0)
+        heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x2000;
+    if ((heroBody->unkAE >> 12) != 0)
         goto after_zero;
     if (step_reached(heroBody, windowEnd))
     {
         world_mode_set_bit4();
-        heroBody->timer = (heroBody->timer & 0xFFF) | 0x1000;
+        heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
         goto after_zero;
     }
     if (heroBody->progress > windowEnd)
@@ -263,12 +217,12 @@ void hero_a_node_step_with_input_b(struct HeroBody *body)
     world_mode_set_bit4();
     if (world_mode_bit3())
         goto after_zero;
-    heroBody->timer = (heroBody->timer & 0xFFF) | 0x1000;
+    heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
 after_zero:
-    timerMode = heroBody->timer >> 12;
+    timerMode = heroBody->unkAE >> 12;
     if (timerMode != 0 && step_in_window(heroBody, windowStart, windowEnd) && timerMode > 1)
     {
-        heroBody->timer &= 0xFFF;
+        heroBody->unkAE &= 0xFFF;
         fn = hero_a_drop_node_5f18;
         body->state = fn;
         fn(body);

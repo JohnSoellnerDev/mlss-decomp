@@ -7,75 +7,13 @@
 #include "struct/hero_span.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/world_flag_bits.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *chain;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B[0x0C - 0x0B];
-    u8 flags;
-    u8 filler0D[0x0E - 0x0D];
-    u8 enableByte;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct SpriteListItem *sprites;
-    u8 filler7C[0x24C - 0x7C];
-    void *trackedObj;
 };
 
 extern struct World *gWorld;
@@ -201,7 +139,7 @@ void hero_pair_link_fx(struct HeroBody *self)
     if ((b->sprite->flags & 8) != 0)
     {
         /* world flags bit 6 is set while the hit is being resolved */
-        ((struct WorldFlagBits *)&world->flags)->bit6 = 1;
+        ((struct WorldFlagBits *)&world->flagsC)->bit6 = 1;
         ((struct HeroCcBits *)&hero_a->body.cc)->low = 0;
         hero_a->body.scale = 0x100;
         result = resolve_contact_action(a, target, 0, 0, 0x040A1689);
@@ -218,7 +156,7 @@ void hero_pair_link_fx(struct HeroBody *self)
             z = (target->targetZ / 0x100) + target->ofsZ;
             effect_spawn_at(0x2E47, x, y, z, target);
         }
-        ((struct WorldFlagBits *)&gWorld->flags)->bit6 = 0;
+        ((struct WorldFlagBits *)&gWorld->flagsC)->bit6 = 0;
         set_slot_value(0x2B, -1);
 
         /* Each hero jumps home, 0x10 above the target height, then starts action 4. */
@@ -296,6 +234,6 @@ void hero_pair_settle_b(struct HeroBody *body)
         heroB->height = height;
         set_motion_offsets(heroB, 0x800);
     }
-    heroB->timer &= 0xFFF;
+    heroB->unkAE &= 0xFFF;
     body->state = hero_pair_confirm_85ec;
 }

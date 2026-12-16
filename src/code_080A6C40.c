@@ -7,6 +7,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/hero_node.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -57,17 +58,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x0E - 0x0B];
-    u8 unkE;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */

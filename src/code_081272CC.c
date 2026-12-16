@@ -7,42 +7,9 @@
 #include "struct/bits1_f.h"
 #include "struct/sys_bits88_a.h"
 #include "struct/sys_pal.h"
-
-struct SaveEntry
-{
-    u8 filler0[0x12];
-    u16 unk12;
-    u8 filler14[0x17 - 0x14];
-    u8 unk17;
-    u8 filler18[0x1C - 0x18];
-};
-
-struct SaveScreen
-{
-    u8 unk0;
-    u8 filler1[0x13];
-    void *unk14;
-    u8 filler18[0x48 - 0x18];
-    void *unk48;
-    u8 filler4C[0xE4 - 0x4C];
-    u16 unkE4;
-    u16 unkE6;
-    u8 filler0E8[0xEE - 0xE8];
-    u8 unkEE;
-    u8 unkEF;
-    u8 filler0F0[0xF1 - 0xF0];
-    u8 unkF1;
-    u8 filler0F2[0xF3 - 0xF2];
-    u8 unkF3;
-    u8 filler0F4[0xFA - 0xF4];
-    s8 unkFA;
-    u8 filler0FB[0x100 - 0xFB];
-    struct SaveEntry entries[3];
-    u8 unk154[3];
-    u8 unk157;
-    u8 filler158[0x15C - 0x158];
-    void *child15C;
-};
+#include "struct/anim_obj.h"
+#include "struct/save_entry.h"
+#include "struct/save_screen.h"
 
 struct Quad
 {
@@ -140,37 +107,6 @@ struct AnimKeys
     u16 repeat;
 };
 
-struct AnimObj
-{
-    u8 filler0[0x1C];
-    struct SpriteObj *sprite;
-    struct SpriteObj *rows[6];
-    u8 filler38[0x50 - 0x38];
-    struct AnimKeys *keys;
-    u8 filler54[0xDC - 0x54];
-    u16 unkDC;
-    u16 unkDE;
-    u8 filler0E0[0xE6 - 0xE0];
-    u16 unkE6;
-    u8 filler0E8[0xEA - 0xE8];
-    u16 timer;
-    u16 unkEC;
-    u8 unkEE;
-    u8 filler0EF;
-    u8 unkF0;
-    u8 unkF1;
-    u8 unkF2;
-    u8 unkF3;
-    u8 unkF4;
-    u8 unkF5[4];
-    s8 cursor;
-    s8 unkFA;
-    u8 unkFB;
-    u8 filler0FC[0x154 - 0xFC];
-    u8 unk154[3];
-    u8 unk157;
-};
-
 extern u16 gUnk_0200000C;
 void set_slot_value(u32 id, s32 value);
 u32 stash_sound_slots(u8 *dst, u32 value);
@@ -265,7 +201,7 @@ u32 obj_anim_step(struct AnimObj *obj)
                         obj->unkF4 = stash_sound_slots(obj->unkF5, 0x1E);
                         obj->unkF0 = 3;
                         obj->unkEE = 1;
-                        obj->unkEC = 0;
+                        obj->index = 0;
                         set_slot_value(0x60, -1);
                         obj_release_slots(obj->sprite);
                         sys = gSys;
@@ -287,7 +223,7 @@ u32 obj_anim_step(struct AnimObj *obj)
                     obj->unkF4 = stash_sound_slots(obj->unkF5, 0x1E);
                     obj->unkF0 = 2;
                     obj->unkEE = 1;
-                    obj->unkEC = 0;
+                    obj->index = 0;
                     set_slot_value(0x60, -1);
                     obj_release_slots(obj->sprite);
                     sys = gSys;

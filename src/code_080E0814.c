@@ -2,6 +2,8 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/chain_node.h"
+#include "struct/world.h"
+#include "struct/stream_obj.h"
 
 struct StripObj
 {
@@ -21,35 +23,6 @@ struct StripRec
     s16 count;
     s16 first;
     s16 second;
-};
-
-struct StreamObj
-{
-    u8 filler0[4];
-    void (*state)(void);
-    u8 filler8[4];
-    u16 *stream;
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-};
-
-struct World
-{
-    u8 filler0[0xB];
-    u8 flags0B;
-    u8 filler0C;
-    u8 flags;
-    u8 filler0E[0x24C - 0xE];
-    u32 item24C;
-    u8 filler250[0x260 - 0x250];
-    u32 saved260;
-    u8 filler264[0x26C - 0x264];
-    u16 tile26C;
-    u16 tile26E;
-    u8 count270;
-    u8 filler271[0x274 - 0x271];
-    struct ScrollBlock *scrollBlock;
 };
 
 extern struct World *gWorld;
@@ -265,7 +238,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
 
     if (gWorld->saved260 != 0)
     {
-        offset_three_words(gWorld->item24C, &x, &y, &z, 0);
+        offset_three_words((u32)gWorld->focus24C, &x, &y, &z, 0);
         out = (u32 *)(gWorkBuf + ((((((u32)gWorld->flags0B << 26) >> 31) * 5) << 7) + 0x3EF0));
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
@@ -485,7 +458,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     cur.x = p->x / 0x100 + x;
     cur.y = p->y / 0x100 + y;
     cur.z = p->z / 0x100 + z;
-    offset_three_words(gWorld->item24C, &cur.x, &cur.y, &cur.z, 0);
+    offset_three_words((u32)gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
     while (n-- != 0)
     {
         p = pts++;
@@ -494,7 +467,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
         cur.x = p->x / 0x100 + x;
         cur.y = p->y / 0x100 + y;
         cur.z = p->z / 0x100 + z;
-        offset_three_words(gWorld->item24C, &cur.x, &cur.y, &cur.z, 0);
+        offset_three_words((u32)gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
         if (prevY < cur.y)
         {
             x0 = prevX;
@@ -579,22 +552,22 @@ void advance_path(struct StreamObj *obj)
     u16 *stream;
     u16 frames;
 
-    if ((s16)obj->unk10 == 0)
+    if ((s16)(u16)obj->unk10 == 0)
     {
         do
         {
             stream = obj->stream;
-            add_obj_target_offset(gWorld->item24C, (s16)stream[0] - (s16)obj->unk12, (s16)stream[1] - (s16)obj->unk14);
+            add_obj_target_offset((u32)gWorld->focus24C, (s16)stream[0] - (s16)obj->unk12, (s16)stream[1] - (s16)obj->unk14);
             obj->unk12 = stream[0];
             obj->unk14 = stream[1];
             obj->unk10 = stream[2];
             obj->stream = stream + 3;
-        } while (obj->unk10 == 0);
+        } while ((u16)obj->unk10 == 0);
     }
-    frames = obj->unk10;
-    if ((s16)obj->unk10 < 0)
+    frames = (u16)obj->unk10;
+    if ((s16)(u16)obj->unk10 < 0)
     {
-        add_obj_target_offset(gWorld->item24C, -(s16)obj->unk12, -(s16)obj->unk14);
+        add_obj_target_offset((u32)gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
         ((struct WorldBit1 *)&gWorld->flags)->bit1 = 0;
         obj->state = 0;
     }
@@ -891,5 +864,5 @@ loop:
  dst += 4;
  remaining -= 4;
  if (remaining != 0) goto loop;
- obj->state = (void (*)(void))remaining;
+ obj->state = (void (*)())(void (*)(void))remaining;
 }

@@ -9,6 +9,7 @@
 #include "struct/obj_flags.h"
 #include "struct/effect.h"
 #include "struct/cam_target.h"
+#include "struct/spr_bits11.h"
 
 struct OwnerState
 {
@@ -1137,13 +1138,6 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
  * idx <= 7), and the same field in the sprite object that goes with it, when there is one. */
 void slot_set_flag6(void *unused0, s16 idx, u8 flag)
 {
-    struct SprBits11
-    {
-        u8 filler0[0x11];
-        s8 lo6 : 6;
-        s8 bit6 : 1;
-        s8 bit7 : 1;
-    };
     struct SlotBits110
     {
         u8 filler0[0x110];

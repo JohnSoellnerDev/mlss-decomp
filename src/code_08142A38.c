@@ -6,19 +6,9 @@
 #include "struct/flags20_d.h"
 #include "struct/word20_c.h"
 #include "struct/flags1_d6.h"
+#include "struct/sprite.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-
-struct Sprite
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 frame20;
-    u8 unk21;
-    u8 filler22[0x2C - 0x22];
-    s16 unk2C;
-};
 
 struct Bits2
 {
@@ -262,7 +252,7 @@ void enemy_start_return_home(void *owner, struct Actor *ent, void **out)
     u8 zero = 0;
 
     ((struct Bits3 *)&ent->mode)->field0 = 4;
-    ent->sprite->frame20 = rec[ent->index + 0x42];
+    ent->sprite->unk20 = rec[ent->index + 0x42];
     dx = ent->homeX - ent->posX;
     dy = ent->homeY - ent->posY;
     if ((dx | dy) != 0)
@@ -342,7 +332,7 @@ void enemy_collide_then_idle(struct Owner *owner, struct Actor *ent, void **out)
     if (((struct Flags1D6 *)&ent->flags1D6)->bit4)
     {
         ((struct Bits3 *)&ent->mode)->field0 = 2;
-        ent->sprite->frame20 = rec[ent->index + 0x28];
+        ent->sprite->unk20 = rec[ent->index + 0x28];
         speed = *(u16 *)(rec + ent->index * 2 + 0x2C);
         kick = rec[rand_below(2, mt19937_next()) + 0x34];
         offX = rec[0x36];
@@ -352,7 +342,7 @@ void enemy_collide_then_idle(struct Owner *owner, struct Actor *ent, void **out)
     else
     {
         ((struct Bits3 *)&ent->mode)->field0 = 4;
-        ent->sprite->frame20 = table[ent->index + 4];
+        ent->sprite->unk20 = table[ent->index + 4];
         speed = table[ent->index];
         kick = table[rand_below(2, mt19937_next()) + 0x18];
         offX = ent->filler140[0];
@@ -561,7 +551,7 @@ void enemy_sway_then_check(void *owner, struct Actor *ent, void **out)
     u8 **routines = &gMathRoutines;
     s16 box[8];
 
-    ent->sprite->frame20 = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(ent->swayPhase, 0x100);
+    ent->sprite->unk20 = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(ent->swayPhase, 0x100);
     ent->swayPhase += ent->swayStep;
     if (--ent->timerB == 0)
     {
@@ -599,7 +589,7 @@ void contact_states_enemy_return_home(void *owner, struct Actor *ent, void **out
     u8 zero = 0;
 
     ((struct Bits3 *)&ent->mode)->field0 = 4;
-    ent->sprite->frame20 = rec[ent->index + 0x4C];
+    ent->sprite->unk20 = rec[ent->index + 0x4C];
     dx = ent->homeX - ent->posX;
     dy = ent->homeY - ent->posY;
     if ((dx | dy) != 0)
@@ -715,7 +705,7 @@ void enemy_wait_after_step_b(void *owner, struct Actor *ent, void **out)
  * left to wait). When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
 void enemy_wait_sprite_timer(void *owner, struct Actor *ent, void **out)
 {
-    if (ent->sprite->flags12 & 8)
+    if (ent->sprite->flags & 8)
     {
         s32 framesLeft = ent->timerB - 1;
 
@@ -765,7 +755,7 @@ void enemy_move_home_3d(void *owner, struct Actor *ent, void **next)
 
     /* Walks an enemy back to its home spot in 3D: sets its sprite frame from the
        record, starts the move at the record's speed, then waits for it to finish. */
-    ent->sprite->frame20 = rec[ent->index + 0x38];
+    ent->sprite->unk20 = rec[ent->index + 0x38];
     speed = *(u16 *)(rec + ent->index * 2 + 0x3C);
     relative = 0;
     start_move_to_3d(ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDz, speed, relative);
@@ -808,7 +798,7 @@ void enemy_rand_setup(struct Actor *ent)
     u8 *recBytes = (u8 *)*recField;
 
     ent->index = rand_below(4, mt19937_next());
-    ent->sprite->frame20 = recBytes[ent->index + 0x1A];
+    ent->sprite->unk20 = recBytes[ent->index + 0x1A];
     ent->timerB = ((u8 *)*recField)[ent->index + 0x16];
     ent->handler = enemy_timer_then_cell;
 }
@@ -1037,7 +1027,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Actor *ent, void **o
  * its mode bit 0 and moves on to load_record_state_b. */
 void enemy_wait_sprite_flag_then_load(void *owner, struct Actor *ent, void **out)
 {
-    if (ent->sprite->flags12 & 8)
+    if (ent->sprite->flags & 8)
     {
         ent->scale = 0x600;
         ((struct Bits3 *)&ent->mode)->field0 = 0;
@@ -1153,9 +1143,9 @@ void enemy_load_frame_wait(void *owner, struct Actor *ent, void **handlers)
 {
     u8 *rec = (u8 *)ent->rec;
 
-    ent->sprite->frame20 = rec[ent->index + 0x32];
+    ent->sprite->unk20 = rec[ent->index + 0x32];
     ((struct Bits3 *)&ent->mode)->field0 = 1;
-    ((struct Bits1 *)&ent->sprite->flags12)->field1 = 1;
+    ((struct Bits1 *)&ent->sprite->flags)->field1 = 1;
     obj_load_record(ent->sprite, 5, 0, 0, 0);
     sprite_step_e6a0(ent->sprite);
     handlers[0] = enemy_sprite_scale_check;

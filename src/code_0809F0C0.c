@@ -1,18 +1,6 @@
 #include "global.h"
 #include "struct/body_data.h"
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 b11;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 key16;
-    u8 filler18[0x1E - 0x18];
-    u8 b1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 state;
-};
+#include "struct/sprite.h"
 
 struct Body
 {
@@ -268,7 +256,7 @@ void counter_then_begin_motion(struct Body *body)
     }
     else
     {
-        u8 spriteState = body->sprite->state;
+        u8 spriteState = body->sprite->unk21;
 
         if (spriteState == 0)
         {

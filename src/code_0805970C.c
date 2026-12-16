@@ -3,6 +3,7 @@
 #include "struct/area_entry.h"
 #include "struct/metatile_map_obj.h"
 #include "struct/scroll_obj.h"
+#include "struct/map_loader_obj.h"
 
 struct SysWords
 {
@@ -1053,35 +1054,6 @@ u8 *init_vt_08cddc68(u8 *obj, u8 kind, u32 data)
     clear_byte_0a(obj + 0x20);
     return obj;
 }
-
-/* The map loader object as map_obj_update sees it (struct MapLoaderObj in code_0805AF28.c). */
-struct MapLoaderObj
-{
-    u8 filler0[0x18];
-    void *desc;
-    s16 phase;
-    u16 selector;
-    s16 impulseX;
-    s16 impulseY;
-    s16 baseX;
-    s16 baseY;
-    s16 scaleX;
-    s16 scaleY;
-    u8 filler2C[0x2D - 0x2C];
-    u8 wavePhase;
-    u8 waveStep;
-    u8 filler2F[0x30 - 0x2F];
-    u16 posX;
-    u16 accX;
-    u16 posY;
-    u16 accY;
-    void *tilemap;
-    void *chunks;
-    void *gfx;
-    void *metatiles;
-    u8 filler48[0x768 - 0x48];
-    void *spriteCtx;
-};
 
 extern const u32 gMapObjDescriptor[];
 extern const u8 gHeapTagMapObjBuf38[];

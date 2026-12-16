@@ -5,6 +5,7 @@
 #include "struct/partner.h"
 #include "struct/mode3.h"
 #include "struct/record.h"
+#include "struct/sprite.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -15,21 +16,6 @@ struct Mode2
     u8 low : 2;
     u8 mode : 2;
     u8 rest : 4;
-};
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x20 - 0x13];
-    s8 unk20;
-    u8 unk21;
-    u8 filler22[0x23 - 0x22];
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
-    s16 unk2C;
 };
 
 struct Owner
@@ -420,7 +406,7 @@ struct Mode2At1
 void enemy_fall_end_state(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     ((struct Mode3 *)&ent->unk214)->mode = 4;
-    ((struct Mode2At1 *)&ent->sprite->unk12)->mode = 0;
+    ((struct Mode2At1 *)&ent->sprite->flags)->mode = 0;
     ent->zspeed = ent->rec->speeds[0];
     *stateOut = (u32)enemy_check_axis;
 }
@@ -600,7 +586,7 @@ void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateO
     }
     else
     {
-        if (((struct Flags8 *)&ent->sprite->unk12)->bit3)
+        if (((struct Flags8 *)&ent->sprite->flags)->bit3)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
@@ -705,7 +691,7 @@ void enemy_state_step_xyz(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     }
     else
     {
-        if (((struct Flags8 *)&ent->sprite->unk12)->bit3)
+        if (((struct Flags8 *)&ent->sprite->flags)->bit3)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
@@ -1069,7 +1055,7 @@ void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateO
     rec = ent->rec;
     ent->index = rand_below(4, mt19937_next());
     obj_set_sprite_link(ent, 1);
-    ((struct Mode2At1 *)&ent->sprite->unk12)->mode = 1;
+    ((struct Mode2At1 *)&ent->sprite->flags)->mode = 1;
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     obj_load_record(ent->sprite, 1, -1, 0, 0);
     sprite_step_e6a0(ent->sprite);
@@ -1105,7 +1091,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     sensor = ent->sensor;
     if (((struct Flags8 *)&ent->unk1D6)->bit4)
     {
-        if (((struct Flags8 *)&ent->sprite->unk12)->bit3)
+        if (((struct Flags8 *)&ent->sprite->flags)->bit3)
         {
             if (find_active_entry(owner, &activeIndex) != 0)
             {

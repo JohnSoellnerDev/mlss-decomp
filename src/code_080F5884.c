@@ -7,6 +7,8 @@
 #include "struct/slot_sprite.h"
 #include "struct/part_template.h"
 #include "struct/slot_pos.h"
+#include "struct/script_thread.h"
+#include "struct/owner_state.h"
 
 struct World
 {
@@ -134,14 +136,6 @@ enum SlotField
     SLOT_FIELD_WORLD_18 = 0x1F /* gWorld->unk18, no slot */
 };
 
-/* The script thread a command runs in. */
-struct ScriptThread
-{
-    u32 *pc;
-    u8 filler4[0x14 - 0x4];
-    u32 *cmdStart; /* the command being run: pc = cmdStart runs it again next frame */
-};
-
 /* Flags in the u16 at +0xA0 of a script object. */
 #define SCRIPT_OBJ_SCROLLING 0x100 /* world_scroll_step moves the camera each frame */
 
@@ -201,14 +195,6 @@ struct WorldBits2BF
     u8 bit4 : 1;
     u8 bit5 : 1;
     u8 hi2 : 2;
-};
-
-struct OwnerState
-{
-    u8 filler0[0x179C];
-    u8 slotCode;
-    struct ShakeCtrl shakeCtrl; /* SHAKE_CTRL */
-    struct ShakeTimer shake;    /* SHAKE_TIMING, SHAKE_PERIOD */
 };
 
 /* Inline copy of owner_set_flags_1788 (code_080F8900.c): sets `mask` in the owner state's word at 0x1788. */
@@ -540,7 +526,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     slot = gWorld->curObj;
     if ((cmd[2] & 4) == 0 && *(u32 *)(slot + 0x54) != 0)
     {
-        thread->pc = thread->cmdStart;
+        thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
     if (cmd[6] != 0 && (gWorld->unk2C0 & 0x10) == 0 && (koState = gWorld->unk2C0 & 3) != 0
@@ -552,7 +538,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
             task_create_list_4c(state_setup_menu, 0);
             ((struct WorldBits2C0 *)gWorld)->ko = 3;
         }
-        thread->pc = thread->cmdStart;
+        thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
     target = cmd[0];
@@ -627,7 +613,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     slot = gWorld->curObj = gWorld->slots[*args++];
     if ((args[2] & 4) == 0 && *(u32 *)(slot + 0x54) != 0)
     {
-        thread->pc = thread->cmdStart;
+        thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
     if (args[6] != 0 && (gWorld->unk2C0 & 0x10) == 0 && (koState = gWorld->unk2C0 & 3) != 0
@@ -639,7 +625,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
             task_create_list_4c(state_setup_menu, 0);
             ((struct WorldBits2C0 *)gWorld)->ko = 3;
         }
-        thread->pc = thread->cmdStart;
+        thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
     target = args[0];
@@ -721,7 +707,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         busy = slot->status & SLOT_STATUS_BUSY;
         if (busy != 0)
         {
-            thread->pc = thread->cmdStart;
+            thread->start = (u8 *)thread->cmdStart;
             return 0;
         }
         obj_stop((u8 *)slot + 8);
@@ -743,7 +729,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         busy = slot->status & SLOT_STATUS_BUSY;
         if (busy != 0)
         {
-            thread->pc = thread->cmdStart;
+            thread->start = (u8 *)thread->cmdStart;
             return 0;
         }
         process_record_ring((u8 *)slot + 8);
@@ -777,7 +763,7 @@ u32 cmd_slot_move_step(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         {
             if (slot->status & SLOT_STATUS_BUSY)
             {
-                thread->pc = thread->cmdStart;
+                thread->start = (u8 *)thread->cmdStart;
                 return 0;
             }
             obj_stop((u8 *)slot + 8);

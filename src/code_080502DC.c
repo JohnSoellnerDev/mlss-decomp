@@ -9,6 +9,7 @@
 #include "struct/sprite_flags.h"
 #include "struct/word20_c.h"
 #include "struct/sys_keys28.h"
+#include "struct/bits33_c.h"
 
 struct ObjVtable
 {
@@ -118,15 +119,6 @@ struct Mid2At1
     u8 b0 : 1;
     u8 mode : 2;
     u8 rest : 5;
-};
-
-struct Bits33C
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 mid3 : 3;
-    u8 rest : 2;
 };
 
 struct Mid4At6

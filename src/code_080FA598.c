@@ -5,16 +5,8 @@
 #include "struct/slot_entry.h"
 #include "struct/spr_bits12.h"
 #include "struct/spr_bits1_f.h"
-
-struct OwnerState
-{
-    u8 filler0[0x888];
-    u32 handles[0x46];
-    u8 cur9A0;
-    u8 mode9A1;
-    u8 busy9A2;
-    u8 flags9A3;
-};
+#include "struct/owner_state.h"
+#include "struct/spr_bits11.h"
 
 struct Slot
 {
@@ -49,13 +41,6 @@ void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
 void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, u32 v2, s32 v3);
 u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
 void update_slot_bounds(u32 table, u32 index);
-
-struct SprBits11
-{
-    u8 lo : 6;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
 
 /* A Slot with its flags byte (0x3C) seen as bits. */
 struct SlotFlagBits

@@ -8,6 +8,7 @@
 #include "struct/pickup.h"
 #include "struct/homing_obj.h"
 #include "struct/homing_sprite.h"
+#include "struct/spr_bits11.h"
 
 struct MotionClass
 {
@@ -130,14 +131,6 @@ struct SceneLayerSetup
 
 extern const struct SceneLayerSetup gSceneLayerSetupTable[];
 void *obj_get_sprite(void *obj);
-
-struct SprBits11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 enum HomingState
 {

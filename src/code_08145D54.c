@@ -6,16 +6,7 @@
 #include "struct/partner.h"
 #include "struct/mode3.h"
 #include "struct/sensor.h"
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 unk11;           // bit 6: flipped horizontally
-    u8 unk12;           // bits 1-2: play mode, bit 3: the animation has ended
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-    u8 unk21;           // current animation (set by obj_load_record)
-};
+#include "struct/sprite.h"
 
 /* Mode3 as a one-byte value (copied whole, edited in a register) */
 struct Mode3Byte
@@ -377,7 +368,7 @@ void enemy_face_idle(struct Owner *owner, struct Enemy *ent, struct StateOut *st
         ent->sprite->unk21 = 0xA;
         break;
     }
-    ((struct Field12 *)&ent->sprite->unk12)->mid = 1;
+    ((struct Field12 *)&ent->sprite->flags)->mid = 1;
     obj_refresh_sub_attr(ent);
     state_out->state = enemy_face_companion;
 }
@@ -406,7 +397,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
         state_out->state = enemy_push_by_mode;
         return;
     }
-    if ((ent->sprite->unk12 & 8) == 0)
+    if ((ent->sprite->flags & 8) == 0)
     {
         return;
     }
@@ -447,7 +438,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
         break;
     }
     obj_refresh_sub_attr(ent);
-    ((struct Field12 *)&ent->sprite->unk12)->mid = 1;
+    ((struct Field12 *)&ent->sprite->flags)->mid = 1;
 }
 
 /* Enemy state after enemy_face_companion: leaps at the targeted party member (the active one,
@@ -670,7 +661,7 @@ void enemy_after_contact(struct Owner *owner, struct Enemy *ent, struct StateOut
         state_out->state = 0;
         return;
     }
-    if (body->sprite->unk12 & 0x10)
+    if (body->sprite->flags & 0x10)
     {
         ((struct Mode3 *)&body->unk214)->mode = 0;
     }
@@ -697,7 +688,7 @@ void enemy_run_body_handler(struct Owner *owner, struct Enemy *ent)
     {
         handler(owner, ent, handlers);
     }
-    if (ent->sprite->unk12 & 8)
+    if (ent->sprite->flags & 8)
     {
         ((struct Mode3 *)&ent->unk214)->mode = 3;
         ent->unk198 = enemy_setup_wait_b;

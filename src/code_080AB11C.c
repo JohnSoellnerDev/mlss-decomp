@@ -7,72 +7,13 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/key_state.h"
-
-struct HeroBody
-{
-    struct HeroBody *next;
-    u8 filler04[0x08 - 0x04];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x47 - 0x44];
-    s8 unk47;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    s16 rate;
-    s16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 layerFlags;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *layers;
 };
 
 extern struct World *gWorld;
@@ -242,7 +183,7 @@ void hero_pair_follow_step(struct HeroBody *body)
         body_b->sprite->scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body_a->posZ, zLimit);
     }
 
-    rate = body_a->rate;
+    rate = (s16)body_a->handle;
     leadStep = -(rate << 3) + 0x4000;
     nearMark = 0x4000 - rate * 6;
     stepNear = nearMark;
@@ -252,12 +193,12 @@ void hero_pair_follow_step(struct HeroBody *body)
         ((struct HeroFlagBits *)&body_a->flags)->active = 0;
     }
 
-    if ((body_a->timer >> 12) != 0)
+    if ((body_a->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(body_a, leadStep))
     {
-        if ((gWorld->layerFlags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_win(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -274,24 +215,24 @@ void hero_pair_follow_step(struct HeroBody *body)
             world_mode_or2();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
             {
-                if ((gWorld->layerFlags & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     frames_full(body_a, body_b, partner);
                 else
                     frames_full(body_a, body_b, partner);
                 display_flush();
             }
-            body_a->timer = (body_a->timer & 0xFFF) | 0x2000;
+            body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x2000;
         }
     }
 
-    if ((body_a->timer >> 12) != 0)
+    if ((body_a->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(body_a, stepEnd))
     {
         world_mode_or2();
-        body_a->timer = (body_a->timer & 0xFFF) | 0x1000;
-        if ((gWorld->layerFlags & 8) != 0)
+        body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -310,8 +251,8 @@ void hero_pair_follow_step(struct HeroBody *body)
     if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
         goto after_zero;
 
-    body_a->timer = (body_a->timer & 0xFFF) | 0x1000;
-    if ((gWorld->layerFlags & 8) != 0)
+    body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(body_a, body_b, partner);
     else
         frames_full(body_a, body_b, partner);
@@ -321,12 +262,12 @@ void hero_pair_follow_step(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timerMode = body_a->timer >> 12;
+        s32 timerMode = body_a->unkAE >> 12;
         if (timerMode != 0 && step_in_window(body_a, nearMark, stepEnd) && timerMode > 1)
         {
             void (*fn)(struct HeroBody *);
 
-            body_a->timer &= 0xFFF;
+            body_a->unkAE &= 0xFFF;
             fn = hero_a_on_partner;
             body->state = fn;
             fn(body);

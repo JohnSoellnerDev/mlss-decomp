@@ -2,30 +2,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/text_printer.h"
 
 extern void *gUnk_03001074;
 extern u32 *gUnk_03001070;
 u32 arc_tan2(s32 x, s32 y);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void thunk_set_r0_91_jump(void);
-
-/* A text printer (the "voice"/"track" names here are an older guess at sound code): reads a byte
-   string from `text` and draws it glyph by glyph; command bytes are handled by track_command, and
-   control codes 0x01-0x1F by the handler set_03001074 installs (text_stream_step). */
-struct TextPrinter
-{
-    u32 unk0;
-    u32 font;       // set by command 0x4n: entry n of the table driver_tables_init was given
-    void *text;     // the next byte to read
-    u8 x;           // cursor, in pixels
-    u8 y;
-    u8 leftMargin;  // pixels
-    u8 rightMargin; // pixels
-    u8 unk10;
-    u8 levels;      // struct TextLevels
-    u8 flags;       // struct TextFlags
-    u8 width;       // bits 2-7: line width in tiles
-};
 
 struct SoundVoiceFlags
 {

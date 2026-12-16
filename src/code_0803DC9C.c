@@ -2,6 +2,8 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/pair_sprite.h"
+#include "struct/sprite_mode12.h"
+#include "struct/oam_shadow.h"
 
 struct Flag351Bits
 {
@@ -139,16 +141,6 @@ struct Ofs9
     u16 ofs : 9;
     u16 rest : 7;
 } __attribute__((packed, aligned(2)));
-
-/* One entry of the OAM shadow at gSys + 0x80 (only the byte holding the priority is named). */
-struct OamShadow
-{
-    u8 filler0[5];
-    u8 tileHi : 2;
-    u8 priority : 2;
-    u8 palette : 4;
-    u8 filler6[2];
-} __attribute__((packed));
 
 /* The parts of gSys used by update_obj_gfx_state. */
 struct SysRam
@@ -700,14 +692,6 @@ struct PairHalves
 struct SubLo3
 {
     u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-/* Sprite byte 0x12, bits 1-2: its drawing mode. */
-struct SpriteMode12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
     u8 rest : 5;
 };
 

@@ -5,6 +5,8 @@
 #include "struct/entry.h"
 #include "struct/item_entry.h"
 #include "struct/menu.h"
+#include "struct/owner.h"
+#include "struct/work.h"
 
 struct MsBits
 {
@@ -88,21 +90,6 @@ struct Pos38
     s32 x;
     s32 y;
     s32 z;
-};
-
-struct Owner
-{
-    u32 unk0;
-    void (*state)(struct Owner *);
-    struct Sprite *sprite;
-    struct Obj *target;
-    s16 timer;
-    s16 posX;
-    s16 posY;
-    s16 index;
-    s16 scrollStep;
-    u8 filler1A[0x6C - 0x1A];
-    void *block;
 };
 
 struct OrbitNode
@@ -215,14 +202,6 @@ void *spawn_kind_sprite(void *task, u32 taskKind, void *taskData, u32 shape, u32
 /* gWorkBuf + WORK_STATUS_ICONS: gWorld->statusCount u16 entries, kind << 7 | index */
 #define WORK_STATUS_ICONS 0x8E4E
 
-/* gWorkBuf: the status icons of the result screen (World.statusCount of them), as in code_08102934.c */
-struct Work
-{
-    u8 filler0[0x8E4A];
-    u8 statusValue[4];
-    u16 statusIcons[4]; /* kind << 7 | index, sorted */
-};
-
 void menu_init_clear(void);
 void state_menu_clear_vram(struct Owner *owner);
 extern u8 gSceneTable0820218c[];
@@ -285,12 +264,12 @@ void state_hero_select_confirm(struct Owner *owner)
     partyIndex = owner->posX;
     member = (struct PartyMember *)(gParty + partyIndex * 0x3C);
     recalc_char_stats(partyIndex);
-    figure = owner->target;
+    figure = (struct Obj *)owner->fig;
     figure->level = member->level;
     state_assign_figure(owner);
     if (owner->state != state_apply_hero_stats)
     {
-        if (owner->target != figure)
+        if ((struct Obj *)owner->fig != figure)
         {
             task = list_add_task(&gWorld->listHead, state_move_to_target);
             task->target = figure;
@@ -349,7 +328,7 @@ void state_move_to_target(struct Owner *owner)
     s16 stepY;
     s16 stepH;
 
-    obj = owner->target;
+    obj = (struct Obj *)owner->fig;
     if (move_step(&stepX, &stepY, &stepH, obj->destX - obj->posX, obj->destY - obj->posY, obj->destH - obj->posH, 0x400) > 0x480)
     {
         obj->posX += stepX;
@@ -430,7 +409,7 @@ void state_build_hero_sprites(struct Owner *owner)
     {
         return;
     }
-    if (((struct CurObj *)owner->target)->notPartyIndex == -1)
+    if (((struct CurObj *)(struct Obj *)owner->fig)->notPartyIndex == -1)
     {
         copy_map_rect_add(gWorld->mapSrc250, 1, 8, 4, 0xE, 0xD,
                           (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);

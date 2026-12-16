@@ -4,6 +4,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/flags79_bits.h"
 #include "struct/pose_bits.h"
+#include "struct/world.h"
 
 struct PartBits
 {
@@ -130,13 +131,6 @@ struct Hero
     u8 unkD4;   // low 7 bits: the current hit's kind
     u8 filler0D5[0x110 - 0xD5];
     u8 unk110;
-};
-
-struct World
-{
-    u8 filler0[0x70];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 /* Actor mode bits 1-2: 2 or 4 means the actor is active on the field. */

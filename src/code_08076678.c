@@ -2,6 +2,8 @@
 #include "structs.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_cands.h"
+#include "struct/actor_obj.h"
+#include "struct/actor_flags77.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -21,61 +23,6 @@ struct ActorPart
     u8 filler2[0xF6 - 0xEE];
     s16 cursorX;
     s16 cursorY;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *, u32, u32);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*callback)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x77 - 0x70];
-    u8 flags77;
-    u8 filler78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    u8 filler7E[0x80 - 0x7E];
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 timer;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    s16 wait;
-    s16 phase;
-    s16 linkB0;
-    u16 linkB2;
-};
-
-struct ActorFlags77
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
 };
 
 struct ActorCand
@@ -164,11 +111,11 @@ void pose_start_move_then_wait(struct ActorObj *obj);
  * restarts the wait at 10. For index 0 it then switches to slide_finish_then_fire. */
 void place_then_wait_slide_b(struct ActorObj *obj)
 {
-    obj->wait--;
-    if (obj->wait <= 0)
+    obj->timer--;
+    if ((s16)obj->timer <= 0)
     {
         effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj->wait = 0xA;
+        obj->timer = 0xA;
     }
     if (obj->index == 0)
     {
@@ -180,11 +127,11 @@ void place_then_wait_slide_b(struct ActorObj *obj)
  * restarts the wait at 10. For index 0 it then switches to slide_fire_then_finish. */
 void place_then_wait_slide_a(struct ActorObj *obj)
 {
-    obj->wait--;
-    if (obj->wait <= 0)
+    obj->timer--;
+    if ((s16)obj->timer <= 0)
     {
         effect_spawn_at(0x23CC, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj->wait = 0xA;
+        obj->timer = 0xA;
     }
     if (obj->index == 0)
     {
@@ -231,9 +178,9 @@ s32 step_to_anim_0a(struct ActorObj *obj)
  * hands over to set_anim_02_place_part. */
 s32 set_counter_by_owner_slot(struct ActorObj *obj)
 {
-    if (obj->timer == 0)
+    if (obj->param9C == 0)
     {
-        obj->timer = 3;
+        obj->param9C = 3;
     }
     if (obj->owner->part->slot == -1)
     {
@@ -257,7 +204,7 @@ s32 step_to_anim_0e(struct ActorObj *obj)
 /* Sets the object's phase to 2 and moves it on to set_anim_by_phase_a (the phase-driven animation). Returns 1 (step done). */
 s32 sub_0807680C(struct ActorObj *obj)
 {
-    obj->phase = 2;
+    obj->dx = 2;
     obj->state = set_anim_by_phase_a;
     return 1;
 }
@@ -265,7 +212,7 @@ s32 sub_0807680C(struct ActorObj *obj)
 /* Starts the animation by phase 1 (phase = 1) and hands the object to set_anim_by_phase_a. Returns 1. */
 s32 sub_08076820(struct ActorObj *obj)
 {
-    obj->phase = 1;
+    obj->dx = 1;
     obj->state = set_anim_by_phase_a;
     return 1;
 }
@@ -274,7 +221,7 @@ s32 sub_08076820(struct ActorObj *obj)
  * on to set_anim_by_phase_a. Returns 1 (done). */
 s32 sub_08076834(struct ActorObj *obj)
 {
-    obj->phase = 0;
+    obj->dx = 0;
     obj->state = set_anim_by_phase_a;
     return 1;
 }
@@ -308,11 +255,11 @@ void set_anim_0e_next(struct ActorObj *obj)
  * action for the current phase (2, 6, or A for later phases), then moves on to set_anim_by_phase_b. */
 void set_anim_by_phase_a(struct ActorObj *obj)
 {
-    if (obj->timer == 0)
+    if (obj->param9C == 0)
     {
-        obj->timer = 0x100;
+        obj->param9C = 0x100;
     }
-    switch (obj->phase)
+    switch (obj->dx)
     {
     case 0:
         sprite_set_action(obj, 2, 0, 0);
@@ -336,11 +283,11 @@ void set_anim_0f_start_wait(struct ActorObj *obj)
     {
         set_slot_value(0x157, -1);
         sprite_set_action(obj, 0xF, 0, 0);
-        obj->wait = 0x10;
+        obj->timer = 0x10;
         obj->targetX = 0x32;
         obj->targetH = 0;
         obj->state = wait_phase_world_update;
-        obj->phase = 0x20;
+        obj->dx = 0x20;
     }
 }
 
@@ -352,7 +299,7 @@ void set_anim_by_phase_b(struct ActorObj *obj)
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
         set_slot_value(0x6C, -1);
-        switch (obj->phase)
+        switch (obj->dx)
         {
         case 0:
             sprite_set_action(obj, 3, 0, 0);
@@ -365,7 +312,7 @@ void set_anim_by_phase_b(struct ActorObj *obj)
             break;
         }
         obj->targetX = obj->paramA0;
-        obj->wait = 8;
+        obj->timer = 8;
         obj->state = place_parts_by_phase_then_wait;
     }
 }
@@ -375,8 +322,8 @@ void set_anim_by_phase_b(struct ActorObj *obj)
 void wait_phase_world_update(struct ActorObj *obj)
 {
     add_obj_target_offset(gWorld->item, -1, 0);
-    obj->phase--;
-    if (obj->phase <= 0)
+    obj->dx--;
+    if (obj->dx <= 0)
     {
         obj->state = periodic_spawn_step;
     }
@@ -399,18 +346,18 @@ void spawn_actor_children(struct ActorObj *obj)
             bro = (struct ActorCand *)gWorld->actors[i + 6];
             children[i] = obj_spawn(obj->part, 0x4047, bro->obj.part->targetX / 0x100,
                                     bro->obj.part->targetY / 0x100, bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
-            sprite_set_action(children[i], obj->timer, 0, 0);
+            sprite_set_action(children[i], obj->param9C, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
-            ((struct ActorFlags79 *)&children[i]->flags79)->bit0 = 1;
+            ((struct ActorFlags79 *)&children[i]->flags)->bit0 = 1;
             ((struct ActorFlags77 *)&children[i]->flags77)->bit6 = 0;
             ((struct ActorFlags77 *)&children[i]->flags77)->bit5 = 0;
-            children[i]->callback = on_arrive;
-            children[i]->link = obj->link;
+            children[i]->handler68 = on_arrive;
+            children[i]->unk6C = obj->unk6C;
             children[i]->owner = obj->owner;
             obj_list_push_default(children[i]);
-            children[i]->handler58 = (s32 (*)(struct ActorObj *, u32))step_countdown_notify_or_place;
-            children[i]->wait = obj->timer;
+            children[i]->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, u32))step_countdown_notify_or_place;
+            children[i]->timer = obj->param9C;
             children[i]->state = 0;
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
                             children[i]->posH / 0x100, children[i]);

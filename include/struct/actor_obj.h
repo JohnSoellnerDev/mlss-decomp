@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+/* the pair's two ActorData sit next to each other */
 struct ActorObj
 {
     u8 filler0[0x4 - 0x0];

@@ -4,13 +4,7 @@
 #include "struct/actor_obj.h"
 #include "struct/flags79_bits.h"
 #include "struct/flags77_bits.h"
-
-struct PoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
+#include "struct/pose_flag_bits.h"
 
 struct ActorPart
 {

@@ -6,6 +6,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_node.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -50,15 +51,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x70 - 0x0B];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */

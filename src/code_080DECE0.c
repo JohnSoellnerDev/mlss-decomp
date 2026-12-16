@@ -6,70 +6,13 @@
 #include "struct/obj_flags79.h"
 #include "struct/obj_flags76.h"
 #include "struct/frame_rec.h"
-
-struct PoseFlagBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
+#include "struct/actor_obj.h"
+#include "struct/pose_flag_bits.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
- /* the pair's two ActorData sit next to each other */
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorData *data;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    s32 (*handler58)(struct ActorObj *);
-    s32 (*handler5C)(struct ActorObj *, s32, s32);
-    u8 filler60[0x68 - 0x60];
-    void (*handler68)(struct ActorObj *);
-    s32 childValue;
-    u16 unk70;
-    u16 unk72;
-    u8 byte74;
-    u8 filler75[0x78 - 0x75];
-    u8 kind78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    u8 filler7E[0x80 - 0x7E];
-    s32 link;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 dhStep;
-    s32 ground;
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 codeId;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
-/* An effect script run by fx_script_step: a list of u16 commands, each followed by its
+ /* An effect script run by fx_script_step: a list of u16 commands, each followed by its
  * arguments and then the frames to wait (or one of the FX_WAIT_ codes) before the next. */
 struct FxSpawnList
 {
@@ -384,7 +327,7 @@ static inline void obj_copy_target(struct ActorObj *obj, struct ActorData *src)
 
 static inline void set_pair_target(struct ActorObj *obj)
 {
-    struct ActorData *owner_data = obj->owner->data;
+    struct ActorData *owner_data = (struct ActorData *)obj->owner->part;
     struct ActorData *a;
     struct ActorData *b;
 
@@ -416,7 +359,7 @@ static inline void set_pair_target(struct ActorObj *obj)
         obj->targetX = b->targetX;
         obj->targetY = b->targetY;
     }
-    obj->targetH = obj->owner->data->ground;
+    obj->targetH = ((struct ActorData *)obj->owner->part)->ground;
     obj->targetX += 0x4000;
     ((struct ObjFlags79 *)obj)->bit5 = 1;
 }
@@ -432,32 +375,32 @@ void obj_state_spawn_child(struct ActorObj *obj)
 
     if (pose->flags & 8)
     {
-        struct ActorData *data = obj->data;
+        struct ActorData *data = (struct ActorData *)obj->part;
 
         if (data->heldItem & 0x80)
         {
             struct ActorObj *item;
 
-            item = obj_spawn(data, *(u16 *)&obj->codeId, obj->baseX / 0x100 - 0x14,
+            item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseH / 0x100 + 0x14,
                              ((u32)pose->unk11 << 25) >> 31, 1); /* bit 6: flipped */
             obj->child = item;
-            item->kind78 = item->kind78 & 0x1F;
+            item->dir = item->dir & 0x1F;
             copy_child_flags(obj, item);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
-            item->childValue = obj->childValue;
+            item->unk6C = obj->unk6C;
             item->owner = obj->owner;
             obj_list_push_default(item);
-            item->handler58 = obj_unlink_release_code;
+            item->handler58 = (void (*)(struct ActorObj *))obj_unlink_release_code;
             item->param9C = obj->param9C;
             item->paramA0 = obj->paramA0;
             item->paramA4 = obj->paramA4;
-            item->codeId = obj->codeId;
+            item->paramA8 = obj->paramA8;
             item->byte74 = 0xFF;
             sprite_set_action(item, 0, 0, 0);
         }
-        obj->childValue = 0;
+        obj->unk6C = 0;
         sprite_set_action(obj, 0xC, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         obj->state = obj_pose_active_arrive;
@@ -507,7 +450,7 @@ void obj_fall_settle_step(struct ActorObj *obj)
  * and action 0xD, then waits in obj_wait_link_then_timer. */
 void obj_begin_move_pair(struct ActorObj *obj)
 {
-    struct ActorData *owner_data = obj->owner->data;
+    struct ActorData *owner_data = (struct ActorData *)obj->owner->part;
     struct ActorData *first;
     struct ActorData *second;
     register s32 *pTargetX asm("r3");
@@ -549,7 +492,7 @@ void obj_begin_move_pair(struct ActorObj *obj)
         pTargetX = pLast;
     }
     pTargetH = &obj->targetH;
-    *pTargetH = obj->owner->data->ground;
+    *pTargetH = ((struct ActorData *)obj->owner->part)->ground;
     *pTargetX += 0x4000;
     /* never true: only keeps the pointers in r1-r3 */
     if (pTargetH == pLast)
@@ -576,11 +519,11 @@ void obj_timer_begin_move_to_data(struct ActorObj *obj)
     {
         set_slot_value(0x11A, -1);
         obj_list_push_default(obj);
-        obj->handler58 = (s32 (*)(struct ActorObj *))part_unlink_clear_11a;
-        obj->handler5C = (s32 (*)(struct ActorObj *, s32, s32))part_lookup_clear_11a;
-        obj->targetX = obj->owner->data->targetX;
-        obj->targetY = obj->owner->data->targetY;
-        obj->targetH = obj->owner->data->ground;
+        obj->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))part_unlink_clear_11a;
+        obj->handler5C = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, s32, s32))part_lookup_clear_11a;
+        obj->targetX = ((struct ActorData *)obj->owner->part)->targetX;
+        obj->targetY = ((struct ActorData *)obj->owner->part)->targetY;
+        obj->targetH = ((struct ActorData *)obj->owner->part)->ground;
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -596,7 +539,7 @@ void obj_timer_begin_move_to_data(struct ActorObj *obj)
  * pair still there) at the owner's target height, then idles until unlinked. */
 void obj_timer_release_move_pair(struct ActorObj *obj)
 {
-    if (obj->link == 0)
+    if (obj->index == 0)
     {
         u32 timer = obj->timer - 1;
 
@@ -612,7 +555,7 @@ void obj_timer_release_move_pair(struct ActorObj *obj)
 
             sound_stop_song(0x11A);
             obj_list_remove(obj);
-            data = obj->owner->data;
+            data = (struct ActorData *)obj->owner->part;
             if (data->partner == -1)
             {
                 first = data;
@@ -648,7 +591,7 @@ void obj_timer_release_move_pair(struct ActorObj *obj)
                 targetX = lastSet;
             }
             targetH = &obj->targetH;
-            *targetH = obj->owner->data->ground;
+            *targetH = ((struct ActorData *)obj->owner->part)->ground;
             *targetX += 0x4000;
             if (targetH == lastSet)
                 targetH = 0;
@@ -665,7 +608,7 @@ void obj_timer_release_move_pair(struct ActorObj *obj)
 /* An object with no link (obj->link == 0) switches to wait_for_index. */
 void obj_state_idle_if_unlinked(struct ActorObj *obj)
 {
-    if (obj->link == 0)
+    if (obj->index == 0)
     {
         obj->state = wait_for_index;
     }
@@ -691,10 +634,10 @@ u32 part_unlink_clear_11a(struct ActorObj *obj, u32 partner, u32 mode)
    obj_timer_begin_move_to_data. */
 void obj_wait_link_then_timer(struct ActorObj *obj)
 {
-    if (obj->link == 0)
+    if (obj->index == 0)
     {
         sound_stop_song(0x11C);
-        sprite_set_action(obj, obj->owner->data->partner != -1 ? 0x11 : 0xF, 0, 0);
+        sprite_set_action(obj, ((struct ActorData *)obj->owner->part)->partner != -1 ? 0x11 : 0xF, 0, 0);
         obj->timer = obj->param9C;
         obj->state = obj_timer_begin_move_to_data;
     }
@@ -705,10 +648,10 @@ void obj_wait_link_then_timer(struct ActorObj *obj)
 s32 obj_unlink_release_code(struct ActorObj *obj)
 {
     obj->state = obj_finish_now;
-    if (obj->data->heldItem & 0x80)
+    if (((struct ActorData *)obj->part)->heldItem & 0x80)
     {
-        change_item_count(obj->data->heldItem & 0x7F, 1);
-        obj->data->heldItem = 0;
+        change_item_count(((struct ActorData *)obj->part)->heldItem & 0x7F, 1);
+        ((struct ActorData *)obj->part)->heldItem = 0;
     }
     return 1;
 }
@@ -718,7 +661,7 @@ s32 obj_unlink_release_code(struct ActorObj *obj)
 void obj_begin_jump_to_data(struct ActorObj *obj)
 {
     s32 *ground = &obj->ground;
-    struct ActorData *data = obj->owner->data;
+    struct ActorData *data = (struct ActorData *)obj->owner->part;
     s32 targetH = data->ground;
 
     *ground = targetH;
@@ -760,7 +703,7 @@ void obj_arrive_toggle_pose(struct ActorObj *obj)
     s32 bit;
     s32 cleared;
 
-    if (obj->link == 0)
+    if (obj->index == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
         pose = obj->pose;
@@ -779,7 +722,7 @@ void obj_arrive_toggle_pose(struct ActorObj *obj)
  * then goes on to obj_timer_pair_move_then_e640. */
 void obj_action8_slot126_timer(struct ActorObj *obj)
 {
-    if (obj->link == 0)
+    if (obj->index == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         set_slot_value(0x126, -1);
@@ -800,9 +743,9 @@ u32 link_slot_lookup_clear_11c(struct ActorObj *obj, u32 a, u32 b)
  * stops song 0x11C, and sets the timer for the move back to the owner. */
 void obj_partner_action_timer(struct ActorObj *obj)
 {
-    if (obj->link == 0)
+    if (obj->index == 0)
     {
-        sprite_set_action(obj, obj->owner->data->partner != -1 ? 6 : 4, 0, 0);
+        sprite_set_action(obj, ((struct ActorData *)obj->owner->part)->partner != -1 ? 6 : 4, 0, 0);
         sound_stop_song(0x11C);
         obj->timer = obj->param9C;
         obj->state = obj_timer_move_to_owner_then_f358;
@@ -883,7 +826,7 @@ void obj_finish_now(struct ActorObj *obj)
  * and waits until the object is not busy. Otherwise it has nothing to load and clears the state. */
 void obj_load_code_entry_then_wait(struct ActorObj *obj)
 {
-    u8 *heldItem = &obj->data->heldItem;
+    u8 *heldItem = &((struct ActorData *)obj->part)->heldItem;
     u32 held = *heldItem;
     void (*nextState)(struct ActorObj *);
 
@@ -898,7 +841,7 @@ void obj_load_code_entry_then_wait(struct ActorObj *obj)
     else
     {
         u32 indexMask = 0x7F;
-        u32 *codeIdSlot = &obj->codeId;
+        u32 *codeIdSlot = &obj->paramA8;
         u8 *itemTable = gItemTable;
         u32 codeId = (itemTable[(indexMask & *(volatile u8 *)heldItem) * 16 + 2] & 7) + 0x4188;
 
@@ -914,7 +857,7 @@ void obj_load_code_entry_then_wait(struct ActorObj *obj)
    obj_action10_pose_mode. With no item the state is cleared. */
 void obj_select_code_entry_world(struct ActorObj *obj)
 {
-    u32 itemIndex = obj->data->heldItem;
+    u32 itemIndex = ((struct ActorData *)obj->part)->heldItem;
     void (*next)(struct ActorObj *);
 
     if ((itemIndex & 0x80) == 0)
@@ -1005,7 +948,7 @@ void obj_wait_idle_then_action12(struct ActorObj *obj)
         if (busy == 0)
         {
             obj_spawn_linked_child_jump(obj);
-            obj->childValue = busy;
+            obj->unk6C = busy;
             sprite_set_action(obj, 0xC, 0, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
             obj->state = obj_pose_active_arrive_idle;
@@ -1116,7 +1059,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
     case FX_OP_OWNER_DETACH:
         if (owner == 0)
             return 0;
-        if (owner->data == 0)
+        if ((struct ActorData *)owner->part == 0)
             return 0;
         if (owner->pose == 0)
             return 0;
@@ -1125,7 +1068,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
     case FX_OP_OWNER_DONE:
         if (owner == 0)
             return 0;
-        data = owner->data;
+        data = (struct ActorData *)owner->part;
         if (data == 0)
             return 0;
         ((struct DataFlags111 *)data)->bit0 = 0;
@@ -1172,7 +1115,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
             routine = fx_tick_move_records;
             goto start;
         case 8:
-            if (owner->data->partner == -2)
+            if (((struct ActorData *)owner->part)->partner == -2)
                 cursor += 2;
             tile = owner->pose->tile16 | ((((struct PoseBits1E *)owner->pose)->palette << 12) + 0x1000);
             attr = owner->pose->busy;
@@ -1183,7 +1126,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
             owner->unk72 = attr;
             owner->pose->callback5C = flush_pending_count;
             ((struct PoseBits29 *)owner->pose)->bit1 = 0;
-            owner->pose->data60 = owner->data;
+            owner->pose->data60 = (struct ActorData *)owner->part;
             return 0;
         case 9:
             routine = start_obj_frame;
@@ -1258,7 +1201,7 @@ void fx_script_step(struct FxSpawnList *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != 0 && ((struct ObjFlags76 *)fx->owner)->mode != 3 && fx->owner->posH != fx->owner->data->ground)
+            if (fx->owner != 0 && ((struct ObjFlags76 *)fx->owner)->mode != 3 && fx->owner->posH != ((struct ActorData *)fx->owner->part)->ground)
                 return;
             break;
         }
@@ -1269,7 +1212,7 @@ void fx_script_step(struct FxSpawnList *fx)
         case FX_OP_OWNER_DONE:
             if (fx->owner != 0)
             {
-                struct ActorData *data = fx->owner->data;
+                struct ActorData *data = (struct ActorData *)fx->owner->part;
 
                 if (data != 0)
                 {
@@ -1280,7 +1223,7 @@ void fx_script_step(struct FxSpawnList *fx)
             }
             break;
         case FX_OP_OWNER_DETACH:
-            if (fx->owner != 0 && fx->owner->data != 0)
+            if (fx->owner != 0 && (struct ActorData *)fx->owner->part != 0)
                 obj_detach_active(fx->owner->pose);
             break;
         case FX_OP_TIMED_SPRITE:
@@ -1464,21 +1407,21 @@ void fx_tick_move_records(struct FxMove *fx)
     actionTrack = fx->h;
     move_record_by_table(owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
-    if (owner->data != 0 && (u8 *)owner->data + 8 == (u8 *)owner)
+    if ((struct ActorData *)owner->part != 0 && (u8 *)(struct ActorData *)owner->part + 8 == (u8 *)owner)
     {
         child = owner->child;
         if (child != 0)
         {
             do
             {
-                if ((child->flags79 & 8) != 0)
+                if ((child->flags & 8) != 0)
                 {
                     move_record_by_table(child, offsetTrack, sizeTrack);
                 }
                 child = child->child;
             } while (child != 0);
         }
-        listHead = (struct MoveNode *)owner->data;
+        listHead = (struct MoveNode *)(struct ActorData *)owner->part;
         first = listHead->next;
         if (first != 0)
         {

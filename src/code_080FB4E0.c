@@ -4,16 +4,8 @@
 #include "struct/sprite_mode_bits.h"
 #include "struct/spr_bits12.h"
 #include "struct/flag_bit0.h"
-
-struct OwnerState
-{
-    u8 filler0[0x888];
-    u32 handles[0x46];
-    u8 cur9A0;
-    u8 mode9A1;
-    u8 busy9A2;
-    u8 flags9A3;
-};
+#include "struct/owner_state.h"
+#include "struct/spr_bits11.h"
 
 struct Slot
 {
@@ -87,13 +79,6 @@ void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, 
 void release_obj_131c(u32 handle);
 u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
 void update_slot_bounds(u32 table, u32 index);
-
-struct SprBits11
-{
-    u8 lo : 6;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
 
 struct ObjBits20F
 {

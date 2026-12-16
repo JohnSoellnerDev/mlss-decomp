@@ -8,6 +8,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -74,24 +75,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flagsC;
-    u8 filler0D;
-    u8 unk0E;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *nodes;
-    u8 filler7C[0x24C - 0x7C];
-    void *trackedObj;
-    u8 filler250[0x2BF - 0x250];
-    u8 unk2BF; /* bits 6-7: press-count tier */
 };
 
 struct HeroPoseFlagsB
@@ -241,7 +224,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x33;
         p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -273,7 +256,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -305,7 +288,7 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x80;
         p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -910,7 +893,7 @@ u32 hero_pair_init_pose_partner(struct HeroBody *body)
 
 static inline void *tracked_obj(void)
 {
-    return gWorld->trackedObj;
+    return gWorld->focus24C;
 }
 
 /* Sets up the hero pair for the pose mode: sets the party flags in the world mode, places both heroes
@@ -1156,9 +1139,9 @@ after_zero:
         {
             s32 n = a->unk9C++;
             s32 limit;
-            if ((gWorld->unk2BF & 0xC0) == 0)
+            if ((gWorld->flags2BF & 0xC0) == 0)
                 limit = 8 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x70, n + 0xF);
-            else if ((gWorld->unk2BF & 0xC0) == 0x40)
+            else if ((gWorld->flags2BF & 0xC0) == 0x40)
                 limit = 0x14 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, n + 0x15);
             else
                 limit = 0x1E - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(900, n + 0x1F);

@@ -7,6 +7,8 @@
 #include "struct/bit5_bits.h"
 #include "struct/save_slot.h"
 #include "struct/bro_stats.h"
+#include "struct/save_ctl.h"
+#include "struct/save_file.h"
 
 struct OverlayObj
 {
@@ -197,15 +199,6 @@ extern u16 gUnk_02000080;
 extern u16 gUnk_02000050[];
 extern u8 gUnk_0203FFF8[];
 
-/* gUnk_03000D40: save/session state bits. */
-struct SaveCtl
-{
-    u8 serial : 1;
-    u8 loaded : 1;                  /* the game was loaded from a save */
-    u8 slot : 2;                    /* selected save slot */
-    u8 rest : 4;
-} __attribute__((packed));
-
 /* BLDCNT / BLDY bytes in the buffered I/O copy (gBgRequestPtr + 0x50 / + 0x54) */
 struct BldBits
 {
@@ -234,12 +227,6 @@ struct OverlayFlags34
     u8 notFirst : 1;                /* a choice other than the first is selected */
     u8 rest : 6;
 } __attribute__((packed));
-
-struct SaveFile
-{
-    u8 header[0x10];
-    struct SaveSlot slots[3];
-};
 
 extern u8 *gBgRequestPtr;
 extern u32 gUnk_03000D40;
@@ -366,7 +353,7 @@ void overlay_update(struct OverlayObj *obj)
         }
         state_free();
         ((struct BgReqBlend *) gBgRequestPtr)->bldcnt.effect = 0;
-        ((struct SaveCtl *) (&gUnk_03000D40))->loaded = 1;
+        ((struct SaveCtl *) (&gUnk_03000D40))->bit1 = 1;
         ((void (*)(u32, void *, u32)) gMemRoutines)(0, gUnk_03000FC0, 0x570);
         load_save_slot();
         state_load();

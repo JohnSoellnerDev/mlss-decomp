@@ -1,5 +1,6 @@
 #include "global.h"
 #include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 #define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
 
@@ -19,56 +20,6 @@ struct ActorPart
     s16 unkF6;
     u8 filler3[0x11E - 0xF8];
     u16 unk11E;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*handler54)(struct ActorObj *);
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *, s32, s32);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 // ActorPose.flags: the current animation has finished.
@@ -150,7 +101,7 @@ void obj_pose_active_effect_c(struct ActorObj *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         gUnk_03000E3C = effect_from_table_obj(obj, 0x151D);
-        obj->handler5C = obj_query_contact;
+        obj->handler5C = (void (*)(struct ActorObj *))obj_query_contact;
         obj->state = obj_pose_active_finish;
     }
 }
@@ -252,7 +203,7 @@ void obj_active_spawn_child_5(struct ActorObj *obj)
         *childFlagsp = childFlags;
         obj->pose->mode = obj->paramA4;
         obj_list_push_default(obj);
-        obj->handler60 = (s32 (*)(struct ActorObj *))obj_link_lookup_action1;
+        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_link_lookup_action1;
         obj->state = obj_respawn_child_6;
     }
 }
@@ -270,7 +221,7 @@ void obj_respawn_child_6(struct ActorObj *obj)
     if (obj->param9C == 1)
     {
         obj_list_push_default(obj);
-        obj->handler60 = (s32 (*)(struct ActorObj *))obj_link_lookup_action1;
+        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_link_lookup_action1;
         obj->param9C++;
     }
     if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
@@ -305,7 +256,7 @@ void obj_respawn_child_7_move(struct ActorObj *obj)
     if (obj->param9C == 0x11)
     {
         obj_list_push_default(obj);
-        obj->handler60 = (s32 (*)(struct ActorObj *))obj_link_lookup_action1;
+        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_link_lookup_action1;
         obj->param9C++;
     }
     if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)

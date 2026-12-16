@@ -5,6 +5,8 @@
 #include "struct/data.h"
 #include "struct/obj_flag_bits.h"
 #include "struct/sys_state.h"
+#include "struct/pose_flag_bits.h"
+#include "struct/list_entry.h"
 
 struct Actor
 {
@@ -57,24 +59,8 @@ struct Actor
 #define ACT_MODE_MASK 0x06 // ActBits.mode
 #define ACT_KIND_MASK 0x38 // ActBits.kind: set when the action is interrupted
 
-struct PoseFlagBits
-{
-    u8 unk0_0 : 1;
-    u8 mode : 2;
-    u8 unk0_3 : 1;
-    u8 hold : 1;
-    u8 unk0_5 : 3;
-};
-
 #define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-
-struct ListEntry
-{
-    u8 filler0[0x2A];
-    u16 value;  /* +0x2A: the stat hero setups copy into data->slotValue */
-    u16 value2; /* +0x2C: the stat jump-orbit setups copy into data->slotValue */
-};
 
 extern u8 *gParty;
 extern u8 *gWorld;

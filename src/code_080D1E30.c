@@ -5,6 +5,7 @@
 #include "struct/body_data.h"
 #include "struct/cc_bits.h"
 #include "struct/sprite_mirror_byte.h"
+#include "struct/world.h"
 
 struct DataConnectBits
 {
@@ -81,18 +82,6 @@ struct Hero
 {
     u8 filler0[8];
     struct Body body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B;
-    u8 view;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct Body *layers;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -264,7 +253,7 @@ struct __attribute__((packed)) WorldModeBits
 
 static inline void world_mode_or1(void)
 {
-    ((struct WorldModeBits *)&gWorld->mode)->f45 |= 1;
+    ((struct WorldModeBits *)&gWorld->modeByte)->f45 |= 1;
 }
 
 /* Previous progress within x and progress at least x (x clamped to 0..0x7FFF). */
@@ -340,7 +329,7 @@ static inline void speeds_slow(struct Body *a, struct Body *b, struct Body *part
         p->speed = 0x66;
         p = p->child;
     }
-    p = gWorld->layers;
+    p = (struct Body *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -372,7 +361,7 @@ static inline void speeds_normal(struct Body *a, struct Body *b, struct Body *pa
         p->speed = 0x100;
         p = p->child;
     }
-    p = gWorld->layers;
+    p = (struct Body *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -421,7 +410,7 @@ void hero_a_step_window_20e8(struct Body *body)
 
     if (step_reached(heroA, start))
     {
-        if ((gWorld->view & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             speeds_slow(heroA, heroB, partner);
         else
             speeds_normal(heroA, heroB, partner);
@@ -436,9 +425,9 @@ void hero_a_step_window_20e8(struct Body *body)
             body_set_pose(2, heroA, 0x2E, 0);
             obj_free_parts(heroA);
             world_mode_or1();
-            if ((((struct WorldModeBits *)&gWorld->mode)->m2 & ~1) == 0)
+            if ((((struct WorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
             {
-                if ((gWorld->view & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     speeds_normal(heroA, heroB, partner);
                 else
                     speeds_normal(heroA, heroB, partner);
@@ -455,7 +444,7 @@ void hero_a_step_window_20e8(struct Body *body)
     {
         world_mode_or1();
         heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-        if ((gWorld->view & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             speeds_normal(heroA, heroB, partner);
         else
             speeds_normal(heroA, heroB, partner);
@@ -474,11 +463,11 @@ void hero_a_step_window_20e8(struct Body *body)
     }
 
     world_mode_or1();
-    if ((((struct WorldModeBits *)&gWorld->mode)->m2 & ~1) != 0)
+    if ((((struct WorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
         goto after_zero;
 
     heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-    if ((gWorld->view & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         speeds_normal(heroA, heroB, partner);
     else
         speeds_normal(heroA, heroB, partner);

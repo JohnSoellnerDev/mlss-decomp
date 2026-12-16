@@ -2,6 +2,7 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_world.h"
+#include "struct/actor_flags77.h"
 
 struct ActorPart
 {
@@ -85,16 +86,6 @@ struct ActorObj
 // ActorObj.flags: targetX/targetY/targetH are absolute, not relative to the position
 // (read and cleared by start_motion).
 #define ACTOR_FLAG_ABS_TARGET 0x20
-
-/* ActorObj.mode (+0x77) as bits, as a view of the whole object. */
-struct ActorFlags77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 /* ActorObj.dir (+0x78) as bits. */
 struct ActorFlags78
@@ -217,8 +208,8 @@ void obj_spawn_pair_child(struct ActorObj *obj)
     else
         obj->child = child;
     ((struct ActorFlags78 *)&child->dir)->kind = 1;
-    ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
-    ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    ((struct ActorFlags77 *)child)->bit6_2 = ((struct ActorFlags77 *)obj)->bit6_2;
+    ((struct ActorFlags77 *)child)->bit5_2 = ((struct ActorFlags77 *)obj)->bit5_2;
     child->handler68 = on_arrive;
     child->link = obj->link;
     child->owner = obj->owner;
@@ -231,8 +222,8 @@ void obj_spawn_pair_child(struct ActorObj *obj)
                      obj->baseH / 0x100 + 0x10, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     child->child = tail;
     ((struct ActorFlags78 *)&tail->dir)->kind = 0;
-    ((struct ActorFlags77 *)tail)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
-    ((struct ActorFlags77 *)tail)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+    ((struct ActorFlags77 *)tail)->bit6_2 = ((struct ActorFlags77 *)obj)->bit6_2;
+    ((struct ActorFlags77 *)tail)->bit5_2 = ((struct ActorFlags77 *)obj)->bit5_2;
     tail->handler68 = on_arrive;
     tail->link = obj->link;
     tail->owner = child;
@@ -663,14 +654,14 @@ void obj_spawn_part_start(struct ActorObj *obj)
     if (obj->child != NULL)
     {
         ((struct ActorFlags78 *)&child->dir)->kind = 1;
-        ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
-        ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+        ((struct ActorFlags77 *)child)->bit6_2 = ((struct ActorFlags77 *)obj)->bit6_2;
+        ((struct ActorFlags77 *)child)->bit5_2 = ((struct ActorFlags77 *)obj)->bit5_2;
     }
     else
     {
         ((struct ActorFlags78 *)&child->dir)->kind = 1;
-        ((struct ActorFlags77 *)child)->bit6 = ((struct ActorFlags77 *)obj)->bit6;
-        ((struct ActorFlags77 *)child)->bit5 = ((struct ActorFlags77 *)obj)->bit5;
+        ((struct ActorFlags77 *)child)->bit6_2 = ((struct ActorFlags77 *)obj)->bit6_2;
+        ((struct ActorFlags77 *)child)->bit5_2 = ((struct ActorFlags77 *)obj)->bit5_2;
     }
     child->handler68 = on_arrive;
     do {

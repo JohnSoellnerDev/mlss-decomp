@@ -3,6 +3,7 @@
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
 #include "struct/byte_bit7.h"
+#include "struct/world.h"
 
 struct ByteBit4
 {
@@ -45,15 +46,6 @@ struct LinkBlock
 {
     u8 filler0[0x7E];
     u8 flags;
-};
-
-struct World
-{
-    u8 filler0[0x70];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *trackedObj;
 };
 
 extern struct World *gWorld;
@@ -164,7 +156,7 @@ void link_actor_pair_start(struct ActorObj *obj)
 
         set_slot_fields(1, 0, 0);
         set_slot_value(0x54, -1);
-        *((u8 *)gWorld->trackedObj + 0x770) = 1;
+        *((u8 *)gWorld->focus24C + 0x770) = 1;
         obj->dx = 0xA;
         obj->state = countdown_phase_then_wait;
     }

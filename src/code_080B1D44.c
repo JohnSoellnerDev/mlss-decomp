@@ -9,6 +9,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/key_state.h"
+#include "struct/world.h"
 
 /* sprite_set_action() arg for a hero whose pose is set (normal images), and for one with no pose (-1). */
 #define HERO_ACTION_ARG_POSE 0x204D
@@ -100,20 +101,6 @@ struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flags0C;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroLayer *layers;
-    u8 filler7C[0x2BF - 0x7C];
-    u8 phaseByte; /* bits 6-7: the attach phase */
 };
 
 /* HeroBody.flags78 bits 5-7. */
@@ -239,7 +226,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x99;
         p = p->next;
     }
-    l = gWorld->layers;
+    l = (struct HeroLayer *)gWorld->layers;
     while (l != 0)
     {
         if (l->sprite != 0)
@@ -272,7 +259,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->next;
     }
-    l = gWorld->layers;
+    l = (struct HeroLayer *)gWorld->layers;
     while (l != 0)
     {
         if (l->sprite != 0)
@@ -465,7 +452,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
 
     if (step_reached(bodyB, 0))
     {
-        if ((gWorld->flags0C & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_win(bodyA, bodyB, partner);
         else
             frames_full(bodyA, bodyB, partner);
@@ -486,7 +473,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
     {
         ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 3;
         bodyB->timer = (bodyB->timer & 0xFFF) | 0x1000;
-        if ((gWorld->flags0C & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(bodyA, bodyB, partner);
         else
             frames_full(bodyA, bodyB, partner);
@@ -503,7 +490,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
     if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->mode & ~3) != 0)
         goto after_zero;
     bodyB->timer = (bodyB->timer & 0xFFF) | 0x1000;
-    if ((gWorld->flags0C & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(bodyA, bodyB, partner);
     else
         frames_full(bodyA, bodyB, partner);
@@ -861,10 +848,10 @@ void hero_pair_attach_2dac(struct HeroBody *body)
         body_a->pressMask ^= A_BUTTON | B_BUTTON;
         memcpy(phase, gAttachPhaseTable, 3);
         if ((partner->data->dropState & 0x180) == 0
-            && MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->phaseByte >> 6] * 8, weight_total + 4) < (s32)body_a->pressCount)
+            && MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->flags2BF >> 6] * 8, weight_total + 4) < (s32)body_a->pressCount)
         {
             body_a->pressMask = 0;
-            if ((gWorld->flags0C & 8) != 0)
+            if ((gWorld->flagsC & 8) != 0)
                 frames_full(body_a, body_b, partner);
             else
                 frames_full(body_a, body_b, partner);
@@ -914,7 +901,7 @@ void hero_pair_attach_2dac(struct HeroBody *body)
     if ((body_a->flags & 0x20) != 0)
     {
         set_slot_value(0x55, -1);
-        if ((gWorld->flags0C & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);

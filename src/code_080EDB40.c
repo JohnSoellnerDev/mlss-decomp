@@ -10,6 +10,9 @@
 #include "struct/mid3_bits.h"
 #include "struct/flags20_c.h"
 #include "struct/mid4_bits.h"
+#include "struct/bits24.h"
+#include "struct/method_entry.h"
+#include "struct/owner_obj.h"
 
 /* View of the halfword parameter groups at Entity+0x100; fields are named by their Entity offset. */
 struct EntityParams
@@ -38,13 +41,6 @@ struct MotionBody
 };
 
 typedef void (*ObjMethod)(void *self, u32 arg);
-
-struct MethodEntry
-{
-    s16 offset;
-    u16 unk2;
-    ObjMethod fn;
-};
 
 /* Record.unkA0 flags */
 #define REC_MOVE_RUNNING   0x02 /* a move started by a script command is running (set_flag_a0_2) */
@@ -89,12 +85,6 @@ struct ObjList
     u8 unk208;
 };
 
-struct OwnerObj
-{
-    u8 filler0[0x14];
-    struct ObjList *list;
-};
-
 struct SubFlags
 {
     u8 bit0 : 1;
@@ -129,14 +119,6 @@ struct MotionSlot
     s32 unk14;
     s32 unk18;
     u8 unk1C;
-};
-
-struct Bits24
-{
-    u16 lo3 : 3;
-    u16 mid4 : 4;
-    u16 hi2 : 2;
-    u16 rest : 7;
 };
 
 struct SubBits11b
@@ -463,7 +445,7 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *r
         }
     }
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
-    method->fn((u8 *)obj + method->offset, args->methodArg);
+    ((ObjMethod)method->fn)((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, obj->sub294, *(u8 *)&args->wait, args->flip);
@@ -502,7 +484,7 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
         }
     }
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
-    method->fn((u8 *)obj + method->offset, args->methodArg);
+    ((ObjMethod)method->fn)((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     obj->unkF8 = obj->unkF8 | 0x200; /* flags of the script record at +0x58 */
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (u8 *)obj + 0x58, obj->sub294, *(u8 *)&args->wait, args->flip);

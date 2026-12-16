@@ -8,6 +8,7 @@
 #include "struct/sprite_bits12.h"
 #include "struct/task_desc.h"
 #include "struct/task_node.h"
+#include "struct/method_entry.h"
 
 struct ObjList
 {
@@ -167,13 +168,6 @@ u8 obj_flags_2b6_30_set(void *obj);
 u8 flags_vars_set_obj_state(void *root, void *dst, void *obj, u32 state, u32 zero);
 
 typedef void (*ObjMethod)(void *self, u32 arg);
-
-struct MethodEntry
-{
-    s16 offset;
-    u16 unk2;
-    ObjMethod fn;
-};
 
 struct ListEntryArgs
 {
@@ -1507,7 +1501,7 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
     obj_set_state(entity, 0);
     obj_sync_sub_slot(entity, 0);
     method = (struct MethodEntry *)(entity->unk338 + 0x90);
-    method->fn((u8 *)entity + method->offset, (u8)args[1]);
+    ((ObjMethod)method->fn)((u8 *)entity + method->offset, (u8)args[1]);
     obj_set_cell_coord(entity, args[2], args[3]);
     ((struct SpriteBits12 *)&entity->sub294->unk12)->field1 = 0;
     {
@@ -1533,12 +1527,12 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
     if (args->unk10 != 0)
     {
         struct MethodEntry *method = (struct MethodEntry *)(entity->unk338 + 0x98);
-        method->fn((u8 *)entity + method->offset, args->unk4);
+        ((ObjMethod)method->fn)((u8 *)entity + method->offset, args->unk4);
     }
     else
     {
         struct MethodEntry *method = (struct MethodEntry *)(entity->unk338 + 0x90);
-        method->fn((u8 *)entity + method->offset, args->unk4);
+        ((ObjMethod)method->fn)((u8 *)entity + method->offset, args->unk4);
     }
     obj_set_cell_coord(entity, args->unk8, 0);
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (u8 *)entity + 0x58, entity->sub294, (u8)args->unk10, (u8)args->unkC);
@@ -1648,7 +1642,7 @@ u32 cmd_place_object_toggle(struct OwnerObj *owner, struct Entity *obj, u8 *dst,
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
-    method->fn((u8 *)obj + method->offset, *(u8 *)args);
+    ((ObjMethod)method->fn)((u8 *)obj + method->offset, *(u8 *)args);
     obj_set_cell_coord(obj, args[1], args[2]);
     {
         u32 flip = ((struct SubBits11 *)obj->sub294)->bit6;

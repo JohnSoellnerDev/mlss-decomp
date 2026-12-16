@@ -10,14 +10,7 @@
 #include "struct/bit6.h"
 #include "struct/bit2.h"
 #include "struct/bit4.h"
-
-struct PairVtbl
-{
-    u8 filler0[0x38];
-    struct VtSlot step38;
-    u8 filler40[0x68 - 0x40];
-    struct VtSlot step68;
-};
+#include "struct/pair_vtbl.h"
 
 /* The helper sprite attached to a part (PairSub.attached36C). */
 struct PairAux

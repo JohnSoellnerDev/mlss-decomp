@@ -7,20 +7,12 @@
 #include "struct/flags77_bits.h"
 #include "struct/slot_entry.h"
 #include "struct/data.h"
+#include "struct/pose_flag_bits.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
 /* Pose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
-
-struct PoseFlagBits
-{
-    u8 unk0_0 : 1;
-    u8 mode : 2;
-    u8 unk0_3 : 1;
-    u8 hold : 1;
-    u8 unk0_5 : 3;
-};
 
 struct Actor
 {

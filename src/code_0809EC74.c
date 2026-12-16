@@ -3,19 +3,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/body_data.h"
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 b11;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 key16;
-    u8 filler18[0x1E - 0x18];
-    u8 b1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 state;
-};
+#include "struct/sprite.h"
 
 struct Body
 {
@@ -215,7 +203,7 @@ void spawn_child_part(struct Body *body)
                           body->targetX / 0x100 - 0xA,
                           body->targetY / 0x100,
                           body->targetZ / 0x100 + 0xD,
-                          ((u32)spr->b11 << 25) >> 31, 1);
+                          ((u32)spr->unk11 << 25) >> 31, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)body)->bit6;

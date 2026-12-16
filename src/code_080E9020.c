@@ -4,6 +4,7 @@
 #include "struct/obj_flags28.h"
 #include "struct/slot_state.h"
 #include "struct/rec_bits.h"
+#include "struct/text_printer.h"
 
 struct SlotObj
 {
@@ -43,22 +44,6 @@ struct TextPair
 {
     u8 filler0[0xC];
     void *unkC;
-};
-
-/* The text printer (struct TextPrinter in sound_0819A4F0.c): voice_setup_params sets it up. */
-struct TextPrinter
-{
-    u32 unk0;
-    u32 font;       /* glyph tables: entry 0 the default, 1-5 picked by bytes 0xFE-0xFA */
-    void *text;     /* the next byte to read */
-    u8 x;           /* cursor, in pixels */
-    u8 y;
-    u8 leftMargin;
-    u8 rightMargin;
-    u8 unk10;       /* struct TextLevels */
-    u8 levels;
-    u8 flags;       /* struct TextFlags */
-    u8 width;
 };
 
 struct TextLevels

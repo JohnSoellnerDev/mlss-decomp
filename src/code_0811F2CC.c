@@ -6,6 +6,7 @@
 #include "struct/party_bro.h"
 #include "struct/text_row12.h"
 #include "struct/tile_info.h"
+#include "struct/screen_view.h"
 
 /* A background layer of a menu screen (16 bytes). The first one of a screen is its slider,
  * which uses pos and state the same way. */
@@ -45,12 +46,6 @@ struct ScreenVramRef
 {
     u8 filler0[4];
     struct ScreenVramInfo *info;
-};
-
-struct ScreenView
-{
-    u8 filler0[0x28];
-    struct ScreenVramRef *ref;
 };
 
 /* A menu screen, as far as its transitions use it. */

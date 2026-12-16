@@ -4,6 +4,7 @@
 #include "struct/lo3_bits.h"
 #include "struct/entity.h"
 #include "struct/bit1_bits.h"
+#include "struct/anim_obj.h"
 
 struct ByteBit5
 {
@@ -460,18 +461,6 @@ struct AnimSrc
 {
     u8 filler0[0x22C];
     u32 word;
-};
-
-struct AnimObj
-{
-    u8 filler0[0x33C];
-    u8 animC;
-    u8 filler33D[0x342 - 0x33D];
-    s8 animA;
-    u8 filler343;
-    u8 animB;
-    u8 filler345[0x350 - 0x345];
-    u8 mode;
 };
 
 /* Sets effect vars 0x2F (index) and 0x31 (facing, or altFacing + 7 when altFacing isn't 0) for

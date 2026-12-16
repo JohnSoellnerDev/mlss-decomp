@@ -4,22 +4,9 @@
 #include "struct/scene.h"
 #include "struct/effect.h"
 #include "struct/menu.h"
-
-struct Sprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0x12 - 0x4];
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-};
-
-struct Obj
-{
-    u8 filler0[0x10];
-    struct Sprite *link;
-};
+#include "struct/sprite.h"
+#include "struct/obj.h"
+#include "struct/work.h"
 
 struct ModeBlock
 {
@@ -137,12 +124,6 @@ struct Chance
     u8 filler0[0x28];
     u16 unk28;
     u16 unk2A;
-};
-
-struct Work
-{
-    u8 filler0[0x8E58];
-    void (*savedState)(struct Owner *);
 };
 
 /* An OAM entry from the sprite pool, kept in a ring of entries */
@@ -500,7 +481,7 @@ void state_hero_sprite_check(struct Owner *owner)
 {
     struct Obj *hero = gWorld->list58[gWorld->hero33F + 6];
 
-    if (hero->link->flags & 8)
+    if (((struct Sprite *)hero->y)->flags & 8)
     {
         owner->timer = 8;
         owner->state = state_heroes_anim_stop;
@@ -672,7 +653,7 @@ void state_sprite_park(struct Owner *owner)
         s32 mask = ~0x10;
 
         mask &= spriteFlags;
-        sprite->x = 0x78;
+        sprite->unk00 = 0x78;
         sprite->y = 0x40;
         mask &= ~6;
         sprite->flags = mask | 2;
@@ -684,7 +665,7 @@ void state_sprite_park(struct Owner *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct Owner *owner)
 {
-    if (owner->target->link->flags & 8)
+    if (((struct Sprite *)owner->target->y)->flags & 8)
     {
         owner->state = state_hero_select_confirm;
     }
@@ -1035,7 +1016,7 @@ void state_fig_active_call(struct Owner *owner)
 
     figIndex ^= figSide;
     fig = world->fig80[figIndex];
-    if (fig->link->flags & 8)
+    if (((struct Sprite *)fig->y)->flags & 8)
     {
         owner->state = state_camera;
         owner->state(owner);

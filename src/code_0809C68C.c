@@ -4,67 +4,11 @@
 #include "struct/actor_data.h"
 #include "struct/actor_flag_bits.h"
 #include "struct/sprite_flag_bits.h"
+#include "struct/world.h"
+#include "struct/sprite_node.h"
+#include "struct/actor_body.h"
 
 struct ActorBody;
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    struct ActorSprite *sprite;
-    struct SpriteNode **link;
-};
-
-struct ActorBody
-{
-    u8 filler0[0x04];
-    struct SpriteNode *node;
-    struct ActorSprite *sprite;
-    struct SpriteNode *parts;
-    s32 x;
-    s32 y;
-    s32 z;
-    s16 timerA;
-    s16 timerB;
-    s16 timerC;
-    u8 filler22[0x28 - 0x22];
-    struct ActorData *data;
-    struct ActorBody *partner;
-    struct ActorBody *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x45 - 0x44];
-    s8 unk45;
-    u8 filler46[0x4C - 0x46];
-    void (*state)(struct ActorBody *body);
-    u32 unk50;
-    void (*unk54)(struct ActorBody *body);
-    u32 unk58;
-    void (*unk5C)(struct ActorBody *body);
-    void (*unk60)(struct ActorBody *body);
-    u8 filler64[0x6C - 0x64];
-    s32 unk6C;
-    u8 filler70[0x75 - 0x70];
-    u8 index;
-    u8 mode;
-    u8 filler77;
-    u8 unk78;
-    u8 flags;
-    u16 handle;
-    u16 unk7C;
-    u16 handleB;
-    u8 filler80[0x84 - 0x80];
-    s32 baseX;
-    s32 baseY;
-    u8 filler8C[0x9C - 0x8C];
-    u32 timeLink;
-    u32 unkA0;
-    u32 unkA4;
-    s32 link;
-    u8 fillerAC[0xAE - 0xAC];
-    u16 vspeed;
-};
 
 struct Hero
 {
@@ -72,20 +16,11 @@ struct Hero
     struct ActorBody body;
 };
 
-struct World
-{
-    u8 filler0[0x70];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *focus;
-};
-
 extern struct World *gWorld;
 
 static inline void *world_focus(struct World *world)
 {
-    return world->focus;
+    return world->focus24C;
 }
 
 void obj_release(void *obj);
@@ -217,15 +152,15 @@ void set_focus_pos_b(struct ActorBody *body)
     s32 keepVolume;
 
     /* positions are 24.8 fixed point */
-    startX = (s16)obj_last_x(gWorld->focus) * 0x100 + 0x10000;
+    startX = (s16)obj_last_x(gWorld->focus24C) * 0x100 + 0x10000;
     body->x = startX;
     body->targetX = startX;
     body->z = 0x7800;
     body->targetZ = 0x7800;
     if (body->data->effect != 0)
     {
-        x = (s16)obj_last_x(gWorld->focus) + 0xD2;
-        y = (s16)obj_last_y(gWorld->focus) + 0x7C;
+        x = (s16)obj_last_x(gWorld->focus24C) + 0xD2;
+        y = (s16)obj_last_y(gWorld->focus24C) + 0x7C;
         place_targets(body, x, y, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
@@ -270,15 +205,15 @@ void set_focus_pos_c(struct ActorBody *body)
     s32 keepVolume;
 
     /* positions are 24.8 fixed point */
-    startX = (s16)obj_last_x(gWorld->focus) * 0x100 + 0x10000;
+    startX = (s16)obj_last_x(gWorld->focus24C) * 0x100 + 0x10000;
     body->x = startX;
     body->targetX = startX;
     body->z = 0x7800;
     body->targetZ = 0x7800;
     if (body->data->effect != 0)
     {
-        x = (s16)obj_last_x(gWorld->focus) + 0xD9;
-        y = (s16)obj_last_y(gWorld->focus) + 0x6C;
+        x = (s16)obj_last_x(gWorld->focus24C) + 0xD9;
+        y = (s16)obj_last_y(gWorld->focus24C) + 0x6C;
         place_targets(body, x, y, 0x3C, -1);
         set_motion_start(body, 0xC0);
     }
@@ -643,9 +578,9 @@ void float_above_focus(struct ActorBody *body)
     s32 toFocus;
 
     step_motion(body);
-    if (body->link++ > 5)
+    if (body->tick++ > 5)
     {
-        body->link = 0;
+        body->tick = 0;
         effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, body);
     }
     if (body->flags & 0x20)
@@ -675,9 +610,9 @@ void draw_while_group_busy(struct ActorBody *body)
     struct ActorBody *member;
 
     step_motion_scaled(body);
-    if (body->link++ > 5)
+    if (body->tick++ > 5)
     {
-        body->link = 0;
+        body->tick = 0;
         effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, body);
     }
     if (body->flags & 0x20)
@@ -730,7 +665,7 @@ void place_beside_partner(struct ActorBody *body)
         place_targets(body, partner->targetX / 0x100 + 0x48, partner->targetY / 0x100, 0x14, -1);
         set_motion_start(body, 0x200);
     }
-    body->link = 0;
+    body->tick = 0;
     body->state = float_above_focus;
 }
 
@@ -829,8 +764,8 @@ void float_parts_spawn_part_child(struct ActorBody *body)
         *((u8 *)child + 0x79) |= 1; /* child->flags */
         child->timeLink = 0;
         child->node = sprite_node_take();
-        child->node->sprite = child->sprite;
-        child->node->link = &child->parts;
+        child->node->callback = (void (*)(void *))child->sprite;
+        child->node->unk8 = &child->parts;
         child->unk6C = body->unk6C;
         child->partner = body->partner;
         child->baseX = child->x;

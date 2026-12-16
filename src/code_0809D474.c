@@ -4,6 +4,10 @@
 #include "struct/mode_bits.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/byte_bit7.h"
+#include "struct/sprite_node.h"
+#include "struct/body_ground.h"
+#include "struct/actor_body.h"
+#include "struct/actor_data.h"
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 
@@ -17,69 +21,12 @@ struct PartNode
     u8 flags1B;
 };
 
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    struct ActorSprite *sprite;
-    struct SpriteNode **link;
-};
-
 struct ActorData;
 struct ActorBody;
 
 typedef void (*BodyFunc)(struct ActorBody *body);
 /* Called by partner_link_update when `attacker` hits `body` */
 typedef s32 (*BodyHitFunc)(struct ActorBody *body, struct ActorBody *attacker);
-
-struct BodyGround
-{
-    s16 unk0;
-    s16 floorZ; /* height in pixels the body lands on */
-};
-
-struct ActorBody
-{
-    u8 filler0[0x04];
-    struct SpriteNode *node;
-    struct ActorSprite *sprite;
-    struct SpriteNode *parts;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorData *data;
-    struct ActorBody *partner;
-    struct ActorBody *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    BodyFunc state;
-    u8 filler50[0x54 - 0x50];
-    BodyFunc subState;
-    BodyHitFunc onHit; /* set by obj_list_push_default */
-    u8 filler5C[0x6C - 0x5C];
-    s32 unk6C;
-    u8 filler70[0x75 - 0x70];
-    u8 index;
-    u8 mode;
-    u8 unk77;
-    u8 filler78;
-    u8 flags;
-    u8 filler7A[0x84 - 0x7A];
-    s32 baseX;
-    s32 baseY;
-    struct BodyGround ground;
-    u8 filler90[0x9C - 0x90];
-    s32 height;
-    u8 fillerA0[0xA8 - 0xA0];
-    s32 tick;
-    u16 wait;
-    s16 vspeed;
-    u8 fillerB0[0xB2 - 0xB0];
-    u16 speed; /* vertical speed, 8.8 fixed point; gravity takes 0xA0 off it each frame */
-};
 
 struct SpriteByte11Bits
 {
@@ -112,33 +59,8 @@ extern struct World *gWorld;
 /* ActorBody.mode bits 1-2 == 1: the hero is standing on the field */
 #define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)
 
-struct ActorData
-{
-    u8 filler0[0x08];
-    u8 filler08[0x18 - 0x08];
-    s32 x; /* 8.8 fixed point */
-    s32 y;
-    s32 z;
-    u8 filler24[0x38 - 0x24];
-    struct ActorBody *members;
-    u8 filler3C[0x44 - 0x3C];
-    s32 unk44;
-    u8 filler48[0x7E - 0x48];
-    u8 mode7E;
-    u8 filler7F[0xB0 - 0x7F];
-    s32 childCount;
-    u8 fillerB4[0xEC - 0xB4];
-    s16 poseOfs;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 effect;
-    u8 fillerF8[0x113 - 0xF8];
-    u8 flag113;
-    u8 filler114[0x11E - 0x114];
-    u16 flags11E;
-};
-
 /* ActorData.poseOfs is -1 for the hero driven by the A button, else the B button */
-#define HERO_BUTTON(data) (((data)->poseOfs == -1) ? A_BUTTON : B_BUTTON)
+#define HERO_BUTTON(data) (((data)->partner == -1) ? A_BUTTON : B_BUTTON)
 
 void on_arrive(struct ActorBody *body);
 void sprite_set_action(struct ActorBody *obj, u32 action, u32 arg, u32 extra);
@@ -220,8 +142,8 @@ void orbit_parts_falling(struct ActorBody *body)
     s32 y;
 
     body->vspeed += 0x23;
-    body->height += body->vspeed;
-    height_px = body->height / 0x100;
+    body->timeLink += body->vspeed;
+    height_px = (s32)body->timeLink / 0x100;
     part = (struct PartNode *)&body->parts;
     prev = part;
     on_screen = 0;
@@ -318,10 +240,10 @@ void spawn_small_child(struct ActorBody *body)
         orbit->child = body->child;
         body->child = orbit;
         ((struct ByteBit0 *)&orbit->flags)->bit0 = 1;
-        orbit->height = 0;
+        orbit->timeLink = 0;
         orbit->node = sprite_node_take();
-        orbit->node->sprite = orbit->sprite;
-        orbit->node->link = &orbit->parts;
+        orbit->node->callback = (void (*)(void *))orbit->sprite;
+        orbit->node->unk8 = &orbit->parts;
         orbit->unk6C = body->unk6C;
         orbit->partner = body->partner;
         orbit->baseX = orbit->x;
@@ -356,8 +278,8 @@ void orbit_parts_gentle(struct ActorBody *body)
     s32 y;
 
     body->vspeed += 5;
-    body->height += body->vspeed;
-    height_px = body->height / 0x100;
+    body->timeLink += body->vspeed;
+    height_px = (s32)body->timeLink / 0x100;
     node = (struct PartNode *)&body->parts;
     prev = node;
     on_screen = 0;
@@ -455,7 +377,7 @@ s32 enter_start_anim4_fx_b(struct ActorBody *body)
 /* Sets the body's sub-state to spawn_child_and_stop, which spawns the child and then stops. */
 void set_sub_state_spawn_child(struct ActorBody *body)
 {
-    body->subState = spawn_child_and_stop;
+    body->unk54 = spawn_child_and_stop;
 }
 
 /* Clears sound slot 0xAF, starts action 4, spawns effect 0x1E3D at the body's target
@@ -665,11 +587,11 @@ void hero_pair_link(struct ActorBody *body)
         heroA = (struct ActorBody *)(gWorld->partners[HERO_SLOT_A] + 8);
         heroB = (struct ActorBody *)(gWorld->partners[HERO_SLOT_B] + 8);
         /* keep waiting while an attachment is still growing */
-        if (HERO_ON_FIELD(heroA->mode) && heroA->child->state != 0)
+        if (HERO_ON_FIELD(heroA->mode) && (BodyFunc)heroA->child->state != 0)
         {
             return;
         }
-        if (HERO_ON_FIELD(heroB->mode) && heroB->child->state != 0)
+        if (HERO_ON_FIELD(heroB->mode) && (BodyFunc)heroB->child->state != 0)
         {
             return;
         }
@@ -733,7 +655,7 @@ void slide_and_settle(struct ActorBody *body)
     {
         return;
     }
-    if ((hero->flags11E & 0x300) != 0)
+    if ((hero->modeBits & 0x300) != 0)
     {
         return;
     }
@@ -842,7 +764,7 @@ void spawn_hero_children(struct ActorBody *body)
             body->data->childCount++;
         }
     }
-    body->data->flag113 = 1;
+    body->data->heldItem = 1;
     sprite_set_action(body, 7, 0, 0);
     ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
     body->state = spawn_pending_child;
@@ -952,8 +874,8 @@ void spawn_twelve_parts(struct ActorBody *body)
         prev = (struct PartNode *)&child->parts;
         headNode = sprite_node_take();
         child->node = headNode;
-        headNode->sprite = child->sprite;
-        headNode->link = &child->parts;
+        headNode->callback = (void (*)(void *))child->sprite;
+        headNode->unk8 = &child->parts;
         for (i = 0; i < 12; i++)
         {
             node = (struct PartNode *)sprite_node_alloc(child->x, child->y, child->z);
@@ -974,14 +896,14 @@ void spawn_twelve_parts(struct ActorBody *body)
 void pose_offset_place(struct ActorBody *body)
 {
     place_targets(body, body->targetX / 0x100, body->targetY / 0x100,
-                  (body->partner->data->poseOfs == -1) ? 0x22 : 0x26, 0x100);
+                  (body->partner->data->partner == -1) ? 0x22 : 0x26, 0x100);
     set_motion_start(body, 0x300);
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
     body->onHit = tick_timer_or_remove;
     ((struct UnkFlagBits *)&body->unk77)->bit6 = 0;
     ((struct UnkFlagBits *)&body->unk77)->bit5 = 0;
-    body->vspeed = body->height;
+    body->vspeed = (s32)body->timeLink;
     sprite_set_action(body, 0, 0, 0);
     ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 0;
     body->state = focus_follow_fall_step;
@@ -1046,7 +968,7 @@ void body_fall_and_land(struct ActorBody *body)
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;
     }
-    if (body->data->flag113 == 0)
+    if (body->data->heldItem == 0)
     {
         obj_list_remove(body);
         place_targets(body, body->targetX / 0x100, body->targetY / 0x100, 0xA0, 0x100);
@@ -1187,7 +1109,7 @@ void approach_heroes_step(struct ActorBody *body)
         }
         else
         {
-            body->data->flag113 = 0;
+            body->data->heldItem = 0;
             sprite_set_action(body, 2, 0, 0);
             ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
             child = body->child;

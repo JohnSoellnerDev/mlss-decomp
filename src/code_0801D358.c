@@ -5,6 +5,7 @@
 #include "struct/rec_obj.h"
 #include "struct/gfx_obj.h"
 #include "struct/rec_flags29.h"
+#include "struct/sys_bits888.h"
 
 struct HookObj14
 {
@@ -592,17 +593,6 @@ void sub_0800063C(void);
 u32 read_varlen_plus1(const void *src);
 void decode_e400();
 
-/* gSys + 0x888: bit 5 picks the palette bank (+1) of freshly loaded sprite records */
-struct SysBits888
-{
-    u8 filler0[0x888];
-    u8 lo3 : 3;
-    u8 oamBank : 1;     /* which half of the double-buffered OAM copy (gSys + 0x80) is drawn into */
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
 struct RecObjBits
 {
@@ -681,13 +671,13 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
                 ((void (*)(u32, u32))gUnk_03000C84)(obj->ptr48[1], obj->ptr48[2]);
                 *obj->ptr48 = 0;
                 obj->data50 = NULL;
-                ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5 + 1;
+                ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5_2 + 1;
             }
         }
         if (obj->data50 == NULL && obj->ptr44 == NULL)
-            ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5 + 1;
+            ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5_2 + 1;
         if (obj->unk54 != 0)
-            ((struct RecObjBits *)obj)->lo2_13 = ((struct SysBits888 *)gSys)->bit5 + 1;
+            ((struct RecObjBits *)obj)->lo2_13 = ((struct SysBits888 *)gSys)->bit5_2 + 1;
     }
     else
     {
@@ -1111,7 +1101,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
         else if (*obj->job48 == 0)
         {
             obj->packed50 = NULL;
-            obj->upload = ((struct SysBits888 *)gSys)->bit5 + 1;
+            obj->upload = ((struct SysBits888 *)gSys)->bit5_2 + 1;
         }
     }
 
@@ -1243,7 +1233,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
 
             if (endp != NULL)
             {
-                u8 *list = ((struct SysBits888 *)gSys)->bit5 ? obj->dmaList58 : cur;
+                u8 *list = ((struct SysBits888 *)gSys)->bit5_2 ? obj->dmaList58 : cur;
                 u32 acc = 0;
                 u32 noDma = obj->noDma;
 
@@ -1264,7 +1254,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                     }
                 }
                 obj->len30 = acc;
-                obj->dmaList58 = ((struct SysBits888 *)gSys)->bit5 ? cur : NULL;
+                obj->dmaList58 = ((struct SysBits888 *)gSys)->bit5_2 ? cur : NULL;
             }
         }
     }

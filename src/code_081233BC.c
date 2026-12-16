@@ -6,6 +6,8 @@
 #include "struct/area_entry.h"
 #include "struct/save_opts.h"
 #include "struct/tile_info.h"
+#include "struct/save_ctl.h"
+#include "struct/party_state.h"
 
 struct SysRam
 {
@@ -25,22 +27,6 @@ struct SysRam
     u8 lang8C0;
 };
 
-struct PartyState
-{
-    struct PartyMember members[2];
-    u16 unk78[8];
-    u16 unk88;
-    u8 unk8A[0x20];
-    u8 unkAA[8];
-    u8 unkB2[8];
-    u8 unkBA[0x38];
-    u8 unkF2[0x38];
-    u8 unk12A[0x10];
-    u8 unk13A[0x38];
-    u8 unk172[0x38];
-    u8 unk1AA[0x10];
-};
-
 #define PARTY ((struct PartyState *)gParty)
 
 /* One save slot in the EEPROM image (gUnk_03000FFC + 0x10 + n * 0x6F8). */
@@ -54,14 +40,6 @@ struct SaveSlot
     u8 data1DC[0x6F0 - 0x1DC];
     u32 playTime;           /* gSys.playTime when saved */
     u8 tail[4];
-};
-
-/* gUnk_03000D40: save/session state bits. */
-struct SaveCtl
-{
-    u8 lo2 : 2;             /* bit 0: serial buffers allocated, bit 1: game loaded from a save */
-    u8 slot : 2;            /* selected save slot */
-    u8 rest : 4;
 };
 
 /* The selected save slot, from gUnk_03000D40. */

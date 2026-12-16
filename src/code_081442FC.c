@@ -4,23 +4,10 @@
 #include "struct/mode3.h"
 #include "struct/owner_flags.h"
 #include "struct/sensor_box.h"
+#include "struct/sprite.h"
+#include "struct/sprite_mode12.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    s8 unk20;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-    u8 filler24[0x2A - 0x24];
-    s16 unk2A;
-    s16 unk2C;
-};
 
 struct Flags8
 {
@@ -33,13 +20,6 @@ struct Flags8
     u8 bit6 : 1;
     u8 bit7 : 1;
 } __attribute__((packed));
-
-struct SpriteMode12
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 struct Owner
 {
@@ -204,7 +184,7 @@ void enemy_start_random_move(struct Owner *owner, struct Enemy *ent, u32 *state_
 {
     struct Sprite **spritep = &ent->sprite;
 
-    if (((*spritep)->flags12 & 8) != 0)
+    if (((*spritep)->flags & 8) != 0)
     {
         u8 *speeds = (u8 *)ent + 0x100;
         struct SensorBox *sensor = ent->sensor;
@@ -447,7 +427,7 @@ void enemy_start_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     ((struct Mode3 *)&ent->unk24)->mode = facing;
     ((struct Mode3 *)&ent->unk214)->mode = 3;
-    ((struct SpriteMode12 *)&ent->sprite->flags12)->mode = 0;
+    ((struct SpriteMode12 *)&ent->sprite->flags)->mode = 0;
     ent->sprite->unk20 = ((u16 *)table)[side + 4];
     cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2);
     obj_set_cell_coord(ent, cell, 0);
@@ -608,7 +588,7 @@ void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
   }
   obj_refresh_sub_attr(ent);
   ((struct Mode3 *) (&ent->unk214))->mode = 1;
-  ((struct SpriteMode12 *) (&ent->sprite->flags12))->mode = 1;
+  ((struct SpriteMode12 *) (&ent->sprite->flags))->mode = 1;
   ent->sprite->unk20 = *((u8 *) ((hit + (*((u16 *) (ai + 0x178)))) + 0x2A));
   *state_out = (u32) enemy_ready_check;
 }
@@ -707,7 +687,7 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     u8 hit;
     u8 i;
 
-    if ((ent->sprite->flags12 & 8) != 0)
+    if ((ent->sprite->flags & 8) != 0)
     {
         ((struct Mode3 *)&ent->unk214)->mode = 0;
     }
@@ -772,7 +752,7 @@ void enemy_ready_check(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 {
     if (ent->sprite->unk23 == 0)
     {
-        if (ent->sprite->unk2A <= ent->sprite->unk20)
+        if (ent->sprite->unk2A <= (s8)ent->sprite->unk20)
         {
             *state_out = (u32)enemy_chase_step;
         }
@@ -1140,13 +1120,13 @@ void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
     {
         u16 *timer = (u16 *)(ai + 0x17C);
 
-        if (*timer <= 5 && (ent->sprite->flags12 & 8) != 0)
+        if (*timer <= 5 && (ent->sprite->flags & 8) != 0)
         {
             if (++*timer == 6)
             {
                 obj_set_cell_coord(ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 8, 0);
                 (*timer)++;
-                ((struct SpriteMode12 *)&ent->sprite->flags12)->mode = 1;
+                ((struct SpriteMode12 *)&ent->sprite->flags)->mode = 1;
             }
         }
     }
@@ -1173,8 +1153,8 @@ void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
     ((struct Flags8 *)&body->unk20D)->bit5 = 0;
     ((struct Flags8 *)&body->unk20D)->bit6 = 0;
     *(u32 *)((u8 *)body + 0x20C) &= ~(7 << 15);
-    ((struct SpriteMode12 *)&body->sprite->flags12)->mode = 1;
-    ((struct Flags8 *)&body->sprite->flags12)->bit4 = 1;
+    ((struct SpriteMode12 *)&body->sprite->flags)->mode = 1;
+    ((struct Flags8 *)&body->sprite->flags)->bit4 = 1;
     x = ent->posX;
     y = ent->posY;
     z = ent->unk14 + ent->unk18 + 0x400;

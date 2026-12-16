@@ -8,7 +8,7 @@ struct SpriteNode
     struct SpriteNode *next;
     void (*callback)(void *);
     struct SpriteNode **unk8;
-    s32 z;
+    s32 z; /* sprite table key (tbl << 12 | index), as find_entry_code returns it */
     s16 vx;
     s16 vy;
     u16 vz;

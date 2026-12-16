@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "struct/actor_flags77.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -24,14 +25,6 @@ struct ActorPart
     u8 filler2[0xF6 - 0xEE];
     s16 cursorX;
     s16 cursorY;
-};
-
-struct ActorFlags77
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);

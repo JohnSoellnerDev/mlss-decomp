@@ -6,7 +6,7 @@
 struct ActorData
 {
     u8 filler0[0x18 - 0x0];
-    s32 x;
+    s32 x; /* 8.8 fixed point */
     s32 y;
     s32 z;
     u8 filler24[0x38 - 0x24];

@@ -10,77 +10,13 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
 #include "struct/hero_node.h"
-
-struct HeroBody
-{
-    struct HeroBody *link; /* next entry when listed in World.nodes */
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x75 - 0x70];
-    u8 unk75;
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    s16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0xAC - 0x94];
-    s16 step;
-    u16 timer;
-    s16 jitterX;
-    s16 jitterY;
-    u8 filler0B4[0xC3 - 0xB4];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flagsC;
-    u8 filler0D;
-    u8 byte0E;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroNode *nodes;
-    u8 filler7C[0x2BF - 0x7C];
-    u8 phaseByte;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -229,26 +165,26 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
     while (p != 0)
     {
         p->frame = 0x33;
-        p = p->next;
+        p = p->child;
     }
     p = b;
     while (p != 0)
     {
         p->frame = 0x33;
-        p = p->next;
+        p = p->child;
     }
     p = partner;
     while (p != 0)
     {
         p->frame = 0x33;
-        p = p->next;
+        p = p->child;
     }
-    p = (struct HeroBody *)gWorld->nodes;
+    p = (struct HeroBody *)(struct HeroNode *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
             p->sprite->frame = 3;
-        p = p->link;
+        p = p->next;
     }
 }
 
@@ -261,26 +197,26 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         p->frame = 0x100;
-        p = p->next;
+        p = p->child;
     }
     p = b;
     while (p != 0)
     {
         p->frame = 0x100;
-        p = p->next;
+        p = p->child;
     }
     p = partner;
     while (p != 0)
     {
         p->frame = 0x100;
-        p = p->next;
+        p = p->child;
     }
-    p = (struct HeroBody *)gWorld->nodes;
+    p = (struct HeroBody *)(struct HeroNode *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
             p->sprite->frame = 0x10;
-        p = p->link;
+        p = p->next;
     }
 }
 
@@ -309,7 +245,7 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     partner = body->partner;
     step_end = 0x4000;
     step_motion(hero_a);
-    rate = hero_a->rate;
+    rate = (s16)hero_a->handle;
     lead10 = step_end - (((rate << 2) + rate) << 1);
     lo = hero_a->jitterX * rate + step_end;
     step_end += hero_a->jitterY * rate;
@@ -318,7 +254,7 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (hero_a->progress < step_end)
         ((struct HeroFlagBits *)&hero_a->flags)->active = 0;
 
-    if ((hero_a->timer >> 12) != 0)
+    if ((hero_a->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a, lead10))
@@ -346,17 +282,17 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
                     frames_full(hero_a, hero_b, partner);
                 display_flush();
             }
-            hero_a->timer = (hero_a->timer & 0xFFF) | 0x2000;
+            hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x2000;
         }
     }
 
-    if ((hero_a->timer >> 12) != 0)
+    if ((hero_a->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a, step_end))
     {
         world_mode_set_bit4();
-        hero_a->timer = (hero_a->timer & 0xFFF) | 0x1000;
+        hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             frames_full(hero_a, hero_b, partner);
         else
@@ -379,7 +315,7 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    hero_a->timer = (hero_a->timer & 0xFFF) | 0x1000;
+    hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
         frames_full(hero_a, hero_b, partner);
     else
@@ -390,10 +326,10 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timer_mode = hero_a->timer >> 12;
+        s32 timer_mode = hero_a->unkAE >> 12;
         if (timer_mode != 0 && step_in_window(hero_a, step_start, step_end) && timer_mode > 1)
         {
-            hero_a->timer &= 0xFFF;
+            hero_a->unkAE &= 0xFFF;
             next_state = hero_a_jitter_link_partner;
             body->state = next_state;
             next_state(body);
@@ -640,13 +576,13 @@ void hero_a_jitter_link_partner(struct HeroBody *body)
   s32 tx;
   s32 ty;
   ((struct HeroDataFlagBits *) (&partner->data->flags111))->partnerLinked = 1;
-  raw = hero_a->body.timer + 1;
-  hero_a->body.timer = raw;
+  raw = hero_a->body.unkAE + 1;
+  hero_a->body.unkAE = raw;
   jitterIdx = raw & 0xFFF;
   if (jitterIdx <= 4)
   {
     hero_a->body.jitterX = gJitterTable2[jitterIdx * 2];
-    hero_a->body.jitterY = gJitterTable2[((hero_a->body.timer & 0xFFF) * 2) + 1];
+    hero_a->body.jitterY = gJitterTable2[((hero_a->body.unkAE & 0xFFF) * 2) + 1];
   }
   else
   {
@@ -729,8 +665,8 @@ void hero_a_phase_place_or_next(struct HeroBody *body)
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        limit = gPhaseTable[world->phaseByte >> 6];
-        if (limit != 0 && limit <= (s32)(hero_a->body.timer & HERO_TIMER_COUNT_MASK))
+        limit = gPhaseTable[world->flags2BF >> 6];
+        if (limit != 0 && limit <= (s32)(hero_a->body.unkAE & HERO_TIMER_COUNT_MASK))
         {
             if (HERO_MODE_ACTIVE(body->mode))
                 body->state = hero_a_clear_partner_flag_anim;
@@ -764,7 +700,7 @@ void hero_a_phase_place_or_next(struct HeroBody *body)
                 sprite_set_action(body_a, 5, 0x2034, 0);
                 ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
             }
-            body_a->timer = body_a->timer & HERO_TIMER_COUNT_MASK;
+            body_a->unkAE = body_a->unkAE & HERO_TIMER_COUNT_MASK;
             body->state = hero_pair_timer_step_080c7104;
         }
     }
@@ -793,8 +729,8 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     partner = body->partner;
     stepEnd = 0x4000;
     step_motion(heroA);
-    oldMode = (heroA->timer >> 12) & 0xF;
-    rate = heroA->rate;
+    oldMode = (heroA->unkAE >> 12) & 0xF;
+    rate = (s16)heroA->handle;
     lead20 = stepEnd - (((rate << 2) + rate) << 2);
     stepLo = heroA->jitterX * rate + stepEnd;
     stepEnd += heroA->jitterY * rate;
@@ -803,7 +739,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (heroA->progress < stepEnd)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
 
-    if (((heroA->timer >> 12) & 0xF) != 0)
+    if (((heroA->unkAE >> 12) & 0xF) != 0)
         goto after_zero;
 
     if (step_reached(heroA, lead20))
@@ -831,17 +767,17 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
                     frames_full(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->timer = (heroA->timer & 0xFFF) | 0x2000;
+            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->timer >> 12) != 0)
+    if ((heroA->unkAE >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, stepEnd))
     {
         world_mode_set_bit5();
-        heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
+        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             frames_full(heroA, heroB, partner);
         else
@@ -861,7 +797,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (world_mode_other_keys(2))
         goto after_zero;
 
-    heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
+    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
         frames_full(heroA, heroB, partner);
     else
@@ -872,10 +808,10 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = heroA->timer >> 12;
+        s32 tmode = heroA->unkAE >> 12;
         if (tmode != 0 && step_in_window(heroA, stepStart, stepEnd) && tmode > 1)
         {
-            heroA->timer &= 0xFFF;
+            heroA->unkAE &= 0xFFF;
             fn = hero_a_jitter_fx_b_step_start;
             body->state = fn;
             fn(body);
@@ -883,7 +819,7 @@ after_zero:
         }
     }
 
-    if ((heroA->timer >> 12) == 1 && (heroA->timer >> 12) != oldMode && heroA->progress < stepEnd && HERO_MODE_ACTIVE(heroB->mode))
+    if ((heroA->unkAE >> 12) == 1 && (heroA->unkAE >> 12) != oldMode && heroA->progress < stepEnd && HERO_MODE_ACTIVE(heroB->mode))
     {
         sprite_set_action(heroB, 8, 0x2063, 0);
         ((struct HeroSpriteBits *)&heroB->sprite->flags)->mode = 1;
@@ -903,7 +839,7 @@ after_zero:
         }
         if (HERO_MODE_ACTIVE(heroB->mode))
         {
-            heroB->rate = MATH_ROUTINE(u32 (*)(s32, s32), iwram_div)(0x4000, 0x2F);
+            heroB->handle = MATH_ROUTINE(u32 (*)(s32, s32), iwram_div)(0x4000, 0x2F);
             heroB->progress = 0;
             ((struct HeroFlagBits *)&heroB->flags)->active = 0;
         }
@@ -1031,11 +967,11 @@ void hero_a_jitter_fx_b_step_start(struct HeroBody *body)
     s32 jitterY;
 
     /* timer bits 0-11: frames in this state */
-    frame = body_a->timer & 0xFFF;
+    frame = body_a->unkAE & 0xFFF;
     if (frame <= 3)
     {
         hero_a->body.jitterX = gJitterTable1[frame * 2];
-        hero_a->body.jitterY = gJitterTable1[(body_a->timer & 0xFFF) * 2 + 1];
+        hero_a->body.jitterY = gJitterTable1[(body_a->unkAE & 0xFFF) * 2 + 1];
     }
     else
     {
@@ -1062,12 +998,12 @@ void hero_a_jitter_fx_b_step_start(struct HeroBody *body)
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         /* progress runs to 0x4000 in 4 steps */
-        body_b->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
+        body_b->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
         body_b->progress = 0;
         /* clears HERO_FLAG_PROGRESS_DONE */
         ((struct HeroFlagBits *)&body_b->flags)->active = 0;
     }
-    body_b->timer = body_b->timer & 0xFFF;
+    body_b->unkAE = body_b->unkAE & 0xFFF;
     body->state = hero_a_place_near_partner_if_b_active;
 }
 

@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/flags8.h"
+#include "struct/obj.h"
 
 struct Box6
 {
@@ -11,67 +12,6 @@ struct Box6
     s16 bottom;
     s16 zTop;
     s16 zBottom;
-};
-
-struct Obj
-{
-    u8 filler0[0x2];
-    u8 facing;
-    u8 filler3[0xC - 0x3];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 dz; /* height above z, in the vertical move's fixed-point units */
-    u8 filler1C[0x24 - 0x1C];
-    u8 sector;
-    u8 filler25[0x28 - 0x25];
-    struct Obj *entA;
-    struct Obj *entB;
-    u8 filler30[0x1B4 - 0x30];
-    struct RomBox *romBox;
-    u8 filler1B8[0x1C0 - 0x1B8];
-    s32 zSpan; /* start_move_to*: length of the move (24.8); jumps: z distance */
-    u8 filler1C4[0x1CC - 0x1C4];
-    s32 moveFrames;
-    u8 filler1D0[0x1DC - 0x1D0];
-    s32 homeX; /* where it set out from */
-    s32 homeY;
-    u8 filler1E4[0x200 - 0x1E4];
-    struct Obj *tgtA;
-    struct Obj *tgtB;
-    u8 filler208[0x214 - 0x208];
-    u8 mode;
-    u8 filler215;
-    u8 unk216;
-    u8 filler217[0x23E - 0x217];
-    s16 speed;
-    u8 filler240[0x242 - 0x240];
-    s16 vx;
-    s16 vy;
-    u8 filler246[0x248 - 0x246];
-    s32 zRest; /* deceleration subtracted from zVel each frame while rising */
-    u8 filler24C[0x258 - 0x24C];
-    s32 zVel; /* vertical speed added to dz each frame */
-    u8 filler25C[0x272 - 0x25C];
-    u16 unk272;
-    u16 unk274;
-    u16 unk276;
-    u16 bodyWidth;  /* collision box: full width, centred on x */
-    u16 bodyHeight; /* collision box: height above its z */
-    u16 bodyDepth;  /* collision box: depth behind its y (towards -y) */
-    u8 filler280[0x294 - 0x280];
-    u8 *rec;
-    u8 filler298[0x2BC - 0x298];
-    s32 startX;
-    s32 startY;
-    s32 zStart;
-    s32 zLimit;
-    s32 targetX;
-    s32 targetY;
-    s32 zTarget;
-    u8 filler2D8[0x2DC - 0x2D8];
-          s16 zSpeed;
-    u16 steps; /* frames left in the current move; each frame adds vx/vy to x/y */
 };
 
 struct State
@@ -184,7 +124,7 @@ enum ZoneHit
  */
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
 {
-    s16 *p = (s16 *)zone->romBox;
+    s16 *p = (s16 *)(struct RomBox *)zone->sensor;
     s16 box[8];
     s8 code = -1;
 
@@ -193,9 +133,9 @@ s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
     box[1] = *p++ * 0x10 + margin;
     box[2] = *p * 0x10 + margin;
 
-    if (point_in_box(box, obj->entA, 0x7FFF, 0))
+    if (point_in_box(box, (struct Obj *)obj->scene, 0x7FFF, 0))
         code = 0;
-    if (point_in_box(box, obj->entB, 0x7FFF, 0))
+    if (point_in_box(box, (struct Obj *)obj->owner, 0x7FFF, 0))
     {
         if (code == 0)
             code = 2;
@@ -218,17 +158,17 @@ s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, s32 margin)
         return ZONE_HIT_NONE;
     if (inRect == ZONE_HIT_A)
     {
-        if (zone->z != obj->entA->z)
+        if (zone->z != ((struct Obj *)obj->scene)->z)
             return ZONE_HIT_NONE;
     }
     else if (inRect == ZONE_HIT_B)
     {
-        if (zone->z != obj->entB->z)
+        if (zone->z != ((struct Obj *)obj->owner)->z)
             return ZONE_HIT_NONE;
     }
     else if (inRect == ZONE_HIT_BOTH)
     {
-        if (zone->z != obj->entA->z && zone->z != obj->entB->z)
+        if (zone->z != ((struct Obj *)obj->scene)->z && zone->z != ((struct Obj *)obj->owner)->z)
             return ZONE_HIT_NONE;
     }
 
@@ -236,9 +176,9 @@ s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, s32 margin)
     obj_box_to_stack(box, zone, 0x28, 8);
     box[0] = -box[0];
     box[3] = -box[3];
-    if ((u8)boxes_overlap(box, zone, obj->entA, 0, 0))
+    if ((u8)boxes_overlap(box, zone, (struct Obj *)obj->scene, 0, 0))
         result = ZONE_HIT_A;
-    if ((u8)boxes_overlap(box, zone, obj->entB, 0, 0))
+    if ((u8)boxes_overlap(box, zone, (struct Obj *)obj->owner, 0, 0))
     {
         if (result == ZONE_HIT_A)
             result = ZONE_HIT_BOTH;
@@ -260,23 +200,23 @@ u32 box_hit_kind(struct Obj *owner, struct Obj *other, u16 boxFmt, u16 boxOffset
     switch (kind)
     {
     case BOX_HIT_A:
-        if ((u8)boxes_overlap_oriented(box, other, owner->tgtA, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->tgtA, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_B:
-        if ((u8)boxes_overlap_oriented(box, other, owner->tgtB, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->sub204, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_EITHER:
-        if ((u8)boxes_overlap_oriented(box, other, owner->tgtA, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->tgtA, box[4], box[5]))
             return 1;
-        if ((u8)boxes_overlap_oriented(box, other, owner->tgtB, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->sub204, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_BOTH:
-        if (!(u8)boxes_overlap_oriented(box, other, owner->tgtA, box[4], box[5]))
+        if (!(u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->tgtA, box[4], box[5]))
             return 0;
-        if ((u8)boxes_overlap_oriented(box, other, owner->tgtB, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->sub204, box[4], box[5]))
             return 1;
         return 0;
     }
@@ -374,19 +314,19 @@ void start_move_to_b(struct Obj *obj, s32 z, s32 speed, ByteArg relative)
 
     if (relative.value != 0)
         z += obj->z + obj->dz;
-    obj->zStart = obj->z + obj->dz;
-    obj->zTarget = z;
+    obj->zNext = obj->z + obj->dz;
+    obj->zNextAdj = z;
     /* distance to go, in 1/16 pixel */
-    z -= obj->zStart;
+    z -= obj->zNext;
     z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(z, 0x10);
     obj->zSpan = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(z * z) << 4;
     frames = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->zSpan, speed);
     obj->moveFrames = frames;
     obj->steps = frames;
     if ((u16)frames != 0)
-        obj->zSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(z << 4, obj->steps);
+        obj->zspeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(z << 4, obj->steps);
     else
-        obj->zSpeed = 0;
+        obj->zspeed = 0;
 }
 
 /* Starts a straight move to (x, y, z) (24.8; relative to the object's position if `relative`) at
@@ -405,10 +345,10 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
     }
     obj->startX = obj->x;
     obj->startY = obj->y;
-    obj->zStart = obj->z + obj->dz;
+    obj->zNext = obj->z + obj->dz;
     obj->targetX = x;
     obj->targetY = y;
-    obj->zTarget = z;
+    obj->zNextAdj = z;
     /* distance to go, in 1/16 pixel */
     x -= obj->x;
     y -= obj->y;
@@ -424,11 +364,11 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
     {
         obj->vx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x << 4, obj->steps);
         obj->vy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y << 4, obj->steps);
-        obj->zSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(z << 4, obj->steps);
+        obj->zspeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(z << 4, obj->steps);
     }
     else
     {
-        obj->zSpeed = 0;
+        obj->zspeed = 0;
         obj->vy = 0;
         obj->vx = 0;
     }
@@ -436,7 +376,7 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
 
 s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed)
 {
-    s16 *p = (s16 *)obj->romBox;
+    s16 *p = (s16 *)(struct RomBox *)obj->sensor;
     s32 x = obj->x;
     s32 y = obj->y;
     s32 step = dist << 8;
@@ -502,7 +442,7 @@ s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed)
         facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
     else
         facing = 0xFF;
-    obj->facing = facing;
+    obj->flags2 = facing;
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     do {
         obj->steps = divide(step, speed);
@@ -517,7 +457,7 @@ s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed)
  */
 s8 wander_diag(struct Obj *obj, u16 dist, s32 speed)
 {
-    s16 *box = (s16 *)obj->romBox;
+    s16 *box = (s16 *)(struct RomBox *)obj->sensor;
     s32 cur_x = obj->x;
     s32 cur_y = obj->y;
     s32 reach = dist << 8;
@@ -576,7 +516,7 @@ s8 wander_diag(struct Obj *obj, u16 dist, s32 speed)
         facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
     else
         facing = 0xFF;
-    obj->facing = facing;
+    obj->flags2 = facing;
     obj->steps = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(reach, speed);
     return count;
 }
@@ -664,7 +604,7 @@ s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 s
             facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
         else
             facing = 0xFF;
-        obj->facing = facing;
+        obj->flags2 = facing;
         {
             u16 *vx = (u16 *)&obj->vx;
             u16 *vy = (u16 *)&obj->vy;
@@ -675,7 +615,7 @@ s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 s
             sector = (((u16)angle_of_vector16(obj->vx, obj->vy) + 0x1000) >> 13) & 7;
         else
             sector = -1;
-        ((struct Lo3 *)&obj->sector)->lo3 = sector;
+        ((struct Lo3 *)&obj->flags24)->lo3 = sector;
         return (s8)code;
     }
 
@@ -697,7 +637,7 @@ wander:
             facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
         else
             facing = 0xFF;
-        obj->facing = facing;
+        obj->flags2 = facing;
         {
             u16 *vx = (u16 *)&obj->vx;
             u16 *vy = (u16 *)&obj->vy;
@@ -708,7 +648,7 @@ wander:
             sector = (((u16)angle_of_vector16(obj->vx, obj->vy) + 0x1000) >> 13) & 7;
         else
             sector = -1;
-        ((struct Lo3 *)&obj->sector)->lo3 = sector;
+        ((struct Lo3 *)&obj->flags24)->lo3 = sector;
         return (s8)code;
     }
 }
@@ -785,7 +725,7 @@ done:
         facing = ((u32)(u16)angle_of_vector16(obj->vx, obj->vy) + 0x10) >> 8;
     else
         facing = 0xFF;
-    obj->facing = facing;
+    obj->flags2 = facing;
     {
         u16 *vx = (u16 *)&obj->vx;
         u16 *vy = (u16 *)&obj->vy;
@@ -796,7 +736,7 @@ done:
         sector = (((u16)angle_of_vector16(obj->vx, obj->vy) + 0x1000) >> 13) & 7;
     else
         sector = -1;
-    ((struct Lo3 *)&obj->sector)->lo3 = sector;
+    ((struct Lo3 *)&obj->flags24)->lo3 = sector;
     return (s8)code;
 }
 
@@ -815,14 +755,14 @@ u32 z_approach(struct Obj *obj)
     s32 dz;
     s32 limit;
 
-    dir = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->zTarget - obj->zStart, 4);
+    dir = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->zNextAdj - obj->zNext, 4);
     if (dir != 0)
     {
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dir * dir);
-        obj->dz += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dir * obj->zSpeed, dist);
+        obj->dz += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dir * (s16)obj->zspeed, dist);
     }
-    speedp = (u16 *)&obj->zSpeed;
-    decelp = &obj->zRest;
+    speedp = (u16 *)&obj->zspeed;
+    decelp = &obj->stepLen;
     speed = *decelp;
     if (speed < 0)
         speed = -speed;
@@ -921,11 +861,11 @@ void random_cell_setup(struct Obj *obj, u32 callback)
     {
         s32 idx = rand_below(4, mt19937_next());
 
-        rec = obj->rec;
+        rec = (u8 *)obj->cell;
         frame = ((u16 *)(table + 8))[idx];
         rec[0x20] = frame;
     }
-    cell = gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->sector << 29) >> 29) + 8];
+    cell = gFrameAttrTable[(((u32)obj->flags216 << 28) >> 30 << 4) + (((u32)obj->flags24 << 29) >> 29) + 8];
     obj_set_cell_coord(obj, cell, 0);
     ((struct Lo3 *)&obj->mode)->lo3 = 3;
 }
@@ -1015,7 +955,7 @@ void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 void box_contacts_aim_at_target(struct Obj *owner, struct Obj *actor, u32 *next)
 {
     u8 *behavior = (u8 *)actor + 0x58;
-    struct Obj *target = owner->tgtA;
+    struct Obj *target = (struct Obj *)owner->tgtA;
     s32 dx = target->x - actor->x;
     s32 dy = target->y - actor->y;
     u32 facing;
@@ -1024,8 +964,8 @@ void box_contacts_aim_at_target(struct Obj *owner, struct Obj *actor, u32 *next)
         facing = ((u32)(u16)angle_of_vector16(dx, dy) + 0x10) >> 8;
     else
         facing = 0xFF; /* already there: no direction */
-    actor->facing = facing;
-    start_move_to(actor, target->x, target->y, actor->speed, (u8)0);
+    actor->flags2 = facing;
+    start_move_to(actor, target->x, target->y, (s16)actor->speed2, (u8)0);
     ((struct Obj *)(behavior - 0x58))->homeX = actor->x;
     ((struct Obj *)(behavior - 0x58))->homeY = actor->y;
     ((struct Lo3 *)&actor->mode)->lo3 = 3;
@@ -1093,16 +1033,16 @@ void start_z_move(struct Obj *obj, s32 zTo, u16 speed, u8 relative, s32 zLimit)
 
     if (relative != 0)
         zTo += obj->z + obj->dz;
-    obj->zTarget = zTo;
-    obj->zStart = obj->z + obj->dz;
+    obj->zNextAdj = zTo;
+    obj->zNext = obj->z + obj->dz;
     obj->zLimit = zLimit;
-    obj->zSpan = obj->zTarget - obj->zStart;
-    obj->zSpeed = speed;
+    obj->zSpan = obj->zNextAdj - obj->zNext;
+    obj->zspeed = speed;
     denom = speed + 2 * obj->zSpan;
     quotient = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-speed * speed + ((denom + (s32)((u32)denom >> 31)) >> 1), denom);
-    obj->zRest = -quotient;
-    if (obj->zRest == 0)
-        obj->zRest = 1;
+    obj->stepLen = -quotient;
+    if (obj->stepLen == 0)
+        obj->stepLen = 1;
 }
 
 /* One frame of vertical motion: dz is the height above z. Adds zVel to dz; while dz is above z, zVel is slowed by zRest, and the result says whether the object is still in the air. */
@@ -1112,7 +1052,7 @@ u32 accum_step_check(struct Obj *obj)
     obj->dz += obj->zVel;
     if (obj->dz > 0)
     {
-        obj->zVel -= obj->zRest;
+        obj->zVel -= obj->stepLen;
         moving = 1;
     }
     else
@@ -1124,7 +1064,7 @@ u32 accum_step_check(struct Obj *obj)
 void set_z_motion(struct Obj *obj, s32 zVel, s32 zRest)
 {
     obj->zVel = zVel;
-    obj->zRest = zRest;
+    obj->stepLen = zRest;
 }
 
 /* Moves the object one step along its velocity (vx, vy) while steps are left. Returns 1 while steps
@@ -1211,7 +1151,7 @@ u32 step_pos_xyz(struct Obj *obj)
         return 0;
     obj->x += obj->vx;
     obj->y += obj->vy;
-    obj->dz += obj->zSpeed;
+    obj->dz += (s16)obj->zspeed;
     obj->steps--;
     return obj->steps != 0;
 }
@@ -1222,7 +1162,7 @@ u32 pos_step_countdown_running(struct Obj *obj)
 {
     if (obj->steps == 0)
         return 0;
-    obj->dz += obj->zSpeed;
+    obj->dz += (s16)obj->zspeed;
     obj->steps--;
     return obj->steps != 0;
 }

@@ -6,6 +6,7 @@
 #include "struct/effect_obj.h"
 #include "struct/sprite_bits11.h"
 #include "struct/big_obj.h"
+#include "struct/sprite_flags11.h"
 struct Timer
 {
     u16 limit;   /* frames to count to */
@@ -276,14 +277,6 @@ struct SpriteMode12
     u32 bit3 : 1;
     u32 bit4 : 1;
     u32 hi : 3;
-};
-
-/* byte 0x11 of a sprite */
-struct SpriteFlags11
-{
-    u32 lo6 : 6;
-    u32 bit6 : 1;
-    u32 bit7 : 1;
 };
 
 static inline void vec3_set(s32 *v, s32 x, s32 y, s32 z)

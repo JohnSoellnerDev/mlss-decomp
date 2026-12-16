@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
+#include "struct/actor_obj.h"
 
 struct ActorPart
 {
@@ -16,55 +17,6 @@ struct ActorPart
     s16 slot;
     u8 filler2[0x11E - 0xEE];
     u16 unk11E;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C; /* jump arc: height curve (negative) */
-    s32 paramA0; /* jump arc: frames */
-    s32 paramA4; /* jump arc: distance in X */
-    s32 paramA8; /* jump arc: distance in Y */
-    u16 timer; /* frames left in the current state */
-    s16 dx;      /* jump arc: start position in pixels */
-    s16 dy;
-    s16 dh;
 };
 
 s32 is_state_busy(void);
@@ -296,7 +248,7 @@ void obj_pose_active_timer_action7_effect(struct ActorObj *obj)
         {
             sprite_set_action(obj, 7, 0, 0);
             gUnk_03000E3C = effect_from_table_obj(obj, 0x1428);
-            obj->handler60 = obj_query_link_slot_wait;
+            obj->handler60 = (void (*)(struct ActorObj *))obj_query_link_slot_wait;
             set_slot_value(0x83, -1);
             obj->state = obj_pose_active_action2;
         }

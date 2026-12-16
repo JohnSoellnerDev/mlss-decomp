@@ -7,6 +7,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/key_state.h"
+#include "struct/world.h"
 
 /* HeroSprite.flags: the current animation has finished */
 #define HERO_SPRITE_ANIM_DONE 8
@@ -69,21 +70,6 @@ struct Hero
     u8 flags110;
 };
 
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x0C - 0x0B];
-    u8 flags;
-    u8 filler0D[0x0E - 0x0D];
-    u8 unk0E;
-    u8 filler0F[0x58 - 0x0F];
-    struct Hero *list[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *layers;
-};
-
 extern struct World *gWorld;
 extern u8 *gParty;
 extern struct KeyState gSys;
@@ -109,7 +95,7 @@ void hero_pair_fx_anim_a_b(struct HeroBody *body);
 /* World mode bits 4-5: set bit 4. */
 static inline void world_mode_or1(void)
 {
-    ((struct HeroWorldModeBits *)&gWorld->mode)->mode |= 1;
+    ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 1;
 }
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
@@ -242,7 +228,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
 
     gWorld->unk0E = 2;
     /* world mode bits 6-7 from a party flag bit at 0xA and one at 0xC */
-    ((struct HeroWorldModeBits *)&gWorld->mode)->hi2 =
+    ((struct HeroWorldModeBits *)&gWorld->modeByte)->hi2 =
         (((struct PartyByteA *)&gParty[0xA])->high6 & 1)
         + ((((u32)*(u16 *)(gParty + 0xC) << 22) >> 26) & 1) * 2;
     heroA = &gWorld->heroA->body;
@@ -377,7 +363,7 @@ void hero_a_move_ba294(struct HeroBody *body)
 
     if (step_reached(heroA, stepStart))
     {
-        if ((gWorld->flags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_win(heroA, heroB, partner);
         else
             frames_full(heroA, heroB, partner);
@@ -392,9 +378,9 @@ void hero_a_move_ba294(struct HeroBody *body)
             body_set_pose(3, heroA, 0x16, 0);
             obj_free_parts(heroA);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->mode)->m2 & ~1) == 0)
+            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
             {
-                if ((gWorld->flags & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     frames_full(heroA, heroB, partner);
                 else
                     frames_full(heroA, heroB, partner);
@@ -411,7 +397,7 @@ void hero_a_move_ba294(struct HeroBody *body)
     {
         world_mode_or1();
         heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-        if ((gWorld->flags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(heroA, heroB, partner);
         else
             frames_full(heroA, heroB, partner);
@@ -428,11 +414,11 @@ void hero_a_move_ba294(struct HeroBody *body)
             goto after_zero;
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->mode)->m2 & ~1) != 0)
+    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
         goto after_zero;
 
     heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-    if ((gWorld->flags & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(heroA, heroB, partner);
     else
         frames_full(heroA, heroB, partner);

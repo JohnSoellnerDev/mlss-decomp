@@ -7,80 +7,13 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/key_state.h"
-
-struct HeroBody
-{
-    struct HeroBody *link; /* next entry when listed in World.nodes */
-    u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x75 - 0x70];
-    u8 unk75;
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    s16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u32 unk94;
-    u32 unk98;
-    u32 unk9C;
-    u8 fillerA0[0xA4 - 0xA0];
-    s32 unkA4;
-    u8 fillerA8[0xAC - 0xA8];
-    s16 step;
-    u16 timer;
-    s16 jitterX;
-    s16 jitterY;
-    u8 fillerB4[0xC3 - 0xB4];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 fillerC6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flagsC;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *nodes;
-    u8 filler7C[0x2BF - 0x7C];
-    u8 unk2BF;
 };
 
 extern struct World *gWorld;
@@ -166,26 +99,26 @@ static inline void frames_soft(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         p->frame = 0x66;
-        p = p->next;
+        p = p->child;
     }
     p = b;
     while (p != 0)
     {
         p->frame = 0x66;
-        p = p->next;
+        p = p->child;
     }
     p = partner;
     while (p != 0)
     {
         p->frame = 0x66;
-        p = p->next;
+        p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
             p->sprite->frame = 6;
-        p = p->link;
+        p = p->next;
     }
 }
 
@@ -198,26 +131,26 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         p->frame = 0x100;
-        p = p->next;
+        p = p->child;
     }
     p = b;
     while (p != 0)
     {
         p->frame = 0x100;
-        p = p->next;
+        p = p->child;
     }
     p = partner;
     while (p != 0)
     {
         p->frame = 0x100;
-        p = p->next;
+        p = p->child;
     }
-    p = gWorld->nodes;
+    p = gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
             p->sprite->frame = 0x10;
-        p = p->link;
+        p = p->next;
     }
 }
 
@@ -255,7 +188,7 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (body_b->progress < stepEnd)
         ((struct HeroFlagBits *)&body_b->flags)->active = 0;
 
-    if ((body_b->timer >> 12) != 0)
+    if ((body_b->unkAE >> 12) != 0)
         goto judged;
 
     if (step_reached(body_b, 0))
@@ -271,16 +204,16 @@ void hero_b_step_window_a568(struct HeroBody *body)
     {
         set_body_part(body_a, 1, 0x16, 0, 1);
         if ((gSys.unk3E & 1) != 0)
-            body_b->timer = (body_b->timer & 0xFFF) | 0x2000;
+            body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x2000;
     }
 
-    if ((body_b->timer >> 12) != 0)
+    if ((body_b->unkAE >> 12) != 0)
         goto judged;
 
     if (step_reached(body_b, stepEnd))
     {
         world_mode_set_bit4();
-        body_b->timer = (body_b->timer & 0xFFF) | 0x1000;
+        body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             frames_full(body_a, body_b, partner);
         else
@@ -303,7 +236,7 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (world_mode_bit3())
         goto judged;
 
-    body_b->timer = (body_b->timer & 0xFFF) | 0x1000;
+    body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
         frames_full(body_a, body_b, partner);
     else
@@ -313,26 +246,26 @@ void hero_b_step_window_a568(struct HeroBody *body)
 
 judged:
     {
-        s32 timerMode = body_b->timer >> 12;
+        s32 timerMode = body_b->unkAE >> 12;
         s32 limit;
         s32 firstMark;
         s32 secondMark;
 
         if (timerMode != 0 && step_in_window(body_b, stepStart, stepEnd) && timerMode == 2)
         {
-            body_a->unk9C++;
-            body_b->timer &= 0xFFF;
-            if ((gWorld->unk2BF & 0xC0) == 0)
+            body_a->place++;
+            body_b->unkAE &= 0xFFF;
+            if ((gWorld->flags2BF & 0xC0) == 0)
             {
-                limit = 3 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x3C, body_a->unk9C + 0x14);
+                limit = 3 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x3C, body_a->place + 0x14);
                 if (limit > 3)
                     limit = 3;
                 firstMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(3, 3);
                 secondMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(8, 3);
             }
-            else if ((gWorld->unk2BF & 0xC0) == 0x40)
+            else if ((gWorld->flags2BF & 0xC0) == 0x40)
             {
-                limit = 10 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(200, body_a->unk9C + 0x14);
+                limit = 10 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(200, body_a->place + 0x14);
                 if (limit > 6)
                     limit = 6;
                 firstMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(6, 3);
@@ -340,7 +273,7 @@ judged:
             }
             else
             {
-                limit = 13 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x104, body_a->unk9C + 0x14);
+                limit = 13 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x104, body_a->place + 0x14);
                 if (limit > 9)
                     limit = 9;
                 firstMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(9, 3);

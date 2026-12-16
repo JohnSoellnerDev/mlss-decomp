@@ -6,6 +6,7 @@
 #include "struct/pose_bits.h"
 #include "struct/data.h"
 #include "struct/obj_flag_bits.h"
+#include "struct/pose_flag_bits.h"
 
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 /* obj->action bits that interrupt a move in progress (it then calls end_action) */
@@ -278,16 +279,6 @@ void hold_orbit_spawn_orbit_child_b(struct Obj *obj)
     hold_charge_a(obj);
 }
 
-/* The pose (animated sprite) flags at +0x12, read by sprite_step_e6a0. */
-struct PoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;        /* at the animation's end: 0 loop, 1 hold the last frame, 2 stop */
-    u8 bit3 : 1;        /* set when the animation has reached its end */
-    u8 busy : 1;        /* freezes the animation on its current frame */
-    u8 rest : 3;
-};
-
 /*
  * Charge a, winding up: while the attack's buttons stay held, shows frames 0-3 of sprite 0x2025
  * (one every 2 frames, the pose frozen on it). At step 8 it is fully charged: action 1 loops and
@@ -329,7 +320,7 @@ void hold_charge_a(struct Obj *obj)
         obj->step = interrupt; /* 0: counts the frames held from now on */
         obj->state = charge_release_hold_idle_a;
     }
-    ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+    ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->step++;
 }
 
@@ -355,7 +346,7 @@ void charge_release_hold_release_a(struct Obj *obj)
         sprite_set_action(obj, 4, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         obj->pose->result = MATH_ROUTINE(u8 (*)(u32, u32), iwram_div)(0xC0, 8);
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->state = charge_release_end_action_if_busy;
         return;
     }
@@ -374,7 +365,7 @@ void charge_release_hold_release_a(struct Obj *obj)
         if (obj->pose->count > 2)
             sprite_set_action(obj, 0, 0x2025, 2);
     }
-    ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+    ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->step -= 2;
 }
 
@@ -426,13 +417,13 @@ void charge_release_hold_idle_a(struct Obj *obj)
             sprite_set_action(obj, 5, 0, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         }
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->state = charge_release_end_action_if_busy;
     }
     else
     {
         if (obj->step > 0x18)
-            ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+            ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->step++;
     }
 }
@@ -478,7 +469,7 @@ void charge_release_orbit_circle_a(struct Obj *obj)
     {
         ((struct PoseBits *)&child->action)->mode = 3;
         sprite_set_action(obj, 3, 0, 0);
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
         obj->step = 0;
         obj->state = step_end_action_b;
@@ -487,7 +478,7 @@ void charge_release_orbit_circle_a(struct Obj *obj)
     }
     else
     {
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
         obj->step++;
     }
 }
@@ -564,7 +555,7 @@ void charge_release_hold_step_a(struct Obj *obj)
         obj->step = interrupt; /* 0 */
         obj->state = charge_release_hold_idle_b;
     }
-    ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+    ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->step++;
 }
 
@@ -588,7 +579,7 @@ void hold_release_b(struct Obj *obj)
         sprite_set_action(obj, 4, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         obj->pose->result = MATH_ROUTINE(u8 (*)(u32, u32), iwram_div)(0xC0, 12);
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->state = charge_release_end_action_if_busy;
         return;
     }
@@ -607,7 +598,7 @@ void hold_release_b(struct Obj *obj)
         if (obj->pose->count > 2)
             sprite_set_action(obj, 0, 0x2054, 2);
     }
-    ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+    ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->step -= 3;
 }
 
@@ -657,13 +648,13 @@ void charge_release_hold_idle_b(struct Obj *obj)
             sprite_set_action(obj, 5, 0, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         }
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->state = charge_release_end_action_if_busy;
     }
     else
     {
         if (obj->step > 0x1D)
-            ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+            ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->step++;
     }
 }
@@ -710,7 +701,7 @@ void charge_release_orbit_circle_b(struct Obj *obj)
         ((struct PoseBits *)&child->action)->mode = 3;
         sprite_set_action(obj, 3, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->step = 0;
         obj->state = step_end_action_a;
         if (obj->data != 0)
@@ -718,7 +709,7 @@ void charge_release_orbit_circle_b(struct Obj *obj)
     }
     else
     {
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
         obj->step++;
     }
 }
@@ -1152,7 +1143,7 @@ void hold_charge_b(struct Obj *obj)
         obj->step = interrupt; /* 0: counts the frames held from now on */
         obj->state = hold_decay_hold_idle_a;
     }
-    ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+    ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->step++;
 }
 
@@ -1175,7 +1166,7 @@ void hold_release_c(struct Obj *obj)
         sprite_set_action(obj, 4, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         obj->pose->result = MATH_ROUTINE(u8 (*)(u32, u32), iwram_div)(0xC0, 8);
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->state = hold_decay_end_action_if_busy;
         return;
     }
@@ -1194,7 +1185,7 @@ void hold_release_c(struct Obj *obj)
         if (obj->pose->count > 2)
             sprite_set_action(obj, 0, 0x2025, 2);
     }
-    ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+    ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
     obj->step -= 2;
 }
 
@@ -1245,13 +1236,13 @@ void hold_decay_hold_idle_a(struct Obj *obj)
             sprite_set_action(obj, 5, 0, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         }
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->state = hold_decay_end_action_if_busy;
     }
     else
     {
         if (obj->step > 24)
-            ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+            ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         obj->step++;
     }
 }
@@ -1298,7 +1289,7 @@ void hold_decay_orbit_step_a(struct Obj *obj)
     {
         ((struct PoseBits *)&child->action)->mode = 3;
         sprite_set_action(obj, 3, 0, 0);
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 0;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 0;
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
         obj->step = 0;
         obj->state = step_end_action_19;
@@ -1307,7 +1298,7 @@ void hold_decay_orbit_step_a(struct Obj *obj)
     }
     else
     {
-        ((struct PoseFlagBits *)&obj->pose->flags)->busy = 1;
+        ((struct PoseFlagBits *)&obj->pose->flags)->hold = 1;
         obj->step++;
     }
 }

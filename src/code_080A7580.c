@@ -9,6 +9,7 @@
 #include "struct/key_state.h"
 #include "struct/sprite_node.h"
 #include "struct/hero_node.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -66,20 +67,6 @@ struct Hero
     struct HeroBody body;
 };
 
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x0C - 0x0B];
-    u8 display;
-    u8 filler0D[0x0E - 0x0D];
-    u8 unkE;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct SpriteNode *sprites;
-};
-
 extern struct World *gWorld;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -116,7 +103,7 @@ void hero_b_sprite_grow_a_place(struct HeroBody *body);
 
 static inline void world_mode_or1(void)
 {
-    ((struct HeroWorldModeBits *)&gWorld->mode)->mode |= 1;
+    ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 1;
 }
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
@@ -192,7 +179,7 @@ static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x33;
         p = p->link;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct SpriteNode *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -224,7 +211,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->link;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct SpriteNode *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -264,12 +251,12 @@ void hero_pair_place_then_a_clear(struct HeroBody *body)
     u32 set3_bit;
     u32 mode_bits;
 
-    gWorld->unkE = 0;
+    gWorld->unk0E = 0;
     world = gWorld;
     set0_bit = ((struct PartyFlags *)gParty)->set0 & 1;
     set3_bit = ((struct PartyFlags *)gParty)->set3 & 1;
     mode_bits = (set0_bit + (set3_bit << 1)) << 6;
-    world->mode = (world->mode & 0x3F) | mode_bits;
+    world->modeByte = (world->modeByte & 0x3F) | mode_bits;
 
     body_a = &gWorld->heroA->body;
     hero_b = gWorld->heroB;
@@ -457,7 +444,7 @@ void hero_a_step_wait_press(struct HeroBody *body)
 
     if (step_reached(heroA, lead8))
     {
-        if ((gWorld->display & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_win(heroA, heroB, partner);
         else
             frames_full(heroA, heroB, partner);
@@ -472,9 +459,9 @@ void hero_a_step_wait_press(struct HeroBody *body)
             body_set_pose(3, heroA, 0x2E, 0);
             obj_free_parts(heroA);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->mode)->m2 & ~1) == 0)
+            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
             {
-                if ((gWorld->display & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     frames_full(heroA, heroB, partner);
                 else
                     frames_full(heroA, heroB, partner);
@@ -491,7 +478,7 @@ void hero_a_step_wait_press(struct HeroBody *body)
     {
         world_mode_or1();
         heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-        if ((gWorld->display & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(heroA, heroB, partner);
         else
             frames_full(heroA, heroB, partner);
@@ -510,11 +497,11 @@ void hero_a_step_wait_press(struct HeroBody *body)
     }
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->mode)->m2 & ~1) != 0)
+    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
         goto after_zero;
 
     heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-    if ((gWorld->display & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(heroA, heroB, partner);
     else
         frames_full(heroA, heroB, partner);

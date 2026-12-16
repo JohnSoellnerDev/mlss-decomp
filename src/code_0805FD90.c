@@ -3,6 +3,7 @@
 #include "struct/actor_pose.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
+#include "struct/actor_obj.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -20,55 +21,6 @@ struct ActorPart
     s16 slot;
     u8 filler2[0x11E - 0xEE];
     u16 unk11E;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 // The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
@@ -255,11 +207,11 @@ void map_obj_spawn_child(struct ActorObj *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 0x40);
         shot->handler68 = on_arrive;
-        shot->link = obj->link;
+        shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
-        shot->handler5C = (s32 (*)(struct ActorObj *))obj_query_part_settle;
-        shot->handler60 = (s32 (*)(struct ActorObj *))obj_query_part_settle;
+        shot->handler5C = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_settle;
+        shot->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_settle;
         shot->byte74 = obj->byte74;
         shot->timer = 0;
         shot->param9C = obj->param9C;
@@ -298,8 +250,8 @@ void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->dh = 1;
         obj_list_push_default(obj);
-        obj->handler5C = (s32 (*)(struct ActorObj *))obj_query_part_start_motion;
-        obj->handler60 = (s32 (*)(struct ActorObj *))obj_query_part_start_motion;
+        obj->handler5C = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_start_motion;
+        obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_start_motion;
         ((struct ObjFlags77 *)obj)->bit5 = 1;
         // PoseBits6.bit6: the pose is mirrored
         effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
@@ -307,7 +259,7 @@ void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj)
         ((struct Flags79Bit0 *)&effect->flags)->bit0 = 1;
         copy_flags77_bits(obj, effect);
         effect->handler68 = on_arrive;
-        effect->link = obj->link;
+        effect->unk6C = obj->unk6C;
         effect->owner = obj->owner;
         effect->byte74 = obj->byte74;
         effect->state = obj_part_ba_zero_finish;

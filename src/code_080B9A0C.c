@@ -6,6 +6,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -62,20 +63,6 @@ struct Hero
     struct HeroBody body;
     u8 fillerD8[0x110 - 0xD8];
     u8 flags110;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x0C - 0x0B];
-    u8 flags;
-    u8 filler0D[0x0E - 0x0D];
-    u8 unk0E;
-    u8 filler0F[0x58 - 0x0F];
-    struct Hero *list[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 extern struct World *gWorld;

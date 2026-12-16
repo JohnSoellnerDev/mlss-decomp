@@ -27,7 +27,7 @@ struct Fig
     s32 unkE0;
     struct FigBody *body;
     u8 fillerE8[0xEC - 0xE8];
-    s16 unkEC;
+    s16 unkEC; /* ~heroEC: the bro's record in gParty */
     u8 fillerEE[0xF0 - 0xEE];
     u32 *tableF0;
     u8 slotF4;
@@ -35,7 +35,7 @@ struct Fig
     s16 unkF6;
     s16 hpMaxF8;
     s16 unkFA;
-    s16 unkFC;
+    s16 unkFC; /* points left to spend on bros attacks */
     s16 spMaxFE;
     s16 unk100;
     u8 filler102[0x110 - 0x102];

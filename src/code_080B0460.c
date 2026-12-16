@@ -8,6 +8,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_data_flag_bits.h"
 #include "struct/cc_bits.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -72,18 +73,6 @@ struct HeroSpriteLink
     struct HeroSpriteLink *next;
     u8 filler4[0x08 - 0x04];
     struct HeroSprite *sprite;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flagsC;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroSpriteLink *sprites;
 };
 
 extern struct World *gWorld;
@@ -210,7 +199,7 @@ static inline void frames_soft(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x66;
         p = p->next;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct HeroSpriteLink *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -242,7 +231,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x100;
         p = p->next;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct HeroSpriteLink *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)
@@ -297,7 +286,7 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
         p->frame = 0x4C;
         p = p->next;
     }
-    p = (struct HeroBody *)gWorld->sprites;
+    p = (struct HeroBody *)(struct HeroSpriteLink *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)

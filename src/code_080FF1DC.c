@@ -5,6 +5,7 @@
 #include "struct/status_row.h"
 #include "struct/menu_owner.h"
 #include "struct/sprite_ref.h"
+#include "struct/fig.h"
 
 struct FigSub
 {
@@ -31,44 +32,6 @@ struct MarkerBits
     u8 lo6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-struct Fig
-{
-    u8 filler0[0x10];
-    struct SpriteRef *sprite10;
-    u8 filler14[0x34 - 0x14];
-    u8 *target34;
-    u8 filler38[0x40 - 0x38];
-    s32 x40;
-    s32 y44;
-    s32 z48;
-    u8 filler4C[0x74 - 0x4C];
-    const u8 *row74;
-    u8 filler78[0x7E - 0x78];
-    u8 ctrl7E;
-    u8 flags7F;
-    u8 filler80[0xE0 - 0x80];
-    s32 unkE0;
-    struct FigSub *sub;
-    u8 fillerE8[0xEC - 0xE8];
-    s16 heroEC;  /* ~heroEC: the bro's record in gParty */
-    u8 fillerEE[0xF0 - 0xEE];
-    u32 *tableF0;
-    u8 slotF4;
-    u8 fillerF5;
-    s16 hpF6;
-    s16 hpMaxF8;
-    u8 fillerFA[0xFC - 0xFA];
-    s16 spFC;    /* points left to spend on bros attacks */
-    s16 spMaxFE;
-    u8 filler100[0x110 - 0x100];
-    u8 flags110;
-    u8 filler111[0x11E - 0x111];
-    u16 h11E;
-    u32 status120;
-    u8 filler124[0x12C - 0x124];
-    u8 status12C;
 };
 
 /* One entry (16 bytes) of gItemTable. */
@@ -164,7 +127,7 @@ struct World
 };
 
 /* Fig.ctrl7E bits 1-2: the side a figure is on (hero_select_target picks from side 2). */
-#define FIG_SIDE(fig) (((u32)(fig)->ctrl7E << 29) >> 30)
+#define FIG_SIDE(fig) (((u32)(fig)->unk7E << 29) >> 30)
 
 /* Fig.flags110 bit of a figure that can't be picked as a target. */
 #define FIG_UNTARGETABLE 0x20
@@ -371,7 +334,7 @@ void hero_select_target(void)
         for (; i < 8; i++)
         {
             fig = gWorld->list[i];
-            if ((fig->ctrl7E & 6) != 4)
+            if ((fig->unk7E & 6) != 4)
                 continue;
             if (fig->flags110 & FIG_UNTARGETABLE)
                 continue;
@@ -380,7 +343,7 @@ void hero_select_target(void)
                 target = fig;
                 break;
             }
-            if (target != 0 && fig->x40 / 0x100 + fig->sub->unk4 >= target->x40 / 0x100 + target->sub->unk4)
+            if (target != 0 && fig->x40 / 0x100 + ((struct FigSub *)fig->body)->unk4 >= target->x40 / 0x100 + ((struct FigSub *)target->body)->unk4)
                 continue;
             target = fig;
         }
@@ -571,7 +534,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     {
         gWorld->cursor344 = cursor;
         ((struct LevelBits *)&gWorld->b2BF)->level = level;
-        hero = (struct PartyHero *)gParty + ~active->heroEC;
+        hero = (struct PartyHero *)gParty + ~active->unkEC;
         kind = sel > 2 ? (sel <= 5 ? 1 : 2) : 0;
         cost = 0;
         switch (kind)
@@ -608,7 +571,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
         return;
 
     need = level <= 1 ? row->cost10 : row->cost;
-    if (need <= active->spFC)
+    if (need <= active->unkFC)
     {
         u16 bits = active->h11E >> 12;
 
@@ -627,7 +590,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 for (; i < 8; i++)
                 {
                     obj = gWorld->list[i];
-                    if ((obj->ctrl7E & 6) != 4)
+                    if ((obj->unk7E & 6) != 4)
                         continue;
                     if (obj->flags110 & FIG_UNTARGETABLE)
                         continue;
@@ -636,7 +599,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                         best = obj;
                         break;
                     }
-                    if (best != 0 && obj->x40 / 0x100 + obj->sub->unk4 >= best->x40 / 0x100 + best->sub->unk4)
+                    if (best != 0 && obj->x40 / 0x100 + ((struct FigSub *)obj->body)->unk4 >= best->x40 / 0x100 + ((struct FigSub *)best->body)->unk4)
                         continue;
                     best = obj;
                 }
@@ -807,23 +770,23 @@ void hero_select_frame(struct MenuOwner *owner)
         switch (gItemTable[item].kind)
         {
         case 1:
-            if ((fig->ctrl7E & 6) == 2 && fig->hpF6 < fig->hpMaxF8)
+            if ((fig->unk7E & 6) == 2 && fig->unkF6 < fig->hpMaxF8)
                 canUse = 1;
             break;
         case 3:
-            if ((fig->ctrl7E & 6) == 6)
+            if ((fig->unk7E & 6) == 6)
                 canUse = 1;
             break;
         case 11:
-            if ((fig->ctrl7E & 6) == 2 && fig->spFC < fig->spMaxFE)
+            if ((fig->unk7E & 6) == 2 && fig->unkFC < fig->spMaxFE)
                 canUse = 1;
             break;
         case 12:
-            if ((fig->ctrl7E & 6) == 2 && (fig->hpF6 < fig->hpMaxF8 || fig->spFC < fig->spMaxFE))
+            if ((fig->unk7E & 6) == 2 && (fig->unkF6 < fig->hpMaxF8 || fig->unkFC < fig->spMaxFE))
                 canUse = 1;
             break;
         case 2:
-            if ((fig->ctrl7E & 6) != 2)
+            if ((fig->unk7E & 6) != 2)
                 break;
             switch (fig->status12C)
             {
@@ -863,7 +826,7 @@ void hero_select_frame(struct MenuOwner *owner)
             else
             {
                 fig = candidate_for_slot(active);
-                if (active->hpF6 < active->hpMaxF8 || fig == NULL || (fig->ctrl7E & 6) == 6)
+                if (active->unkF6 < active->hpMaxF8 || fig == NULL || (fig->unk7E & 6) == 6)
                     target = active;
                 else
                     target = fig;
@@ -882,7 +845,7 @@ void hero_select_frame(struct MenuOwner *owner)
         {
             struct Fig *cand = candidate_for_slot(active);
 
-            if (active->spFC < active->spMaxFE || cand == NULL || (cand->ctrl7E & 6) == 6)
+            if (active->unkFC < active->spMaxFE || cand == NULL || (cand->unk7E & 6) == 6)
                 target = active;
             else
                 target = cand;
@@ -895,8 +858,8 @@ void hero_select_frame(struct MenuOwner *owner)
         {
             struct Fig *cand = candidate_for_slot(active);
 
-            if (active->hpF6 < active->hpMaxF8 || active->spFC < active->spMaxFE || cand == NULL
-                || (cand->ctrl7E & 6) == 6)
+            if (active->unkF6 < active->hpMaxF8 || active->unkFC < active->spMaxFE || cand == NULL
+                || (cand->unk7E & 6) == 6)
                 target = active;
             else
                 target = cand;
@@ -907,7 +870,7 @@ void hero_select_frame(struct MenuOwner *owner)
         }
         case 2:
             fig = candidate_for_slot(active);
-            if ((active->h11E & 0xF1AB) || fig == NULL || (fig->ctrl7E & 6) == 6)
+            if ((active->h11E & 0xF1AB) || fig == NULL || (fig->unk7E & 6) == 6)
                 target = active;
             else
                 target = fig;
@@ -950,11 +913,11 @@ void hero_select_frame(struct MenuOwner *owner)
         {
             if (gWorld->mode2BD & 0x80)
                 show_slot4_text_centered(gStatusTextTable[gSys[0x8C0]][2]);
-            else if (target->heroEC < 0)
-                show_slot4_text_centered(gStatusTextTable[gSys[0x8C0]][~target->heroEC]);
+            else if (target->unkEC < 0)
+                show_slot4_text_centered(gStatusTextTable[gSys[0x8C0]][~target->unkEC]);
             else
                 show_slot4_text_centered(*(*(u32 ***)target->tableF0)[gSys[0x8C0]]);
-            if ((target->ctrl7E & 6) == 2)
+            if ((target->unk7E & 6) == 2)
                 refresh_world_object(target, 0x11);
             else
                 refresh_world_object(target, 0xD);
@@ -1000,15 +963,15 @@ void hero_marker_sync(void)
         do
         {
             struct Fig *fig = *figSlot;
-            register u32 ctrl asm("r2") = fig->ctrl7E;
+            register u32 ctrl asm("r2") = fig->unk7E;
 
             if (((ctrl << 29) >> 30) == side && !(fig->flags110 & FIG_UNTARGETABLE) && (u8 *)fig + 8 != target)
             {
                 if ((ctrl & 6) == 4)
                 {
-                    m->x = fig->x40 + (fig->sub->unk4 << 8);
-                    m->y = fig->y44 + (fig->sub->unk5 << 8);
-                    m->z = fig->z48 + (fig->sub->unk6 << 8);
+                    m->x = fig->x40 + (((struct FigSub *)fig->body)->unk4 << 8);
+                    m->y = fig->y44 + (((struct FigSub *)fig->body)->unk5 << 8);
+                    m->z = fig->z48 + (((struct FigSub *)fig->body)->unk6 << 8);
                     ((struct MarkerBits *)m)->bit6 = 0;
                 }
                 else
@@ -1034,8 +997,8 @@ void hero_marker_sync(void)
         figp = &gWorld->list[6];
         if (FIG_SIDE(*figp) != 3 || ((*figp)->flags110 & FIG_UNTARGETABLE))
             figp = &gWorld->list[7];
-        m->x = (*figp)->x40 + ((*figp)->sub->unk4 << 8);
-        m->y = (*figp)->y44 + ((*figp)->sub->unk5 << 8);
+        m->x = (*figp)->x40 + (((struct FigSub *)(*figp)->body)->unk4 << 8);
+        m->y = (*figp)->y44 + (((struct FigSub *)(*figp)->body)->unk5 << 8);
         m->z = (*figp)->z48 + 0x2000;
         ((struct MarkerBits *)m)->bit6 = 1;
         m = m->link;
@@ -1170,7 +1133,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         else
         {
             struct Fig *owner28 = ((struct HeroRef *)target)->owner28;
-            s16 hero = owner28->heroEC;
+            s16 hero = owner28->unkEC;
 
             if (hero < 0)
             {
@@ -1202,7 +1165,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
 
     if ((gWorld->b2BE & 0x40) && target != NULL)
     {
-        idx = ~gWorld->active->heroEC;
+        idx = ~gWorld->active->unkEC;
         switch (gWorld->mode346)
         {
         case 0:
@@ -1254,7 +1217,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             switch (*gWorld->rowPtr2DC)
             {
             case 1:
-                if (f->hpF6 < f->hpMaxF8)
+                if (f->unkF6 < f->hpMaxF8)
                     ok = 1;
                 break;
             case 3:
@@ -1262,11 +1225,11 @@ void state_hero_menu_plain(struct MenuOwner *owner)
                     ok = 1;
                 break;
             case 11:
-                if (f->spFC < f->spMaxFE)
+                if (f->unkFC < f->spMaxFE)
                     ok = 1;
                 break;
             case 12:
-                if (f->hpF6 < f->hpMaxF8 || f->spFC < f->spMaxFE)
+                if (f->unkF6 < f->hpMaxF8 || f->unkFC < f->spMaxFE)
                     ok = 1;
                 break;
             case 2:

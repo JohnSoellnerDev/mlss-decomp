@@ -8,6 +8,7 @@
 #include "struct/trail_node.h"
 #include "struct/body_flag_bits.h"
 #include "struct/sprite_bit4.h"
+#include "struct/world.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -136,17 +137,6 @@ extern u8 gUnk_02000460[];
 
 struct Hero;
 
-struct World
-{
-    u8 filler0[0x0C];
-    u8 unkC;
-    u8 filler0D[0x70 - 0x0D];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    u8 filler78[0x24C - 0x78];
-    struct HeroBody *focus;
-};
-
 struct Hero
 {
     u8 filler0[0x08];
@@ -157,7 +147,7 @@ extern struct World *gWorld;
 
 static inline void *focus_obj(void)
 {
-    return gWorld->focus;
+    return gWorld->focus24C;
 }
 
 void on_arrive(struct HeroBody *body);
@@ -1064,7 +1054,7 @@ void fall_and_release(struct HeroBody *body)
     if (body->sprite->unk2 >= partner->sprite->unk2 + 0x20)
     {
         obj_detach_active(body->sprite);
-        if (gWorld->unkC & 0x80)
+        if (gWorld->flagsC & 0x80)
         {
             struct HeroBody *otherHero = heroB;
 
@@ -1093,10 +1083,10 @@ void place_at_focus_y(struct HeroBody *body)
     if (body->partner->child == NULL)
     {
         gUnk_02000052 = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action(body, 0, gActionCodes[(world->unkC >> 7) * 18] + ~body->data->pose, 0);
+        sprite_set_action(body, 0, gActionCodes[(world->flagsC >> 7) * 18] + ~body->data->pose, 0);
         spriteFlags = body->sprite->flags;
         body->sprite->flags = spriteFlags | 0x10;
-        body->targetZ = body->z = ((s32)(obj_last_y((*pworld)->focus) << 16) >> 8) + body->data->targetY;
+        body->targetZ = body->z = ((s32)(obj_last_y((*pworld)->focus24C) << 16) >> 8) + body->data->targetY;
         if (body->data->hp != 0)
         {
             place_targets(body, body->targetX / 0x100, body->targetY / 0x100, 0, -1);
@@ -1139,7 +1129,7 @@ void follow_focus_then_pose(struct HeroBody *body)
     {
         u8 offX = follow[1];
         u8 offY = follow[2];
-        s32 x = (s16)obj_last_x(world->focus) + offX;
+        s32 x = (s16)obj_last_x(world->focus24C) + offX;
         s32 y = (s16)obj_last_y(focus_obj()) + offY;
 
         place_targets(body, x, y, 0, -1);

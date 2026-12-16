@@ -12,6 +12,7 @@ void thunk_set_r0_91_jump(void);
 #include "struct/view_owner.h"
 #include "struct/status_sprite.h"
 #include "struct/menu_row_entry.h"
+#include "struct/party_data.h"
 
 struct ViewFrame
 {
@@ -200,17 +201,6 @@ struct MenuTileInfo
     u8 filler5[3];
 };
 
-/* The party data gParty points to (as menu_redraw_step reads it). */
-struct PartyData
-{
-    struct PartyBro bros[2];
-    u8 filler78[0x88 - 0x78];
-    u16 unk88;
-    u8 items8A[0xBA - 0x8A];  /* per gItemTable entry: count (99 max) */
-    u8 rowsBA[0xF2 - 0xBA];   /* per gRowTableC entry */
-    u8 rowsF2[0x38];          /* per gRowTable entry */
-};
-
 void *menu_obj_init(void *obj, u32 a, const void *tag, u32 c);
 void *init_map_obj(void *obj, u32 a, const void *tag, u32 layout, s32 x, s32 y, void *menu);
 
@@ -323,7 +313,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                             value = m->values58[pos];
                             if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
                                 || value > ((struct PartyData *)gParty)->unk88
-                                || ((struct PartyData *)gParty)->rowsBA[id] == 9)
+                                || ((struct PartyData *)gParty)->gearCCount[id] == 9)
                                 pal = 0xB;
                             draw_text(m->text60, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys[0x8C0]][0], pal);
                         }
@@ -332,7 +322,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                             value = m->values58[pos];
                             if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
                                 || value > ((struct PartyData *)gParty)->unk88
-                                || ((struct PartyData *)gParty)->rowsF2[id] == 9)
+                                || ((struct PartyData *)gParty)->gearCount[id] == 9)
                                 pal = 0xB;
                             draw_text(m->text60, 0x12, 0x18, i * 11, gRowTable[id].names[gSys[0x8C0]][0], pal);
                         }

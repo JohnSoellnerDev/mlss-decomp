@@ -5,26 +5,12 @@
 #include "struct/sprite_node.h"
 #include "struct/part.h"
 #include "struct/flags76_bits.h"
+#include "struct/status_obj.h"
 
 struct StatusChild
 {
     u8 filler0[0x18];
     u8 *classData;
-};
-
-struct StatusObj
-{
-    u8 filler0[0x18];
-    u8 *classData;
-    u8 filler1C[0x284 - 0x1C];
-    void *ptr284;
-    void *ptr288;
-    u8 filler28C[0x290 - 0x28C];
-    void *ptr290;
-    u8 filler294[0x2B8 - 0x294];
-    void *ptr2B8;
-    void *ptr2BC;
-    void *ptr2C0;
 };
 
 // The spawned child takes over two flag bits of its parent.
@@ -78,22 +64,22 @@ void part_rest_idle_b(struct Part *obj);
  * the task itself with taskKind. */
 void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
 {
-    obj->classData = gClassStatusObj;
+    obj->classData = (const u8 *)gClassStatusObj;
     run_pending_obj_callbacks();
-    heap_free_b(obj->ptr284);
-    heap_free_b(obj->ptr290);
-    if (obj->ptr288 != 0)
+    heap_free_b(obj->driver);
+    heap_free_b(obj->small);
+    if (obj->gfx != 0)
     {
-        heap_free_a(obj->ptr288);
+        heap_free_a(obj->gfx);
     }
     heap_free_b(gUnk_03001008);
-    if (obj->ptr2B8 != 0)
+    if (obj->menu != 0)
     {
-        menu_obj_free(obj->ptr2B8, 3);
+        menu_obj_free(obj->menu, 3);
     }
-    if (obj->ptr2BC != 0)
+    if (obj->map != 0)
     {
-        destroy_map_obj_loader(obj->ptr2BC, 3);
+        destroy_map_obj_loader(obj->map, 3);
     }
     if (obj->ptr2C0 != 0)
     {

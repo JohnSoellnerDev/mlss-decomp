@@ -5,6 +5,10 @@
 #include "struct/bits35_b.h"
 #include "struct/bits20_a.h"
 #include "struct/bits20_d.h"
+#include "struct/sprite_mode12.h"
+#include "struct/bits33_c.h"
+#include "struct/bits246.h"
+#include "struct/bits24.h"
 
 struct FollowFrame
 {
@@ -66,14 +70,6 @@ struct FollowVtbl
     struct FollowVtSlot step38;
 };
 
-struct Bits246
-{
-    u8 filler0[0x246];
-    u8 lo2 : 2;
-    u8 mid3 : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
 struct Bits351
 {
     u8 filler0[0x351];
@@ -126,13 +122,6 @@ struct Bits20B
     u8 bit4 : 1;
     u8 mid2 : 2;
     u8 bit7 : 1;
-} __attribute__((packed));
-
-struct Bits24
-{
-    u8 filler0[0x24];
-    u8 low3 : 3;
-    u8 rest : 5;
 } __attribute__((packed));
 
 struct BitsFB
@@ -627,27 +616,10 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
     }
 }
 
-/* unk33C bits 0-6: the index of the entry (obj->subs) the part touches */
-struct Bits33C
-{
-    u8 filler0[0x33C];
-    s8 index : 7;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
 struct Bits214
 {
     u8 filler0[0x214];
     u8 low3 : 3;
-    u8 rest : 5;
-} __attribute__((packed));
-
-/* ptr294 / aux36C flags12 bits 1-2 */
-struct SpriteMode12
-{
-    u8 filler0[0x12];
-    u8 bit0 : 1;
-    u8 mode : 2;
     u8 rest : 5;
 } __attribute__((packed));
 
@@ -688,7 +660,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((struct Bits358Lo *)sub)->bit3 = 0;
         ((struct Bits351 *)sub->ptr388)->bit6 = 0;
         ((struct Bits351 *)sub)->bit6 = 0;
-        ((struct Bits246 *)obj)->mid3 = 0;
+        ((struct Bits246 *)obj)->mid3_2 = 0;
         ((u8 *)obj)[0x20B] &= 0x7F;
         obj->unk208 |= 1;
         ((struct Bits214 *)sub)->low3 = 3;
@@ -832,7 +804,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         sound_stop_song(sub->bank54 == 0 ? 0x158 : 0x156);
         sub->rate4 = 0xB;
         sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.offset, 1);
-        ((struct SpriteMode12 *)sub->ptr294)->mode = 1;
+        ((struct SpriteMode12 *)sub->ptr294)->mode_2 = 1;
         set_slot_value(sub->bank54 == 0 ? 0x9C : 0x9A, -1);
         break;
     case 11:
@@ -845,7 +817,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((struct Bits214 *)sub)->low3 = 0;
         sub->rate4 = 0xC;
         obj_load_record(sub->aux36C, 5, 0, 0, 0);
-        ((struct SpriteMode12 *)sub->aux36C)->mode = 1;
+        ((struct SpriteMode12 *)sub->aux36C)->mode_2 = 1;
         break;
     case 12:
         if (sub->aux36C->unk21 == 5 && (sub->aux36C->flags12 & 8))
@@ -886,7 +858,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((struct Bits214 *)sub)->low3 = 3;
         ((u8 *)obj)[0x20B] &= 0x7F;
         obj->unk208 |= 1;
-        ((struct Bits246 *)obj)->mid3 = 0;
+        ((struct Bits246 *)obj)->mid3_2 = 0;
         sub->frame->first = zero;
         sub->rate4 = zero;
         ((struct Bits351 *)sub)->bit6 = 0;
@@ -978,7 +950,7 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
     unlink_d54(sub->aux36C);
     ((u8 *)obj)[0x20B] &= 0x7F; /* unk20A bit 15 */
     ((u8 *)obj)[0x208] |= 1;
-    ((struct Bits246 *)obj)->mid3 = 0;
+    ((struct Bits246 *)obj)->mid3_2 = 0;
     ((u8 *)sub)[0x351] &= 0x7F;
     sub->frame->first = 0;
     sub->rate4 = 0;

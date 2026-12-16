@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "struct/oam_node.h"
 #include "struct/contact_bits.h"
+#include "struct/tile.h"
 
 struct PartShapeSrc
 {
@@ -856,18 +857,6 @@ void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 
 
 u32 arc_tan2(s32 x, s32 y);
 
-/* one map cell as tile_query and tile_ptr_at return it */
-struct Tile
-{
-    u16 kindA : 3;
-    u16 shape : 4;
-    u16 unk7 : 9;
-    u16 kindC : 4;
-    u16 unk20 : 9;
-    u32 mode : 2;   /* read as a 32-bit field, so no 16-bit zero extension is generated */
-    u32 unk31 : 1;
-};
-
 /* ContactObj.moveBits25 and flags26 as bit fields, laid over a ContactObj. */
 struct StepBits
 {
@@ -1019,26 +1008,26 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if (tile->kindA > 3u)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                             {
-                                if (tile->kindA == 4)
+                                if ((u16)tile->kindA == 4)
                                     hBase += obj->posX & 0xF00;
-                                else if (tile->kindA == 5)
+                                else if ((u16)tile->kindA == 5)
                                     hBase += 0x1000 - (obj->posX & 0xF00);
                             }
                             else
                                 sub = obj->box2W278 >> 1;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
-                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && (u16)tile->kindA == 1 && tile->shape == 1))
                         {
                             s32 edge;
 
@@ -1058,34 +1047,34 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         sub = 0;
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            if ((u32)(u16)tile->kindC - 4 <= 2)
                             {
                                 if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                     hHigh += 0x400;
-                                else if (tile->mode & STEP_BITS(obj)->art)
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                                 {
-                                    if (tile->kindC == 4)
+                                    if ((u16)tile->kindC == 4)
                                         hHigh += obj->posX & 0xF00;
-                                    else if (tile->kindC == 5)
+                                    else if ((u16)tile->kindC == 5)
                                         hHigh += 0x1000 - (obj->posX & 0xF00);
                                 }
                                 else
                                     sub = obj->box2W278 >> 1;
                             }
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        if ((pass != 0 || tile->kindC > 7)
+                        if ((pass != 0 || (u16)tile->kindC > 7)
                             && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
                                  && hHigh - sub > obj->tgtZ)
-                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && (u16)tile->kindC == 1)))
                         {
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y1 = (row + 1) << 12;
-                            if (tile->kindC == 14 && i == tgtLeft / 0x1000)
+                            if ((u16)tile->kindC == 14 && i == tgtLeft / 0x1000)
                             {
                                 if (y1 - curFront - (curLeft - x0) > 0)
                                 {
@@ -1103,7 +1092,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
-                            else if (tile->kindC == 12 && i == end)
+                            else if ((u16)tile->kindC == 12 && i == end)
                             {
                                 if (y1 - curFront - (x1 - curRight) > 0)
                                 {
@@ -1124,7 +1113,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
                             {
                                 ok = pass;
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     y1 -= 0x800;
@@ -1153,7 +1142,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         }
                     }
                     if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
-                        && !((obj->flags210 & 1) && (tile->mode & STEP_BITS(obj)->art)))
+                        && !((obj->flags210 & 1) && ((u32)tile->mode & STEP_BITS(obj)->art)))
                     {
                         if (hLow == -1 || hHigh != obj->tgtZ)
                         {
@@ -1174,7 +1163,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y1 = (row + 1) << 12;
-                            if (tile->kindC == 13 && i == tgtLeft / 0x1000)
+                            if ((u16)tile->kindC == 13 && i == tgtLeft / 0x1000)
                             {
                                 if (y1 - curFront - (curLeft - x0) > 0)
                                 {
@@ -1192,7 +1181,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
-                            else if (tile->kindC == 15 && i == end)
+                            else if ((u16)tile->kindC == 15 && i == end)
                             {
                                 if (y1 - curFront - (x1 - curRight) > 0)
                                 {
@@ -1212,7 +1201,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             }
                             else
                             {
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 9:
                                     y1 -= 0x800;
@@ -1260,26 +1249,26 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if (tile->kindA > 3u)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                             {
-                                if (tile->kindA == 4)
+                                if ((u16)tile->kindA == 4)
                                     hBase += obj->posX & 0xF00;
-                                else if (tile->kindA == 5)
+                                else if ((u16)tile->kindA == 5)
                                     hBase += 0x1000 - (obj->posX & 0xF00);
                             }
                             else
                                 sub = obj->box2W278 >> 1;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
-                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && (u16)tile->kindA == 1 && tile->shape == 1))
                         {
                             s32 edge;
 
@@ -1299,34 +1288,34 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         sub = 0;
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            if ((u32)(u16)tile->kindC - 4 <= 2)
                             {
                                 if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                     hHigh += 0x400;
-                                else if (tile->mode & STEP_BITS(obj)->art)
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                                 {
-                                    if (tile->kindC == 4)
+                                    if ((u16)tile->kindC == 4)
                                         hHigh += obj->posX & 0xF00;
-                                    else if (tile->kindC == 5)
+                                    else if ((u16)tile->kindC == 5)
                                         hHigh += 0x1000 - (obj->posX & 0xF00);
                                 }
                                 else
                                     sub = obj->box2W278 >> 1;
                             }
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        if ((pass != 0 || tile->kindC > 7)
+                        if ((pass != 0 || (u16)tile->kindC > 7)
                             && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
                                  && hHigh - sub > obj->tgtZ)
-                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && (u16)tile->kindC == 1)))
                         {
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y0 = row << 12;
-                            if (tile->kindC == 15 && i == tgtLeft / 0x1000)
+                            if ((u16)tile->kindC == 15 && i == tgtLeft / 0x1000)
                             {
                                 if ((curBack - y0) - (curLeft - x0) > 0)
                                 {
@@ -1342,7 +1331,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
-                            else if (tile->kindC == 13 && i == end)
+                            else if ((u16)tile->kindC == 13 && i == end)
                             {
                                 if ((curBack - y0) - (x1 - curRight) > 0)
                                 {
@@ -1361,7 +1350,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
                             {
                                 ok = pass;
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     break;
@@ -1390,7 +1379,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         }
                     }
                     if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
-                        && !((obj->flags210 & 1) && (tile->mode & STEP_BITS(obj)->art)))
+                        && !((obj->flags210 & 1) && ((u32)tile->mode & STEP_BITS(obj)->art)))
                     {
                         if (hLow == -1 || hHigh != obj->tgtZ)
                         {
@@ -1411,7 +1400,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y0 = row << 12;
-                            if (tile->kindC == 12 && i == tgtLeft / 0x1000)
+                            if ((u16)tile->kindC == 12 && i == tgtLeft / 0x1000)
                             {
                                 if ((curBack - y0) - (curLeft - x0) > 0)
                                 {
@@ -1427,7 +1416,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
-                            else if (tile->kindC == 14 && i == end)
+                            else if ((u16)tile->kindC == 14 && i == end)
                             {
                                 if ((curBack - y0) - (x1 - curRight) > 0)
                                 {
@@ -1445,7 +1434,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             }
                             else
                             {
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     y0 += 0x800;
@@ -1493,26 +1482,26 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if (tile->kindA > 3u)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                             {
-                                if (tile->kindA == 6)
+                                if ((u16)tile->kindA == 6)
                                     hBase += 0x1000 - (obj->posY & 0xF00);
-                                else if (tile->kindA == 4)
+                                else if ((u16)tile->kindA == 4)
                                     hBase += 0x1000;
                             }
                             else
                                 sub = obj->box2D27C;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
-                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && (u16)tile->kindA == 1 && tile->shape == 1))
                         {
                             s32 edge;
 
@@ -1532,34 +1521,34 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         sub = 0;
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            if ((u32)(u16)tile->kindC - 4 <= 2)
                             {
                                 if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                     hHigh += 0x400;
-                                else if (tile->mode & STEP_BITS(obj)->art)
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                                 {
-                                    if (tile->kindC == 6)
+                                    if ((u16)tile->kindC == 6)
                                         hHigh += 0x1000 - (obj->posY & 0xF00);
-                                    else if (tile->kindC == 4)
+                                    else if ((u16)tile->kindC == 4)
                                         hHigh += 0x1000;
                                 }
                                 else
                                     sub = obj->box2D27C;
                             }
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        if ((pass != 0 || tile->kindC > 7)
+                        if ((pass != 0 || (u16)tile->kindC > 7)
                             && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
                                  && hHigh - sub > obj->tgtZ)
-                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && (u16)tile->kindC == 1)))
                         {
                             y0 = i << 12;
                             y1 = (i + 1) << 12;
                             x1 = (col + 1) << 12;
-                            if (tile->kindC == 14 && i == tgtFront / 0x1000)
+                            if ((u16)tile->kindC == 14 && i == tgtFront / 0x1000)
                             {
                                 if ((x1 - curLeft) - (curFront - y0) > 0)
                                 {
@@ -1577,7 +1566,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
-                            else if (tile->kindC == 15 && i == end)
+                            else if ((u16)tile->kindC == 15 && i == end)
                             {
                                 if ((x1 - curLeft) - (y1 - curBack) > 0)
                                 {
@@ -1598,7 +1587,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
                             {
                                 ok = pass;
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     y1 -= 0x800;
@@ -1627,7 +1616,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         }
                     }
                     if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
-                        && !((obj->flags210 & 1) && (tile->mode & STEP_BITS(obj)->art)))
+                        && !((obj->flags210 & 1) && ((u32)tile->mode & STEP_BITS(obj)->art)))
                     {
                         if (hLow == -1 || hHigh != obj->tgtZ)
                         {
@@ -1648,7 +1637,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             y0 = i << 12;
                             y1 = (i + 1) << 12;
                             x1 = (col + 1) << 12;
-                            if (tile->kindC == 13 && i == tgtFront / 0x1000)
+                            if ((u16)tile->kindC == 13 && i == tgtFront / 0x1000)
                             {
                                 if ((x1 - curLeft) - (curFront - y0) > 0)
                                 {
@@ -1666,7 +1655,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
-                            else if (tile->kindC == 12 && i == end)
+                            else if ((u16)tile->kindC == 12 && i == end)
                             {
                                 if ((x1 - curLeft) - (y1 - curBack) > 0)
                                 {
@@ -1686,7 +1675,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             }
                             else
                             {
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     y0 += 0x800;
@@ -1734,26 +1723,26 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if (tile->kindA > 3u)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                             {
-                                if (tile->kindA == 6)
+                                if ((u16)tile->kindA == 6)
                                     hBase += 0x1000 - (obj->posY & 0xF00);
-                                else if (tile->kindA == 5)
+                                else if ((u16)tile->kindA == 5)
                                     hBase += 0x1000;
                             }
                             else
                                 sub = obj->box2D27C;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->tgtZ && hBase - sub > curBase)
-                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && tile->kindA == 1 && tile->shape == 1))
+                            || (!(obj->flags210 & 2) && hBase == obj->tgtZ && (u16)tile->kindA == 1 && tile->shape == 1))
                         {
                             s32 edge;
 
@@ -1773,34 +1762,34 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         sub = 0;
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            if ((u32)(u16)tile->kindC - 4 <= 2)
                             {
                                 if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                     hHigh += 0x400;
-                                else if (tile->mode & STEP_BITS(obj)->art)
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                                 {
-                                    if (tile->kindC == 6)
+                                    if ((u16)tile->kindC == 6)
                                         hHigh += 0x1000 - (obj->posY & 0xF00);
-                                    else if (tile->kindC == 5)
+                                    else if ((u16)tile->kindC == 5)
                                         hHigh += 0x1000;
                                 }
                                 else
                                     sub = obj->box2D27C;
                             }
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        if ((pass != 0 || tile->kindC > 7)
+                        if ((pass != 0 || (u16)tile->kindC > 7)
                             && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
                                  && hHigh - sub > obj->tgtZ)
-                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && tile->kindC == 1)))
+                                || (!(obj->flags210 & 2) && hHigh == obj->tgtZ && tile->shape == 1 && (u16)tile->kindC == 1)))
                         {
                             y0 = i << 12;
                             y1 = (i + 1) << 12;
                             x0 = col << 12;
-                            if (tile->kindC == 12 && i == tgtFront / 0x1000)
+                            if ((u16)tile->kindC == 12 && i == tgtFront / 0x1000)
                             {
                                 if ((curRight - x0) - (curFront - y0) > 0)
                                 {
@@ -1816,7 +1805,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
-                            else if (tile->kindC == 13 && i == end)
+                            else if ((u16)tile->kindC == 13 && i == end)
                             {
                                 if ((curRight - x0) - (y1 - curBack) > 0)
                                 {
@@ -1835,7 +1824,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             else if ((obj->flags210 & 4) || (tile->shape != 5 && tile->shape != 7))
                             {
                                 ok = pass;
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     y1 -= 0x800;
@@ -1864,7 +1853,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                         }
                     }
                     if ((obj->flags20D & 0x20) && hBase < obj->tgtZ
-                        && !((obj->flags210 & 1) && (tile->mode & STEP_BITS(obj)->art)))
+                        && !((obj->flags210 & 1) && ((u32)tile->mode & STEP_BITS(obj)->art)))
                     {
                         if (hLow == -1 || hHigh != obj->tgtZ)
                         {
@@ -1885,7 +1874,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             y0 = i << 12;
                             y1 = (i + 1) << 12;
                             x0 = col << 12;
-                            if (tile->kindC == 15 && i == tgtFront / 0x1000)
+                            if ((u16)tile->kindC == 15 && i == tgtFront / 0x1000)
                             {
                                 if ((curRight - x0) - (curFront - y0) > 0)
                                 {
@@ -1901,7 +1890,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                                     STEP_SIDES(obj)->sides |= 2;
                                 }
                             }
-                            else if (tile->kindC == 14 && i == end)
+                            else if ((u16)tile->kindC == 14 && i == end)
                             {
                                 if ((curRight - x0) - (y1 - curBack) > 0)
                                 {
@@ -1919,7 +1908,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                             }
                             else
                             {
-                                switch ((u32)tile->kindC)
+                                switch ((u32)(u16)tile->kindC)
                                 {
                                 case 8:
                                     y0 += 0x800;
@@ -1960,14 +1949,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u)
+                    if ((u16)tile->kindA > 3u)
                     {
                         if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                             hBase += 0x400;
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                     }
-                    else if (tile->mode & STEP_BITS(obj)->art)
+                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
                     {
@@ -1980,14 +1969,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u32)(u16)tile->kindC - 4 <= 2)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hHigh += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
                             && hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
@@ -2014,14 +2003,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u)
+                    if ((u16)tile->kindA > 3u)
                     {
                         if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                             hBase += 0x400;
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                     }
-                    else if (tile->mode & STEP_BITS(obj)->art)
+                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
                     {
@@ -2034,14 +2023,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u32)(u16)tile->kindC - 4 <= 2)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hHigh += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
                             && hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
@@ -2068,14 +2057,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u)
+                    if ((u16)tile->kindA > 3u)
                     {
                         if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                             hBase += 0x400;
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                     }
-                    else if (tile->mode & STEP_BITS(obj)->art)
+                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && (cy << 12) < curBack)
                     {
@@ -2088,14 +2077,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u32)(u16)tile->kindC - 4 <= 2)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hHigh += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
                             && hHigh - sub > curBase && (cy << 12) < curBack)
@@ -2122,14 +2111,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 {
                     tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
-                    if (tile->kindA > 3u)
+                    if ((u16)tile->kindA > 3u)
                     {
                         if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                             hBase += 0x400;
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                     }
-                    else if (tile->mode & STEP_BITS(obj)->art)
+                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
                         sub = 0x1000;
                     if (hBase - sub > obj->tgtZ && hBase - sub > curBase && (cy << 12) < curBack)
                     {
@@ -2142,14 +2131,14 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                     if (obj->flags210 & 0x40)
                     {
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u32)(u16)tile->kindC - 4 <= 2)
                         {
                             if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
                                 hHigh += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
-                        else if (tile->mode & STEP_BITS(obj)->art)
+                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->tgtZ && hLow < curTop
                             && hHigh - sub > curBase && (cy << 12) < curBack)

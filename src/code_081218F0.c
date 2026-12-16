@@ -8,6 +8,7 @@
 #include "struct/screen_view.h"
 #include "struct/view_owner.h"
 #include "struct/sys_view.h"
+#include "struct/party_state.h"
 
 struct SpriteObj;
 
@@ -1098,18 +1099,6 @@ u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 
 extern const struct GearRow gRowTable[];
 u16 *draw_markers(u16 *oam, u8 cur, u8 other);
-
-struct PartyState
-{
-    struct PartyMember members[2];
-    u16 unk78[8];
-    u16 unk88;
-    u8 unk8A[0x20];
-    u8 unkAA[8];
-    u8 unkB2[8];
-    u8 unkBA[0x38];
-    u8 unkF2[0x38];
-};
 
 #define PARTY ((struct PartyState *)gParty)
 

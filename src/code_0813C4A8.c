@@ -6,58 +6,7 @@
 #include "struct/flag_bits.h"
 #include "struct/vec3.h"
 #include "struct/sensor_box.h"
-struct Obj
-{
-    u8 filler0[0x2];
-    u8 facing;
-    u8 filler3[0xC - 0x3];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 dz;
-    u8 filler1C[0x24 - 0x1C];
-    u8 sector;
-    u8 filler25[0x28 - 0x25];
-    struct Obj *entA;
-    struct Obj *entB;
-    u8 filler30[0x1B4 - 0x30];
-    struct RomBox *romBox;
-    u8 filler1B8[0x1C0 - 0x1B8];
-    s32 zSpan;
-    u8 filler1C4[0x1CC - 0x1C4];
-    s32 unk1CC;
-    u8 filler1D0[0x200 - 0x1D0];
-    struct Obj *tgtA;
-    struct Obj *tgtB;
-    u8 filler208[0x20D - 0x208];
-    u8 flags20D;
-    u8 filler20E[0x214 - 0x20E];
-    u8 mode;
-    u8 filler215;
-    u8 unk216;
-    u8 filler217[0x23E - 0x217];
-    s16 speed;
-    u8 filler240[0x242 - 0x240];
-    s16 vx;
-    s16 vy;
-    u8 filler246[0x248 - 0x246];
-    s32 zRest;
-    u8 filler24C[0x258 - 0x24C];
-    s32 zVel;
-    u8 filler25C[0x294 - 0x25C];
-    u8 *rec;
-    u8 filler298[0x2C4 - 0x298];
-    s32 zStart;
-    s32 zLimit;
-    u8 filler2CC[0x2D4 - 0x2CC];
-    s32 zTarget;
-    u8 filler2D8[0x2DC - 0x2D8];
-    s16 zSpeed;                /* z change per frame of a z move */
-    u16 steps;                 /* frames left in the current z move */
-    u8 filler2E0[0x344 - 0x2E0];
-    struct Actor *child;
-};
-
+#include "struct/obj.h"
 struct ActorChild
 {
     u8 filler0[0x11];
@@ -231,7 +180,7 @@ u32 step_z(struct Obj *obj)
 {
     if (obj->steps == 0)
         return 0;
-    obj->dz += obj->zSpeed;
+    obj->dz += (s16)obj->zspeed;
     obj->steps--;
     return obj->steps != 0;
 }
@@ -1406,7 +1355,7 @@ void move_toward_partner(void);
  * next update runs at once, otherwise it moves toward its partner when the wait is over. */
 void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
 {
-    struct Actor *child = ent->child;
+    struct Actor *child = (struct Actor *)ent->linked;
     struct AimSub *sub = (struct AimSub *)((u8 *)child + 0x58);
     struct ActorParams *params = (struct ActorParams *)((u8 *)child + 0x100);
     u16 pick;
@@ -1416,7 +1365,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
 
     pick = rand_below(4, mt19937_next());
     ((struct FlagBits *)&ent->flags20D)->bit2 = 0;
-    obj_set_cell_coord(child, 8, ((u32)ent->sector << 29) >> 30);
+    obj_set_cell_coord(child, 8, ((u32)ent->flags24 << 29) >> 30);
     flags_obj_set_mode(child, (s8)child->modes[pick]);
     set_half_23e(child, params->speeds[pick]);
     obj_set_active(child, 1);
@@ -1429,7 +1378,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     spawnX = ent->x;
     spawnY = ent->y;
     spawnZ = ent->z + ent->dz + 0x600;
-    switch (((u32)ent->sector << 29) >> 29)
+    switch (((u32)ent->flags24 << 29) >> 29)
     {
     case DIR8_UP:
         spawnY -= 0x100;
@@ -1447,13 +1396,13 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
         break;
     }
     obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
-    obj_set_cell_coord(ent, (((u32)ent->sector << 29) >> 30) + 4, 0);
+    obj_set_cell_coord(ent, (((u32)ent->flags24 << 29) >> 30) + 4, 0);
     ((struct ModeBits *)&ent->mode)->low3 = 1;
     sub->waitTimer = params->waitTimes[pick];
     if (sub->waitTimer != 0)
     {
         *out = (u32)tick_body_timer;
-        ent->child->afterWait = (void *)move_toward_partner;
+        ((struct Actor *)ent->linked)->afterWait = (void *)move_toward_partner;
     }
     else
     {

@@ -2,6 +2,7 @@
 #include "struct/action_record.h"
 #include "struct/action_obj.h"
 #include "struct/action_flag_bits.h"
+#include "struct/action_part.h"
 
 struct MarkerFlagBits
 {
@@ -10,34 +11,6 @@ struct MarkerFlagBits
     u8 bit4 : 1;
     u8 mid : 2;
     u8 bit7 : 1;
-};
-
-struct ActionPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 kind;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 hp;             /* 0 knocks it out */
-    u8 filler0F8[0x102 - 0xF8];
-    s16 attack;
-    s16 defense;
-    u8 filler106[0x10A - 0x106];
-    u16 attackScale;    /* 8.8 */
-    u16 defenseScale;   /* 8.8 */
-    u8 filler10E[0x11E - 0x10E];
-    u16 flags11E;
-    u8 filler120;
-    u8 bits121_lo : 4;
-    u8 bits121_mid : 3;
-    u8 bits121_hi : 1;
-    u8 filler122[0x124 - 0x122];
-    u16 damageScale;    /* 8.8, used once by attach_marker_to_part */
-    u8 filler126[0x12B - 0x126];
-    u8 unk12B;          /* 1: damage x1.75 in action_factor's 0x10 path */
 };
 
 struct ActionHero

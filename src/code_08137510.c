@@ -6,15 +6,12 @@
 #include "struct/vec3.h"
 #include "struct/fade.h"
 #include "struct/bit6_byte.h"
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 flags11;
-    u8 filler12[0x20 - 0x12];
-    u8 unk20;
-    u8 unk21;
-};
+#include "struct/sprite.h"
+#include "struct/t3d_node.h"
+#include "struct/t3d_l.h"
+#include "struct/t3d_c.h"
+#include "struct/t3d_f.h"
+#include "struct/t3d_model.h"
 
 struct Enemy
 {
@@ -114,58 +111,6 @@ struct Bit01Byte
     u8 bit0 : 1;
     u8 bit1 : 1;
     u8 rest : 6;
-};
-
-struct T3dNode
-{
-    struct T3dNode *prev0;
-    struct T3dNode *child4;
-    struct T3dNode *child8;
-};
-
-struct T3dL
-{
-    u8 filler0[4];
-    struct Vec3 unk4;
-    struct Vec3 unk18;
-    struct Vec3 unk2C;
-    struct Mat4 unk40;
-};
-
-struct T3dC
-{
-    u8 filler0[8];
-    struct Vec3 unk8;
-    struct Vec3 unk1C;
-    struct Vec3 unk30;
-    struct Vec3 unk44;
-    struct Mat4 unk58;
-};
-
-struct T3dF
-{
-    s32 unk0;
-    s32 unk4;
-    s32 count8;
-    struct T3dNode *root;
-    u8 filler10[0x10];
-    struct Vec3 unk20;
-    struct Vec3 unk34;
-    struct Mat4 unk48;
-    struct Mat4 unk8C;
-    s32 unkD0;
-    void *unkD4;
-    s32 unkD8;
-    void *unkDC;
-};
-
-struct T3dModel
-{
-    struct T3dC *unk0;
-    struct T3dL *unk4;
-    s32 unk8;
-    struct T3dNode *unkC;
-    struct Mat4 unk10;
 };
 
 extern u16 gUnk_02000050[];
@@ -567,7 +512,7 @@ void obj_find_active_state(void *ctx, struct Enemy *obj, u32 *out)
 
 static inline void set_bit6_flag(struct Sprite *spr, u32 v)
 {
-    ((struct Bit6Byte *)&spr->flags11)->bit6 = v;
+    ((struct Bit6Byte *)&spr->unk11)->bit6 = v;
 }
 
 /* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
@@ -584,7 +529,7 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     clearBit0Mask = -2;
     clearBit1Mask = -3;
     sprite = obj->sprite;
-    bit6 = ((u32)sprite->flags11 << 25) >> 31;
+    bit6 = ((u32)sprite->unk11 << 25) >> 31;
     obj_set_state(obj, 1);
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, sprite->unk21 + 4, 0);

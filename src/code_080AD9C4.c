@@ -9,77 +9,13 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/key_state.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x75 - 0x70];
-    u8 order;
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    u16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u8 filler94[0x9C - 0x94];
-    u32 place;
-    s32 counter;
-    u32 unkA4;
-    s32 unkA8;
-    s16 step;
-    u16 speedX; /* bounce off a target: x speed (8.8), see hero_b_fall_and_land */
-    u8 filler0B0[0xB2 - 0xB0];
-    u16 speedZ; /* bounce off a target: upward speed (8.8) */
-    u8 filler0B4[0xC3 - 0xB4];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x0C];
-    u8 flags;
-    u8 filler0D[0x58 - 0x0D];
-    struct Hero *slots[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct WorldLink *list;
-    u8 filler7C[0x24C - 0x7C];
-    void *trackedObj;
 };
 
 extern struct KeyState gSys;
@@ -113,7 +49,7 @@ void hero_b_place_beside_partner(struct HeroBody *body)
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *target = body->partner;
 
-    if ((target->x - body_b->x) / 0x10 < -0x2D0)
+    if ((target->posX - body_b->posX) / 0x10 < -0x2D0)
     {
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
@@ -165,7 +101,7 @@ void hero_b_join_partner(struct HeroBody *body)
     {
         if (body_b->place != 0)
         {
-            effect_spawn_at(0x2FF9, body_b->x / 0x100, body_b->y / 0x100, body_b->z / 0x100, body_b);
+            effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
             set_slot_value(0x30, -1);
             if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
             {
@@ -216,22 +152,22 @@ void hero_b_fall_and_land(struct HeroBody *body)
     struct HeroBody *body_b = &hero_b->body;
     s32 slowed;
 
-    slowed = (s16)body_b->speedX * 0xDE;
+    slowed = (s16)body_b->unkAE * 0xDE;
     if (slowed < 0)
         slowed += 0xFF;
-    body_b->speedX = slowed >> 8;
-    body_b->speedZ -= 0x80;
-    body_b->x += (s16)body_b->speedX;
-    body_b->z += (s16)body_b->speedZ;
-    if (body_b->z <= -0x400)
+    body_b->unkAE = slowed >> 8;
+    body_b->jitterY -= 0x80;
+    body_b->posX += (s16)body_b->unkAE;
+    body_b->posZ += (s16)(u16)body_b->jitterY;
+    if (body_b->posZ <= -0x400)
     {
         set_slot_value(0x47, -1);
-        body_b->speedX = 0;
-        body_b->speedZ = 0;
-        body_b->z = 0;
+        body_b->unkAE = 0;
+        body_b->jitterY = 0;
+        body_b->posZ = 0;
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+            body_b->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
             body_b->progress = 0;
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
@@ -256,7 +192,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
     state_stack_advance_progress(body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
-        body_b->z = 0;
+        body_b->posZ = 0;
         set_slot_value(0x53, -1);
 
         // Hero B.

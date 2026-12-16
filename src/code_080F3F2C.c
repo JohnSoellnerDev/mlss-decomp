@@ -3,6 +3,8 @@
 #include "struct/entry.h"
 #include "struct/slot.h"
 #include "struct/sys_pal.h"
+#include "struct/owner.h"
+#include "struct/owner_state.h"
 
 struct Obj
 {
@@ -30,18 +32,6 @@ struct World
     struct Entry *entries284[2];
     u8 filler28C[0x368 - 0x28C];
     struct Obj *obj368;
-};
-
-struct OwnerState
-{
-    u8 filler0[0x179C];
-    u8 slotCode;
-};
-
-struct Owner
-{
-    u8 filler0[0x2C];
-    struct OwnerState *state;
 };
 
 struct Cmd
@@ -160,7 +150,7 @@ struct WorkSlot
 #define WORK_SLOT_ENTRY(idx) ((struct Entry *)((struct WorkSlot *)(gWorkBuf + 0x980) + (idx) - 8))
 
 /* The slot a script owner runs on: slot codes 1-6 are slots 0-5, codes 7 and up slots 0 and up. */
-#define OWNER_SLOT(owner) ((owner)->state->slotCode - ((owner)->state->slotCode <= 6 ? 1 : 7))
+#define OWNER_SLOT(owner) ((owner)->unk2C->slotCode - ((owner)->unk2C->slotCode <= 6 ? 1 : 7))
 
 /* Script arguments for a fixed-point value: either a whole number, or ARG_FRACTION | n for n/16. */
 #define ARG_FRACTION 0x40
@@ -198,9 +188,9 @@ u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, 
     u32 resetMode;
     u8 *slot;
 
-    slot = (u8 *)owner->state + (cmd->unk4 << 8) + 0x700;
+    slot = (u8 *)owner->unk2C + (cmd->unk4 << 8) + 0x700;
     resetMode = 1;
-    ((struct ScriptSlotNibbles *)((u8 *)owner->state + (cmd->unk4 << 8) + 0x700))->ownSlot = cmd->unk4;
+    ((struct ScriptSlotNibbles *)((u8 *)owner->unk2C + (cmd->unk4 << 8) + 0x700))->ownSlot = cmd->unk4;
     if ((cmd->unk0 & 1) != 0)
     {
         node->unkA0 |= 4;
@@ -247,10 +237,10 @@ u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
     u32 cond;
     u32 active;
     u32 cmp;
-    if (owner->state->slotCode <= 6)
-        slotIdx = owner->state->slotCode - 1;
+    if (owner->unk2C->slotCode <= 6)
+        slotIdx = owner->unk2C->slotCode - 1;
     else
-        slotIdx = owner->state->slotCode - 7;
+        slotIdx = owner->unk2C->slotCode - 7;
     cond = *args++;
     if (cond == 0)
     {
@@ -278,7 +268,7 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
     u8 idx;
     u32 arg;
 
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     arg = cmd->unk0;
     switch ((s32)arg >> 1)
     {
@@ -337,7 +327,7 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
     s32 op;
     u32 value;
 
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     op = *args++;
     switch (op)
     {
@@ -606,10 +596,10 @@ u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct Obj *obj, s
     u32 valueFlag;
     s32 value;
 
-    if (owner->state->slotCode <= 6)
-        idx = owner->state->slotCode - 1;
+    if (owner->unk2C->slotCode <= 6)
+        idx = owner->unk2C->slotCode - 1;
     else
-        idx = owner->state->slotCode - 7;
+        idx = owner->unk2C->slotCode - 7;
     if (cmd->unk0 != 0)
     {
         cmd->unk8 = cmd->unk8 << 4;
@@ -633,7 +623,7 @@ u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct Obj *obj, s
 u32 cmd_slot_set_position(struct Owner *owner, u32 unused, struct Cmd *cmd)
 {
     u8 slot;
-    slot = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    slot = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     if ((cmd->unk0 & 2) != 0)
     {
         cmd->unk4 = cmd->unk4 << 4;
@@ -734,7 +724,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
     struct Entry *slotEntry;
     struct Obj *obj;
 
-    slot = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    slot = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     refresh_slot_view(owner, slot);
     if (slot <= 7)
         slotEntry = WORLD_SLOT_ENTRY(slot);
@@ -771,7 +761,7 @@ u32 cmd_slot_set_flags(struct Owner *owner, void *unused, struct SlotActionCmd *
     struct Entry *entry;
     struct Obj *obj;
 
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     refresh_slot_view(owner, idx);
     if (idx <= 7)
         entry = WORLD_SLOT_ENTRY(idx);
@@ -808,7 +798,7 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
     struct Entry *entry;
     struct Obj *obj;
 
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     refresh_slot_view(owner, idx);
     if (idx <= 7)
         entry = WORLD_SLOT_ENTRY(idx);
@@ -835,7 +825,7 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
     struct Entry *entry;
     struct Obj *obj;
 
-    idx = owner->state->slotCode <= 6 ? owner->state->slotCode - 1 : owner->state->slotCode - 7;
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     if (idx <= 7)
         entry = WORLD_SLOT_ENTRY(idx);
     else
@@ -876,7 +866,7 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
         ((struct Obj *)dst)->unkA0 |= 0x800;
         ((struct ScriptSlotNibbles *)dst)->linkedSlot = cmd->unk0;
     }
-    dst = (u8 *)owner->state + ((cmd->unk0 << 8) + 0x700);
+    dst = (u8 *)owner->unk2C + ((cmd->unk0 << 8) + 0x700);
     refresh_slot_view(owner, (s16)cmd->unk0);
     if ((s32)cmd->unk0 <= 7)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
@@ -952,7 +942,7 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
         ((struct Obj *)script)->unkA0 |= 0x800;
         ((struct ScriptSlotNibbles *)script)->linkedSlot = cmd->slot;
     }
-    script = (u8 *)owner->state + 0x700 + (cmd->slot << 8);
+    script = (u8 *)owner->unk2C + 0x700 + (cmd->slot << 8);
     refresh_slot_view(owner, (s16)cmd->slot);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ENTRY(cmd->slot);
@@ -1001,7 +991,7 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
     struct Obj *obj;
     struct Entry *entry;
 
-    slot = owner->state->slotCode - 7;
+    slot = owner->unk2C->slotCode - 7;
     mode = cmd->unk0;
     switch (mode)
     {
@@ -1221,7 +1211,7 @@ u32 cmd_set_var_distance(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8 *f
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(
             (posB[1] - pos[1]) * (posB[1] - pos[1]) + (posB[2] - pos[2]) * (posB[2] - pos[2]) + (posB[3] - pos[3]) * (posB[3] - pos[3])) / 0x10;
     }
-    set_var(frame, thread + 0x18, (u8 *)owner->state + 0x1794, thread + 0xA8, *(s16 *)cmd, distance);
+    set_var(frame, thread + 0x18, (u8 *)owner->unk2C + 0x1794, thread + 0xA8, *(s16 *)cmd, distance);
     return 1;
 }
 /* Script command: stores a value from one of ten battle sources (cmd->unk4) into script
@@ -1277,6 +1267,6 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         value = ((u32)*((u8 *)gWorld + 0x2C1) << 30) >> 31;
         break;
     }
-    set_var(frame, thread + 0x18, (u8 *)owner->state + 0x1794, thread + 0xA8, *(s16 *)cmd, value);
+    set_var(frame, thread + 0x18, (u8 *)owner->unk2C + 0x1794, thread + 0xA8, *(s16 *)cmd, value);
     return 1;
 }

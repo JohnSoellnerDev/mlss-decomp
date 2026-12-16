@@ -5,6 +5,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/flags79_bit5.h"
+#include "struct/actor_obj.h"
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
@@ -22,55 +23,6 @@ struct ActorPart
     s16 slot;
     u8 filler2[0x11E - 0xEE];
     u16 unk11E;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x08];
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 /* The child takes over bits 5 and 6 of the parent's flag byte at +0x77. */
@@ -302,7 +254,7 @@ void obj_pose_active_callback_clear_link(struct ActorObj *obj)
         {
             onArrive(obj);
         }
-        obj->link = 0;
+        obj->unk6C = 0;
     }
 }
 
@@ -389,11 +341,11 @@ void obj_pose_active_spawn_child_b(struct ActorObj *obj)
         copy_flags77_bits(obj, shot);
         shot->state = obj_pose_active_action1_timer8;
         shot->handler68 = on_arrive;
-        shot->link = obj->link;
+        shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
-        shot->handler58 = obj_place_sprite_1118_and_finish;
-        shot->handler5C = obj_query_part_place_and_finish;
+        shot->handler58 = (void (*)(struct ActorObj *))obj_place_sprite_1118_and_finish;
+        shot->handler5C = (void (*)(struct ActorObj *))obj_query_part_place_and_finish;
         shot->byte74 = obj->byte74;
         set_slot_value(0x114, -1);
         obj->state = obj_pose_active_aim_part_action3;
@@ -494,7 +446,7 @@ void obj_index_zero_setup_action4(struct ActorObj *obj)
     {
         sound_stop_song(0x5C);
         obj_list_push_default(obj);
-        obj->handler60 = obj_query_link_slot_wait;
+        obj->handler60 = (void (*)(struct ActorObj *))obj_query_link_slot_wait;
         sprite_set_action(obj, 4, 0, 0);
         obj->state = obj_pose_active_action5;
     }

@@ -7,6 +7,7 @@
 #include "struct/rec_flags29.h"
 #include "struct/rec_flags11.h"
 #include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 
 struct SpriteLink
 {
@@ -26,15 +27,6 @@ struct SpriteEntry
     u8 state;
     u8 filler7F[0x12D - 0x7F];
     u8 type;
-};
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    void (*callback)(void *);
-    struct SpriteEntry *entry;
-    void *buffer; /* sprite table key (tbl << 12 | index), as find_entry_code returns it */
-    u16 timer;
 };
 
 struct SpriteInfo
@@ -362,8 +354,8 @@ void update_sprite_list(void)
         do
         {
             s16 timer;
-            entry = node->entry;
-            timer = --node->timer;
+            entry = (struct SpriteEntry *)node->unk8;
+            timer = --node->vx;
 
             if (timer == 0)
             {
@@ -387,9 +379,9 @@ void update_sprite_list(void)
 
         release:
             obj_release_node(entry);
-            if (node->buffer != NULL)
+            if ((void *)node->z != NULL)
             {
-                heap_free(node->buffer);
+                heap_free((void *)node->z);
             }
             node->callback = NULL;
 
@@ -895,7 +887,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
     s32 freeSlot;
     u8 *rec;
 
-    ent = (struct SpriteEnt *)task->entry;
+    ent = (struct SpriteEnt *)(struct SpriteEntry *)task->unk8;
     if (ent->flags12 & 0x20)
     {
         task->callback = NULL;
@@ -948,7 +940,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
     s32 freeSlot;
     u8 *rec;
 
-    ent = (struct SpriteEnt *)task->entry;
+    ent = (struct SpriteEnt *)(struct SpriteEntry *)task->unk8;
     if (ent->flags12 & 0x20)
     {
         task->callback = NULL;
@@ -963,7 +955,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    key = (u32)task->buffer;
+    key = (u32)(void *)task->z;
     palIndex = 0;
     while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -1100,9 +1092,9 @@ void sprite_entry_update(struct SpriteEnt *ent)
             world->freeNodes = task->next;
             task->next = world->list4C;
             task->callback = taskFn;
-            task->timer = 0;
+            task->vx = 0;
             world->list4C = task;
-            task->entry = (struct SpriteEntry *)ent;
+            task->unk8 = (struct SpriteNode **)(struct SpriteEntry *)ent;
         }
     }
     else

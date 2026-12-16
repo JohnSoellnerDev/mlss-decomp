@@ -5,6 +5,7 @@
 #include "struct/pair_sprite.h"
 #include "struct/pair_frames.h"
 #include "struct/bits1.h"
+#include "struct/pair_vtbl.h"
 
 struct ByteBit6
 {
@@ -18,14 +19,6 @@ struct HalfBit7
     u16 lo : 7;
     u16 bit7 : 1;
     u16 hi : 8;
-};
-
-struct PairVtbl
-{
-    u8 filler0[0x38];
-    struct VtSlot step38;
-    u8 filler40[0x68 - 0x40];
-    struct VtSlot step68;
 };
 
 struct PairPart

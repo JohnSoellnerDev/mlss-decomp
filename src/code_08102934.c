@@ -8,12 +8,8 @@
 #include "struct/figure.h"
 #include "struct/display_entry.h"
 #include "struct/text_row12.h"
-
-struct Sprite
-{
-    u8 filler0[0x12];
-    u8 flags;
-};
+#include "struct/sprite.h"
+#include "struct/work.h"
 
 /* gWorkBuf during the level-up screens: a hero's six stats before the level-up, after it, and the
  * gains (the 16-bit bit-fields store the value before working out the address, as the game does). */
@@ -166,14 +162,6 @@ struct ItemText
 {
     u8 filler0[0xC];
     u32 **names;
-};
-
-/* gWorkBuf: the status icons of the result screen (World.statusCount of them). */
-struct Work
-{
-    u8 filler0[0x8E4A];
-    u8 statusValue[4];
-    u16 statusIcons[4]; /* kind << 7 | index */
 };
 
 extern u8 gSysLang;

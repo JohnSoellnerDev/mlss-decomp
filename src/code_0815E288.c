@@ -4,6 +4,7 @@
 #include "struct/part.h"
 #include "struct/class_vt.h"
 #include "struct/trans_char.h"
+#include "struct/game_mode_flags.h"
 
 struct Obj
 {
@@ -117,16 +118,6 @@ void obj_release_slots(void *sprite);
 extern const u8 gReleaseVtableE920[];
 extern const u8 gClassE4a0[];
 extern const u8 gClassE480[];
-
-struct GameModeFlags
-{
-    u16 mode : 5;
-    u16 bit5 : 1;
-    u16 bit6 : 1;
-    u16 sub7 : 3;
-    u16 sub10 : 5;
-    u16 bit15 : 1;
-};
 
 /* An x, y pair (8.8), as TransChar keeps its position */
 struct TransPos

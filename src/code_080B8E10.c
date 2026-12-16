@@ -7,6 +7,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
+#include "struct/world.h"
 
 struct HeroBody
 {
@@ -70,21 +71,6 @@ struct Hero
     struct HeroBody body;
     u8 filler_D8[0x110 - 0xD8];
     u8 flags110;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 mode;
-    u8 filler0B[0x0C - 0x0B];
-    u8 flags;
-    u8 filler0D[0x0E - 0x0D];
-    u8 unk0E;
-    u8 filler0F[0x58 - 0x0F];
-    struct Hero *list[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct HeroBody *layers;
 };
 
 extern struct World *gWorld;
@@ -255,7 +241,7 @@ void hero_a_pick_partner(struct HeroBody *body)
 
     for (index = 0; index < 6; index += 2)
     {
-        enemy = gWorld->list[index];
+        enemy = gWorld->slots[index];
         if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0
             && enemy != (struct Hero *)body->partner->data)
         {
@@ -264,7 +250,7 @@ void hero_a_pick_partner(struct HeroBody *body)
                 target = &enemy->body;
         }
         next = index + 1;
-        enemy = gWorld->list[next];
+        enemy = gWorld->slots[next];
         if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0
             && enemy != (struct Hero *)body->partner->data)
         {
@@ -450,7 +436,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
 
 static inline void world_mode_or1(void)
 {
-    ((struct StepWorldMode *)&gWorld->mode)->mode |= 1;
+    ((struct StepWorldMode *)&gWorld->modeByte)->mode |= 1;
 }
 
 void hero_a_approach_91e0(struct HeroBody *body)
@@ -473,7 +459,7 @@ void hero_a_approach_91e0(struct HeroBody *body)
     step_motion(a);
     if ((partner->mode & 6) == 6)
     {
-        if ((gWorld->flags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(a, b, partner);
         else
             frames_full(a, b, partner);
@@ -497,7 +483,7 @@ void hero_a_approach_91e0(struct HeroBody *body)
 
     if (step_reached(a, lead12))
     {
-        if ((gWorld->flags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_win(a, b, partner);
         else
             frames_full(a, b, partner);
@@ -512,9 +498,9 @@ void hero_a_approach_91e0(struct HeroBody *body)
             body_set_pose(2, a, 0x2E, 0);
             obj_free_parts(a);
             world_mode_or1();
-            if ((((struct StepWorldMode *)&gWorld->mode)->mid2 & ~1) == 0)
+            if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) == 0)
             {
-                if ((gWorld->flags & 8) != 0)
+                if ((gWorld->flagsC & 8) != 0)
                     frames_full(a, b, partner);
                 else
                     frames_full(a, b, partner);
@@ -531,7 +517,7 @@ void hero_a_approach_91e0(struct HeroBody *body)
     {
         world_mode_or1();
         a->timer = (a->timer & 0xFFF) | 0x1000;
-        if ((gWorld->flags & 8) != 0)
+        if ((gWorld->flagsC & 8) != 0)
             frames_full(a, b, partner);
         else
             frames_full(a, b, partner);
@@ -550,11 +536,11 @@ void hero_a_approach_91e0(struct HeroBody *body)
     }
 
     world_mode_or1();
-    if ((((struct StepWorldMode *)&gWorld->mode)->mid2 & ~1) != 0)
+    if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) != 0)
         goto after_zero;
 
     a->timer = (a->timer & 0xFFF) | 0x1000;
-    if ((gWorld->flags & 8) != 0)
+    if ((gWorld->flagsC & 8) != 0)
         frames_full(a, b, partner);
     else
         frames_full(a, b, partner);

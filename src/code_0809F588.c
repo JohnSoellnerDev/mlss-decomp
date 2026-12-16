@@ -3,19 +3,8 @@
 #include "ram_routines.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/body_data.h"
-
-struct Sprite
-{
-    u8 filler0[0x11];
-    u8 b11;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 key16;
-    u8 filler18[0x1E - 0x18];
-    u8 b1E;
-    u8 filler1F[0x21 - 0x1F];
-    u8 state;
-};
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
 
 /* Sprite.flags: the current animation has finished */
 #define SPRITE_FLAG_ANIM_DONE 0x08
@@ -25,13 +14,6 @@ struct FlagBit1
     u8 lo : 1;
     u8 bit1 : 1;
     u8 hi : 6;
-};
-
-struct SpriteNode
-{
-    void *next;
-    struct Sprite *sprite;
-    void **link;
 };
 
 struct Body
@@ -305,7 +287,7 @@ void step_and_detach_child(struct Body *body)
 /* Releases the body once its data group has gone idle (group state 0). */
 void remove_when_group_idle(struct Body *body)
 {
-    if (body->data->group->state == 0)
+    if (body->data->group->unk21 == 0)
     {
         obj_release(body);
     }
@@ -419,8 +401,8 @@ void build_part_chain(struct Body *body)
         link = &part->unkC;
         chainHead = sprite_node_take();
         part->unk4 = chainHead;
-        chainHead->sprite = part->sprite;
-        chainHead->link = link;
+        chainHead->callback = (void (*)(void *))part->sprite;
+        chainHead->unk8 = (struct SpriteNode **)link;
         for (i = 0; i < 8; i++)
         {
             node = sprite_node_alloc(part->posX, part->posY, part->posZ);

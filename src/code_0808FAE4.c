@@ -4,6 +4,7 @@
 #include "struct/key_state.h"
 #include "struct/action_bits.h"
 #include "struct/hold_actor.h"
+#include "struct/pose_flag_bits.h"
 
 struct LockBits
 {
@@ -15,13 +16,6 @@ struct LockBits
 extern struct KeyState gSys;
 
 extern struct WorldMode *gWorld;
-
-struct PoseFlagBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
 
 void sprite_set_action(struct HoldActor *obj, u32 action, u32 arg, u32 extra);
 void end_action(struct HoldActor *obj);

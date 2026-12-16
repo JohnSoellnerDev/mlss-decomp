@@ -4,6 +4,7 @@
 #include "struct/sub_obj.h"
 #include "struct/sub_bits12.h"
 #include "struct/seq_bits.h"
+#include "struct/move_obj.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -821,43 +822,6 @@ void obj_step_sequence(struct LedgeObj *obj)
     }
 }
 
-/* An object moved in a straight line by contacts_obj_start_move. Positions are 24.8 fixed point. */
-struct MoveObj
-{
-    u8 filler0[0x02];
-    u8 heading;         /* direction in the ground plane, 0-255 */
-    u8 pitch;           /* climb angle, 0-255 */
-    u8 filler4[0x0C - 0x04];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 posZB;          /* height on top of posZ */
-    u8 filler1C[0x20D - 0x1C];
-    u8 flags20D;        /* MOVEOBJ_FLAT, ... */
-    u8 filler20E[0x23E - 0x20E];
-    u16 moveSpeed;      /* default step length of a MOVE_BY_SPEED move */
-    u8 filler240[0x242 - 0x240];
-    s16 stepX;          /* per-frame step in the ground plane */
-    s16 stepY;
-    u8 filler246[0x2B5 - 0x246];
-    u8 moveFlags;       /* low 3 bits: enum MoveKind of the current move */
-    u8 filler2B6;
-    u8 stepFlags;       /* low 3 bits: 4 = flat move, 0 = 3D move */
-    u8 filler2B8[0x2BC - 0x2B8];
-    s32 startX;         /* where the move started */
-    s32 startY;
-    s32 startZ;
-    u8 filler2C8[0x2CC - 0x2C8];
-    s32 targetX;        /* where the move ends */
-    s32 targetY;
-    s32 targetZ;
-    s16 velX;           /* per-frame step in 3D (MOVE_BY_SPEED) */
-    s16 velY;
-    s16 velZ;
-    u16 moveTimer;      /* frames since the move started */
-    u16 moveFrames;     /* length of a MOVE_BY_FRAMES move */
-};
-
 /* flags20D: the object moves on the ground plane only, its height is left alone */
 #define MOVEOBJ_FLAT 0x40
 
@@ -953,8 +917,8 @@ u32 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, 
         if ((obj->flags20D & MOVEOBJ_FLAT) != 0)
         {
             s32 sv = (s16)speed;
-            obj->velX = DIV_ROUND(gSineTable[obj->heading] * sv, 0x4000);
-            obj->velY = -DIV_ROUND(gCosineTable[obj->heading] * sv, 0x4000);
+            obj->unk2D8 = DIV_ROUND(gSineTable[obj->heading] * sv, 0x4000);
+            obj->unk2DA = -DIV_ROUND(gCosineTable[obj->heading] * sv, 0x4000);
             obj->velZ = 0;
             ((struct Lo3 *)&obj->stepFlags)->lo3 = 4;
         }
@@ -964,15 +928,15 @@ u32 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, 
             s32 sv = (s16)speed;
             tmp = gSineTable[obj->heading] * sv;
             flatX = DIV_ROUND(tmp, 0x4000);
-            obj->velX = DIV_ROUND(gCosineTable[obj->pitch] * flatX, 0x4000);
+            obj->unk2D8 = DIV_ROUND(gCosineTable[obj->pitch] * flatX, 0x4000);
             tmp = gCosineTable[obj->heading] * sv;
             flatY = DIV_ROUND(tmp, 0x4000);
-            obj->velY = -DIV_ROUND(gCosineTable[obj->pitch] * flatY, 0x4000);
+            obj->unk2DA = -DIV_ROUND(gCosineTable[obj->pitch] * flatY, 0x4000);
             obj->velZ = DIV_ROUND(gSineTable[obj->pitch] * sv, 0x4000);
             ((struct Lo3 *)&obj->stepFlags)->lo3 = 0;
         }
-        obj->stepX = obj->velX;
-        obj->stepY = obj->velY;
+        obj->stepX = obj->unk2D8;
+        obj->stepY = obj->unk2DA;
     }
     else
     {

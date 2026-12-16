@@ -6,72 +6,13 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x75 - 0x70];
-    u8 unk75;
-    u8 mode;
-    u8 filler77[0x79 - 0x77];
-    u8 flags;
-    s16 rate;
-    u16 frame;
-    s16 progress;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u32 unk94;
-    u32 unk98;
-    u32 unk9C;
-    u8 filler0A0[0xA4 - 0xA0];
-    u32 unkA4;
-    u8 filler0A8[0xAC - 0xA8];
-    s16 step;
-    u16 timer;
-    s16 jitterX;
-    s16 jitterY;
-    u8 filler0B4[0xC3 - 0xB4];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
     u8 filler0[0x08];
     struct HeroBody body;
-};
-
-struct World
-{
-    u8 filler0[0x70];
-    struct Hero *heroA;
-    struct Hero *heroB;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -196,7 +137,7 @@ void hero_b_anim_start_step2(struct HeroBody *body)
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
-        body_b->rate = HERO_RATE_FRAMES(2);
+        body_b->handle = HERO_RATE_FRAMES(2);
         body_b->progress = 0;
         ((struct HeroFlagBits *)&body_b->flags)->active = 0;
     }
@@ -220,7 +161,7 @@ void hero_b_active_fx_a_step_rate(struct HeroBody *body)
         set_slot_value(0x7C, -1);
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->rate = HERO_RATE_FRAMES(24);
+            body_a->handle = HERO_RATE_FRAMES(24);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
@@ -265,9 +206,9 @@ void hero_a_active_place_b_anim_fx(struct HeroBody *body)
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
         }
         effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
-        body_a->unk9C = 0;
+        body_a->place = 0;
         body_a->unkA4 = 1;
-        body_b->timer = body_b->timer & 0xFFF;
+        body_b->unkAE = body_b->unkAE & 0xFFF;
         body->state = hero_b_step_window_a568;
     }
 }

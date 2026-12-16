@@ -4,14 +4,7 @@
 #include "struct/actor_obj.h"
 #include "struct/flags78_bits.h"
 #include "struct/flags79_bits.h"
-
-/* ActorPose.flags; bit 3 (8) is set when the animation has reached its end */
-struct PoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2; /* at the animation's end: 0 loop, 1 hold the last frame, 2 stop */
-    u8 high : 5;
-};
+#include "struct/pose_flag_bits.h"
 
 /* ActorPose.flags: the animation has reached its end */
 #define POSE_ANIM_DONE 8

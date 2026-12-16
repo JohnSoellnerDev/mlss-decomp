@@ -11,6 +11,7 @@
 #include "struct/bits33_e.h"
 #include "struct/slot_state.h"
 #include "struct/vt_entry.h"
+#include "struct/obj_vtable.h"
 
 struct Bits33C
 {
@@ -57,12 +58,6 @@ struct OamEntry
     u16 attr1;
     u8 filler4[0xA];
     u16 attrE;
-};
-
-struct ObjVtable
-{
-    u8 filler0[0x80];
-    struct VtEntry e80;
 };
 
 struct Obj

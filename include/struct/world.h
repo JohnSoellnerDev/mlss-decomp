@@ -1,0 +1,148 @@
+#ifndef GUARD_STRUCT_WORLD_H
+#define GUARD_STRUCT_WORLD_H
+
+#include "global.h"
+#include "struct/voice.h"
+
+struct World
+{
+    struct Scene *scene;
+    u8 unk4;
+    u8 unk5;
+    u8 filler6;
+    u8 lock;
+    u8 phase8 : 4;
+    u8 phase8Hi : 4;
+    u8 unk9;
+    u8 modeByte;
+    u8 flags0B;
+    u8 flagsC; /* bit 3 picks the slow frame setup */
+    u8 flags;
+    u8 unk0E;
+    u8 fillerF[0x12 - 0xF];
+    u16 flags12;
+    u8 filler14[0x16 - 0x14];
+    u16 expGain;
+    u16 unk18;
+    u8 filler1A[0x1C - 0x1A];
+    u8 *unk1C;
+    u8 filler20[0x24 - 0x20];
+    void (*callback24)(void);
+    u8 filler28[0x30 - 0x28];
+    u16 unk30;
+    u8 filler32[0x3C - 0x32];
+    struct Task *taskFree;
+    u32 unk40;
+    u32 unk44;
+    struct Task *taskList;
+    struct Task *list4C;
+    struct Task *frameTasks;
+    struct SpriteObj *objs;
+    struct Hero *slots[6];
+    struct Hero *heroA;
+    struct Hero *heroB;
+    struct HeroBody *layers; /* bodies whose sprites get the draw layer */
+    u8 *active;
+    struct Figure *fig[2];
+    u8 filler88[0x1B8 - 0x88];
+    u32 unk1B8;
+    u8 *target1BC;
+    u8 filler1C0[0x1F0 - 0x1C0];
+    u8 *tileBank;
+    u8 filler1F4[0x240 - 0x1F4];
+    struct PopupNode *nodePool;
+    struct Owner *cur;
+    struct Menu *menu248;
+    void *focus24C;
+    void *slot4;
+    struct RasterNode *rasterList;
+    struct RasterNode *rasterCur;
+    void (*frameHook)(void);
+    u32 saved260; /* IRQ 2 callback saved by enter_special_mode; nonzero while that mode is on */
+    u8 filler264[0x26C - 0x264];
+    u16 tile26C;
+    u16 tile26E;
+    u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
+    u8 filler271[0x274 - 0x271];
+    struct ScrollBlock *scrollBlock;
+    struct Owner *obj278;
+    struct Obj *marks[2];
+    struct Obj *slotObjs[2];
+    struct WorldEffect *effect;
+    struct Obj *timerObj;
+    u8 filler294[0x29C - 0x294];
+    struct Voice voice29C;
+    u32 word2B0;
+    u16 unk2B4;
+    u8 filler2B6[0x2BC - 0x2B6];
+    u8 uploadState;
+    u8 mode2BD;
+    u8 unk2BE_0 : 3;
+    u8 statusCount : 3;
+    u8 unk2BE_6 : 2;
+    u8 flags2BF; /* bits 6-7: press-count tier */
+    u8 figMode2C0;
+    u8 flags2C1;
+    u8 cmd2C2[2][3];
+    u8 cmdA2C8[2][3];
+    u8 cmdB2CE[2][3];
+    u16 timer2D4;
+    s16 timer2D6;
+    struct Effect *oldEffect;
+    struct ActionEntry *curEntry;
+    u32 partGfx[3];
+    u16 unk2EC;
+    u16 unk2EE;
+    u32 word2F0;
+    u32 pending2F4;
+    u8 flag2F8;
+    u8 stateByte;
+    u8 filler2FA[0x2FC - 0x2FA];
+    struct Obj *table2FC[5];
+    void *statusObj;
+    u16 counter314;
+    u16 scroll316;
+    u32 levels318;
+    u8 table31C[4];
+    u8 table320[3];
+    u8 table323[9];
+    u8 table32C[18];
+    u8 cursorB33E;
+    u8 hero33F;
+    u8 hero340;
+    u8 count2;
+    u8 cursor342;
+    u8 count343;
+    u8 cursor344;
+    u8 unk345;
+    u8 mode346;
+    u8 sel347;
+    u8 heroSel;
+    u8 item349;
+    u8 pick34A[3][2];
+    u8 slot350[2];
+    s8 cursor352;
+    u8 filler353;
+    s16 scrollStartX;
+    s16 scrollStartY;
+    s16 scrollDX;
+    s16 scrollDY;
+    u16 scrollSpeed;
+    u16 scrollProgress;
+    u8 filler360[0x364 - 0x360];
+    struct Node *node364;
+    u8 *marker368;
+    struct Widget *obj36C;
+    struct ListNode *digitObj;
+    struct ListNode *listOut;
+    void *spriteChain;
+    void *scrollObj37C;
+    struct ListNode *entry380[6];
+    u32 unk398[3];
+    u8 state3A4;
+    u8 unk3A5;
+    u8 count3A6;
+    u8 filler3A7;
+};
+
+#endif // GUARD_STRUCT_WORLD_H

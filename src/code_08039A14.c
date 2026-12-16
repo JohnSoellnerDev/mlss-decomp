@@ -6,6 +6,7 @@
 #include "struct/pair_frames.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/bit1.h"
+#include "struct/bits246.h"
 
 /* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
 struct PairVt
@@ -89,13 +90,6 @@ struct Lo3BitsU
     u32 lo3 : 3;
     u32 rest : 5;
 } __attribute__((packed));
-
-struct Bits246
-{
-    u8 lo2 : 2;
-    u8 mid3 : 3;
-    u8 hi3 : 3;
-};
 
 /* PairPart's flag bytes seen as bitfields. */
 struct PairPartBits

@@ -2,6 +2,7 @@
 #include "structs.h"
 #include "rope_jump.h"
 #include "struct/vt_slot.h"
+#include "struct/lang_text.h"
 
 extern u8 fill_rect_4bpp_clip[];
 extern u8 span_fill_rows[];
@@ -1003,12 +1004,6 @@ void obj_list_remove_call(void *list, struct GridObj *node);
 void obj_refresh_triples(void *marks);
 void obj_wait_children_done(void *banner);
 void obj_list_update_pos(void *list, u32 camX, u32 camY);
-
-// One text in each of the five languages.
-struct LangText
-{
-    u32 text[5];
-};
 
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys[0x8C0]])

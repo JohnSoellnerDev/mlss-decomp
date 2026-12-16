@@ -7,58 +7,8 @@
 #include "struct/hero_span.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/key_state.h"
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x24 - 0x1C];
-    u16 count;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *next;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct HeroBody *);
-    u32 unk50;
-    u8 filler54[0x6C - 0x54];
-    void *anim;
-    u8 filler70[0x74 - 0x70];
-    u8 unk74;
-    u8 unk75;
-    u8 mode;            /* bits 1-2: 1 or 2 while the hero can still act (not knocked out) */
-    u8 filler77[0x79 - 0x77];
-    u8 flags;           /* bit 5: the current move (or progress) has finished */
-    u16 rate;
-    u16 unk7C;
-    s16 progress;       /* 0..0x3FFF, advanced by state_stack_advance_progress */
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 height;
-    u32 wideLo;
-    u32 wideHi;
-    u8 filler9C[0xA4 - 0x9C];
-    s32 unkA4;
-    s32 unkA8;
-    s16 step;
-    u16 timer;
-    u8 filler0B0[0xC3 - 0xB0];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xCA - 0xC6];
-    u16 scale;
-    u8 cc;
-};
+#include "struct/world.h"
+#include "struct/hero_body.h"
 
 struct Hero
 {
@@ -71,22 +21,6 @@ struct WorldNode
     struct WorldNode *next;
     u8 filler4[0x08 - 0x04];
     void *obj;
-};
-
-struct World
-{
-    u8 filler0[0x0A];
-    u8 modeByte;
-    u8 filler0B;
-    u8 flags0C;
-    u8 filler0D;
-    u8 unk0E;
-    u8 filler0F[0x70 - 0x0F];
-    struct Hero *heroA;
-    struct Hero *heroB;
-    struct WorldNode *nodes78;
-    u8 filler7C[0x24C - 0x7C];
-    void *focus24C;
 };
 
 extern struct World *gWorld;
@@ -132,7 +66,7 @@ void hero_a_active_fx_anim_next(struct HeroBody *body)
             sprite_set_action(body_a, 9, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
-        effect_spawn_at(0, body_a->x / 0x100, body_a->y / 0x100, body_a->z / 0x100, body_a);
+        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
         body->state = hero_b_slot_anim_rate_next;
     }
 }
@@ -157,7 +91,7 @@ void hero_b_slot_anim_rate_next(struct HeroBody *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 35);
+            body_b->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 35);
             body_b->progress = 0;
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
@@ -187,7 +121,7 @@ void hero_a_follow_partner_target(struct HeroBody *body)
     if ((hero_b->body.flags & 0x20) != 0)
     {
         set_slot_value(0x7E, -1);
-        effect_spawn_at(0, body_a->x / 0x100, body_a->y / 0x100, body_a->z / 0x100, body_a);
+        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
         if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
         {
             place_targets(body_a, target->targetX / 0x100 + target->ofsX - 0xA,
@@ -269,7 +203,7 @@ void hero_a_visible_place_on_target(struct HeroBody *body)
                 body_a->height = body_a->targetZ / 0x100 + 8;
                 set_motion_offsets(body_a, 0x500);
             }
-            body_a->timer = body_a->timer & 0xFFF;
+            body_a->unkAE = body_a->unkAE & 0xFFF;
             body->state = hero_a_wide_step_finish;
         }
     }

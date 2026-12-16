@@ -4,6 +4,7 @@
 #include "struct/gear_row.h"
 #include "struct/bro_stats.h"
 #include "struct/gear8_row.h"
+#include "struct/party.h"
 
 u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -17,11 +18,6 @@ u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width,
 u8 test_flag(u8 *table, u8 *tableB, u16 id);
 extern u8 *gUnk_03000FC0;
 
-/* gParty: the two bros' records first. */
-struct Party
-{
-    struct BroStats bros[2];
-};
 extern struct Party *gParty;
 
 /* One level of gLevelExpTable (99 per bro): the experience the next level needs (24 bits) at +6. */
