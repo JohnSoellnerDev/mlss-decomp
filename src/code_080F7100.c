@@ -377,20 +377,20 @@ u32 cmd_reset_obj_part(struct Owner *obj, u8 *state, u32 *params, u8 idx);
    higher ones objects of gWorkBuf. */
 void refresh_slot_view(void *unused0, s16 idx)
 {
-    register s32 index asm("r2") = idx;
+    s32 index = idx;
     struct SlotObj *obj;
     struct SlotSprite *sprite;
     if (index <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = index * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = index * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * index;
         offset += (u32)*work;
@@ -410,19 +410,19 @@ void refresh_slot_view(void *unused0, s16 idx)
        set (savedAnimSet) and action (savedAction), which are then cleared. */
 void slot_apply_anim(void *unused0, s16 idx)
 {
-    register s32 index asm("r2") = idx;
+    s32 index = idx;
     struct SlotObj *obj;
     if (index <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = index * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = index * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * index;
         offset += (u32)*work;
@@ -443,20 +443,20 @@ void slot_apply_anim(void *unused0, s16 idx)
    and keeps the sprite's flip, callback and flag state across the reload. */
 void slot_reload_record(void *unused0, s16 idx, u16 record)
 {
-    register s32 slot asm("r3") = idx;
+    s32 slot = idx;
     struct SlotObj *obj;
     struct SlotSprite *sprite;
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = slot * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = slot * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **pool = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*pool;
@@ -485,19 +485,19 @@ void slot_reload_record(void *unused0, s16 idx, u16 record)
 // value is used << 8, and 0 restores the default kept at +0x90. The slot's timer is then cleared.
 void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
 {
-    register s32 slot asm("r2") = idx;
+    s32 slot = idx;
     struct SlotObj *obj;
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = slot * sizeof(struct Slot *);
-        register u32 slotPtr asm("r0") = (u32)world->slots;
+        u32 offset = slot * sizeof(struct Slot *);
+        u32 slotPtr = (u32)world->slots;
         slotPtr += offset;
         obj = (struct SlotObj *)(*(u8 **)slotPtr + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **workBuf = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*workBuf;
@@ -934,18 +934,18 @@ void set_world_flag0(u8 active)
 void slot_start_motion(s16 index, u8 refresh_ring)
 {
     struct SlotObj *obj;
-    register s32 i asm("r2") = index;
+    s32 i = index;
     if (i <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = i * sizeof(u8 *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = i * sizeof(u8 *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
@@ -967,18 +967,18 @@ void slot_start_motion(s16 index, u8 refresh_ring)
 void slot_set_timer(s16 index, u32 timer)
 {
     struct SlotObj *obj;
-    register s32 slot asm("r2") = index;
+    s32 slot = index;
     if (slot <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = slot * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = slot * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * slot;
         offset += (u32)*work;
@@ -998,19 +998,19 @@ struct Bit5Of79
 /* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
 void slot_set_vec(s16 idx, s32 x, s32 y, s32 z, u8 flag)
 {
-    register struct SlotObj *obj asm("r12");
-    register s32 i asm("r2") = idx;
+    struct SlotObj *obj;
+    s32 i = idx;
     if (i <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = i * sizeof(u8 *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = i * sizeof(u8 *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
@@ -1130,19 +1130,19 @@ u32 slot_find_max_key(void *unused0, s32 threshold)
  * outY and outZ. Slots 0-7 are gWorld's slot objects, higher ones objects of gWorkBuf. */
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
-    register s32 index asm("r2") = idx;
+    s32 index = idx;
     struct SlotObj *obj;
     if (index <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = index * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = index * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * index;
         offset += (u32)*work;
@@ -1158,7 +1158,7 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
  * the slot's ring position block at +0xD8. */
 void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
-    register s32 slot asm("r2") = idx;
+    s32 slot = idx;
     struct SlotObj *obj;
     u32 addr;
     u32 addr2;
@@ -1168,14 +1168,14 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = slot * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = slot * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*work;
@@ -1203,21 +1203,21 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
  * world->slots; the others are in the work buffer after WORK_SLOT_OBJS. */
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
-    register s32 slot asm("r2") = idx;
+    s32 slot = idx;
     struct SlotObj *obj;
     u32 ring_addr;
     u32 ring_addr2;
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = slot * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = slot * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*work;
@@ -1252,20 +1252,20 @@ void slot_set_flag6(void *unused0, s16 idx, u8 flag)
         s8 bit6 : 1;
         s8 bit7 : 1;
     };
-    register s32 i asm("r2") = idx;
+    s32 i = idx;
     struct SlotObj *obj;
     struct SprBits11 *sprite;
     if (i <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = i * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = i * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
@@ -1285,19 +1285,19 @@ void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
  * ones objects of gWorkBuf, as in slot_set_timer. */
 void slot_set_bias(void *unused0, s16 idx, u8 bias)
 {
-    register s32 slot asm("r3") = idx;
+    s32 slot = idx;
     struct SlotObj *obj;
     if (slot <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = slot * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = slot * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         obj = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * slot;
         offset += (u32)*work;
@@ -1312,19 +1312,19 @@ void slot_set_bias(void *unused0, s16 idx, u8 bias)
 void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 tmp[3];
-    register s32 i asm("r3") = idx;
+    s32 i = idx;
     struct SlotObj *slot;
     if (i <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = i * sizeof(struct Slot *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = i * sizeof(struct Slot *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         slot = (struct SlotObj *)(*(u8 **)slots + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
@@ -1476,7 +1476,7 @@ void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
  * starting at +0x300). Returns 1. */
 u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
 {
-    register s32 index asm("r3") = args[0];
+    s32 index = args[0];
     struct SlotObj *obj;
     u32 effectId;
     s32 x;
@@ -1485,14 +1485,14 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     if (index <= 7)
     {
         struct World *world = gWorld;
-        register u32 offset asm("r1") = index * sizeof(struct Slot *);
-        register u32 slotPtr asm("r0") = (u32)world->slots;
+        u32 offset = index * sizeof(struct Slot *);
+        u32 slotPtr = (u32)world->slots;
         slotPtr += offset;
         obj = (struct SlotObj *)(*(u8 **)slotPtr + 8);
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = &gWorkBuf;
         offset = 0xD0 * index;
         offset += (u32)*work;
@@ -1603,7 +1603,7 @@ u32 cmd_obj_flags(void *unused0, struct ObjFlags *obj, u32 *args)
             register u8 mask asm("r0") = 7;
             u32 value = mask & *(u8 *)args;
             u32 oldFlags = *flags;
-            register s32 cleared asm("r0") = ~7;
+            s32 cleared = ~7;
 
             cleared &= oldFlags;
             cleared |= value;

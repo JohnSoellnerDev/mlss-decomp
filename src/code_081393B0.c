@@ -610,17 +610,17 @@ void load_hit_box(struct Enemy *obj, s16 index)
     struct HitBox *hit = (struct HitBox *)((u8 *)obj + 0x100);
     s16 *box = obj->box + index;
     s16 *entry = box;
-    register s16 *edge asm("r3") = box + 2;
+    s16 *edge = box + 2;
     s32 v;
 
     box = 0;
     hit->hitLeft = hit_box_edge(entry[1], entry);
     {
-        register s32 bottom asm("r0") = *edge++;
+        s32 bottom = *edge++;
         hit->hitBottom = hit_box_edge(bottom, entry);
     }
     {
-        register s32 right asm("r0") = *edge++;
+        s32 right = *edge++;
         hit->hitRight = hit_box_edge(right, entry);
     }
     hit->hitTop = hit_box_edge(*edge, entry);
@@ -648,14 +648,14 @@ void load_hit_box(struct Enemy *obj, s16 index)
  * point count and that many (x, y) u16 pairs. */
 void load_path_points(struct Enemy *obj, s16 index)
 {
-    register u8 *rec asm("r2") = (u8 *)(obj->box + index);
+    u8 *rec = (u8 *)(obj->box + index);
     register u16 *src asm("r5") = (u16 *)(rec + 2);
     register s32 mode asm("r0") = rec[0];
     struct PathFlags130 *flags = (struct PathFlags130 *)&((struct EnemyPath *)obj)->flags;
     u16 *xs;
-    register u16 *ys asm("r3");
-    register u16 count asm("r2");
-    register u8 *countp asm("r1");
+    u16 *ys;
+    u16 count;
+    u8 *countp;
     s32 zero;
 
     flags->lo2 = mode;
@@ -1660,7 +1660,7 @@ void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index)
    are signed bytes, bit 3: signed halfwords. out[0] and out[3] are negated, all four are shifted left by 4. */
 void obj_box_mirror_to_stack(s16 *out, struct Enemy *ent, u16 flags, u16 index)
 {
-    register u32 sel asm("r2");
+    u32 sel;
     u32 high = flags >> 4;
     u32 set = 1;
     s32 val;
@@ -1668,8 +1668,8 @@ void obj_box_mirror_to_stack(s16 *out, struct Enemy *ent, u16 flags, u16 index)
     sel = set;
     if (flags & 4)
     {
-        register u32 off asm("r1") = set * (sizeof(void *));
-        register u8 *base asm("r0") = ((u8 *) ent) + 0x1B0;
+        u32 off = set * (sizeof(void *));
+        u8 *base = ((u8 *) ent) + 0x1B0;
         s8 *p = (*((s8 **) (base + off))) + index;
         out[0] = (-(*(p++))) << 4;
         out[3] = (-(*(p++))) << 4;
@@ -1679,8 +1679,8 @@ void obj_box_mirror_to_stack(s16 *out, struct Enemy *ent, u16 flags, u16 index)
     else
         if (flags & 8)
     {
-        register u32 off asm("r1") = sel * (sizeof(void *));
-        register u8 *base asm("r0") = ((u8 *) ent) + 0x1B0;
+        u32 off = sel * (sizeof(void *));
+        u8 *base = ((u8 *) ent) + 0x1B0;
         s16 *p = (s16 *) ((*((u8 **) (base + off))) + index);
         val = *p;
         out[0] = (-val) << 4;

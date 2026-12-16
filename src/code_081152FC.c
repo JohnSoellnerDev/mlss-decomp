@@ -726,7 +726,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr)
   {
     struct TableEntry *e = SLOT_PTR(obj, slot);
     u32 mid = ((struct TableBits0Packed *) (&e->byte0))->mid3;
-    register u32 test asm("r0") = 6;
+    u32 test = 6;
     test &= mid;
     if (test != 0)
     {

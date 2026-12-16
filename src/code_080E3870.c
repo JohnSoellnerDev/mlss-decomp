@@ -774,7 +774,7 @@ void sub_080E4740(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 colo
   }
   {
     register u32 routine asm("r0");
-    register u32 blockStart asm("r1");
+    u32 blockStart;
     ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gUnk_03000F88) + ((routine = (u32)(gUnk_08000AF0 + 0x1F8)) - (blockStart = (u32)(gUnk_08000AF0 + 0x80)))))(line, pitch, x, len, color, acc);
   }
   acc += len;

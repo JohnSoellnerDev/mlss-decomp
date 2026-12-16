@@ -333,7 +333,7 @@ void sub_08039A14(struct PairObj *obj)
     a = *pa;
     spr = &a->sprite[0x20];
     {
-        register u32 prio asm("r2") = 8;
+        u32 prio = 8;
         *spr = prio;
         a->field239 = prio;
     }

@@ -474,7 +474,7 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
     case 0:
     {
         u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[((u32)rec[0xFD] << 28) >> 28] + 8;
-        register u16 *flags asm("r2");
+        u16 *flags;
         register u16 oldFlags asm("r1");
         register u32 bit asm("r3");
         register u32 newFlags asm("r0");
@@ -794,7 +794,7 @@ u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *args)
 u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *args)
 {
     u8 *entry;
-    register s32 slot asm("r4");
+    s32 slot;
 
     refresh_slot_view(obj, args[0]);
     slot_reload_record(obj, args[0], args[2]);
@@ -803,15 +803,15 @@ u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *args)
     if (slot < 8)
     {
         struct WorldSlotTable *world = (struct WorldSlotTable *)gWorld;
-        register u8 *offset asm("r1") = (u8 *)(slot * sizeof(u8 *));
-        register u32 slots asm("r0");
+        u8 *offset = (u8 *)(slot * sizeof(u8 *));
+        u32 slots;
         slots = (u32)world->slots;
         slots += (u32)offset;
         entry = *(u8 **)slots + 8;
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = (u8 **)&gWorkBuf;
         offset = sizeof(struct WorkRec) * slot;
         offset += (u32)*work;
@@ -876,20 +876,20 @@ u32 cmd_slot_resync_pos(struct OwnerObj *obj, u32 unused, s16 *args)
 u32 cmd_slot_flag_copy(struct OwnerObj *obj, u32 *out, u32 *args)
 {
     u32 isZero = 0;
-    register s32 idx asm("r3") = args[0];
+    s32 idx = args[0];
     u8 *entry;
 
     if (idx < 8)
     {
         struct WorldSlotTable *world = (struct WorldSlotTable *)gWorld;
-        register u32 offset asm("r1") = idx * sizeof(u8 *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = idx * sizeof(u8 *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         entry = *(u8 **)slots + 8;
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **work = (u8 **)&gWorkBuf;
         offset = sizeof(struct WorkRec) * idx;
         offset += (u32)*work;
@@ -1235,19 +1235,19 @@ struct NodeFlagsA0
 void cmd_slot_clear_flag2(struct OwnerObj *owner, u8 *node, u8 idx)
 {
     u8 *slotObj;
-    register u32 slotIdx asm("r2") = idx;
+    u32 slotIdx = idx;
 
     if (slotIdx < 8)
     {
         struct WorldSlotTable *world = (struct WorldSlotTable *)gWorld;
-        register u32 offset asm("r1") = slotIdx * sizeof(u8 *);
-        register u32 slots asm("r0") = (u32)world->slots;
+        u32 offset = slotIdx * sizeof(u8 *);
+        u32 slots = (u32)world->slots;
         slots += offset;
         slotObj = *(u8 **)slots + 8;
     }
     else
     {
-        register u32 offset asm("r0");
+        u32 offset;
         u8 **workBuf = (u8 **)&gWorkBuf;
         offset = sizeof(struct WorkRec) * slotIdx;
         offset += (u32)*workBuf;
@@ -2090,7 +2090,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
         {
             /* start the queued script and empty the queue (waits is 0 here); the raw u16 access
              * to nextFlags keeps the original's register use */
-            register u8 *nextCaller asm("r12");
+            u8 *nextCaller;
             u8 zero;
             u16 nextFlags;
 

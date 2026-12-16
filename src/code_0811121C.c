@@ -316,14 +316,14 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
  * flag. Always returns 0. */
 u32 link_and_start_action_from_flags(struct ActionObj *link)
 {
-  register struct ActionObj *obj asm("r6") = link;
+  struct ActionObj *obj = link;
   struct ActionObj *owner = obj->owner;
   u16 *partFlags = &owner->part->flags;
   register u32 old asm("r0") = *partFlags;
-  register u32 mask asm("r4") = 0xF000;
-  register s32 activeBits asm("r5") = (mask & old) ^ 0xFFFF;
-  register u32 hit asm("r0");
-  register u16 action asm("r3");
+  u32 mask = 0xF000;
+  s32 activeBits = (mask & old) ^ 0xFFFF;
+  u32 hit;
+  u16 action;
   partner_link_update(obj, owner, 0xFF);
   obj->state = timed_effect_then_step;
   mask &= *partFlags;
@@ -335,8 +335,8 @@ u32 link_and_start_action_from_flags(struct ActionObj *link)
     action = 0;
     if (((s16) (1 ^ activeBits)) & 1)
     {
-      register s32 one asm("r2");
-      register s32 shift asm("r1");
+      s32 one;
+      s32 shift;
       do
       {
         register s32 incr asm("r0") = 0x10000;

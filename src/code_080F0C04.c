@@ -372,26 +372,26 @@ u32 clear_effect_bit_54a(void *owner, void *ent, void *thread, u32 *args)
  * record's byte 11 (bit 1). Without bit 1 the record points straight at list entry `index`. */
 u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
 {
-    register struct OwnerObj *self asm("r5") = owner;
+    struct OwnerObj *self = owner;
     register s32 *cursor asm("r3") = args;
-    register u8 **state asm("r2") = &gEffectState;
+    u8 **state = &gEffectState;
     register s32 offset asm("r0") = *cursor++ * 44 + 800;
     register u8 *baseState asm("r1") = *state;
-    register u8 *record asm("r4") = baseState + offset;
+    u8 *record = baseState + offset;
     u32 flags = *cursor++;
-    register u32 one asm("r2") = 1;
+    u32 one = 1;
     u8 *slot = record + ((flags & one) * 16 + 12);
 
     if (flags & 2)
     {
-        register u8 *listBytes asm("r0") = (u8 *)self->list;
-        register u32 countOffset asm("r5") = 0x10B;
-        register u8 *countByte asm("r1") = listBytes + countOffset;
+        u8 *listBytes = (u8 *)self->list;
+        u32 countOffset = 0x10B;
+        u8 *countByte = listBytes + countOffset;
         register s32 entryId asm("r0") = *cursor;
         if (entryId >= *countByte)
         {
-            register u32 newBits asm("r2");
-            register u32 oldBits asm("r1");
+            u32 newBits;
+            u32 oldBits;
             register u32 updated asm("r0");
             entryId &= one;
             newBits = entryId << 1;
@@ -1015,10 +1015,10 @@ u32 write_packed_entry(struct OwnerObj *owner, void *unused, s32 *args)
  * and the record's flags get 0x100 so the move is picked up. */
 u32 start_move_params(struct OwnerObj *owner, u8 *rec, s32 *args)
 {
-    register s32 *block asm("r5") = args;
-    register s32 flags asm("r3");
-    register s32 bits asm("r0");
-    register u32 mode asm("r1");
+    s32 *block = args;
+    s32 flags;
+    s32 bits;
+    u32 mode;
     if (block[0] != 0)
     {
         block[2] <<= 4;
@@ -1122,7 +1122,7 @@ struct ScaledPair
    the block's first word is set. Bit 1 of that word means: write into the entity linked at +0x344 instead. */
 u32 store_scaled_pair(void *unused0, u8 *ent, void *unused2, u32 *block)
 {
-    register u32 flags asm("r1") = block[0];
+    u32 flags = block[0];
     u32 scale;
     register u32 mult asm("r1");
     struct ScaledPair *pair;
@@ -1798,7 +1798,7 @@ void object_setup_wipe(void *list, u32 mode, u32 a, s32 x, s32 y);
  * 0x3F means the object passed in), block[1] is the sprite slot to give it (obj_set_sprite_slot). */
 u32 cmd_set_sprite_slot(struct OwnerObj *owner, void *obj, void *unused, volatile u32 *block)
 {
-    register struct OwnerObj *self asm("r2") = owner;
+    struct OwnerObj *self = owner;
     register void *target asm("r4") = obj;
     u32 listIndex = *block;
     if (listIndex != 0x3F)

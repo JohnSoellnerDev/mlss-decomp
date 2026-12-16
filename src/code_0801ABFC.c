@@ -258,8 +258,8 @@ void serial_timer_tick(void)
 
     if ((sys[0x888] & 6) == 2)
     {
-        register u32 bits asm("r4");
-        register u8 *timer asm("r3") = gUnk_03000D28;
+        u32 bits;
+        u8 *timer = gUnk_03000D28;
         u32 phase, count;
 
         bits = timer[0];
@@ -402,10 +402,10 @@ u32 serial_rx_error(void)
     u32 word = ((struct SerialRx *)gUnk_03000D18)->word8;
     register u32 payload asm("r4") = word >> 4;
     u32 check = word & 15;
-    register u32 sum asm("r3") = payload >> 24;
-    register u32 n asm("r0") = 6;
-    register u32 mask asm("r6") = 15;
-    register u32 diff asm("r1");
+    u32 sum = payload >> 24;
+    u32 n = 6;
+    u32 mask = 15;
+    u32 diff;
     do {
         register u32 shift asm("r2") = --n * 4;
         register u32 nibble asm("r1") = payload;

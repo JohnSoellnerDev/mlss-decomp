@@ -850,7 +850,7 @@ void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
  * counter (enemy+0x1D2) runs out, then it aims and moves. Writes the new state through stateOut. */
 void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
-    register struct Enemy *enemy asm("r5") = ent;
+    struct Enemy *enemy = ent;
     register u32 *stateSlot asm("r6") = stateOut;
     u8 *ai = (u8 *)enemy + 0x58;
     struct Partner *partner;

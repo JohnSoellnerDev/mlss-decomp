@@ -1634,7 +1634,7 @@ void marker_cursor_update(struct MarkerObj *obj)
         a->x = ((s8)obj->data->unkC + link->y2 - 0xC) & 0xFF;
         a->y = (((s8)obj->data->unkB + link->unk0 - 8) & 0x1FF) | 0x4000;
         {
-            register s32 tile asm("r0") = (sel >> 1) * 4 + 0x89;
+            s32 tile = (sel >> 1) * 4 + 0x89;
             s32 attr2;
 
             attr2 = (sel > 3 ? 0xC800 : 0xB800) | tile;
@@ -1759,7 +1759,7 @@ void marker_flag800_update(struct MarkerObj *obj)
     s32 timerLeft;
     s32 frame;
     s32 bank;
-    register s32 bankBit asm("r3");
+    s32 bankBit;
     s32 bankPos;
     s32 step;
     u16 mask;

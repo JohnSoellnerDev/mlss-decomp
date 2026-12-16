@@ -1468,7 +1468,7 @@ s32 process_record_ring(struct Actor *obj)
 {
     register struct Rec *next asm("r1");
     struct Rec *head = obj->data;
-    register struct Rec *cur asm("r4");
+    struct Rec *cur;
     if ((next = head->ringNext) != NULL)
     {
         do {

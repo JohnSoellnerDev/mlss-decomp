@@ -368,8 +368,8 @@ void obj_pair_midpoint_move_then_f3b4(struct ActorObj *obj)
     struct ActorPart *part;
     /* register variables (and the dead `if` below) keep the original's register use */
     register s32 *pTargetX asm("r3");
-    register s32 *pLast asm("r2");
-    register s32 *pTargetH asm("r1");
+    s32 *pLast;
+    s32 *pTargetH;
 
     part = obj->owner->data;
     /* the hero parts sit side by side; the first one's partner field is -1 */
@@ -468,8 +468,8 @@ void obj_timer_pair_move_then_e640(struct ActorObj *obj)
     s32 value;
     u32 code;
     register s32 *targetX asm("r3");
-    register s32 *dst asm("r2");
-    register s32 *targetH asm("r1");
+    s32 *dst;
+    s32 *targetH;
 
     obj->timer = timer;
     if ((s16)timer < 0)

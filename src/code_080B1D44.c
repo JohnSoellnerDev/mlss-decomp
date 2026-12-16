@@ -718,7 +718,7 @@ void hero_pair_scale_and_settle(struct HeroBody *body)
 
     if (body_b->step <= ratio)
     {
-        register s16 *progressPtr asm("r0") = &body_b->progress;
+        s16 *progressPtr = &body_b->progress;
 
         progress = *progressPtr;
         inRange = 1;
@@ -1078,7 +1078,7 @@ void hero_pair_arrive(struct HeroBody *body)
 
     if (body_b->step <= ratio)
     {
-        register s16 *progressPtr asm("r0") = &body_b->progress;
+        s16 *progressPtr = &body_b->progress;
 
         progress = *progressPtr;
         inRange = 1;

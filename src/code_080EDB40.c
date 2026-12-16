@@ -713,7 +713,7 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
 
 u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args)
 {
-    register u32 slot asm("r5") = args[1];
+    u32 slot = args[1];
 
     ((struct EffectKeyState *)gEffectState)->keys[slot] = args[0];
     if (args[0] != 0)
@@ -732,7 +732,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
                 register u8 mask asm("r0") = 7;
                 u32 mode = (mask & *src) << 3;
                 u32 flags = *flagByte;
-                register s32 cleared asm("r0") = ~0x38;
+                s32 cleared = ~0x38;
 
                 cleared &= flags;
                 cleared |= mode;

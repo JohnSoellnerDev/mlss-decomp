@@ -364,9 +364,9 @@ void obj_update_oam(u8 *ent)
     oam = ((struct SysKeysOam *)gSys)->oamCur;
     if (*(s16 *)(obj + 0x244) > -0x38)
     {
-        register u32 idx = ((u32)obj[0x208] << 29) >> 31;
+        u32 idx = ((u32)obj[0x208] << 29) >> 31;
         s32 parts;
-        register u32 flip;
+        u32 flip;
 
         if (((obj[0x2D8] & 0x1F) == 0x1F && (((struct SysKeysOam *)gSys)->keyEnable & 8) != 0)
             || (*(u16 *)(obj + 0x208) & 0x110) != 0)

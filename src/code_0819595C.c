@@ -198,7 +198,7 @@ void obj_point1_zoom23_acc_5cd0(struct Point1Obj *obj)
 {
     struct Point1Local point;
     u32 *data;
-    register s32 zoomStep;
+    s32 zoomStep;
     s32 zoom;
     struct ObjRecord *rec;
     u32 blockFlags;

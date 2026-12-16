@@ -632,7 +632,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         obj_attach(attachObj, gWorld->slots[cmd[0]] + 8, cmd[1]);
     if (cmd[2] & 1)
     {
-        register u16 *flags asm("r2") = (u16 *)((u8 *)thread + 0xA0);
+        u16 *flags = (u16 *)((u8 *)thread + 0xA0);
         target = *flags | 0x200;
         *flags = target;
     }
@@ -719,7 +719,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         obj_attach(obj, gWorld->slots[args[0]] + 8, args[1]);
     if (args[2] & 1)
     {
-        register u16 *flags asm("r2") = (u16 *)((u8 *)thread + 0xA0);
+        u16 *flags = (u16 *)((u8 *)thread + 0xA0);
         target = *flags | 0x200;
         *flags = target;
     }
@@ -1141,7 +1141,7 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
 {
     u8 srcIdx;
     struct SlotObj *dst;
-    register struct SlotObj *src asm("r3");
+    struct SlotObj *src;
     struct SlotSprite *dstSprite;
     struct SlotSprite *srcSprite;
     s32 dist;

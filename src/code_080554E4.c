@@ -928,7 +928,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mo
     obj->unk20 = 0x7800;
     obj->unk24 = 0;
     {
-      register u32 scale asm("r0") = 0x200;
+      u32 scale = 0x200;
       *((u16 *) (((u8 *) obj) + 0x2A)) = scale;
     }
     obj_load_record(obj->unkD4, 0, 0, 0, 0);
@@ -957,7 +957,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mo
     *bg = 0x5984;
   }
   {
-    register vu16 *ofs asm("r0") = gUnk_02000010;
+    vu16 *ofs = gUnk_02000010;
     *ofs = 0;
     ofs++;
     *ofs = 0;

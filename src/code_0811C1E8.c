@@ -96,7 +96,7 @@ u32 obj_sprite_state_step(u8 *obj)
         u16 blend[1];
       } *) obj)->blend[0] = 0x3E40;
       {
-        register vu16 *win asm("r1") = (vu16 *) gUnk_02000040;
+        vu16 *win = (vu16 *) gUnk_02000040;
         register u32 v asm("r0");
         v = 0xF0;
         *win = v;

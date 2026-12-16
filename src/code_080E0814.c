@@ -978,7 +978,7 @@ void copy_bg_block_flipped(struct StreamObj *obj)
  u32 tile = gWorld->tile26C;
  register u32 *src asm("r0");
  u32 *dst;
- register u32 remaining asm("r4");
+ u32 remaining;
  register u32 flip asm("r3");
  u32 offset = *(u32 *)(gUnk_089F46B0 + (gTileHalfTable[tile + 1] << 2));
  flip = 0x80008000;

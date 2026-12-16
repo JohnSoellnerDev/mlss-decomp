@@ -409,11 +409,11 @@ u32 entity_setup_set_flag_bit(u8 *owner, u32 unused, u32 *cmds)
     case 1:
     {
         u32 value = *cmds;
-        register u8 *flagByte asm("r3") = scene + 0x209;
+        u8 *flagByte = scene + 0x209;
         register u8 mask asm("r0") = 1;
         u32 bit = (mask & value) << 6;
         u32 flags = *flagByte;
-        register s32 cleared asm("r0") = ~0x40;
+        s32 cleared = ~0x40;
 
         cleared &= flags;
         cleared |= bit;
@@ -428,11 +428,11 @@ u32 entity_setup_set_flag_bit(u8 *owner, u32 unused, u32 *cmds)
     }
     case 3:
     {
-        register u8 *flagByte asm("r3") = scene + 0x26A;
+        u8 *flagByte = scene + 0x26A;
         register u8 mask asm("r0") = 1;
         u32 bit = (mask & *(u8 *)cmds) << 6;
         u32 flags = *flagByte;
-        register s32 cleared asm("r0") = ~0x40;
+        s32 cleared = ~0x40;
 
         cleared &= flags;
         cleared |= bit;

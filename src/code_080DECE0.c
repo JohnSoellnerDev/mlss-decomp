@@ -567,8 +567,8 @@ void obj_begin_move_pair(struct ActorObj *obj)
     struct ActorData *first;
     struct ActorData *second;
     register s32 *pTargetX asm("r3");
-    register s32 *pLast asm("r2");
-    register s32 *pTargetH asm("r1");
+    s32 *pLast;
+    s32 *pTargetH;
 
     if (owner_data->partner == -1)
     {
@@ -663,8 +663,8 @@ void obj_timer_release_move_pair(struct ActorObj *obj)
             struct ActorData *first;
             struct ActorData *second;
             register s32 *targetX asm("r3");
-            register s32 *lastSet asm("r2");
-            register s32 *targetH asm("r1");
+            s32 *lastSet;
+            s32 *targetH;
 
             sound_stop_song(0x11A);
             obj_list_remove(obj);
@@ -1086,8 +1086,8 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
     struct ActorObj *spawned;
     u32 keyId = key;
     u32 *out;
-    register u32 total;
-    register u32 *p asm("r2");
+    u32 total;
+    u32 *p;
     u32 *q;
     s32 angle;
     s32 sine;

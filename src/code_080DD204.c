@@ -342,7 +342,7 @@ void obj_timed_spawn_child(struct ActorObj *obj)
  * it stops sound 0x117 and is released. */
 void obj_timed_bounce_or_finish(struct ActorObj *obj)
 {
-    register s16 *dx asm("r5") = &obj->dx;
+    s16 *dx = &obj->dx;
     s16 *dy = &obj->dy;
     register s16 *dh asm("r6") = &obj->dh;
 
@@ -487,9 +487,9 @@ void obj_settle_step_land_slot69(struct ActorObj *obj)
    has come down to the ground height, it lands there, stops sound 0x117 and releases itself. */
 void obj_fall_spawn_fx_then_finish(struct ActorObj *obj)
 {
-    register s16 *dx asm("r3") = &obj->dx;
+    s16 *dx = &obj->dx;
     s32 zero = 0;
-    register s16 *dy asm("r2") = &obj->dy;
+    s16 *dy = &obj->dy;
     register s16 *dh asm("r4") = &obj->dh;
     void *ghost;
     struct FxTask *task;

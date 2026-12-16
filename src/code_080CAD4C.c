@@ -785,10 +785,10 @@ void hero_b_step_window_cb508(struct HeroBody *body)
 // hero_b_sprite_active_place_finish. The actions are only played in body modes 2 and 4.
 void hero_b_step_in_range_pose_fx(struct HeroBody *body)
 {
-    register struct Hero *heroB asm("r5");
+    struct Hero *heroB;
     struct HeroBody *bodyB;
     s32 reached;
-    register s32 point asm("r2");
+    s32 point;
     s32 progress;
     s32 whole;
     s32 part;

@@ -945,7 +945,7 @@ void unknown_thumb_08122818(void *unused, s16 value, u8 index)
         u32 off = index << 1;
         register u32 base asm("r1") = (u32)gUnk_02000044;
         u16 *p = (u16 *)(off + base);
-        register u32 w asm("r1");
+        u32 w;
 
         w = ((0xA0 - magnitude) << 8) | 0xA0;
         *p = w;

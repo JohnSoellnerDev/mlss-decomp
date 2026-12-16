@@ -309,7 +309,7 @@ u32 obj_follow_step(struct FollowObj *obj)
       held = *flags;
       wasHeld = (held >> 2) & 1;
       {
-        register u32 cleared asm("r0") = ~4;
+        u32 cleared = ~4;
 
         cleared &= held;
         *flags = cleared;

@@ -1408,7 +1408,7 @@ void obj_step_stage4(struct StageObj *obj)
     s32 r;
     u8 zero;
     ByteArg one = { 1 };
-    register s32 off;
+    s32 off;
 
     obj_script_step(obj->target);
     obj_script_step(obj->part30);

@@ -650,10 +650,10 @@ void hero_b_take_target_pose(struct HeroBody *body)
  * pair_end_place_both_a. */
 void hero_b_wait_ratio_then_fx(struct HeroBody *body)
 {
-    register struct Hero *hero_b asm("r5");
+    struct Hero *hero_b;
     struct HeroBody *body_b;
     s32 inRange;
-    register s32 ratio asm("r2");
+    s32 ratio;
     s32 progress;
     s32 ratioLo;
     s32 ratioHi;

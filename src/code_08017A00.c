@@ -1306,7 +1306,7 @@ void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag)
     struct HeapBlock *next;
     u8 *dst;
     void *mem;
-    register u32 needed asm("r12");
+    u32 needed;
     u32 total;
     u32 blockSize;
     u32 left;

@@ -77,7 +77,7 @@ u32 cmd_set_global_flag(u32 unused0, u32 unused1, u8 *args)
     register u8 mask asm("r0") = 1;
     u32 bit = mask & *args;
     u32 old = *flags;
-    register s32 value asm("r0") = ~1;
+    s32 value = ~1;
 
     value &= old;
     value |= bit;

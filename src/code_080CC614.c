@@ -1162,7 +1162,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
         goto after_zero;
 
     {
-        register u32 r asm("r1");
+        u32 r;
         s32 x = start;
 
         if (x < 0)

@@ -1255,7 +1255,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
     gGamePtr = (u8 *)scene;
     {
-        register vu16 *reg asm("r1");
+        vu16 *reg;
         register vu16 *shadow asm("r2");
 
         shadow = (vu16 *)&gUnk_02000050;

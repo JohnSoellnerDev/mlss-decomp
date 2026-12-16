@@ -351,7 +351,7 @@ void set_slot_fields_45(u32 slot, u8 level, u8 period)
     {
         u16 target = level << 8;
         register u8 zero asm("r3");
-        register u32 sys asm("r5") = (u32)gSys;
+        u32 sys = (u32)gSys;
         u32 index = slot * 2;
         u32 base = sys + 0x8B8;
         u16 *fadeTarget = (u16 *)(index + base); /* &SYS_AREA->target8B8[slot] */
@@ -574,7 +574,7 @@ u32 table_register(struct UnpackJob *job)
     {
         if (job->state <= UNPACK_PENDING)
         {
-            register s32 slot asm("r2") = gUnk_03000D08;
+            s32 slot = gUnk_03000D08;
             s32 tries = 0;
             register struct UnpackJob **queue asm("r1") = gUnk_03000C88;
             do
@@ -588,7 +588,7 @@ u32 table_register(struct UnpackJob *job)
                 {
                 found:
                     {
-                        register u32 addr asm("r0") = slot * sizeof(*queue);
+                        u32 addr = slot * sizeof(*queue);
                         addr += (u32)queue;
                         *(struct UnpackJob **)addr = job;
                     }
@@ -598,7 +598,7 @@ u32 table_register(struct UnpackJob *job)
                 }
                 {
                     /* slot = (slot + 1) % UNPACK_QUEUE_SIZE */
-                    register s32 next asm("r0") = ++slot;
+                    s32 next = ++slot;
                     if (slot < 0)
                         next += UNPACK_QUEUE_SIZE - 1;
                     slot -= (next >> 5) * UNPACK_QUEUE_SIZE;

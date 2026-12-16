@@ -569,7 +569,7 @@ void obj_load_step(u8 *obj)
         break;
     case 1:
     {
-        register u32 *req asm("r3") = gUnk_03000DC0;
+        u32 *req = gUnk_03000DC0;
 
         state = req[0];
         if (state != 0)
@@ -591,7 +591,7 @@ void obj_load_step(u8 *obj)
     }
     case 2:
     {
-        register u32 *req asm("r3") = gUnk_03000DC0;
+        u32 *req = gUnk_03000DC0;
 
         state = req[0];
         if (state != 0)

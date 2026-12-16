@@ -983,7 +983,7 @@ void free_list_move(struct FreeListState *st, u32 blockStart)
 u32 free_list_alloc(struct FreeListState *st, u32 wanted)
 {
     struct FreeDesc *best;
-    register struct FreeDesc *prev asm("r1");
+    struct FreeDesc *prev;
     register struct FreeDesc *cur asm("r2");
     struct FreeDesc *split;
     u32 blockSize;
