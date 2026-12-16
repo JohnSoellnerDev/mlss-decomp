@@ -792,20 +792,16 @@ u32 text_block_busy(void)
 
 u32 text_block_state(void);
 u32 text_block_busy(void);
-/* Not matching yet: only case 10 differs. The original keeps the `stat = 0` from the start of the case
- * in r5 (and stores `which` = 0 from r5), so the first copy of the unrolled hero loop has no second
- * `stat = 0`. Here the second CSE pass turns that inner `stat = 0` into a self-move with a REG_EQUAL
- * note and combine folds the first `stat = 0` into it, behind the memcpy, so stat and the stats buffer
- * address trade r4/r5 (2 bytes more). A use of stat between the two gives the original allocation;
- * chained inits, while/do-while forms, other loop bounds, u32 stat and no init all do not. */
-NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
+/* Which bro an owned item can be used on, by item kind (item[0]): 0 or 1, 0xFD or 0xFE when either
+ * bro can take it, 0xFF when it is not owned or would have no effect. Case 10 picks the first bro whose
+ * six base stats are not all at 999. */
+u32 text_slot_status(u8 id)
 {
     u8 *item = (u8 *)gItemTable + (id << 4);
     u32 result = 0xFF;
     u8 *counts;
     struct PartyHero *heroes;
     s32 i;
-    u32 which;
     u32 hp;
     u32 bp;
 
@@ -961,6 +957,7 @@ NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
         break;
     case 10:
     {
+        u32 which = 0;
         s32 stat = 0;
 
         for (which = 0; which <= 1; which++)
@@ -983,7 +980,6 @@ NONMATCH("asm/code_081171F8/text_slot_status.s", u32 text_slot_status(u8 id))
     }
     return result;
 }
-END_NONMATCH
 
 // Raise cur toward range: by step, or to a quarter, half or all of range for the special steps.
 static inline s32 text_step(s32 cur, s32 range, s32 step)
