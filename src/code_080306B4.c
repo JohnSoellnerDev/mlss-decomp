@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/bit1_bits.h"
 #include "structs.h"
 #include "struct/bit5.h"
 #include "struct/pair_spr.h"
@@ -15,13 +16,6 @@
 #include "field/obj_move.h"
 #include "struct/pair_sub.h"
 #include "struct/pair_obj.h"
-
-struct Bit1Clear
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
 
 struct Bit3Set
 {
@@ -91,7 +85,7 @@ static inline void pair_start_begin(struct PairObj *obj)
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     obj_shift_state_slots((struct Obj *)obj->subA);
     advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
-    ((struct Bit1Clear *)&obj->state246)->b1 = 0;
+    ((struct Bit1Bits *)&obj->state246)->bit1 = 0;
 }
 
 extern const s8 gHopCurveHeights[];
@@ -428,7 +422,7 @@ void pair_b_state_10_1c(struct PairObj *obj)
             *(s32 *)((u8 *)obj->subB + 0x18) -= obj->subB->posZ;
             obj_finish_move_step((struct FieldObj *)obj->subB);
             obj->subB->field238 = obj->subB->field354;
-            ((struct Bit1Clear *)&obj->state246)->b1 = 1;
+            ((struct Bit1Bits *)&obj->state246)->bit1 = 1;
         }
         pb = &obj->subB;
         if (*(s32 *)((u8 *)*pb + 0x25C) != -1)
@@ -543,7 +537,7 @@ void pair_start_state_37(struct PairObj *obj)
         ((struct Bit3Set *)&b->flags358)->bit3 = 1;
     }
     ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 1;
-    ((struct Bit1Clear *)&obj->subB->flags35A)->b1 = 0;
+    ((struct Bit1Bits *)&obj->subB->flags35A)->bit1 = 0;
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)obj->subB, 0x103F);
     motion_obj_set_move_target((struct FieldObj *)obj->subB, 16, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
@@ -704,7 +698,7 @@ void pair_state_2e_3a(struct PairObj *obj)
         }
         ((struct Bit5 *)((u8 *)obj->subA + 0x35B))->bit5 = 0;
         ((struct Mid3 *)&obj->state246)->mid3 = 0;
-        ((struct Bit1Clear *)&obj->flags208)->b0 = 1;
+        ((struct Bit1Bits *)&obj->flags208)->bit0 = 1;
         ((struct Bit7 *)&obj->select20B)->bit7 = 0;
         ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 3;
         obj_set_id((struct UnitObj *)obj->subB, 0x1002);
@@ -812,7 +806,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                 }
                 ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 0;
                 ((struct Bits352 *)&obj->subB->flags20D)->bit6 = 1;
-                ((struct Bit1Clear *)&obj->subB->flags35A)->b1 = 0;
+                ((struct Bit1Bits *)&obj->subB->flags35A)->bit1 = 0;
                 pair_turn_and_sample((struct SceneObj *)obj, 0);
                 ((struct Bit7 *)&obj->select20B)->bit7 = 0;
                 if (((struct Hi3 *)&obj->flags26B)->hi3 == 0)
@@ -838,7 +832,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                     (*(u8 **)((u8 *)obj->subA + 0x368))[0x10] = (*(u8 **)((u8 *)obj->subA + 0x368))[0x12];
                     (*(u8 **)((u8 *)obj->subA + 0x368))[0x12] = 0xFF;
                     advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
-                    ((struct Bit1Clear *)&obj->flags208)->b0 = 1;
+                    ((struct Bit1Bits *)&obj->flags208)->bit0 = 1;
                     ((struct Mid3 *)&obj->state246)->mid3 = 0;
                 }
                 else if (obj->flags20A & 2)
@@ -976,7 +970,7 @@ void pair_state_2e_3a(struct PairObj *obj)
     case 5:
         if (obj->field26E < 0)
         {
-            ((struct Bit1Clear *)&obj->flags208)->b0 = 1;
+            ((struct Bit1Bits *)&obj->flags208)->bit0 = 1;
             obj_set_id((struct UnitObj *)obj->subA, 0x1001);
             *(u16 *)((u8 *)obj->subA + 0x218) = 0x1001;
             ((struct Bit7 *)&obj->subA->stateBits214)->bit7 = 0;
@@ -1028,7 +1022,7 @@ void pair_state_2e_3a(struct PairObj *obj)
             obj->subB->posZ = *(s32 *)((u8 *)obj->subB + 0x3C);
             *(s32 *)((u8 *)obj->subB + 0x18) = *(s32 *)((u8 *)obj->subB + 0x40);
             obj_finish_move_step((struct FieldObj *)obj->subB);
-            ((struct Bit1Clear *)&obj->state246)->b1 = 1;
+            ((struct Bit1Bits *)&obj->state246)->bit1 = 1;
         }
         if (*(s32 *)((u8 *)obj->subB + 0x25C) != -1)
             break;
