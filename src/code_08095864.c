@@ -123,8 +123,9 @@ extern const u16 gEffectCodeTable[];
 
 struct Actor;
 void obj_release(struct Actor *obj);
-struct Actor *obj_spawn_linked(struct Actor *parent, u16 kind, u32 value);
 void place_part_in_slot(u32 effect, s32 slot, s32 x, s32 y, s32 z, s32 a, s32 b);
+struct PoolObj;
+struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 seed);
 
@@ -590,7 +591,7 @@ void pair_choose_partner(struct Actor *body)
         modePtr = &body->mode;
         for (; spawned < 2; spawned++)
         {
-            child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, 0);
+            child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4188 + gWorld->curEntry->kind, (struct PoolObj *)0);
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -1187,7 +1188,7 @@ void pair_partner_swap(struct Actor *body)
     {
         for (count = 0; count < 2; count++)
         {
-            child = obj_spawn_linked(body, 0, 0);
+            child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0, (struct PoolObj *)0);
             ((struct Flags78Bits *)&child->flags78)->kind = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;

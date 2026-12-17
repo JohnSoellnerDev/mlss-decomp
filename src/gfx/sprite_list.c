@@ -1713,17 +1713,15 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
  * and flag bits 5-6, unk6C, unk2C, unk7C and the four state parameters (unk9C-unkA8), and starts
  * with no state (unk4C) and no release callback.
  */
-struct PoolObj *obj_spawn_linked(struct PoolObj *src, u32 type, struct PoolObj *at)
+struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at)
 {
-    struct PoolObj *pos = at;
     struct PoolObj *child;
-    u16 kind = type;
 
-    if (pos == NULL)
+    if (at == NULL)
     {
-        pos = src;
+        at = src;
     }
-    child = obj_spawn(src->ring, kind, pos->posX / 0x100, pos->posY / 0x100, pos->posZ / 0x100,
+    child = obj_spawn(src->ring, type, at->posX / 0x100, at->posY / 0x100, at->posZ / 0x100,
         ((u32)src->record->flags11 << 25) >> 31, 1);
     child->sibling = src->sibling;
     src->sibling = child;

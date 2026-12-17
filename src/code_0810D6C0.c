@@ -1599,6 +1599,7 @@ static inline s32 party_gear_apply(s32 value, s32 sub)
     return value + sum / 0x100;
 }
 
+u8 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
 
 /* Apply one hit from attacker to target: scale the damage by the attacker's bonus, subtract it from the target's HP (negative amounts heal, capped at max HP), then play the hit animation and queue the hit's marker and sound codes. */
 void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target, s32 amount, s32 code_idx, s32 pos_x, s32 pos_z, s32 extra)

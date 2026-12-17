@@ -426,7 +426,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     s32 heightSq;
 
     item = *(u8 **)(world + 0x2DC); /* the item being used */
-    itemObj = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, (u16)(0x4188 + item[2]), (struct PoolObj *)0);
+    itemObj = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4188 + item[2], (struct PoolObj *)0);
     itemObj->baseZ += (s8)obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;

@@ -13,6 +13,7 @@
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_to_partner.h"
 #include "script/slot_values.h"
@@ -71,7 +72,6 @@ struct Hero78Bits
 
 extern struct World *gWorld;
 
-struct Actor *obj_spawn_linked(struct Actor *parent, u16 kind, u32 value);
 
 /* Window frame values (0x99) for the three body chains, layer 9 for every listed sprite. */
 static inline void frames_win(struct Actor *a, struct Actor *b, struct Actor *partner)
@@ -756,7 +756,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             if (fx_id != 0)
             {
                 /* the item's effect object starts at the partner's position */
-                fx_obj = obj_spawn_linked(body_a, fx_id, 0);
+                fx_obj = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_a, fx_id, (struct PoolObj *)0);
                 fx_obj->posX = partner->posX + (partner->ofsX << 8);
                 fx_obj->posY = partner->posY + (partner->ofsY << 8);
                 fx_obj->posZ = partner->posZ + (partner->ofsZ << 8);

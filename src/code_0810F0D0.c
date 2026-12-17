@@ -3,6 +3,7 @@
 #include "struct/action_obj.h"
 #include "struct/action_flag_bits.h"
 #include "struct/action_part.h"
+#include "struct/anim_obj.h"
 #include "battle/action_part_states.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -38,7 +39,7 @@ u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 seed);
 
 
-u8 anim_dispatch(struct ActionPart *part, u32 mode, u32 arg, u32 arg2);
+u8 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
@@ -93,7 +94,7 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
             set_slot_value(0x72, -1);
     }
     part_flags = part->flags11E;
-    if (part->hp != 0 && obj->animMode != 0 && anim_dispatch(part, obj->animMode, obj->unkCC, obj->unkCA))
+    if (part->hp != 0 && obj->animMode != 0 && anim_dispatch((struct AnimObj *)part, obj->animMode, obj->unkCC, obj->unkCA))
     {
         switch (obj->animMode)
         {

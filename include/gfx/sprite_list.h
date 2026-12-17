@@ -23,7 +23,7 @@ void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode);
 void sprite_entry_update(struct SpriteEnt *ent);
 void obj_bind_slots(struct PoolRecord *rec);
 struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra);
-struct PoolObj *obj_spawn_linked(struct PoolObj *src, u32 type, struct PoolObj *at);
+struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
 struct PoolObj *pool_slot_init(s32 slot, u32 height);
 void obj_release(struct PoolObj *obj);
 void draw_sprite_nodes(void);

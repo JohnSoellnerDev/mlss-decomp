@@ -160,6 +160,7 @@ u32 world_frame_index_b(struct Owner *owner);
 
 void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
+s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
 void slot_start_motion(u32 idx, u32 flag);
 void slot_set_pos_rel(struct Owner *owner, u32 idx, s32 x, s32 y, s32 z);
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
