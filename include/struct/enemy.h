@@ -136,7 +136,9 @@ struct Enemy
     u32 unk2F0;
     u32 unk2F4;
     s16 unk2F8;
-    u8 filler2FA[0x30A - 0x2FA];
+    u8 filler2FA[0x304 - 0x2FA];
+    void *map;
+    u8 filler308[0x30A - 0x308];
     u16 unk30A;
     u16 unk30C;
     u16 unk30E;
