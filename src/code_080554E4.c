@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/overlay_obj.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/byte_bits.h"
@@ -27,29 +28,6 @@
 #include "struct/sprite_obj.h"
 
 extern struct Sys gSys;
-
-struct OverlayObj
-{
-    u8 state;                       /* 0x00 */
-    u8 filler1[0x13];
-    void *owner14;                  /* 0x14 */
-    void *vtable;                   /* 0x18 */
-    u16 timer1C;                    /* 0x1C */
-    u8 filler1E[2];
-    void *heap20;                   /* 0x20: one 0x80-byte tile block per choice */
-    u8 filler24[4];
-    void *heap28;
-    void *heap2C;
-    void *task30;
-    u8 flags34;                     /* 0x34: bit 1 = a choice other than 0 is selected */
-    u8 style35;                     /* 0x35 */
-    s8 sel36;                       /* 0x36: selected choice */
-    u8 selMin37;                    /* 0x37 */
-    u8 selMax38;                    /* 0x38 */
-    u8 filler39[0x44 - 0x39];
-    struct SpriteObj *cursor44;     /* 0x44 */
-    struct SpriteObj *sprites48[4]; /* 0x48 */
-};
 
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
@@ -181,14 +159,6 @@ struct BgReqBlend
     struct BldyBits bldy;           /* 0x54 */
 };
 
-/* OverlayObj flags34 */
-struct OverlayFlags34
-{
-    u8 b0 : 1;
-    u8 notFirst : 1;                /* a choice other than the first is selected */
-    u8 rest : 6;
-} __attribute__((packed));
-
 extern u8 *gBgRequestPtr;
 extern u32 gUnk_03000D40;
 extern u8 *gUnk_03000FC0;
@@ -261,14 +231,14 @@ void overlay_update(struct OverlayObj *obj)
           }
           set_slot_value(0x5F, -1);
         }
-        old = obj->flags34 >> 1;
+        old = obj->flags34.byte >> 1;
         old = old & 1;
-        ((struct OverlayFlags34 *) (&obj->flags34))->notFirst = obj->sel36 != 0;
-        if (((struct OverlayFlags34 *) (&obj->flags34))->notFirst != old)
+        obj->flags34.bits.notFirst = obj->sel36 != 0;
+        if (obj->flags34.bits.notFirst != old)
         {
-          idx = ((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2;
+          idx = obj->flags34.bits.notFirst * 2;
           sprite_update_cd0((struct ObjNode *)obj->sprites48[idx]);
-          sprite_update_cd0((struct ObjNode *)obj->sprites48[(((struct OverlayFlags34 *) (&obj->flags34))->notFirst * 2) + 1]);
+          sprite_update_cd0((struct ObjNode *)obj->sprites48[(obj->flags34.bits.notFirst * 2) + 1]);
           obj_release_slots((struct ObjNode *)obj->sprites48[old * 2]);
           obj_release_slots((struct ObjNode *)obj->sprites48[(old * 2) + 1]);
         }
@@ -276,7 +246,7 @@ void overlay_update(struct OverlayObj *obj)
         {
           dma_copy_or_queue(((u8 *) obj->heap20) + (obj->sel36 * 0x80), (void *) 0x0600C400, 0x80, 0x20, 0);
         }
-        obj->cursor44->attr1 = (obj->sel36 * 0x1A) + 0x31;
+        obj->cursor44->y = (obj->sel36 * 0x1A) + 0x31;
       }
       break;
 

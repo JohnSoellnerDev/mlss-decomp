@@ -168,25 +168,6 @@ static inline void bg_req_or(u32 off, u32 bits)
 
 extern const u8 gTagSceneKind[];
 
-/* A sprite of the Game Over screen (create_obj_de4). */
-struct OverlaySprite
-{
-    u16 x;                          /* 0x00 */
-    u16 y;                          /* 0x02 */
-    u8 filler4[0x11 - 4];
-    u8 lo11 : 6;                    /* 0x11 */
-    u8 flipH : 1;
-    u8 flipV : 1;
-    u8 flags12;                     /* 0x12 */
-    u8 filler13[0x1F - 0x13];
-    u8 q0 : 2;                      /* 0x1F */
-    u8 q1 : 2;
-    u8 q2 : 2;
-    u8 q3 : 2;
-    u8 filler20;
-    u8 anim21;                      /* 0x21 */
-};
-
 /* How a bro shows on the Game Over screen: 8 bytes per bro at +0x78 of the party data
    (gParty, or the copy in a save slot). */
 struct OverlayBroLook
@@ -328,16 +309,16 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     choice = gStyleRecordPtrs[style];
     sys = (u8 *)&gSys;
     ((struct FlagBits *)&sys[0x889])->b0 = 0;
-    obj->hasSave = save_slot_in_use();
-    obj->save40 = obj->hasSave ? &((struct OverlaySaveFile *)gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].data[4] : NULL;
+    obj->flags34.bits.hasSave = save_slot_in_use();
+    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].data[4] : NULL;
     obj->style35 = style;
-    obj->selMin37 = !obj->hasSave;
+    obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
     while (!(choice[obj->selMax38 - 1].flagsA & 2))
         obj->selMax38++;
     obj->sel36 = obj->selMin37;
     obj->timer1C = 0x10;
-    obj->notFirst = obj->hasSave ^ 1;
+    obj->flags34.bits.notFirst = obj->flags34.bits.hasSave ^ 1;
     child = heap_alloc2(0x1C, 0, gTagGodr, 0);
     task_insert((struct ListNode *)child, 8, (u8 *)gTagGodr);
     child->vtable = (void *)gChildVtable;
@@ -376,7 +357,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->cursor44->x = 0x20;
     obj->cursor44->y = obj->sel36 * 28 + 0x31;
     zero = 0;
-    for (i = obj->hasSave ? 0 : 2; i < 4; i++)
+    for (i = obj->flags34.bits.hasSave ? 0 : 2; i < 4; i++)
     {
         member = i < 2 ? (struct OverlayParty *)(obj->save40 + 0x1C) : (struct OverlayParty *)gParty;
         hide = 0;
@@ -428,8 +409,8 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         obj->unk39[i] = member->looks[i & 1].unk7C;
     }
-    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->notFirst * 2]);
-    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->notFirst * 2 + 1]);
+    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->flags34.bits.notFirst * 2]);
+    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
         obj->sprites58[j] = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
@@ -445,7 +426,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
     obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
     voice_setup_params(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
-    if (obj->hasSave)
+    if (obj->flags34.bits.hasSave)
     {
         voice_set_data_ptr(obj->heap2C, 0, 0x2B, (void *)(((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
         do
@@ -485,7 +466,7 @@ done:
     cpu_fast_set(obj->tiles24, (void *)0x06000000, 0x800);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles24, 0x1800);
     voice_setup_params(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
-    if (obj->hasSave)
+    if (obj->flags34.bits.hasSave)
     {
         u8 *save = obj->save40;
         u8 *bro = save + (((u32)save[0] << 28) >> 31) * 12;

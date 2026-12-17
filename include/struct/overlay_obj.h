@@ -3,6 +3,25 @@
 
 #include "global.h"
 
+/* A sprite of the Game Over screen (create_obj_de4). */
+struct OverlaySprite
+{
+    u16 x;                          /* 0x00 */
+    u16 y;                          /* 0x02 */
+    u8 filler4[0x11 - 4];
+    u8 lo11 : 6;                    /* 0x11 */
+    u8 flipH : 1;
+    u8 flipV : 1;
+    u8 flags12;                     /* 0x12 */
+    u8 filler13[0x1F - 0x13];
+    u8 q0 : 2;                      /* 0x1F */
+    u8 q1 : 2;
+    u8 q2 : 2;
+    u8 q3 : 2;
+    u8 filler20;
+    u8 anim21;                      /* 0x21 */
+};
+
 /* The Game Over screen; overlay_update and overlay_free are in code_080554E4.c. */
 struct OverlayObj
 {
@@ -17,9 +36,16 @@ struct OverlayObj
     void *heap28; /* 0x28 */
     void *heap2C; /* 0x2C: the text voice */
     void *task30; /* 0x30 */
-    u8 hasSave : 1; /* 0x34 */
-    u8 notFirst : 1; /* a choice other than the first is selected */
-    u8 rest34 : 6;
+    union
+    {
+        u8 byte;
+        struct
+        {
+            u8 hasSave : 1;
+            u8 notFirst : 1; /* a choice other than the first is selected */
+            u8 rest : 6;
+        } __attribute__((packed)) bits;
+    } __attribute__((packed)) flags34; /* 0x34 */
     u8 style35; /* 0x35 */
     s8 sel36; /* 0x36: selected choice */
     u8 selMin37; /* 0x37 */
