@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/menu_keys.h"
 #include "struct/save_file.h"
 #include "system/link_window.h"
 #include "ram_routines.h"
@@ -26,84 +27,11 @@
 #include "menu/menu_screen.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/menu_obj.h"
 
 extern struct Sys gSys;
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
-
-/* Key input settings at gUnk_03000388 (also used as a byte array by other files). */
-struct KeyBlock
-{
-    u8 filler0[8];
-    u8 repeatDelay8;
-    u8 repeatRate9;
-    u8 filler10[0x3C - 0x0A];
-    u16 enableMask3C;
-};
-
-/* A shop menu screen: flagsBD set lists the stage's items (flagsBE picks the stage, bit 0 for
- * the gear and badge lists), clear lists the bros' items (menu_list_build). */
-struct MenuObj
-{
-    u8 state0;
-    u8 filler1[0x14 - 0x1];
-    void *parent14;
-    const void *cb18;
-    struct SubObj *sub1C;
-    struct SubObj *sub20;
-    void *owner24;
-    void *anim28;
-    struct MenuSprite *cursor2C;
-    struct MenuSprite *hand30;
-    u32 entry34;
-    void *block38;
-    struct KeyBlock *keys3C;
-    u8 *unk40;    /* entries of the list: ids, bit 7 marks a new one */
-    u8 *unk44;    /* gRowTableC rows */
-    u8 *unk48;    /* gRowTable rows */
-    u16 *unk4C;   /* their menu_item_values */
-    u16 *unk50;
-    void *unk54;
-    u16 *unk58;   /* the menu_item_values of unk40 */
-    u8 filler5C[0x68 - 0x5C];
-    s32 path68;   /* poll_spline_path outputs */
-    s32 path6C;
-    u8 filler70[0x7C - 0x70];
-    u16 vram7C[9]; /* VRAM offsets of the loaded tile blocks */
-    u16 keyMask8E;
-    u8 repeatDelay90;
-    u8 repeatRate91;
-    u8 filler92[0x94 - 0x92];
-    s32 size94;
-    const void *data98;
-    u8 *buf9C;
-    s32 sizeA0;
-    u16 vramA4;   /* next free VRAM offset */
-    u16 dispcntA6;
-    u16 countA8;  /* entries */
-    u16 fillerAA;
-    u16 countAC;  /* gRowTableC rows */
-    u16 countAE;  /* gRowTable rows */
-    u16 valueB0;  /* menu_item_value of the entry under the cursor */
-    u16 priceB2;
-    u16 indexB4;
-    u16 kindB6;
-    u8 flagB8;    /* menu_redraw_step */
-    u8 stepB9;
-    u8 unkBA;
-    u8 modeBB;    /* 1: hand moving, 2: hand animating */
-    u8 broBC;     /* 0xFF: none */
-    u8 flagsBD;
-    u8 flagsBE;
-    u8 newBF;
-    u8 unkC0;
-    u8 unkC1;
-    u8 amountC2;
-    u8 fillerC3;
-    u8 cursorC4;  /* bits 0-6: entry under the cursor */
-    u8 unkC5;
-    u8 unkC6;
-};
 
 /* gMenuStageTables: per stage, the list of its entries (an entry < 0 marks a stage). */
 struct MenuStageTables
@@ -259,14 +187,14 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
 {
     struct SubObj *subTask;
     struct SubObj *menuBlock;
-    struct KeyBlock *keys;
+    struct MenuKeys *keys;
     u16 enabledKeys;
 
     task_insert((struct ListNode *)obj, prio, (u8 *)tag);
-    obj->cb18 = gScreenCallbacks;
+    obj->vtable = gScreenCallbacks;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    keys = (struct KeyBlock *)gUnk_03000388;
+    keys = (struct MenuKeys *)gUnk_03000388;
     obj->keys3C = keys;
     enabledKeys = keys->enableMask3C;
     obj->keyMask8E = ((u32)enabledKeys << 22) >> 22;
@@ -298,7 +226,7 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
 {
     void *last;
 
-    obj->cb18 = gScreenCallbacks;
+    obj->vtable = gScreenCallbacks;
     *(u16 *)0x02000000 = 0; /* DISPCNT */
     *(u16 *)0x02000048 = 0; /* WININ */
     *(u16 *)0x0200004A = 0; /* WINOUT */
@@ -438,7 +366,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->countAC = 0;
         obj->countAE = 0;
         obj->cursorC4 = 0;
-        obj->unkC5 = 0;
+        obj->rowC5 = 0;
         obj->priceB2 = 0;
         obj->amountC2 = 1;
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x237 + obj->flagsBE))
@@ -774,7 +702,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 obj->modeBB = 0;
                 sprite_update_cd0((struct ObjNode *)obj->cursor2C);
                 obj->cursor2C->x = 0x24;
-                obj->cursor2C->y = obj->unkC5 * 11 + 0x1C;
+                obj->cursor2C->y = obj->rowC5 * 11 + 0x1C;
             }
         }
         else
@@ -858,7 +786,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 obj->modeBB = 0;
                 sprite_update_cd0((struct ObjNode *)obj->cursor2C);
                 obj->cursor2C->x = 0x24;
-                obj->cursor2C->y = obj->unkC5 * 11 + 0xC;
+                obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
                 obj->flagB8 = 1;
                 obj->stepB9 = 1;
             }

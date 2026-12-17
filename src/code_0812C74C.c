@@ -724,7 +724,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
         {
             obj->countA8 = obj->unkC0 != 0 ? obj->countAC : obj->countAE;
             obj->unk40 = obj->unkC0 != 0 ? obj->unk44 : obj->unk48;
-            obj->unk58 = obj->unkC0 != 0 ? (u16 *)obj->callback : obj->unk50;
+            obj->unk58 = obj->unkC0 != 0 ? obj->unk4C : obj->unk50;
             obj->cursorC4 = 0;
             obj->rowC5 = 0;
             obj->unkC0 |= 0x80;

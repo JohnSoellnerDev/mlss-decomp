@@ -5,35 +5,34 @@
 
 /* A shop menu screen (menu_screen_init in code_0812A8F8): flagsBD set lists the stage's items
  * (flagsBE bit 0 for the gear and badge lists), clear lists the bros' items. */
+struct SubObj;
+
 struct MenuObj
 {
     u8 state0;
     u8 filler1[0x8 - 0x1];
     struct MenuTask *task;
     u8 fillerC[0x14 - 0xC];
-    struct MenuObj *parent14;
+    void *parent14; /* the screen that owns the menu */
     const void *vtable;
-    u8 cursor1C;
-    u8 state1D;
-    u8 filler1E[0x20 - 0x1E];
-    struct MenuObj *child20;
-    void *child24;
+    struct SubObj *sub1C;
+    struct SubObj *sub20;
+    void *owner24;
     void *anim28;
     struct MenuSprite *cursor2C;
     struct MenuSprite *hand30;
-    u16 unk34;
-    u8 filler36[0x38 - 0x36];
+    u32 entry34;
     void *block38;
     struct MenuKeys *keys3C;
     u8 *unk40; /* entries of the list: ids, bit 7 marks a new one */
-    u8 *unk44;
-    u8 *unk48;
-    void (*callback)(struct MenuObj *);
+    u8 *unk44; /* gRowTableC rows */
+    u8 *unk48; /* gRowTable rows */
+    u16 *unk4C; /* their menu_item_values */
     u16 *unk50;
     u16 *unk54; /* per entry: a second value (the price box shows it divided by 4) */
     u16 *unk58; /* per entry: its price */
     u8 filler5C[0x68 - 0x5C];
-    s32 path68; /* start point of the hand's path */
+    s32 path68; /* start point of the hand's path (poll_spline_path outputs) */
     s32 path6C;
     s16 points70[6]; /* the hand's path: three points x, y */
     u16 vram7C[9]; /* VRAM offsets of the loaded tile maps */
