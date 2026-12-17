@@ -10,6 +10,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/world.h"
+#include "struct/actor.h"
 
 extern struct World *gWorld;
 
@@ -59,57 +60,6 @@ struct RecPos
     s32 y;
     s32 h;
 };
-
-struct Actor
-{
-    u8 filler0[0x4];
-    u32 unk4;
-    struct Pose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x28 - 0x1C];
-    struct Rec *data;
-    struct Actor *owner;
-    struct Actor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct Actor *);
-    void (*savedState)(struct Actor *);
-    u8 filler54[0x68 - 0x54];
-    void (*callback68)(struct Actor *);
-    u32 link;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 flags77;
-    u8 flags78;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s16 progress;
-    u32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x92 - 0x90];
-    u16 heightStep;
-    s32 offsetA;
-    s32 heightLimit;
-    s32 unk9C;
-    s32 angleOfs;
-    s32 paramA4;
-    s32 waitCount;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
-
 
 /* Tries every frame entry of self against every frame entry of other until contact_face reports a
  * contact face for one pair. Returns that face, or 0 when no pair touches. */
@@ -164,11 +114,11 @@ struct Rec *active_candidate(struct Rec *rec)
  * pose's two scale factors (unk6, unkA) when it has a pose (1/256 px), plus the actor's h. */
 s32 height_from_frame_scale(struct Actor *obj)
 {
-    s32 height = obj->data->frame->k6;
+    s32 height = ((struct Rec *)obj->part)->frame->k6;
 
-    if (obj->pose != NULL)
+    if ((struct Pose *)obj->sprite != NULL)
     {
-        s32 scaled = height * obj->pose->unk6 * obj->pose->unkA;
+        s32 scaled = height * ((struct Pose *)obj->sprite)->unk6 * ((struct Pose *)obj->sprite)->unkA;
         if (scaled < 0)
             scaled += 0xFF;
         height = scaled >> 8;
@@ -177,18 +127,18 @@ s32 height_from_frame_scale(struct Actor *obj)
     {
         height = height << 8;
     }
-    height += obj->h;
+    height += obj->posZ;
     return height;
 }
 
 /* Copies the actor's position (x, y, h) onto the active candidate's record, the one active_candidate() returns for the actor's data. */
 void copy_pos_to_active_candidate(struct Actor *actor)
 {
-    struct RecPos *pos = (struct RecPos *)((u8 *)active_candidate(actor->data) + 8);
+    struct RecPos *pos = (struct RecPos *)((u8 *)active_candidate((struct Rec *)actor->part) + 8);
 
-    pos->x = actor->x;
-    pos->y = actor->y;
-    pos->h = actor->h;
+    pos->x = actor->posX;
+    pos->y = actor->posY;
+    pos->h = actor->posZ;
 }
 
 /* Sets the actor's progress counter (its 16-bit progress field) to the given value. */
@@ -243,12 +193,12 @@ void sub_08087FCC(struct Actor *obj, s32 divisor)
    Returns 0 while h is still below heightLimit; otherwise clamps h there, stops the speed and returns 1. */
 u8 advance_height(struct Actor *obj)
 {
-    obj->heightStep += obj->offsetA;
-    obj->h = obj->baseH + (s16)obj->heightStep;
-    if (obj->heightLimit < obj->h)
+    obj->arcHeight += obj->dhStep;
+    obj->posZ = obj->baseZ + obj->arcHeight;
+    if (obj->ground < obj->posZ)
         return 0;
-    obj->h = obj->heightLimit;
-    obj->offsetA = 0;
+    obj->posZ = obj->ground;
+    obj->dhStep = 0;
     return 1;
 }
 
@@ -366,7 +316,7 @@ s32 distance_step(s32 x, s32 y, s32 z)
  * and gravity (offsetA). Uses distance_step. */
 s32 distance_step_for_height(struct Actor *obj)
 {
-    return distance_step(obj->dh, obj->offsetA, obj->heightLimit - obj->baseH);
+    return distance_step(obj->dh, obj->dhStep, obj->ground - obj->baseZ);
 }
 
 /* Velocity of length `speed` pointing along (dx, dy, dh): the delta is scaled down by 4 so the squares
@@ -436,7 +386,7 @@ void mark_candidate_pair(struct Actor *obj)
         u8 *flags = &candB->flags81;
         *flags |= 4;
     }
-    obj->unk4 = (u32)arbitrate_candidates;
+    obj->node = (struct SpriteNode *)arbitrate_candidates;
 }
 
 /* Runs the object's step motion. When it's done (returns 0), clears the pose's bit 4, spawns the
@@ -446,9 +396,9 @@ void finish_step_and_place(struct Actor *obj)
     if ((u8)step_motion(obj) == 0)
     {
         set_slot_value(0x2E, -1);
-        ((struct PoseFlags12Bit4 *)&obj->pose->flags12)->bit4 = 0;
-        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
+        ((struct PoseFlags12Bit4 *)&((struct Pose *)obj->sprite)->flags12)->bit4 = 0;
+        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        ((struct PoseFlagsBits *)&((struct Pose *)obj->sprite)->flags12)->mode = 1;
         obj->state = obj_finish_placement;
     }
 }
@@ -465,7 +415,7 @@ void timed_motion_done(struct Actor *obj)
     obj->timer--;
     if ((s16)obj->timer <= 1)
     {
-        obj->pose->amount20 = 0x10;
+        ((struct Pose *)obj->sprite)->amount20 = 0x10;
         obj->state = obj->savedState;
         obj->savedState = 0;
     }
@@ -475,7 +425,7 @@ void timed_motion_done(struct Actor *obj)
  * pose's filler8 slot. Then clears pose->unk54 and actor->unk4. */
 void place_part_sprite(struct Actor *actor)
 {
-    struct Pose *pose = actor->pose;
+    struct Pose *pose = (struct Pose *)actor->sprite;
 
     if (pose->frame->count != 0) {
         u16 effectId = pose->frame->count;
@@ -483,32 +433,32 @@ void place_part_sprite(struct Actor *actor)
         effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct Actor *)&pose->filler8);
     }
     pose->unk54 = 0;
-    actor->unk4 = 0;
+    actor->node = 0;
 }
 
 /* Queued task: stops the object unless its pose's status111 bit 1 is set (the record is still in use). */
 void stop_unless_flagged(struct Actor *obj)
 {
-    struct Pose *pose = obj->pose;
+    struct Pose *pose = (struct Pose *)obj->sprite;
     u8 flagged = pose->status111 & 2;
 
     if (flagged == 0)
     {
         obj_stop((struct Actor *)pose->filler8);
-        obj->unk4 = flagged;
+        obj->node = 0;
     }
 }
 
 /* Waits for the object's index to reach 0. Then it runs callback68 if the object has one, and sets link to 0 (the index value). */
 void link_index_state(struct Actor *obj)
 {
-    u32 index = obj->index;
+    u32 index = obj->motionLeft;
 
     if (index == 0)
     {
-        if (obj->callback68 != NULL)
-            obj->callback68(obj);
-        obj->link = index;
+        if (obj->handler68 != NULL)
+            obj->handler68(obj);
+        obj->anim = (const u8 *)index;
     }
 }
 
@@ -523,11 +473,11 @@ void start_rebuild(struct Actor *obj)
 
         if (modeBits == 2 || modeBits == 4)
         {
-            if (obj->data->slot == -1)
+            if (((struct Rec *)obj->part)->slot == -1)
                 sprite_set_action((struct SpriteObj *)obj, 8, 0x2000, 0);
             else
                 sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
+            ((struct PoseFlagsBits *)&((struct Pose *)obj->sprite)->flags12)->mode = 1;
         }
         obj->state = finish_rebuild;
     }
@@ -548,18 +498,18 @@ u8 step_motion(struct Actor *obj)
     obj->progress = progress;
     if (progress <= 0x3FFF && obj->motionStart != 0)
     {
-        obj->x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
-        obj->y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
-        if (obj->heightLimit == 0)
-            height = ((obj->targetH >> 16) * progress + (s16)obj->targetH * (0x4000 - progress)) / 0x40;
+        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
+        obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
+        if (obj->ground == 0)
+            height = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x4000 - progress)) / 0x40;
         else
-            height = parabola_height(progress, obj->offsetA, obj->heightLimit, (s16)obj->heightStep << 8);
-        obj->h = height;
+            height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+        obj->posZ = height;
         return 1;
     }
-    obj->x = ((struct HalfPair *)&obj->targetX)->hi << 8;
-    obj->y = ((struct HalfPair *)&obj->targetY)->hi << 8;
-    obj->h = ((struct HalfPair *)&obj->targetH)->hi << 8;
+    obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
+    obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
+    obj->posZ = ((struct HalfPair *)&obj->targetZ)->hi << 8;
     *((u8 *)obj + 0x79) |= ACTOR_FLAG_MOTION_DONE;
     return 0;
 }
@@ -579,21 +529,21 @@ u32 step_motion_checked(struct Actor *obj)
     obj->progress = progress;
     if (progress <= 0x3FFF)
     {
-        obj->x = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
-        obj->y = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
-        obj->h = parabola_height(progress, obj->offsetA, obj->heightLimit, (s16)obj->heightStep << 8);
+        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
+        obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
+        obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
         return 1;
     }
-    obj->x = ((struct HalfPair *)&obj->targetX)->hi << 8;
-    obj->y = ((struct HalfPair *)&obj->targetY)->hi << 8;
-    height = parabola_height(progress, obj->offsetA, obj->heightLimit, (s16)obj->heightStep << 8);
-    obj->h = height;
+    obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
+    obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
+    height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+    obj->posZ = height;
     if (height < 0)
     {
         /* landed */
-        obj->x = ((struct HalfPair *)&obj->targetX)->hi << 8;
-        obj->y = ((struct HalfPair *)&obj->targetY)->hi << 8;
-        obj->h = 0;
+        obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
+        obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
+        obj->posZ = 0;
         ((struct FlagsBits *)&obj->flags)->rebuild = 1;
         return 0;
     }
@@ -623,20 +573,20 @@ u32 step_motion_scaled(struct Actor *obj)
     *progress = p;
     if (p <= 0x3FFF && obj->motionStart != 0)
     {
-        quadWeight = obj->heightLimit;
-        linWeight = obj->offsetA;
+        quadWeight = obj->ground;
+        linWeight = obj->dhStep;
         dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
         dx = (obj->targetX >> 16) - (s16)obj->targetX;
         dy = (obj->targetY >> 16) - (s16)obj->targetY;
-        dh = (obj->targetH >> 16) - (s16)obj->targetH;
-        obj->x = ((s16)obj->targetX << 8) + (dx * dist) / 0x4000;
-        obj->y = ((s16)obj->targetY << 8) + (dy * dist) / 0x4000;
-        obj->h = ((s16)obj->targetH << 8) + (dh * dist) / 0x4000;
+        dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
+        obj->posX = ((s16)obj->targetX << 8) + (dx * dist) / 0x4000;
+        obj->posY = ((s16)obj->targetY << 8) + (dy * dist) / 0x4000;
+        obj->posZ = ((s16)obj->targetZ << 8) + (dh * dist) / 0x4000;
         return 1;
     }
-    obj->x = ((struct HalfPair *)&obj->targetX)->hi << 8;
-    obj->y = ((struct HalfPair *)&obj->targetY)->hi << 8;
-    obj->h = ((struct HalfPair *)&obj->targetH)->hi << 8;
+    obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
+    obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
+    obj->posZ = ((struct HalfPair *)&obj->targetZ)->hi << 8;
     *((u8 *)obj + 0x79) |= 0x20; /* FlagsBits.rebuild: the motion is done */
     return 0;
 }
@@ -659,17 +609,17 @@ u32 step_motion_d(struct Actor *obj)
     pos = (obj->targetX >> 16) * progress + (s16)obj->targetX * (0x800 - progress);
     if (pos < 0)
         pos += 7;
-    obj->x = pos >> 3;
+    obj->posX = pos >> 3;
 
     pos = (obj->targetY >> 16) * progress + (s16)obj->targetY * (0x800 - progress);
     if (pos < 0)
         pos += 7;
-    obj->y = pos >> 3;
+    obj->posY = pos >> 3;
 
-    pos = (obj->targetH >> 16) * progress + (s16)obj->targetH * (0x800 - progress);
+    pos = (obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x800 - progress);
     if (pos < 0)
         pos += 7;
-    obj->h = pos >> 3;
+    obj->posZ = pos >> 3;
 
     if (progress <= 0x7FF)
         return 1;
@@ -684,7 +634,7 @@ void set_motion_start(struct Actor *obj, u32 speed)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
-    s32 dh = (obj->targetH >> 16) - (s16)obj->targetH;
+    s32 dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
     s32 distance = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + dh * dh);
     s32 rate;
 
@@ -714,12 +664,12 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     s32 sum;
     s32 root;
 
-    th = (struct HalfPair *)&obj->targetH;
+    th = (struct HalfPair *)&obj->targetZ;
     lo = th->lo << 8;
     hi = th->hi << 8;
-    step = (s16)obj->heightStep;
+    step = obj->arcHeight;
     clamped = clamp_reflect_offsets(&outA, &outB, lo, hi, step << 8);
-    obj->heightStep = clamped;
+    obj->arcHeight = clamped;
     step = (s16)clamped;
     {
         s32 key = obj->targetX;
@@ -737,6 +687,6 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((value << 6) + root / 2, root) : 0x4000;
     ((struct FlagsBits *)&obj->flags)->rebuild = 0;
-    obj->offsetA = outA;
-    obj->heightLimit = outB;
+    obj->dhStep = outA;
+    obj->ground = outB;
 }
