@@ -1,4 +1,6 @@
 #include "global.h"
+#include "stack_arg.h"
+#include "field/obj_entry_update.h"
 #include "struct/enemy_fn.h"
 #include "structs.h"
 #include "ram_routines.h"
@@ -9,6 +11,7 @@
 #include "struct/sensor.h"
 #include "struct/sprite.h"
 #include "enemy/enemy_ai_states.h"
+#include "enemy/enemy_motion.h"
 #include "enemy/enemy_state.h"
 #include "field/obj_flags.h"
 #include "field/obj_state.h"
@@ -76,7 +79,7 @@ u8 step_pos_xy_b(struct Obj *obj);
 u8 step_pos_xy_c(struct Obj *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-/* Which of the owner's two targets box_hit_kind tests the hit box against (see code_0813AC90.c). */
+/* Which of the owner's two targets box_hit_kind tests the hit box against (see enemy/enemy_motion.c). */
 enum BoxHitKind
 {
     BOX_HIT_NONE = 0,   /* never hits */
@@ -85,17 +88,6 @@ enum BoxHitKind
     BOX_HIT_EITHER = 3, /* one of the two */
     BOX_HIT_BOTH = 4
 };
-u8 box_hit_kind(struct Owner *owner, struct Enemy *ent, u32 boxFmt, u32 boxOffset, u32 kind);
-// u8 stack argument the original passes unpromoted (strb/ldrb on the stack slot)
-struct ByteArg
-{
-    u8 val;
-} __attribute__((packed));
-
-void start_move_to_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 arg4, struct ByteArg arg5);
-void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 z, struct ByteArg arg4);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
-u8 probe_body_hit(struct Owner *owner, struct Enemy *body, s32 x, s32 y, s32 z, u32 a, u32 b);
 
 static inline s32 abs_s32(s32 v)
 {
@@ -104,7 +96,7 @@ static inline s32 abs_s32(s32 v)
     return v;
 }
 
-void enemy_start_move_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 arg4, struct ByteArg arg5, struct StateOut *state_out, void *handler_next);
+void enemy_start_move_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5, struct StateOut *state_out, void *handler_next);
 
 /* Enemy state while it moves: once the move is done it waits one of its 4 wait times (unk128,
    picked at random; tick_store counts unk1D2 down), then goes on with enemy_push_by_mode. Every
@@ -126,7 +118,7 @@ void enemy_wait_sense(struct Owner *owner, struct Enemy *ent, struct StateOut *s
     }
     if (ent->unk1D4 == 0)
     {
-        if (box_hit_kind(owner, ent, 0x11, 0x1E, BOX_HIT_EITHER) != 0)
+        if ((u8)box_hit_kind((struct Obj *)owner, (struct Obj *)ent, 0x11, 0x1E, BOX_HIT_EITHER) != 0)
         {
             if (companion_in_sight(owner, ent) == 0)
             {
@@ -353,7 +345,7 @@ void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *
     u8 activeIndex;
     u32 memberIndex;
     struct Partner *member;
-    struct ByteArg zero = { 0 };
+    u8 zero = 0;
     u16 speed;
     u8 height;
     s32 targetZ;
@@ -370,7 +362,7 @@ void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *
     targetX = member->posX + *(s16 *)((u8 *)member + offVX) * 6;
     offVY = 0x244;
     targetY = member->posY + *(s16 *)((u8 *)member + offVY) * 6;
-    start_move_to(ent, targetX, targetY, speed, zero);
+    start_move_to((struct Obj *)ent, targetX, targetY, speed, zero);
     height = rec[ai->unk178 + 0x28];
     targetZ = ent->posZ + ent->unk18 + (height << 8);
     start_z_move((struct Obj *)ent, targetZ, speed, 0, 0);
@@ -432,7 +424,7 @@ void enemy_wait_count(struct Owner *owner, struct Enemy *ent, struct StateOut *s
     u8 *rec = (u8 *)ent->rec;
     s16 box[8];
     u16 speed;
-    struct ByteArg zero;
+    ByteArg zero;
 
     ent->unk1D2--;
     if (ent->unk1D2 == 0)
@@ -451,7 +443,7 @@ void enemy_wait_count(struct Owner *owner, struct Enemy *ent, struct StateOut *s
             speed = *(u16 *)(rec + ent->index * 2 + 0x38);
             ent->sprite->animSpeed = rec[ent->index + 0x34];
             ((struct Mode3 *)&ent->unk214)->mode = 3;
-            zero.val = 0;
+            zero.value = 0;
             enemy_start_move_3d(ent, ent->homeX, ent->homeY, ent->posZ, speed, zero, state_out, tick_store);
             state_out->unkC = enemy_push_by_mode;
         }
@@ -503,12 +495,12 @@ u8 companion_in_sight(struct Owner *owner, struct Enemy *ent)
 /* Starts a 3D move of the enemy to (x, y, z) and sets its facing from the move's speed vector
  * (unk242, unk244), or 0xFF when it has no speed. The move ends in body_contact_enemy_move_3d_step,
  * and handler_next is kept in the AI for when it does. */
-void enemy_start_move_3d(struct Enemy *enemy, s32 x, s32 y, s32 z, u32 arg4, struct ByteArg arg5, struct StateOut *state_out, void *handler_next)
+void enemy_start_move_3d(struct Enemy *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5, struct StateOut *state_out, void *handler_next)
 {
     struct Ai *ai;
 
     ai = (struct Ai *)((u8 *)enemy + 0x58);
-    start_move_to_3d(enemy, x, y, z, arg4, arg5);
+    start_move_to_3d((struct Obj *)enemy, x, y, z, arg4, arg5);
     if ((enemy->vx | enemy->vy) != 0)
     {
         enemy->unk2 = ((u32)(u16)angle_of_vector16(enemy->vx, enemy->vy) + 0x10) >> 8;
@@ -689,7 +681,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
             return;
         }
     }
-    else if (box_hit_kind(owner, ent, 0x11, 0x18, 3))
+    else if ((u8)box_hit_kind((struct Obj *)owner, (struct Obj *)ent, 0x11, 0x18, 3))
     {
         state_out->state = enemy_start_guard;
         return;
@@ -823,7 +815,7 @@ void enemy_wait_scan(struct Owner *owner, struct Enemy *ent, struct StateOut *st
         obj_set_cell_coord((struct FieldObj *)ent, randomFacing, 0);
         *turnTimer = 30;
     }
-    if (box_hit_kind(owner, ent, 0x11, 0, 3) != 0)
+    if ((u8)box_hit_kind((struct Obj *)owner, (struct Obj *)ent, 0x11, 0, 3) != 0)
     {
         u32 heroIndex = find_active_entry((u8 *)owner, &heroSlot) ? heroSlot : ((u32)owner->flags208 << 30) >> 31;
         hero = *(struct Partner **)((u8 *)owner + heroIndex * 4 + 0x28);
@@ -1029,8 +1021,8 @@ void enemy_chase_partner(struct Owner *owner, struct Enemy *ent, struct StateOut
             }
             break;
         }
-        blocked = *tile_query(ent->layer290, ent->posX, ent->posY, &surf, &lo, &hi, (u8)0, (u8)1) & 0x80;
-        if (blocked == 0 && probe_body_hit(owner, ent, ent->posX, ent->posY, ent->posZ + ent->unk18, 1, blocked) == 0)
+        blocked = *((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))tile_query)(ent->layer290, ent->posX, ent->posY, &surf, &lo, &hi, (u8)0, (u8)1) & 0x80;
+        if (blocked == 0 && probe_body_hit((struct Obj *)owner, (struct Obj *)ent, ent->posX, ent->posY, ent->posZ + ent->unk18, 1, (u16 *)(u32)blocked) == 0)
         {
             state_out->state = enemy_run_wait;
             return;
@@ -1164,7 +1156,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
     u8 *rec = (u8 *)ent->rec;
     u8 found_idx;
     struct Partner *target;
-    struct ByteArg zero = { 0 };
+    u8 zero = 0;
     s32 cell;
     u32 k;
     u16 spd;
@@ -1235,7 +1227,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
     obj_set_cell_coord((struct FieldObj *)ent, cell + 8, 0);
     ((struct Mode3 *)&body->unk214)->mode = 1;
     spd = *(u16 *)(rec + ai->unk178 * 2 + 0x1A);
-    start_move_to(body, target->posX, target->posY, spd, zero);
+    start_move_to((struct Obj *)body, target->posX, target->posY, spd, zero);
 
     if (cell == 0)
     {
