@@ -291,7 +291,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         prev->next = NULL;
         shotA->param9C = 0;
         shotA->paramA0 = obj->param9C;
-        shotA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))spawn_child_4025_adopt;
+        shotA->state = (void (*)(struct Actor *))spawn_child_4025_adopt;
 
         shotB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
                           obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror << 25) >> 31, 1);
@@ -315,7 +315,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         prev->next = NULL;
         shotB->param9C = 1;
         shotB->paramA0 = obj->param9C;
-        shotB->state = (void (*)(struct Actor *))(void (*)(struct Actor *))spawn_child_4025_adopt;
+        shotB->state = (void (*)(struct Actor *))spawn_child_4025_adopt;
 
         gUnk_03000EC8[1] = 0;
         gUnk_03000EC8[0] = 0;
