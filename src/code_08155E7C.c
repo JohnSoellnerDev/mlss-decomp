@@ -7,6 +7,9 @@
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 *gGamePtr;
 extern u16 gUnk_02000048[]; // WININ shadow (WIN0H/WIN0V at -8/-4, BLDCNT/BLDALPHA at +8)
@@ -130,7 +133,6 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 extern u8 gGameMode[];
 extern u8 *gGamePtr;
 extern u8 *gUnk_03001014;
-extern u8 gSys[];
 extern u8 gText[];
 extern u8 gUnk_02000050[];
 extern u16 gUnk_02000008;
@@ -273,7 +275,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 
             ((struct TransWindow *)*win)->unkA2 = valA2;
         }
-        win_set_layout(*win, (u8 *)((const struct LangText *)(gText + 0x11C518))->text[gSys[0x8C0]], 0x35, 0x3D);
+        win_set_layout(*win, (u8 *)((const struct LangText *)(gText + 0x11C518))->text[gSys.lang], 0x35, 0x3D);
         obj->state++;
         break;
 
@@ -461,7 +463,7 @@ struct TransDf00
     struct DdfChar *focus;          /* 0x4C */
 };
 
-#define DDF_TEXT(ofs) (((const struct LangText *)(gText + (ofs)))->text[gSys[0x8C0]])
+#define DDF_TEXT(ofs) (((const struct LangText *)(gText + (ofs)))->text[gSys.lang])
 
 
 static inline struct DdfChar *ddf_find_kind_sub(struct DdfGame *game, s32 kind, s32 sub)
@@ -654,7 +656,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     {
         struct DdfPos pos;
 
-        if ((((struct SysKeys2A *)gSys)->keys & 1) == 0)
+        if ((gSys.keys[0].pressed & 1) == 0)
             break;
         set_slot_value(0x54, -1);
         game->cam->unkC += 0x3C00;

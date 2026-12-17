@@ -5,6 +5,7 @@
 
 struct DmaQueueEntry;
 struct ListNode;
+struct Mt19937;
 
 /* One input slot of the key state, updated by update_key_state. */
 struct KeyRecord
@@ -45,8 +46,7 @@ struct Sys
     u32 frameCount1C;          /* counts every frame */
     u32 frameCount;
     u32 playTime;              /* play time in frames; counts while tickOn is set */
-    struct KeyRecord keys[2];  /* [0]: the pad, [1]: the keys the game reads */
-    u8 filler50[0x78 - 0x50];
+    struct KeyRecord keys[4];  /* [0]: the pad, [1]: the keys the game reads */
     u16 keyMask : 10;          /* the pad keys passed on */
     u16 dpadTurns : 2;         /* quarter turns applied to the d-pad */
     u16 swapUpDown : 1;
@@ -61,9 +61,10 @@ struct Sys
     u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
     u8 unk888_0 : 1;
     u8 linkMode : 2;
-    u8 oamBank : 1;            /* the OAM buffer being filled */
+    u32 oamBank : 1;           /* the OAM buffer being filled */
     u8 oamHold : 1;
-    u8 oamSwap : 1;            /* set: the buffers swap every frame (the other one is shown) */
+    u32 oamSwap : 1;           /* set: the buffers swap every frame (the other one is shown); scene_init_display
+                                  also picks the palette bank of freshly loaded sprite records by it */
     u8 cpuCopy : 1;            /* copy OAM and palettes with the CPU instead of DMA3 */
     u8 waitIntr : 1;
     u32 tickOn : 1;            /* the play-time counter is running */
@@ -79,10 +80,9 @@ struct Sys
     u8 optB : 1;               /* save option bit 4 */
     u8 unk88B_1 : 7;
     u8 unk88C_0 : 1;
-    u8 busy : 2;
-    u8 unk88C_3 : 5;
+    u8 vcountMode : 2;         /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
+    u16 vcountLine : 7;        /* its scanline */
     /* Fades in progress, stepped once a frame by update_meter_ramps. */
-    u8 rampUnk0 : 2;
     u8 songVolRamping : 1;     /* player 0 volume */
     u8 slot0VolRamping : 1;    /* player 1 volume */
     u8 slot1VolRamping : 1;    /* player 2 volume */
@@ -114,7 +114,7 @@ struct Sys
     u32 irqCallback;
     u8 *mathRoutines;          /* IWRAM copy of the math routines */
     u8 *memRoutines;           /* IWRAM copy of the memory routines */
-    u32 *mtState;              /* mt19937 state */
+    struct Mt19937 *mt;        /* state of the random number generator */
     u8 filler8D4[0x8D8 - 0x8D4];
 };
 

@@ -8,28 +8,12 @@
 #include "ram_routines.h"
 #include "script/party_rewards.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
 
-struct SysRam
-{
-    u8 filler0[0x24];
-    u32 playTime;
-    u16 keys28;
-    u16 keys2A;
-    u8 filler2C[0x88A - 0x2C];
-    u8 opts88Alo : 4;
-    u8 optA : 1;            /* save option bit 3 */
-    u8 opts88Ahi : 3;
-    u8 optB : 1;            /* save option bit 4 */
-    u8 opts88Bhi : 7;
-    u8 filler88C[0x898 - 0x88C];
-    u16 songSlot[2];
-    u8 filler89C[0x8C0 - 0x89C];
-    u8 lang8C0;
-};
+extern struct Sys gSys;
 
 #define PARTY ((struct PartyState *)gParty)
 
-extern struct SysRam gSys;
 extern u8 *gParty;
 extern u32 gUnk_03000FF8;
 extern const struct PartyMember gPartyDefaultRecords[];
@@ -313,7 +297,7 @@ void recalc_char_stats(u8 heroIdx)
 /* Clears the byte at flag when the B key bit is set in gSys.keys2A; otherwise leaves it alone. */
 void clear_byte_if_sys_flag(u8 *flag)
 {
-    if ((gSys.keys2A & KEY_B) != 0)
+    if ((gSys.keys[0].pressed & KEY_B) != 0)
     {
         *flag = 0;
     }

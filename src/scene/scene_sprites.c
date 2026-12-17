@@ -10,6 +10,9 @@
 #include "system/agb_main.h"
 #include "effect/effect_state.h"
 #include "scene/scene_sprites.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SubObj
 {
@@ -126,15 +129,6 @@ struct Obj
     u32 unk31C;
 };
 
-struct SysRam
-{
-    u8 filler0[0x28];
-    u16 keys28;
-    u16 pressed;
-    u8 filler2C[0x8C0 - 0x2C];
-    u8 lang8C0;
-};
-
 struct Desc
 {
     u8 filler0[0xC];
@@ -146,7 +140,6 @@ struct Desc
     u8 unk54;
 };
 
-extern struct SysRam gSys;
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
 // Writes the mask of the slots used to *slotMask.
@@ -522,7 +515,7 @@ void obj_build_message(struct Obj *obj, u32 unused, u32 kind, u32 id, u32 flag)
     }
     entry = (u8 *)(offset + table);
     {
-        u32 lang = gSys.lang8C0;
+        u32 lang = gSys.lang;
         u32 *names = *(u32 **)entry;
         name = *(u8 **)names[lang];
     }

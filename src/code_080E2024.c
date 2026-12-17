@@ -7,6 +7,9 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Rec
 {
@@ -74,7 +77,6 @@ extern u16 gUnk_0200001A;
 extern u16 gUnk_0200000C;
 extern u8 *gWorld;
 extern u8 *gWorkBuf;
-extern u8 gSys[];
 extern u8 gPaletteGrayPink[];
 extern u8 gUnk_02000180[];
 extern const u32 gTileBlock5x2Table[];
@@ -639,8 +641,8 @@ void sub_080E2598(struct ViewModel *model, u32 *slotCounter)
             continue;
         if (invD < -0x7FFF)
             continue;
-        page = (((u32)gSys[0x888] << 28) >> 31) << 10;
-        slotAddr = (affIndex << 5) + (u32)(gSys + 0x80);
+        page = gSys.oamBank << 10;
+        slotAddr = (affIndex << 5) + (u32)(((u8 *)&gSys) + 0x80);
         cell = (vu16 *)(page + slotAddr);
         cell[3];
         cell[3] = invA;
@@ -698,7 +700,7 @@ void sub_080E2598(struct ViewModel *model, u32 *slotCounter)
         oam = oam->next;
     }
     *slotCounter = slot;
-    *(u16 *)gSys |= 1 << model->unkE;
+    gSys.objPalDirty |= 1 << model->unkE;
     *(struct OamOut **)(gModelCtx + 0x38) = oam;
 }
 
@@ -791,7 +793,7 @@ void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
     u32 page;
     u32 mat;
     vu16 *cell;
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
     u8 *mats = gUnk_030003CC;
     s32 pos[3];
 
@@ -903,7 +905,7 @@ void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
         out = out->next;
     }
     *arg1 = base;
-    *(u16 *)gSys |= 1 << arg->b8;
+    gSys.objPalDirty |= 1 << arg->b8;
     *(struct OamOut **)(gModelCtx + 0x38) = out;
 }
 
@@ -940,7 +942,7 @@ void spin_cell_grid(struct CellObj *obj)
     s32 i;
     s32 tmp;
 
-    sys = gSys;
+    sys = (u8 *)&gSys;
     frame = obj->unk20;
     base = obj->unk22;
     grid = obj->unk24;
@@ -1024,7 +1026,7 @@ void spin_cell_grid(struct CellObj *obj)
         s32 yacc;
         s32 n;
 
-        tmp = (s32)gSys;
+        tmp = (s32)((u8 *)&gSys);
         b = *(s32 *)(tmp + 0x880);
         attr2 = palette << 12;
         attr2 |= base;
@@ -1044,7 +1046,7 @@ void spin_cell_grid(struct CellObj *obj)
                 }
             }
         }
-        tmp = (s32)gSys;
+        tmp = (s32)((u8 *)&gSys);
         *(s32 *)(tmp + 0x880) = b;
     }
 }
@@ -1111,7 +1113,7 @@ void sub_080E377C(s32 n)
     }
     dma_copy_or_queue(gWorkBuf + 0x5470, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gPaletteGrayPink, gUnk_02000180, 0x20);
-    sys = gSys;
+    sys = (u8 *)&gSys;
     allBanks = 0xFFFF;
     *(u16 *)(sys + 2) = allBanks;
     *(s32 *)(sys + 0x884) = -1; /* reload every palette */

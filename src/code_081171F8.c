@@ -15,8 +15,10 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "script/party_rewards.h"
+#include "struct/sys.h"
 
-extern u8 gSys[];
+extern struct Sys gSys;
+
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
@@ -386,7 +388,7 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
     cpu_fast_set(gScreenBgTilesBlock0, (void *)0x06000000, 0x1E0);
     cpu_fast_set(gScreenBgTilesBlock1, (void *)0x06001000, 0x160);
     cpu_set(gScreenBgPalette, gUnk_02000080, 0x04000008);
-    ((struct SysBgDirty *)gSys)->unk2 = 0xFF;
+    gSys.bgPalDirty = 0xFF;
     {
         register vu16 *bgCnt asm("r1") = (vu16 *)gUnk_0200000A;
 
@@ -407,7 +409,7 @@ void screen_obj_update(struct ScreenObj *screen)
     u8 *cursor;
     s32 index;
 
-    if (((struct SysKeys2A *)gSys)->keys & DPAD_UP)
+    if (gSys.keys[0].pressed & DPAD_UP)
     {
         cursor = &screen->unk46;
         index = *cursor;
@@ -418,7 +420,7 @@ void screen_obj_update(struct ScreenObj *screen)
         index = index + 1;
         goto cursor_store;
     }
-    if (((struct SysKeys2A *)gSys)->keys & DPAD_DOWN)
+    if (gSys.keys[0].pressed & DPAD_DOWN)
     {
         cursor = &screen->unk46;
         index = *cursor;
@@ -435,7 +437,7 @@ void screen_obj_update(struct ScreenObj *screen)
 cursor_store:
     *cursor = index;
 cursor_done:
-    if (((struct SysKeys2A *)gSys)->keys & A_BUTTON)
+    if (gSys.keys[0].pressed & A_BUTTON)
     {
         if (screen->unk20 == 0)
         {
@@ -448,15 +450,15 @@ cursor_done:
         }
         screen->unk20 ^= 1;
     }
-    if (((struct SysKeys2A *)gSys)->keys & R_BUTTON)
+    if (gSys.keys[0].pressed & R_BUTTON)
     {
         sub_08115F54(screen->unk50, 4, 0, 8, 0x7FFF, 0xFFFF, 0, 0);
     }
-    if (((struct SysKeys2A *)gSys)->keys & B_BUTTON)
+    if (gSys.keys[0].pressed & B_BUTTON)
     {
         obj_toggle_1c((struct MenuObj *)screen->unk4C);
     }
-    if (((struct SysKeys2A *)gSys)->keys & START_BUTTON)
+    if (gSys.keys[0].pressed & START_BUTTON)
     {
         if (screen != 0)
         {

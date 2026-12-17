@@ -11,6 +11,9 @@
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 fill_rect_4bpp_clip[];
 extern u8 span_fill_rows[];
@@ -29,7 +32,6 @@ void free_if_bit0(void *ptr, u32 flags);
 void obj_run_children3_free(void *obj, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 extern const u8 gClassEaf8[];
-extern u8 gSys[];
 extern u16 gUnk_02000050[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
 u8 timer_tick(void *timer);
 void palette_fill(u32 v);
@@ -709,7 +711,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     clear_gate_flags();
     vram_load_packed(gBuildingArchitectureTiles, (void *)0x06000000);
     vram_load_packed(gUnknownNoiseTiles, (void *)0x06007000);
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
         vram_load_packed(gUnidentifiedDitherStrip082151f9, gUnk_02000080);
     else
         vram_load_packed(gUnidentifiedDitherStrip08215106, gUnk_02000080);
@@ -843,7 +845,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
         obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
     }
     gUnk_02000080[0] = 0;
-    reg = (u16 *)gSys;
+    reg = (u16 *)&gSys;
     ((struct { u16 unk0; u16 unk2; } *)reg)->unk2 = 0xFFFF;
     return obj;
 }
@@ -916,7 +918,7 @@ void obj_state_machine(struct Phase4Obj *obj)
     switch (phase)
     {
     case ROPE_JUMP_PHASE_START:
-        *(s32 *)((u8 *)gSys + palMaskOffset) = -1;
+        *(s32 *)((u8 *)&gSys + palMaskOffset) = -1;
         set_slot_target(0, 4, -1); // song 4 on player slot 0
         obj->unk54 = ROPE_JUMP_PHASE_FADE_IN;
         break;
@@ -977,7 +979,7 @@ void obj_wait_children_done(void *banner);
 void obj_list_update_pos(void *list, u32 camX, u32 camY);
 
 // The current language's text of the LangText at gText + off.
-#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys[0x8C0]])
+#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
 
 // GridSprite.attr12 bits 1-2: the sprite's drawing mode.
 struct Attr12Bits

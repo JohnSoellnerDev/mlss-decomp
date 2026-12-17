@@ -10,6 +10,9 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Per-column surface entry (obj_build_tile_table): the first tilemap row from the top whose
  * tile is ground, and what shape its top has. */
@@ -109,7 +112,6 @@ extern u32 gHeapTagOtkdB[];
 extern u32 gHeapTagMt7p[];
 extern u16 gUnk_02000050[];
 extern u32 gClassE980[];
-extern u8 gSys[];
 extern struct EffectWorld *gUnk_03001024;
 void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
@@ -585,7 +587,7 @@ static inline void obj_task_teardown(struct EffectObj *obj)
  * its child's (unk20) update method with obj, and tears it down when that says it's done (nonzero). */
 void obj_task_update(struct EffectObj *obj)
 {
-    u16 *sys = (u16 *)gSys;
+    u16 *sys = (u16 *)&gSys;
     struct ChildVt4 *child;
     struct ObjVtableB *vtable;
 
@@ -710,7 +712,7 @@ void init_bg_gfx()
         *bgCnt = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
     }
     *(vu16 *)0x02000000 |= DISPCNT_BG1_ON | DISPCNT_BG3_ON; /* DISPCNT shadow */
-    ((struct SysBgDirty *)gSys)->unk2 |= 0x7FFF;
+    gSys.bgPalDirty |= 0x7FFF;
 }
 
 /* Returns 1 if `other` lies inside obj's view box: X from obj->unk24 - 0x2000 to obj->unk24 + 0x11000,
@@ -1165,7 +1167,7 @@ s32 effect_init_sprites(void *p)
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         effect->sprites[i].sprite = sprite;
-        switch (gSys[SYS_LANG])
+        switch (gSys.lang)
         {
         case 0:
             obj_load_record(effect->sprites[i].sprite, i * 6 + 0x39, -1, 0, 0);
@@ -1299,7 +1301,7 @@ void effect_init_sprite_pair(void *p)
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         pair->sprites[i] = sprite;
-        switch (gSys[SYS_LANG])
+        switch (gSys.lang)
         {
         case 0:
             obj_load_record(pair->sprites[i], i * 6 + 0x2E, -1, 0, 0);
@@ -1384,7 +1386,7 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
 
     sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
     banner->sprite = sprite;
-    switch (gSys[0x8C0]) // language
+    switch (gSys.lang) // language
     {
     case 0:
         obj_load_record((struct RecObj *)banner->sprite, 0x22, -1, (void (*)(void *, s32))0, 0);
@@ -1487,7 +1489,7 @@ s32 effect_init_sprites_b(void *p)
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         obj->entries[i].sprite = sprite;
-        switch (gSys[0x8C0]) // language
+        switch (gSys.lang) // language
         {
         case 0:
             obj_load_record(obj->entries[i].sprite, i * 6 + 0x4B, -1, 0, 0);

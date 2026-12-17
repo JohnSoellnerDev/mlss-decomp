@@ -13,6 +13,9 @@
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"
 #include "system/driver_params.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ActiveMgr
 {
@@ -34,7 +37,6 @@ extern u8 *gWorld;
 extern u8 gUnk_02000420[];
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
-extern u8 gSys[];
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 
 /* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
@@ -61,14 +63,6 @@ struct Bits0
 {
     u8 bit0 : 1;
     u8 hi7 : 7;
-};
-
-struct SysBase
-{
-    u16 unk0;      /* OBJ palette banks to upload, one bit per bank */
-    u16 unk2;      /* palette banks to upload: one bit per 32-byte bank (bit 8 = BG bank 8) */
-    u8 filler4[0x888 - 4];
-    u8 flags888;   /* bits 1-2 set: use the alternate palettes */
 };
 
 /* Sets the part's position to (x, y) on the 240x160 screen. The part's size comes from its size bits
@@ -281,7 +275,7 @@ void refresh_sprite_state(void)
         {
             gModelCtx->palSlots[i] = gModelCtx->unk26;
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gUnk_02000280 + i * 0x20, 0x20);
-            ((struct SysBase *)gSys)->unk0 |= 1 << i;
+            gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->head; obj != NULL; obj = obj->next)
                 if (!(obj->flags12 & 0x20) && (obj->unk14 & 0x2000))
                     obj->unk14 = (obj->unk14 & 0xDFFF) | (1 << i);
@@ -298,7 +292,7 @@ void refresh_sprite_state(void)
         }
         gModelCtx->unk26 = gModelCtx->unk24;
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gUnk_02000280 + 13 * 0x20, 0x20);
-        ((struct SysBase *)gSys)->unk0 |= 0x2000;
+        gSys.objPalDirty |= 0x2000;
     }
 }
 

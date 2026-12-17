@@ -30,6 +30,9 @@
 #include "effect/effect_state.h"
 #include "field/pair_sub_actions.h"
 #include "gfx/screen_wipe.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Bits2A8
 {
@@ -312,7 +315,6 @@ struct BattlePart
 extern const u8 gTagBtl[];
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-extern u8 gSys[];
 extern void *gCurObj;
 extern u8 gFlowState;
 extern u32 gUnk_03000C78;
@@ -350,16 +352,6 @@ struct Bits1C246
     u8 rest : 3;
 };
 
-struct SysFlags78
-{
-    u8 filler0[0x78];
-    u16 low10 : 10;
-    u16 b10 : 2;
-    u16 b12 : 1;
-    u16 b13 : 1;
-    u16 rest : 2;
-};
-
 /* BG0HOFS / BG0VOFS in the buffered I/O copy (gBgRequestPtr) */
 struct BgReqOfs
 {
@@ -392,7 +384,7 @@ void apply_display_state(struct SceneObj *obj)
     {
         if (obj->flags2B8 & 0x10)
         {
-            if ((((struct SysFlags78 *)gSys)->low10 & 0xF0) == 0xF0)
+            if ((gSys.keyMask & 0xF0) == 0xF0)
             {
                 pair_ring_pair_step((struct PairObj *)obj);
             }
@@ -407,7 +399,7 @@ void apply_display_state(struct SceneObj *obj)
     {
         u32 bits = obj->half20A & 0x180;
 
-        if (bits == 0x100 || (bits == 0 && (((struct SysFlags78 *)gSys)->low10 & 0x33) == 0))
+        if (bits == 0x100 || (bits == 0 && (gSys.keyMask & 0x33) == 0))
         {
             obj->half244 = 0xFFC8;
         }
@@ -437,12 +429,6 @@ struct FcModeBits
     u8 bit7 : 1;
 };
 
-struct SysHalf
-{
-    u16 h0;
-    u16 h2;
-};
-
 extern u16 gUnk_02000272;
 
 /* Switches the scene object to a display mode (kept in flagsFC bits 3-6).
@@ -465,16 +451,16 @@ void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB,
     case 4:
         if (obj->unkF0 != 0)
         {
-            ((struct SysHalf *)gSys)->h0 = obj->unkF0 >> 16;
-            ((struct SysHalf *)gSys)->h2 = obj->unkF0;
-            *(u32 *)(gSys + 0x884) = obj->unkF0;
+            gSys.objPalDirty = obj->unkF0 >> 16;
+            gSys.bgPalDirty = obj->unkF0;
+            gSys.palMask = obj->unkF0;
             flush_dirty_blocks(obj);
         }
         else
         {
-            ((struct SysHalf *)gSys)->h0 = 0xFFFF;
-            ((struct SysHalf *)gSys)->h2 = 0xFFFF;
-            *(u32 *)(gSys + 0x884) = 0xFFFFFFFF;
+            gSys.objPalDirty = 0xFFFF;
+            gSys.bgPalDirty = 0xFFFF;
+            gSys.palMask = 0xFFFFFFFF;
         }
         apply_display_state(obj);
         obj->half0FE = gUnk_02000272;
@@ -488,7 +474,7 @@ void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB,
     case 3:
     case 5:
         gUnk_02000272 = 0;
-        ((struct SysHalf *)gSys)->h2 |= 0x8000;
+        gSys.bgPalDirty |= 0x8000;
         init_bg_view(obj->sub1FC, (u8)(mode - 3));
         obj->half128 = 0;
         break;
@@ -517,16 +503,16 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
     case 6:
         if (obj->unkF0 != 0)
         {
-            ((struct SysHalf *)gSys)->h0 = obj->unkF0 >> 16;
-            ((struct SysHalf *)gSys)->h2 = obj->unkF0;
-            *(u32 *)(gSys + 0x884) = obj->unkF0;
+            gSys.objPalDirty = obj->unkF0 >> 16;
+            gSys.bgPalDirty = obj->unkF0;
+            gSys.palMask = obj->unkF0;
             flush_dirty_blocks(obj);
         }
         else
         {
-            ((struct SysHalf *)gSys)->h0 = 0xFFFF;
-            ((struct SysHalf *)gSys)->h2 = 0xFFFF;
-            *(u32 *)(gSys + 0x884) = 0xFFFFFFFF;
+            gSys.objPalDirty = 0xFFFF;
+            gSys.bgPalDirty = 0xFFFF;
+            gSys.palMask = 0xFFFFFFFF;
         }
         apply_display_state(obj);
         obj->half0FE = gUnk_02000272;
@@ -538,12 +524,7 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
         }
         /* fall through */
     case 7:
-        {
-            u32 flags = gSys[0x888];
-
-            flags |= 0x40;
-            gSys[0x888] = flags;
-        }
+        gSys.cpuCopy = 1;
         obj->half102 = x;
         obj->half104 = y;
         obj->half108 = mode;
@@ -559,7 +540,7 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
         break;
     }
     gUnk_02000272 = 0;
-    ((struct SysHalf *)gSys)->h2 |= 0x8000;
+    gSys.bgPalDirty |= 0x8000;
     ((struct BgReqOfs *)gBgRequestPtr)->bg0Vofs = 0;
     ((struct BgReqOfs *)gBgRequestPtr)->bg0Hofs = 0;
     gUnk_02000008 = 0x190C;
@@ -666,10 +647,10 @@ void object_teardown(struct SceneObj *obj)
     reset_pair_slots(obj);
     obj_update_entities((struct EntObj *)obj);
     process_obj_entries((struct EntObj *)obj);
-    ((struct ObjFlags120 *)obj)->low10 = ((struct SysFlags78 *)gSys)->low10;
-    ((struct ObjFlags120 *)obj)->b10 = ((struct SysFlags78 *)gSys)->b10;
-    ((struct ObjFlags120 *)obj)->b12 = ((struct SysFlags78 *)gSys)->b12;
-    ((struct ObjFlags120 *)obj)->b13 = ((struct SysFlags78 *)gSys)->b13;
+    ((struct ObjFlags120 *)obj)->low10 = gSys.keyMask;
+    ((struct ObjFlags120 *)obj)->b10 = gSys.dpadTurns;
+    ((struct ObjFlags120 *)obj)->b12 = gSys.swapUpDown;
+    ((struct ObjFlags120 *)obj)->b13 = gSys.swapRightLeft;
     if (obj->sub1FC != NULL)
     {
         free_block_if_bit0(obj->sub1FC, 3);
@@ -734,7 +715,7 @@ void object_start_kind(struct SceneObj *obj)
 
     set_flag_2_2(gCurObj);
     serial_link_disable();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     obj->timer1FA = *(u16 *)(sys + 0x89C);
     set_slot_fields(0, 0x80, 8);
     {
@@ -763,7 +744,7 @@ void object_start_flag(struct SceneObj *obj)
 
     set_flag_2_2(gCurObj);
     serial_link_disable();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     obj->timer1FA = *(u16 *)(sys + 0x89C);
     set_slot_fields(0, 0x80, 8);
     {
@@ -793,7 +774,7 @@ void object_start_sign(struct SceneObj *obj)
     u8 *sys;
 
     serial_link_disable();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     obj->timer1FA = *(u16 *)(sys + 0x89C);
     set_slot_fields(0, 0x80, 8);
     {
@@ -828,7 +809,7 @@ void obj_start_scene_mode2(struct SceneObj *obj)
     u8 *sys;
 
     serial_link_disable();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     obj->timer1FA = *(u16 *)(sys + 0x89C);
     set_slot_fields(0, 0x80, 8);
     {

@@ -21,6 +21,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HeroSlot
 {
@@ -32,7 +35,6 @@ struct HeroSlot
 struct Hero;
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -348,7 +350,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
     if (step_in_window(body_a, start, end))
     {
         set_body_part((struct SpriteObj *)body_a, 1, -0x18, 0, 0);
-        if ((((struct HeroSysKeys *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(1, body_a, -0x2A, 0x10);
             obj_free_parts((struct SpriteObj *)body_a);
@@ -384,7 +386,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
     if (body_a->progress > end)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)gSys)->keys & 1) == 0 && (*(u16 *)(gSys + 0x3E) & 3) == 0)
+    if ((((struct HeroSysKeys *)&gSys)->keys & 1) == 0 && (gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or1();
@@ -770,7 +772,7 @@ void hero_wait_then_hand_over(struct HeroBody *body)
     s32 randY;
     s32 partnerHeight;
 
-    sys = gSys;
+    sys = (u8 *)&gSys;
     if ((*(u16 *)(sys + 0x3E) & 3) != 0)
     {
         if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
@@ -830,7 +832,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
     if (step_in_window(heroA, stepStart, stepEnd))
     {
         set_body_part((struct SpriteObj *)heroB, 2, 0x18, 0, 0);
-        if ((((struct HeroSysKeys *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             obj_free_parts((struct SpriteObj *)heroB);
             world_mode_or2();
@@ -865,7 +867,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
     if (heroA->progress > stepEnd)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or2();

@@ -11,6 +11,9 @@
 #include "field/obj_move.h"
 #include "gfx/sprite_parts.h"
 #include "scene/entity_update.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SubObj
 {
@@ -127,16 +130,6 @@ struct Obj
     u32 unk31C;
 };
 
-struct SysRam
-{
-    u8 filler0[0x28];
-    u16 keys28;
-    u16 pressed;
-    u8 filler2C[0x8C0 - 0x2C];
-    u8 lang8C0;
-};
-
-extern struct SysRam gSys;
 extern const u16 gInputSequenceKeys[];
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
@@ -563,7 +556,7 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
             return 1;
         break;
     case 7:
-        if ((gSys.keys28 & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
+        if ((gSys.keys[0].held & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
             return 1;
         break;
     }
@@ -575,9 +568,9 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
  * when the whole sequence was entered in time, else 0. */
 u32 obj_sequence_step(struct Obj *obj)
 {
-    if (gSys.pressed != 0)
+    if (gSys.keys[0].pressed != 0)
     {
-        if (gSys.pressed == gInputSequenceKeys[obj->seqIndex])
+        if (gSys.keys[0].pressed == gInputSequenceKeys[obj->seqIndex])
         {
             obj->seqIndex++;
             if ((u8)obj->seqIndex == 10)

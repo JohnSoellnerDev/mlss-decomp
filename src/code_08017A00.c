@@ -8,8 +8,10 @@
 #include "system/link_window.h"
 #include "system/save_game.h"
 #include "text/window.h"
+#include "struct/sys.h"
 
-extern u8 gSys[];
+extern struct Sys gSys;
+
 extern u32 gUnk_03000014[];
 extern u8 gUnk_02000480[];
 extern u8 gUnk_03000374[];
@@ -37,7 +39,7 @@ extern u8 irq_handler[];
 void register_ram_reset(u32 flags);
 void sub_081DE840(void);
 void sub_081DE848(void);
-void mt19937_seed(u32 state, u32 seed);
+void mt19937_seed(struct Mt19937 *mt, u32 seed);
 void mem_routines_init(u8 *buf);
 void math_routines_init(u8 *buf);
 void queue_player_volume(u32 idx, u32 level);
@@ -81,76 +83,8 @@ struct DmaQueueEntry
     u32 unkC;          /* DMA3 control word */
 };
 
-struct SysArea
-{
-    /* Palettes changed in the shadow (gUnk_02000080) since the last flush: bit n is palette n. */
-    u16 objPalDirty;
-    u16 bgPalDirty;
-    struct DmaQueueEntry *volatile dmaQueue;
-    u8 dmaCount;
-    u8 filler9[0x20 - 9];
-    u32 frameCount;
-    u32 playFrames;            /* play time in frames; counts while bit 0 of tickFlags is set */
-    u8 filler28[0x884 - 0x28];
-    u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
-    u8 sysFlags;
-    u8 tickFlags;              /* bit 0: tickOn, the play-time counter is running */
-    u8 filler88A[0x88C - 0x88A];
-    u8 busy;
-    /* Fades in progress, stepped once a frame by update_meter_ramps. */
-    u8 rampUnk0 : 2;
-    u8 songVolRamping : 1;     /* player 0 volume */
-    u8 slot0VolRamping : 1;    /* player 1 volume */
-    u8 slot1VolRamping : 1;    /* player 2 volume */
-    u8 slot0WordRamping : 1;   /* player 1 word (sound command 8) */
-    u8 slot1WordRamping : 1;   /* player 2 word */
-    u8 rampUnk7 : 1;
-    u8 filler88E[0x890 - 0x88E];
-    /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
-    u16 songVol;
-    u8 songVolPeriod;          /* frames the fade takes */
-    u8 songVolCount;           /* frames done */
-    u16 songVolTarget;
-    s16 songVolStep;           /* added each frame */
-    u16 songSlot[2];           /* song playing on players 1 and 2 */
-    u16 slotVol[2];
-    u16 slotSavedVol[2];       /* volume to restore when the slot restarts */
-    u16 slotWord[2];           /* default 0x4B00 */
-    u8 slotVolPeriod[2];
-    u8 slotVolCount[2];
-    u16 slotVolTarget[2];
-    s16 slotVolStep[2];
-    u8 slotWordPeriod[2];
-    u8 slotWordCount[2];
-    u16 slotWordTarget[2];
-    s16 slotWordStep[2];
-    u8 filler8C0;
-    u8 vblankCount;
-    u8 filler8C2[0x8C4 - 0x8C2];
-    u32 irqCallback;
-};
-
-#define SYS_AREA ((struct SysArea *)gSys)
-
-/* sysFlags bits (struct SysFlags888 gives the same byte as bitfields) */
-#define SYS_FLAG_OAM_BUF  0x08 /* the OAM buffer being filled */
-#define SYS_FLAG_OAM_SWAP 0x20 /* set: the buffers swap every frame (the other one is shown) */
-#define SYS_FLAG_CPU_COPY 0x40 /* copy OAM and palettes with the CPU instead of DMA3 */
-
 /* Key state of one input slot (an array of them at gUnk_03000374), updated by update_key_state.
  * Key bits are the GBA's 10 KEYINPUT bits. */
-struct KeyRecord
-{
-    u16 held;           /* keys down this frame */
-    u16 pressed;        /* went down this frame */
-    u16 released;       /* went up this frame */
-    u16 fired;          /* auto-repeat: pressed, or held long enough to repeat this frame */
-    u8 delay;           /* frames before the first repeat */
-    u8 interval;        /* frames between later repeats */
-    u8 counters[8];     /* frames left to the next repeat, per gKeyRepeatMaskPairs group */
-    u8 filler12[2];
-};
-
 /* Header in front of every heap block; the blocks of a pool form a doubly linked list in address
    order. size counts the header; bit 0 (HEAP_BLOCK_FREE) is set while the block is free. tag names
    the block's owner (4 chars, not terminated). */
@@ -164,64 +98,6 @@ struct HeapBlock
 
 #define HEAP_BLOCK_FREE 1
 #define HEAP_FREE_TAG gHeapTagBootFree /* tag of a free block */
-
-struct SysBusyBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-} __attribute__((packed));
-
-struct SysBusyLine
-{
-    u16 unk0 : 3;
-    u16 line : 7;
-    u16 unk10 : 6;
-} __attribute__((packed));
-
-struct OamSlot
-{
-    u32 attr01;
-    u16 attr2;
-    u16 attr3;
-};
-
-// The bitfield view of the system area that frame_update uses.
-struct SysCtl
-{
-    u8 filler0[0x1C];
-    u32 unk1C; /* counts every frame */
-    u8 filler20[0x24 - 0x20];
-    u32 playFrames; /* counts the frames tickOn is set, stops at 0xFFFFFFFF */
-    u16 keysHeld;
-    u16 keysNew;
-    u8 filler2C[0x78 - 0x2C];
-    u8 unk78;
-    u8 unk79;
-    u8 filler7A[0x80 - 0x7A];
-    struct OamSlot oam[2][0x80];
-    struct OamSlot *oamCur;
-    u32 palMask;
-    u8 unk888_0 : 3;
-    u32 oamBuf : 1;
-    u8 oamHold : 1;
-    u32 oamSwap : 1;
-    u8 unk888_6 : 1;
-    u8 waitIntr : 1;
-    u32 tickOn : 1;
-    u32 keyTimer : 4;
-    u32 keyPeriod : 4;
-    u8 unk888_17 : 2;
-    u8 resetCombo : 1;
-    u8 sleepMode : 2;
-    u8 sleepArmed : 1;
-    u8 asleep : 1;
-    u8 unk888_24 : 8;
-    u8 filler88C[0x8C1 - 0x88C];
-    u8 vblankCount;
-};
-
-#define SYSCTL ((struct SysCtl *)gSys)
 
 /* A+B+Select+Start resets the game; L+R+Select puts it to sleep. */
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
@@ -243,33 +119,15 @@ struct ResetInfo
 
 #define RESET_INFO ((struct ResetInfo *)gUnk_0203FFF8)
 
-/* agb_main's view of the system area's flag words */
+/* agb_main stores the link mode through a word-sized bitfield (struct Sys has it in a byte) */
 struct SysInitFlags
 {
     u8 filler0[0x888];
     u32 unk888_0 : 1;
-    u32 unk888_1 : 2;
-    u32 oamBuf : 1;
-    u32 unk888_4 : 4;
-    u32 unk889_0 : 1;
-    u32 keyTimer : 4;
-    u32 unk889_5 : 3;
-    u32 unk88A_0 : 2;
-    u8 saveValid : 1;   /* save_data_verify passed */
-    u32 resetCombo : 1;
-    u32 unk88A_4 : 1;
-    u32 unk88A_5 : 1;
-    u32 unk88A_6 : 2;
+    u32 linkMode : 2;
 };
 
-#define SYS_INIT ((struct SysInitFlags *)gSys)
-
-static inline void flags_and(u8 *p, u32 m)
-{
-    u32 t = *p;
-    t &= m;
-    *p = t;
-}
+#define SYS_INIT ((struct SysInitFlags *)&gSys)
 
 void agb_main(void)
 {
@@ -291,8 +149,8 @@ void agb_main(void)
   cpu_set(&tmp, (void *) 0x03000000, 0x05000000 | ((((*((const u32 *) (((u32) gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
   tmp = 0;
   cpu_set(&tmp, (void *) 0x02000000, 0x0500FFFE);
-  SYS_INIT->unk888_1 = RESET_INFO->unk7_7;
-  SYS_INIT->unk88A_5 = 0;
+  SYS_INIT->linkMode = RESET_INFO->unk7_7;
+  gSys.unk88A_5 = 0;
   REG_IME = 0;
   REG_IE = 0x2000;
   REG_IME = 1;
@@ -302,50 +160,50 @@ void agb_main(void)
   cpu_set(&tmp, gUnk_03000014, 0x0500000E);
   cpu_set(irq_handler, gUnk_0300004C, 0x180);
   gUnk_03000014[2] = (u32) vblank_irq_callback;
-  SYS_AREA->irqCallback = (u32) irq_nop;
+  gSys.irqCallback = (u32) irq_nop;
   *((u32 *) 0x03007FFC) = (u32) gUnk_0300004C;
   init_heaps();
   p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
-  *((void **) (gSys + 4)) = p;
+  gSys.dmaQueue = p;
   tmp = 0;
   cpu_set(&tmp, p, 0x05000200);
-  oam = (u64 *) SYSCTL->oam;
+  oam = (u64 *) gSys.oam;
   for (i = 0x100; i != 0; i--)
   {
     *(oam++) = 0x200;
   }
 
-  SYSCTL->oamBuf = 0;
-  SYSCTL->oamCur = SYSCTL->oam[0];
-  *((u16 *) (gSys + 0x78)) |= 0x3FF;
+  gSys.oamBank = 0;
+  gSys.oamCur = (u16 *)gSys.oam[0];
+  gSys.keyMask = 0x3FF;
   for (i = 0; i < 4; i++)
   {
-    gSys[0x30 + (i * 0x14)] = 0xA;
-    gSys[0x31 + (i * 0x14)] = 2;
+    gSys.keys[i].delay = 10;
+    gSys.keys[i].interval = 2;
   }
 
-  SYSCTL->keyPeriod = 1;
-  SYSCTL->keyTimer = 0;
-  if ((*((u8 **) (gSys + 0x8C8))) == NULL)
+  gSys.keyPeriod = 1;
+  gSys.keyTimer = 0;
+  if (gSys.mathRoutines == NULL)
   {
     /* iwram_math_start: second name of iwram_sqrt, the start of the math block */
-    *((u8 **) (gSys + 0x8C8)) = heap_alloc(((u32) gSineTable) - ((u32) iwram_math_start), 0, gHeapTags + 0x10, 0);
+    gSys.mathRoutines = heap_alloc(((u32) gSineTable) - ((u32) iwram_math_start), 0, gHeapTags + 0x10, 0);
   }
-  math_routines_init(*((u8 **) (gSys + 0x8C8)));
-  if ((*((u8 **) (gSys + 0x8CC))) == NULL)
+  math_routines_init(gSys.mathRoutines);
+  if (gSys.memRoutines == NULL)
   {
-    *((u8 **) (gSys + 0x8CC)) = heap_alloc(((u32) iwram_sqrt) - ((u32) iwram_fill), 0, gHeapTags + 0x18, 0);
+    gSys.memRoutines = heap_alloc(((u32) iwram_sqrt) - ((u32) iwram_fill), 0, gHeapTags + 0x18, 0);
   }
-  mem_routines_init(*((u8 **) (gSys + 0x8CC)));
-  if ((*((u32 *) (gSys + 0x8D0))) == 0)
+  mem_routines_init(gSys.memRoutines);
+  if (gSys.mt == NULL)
   {
-    *((void **) (gSys + 0x8D0)) = heap_alloc(0x9C8, 1, gHeapTags + 0x20, 0);
+    gSys.mt = heap_alloc(0x9C8, 1, gHeapTags + 0x20, 0);
   }
-  mt19937_seed(*((u32 *) (gSys + 0x8D0)), 0x49895963);
+  mt19937_seed(gSys.mt, 0x49895963);
   valid = save_data_verify();
-  SYS_INIT->saveValid = valid;
+  gSys.saveValid = valid;
   RESET_INFO->warmReset = 0;
-  if (SYS_INIT->saveValid && (RESET_INFO->bootMode == 2))
+  if (gSys.saveValid && (RESET_INFO->bootMode == 2))
   {
     RESET_INFO->warmReset = check_warm_reset_counter();
   }
@@ -358,19 +216,19 @@ void agb_main(void)
   REG_IF |= 1;
   REG_IME = 1;
   *((vu16 *) gUnk_02000080) = 0x7FFF;
-  SYS_AREA->palMask = 0xFFFFFFFF;
-  SYS_AREA->objPalDirty = 0xFFFF;
-  SYS_AREA->bgPalDirty = 0xFFFF;
+  gSys.palMask = 0xFFFFFFFF;
+  gSys.objPalDirty = 0xFFFF;
+  gSys.bgPalDirty = 0xFFFF;
   flush_palette_blocks();
   copy_shadow_to_io();
   frame_update();
-  SYSCTL->resetCombo = 1;
+  gSys.resetCombo = 1;
   if (RESET_INFO->bootMode == 2)
   {
     update_key_state((u16) (~REG_KEYINPUT), 0);
-    if (gSys[0x8C0] == 7)
+    if (gSys.lang == 7)
     {
-      gSys[0x8C0] = RESET_INFO->unk7_4;
+      gSys.lang = RESET_INFO->unk7_4;
     }
     RESET_INFO->bootMode = 0;
     if (!RESET_INFO->warmReset)
@@ -412,38 +270,38 @@ void frame_update(void)
 
     serial_timer_tick();
     update_meter_ramps();
-    if (SYSCTL->resetCombo && (SYSCTL->keysHeld & SOFT_RESET_KEYS) == SOFT_RESET_KEYS && (SYSCTL->keysNew & SOFT_RESET_KEYS) != 0)
+    if (gSys.resetCombo && (gSys.keys[0].held & SOFT_RESET_KEYS) == SOFT_RESET_KEYS && (gSys.keys[0].pressed & SOFT_RESET_KEYS) != 0)
         dma_stop_and_reset();
 
     /* sleep: hold L+R+Select (no other key), then release them; after waking, asleep stays set
        until they are released, so the wake combo doesn't arm it again */
-    if (SYSCTL->sleepMode == 3)
+    if (gSys.optA && gSys.unk88A_5)
     {
-        if (SYSCTL->asleep)
+        if (gSys.asleep)
         {
-            if ((SYSCTL->keysHeld & SLEEP_KEYS) == 0)
-                SYSCTL->asleep = 0;
+            if ((gSys.keys[0].held & SLEEP_KEYS) == 0)
+                gSys.asleep = 0;
         }
-        else if (SYSCTL->sleepArmed)
+        else if (gSys.sleepArmed)
         {
-            keys = SYSCTL->keysHeld;
+            keys = gSys.keys[0].held;
             if ((keys & ~SLEEP_KEYS) != 0)
-                SYSCTL->sleepArmed = 0;
+                gSys.sleepArmed = 0;
             else if ((keys & SLEEP_KEYS) == 0)
             {
-                SYSCTL->sleepArmed = 0;
+                gSys.sleepArmed = 0;
                 sleep_until_key();
-                SYSCTL->asleep = 1;
+                gSys.asleep = 1;
             }
         }
         else
         {
-            if ((SYSCTL->keysHeld & SLEEP_KEYS) == SLEEP_KEYS)
-                SYSCTL->sleepArmed = 1;
+            if ((gSys.keys[0].held & SLEEP_KEYS) == SLEEP_KEYS)
+                gSys.sleepArmed = 1;
         }
     }
 
-    if (!SYSCTL->waitIntr)
+    if (!gSys.waitIntr)
     {
         if (gUnk_03000C28 == 0)
             vblank_intr_wait();
@@ -453,23 +311,23 @@ void frame_update(void)
         intr_wait(1, 0x80);
     }
 
-    SYSCTL->vblankCount = 0;
+    gSys.vblankCount = 0;
     serial_frame();
-    SYSCTL->unk1C++;
-    if (SYSCTL->playFrames < 0xFFFFFFFF)
-        SYSCTL->playFrames += SYSCTL->tickOn;
-    if (++SYSCTL->keyTimer >= SYSCTL->keyPeriod)
+    gSys.frameCount1C++;
+    if (gSys.playTime < 0xFFFFFFFF)
+        gSys.playTime += gSys.tickOn;
+    if (++gSys.keyTimer >= gSys.keyPeriod)
     {
         update_key_state((u16)~REG_KEYINPUT, 0);
-        SYSCTL->keyTimer = 0;
+        gSys.keyTimer = 0;
     }
-    if (!SYSCTL->oamHold)
+    if (!gSys.oamHold)
     {
         /* swap the OAM buffers; the new one is hidden, keeping the old one's attr3 (affine params) */
-        SYSCTL->oamBuf ^= SYSCTL->oamSwap;
-        SYSCTL->oamCur = SYSCTL->oam[SYSCTL->oamBuf];
-        dst = SYSCTL->oamCur;
-        src = SYSCTL->oam[SYSCTL->oamBuf ^ SYSCTL->oamSwap];
+        gSys.oamBank ^= gSys.oamSwap;
+        gSys.oamCur = (u16 *)gSys.oam[gSys.oamBank];
+        dst = (struct OamSlot *)gSys.oamCur;
+        src = gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         for (i = 0x80; i != 0; i--, dst++, src++)
         {
             dst->attr01 = 0x200;
@@ -477,7 +335,7 @@ void frame_update(void)
             dst->attr3 = src->attr3;
         }
     }
-    if (gUnk_03000D0C == 0 && (SYSCTL->unk79 & 0x40) == 0)
+    if (gUnk_03000D0C == 0 && gSys.noPoll == 0)
         poll_keys();
 }
 
@@ -487,31 +345,28 @@ void frame_update(void)
  * and sets the BIOS's VBlank flag so VBlankIntrWait returns. */
 void vblank_irq_callback(void)
 {
-    u8 flags;
-
     serial_link_update();
-    if ((((struct SysArea *)gSys)->busy & 6) == 0)
+    if (gSys.vcountMode == 0)
         flag_88c_handler_b();
     copy_shadow_to_io();
-    flags = ((struct SysArea *)gSys)->sysFlags;
-    if ((flags & SYS_FLAG_CPU_COPY) == 0)
+    if (!gSys.cpuCopy)
     {
         struct DmaRegs *dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
-        dma3->src = (u32)gSys + 0x80 + (((((u32)flags << 28) >> 31) ^ (((u32)flags << 26) >> 31)) << 10);
+        dma3->src = (u32)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         dma3->dst = OAM;
         dma3->ctl = 0x84000100; /* enable, 32-bit, 0x100 words */
         (void)dma3->ctl;
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gSys + 0x80 + (((((u32)flags << 28) >> 31) ^ (((u32)flags << 26) >> 31)) << 10), (u8 *)OAM, 0x400);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
     }
     flush_palette_blocks();
     dma_queue_drain();
-    ((void (*)(void))((struct SysArea *)gSys)->irqCallback)();
+    ((void (*)(void))gSys.irqCallback)();
     flag_88c_handler_a();
-    ((struct SysArea *)gSys)->vblankCount++;
-    ((struct SysArea *)gSys)->frameCount++;
+    gSys.vblankCount++;
+    gSys.frameCount++;
     REG_IME = 0;
     INTR_CHECK |= IRQ_VBLANK;
     REG_IME = 1;
@@ -519,7 +374,7 @@ void vblank_irq_callback(void)
 
 
 /* Copies every 16-colour palette marked dirty (and allowed by palMask) from the palette shadow
- * gUnk_02000080 to palette RAM, by DMA3 or (SYS_FLAG_CPU_COPY) with CpuFastSet, then clears the
+ * gUnk_02000080 to palette RAM, by DMA3 or (cpuCopy) with CpuFastSet, then clears the
  * dirty masks. Bits 0-15 are the BG palettes, bits 16-31 the OBJ palettes. */
 void flush_palette_blocks(void)
 {
@@ -528,11 +383,11 @@ void flush_palette_blocks(void)
     u8 *src;
     u8 *dst;
 
-    if (SYS_AREA->palMask == 0)
+    if (gSys.palMask == 0)
         return;
-    dirty = ((u32)SYS_AREA->objPalDirty << 16) | SYS_AREA->bgPalDirty;
-    dirty &= SYS_AREA->palMask;
-    if ((SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY) == 0)
+    dirty = ((u32)gSys.objPalDirty << 16) | gSys.bgPalDirty;
+    dirty &= gSys.palMask;
+    if (gSys.cpuCopy == 0)
     {
         src = gUnk_02000080;
         dst = (u8 *)PLTT;
@@ -570,8 +425,8 @@ void flush_palette_blocks(void)
             } while (dirty != 0);
         }
     }
-    SYS_AREA->bgPalDirty = 0;
-    SYS_AREA->objPalDirty = 0;
+    gSys.bgPalDirty = 0;
+    gSys.objPalDirty = 0;
 }
 
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
@@ -580,7 +435,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
     {
         if (unit == 0x20)
         {
-            if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
+            if (gSys.cpuCopy)
             {
                 MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, len);
             }
@@ -595,7 +450,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
                 (void)dma3->ctl;
             }
         }
-        else if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
+        else if (gSys.cpuCopy)
         {
             cpu_set(src, dst, (len / 2) & 0x1FFFFF);
         }
@@ -618,7 +473,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
         u32 ctl;
 
         REG_IME = 0;
-        e = SYS_AREA->dmaQueue;
+        e = gSys.dmaQueue;
         for (i = 0x80; i != 0; i--, e++)
         {
             if (e->dst != 0)
@@ -630,7 +485,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
             {
                 do
                 {
-                    SYS_AREA->dmaCount++;
+                    gSys.dmaCount++;
                 } while (0);
             }
             e->unk0 = (u32)src;
@@ -674,7 +529,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
         {
             ((void (*)(u32, void *, u32))gMemRoutines)(value, dst, len);
         }
-        else if (SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY)
+        else if (gSys.cpuCopy)
         {
             fill = value;
             cpu_set((void *)&fill, dst, 0x01000000 | ((len / 2) & 0x1FFFFF));
@@ -699,7 +554,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
         u32 ctl;
 
         REG_IME = 0;
-        e = SYS_AREA->dmaQueue;
+        e = gSys.dmaQueue;
         for (i = 0x80; i != 0; i--, e++)
         {
             if (e->dst != 0)
@@ -709,7 +564,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
             }
             else
             {
-                SYS_AREA->dmaCount++;
+                gSys.dmaCount++;
             }
             e->unk0 = value;
             e->dst = (u32)dst;
@@ -749,26 +604,26 @@ u32 dma_cancel_request(u32 dst)
     s32 i;
     s32 j;
 
-    for (i = 0; i < SYS_AREA->dmaCount; i++)
+    for (i = 0; i < gSys.dmaCount; i++)
     {
-        if (SYS_AREA->dmaQueue[i].dst == dst)
+        if (gSys.dmaQueue[i].dst == dst)
         {
             struct DmaQueueEntry *q;
 
             REG_IME = 0;
-            for (j = i + 1; i < SYS_AREA->dmaCount - 1; i++, j++)
+            for (j = i + 1; i < gSys.dmaCount - 1; i++, j++)
             {
-                q = SYS_AREA->dmaQueue;
+                q = gSys.dmaQueue;
                 q[i] = q[j];
             }
             {
                 u32 zero = 0;
 
-                q = SYS_AREA->dmaQueue;
+                q = gSys.dmaQueue;
                 q[i].unk0 = zero;
                 q[i].dst = zero;
             }
-            SYS_AREA->dmaCount--;
+            gSys.dmaCount--;
             REG_IME = 1;
             return 1;
         }
@@ -783,14 +638,14 @@ void dma_queue_drain(void)
     s32 j;
     u16 fill;
 
-    if (!(SYS_AREA->sysFlags & SYS_FLAG_CPU_COPY))
+    if (!gSys.cpuCopy)
     {
         struct DmaRegs *dma3;
         u32 n;
         u16 *fp;
 
-        e = SYS_AREA->dmaQueue;
-        for (n = SYS_AREA->dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
+        e = gSys.dmaQueue;
+        for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
         {
             dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
             if (e->queued == 0)
@@ -821,8 +676,8 @@ void dma_queue_drain(void)
     {
         u32 n;
 
-        e = SYS_AREA->dmaQueue;
-        for (n = SYS_AREA->dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
+        e = gSys.dmaQueue;
+        for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
         {
             if (e->queued == 0)
             {
@@ -849,18 +704,18 @@ void dma_queue_drain(void)
     }
 
     i = 0;
-    e = SYS_AREA->dmaQueue;
-    for (; i < SYS_AREA->dmaCount - 1; i++, e++)
+    e = gSys.dmaQueue;
+    for (; i < gSys.dmaCount - 1; i++, e++)
     {
         if (e->dst == 0)
         {
             j = i;
             f = e;
-            while (j < SYS_AREA->dmaCount)
+            while (j < gSys.dmaCount)
             {
                 j++;
                 f++;
-                if (j >= SYS_AREA->dmaCount)
+                if (j >= gSys.dmaCount)
                     goto next;
                 if (f->dst != 0)
                 {
@@ -870,7 +725,7 @@ void dma_queue_drain(void)
                 }
             }
         next:
-            if (j == SYS_AREA->dmaCount)
+            if (j == gSys.dmaCount)
                 break;
         }
     }
@@ -879,13 +734,13 @@ void dma_queue_drain(void)
         s32 count;
 
         count = 0;
-        p = SYS_AREA->dmaQueue;
+        p = gSys.dmaQueue;
         while (p->dst != 0)
         {
             p++;
             count++;
         }
-        SYS_AREA->dmaCount = count;
+        gSys.dmaCount = count;
     }
 }
 
@@ -926,25 +781,6 @@ void copy_shadow_to_io(void)
     *(u16 *)dst = *(u16 *)src;
 }
 
-/* The system area as poll_keys sees it: input slots 0 and 1 (gUnk_03000374) and the key remapping
- * settings at 0x78. */
-struct SysKeyMap
-{
-    u8 filler0[0x28];
-    struct KeyRecord slot[2];
-    u8 filler50[0x78 - 0x50];
-    u16 keyMask : 10;  /* the pad keys passed on */
-    u16 dpadTurns : 2; /* quarter turns applied to the d-pad */
-    u16 swapUpDown : 1;
-    u16 swapRightLeft : 1;
-    u16 noPoll : 1;    /* frame_update doesn't call poll_keys */
-    u16 unk78_15 : 1;
-    u16 keysForced;    /* keys reported held at every poll */
-    u16 keysOnce;      /* keys reported pressed at the next poll only */
-};
-
-#define SYSKEYS ((struct SysKeyMap *)gSys)
-
 
 /* Reads the held keys into the system key state: the d-pad is rotated by dpadTurns quarter turns and
  * swapped per the up/down and left/right settings, then the keys, plus forced and once-only presses,
@@ -956,12 +792,12 @@ void poll_keys(void)
     s32 turn;
     u8 prev;
 
-    keys = (u16)(SYSKEYS->slot[0].held & SYSKEYS->keyMask);
+    keys = (u16)(gSys.keys[0].held & gSys.keyMask);
     dpad[0] = (keys >> 6) & 1;
     dpad[1] = (keys >> 4) & 1;
     dpad[2] = (keys >> 7) & 1;
     dpad[3] = (keys >> 5) & 1;
-    for (turn = 0; turn < SYSKEYS->dpadTurns; turn++)
+    for (turn = 0; turn < gSys.dpadTurns; turn++)
     {
         prev = dpad[0];
         dpad[0] = dpad[3];
@@ -969,13 +805,13 @@ void poll_keys(void)
         dpad[2] = dpad[1];
         dpad[1] = prev;
     }
-    if (SYSKEYS->swapUpDown)
+    if (gSys.swapUpDown)
     {
         u8 tmp = dpad[0];
         dpad[0] = dpad[2];
         dpad[2] = tmp;
     }
-    if (SYSKEYS->swapRightLeft)
+    if (gSys.swapRightLeft)
     {
         u8 tmp = dpad[1];
         dpad[1] = dpad[3];
@@ -983,9 +819,9 @@ void poll_keys(void)
     }
     keys &= 0xFF0F;
     keys |= (dpad[0] << 6) | (dpad[1] << 4) | (dpad[2] << 7) | (dpad[3] << 5);
-    SYSKEYS->slot[1].held &= ~SYSKEYS->keysOnce;
-    update_key_state((u16)(keys | SYSKEYS->keysForced | SYSKEYS->keysOnce), 1);
-    SYSKEYS->keysOnce = 0;
+    gSys.keys[1].held &= ~gSys.keysOnce;
+    update_key_state((u16)(keys | gSys.keysForced | gSys.keysOnce), 1);
+    gSys.keysOnce = 0;
 }
 
 /* Updates input slot `slot`'s KeyRecord from this frame's keys: the pressed and released edges,
@@ -1046,11 +882,8 @@ void dma_stop_and_reset(void)
 {
     register vu16 *dma asm("r1");
     vu16 *dma3;
-    u8 sysFlags;
 
-    sysFlags = SYS_AREA->sysFlags;
-    sysFlags |= 1;
-    SYS_AREA->sysFlags = sysFlags;
+    gSys.unk888_0 = 1;
     dma = (vu16 *)REG_ADDR_DMA0SAD;
     dma[5] = dma[5] & 0xC5FF;
     dma[5] = dma[5] & 0x7FFF;
@@ -1078,11 +911,8 @@ void stub_nop_08018A5C(void)
 /* Sets the play-time counter to `frames` and turns counting on (frame_update adds tickOn each frame). */
 void set_sys24_request(u32 frames)
 {
-    u8 flags;
-    SYS_AREA->playFrames = frames;
-    flags = SYS_AREA->tickFlags;
-    flags |= 1;
-    SYS_AREA->tickFlags = flags;
+    gSys.playTime = frames;
+    gSys.tickOn = 1;
 }
 
 /* Sleeps until a key wakes the system: blanks the screen, arms the keypad interrupt (KEYCNT 0x8304)
@@ -1121,7 +951,7 @@ void oam_affine_identity_init(void)
     u16 *oamBuf;
     s32 i;
 
-    oamBuf = (u16 *)((u8 *)gSys + 0x80 + ((((u32)((struct SysArea *)gSys)->sysFlags << 28) >> 31) << 10));
+    oamBuf = (u16 *)gSys.oam[gSys.oamBank];
     for (i = 32; i != 0; i--, oamBuf += 16)
     {
         oamBuf[3] = 0x100;
@@ -1148,7 +978,7 @@ void set_irq_callback(u32 kind, void *handler)
     REG_IME = 0;
     if (kind == 2)
     {
-        base = (u32)gSys;
+        base = (u32)&gSys;
         table = 0x8C4;
     }
     else
@@ -1355,28 +1185,16 @@ void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear)
    the sound driver and m4a set up, the busy bits 1-2 set, and the vcount mode set to line 100. */
 void init_sys_defaults(void)
 {
-    u8 busy;
-
-    SYS_AREA->songVol = 0xFF00;
-    SYS_AREA->slotVol[0] = 0xFF00;
-    SYS_AREA->slotVol[1] = 0xFF00;
-    SYS_AREA->slotWord[0] = 0x4B00;
-    SYS_AREA->slotWord[1] = 0x4B00;
+    gSys.songVol = 0xFF00;
+    gSys.slotVol[0] = 0xFF00;
+    gSys.slotVol[1] = 0xFF00;
+    gSys.slotWord[0] = 0x4B00;
+    gSys.slotWord[1] = 0x4B00;
     sound_driver_init();
     m4a_sound_init(gUnk_02000480);
-    busy = SYS_AREA->busy;
-    busy |= 6;
-    SYS_AREA->busy = busy;
+    gSys.vcountMode = 3;
     set_vcount_mode(0, 0x64);
 }
-
-/* The halfword at gSys + 0x88C as set_vcount_mode writes it (SysBusyLine without packing). */
-struct SysBusyHalf
-{
-    u16 unk0 : 3;
-    u16 line : 7; /* VCOUNT line of the vcount interrupt */
-    u16 unk10 : 6;
-};
 
 static inline void dma_clear_enable(struct DmaRegs *dma)
 {
@@ -1390,20 +1208,13 @@ static inline void dma_clear_enable(struct DmaRegs *dma)
    the mode or the line changes, and marks the system busy. */
 void set_vcount_mode(u32 mode, u32 line)
 {
-    u8 *sys;
-    u8 *busyFlags;
-    struct SysBusyBits busy;
     u32 dispstat;
-    u8 f;
 
-    sys = gSys;
-    busyFlags = &sys[0x88C];
-    busy = *(struct SysBusyBits *)busyFlags;
-    if (mode != busy.mode || (mode == 1 && busy.mode == 1 && line != ((((u32)*(u16 *)busyFlags) << 22) >> 25)))
+    if (mode != gSys.vcountMode || (mode == 1 && gSys.vcountMode == 1 && line != gSys.vcountLine))
     {
         dma_clear_enable((struct DmaRegs *)0x040000BC);
         dma_clear_enable((struct DmaRegs *)0x040000C8);
-        if (busy.mode == 1)
+        if (gSys.vcountMode == 1)
         {
             REG_IME = 0;
             gUnk_02000004 &= 0xFFDF;
@@ -1411,8 +1222,7 @@ void set_vcount_mode(u32 mode, u32 line)
             REG_IF |= 4;
             REG_IME = 1;
         }
-        busy.mode = mode;
-        *(struct SysBusyBits *)busyFlags = busy;
+        gSys.vcountMode = mode;
         if (mode == 1)
         {
             set_irq_callback(3, flag_88c_handler_b);
@@ -1423,12 +1233,10 @@ void set_vcount_mode(u32 mode, u32 line)
             REG_IE |= 4;
             REG_IF |= 4;
             REG_IME = mode;
-            ((struct SysBusyHalf *)busyFlags)->line = line;
+            gSys.vcountLine = line;
         }
     }
-    f = ((struct SysArea *)gSys)->busy;
-    f |= 1;
-    ((struct SysArea *)gSys)->busy = f;
+    gSys.unk88C_0 = 1;
 }
 
 /* Once a frame: steps every running fade one frame (the song player's volume, the
@@ -1436,40 +1244,40 @@ void set_vcount_mode(u32 mode, u32 line)
  * A slot whose volume has faded out to 0 is stopped. */
 void update_meter_ramps(void)
 {
-    if (SYS_AREA->songVolRamping)
+    if (gSys.songVolRamping)
     {
-        SYS_AREA->songVolRamping = ramp_step(&SYS_AREA->songVol, &SYS_AREA->songVolCount,
-            SYS_AREA->songVolStep, SYS_AREA->songVolTarget, SYS_AREA->songVolPeriod);
-        queue_player_volume(0, SYS_AREA->songVol >> 8);
+        gSys.songVolRamping = ramp_step(&gSys.songVol, &gSys.songVolCount,
+            gSys.songVolStep, gSys.songVolTarget, gSys.songVolPeriod);
+        queue_player_volume(0, gSys.songVol >> 8);
     }
-    if (SYS_AREA->slot0VolRamping)
+    if (gSys.slot0VolRamping)
     {
-        SYS_AREA->slot0VolRamping = ramp_step(&SYS_AREA->slotVol[0], &SYS_AREA->slotVolCount[0],
-            SYS_AREA->slotVolStep[0], SYS_AREA->slotVolTarget[0], SYS_AREA->slotVolPeriod[0]);
-        queue_player_volume(1, SYS_AREA->slotVol[0] >> 8);
-        SYS_AREA->slotSavedVol[0] = SYS_AREA->slotVol[0];
-        if (!SYS_AREA->slot0VolRamping && SYS_AREA->slotSavedVol[0] == 0)
+        gSys.slot0VolRamping = ramp_step(&gSys.slotVol[0], &gSys.slotVolCount[0],
+            gSys.slotVolStep[0], gSys.slotVolTarget[0], gSys.slotVolPeriod[0]);
+        queue_player_volume(1, gSys.slotVol[0] >> 8);
+        gSys.slotSavedVol[0] = gSys.slotVol[0];
+        if (!gSys.slot0VolRamping && gSys.slotSavedVol[0] == 0)
             slot_reset(0);
     }
-    if (SYS_AREA->slot1VolRamping)
+    if (gSys.slot1VolRamping)
     {
-        SYS_AREA->slot1VolRamping = ramp_step(&SYS_AREA->slotVol[1], &SYS_AREA->slotVolCount[1],
-            SYS_AREA->slotVolStep[1], SYS_AREA->slotVolTarget[1], SYS_AREA->slotVolPeriod[1]);
-        queue_player_volume(2, SYS_AREA->slotVol[1] >> 8);
-        SYS_AREA->slotSavedVol[1] = SYS_AREA->slotVol[1];
-        if (!SYS_AREA->slot1VolRamping && SYS_AREA->slotSavedVol[1] == 0)
+        gSys.slot1VolRamping = ramp_step(&gSys.slotVol[1], &gSys.slotVolCount[1],
+            gSys.slotVolStep[1], gSys.slotVolTarget[1], gSys.slotVolPeriod[1]);
+        queue_player_volume(2, gSys.slotVol[1] >> 8);
+        gSys.slotSavedVol[1] = gSys.slotVol[1];
+        if (!gSys.slot1VolRamping && gSys.slotSavedVol[1] == 0)
             slot_reset(1);
     }
-    if (SYS_AREA->slot0WordRamping)
+    if (gSys.slot0WordRamping)
     {
-        SYS_AREA->slot0WordRamping = ramp_step(&SYS_AREA->slotWord[0], &SYS_AREA->slotWordCount[0],
-            SYS_AREA->slotWordStep[0], SYS_AREA->slotWordTarget[0], SYS_AREA->slotWordPeriod[0]);
-        queue_player_word(1, SYS_AREA->slotWord[0] >> 8);
+        gSys.slot0WordRamping = ramp_step(&gSys.slotWord[0], &gSys.slotWordCount[0],
+            gSys.slotWordStep[0], gSys.slotWordTarget[0], gSys.slotWordPeriod[0]);
+        queue_player_word(1, gSys.slotWord[0] >> 8);
     }
-    if (SYS_AREA->slot1WordRamping)
+    if (gSys.slot1WordRamping)
     {
-        SYS_AREA->slot1WordRamping = ramp_step(&SYS_AREA->slotWord[1], &SYS_AREA->slotWordCount[1],
-            SYS_AREA->slotWordStep[1], SYS_AREA->slotWordTarget[1], SYS_AREA->slotWordPeriod[1]);
-        queue_player_word(2, SYS_AREA->slotWord[1] >> 8);
+        gSys.slot1WordRamping = ramp_step(&gSys.slotWord[1], &gSys.slotWordCount[1],
+            gSys.slotWordStep[1], gSys.slotWordTarget[1], gSys.slotWordPeriod[1]);
+        queue_player_word(2, gSys.slotWord[1] >> 8);
     }
 }

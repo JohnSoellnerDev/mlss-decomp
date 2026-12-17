@@ -18,6 +18,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "battle/battle_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ChooseBit0
 {
@@ -30,14 +33,6 @@ struct ChooseBit4
     u8 lo : 4;
     u8 b4 : 1;
     u8 rest : 3;
-};
-
-struct SysInput
-{
-    u8 filler0[0x2A];
-    u16 keys2A;
-    u8 filler2C[0x3E - 0x2C];
-    u16 keys3E;
 };
 
 #define KEY_A 1
@@ -196,7 +191,6 @@ extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 
 extern const u16 gEffectCodeTable[];
-extern u8 gSys[];
 
 /* gWorld->flags2BE as bitfields */
 struct WorldBits2BE
@@ -354,17 +348,17 @@ void state_update_hero_markers(struct StateOwner *owner)
         gWorld->heroSel = 0xFF;
     if ((gWorld->level2BF & 1) && (modes & 4) && gWorld->heroSel == 0xFF)
     {
-        if (!(gWorld->flags2C1 & 8) && (((struct SysInput *)gSys)->keys2A & (KEY_R | KEY_L)))
+        if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & (KEY_R | KEY_L)))
             set_slot_value(SE_KEY_BLOCKED, -1);
 
         hero = gWorld->list58[6];
         if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
         {
-            if (!(gWorld->flags2C1 & 8) && (((struct SysInput *)gSys)->keys2A & KEY_A))
+            if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & KEY_A))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
-                 && (((struct SysInput *)gSys)->keys3E & KEY_A))
+                 && (gSys.keys[1].pressed & KEY_A))
         {
             switch (gWorld->unk2F9)
             {
@@ -392,11 +386,11 @@ void state_update_hero_markers(struct StateOwner *owner)
         hero = gWorld->list58[7];
         if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
         {
-            if (!(gWorld->flags2C1 & 8) && (((struct SysInput *)gSys)->keys2A & KEY_B))
+            if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & KEY_B))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
-                 && (((struct SysInput *)gSys)->keys3E & KEY_B))
+                 && (gSys.keys[1].pressed & KEY_B))
         {
             switch (gWorld->unk2F9)
             {

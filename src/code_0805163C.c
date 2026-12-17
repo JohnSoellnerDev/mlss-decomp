@@ -26,6 +26,9 @@
 #include "text/text_window.h"
 #include "text/window.h"
 #include "field/obj_flags.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ObjVtable
 {
@@ -285,7 +288,6 @@ extern const u8 gObjAttachedChildClass[];
 extern const u8 gObjFlagsClass[];
 extern const u8 gObjStateClass[];
 
-extern u8 gSys[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
@@ -324,7 +326,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     task_insert((struct ListNode *)window, kind, taskData);
     ((struct WinHead *)window)->class18 = (u32)gWindowStateClass;
     *(u16 *)0x02000000 = 0; /* display control: everything off */
-    sys = gSys;
+    sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x884) = 0; /* no palettes to reload */
     window->id = id;
     window->mapLayout = 0x200;
@@ -420,7 +422,7 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = -1; /* reload every palette */
         sub_08115F54(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
@@ -434,7 +436,7 @@ void window_state_step(struct MapWindow *window)
         }
         break;
     case 4:
-        if (((struct SysKeys28 *)gSys)->pressed & B_BUTTON)
+        if (gSys.keys[0].pressed & B_BUTTON)
         {
             sub_08115F54(window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
             set_slot_value(0x61, -1);
@@ -443,7 +445,7 @@ void window_state_step(struct MapWindow *window)
         else
         {
             /* gWindowScrollTable: an (x, y) step for each combination of d-pad keys */
-            dir = (((struct SysKeys28 *)gSys)->keys & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
+            dir = (gSys.keys[0].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) >> 4;
             window->scrollX += gWindowScrollTable[dir * 2];
             window->scrollY += gWindowScrollTable[dir * 2 + 1];
         }

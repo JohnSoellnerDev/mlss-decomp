@@ -15,6 +15,9 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "field/map_loader.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SpriteTask;
 struct SpriteObj;
@@ -202,7 +205,6 @@ u16 *load_table_value(s32 *count, u16 code);
 extern u16 gEffectCodeTable[];
 extern u16 gSpriteLoadList[];
 extern u8 *gWorkBuf;
-extern u8 gSys[];
 u32 mt19937_next(void);
 extern u8 gUnk_02000280[];
 extern u32 gUnk_03000C88[];
@@ -508,12 +510,7 @@ void state_start_motion(struct SpriteTask *task)
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
     gWorld->unk10 = 4;
-    {
-        s32 flags = gSys[0x888];
-
-        flags |= 0x10;
-        gSys[0x888] = flags;
-    }
+    gSys.oamHold = 1;
     task->next = state_timed_motion;
 }
 
@@ -524,12 +521,7 @@ void state_start_wait(struct SpriteTask *task)
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
     gWorld->unk10 = 4;
-    {
-        s32 flags = gSys[0x888];
-
-        flags |= 0x10;
-        gSys[0x888] = flags;
-    }
+    gSys.oamHold = 1;
     task->next = state_countdown_reset;
 }
 
@@ -895,12 +887,7 @@ void state_start_idle(struct SpriteTask *task)
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
     gWorld->unk10 = 4;
-    {
-        s32 flags = gSys[0x888];
-
-        flags |= 0x10;
-        gSys[0x888] = flags;
-    }
+    gSys.oamHold = 1;
     task->next = state_countdown_next;
 }
 
@@ -935,12 +922,7 @@ void state_countdown_start(struct SpriteTask *task)
     run_obj_entry();
     task_create_list_4c(owner_wait_entry, 0);
     gWorld->unk10 = 4;
-    {
-        s32 flags = gSys[0x888];
-
-        flags |= 0x10;
-        gSys[0x888] = flags;
-    }
+    gSys.oamHold = 1;
     task->next = state_move_then_check;
 }
 
@@ -1121,7 +1103,7 @@ void refresh_sprite_display(void)
 
     if ((u8)sub_obj_running(gWorld->palFade) != 0)
     {
-        sys = gSys;
+        sys = (u8 *)&gSys;
         palMask = (u16 *)(sys + 0x884);
         dirty = palMask[1];          /* OBJ half of the palette mask */
         dirty &= *(u16 *)sys;        /* OBJ palettes enabled */
