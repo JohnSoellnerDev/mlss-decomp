@@ -17,6 +17,9 @@
 #include "scene/object_defs.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern const u8 gEntryUpdateTaskClass[];
 extern const u8 gObjUpdateOamTaskClass[];
@@ -231,7 +234,6 @@ extern const u8 gObjBaseClass[];
 extern const u8 gSpriteFacingTable[];
 extern u8 gUnk_02000001[];
 
-extern u8 gSys[];
 extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
@@ -285,14 +287,14 @@ void obj_update_oam(u8 *ent)
 
     obj = *(u8 **)(ent + 0x14);
     update_effect_slots((u8 **)(*(u32 *)(obj + 0x31C)));
-    oam = ((struct SysKeysOam *)gSys)->oamCur;
+    oam = ((struct SysKeysOam *)&gSys)->oamCur;
     if (*(s16 *)(obj + 0x244) > -0x38)
     {
         u32 idx = ((u32)obj[0x208] << 29) >> 31;
         s32 parts;
         u32 flip;
 
-        if (((obj[0x2D8] & 0x1F) == 0x1F && (((struct SysKeysOam *)gSys)->keyEnable & 8) != 0)
+        if (((obj[0x2D8] & 0x1F) == 0x1F && (gSys.keyMask & 8) != 0)
             || (*(u16 *)(obj + 0x208) & 0x110) != 0)
             parts = 2;
         else
@@ -392,7 +394,7 @@ void obj_update_oam(u8 *ent)
     }
     ((void (*)(u32, u32))gUnk_03000D48)(((struct OamListHead *)gUnk_0203FFB8)->head3C, ((struct OamListHead *)gUnk_0203FFB8)->head3C + 0xA14);
     oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(((struct OamListHead *)gUnk_0203FFB8)->head3C, oam);
-    ((struct SysKeysOam *)gSys)->oamCur = oam;
+    ((struct SysKeysOam *)&gSys)->oamCur = oam;
 }
 
 /* One map cell as tile_ptr_at returns it. The heights are in 1/16 tiles (<< 11, << 1 more when
@@ -436,12 +438,6 @@ struct SysOamBank
 {
     u8 filler0[0x80];
     struct ShadowOamEntry entries[128];
-};
-
-struct SysFlags1C
-{
-    u8 filler0[0x1C];
-    u32 flags1C;
 };
 
 /* The pair object as build_sprite_oam sees it. */
@@ -495,7 +491,7 @@ u32 build_sprite_oam(u8 *ent, u32 oam, u32 part_index, u32 flip)
     ((u16 *)oam)[0] = flipBit | gOamPartAttrTable[part->desc->frame * 2] | (pos_y & 0xFF);
     ((u16 *)oam)[1] = gOamPartAttrTable[part->desc->frame * 2 + 1] | (pos_x & 0x1FF);
     tile = ((s32)part_index << 5) + 0x6E;
-    if (part->desc->frame == 6 && (((struct SysFlags1C *)gSys)->flags1C & 8))
+    if (part->desc->frame == 6 && (gSys.frameCount1C & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else
         tile_attr = tile | 0xE000;
@@ -512,10 +508,10 @@ u32 build_sprite_oam(u8 *ent, u32 oam, u32 part_index, u32 flip)
     if (flip)
     {
         /* affine matrix 0 of the bank being built (in entries 0-3) */
-        ((volatile struct SysOamBank *)(gSys + ((((u32)gSys[0x888] << 28) >> 31) << 10)))->entries[0].affine = 0x180;
-        ((volatile struct SysOamBank *)(gSys + ((((u32)gSys[0x888] << 28) >> 31) << 10)))->entries[1].affine = 0;
-        ((volatile struct SysOamBank *)(gSys + ((((u32)gSys[0x888] << 28) >> 31) << 10)))->entries[2].affine = 0;
-        ((volatile struct SysOamBank *)(gSys + ((((u32)gSys[0x888] << 28) >> 31) << 10)))->entries[3].affine = 0x180;
+        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[0].affine = 0x180;
+        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[1].affine = 0;
+        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[2].affine = 0;
+        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[3].affine = 0x180;
     }
     return oam;
 }

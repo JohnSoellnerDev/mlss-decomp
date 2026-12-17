@@ -10,6 +10,9 @@
 #include "text/text_window.h"
 #include "text/window.h"
 #include "scene/scene_overlay.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Bits18
 {
@@ -129,7 +132,6 @@ struct AnimFrameRec
 };
 
 
-extern u8 gSys[];
 extern u16 gUnk_03000D3C;
 extern u16 gUnk_02000050;
 extern u16 gUnk_02000054;
@@ -193,7 +195,7 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
 {
     u32 value = frames;
 
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
     {
         if (delay != 0)
         {
@@ -204,7 +206,7 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
         }
         else
         {
-            if ((gSys[0x88B] & 1) != 0)
+            if (gSys.optB != 0)
             {
                 ((struct Bits18 *)gUnk_03000D18)->field45 = 2;
             }
@@ -221,7 +223,7 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
    its length and then sets that state to the final state (0 or 1) and ends. */
 void serial_timer_tick(void)
 {
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
 
     if ((sys[0x888] & 6) == 2)
     {
@@ -273,7 +275,7 @@ void serial_timer_tick(void)
  * state (gUnk_03000D18 bits 4-5) to 1 and clears the timer's phase (gUnk_03000D28 bits 0-1). */
 void serial_enter_phase_1(void)
 {
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
     {
         ((struct Bits18 *)gUnk_03000D18)->field45 = 1;
         ((struct Bits28 *)gUnk_03000D28)->lo2 = 0;
@@ -284,7 +286,7 @@ void serial_enter_phase_1(void)
  * (gUnk_03000D18 bits 4-5) and the timer's phase (gUnk_03000D28 bits 0-1). */
 void serial_clear_phase(void)
 {
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
     {
         ((struct Bits18 *)gUnk_03000D18)->field45 = 0;
         ((struct Bits28 *)gUnk_03000D28)->lo2 = 0;
@@ -295,9 +297,9 @@ void serial_clear_phase(void)
    link mode 2 (gSys[0x888] bits 1-2) also moves the link state to 2 when gSys[0x88B] bit 0 is set. */
 void serial_start_phase_2(void)
 {
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
     {
-        if ((gSys[0x88B] & 1) != 0)
+        if (gSys.optB != 0)
         {
             ((struct Bits18 *)gUnk_03000D18)->field45 = 2;
         }
@@ -391,7 +393,7 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
 {
     task->unk18 = gObjHandler;
     {
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
 
         sys[0x88A] |= 8;
     }

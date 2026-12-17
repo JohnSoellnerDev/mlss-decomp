@@ -604,16 +604,16 @@ extern u16 gUnk_02000052; /* BLDALPHA shadow: EVB << 8 | EVA */
  * blend's EVB from it (EVA 8). */
 void cam_update(struct Obj *cam, u32 mode)
 {
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
     s32 evb;
 
-    if (((struct SysKeys28 *)sys)->keys & DPAD_RIGHT)
+    if (sys->keys[0].held & DPAD_RIGHT)
         cam->x += 0x400;
-    if (((struct SysKeys28 *)sys)->keys & DPAD_LEFT)
+    if (sys->keys[0].held & DPAD_LEFT)
         cam->x -= 0x400;
-    if (((struct SysKeys28 *)sys)->keys & DPAD_DOWN)
+    if (sys->keys[0].held & DPAD_DOWN)
         cam->y += 0x400;
-    if (((struct SysKeys28 *)sys)->keys & DPAD_UP)
+    if (sys->keys[0].held & DPAD_UP)
         cam->y -= 0x400;
     if ((*(s16 *)&cam->flags & 1) && (*(s16 *)&cam->flags & 8))
     {
@@ -908,15 +908,15 @@ void *obj_ofs_addr(struct Obj *obj)
  * key state (gSys + 0x28): right and left move x, down and up move y. */
 void obj_apply_flag_offsets(struct Obj *obj)
 {
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
 
-    if (*(u16 *)(sys + 0x28) & 0x10)
+    if (sys->keys[0].held & 0x10)
         obj->x += 0x400;
-    if (*(u16 *)(sys + 0x28) & 0x20)
+    if (sys->keys[0].held & 0x20)
         obj->x -= 0x400;
-    if (*(u16 *)(sys + 0x28) & 0x80)
+    if (sys->keys[0].held & 0x80)
         obj->y += 0x400;
-    if (*(u16 *)(sys + 0x28) & 0x40)
+    if (sys->keys[0].held & 0x40)
         obj->y -= 0x400;
 }
 

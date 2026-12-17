@@ -13,6 +13,9 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "minigame/jump_rope.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
 struct TimeBar
@@ -209,7 +212,6 @@ void obj_run_children3_free(void *obj, u32 flags);
 extern const u8 gHeapTagProjectile[];
 extern const u8 gHeapTagCounterB[];
 extern const s16 gCounterSpriteRecordByLang[];
-extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
 void *obj_init_big(void *obj, u32 first);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
@@ -917,7 +919,7 @@ struct TimeBar *obj_init_counter(struct TimeBar *bar)
     obj_create_sprite_10(bar->icon, 4, 0x5006, 0, 0xE, 2);
     bar->icon->unk1C = 0xA0 << 8;
     bar->label = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagCounterB, 0), 0);
-    obj_create_sprite_10(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys[SYS_LANGUAGE]], 2);
+    obj_create_sprite_10(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
     bar->label->unk18 = 0xE0 << 8;
     bar->label->unk1C = 0xA0 << 8;
     bar->boostFrames = 0;
@@ -1330,7 +1332,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     vram_load_packed(gTerrainTilesRocksRipples08216e6f, (void *)0x06000000);
     vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
     vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
         vram_load_packed(gUnidentifiedGlyphStrip08217acd, gUnk_02000080);
     else
         vram_load_packed(gUnidentifiedGlyphStrip08217a77, gUnk_02000080);
@@ -1364,7 +1366,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     set_irq_callback(2, start_hblank_scroll_dma);
     reg = gUnk_02000080;
     *reg = 0;
-    sys = gSys;
+    sys = (u8 *)&gSys;
     ((struct SysHead *)sys)->unk2 = 0xFFFF;
     return screen;
 }
@@ -1445,7 +1447,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
     {
     case 0:
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
             *(s32 *)(sys + 0x884) = -1; /* reload every palette */
         }
         set_slot_target(0, 3, -1);

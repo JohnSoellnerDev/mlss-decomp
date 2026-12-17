@@ -14,6 +14,9 @@
 #include "scene/entity_update.h"
 #include "script/entity_cmds.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
@@ -817,7 +820,6 @@ void update_object_effects(u8 **obj)
 extern u8 gTextWidthTable[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
-extern u8 gSys[];
 
 u32 text_run_layout(u8 *obj, void *dataPtr, u32 mode);
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
@@ -851,12 +853,12 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
         top = 0x94 - lines * 8;
     }
     pal = gRomPaletteStatus;
-    if ((gSys[0x888] & 6) != 0)
+    if (gSys.linkMode != 0)
     {
         pal += 0x20;
     }
     cpu_fast_set(pal, gUnk_02000260, 8);
-    ((struct SysDisplay *)gSys)->dispcnt |= 0x8000;
+    gSys.bgPalDirty |= 0x8000;
     draw_text_box(gUnk_03000FCC, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 

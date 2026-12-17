@@ -25,6 +25,9 @@
 #include "system/save_slots.h"
 #include "text/window.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct OverlayObj
 {
@@ -147,17 +150,6 @@ struct ObjHead
     u8 *unk3C;
 };
 
-extern u8 gSys[];
-/* the parts of gSys textbox_draw_oam reads */
-struct SysTextBox
-{
-    u8 filler0[0x24];
-    u32 playTime;
-    u8 filler28[0x880 - 0x28];
-    u16 *oamPtr; /* next free OAM entry of the buffer being filled */
-    u8 filler884[0x8C0 - 0x884];
-    u8 mode8C0;
-};
 extern u8 *gParty;
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
@@ -255,7 +247,7 @@ void overlay_update(struct OverlayObj *obj)
     }
 
     case 2:
-      if (((struct SysKeys *) gSys)->pressed & 1)
+      if (gSys.keys[0].pressed & 1)
       {
         obj->timer1C = 0x10;
         set_slot_fields(1, 0, 0x20);
@@ -268,7 +260,7 @@ void overlay_update(struct OverlayObj *obj)
         u32 old;
         s32 idx;
 
-        if (((struct SysKeys *) gSys)->unk2E & 0x40)
+        if (gSys.keys[0].fired & 0x40)
         {
           if ((--obj->sel36) < obj->selMin37)
           {
@@ -276,7 +268,7 @@ void overlay_update(struct OverlayObj *obj)
           }
           set_slot_value(0x5F, -1);
         }
-        else if (((struct SysKeys *) gSys)->unk2E & 0x80)
+        else if (gSys.keys[0].fired & 0x80)
         {
           if ((++obj->sel36) > obj->selMax38)
           {
@@ -369,7 +361,7 @@ void overlay_update(struct OverlayObj *obj)
         pair_set_mode((struct SceneObj *)owner, 0, 0);
         draw_entity_sprite((struct SceneObj *)owner);
         ((struct ByteBits *) (owner + 0xF8))->b2 = 1;
-        gSys[0x889] |= 1;
+        gSys.tickOn = 1;
         bros = (struct BroStats *) gParty;
         bros[0].hp = bros[0].maxHp;
         bros[0].bp = bros[0].maxBp;
@@ -392,7 +384,7 @@ void overlay_update(struct OverlayObj *obj)
 void textbox_draw_oam(struct TextBoxObj *obj)
 {
     u8 *owner = obj->owner14;
-    u16 *oam = ((struct SysTextBox *)gSys)->oamPtr;
+    u16 *oam = gSys.oamCur;
     u8 *statBytes;
     u32 playSeconds;
     u8 *member;
@@ -400,14 +392,14 @@ void textbox_draw_oam(struct TextBoxObj *obj)
 
     oam[0] = 0x4000;
     oam[1] = 0x8080;
-    if (((struct SysTextBox *)gSys)->mode8C0 == 4)
+    if (gSys.lang == 4)
         oam[2] = 0xC010;
     else
         oam[2] = 0xC000;
     oam += 4;
     oam[0] = 0x4000;
     oam[1] = 0x80A0;
-    if (((struct SysTextBox *)gSys)->mode8C0 == 4)
+    if (gSys.lang == 4)
         oam[2] = 0xC018;
     else
         oam[2] = 0xC008;
@@ -419,7 +411,7 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     if (!(owner[0x34] & 2))
         playSeconds = *(u32 *)(*(u8 **)(owner + 0x40) + 0x6EC);
     else
-        playSeconds = ((struct SysTextBox *)gSys)->playTime;
+        playSeconds = gSys.playTime;
     statBytes = owner + 0x39;
     if (owner[0x34] & 2)
         statBytes = owner + 0x3B;
@@ -431,7 +423,7 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     ((void (*)(u8 *, u8 *))gUnk_03000D48)(((struct ObjHead *)gUnk_0203FFB8)->unk3C, ((struct ObjHead *)gUnk_0203FFB8)->unk3C + 0xA14);
     oam = ((u16 *(*)(u8 *, u16 *))gUnk_03000D4C)(((struct ObjHead *)gUnk_0203FFB8)->unk3C, oam);
     oam = draw_member_status(oam, statBytes[0], statBytes[1]);
-    ((struct SysTextBox *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* Frees an overlay: clears its vtable, removes its child task and frees its tile and heap buffers,
@@ -486,7 +478,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     task_insert((struct ListNode *)obj, prio, (u8 *)tag);
     obj->vtable = (void *)gSceneStepClass;
     *(u16 *)0x02000080 = 0x7FFF;
-    ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 1;
+    gSys.bgPalDirty = 1;
     *(u16 *)0x02000000 = 0;
     frame_update();
     child = heap_alloc2(0x1C, 0, gDigitsObjTag, 0);
@@ -536,7 +528,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     flags->b2 = cfg->b3;
     flags->b3 = cfg->b5;
     flags->b4 = cfg->lo3;
-    flags->b7 = ((struct SysFlags888 *)&gSys[0x888])->mode;
+    flags->b7 = gSys.linkMode;
     reg = &gUnk_02000008;
     *reg = 0x1C08;
     gUnk_02000010[0] = 0;
@@ -545,7 +537,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     obj->unk20 = 0x6300;
     cpu_fast_set(gScenePalette, reg + 0x37, 8);
     *(u16 *)0x02000080 = 0x7FFF;
-    ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
     sprite_update_cd0((struct ObjNode *)obj->sprite40);
     sprite_update_cd0((struct ObjNode *)obj->sprite44);
     obj->unk38 = 0;
@@ -618,7 +610,7 @@ void scene_step(struct SceneObj *obj)
             obj_release_slots((struct ObjNode *)obj->sprite40);
             obj_release_slots((struct ObjNode *)obj->sprite44);
             cpu_fast_set(gTextboxScenePalette, &gUnk_02000080, 8);
-            ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 0xFFFF;
+            gSys.bgPalDirty = 0xFFFF;
             gUnk_02000008 = 0x1D0C;
             sprite_update_cd0((struct ObjNode *)obj->sprite48);
             obj->sprite48->unk12 |= 0x10;
@@ -633,7 +625,7 @@ void scene_step(struct SceneObj *obj)
 
         obj->unk1C--;
         gUnk_02000054 = obj->unk1C;
-        if (((struct { u8 filler0[0x2A]; u16 keys; } *)gSys)->keys & 0xB)
+        if (gSys.keys[0].pressed & 0xB)
         {
             u32 level = (u8)obj->unk1C;
 
@@ -652,7 +644,7 @@ void scene_step(struct SceneObj *obj)
         break;
     }
     case 5:
-        if (!(((struct { u8 filler0[0x2A]; u16 keys; } *)gSys)->keys & 0xB) && --obj->unk1C != 0)
+        if (!(gSys.keys[0].pressed & 0xB) && --obj->unk1C != 0)
             break;
         obj->unk1C = 0x10;
         obj->flags0 = 6;
@@ -674,9 +666,9 @@ void scene_step(struct SceneObj *obj)
                     task_remove(obj->child3C, 3);
                 task_remove((struct ListNode *)obj, 3);
             }
-            if (((struct SysTextBox *)gSys)->mode8C0 == 7)
+            if (gSys.lang == 7)
             {
-                ((struct SysTextBox *)gSys)->mode8C0 = 0;
+                gSys.lang = 0;
                 textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u8 *)gTextboxOpenTag, 1);
             }
             else
@@ -749,7 +741,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   task_insert((struct ListNode *)obj, prio, tag);
   obj->vtable = gMapSceneClass;
   gUnk_02000080 = 0x7FFF;
-  sys = gSys;
+  sys = (u8 *)&gSys;
   ((struct 
   {
     u16 unk0;
@@ -796,7 +788,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   heap_free_b(block);
   init_obj_09a8(0, 0, 0, 0);
   first = (u16 *) gMapStartFirstObjectByLang;
-  code = first[gSys[0x8C0]];
+  code = first[gSys.lang];
   tbl = (u16 *) gMapStartObjectTable;
   ((void **) (&obj->unkC0))[0] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
   obj_load_record(((void **) (&obj->unkC0))[0], 0, -1, 0, 0);
@@ -849,7 +841,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
     ofs++;
     *ofs = 0;
   }
-  if ((gSys[0x888] & 6) == 0)
+  if (gSys.linkMode == 0)
   {
     palette = gMapPaletteB;
   }
@@ -859,16 +851,12 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   }
   cpu_fast_set(palette, &gUnk_02000080, 0x70);
   gUnk_02000080 = 0x7FFF;
-  ((struct 
-  {
-    u16 unk0;
-    u16 unk2;
-  } *) gSys)->unk2 = 0xFFFF;
+  gSys.bgPalDirty = 0xFFFF;
   ((struct 
   {
     s16 unk0;
     u16 unk2;
-  } *) gSys)->unk0 = -1;
+  } *) ((u8 *)&gSys))->unk0 = -1;
   set_irq_callback(2, hblank_scroll_table_dma);
   set_slot_target(0, 0x29, -1);
   if (mode == 0)
@@ -1409,7 +1397,7 @@ void map_scene_update(struct MapScene *obj)
         }
         if (!obj->closing)
         {
-            if (obj->canSkip && (((struct SysKeys *)gSys)->pressed & 0xF))
+            if (obj->canSkip && (gSys.keys[0].pressed & 0xF))
             {
                 obj->closing = 1;
                 obj->timer = 0x10;
@@ -1449,7 +1437,7 @@ void map_scene_update(struct MapScene *obj)
         }
         break;
     case 3:
-        if (((struct SysKeys *)gSys)->pressed & 9)
+        if (gSys.keys[0].pressed & 9)
         {
             obj->vel5C = 0;
             obj->parts[4] = 2;
@@ -1543,7 +1531,7 @@ void map_scene_update(struct MapScene *obj)
                 case 1:
                     if (obj->y68 / 256 <= obj->row * 20 + 0x5C)
                     {
-                        obj_load_record((struct RecObj *)obj->sprites[obj->row + 2], gAnimTable083a8e38[gSys[0x8C0] * 3 + obj->row], 0, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct RecObj *)obj->sprites[obj->row + 2], gAnimTable083a8e38[gSys.lang * 3 + obj->row], 0, (void (*)(void *, s32))0, 0);
                         obj->sprites[obj->row + 2]->unk0 = 0xB4;
                         obj->sprites[obj->row + 2]->unk2 = obj->row * 20 + 0x64;
                         sprite_update_cd0((struct ObjNode *)obj->sprites[obj->row + 2]);
@@ -1601,7 +1589,7 @@ void map_scene_update(struct MapScene *obj)
         break;
     }
     case 5:
-        if (((struct SysKeys *)gSys)->pressed & 9)
+        if (gSys.keys[0].pressed & 9)
         {
             *(vu16 *)0x02000050 = 0xBF;
             *(vu16 *)0x02000054 = 0;
@@ -1614,13 +1602,13 @@ void map_scene_update(struct MapScene *obj)
         {
             s8 prev = obj->cursor;
 
-            if (((struct SysKeys *)gSys)->unk2E & 0x40)
+            if (gSys.keys[0].fired & 0x40)
             {
                 if (--obj->cursor < 0)
                     obj->cursor = 2;
                 set_slot_value(0x5F, -1);
             }
-            else if (((struct SysKeys *)gSys)->unk2E & 0x80)
+            else if (gSys.keys[0].fired & 0x80)
             {
                 if (++obj->cursor > 2)
                     obj->cursor = 0;
@@ -1654,9 +1642,9 @@ void map_scene_update(struct MapScene *obj)
             heap_free_b(gUnk_03000DA0);
             run_pending_obj_callbacks();
             gUnk_02000080 = 0x7FFF;
-            ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 |= 1;
+            gSys.bgPalDirty |= 1;
             *(u16 *)0x02000000 = 0;
-            gSys[0x31] = 2;
+            gSys.keys[0].interval = 2;
             frame_update();
             task_remove((struct ListNode *)obj, 3);
         }

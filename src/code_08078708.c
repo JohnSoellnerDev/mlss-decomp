@@ -13,6 +13,9 @@
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Actor;
 
@@ -140,7 +143,6 @@ extern u8 gUnk_03000F68;
 extern struct SpriteObj *gUnk_03000F60;
 extern s16 gUnk_03000EC8[];
 extern s16 gUnk_03000ECC[];
-extern u8 gSys[];
 extern u32 gUnk_03000F64;
 extern s32 gLinkOffsetX[];
 extern s32 gLinkOffsetH[];
@@ -303,8 +305,8 @@ void ramp_values_then_remove(struct SpriteObj *obj)
         pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gUnk_03000EC8[obj->mode]), (s16)obj->timer);
         pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gUnk_03000ECC[obj->mode]), (s16)obj->timer);
         /* gSys[0x888] bit 3 picks the shadow OAM half; each affine group is 0x20 bytes */
-        bufOffset = (((u32)gSys[0x888] << 28) >> 31) << 10;
-        oam = (u16 *)(gSys + 0x80 + bufOffset + (((u32)obj->desc->order << 27) >> 22));
+        bufOffset = gSys.oamBank << 10;
+        oam = (u16 *)(((u8 *)&gSys) + 0x80 + bufOffset + (((u32)obj->desc->order << 27) >> 22));
         (void)*(volatile u16 *)&oam[3];
         oam[3] = pa;
         (void)*(volatile u16 *)&oam[7];
@@ -424,7 +426,7 @@ s32 update_positions_to_target(struct SpriteObj *obj)
     sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, dist);
     gUnk_03000EC8[obj->mode] = cosScaled;
     gUnk_03000ECC[obj->mode] = sinScaled;
-    oam = (u16 *)(gSys + 0x80 + ((((u32)gSys[0x888] << 28) >> 31) << 10) + (((u32)obj->desc->order << 27) >> 22));
+    oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (((u32)obj->desc->order << 27) >> 22));
     (void)*(volatile u16 *)&oam[3];
     oam[3] = cosScaled;
     (void)*(volatile u16 *)&oam[7];

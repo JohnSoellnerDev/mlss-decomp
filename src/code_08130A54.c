@@ -335,15 +335,15 @@ void status_obj_step_0a54(struct StatusObj *obj)
             }
             if (slot < 16)
             {
-                u8 *sys = (u8 *)&gSys;
+                struct Sys *sys = &gSys;
 
-                *(u16 *)(sys + 2) |= 1 << slot;
+                sys->bgPalDirty |= 1 << slot;
             }
             else
             {
-                u8 *sys = (u8 *)&gSys;
+                struct Sys *sys = &gSys;
 
-                *(u16 *)sys |= 1 << (slot - 16);
+                sys->objPalDirty |= 1 << (slot - 16);
             }
         }
     }
@@ -644,7 +644,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         if (obj->palCount[k] == 0)
                         {
                             u16 a = obj->curRec->a;
-                            u8 *sys;
+                            struct Sys *sys;
                             s32 bit;
                             u32 bank;
                             u32 n;
@@ -657,10 +657,10 @@ void status_obj_step_0a54(struct StatusObj *obj)
                                     break;
                                 }
                             }
-                            sys = (u8 *)&gSys;
+                            sys = &gSys;
                             bank = (u8)((obj->curRec->b >> 12) - 1);
                             n = obj->curRec->b & 0xFFF;
-                            obj->palSrc[k] = (((struct LinkMode *)(sys + 0x888))->mode == 1 && gPartListsA[bank] != NULL) ? gPartListsB[bank][n] : gPartListsA[bank][n];
+                            obj->palSrc[k] = (sys->linkMode == 1 && gPartListsA[bank] != NULL) ? gPartListsB[bank][n] : gPartListsA[bank][n];
                             obj->palCount[k] = obj->palLen[k] = obj->curRec->c;
                             MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gUnk_02000280 + bit * 32, obj->palCur[k], 0x20);
                             break;
@@ -672,13 +672,13 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     {
                         if (obj->palCount[j] == 0)
                         {
-                            u8 *sys;
+                            struct Sys *sys;
 
                             obj->palSlot[j] = obj->curRec->a;
                             /* sys is the start of gSys (gUnk_03000BD4 is its link-mode byte at +0x888). It is
                                set inside the condition, after the destination address, so the mode byte is
                                reached through sys + 0x888 as in command 24. */
-                            obj->palSrc[j] = (sys = ((u8 *)&gSys), ((struct LinkMode *)(sys + 0x888))->mode == 1)
+                            obj->palSrc[j] = (sys = &gSys, sys->linkMode == 1)
                                                  ? gItemPalettePtrsAlt[obj->curRec->b]
                                                  : gItemPalettePtrs[obj->curRec->b];
                             obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
@@ -736,9 +736,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
         break;
     case 2:
     {
-        u8 *sys = (u8 *)&gSys;
+        struct Sys *sys = &gSys;
 
-        if (*(u16 *)(sys + 0x2A) & 0xB)
+        if (sys->keys[0].pressed & 0xB)
         {
             obj->mode23 = 5;
             obj->timer24 = obj->timerLen26 = 0x78;

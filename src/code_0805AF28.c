@@ -1021,9 +1021,11 @@ extern u16 *gUnk_03000E04;
 extern const u8 gMapBg3ScrollClass[];
 extern const u8 gTagGrds[];
 extern const u8 gTagGrdt[];
-extern u8 gSys[];
 
 #include "ram_routines.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* One colour component of a gradient: from + (to - from) * step / steps. */
 static inline s32 gradient_step(s32 from, s32 to, s32 step, s32 steps)
@@ -1108,7 +1110,7 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     *lineDst = heap_alloc(0x280, 0, gTagGrdt, 0);
     if (gUnk_083B9384[tableIdx] != 0xFF)
     {
-        if ((gSys[0x888] & 6) == 2)
+        if (gSys.linkMode == 1)
             paletteSet = gMapPalettesB;
         else
             paletteSet = gMapPalettesA;

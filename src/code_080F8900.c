@@ -415,10 +415,10 @@ u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
  * that key is disabled, so the stored enable mask is its inverse. */
 u32 cmd_key_word(void *obj, u32 unused, u32 *args)
 {
-    struct SysKeys78 *sys = (struct SysKeys78 *)&gSys;
+    struct Sys *sys = &gSys;
     u16 enable = ~*args & 0x3FF;
 
-    sys->keys.low = enable;
+    sys->keyMask = enable;
     return 1;
 }
 

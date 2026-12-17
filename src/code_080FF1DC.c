@@ -292,7 +292,7 @@ void hero_select_target(void)
     struct Fig *hero;
     struct Fig *target;
     struct Fig *fig;
-    u8 *sys;
+    struct Sys *sys;
     s32 i;
     u32 ***nameTable;
     u32 animRow;
@@ -306,7 +306,7 @@ void hero_select_target(void)
     {
         target = 0;
         i = 0;
-        sys = (u8 *)&gSys;
+        sys = &gSys;
         for (; i < 8; i++)
         {
             fig = gWorld->list[i];
@@ -326,7 +326,7 @@ void hero_select_target(void)
         gWorld->target1BC = (u8 *)target + 8;
         hero->target34 = (u8 *)target + 8;
         nameTable = (u32 ***)target->tableF0;
-        show_slot4_text_centered((void *)(*(*nameTable)[sys[0x8C0]]));
+        show_slot4_text_centered((void *)(*(*nameTable)[sys->lang]));
         status_anim_start();
         set_status_entry(1, (struct Obj *)(0), 0);
         clear_world_effect();

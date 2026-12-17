@@ -625,25 +625,25 @@ void apply_key_filter(struct SceneObj *obj, u16 keepMask)
 {
   u16 blockMask;
   u16 oldEnableBlocked;
-  struct KeyRegs *keys;
+  struct Sys *keys;
   blockMask = (~keepMask) & 0x3FF;
-  keys = (struct KeyRegs *)&gSys;
-  oldEnableBlocked = keys->enable78 & blockMask;
-  keys->enable78 = (~keepMask) & 0x3FF;
+  keys = &gSys;
+  oldEnableBlocked = keys->keyMask & blockMask;
+  keys->keyMask = (~keepMask) & 0x3FF;
   if ((obj->keyFlags & 0x20) == 0)
   {
-    keys->held3C |= keepMask;
+    keys->keys[1].held |= keepMask;
     poll_keys();
-    keys->held3E &= oldEnableBlocked;
-    keys->held40 &= oldEnableBlocked;
-    keys->held42 &= oldEnableBlocked;
+    keys->keys[1].pressed &= oldEnableBlocked;
+    keys->keys[1].released &= oldEnableBlocked;
+    keys->keys[1].fired &= oldEnableBlocked;
   }
   else
   {
-    keys->held3C = keys->raw28 & blockMask;
-    keys->held3E = keys->raw2A & blockMask;
-    keys->held40 = keys->raw2C & blockMask;
-    keys->held42 = keys->raw2E & blockMask;
+    keys->keys[1].held = keys->keys[0].held & blockMask;
+    keys->keys[1].pressed = keys->keys[0].pressed & blockMask;
+    keys->keys[1].released = keys->keys[0].released & blockMask;
+    keys->keys[1].fired = keys->keys[0].fired & blockMask;
   }
   ((struct ByteBit5 *) (&obj->keyFlags))->bit5 = 1;
 }

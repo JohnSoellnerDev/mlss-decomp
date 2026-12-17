@@ -20,6 +20,9 @@
 #include "actor/actor_motion.h"
 #include "effect/particle_points.h"
 #include "gfx/tile_slots.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct TwBit4
 {
@@ -228,7 +231,6 @@ struct ObjBit2
     u8 b2 : 1;
     u8 rest : 5;
 };
-extern u8 gSys[];
 extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_020003C0[];
@@ -706,7 +708,7 @@ void task_init_sprites(struct TaskNode *task)
     s32 i;
 
     {
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
     }
     slot = &gWorld->unk248;
@@ -752,7 +754,7 @@ void task_init_sprites(struct TaskNode *task)
     ((struct PoolNode1C *)(gWorkBuf + 0x24E0))[i].next = NULL;
 
     {
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
         gWorld->unk25C = *(u32 *)(sys + 0x8C4);
     }
     set_irq_callback(2, task_frame_update);
@@ -1016,10 +1018,10 @@ void task_run_parts(struct TaskNode *task)
         u8 *paletteSrc;
 
         copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-        paletteSrc = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (gTileHalfTable[(gSys[0x888] & 6) != 0 ? 56 : 55] << 2));
+        paletteSrc = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (gTileHalfTable[gSys.linkMode != 0 ? 56 : 55] << 2));
         copy(paletteSrc, gUnk_020003C0, 0x20);
     }
-    *(u16 *)gSys |= 0x400;
+    gSys.objPalDirty |= 0x400;
     next_fn = (void *)task_spawn_objects;
     task->fn = next_fn;
 }

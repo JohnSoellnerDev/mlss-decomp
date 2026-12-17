@@ -110,7 +110,7 @@ u8 obj_anim_step(struct AnimObj *obj)
     s8 *mode;
     s8 *flags;
     u8 *sel;
-    u8 *sys;
+    struct Sys *sys;
     s8 bit;
     s32 cursorVal;
     s32 i;
@@ -194,9 +194,9 @@ u8 obj_anim_step(struct AnimObj *obj)
                         obj->index = 0;
                         set_slot_value(0x60, -1);
                         obj_release_slots((struct ObjNode *)obj->sprite);
-                        sys = (u8 *)&gSys;
-                        ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
-                        ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
+                        sys = &gSys;
+                        sys->unk88A_5 = 0;
+                        sys->resetCombo = 0;
                         return 1;
                     }
                     else
@@ -216,9 +216,9 @@ u8 obj_anim_step(struct AnimObj *obj)
                     obj->index = 0;
                     set_slot_value(0x60, -1);
                     obj_release_slots((struct ObjNode *)obj->sprite);
-                    sys = (u8 *)&gSys;
-                    ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
-                    ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
+                    sys = &gSys;
+                    sys->unk88A_5 = 0;
+                    sys->resetCombo = 0;
                     return 1;
                 }
             }

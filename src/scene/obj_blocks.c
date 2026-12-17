@@ -145,7 +145,7 @@ struct RecordSource
 void sprite_update_cd0(struct ObjNode *obj)
 {
     s32 result;
-    u8 *sys;
+    struct Sys *sys;
 
     if (obj->flags & 0x20)
     {
@@ -158,8 +158,8 @@ void sprite_update_cd0(struct ObjNode *obj)
                 ((struct Lo2Bits *)&obj->flags13)->lo2 = 0;
             else
             {
-                sys = (u8 *)&gSys;
-                ((struct Lo2Bits *)&obj->flags13)->lo2 = ((((u32)sys[0x888] << 26) >> 31) + 1);
+                sys = &gSys;
+                ((struct Lo2Bits *)&obj->flags13)->lo2 = ((sys->oamSwap) + 1);
             }
         }
     }
@@ -256,9 +256,9 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
         src = dataTbl + ((u32 *)dataTbl)[dataIndex];
         palette = gPartCounts[bank2][index2];
         {
-            u8 *sys = (u8 *)&gSys;
+            struct Sys *sys = &gSys;
 
-            if ((sys[0x888] & 6) == 2 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
+            if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
                 part = gPartListsB[bank2][index2];
             else
                 part = gPartListsA[bank2][index2];
@@ -409,9 +409,9 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
     dataSrc = dataTbl + ((u32 *)dataTbl)[dataIndex];
     palette = gPartCounts[bank2][index2];
     {
-        u8 *sys = (u8 *)&gSys;
+        struct Sys *sys = &gSys;
 
-        if ((sys[0x888] & 6) == 2 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
+        if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
             partList = gPartListsB[bank2][index2];
         else
             partList = gPartListsA[bank2][index2];
@@ -657,9 +657,9 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     {
         count = gPartCounts[bank][index];
         {
-            u8 *sys = (u8 *)&gSys;
+            struct Sys *sys = &gSys;
 
-            if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
+            if (sys->linkMode == 1 && gPartListsA[bank] != NULL && !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
             else
                 src = (u8 *)gPartListsA[bank][index];

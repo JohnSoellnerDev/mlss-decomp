@@ -18,6 +18,9 @@
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* gWorkBuf during the level-up screens: a hero's six stats before the level-up, after it, and the
  * gains (the 16-bit bit-fields store the value before working out the address, as the game does). */
@@ -120,7 +123,6 @@ struct WorldDigitBits
 };
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue (a u8 * to the next free entry). */
@@ -368,7 +370,7 @@ void state_display_entry_draw(struct DisplayEntry *entry)
             register u16 k asm("r1");
 
             val = (palette + 6) & 0xFF;
-            sysb = gSys;
+            sysb = (u8 *)&gSys;
             queue = *(u8 **)(sysb + 0x880);
             *(u16 *)queue = val;
             *(u16 *)(queue + 2) = (u16)tile2;
@@ -381,7 +383,7 @@ void state_display_entry_draw(struct DisplayEntry *entry)
             register u16 k asm("r1");
 
             val = (palette + 6) & 0xFF;
-            sysb = gSys;
+            sysb = (u8 *)&gSys;
             queue = *(u8 **)(sysb + 0x880);
             *(u16 *)queue = val;
             *(u16 *)(queue + 2) = (u16)tile2;
@@ -526,7 +528,7 @@ static inline u32 lang_text(u32 base)
     u8 lang;
     u32 row;
 
-    lang = gSys[0x8C0];
+    lang = gSys.lang;
     if (lang == 2)
     {
         row = 0x42;
@@ -585,18 +587,18 @@ void state_result_wait_confirm(struct Owner *owner)
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
+                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
         }
         if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)owner->timer == 0x5A)
         {
             obj_apply_world_mode(gWorld->fig[1]);
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x8000);
+                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x8000);
         }
         if ((s16)owner->timer == 0x5A)
         {
             copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
+                (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
         }
     }
     else
@@ -606,21 +608,21 @@ void state_result_wait_confirm(struct Owner *owner)
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
             if (gWorld->fig[0]->anim == -1)
-                banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable);
+                banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable);
             else
-                banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180;
+                banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180;
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
         if ((s16)owner->timer == 0x3C)
         {
             copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
+                (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
         }
     }
 
     if ((s16)owner->timer <= 0x6D)
     {
-        if (((struct SysKeys *)gSys)->keys3E & 1)
+        if (gSys.keys[1].pressed & 1)
         {
             if (gWorld->fig[1] != 0)
             {
@@ -628,18 +630,18 @@ void state_result_wait_confirm(struct Owner *owner)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                        (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
+                        (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
                 }
                 if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[1]);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                        (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x8000);
+                        (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x8000);
                 }
                 if ((s16)owner->timer <= 0x59)
                 {
                     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
+                        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
                 }
             }
             else
@@ -648,15 +650,15 @@ void state_result_wait_confirm(struct Owner *owner)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
                     if (gWorld->fig[0]->anim == -1)
-                        banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable);
+                        banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable);
                     else
-                        banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180;
+                        banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180;
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
                 if ((s16)owner->timer <= 0x3B)
                 {
                     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
+                        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
                 }
             }
             owner->timer = 0x6E;
@@ -669,7 +671,7 @@ void state_result_wait_confirm(struct Owner *owner)
     else
     {
         sound_stop_song(0x79);
-        if (((((struct SysKeys *)gSys)->keys3E ^ 1) & 1) == 0)
+        if (((gSys.keys[1].pressed ^ 1) & 1) == 0)
         {
             party_coins = (u16 *)(gParty + 0x88);
             *party_coins += *(u16 *)((u8 *)gWorld + 0x18);
@@ -778,7 +780,7 @@ void state_show_hero_label(struct Owner *owner)
 
     ensure_code_entry(0x7003);
     alloc_code_entry(0x7003);
-    switch (gSys[SYS_LANGUAGE])
+    switch (gSys.lang)
     {
     case 0:
         langSpriteSet = 0x7004;
@@ -804,7 +806,7 @@ void state_show_hero_label(struct Owner *owner)
     entry = archiveIndex[1] << 2;
     archive = gMapTable;
     queue_display_entry(2, (u8 *)archive + *(u32 *)((u8 *)archive + entry), (void *)0x06008000, 0x920, 0, 0);
-    entry = gSys[SYS_LANGUAGE];
+    entry = gSys.lang;
     entry += 2;
     queue_display_entry(2, (u8 *)archive + archive[archiveIndex[entry]], (void *)0x06008920, 0x520, 0, 0);
 
@@ -923,9 +925,9 @@ void task_countdown_digits(struct Owner *obj)
         if ((s16)obj->timer != 0)
         {
             affineIndex = ((struct WorldDigitBits *)gWorld)->digitCtr--;
-            bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+            bank = gSys.oamBank;
             bank <<= 10;
-            off = (affineIndex << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+            off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
             affine = (struct OamAffineParams *)(bank + off);
             /* 4x zoom */
             affine->pa = 0x40;
@@ -934,7 +936,7 @@ void task_countdown_digits(struct Owner *obj)
             affine->pd = 0x40;
 
             /* two affine, double-size 32x32 objects sharing the affine slot */
-            sys = gSys;
+            sys = (u8 *)&gSys;
             queue = *(u8 **)(sys + SYS_OAM_CURSOR);
             *(u16 *)(queue + 8) = (0x44 - 0x20) | 0x300;
             *(u16 *)queue = (0x44 - 0x20) | 0x300;
@@ -990,9 +992,9 @@ void state_digits_slide(struct Owner *obj)
     else
     {
         affineIndex = ((struct WorldDigitBits *)gWorld)->digitCtr--;
-        bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        bank = gSys.oamBank;
         bank <<= 10;
-        off = (affineIndex << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
         affine = (struct OamAffineParams *)(bank + off);
         affine->pa = 0x100 - obj->timer;
         affine->pb = 0;
@@ -1015,7 +1017,7 @@ void state_digits_slide(struct Owner *obj)
         y = (s16)obj->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - (s16)obj->posY) * (s16)obj->timer) << 8, ((0x100 - (s16)obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
-        sys = gSys;
+        sys = (u8 *)&gSys;
         queue = *(u8 **)(sys + SYS_OAM_CURSOR);
         *(u16 *)queue = *(u16 *)(queue + 8) = ((y - 0x20) & 0xFF) | 0x300;
         *(u16 *)(queue + 2) = *(u16 *)(queue + 0xA) = ((x - 0x20) & 0x1FF) | (affineIndex << 9) | 0x8000;

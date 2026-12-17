@@ -990,10 +990,10 @@ u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
         u8 filler0[0x78];
         struct KeyWord keys;
     };
-    struct SysKeysRam *sys = (struct SysKeysRam *)&gSys;
+    struct Sys *sys = &gSys;
     u16 blocked = ~*src & 0x3FF;
 
-    sys->keys.low = blocked;
+    sys->keyMask = blocked;
     poll_keys();
     return 1;
 }
@@ -1007,9 +1007,9 @@ u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
         u16 f2 : 2;
         u16 hi4 : 4;
     };
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
 
-    ((struct KeyModeBits16 *)(sys + 0x78))->f2 = *mode;
+    sys->dpadTurns = *mode;
     return 1;
 }
 

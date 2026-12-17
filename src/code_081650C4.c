@@ -14,6 +14,9 @@ void thunk_set_r0_91_jump(void);
 #include "struct/obj_class.h"
 #include "struct/voice.h"
 #include "struct/sprite.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Obj
 {
@@ -140,7 +143,6 @@ extern const u8 gClassEae8[];
 extern s16 gUnk_0300102C;
 extern const u8 gUnk_082138FA[];
 extern const u8 gObjScript08213a04[];
-extern u8 gSys[];
 extern const void *gChildTableByLang[];
 extern const u8 gClassEac8[];
 extern const u8 gObjScript08213936[];
@@ -376,7 +378,7 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
     win[15] = 0x06000000 + screenBlock * 0x800;
     win[16] = (s32)(pal = (u8 *)0x02000080 + palette * 0x20);
     src = gRomPaletteStatus;
-    if (gSys[0x888] & 6)
+    if (gSys.linkMode)
         src += 0x20;
     cpu_fast_set((void *)src, pal, 8);
     win[7] = (s32)heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);

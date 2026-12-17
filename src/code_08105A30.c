@@ -739,17 +739,17 @@ extern const u8 gRowTable[];
 extern u8 gItemTable[];
 void oam_add_status_icons(void)
 {
-    u8 *sys;
-    u8 *sys2;
+    struct Sys *sys;
+    struct Sys *sys2;
     u16 *dst;
     s32 i;
     s32 count;
     u32 icon;
 
-    sys = (u8 *)&gSys;
-    dst = *(u16 **)(sys + 0x880);
+    sys = &gSys;
+    dst = sys->oamCur;
     count = gWorld->statusCount;
-    for (i = 0, sys2 = (u8 *)&gSys; i < count; i++)
+    for (i = 0, sys2 = &gSys; i < count; i++)
     {
         switch (((struct Work *)gWorkBuf)->statusIcons[i] >> 7)
         {
@@ -771,7 +771,7 @@ void oam_add_status_icons(void)
         *dst = (icon + 0xA8) | (((icon == 5 || icon == 7 || icon == 8 || icon == 9) + 0xB) << 12);
         dst += 2;
     }
-    *(u16 **)(sys2 + 0x880) = dst;
+    sys2->oamCur = dst;
 }
 
 /* Marker sequence, first step: once the timer runs out and no state is busy, hero hero33F takes

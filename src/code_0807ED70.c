@@ -470,7 +470,7 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     struct SpriteObj *part;
     s32 z;
     s32 xLimit;
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
 
     part = gWorld->partsByUnit[((u8 *)body->data)[0xF4]];
     if (art == 6 && (part->flags12 & 0x20) == 0)
@@ -490,9 +490,9 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
         x = 0xF0 - xLimit;
     if (y < 0x1C)
         y = 0x1C;
-    if (part_key(part) != poseKeys[MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(sys[0x8C0], 5)][art])
+    if (part_key(part) != poseKeys[MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(sys->lang, 5)][art])
     {
-        u16 key = poseKeys[sys[0x8C0]][art];
+        u16 key = poseKeys[sys->lang][art];
 
         obj_bind_slots((struct PoolRecord *)part);
         ((struct Bits13 *)&part->flags13)->bit2 = 0;

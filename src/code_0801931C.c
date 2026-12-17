@@ -3,6 +3,9 @@
 #include "struct/task_data.h"
 #include "struct/task_desc.h"
 #include "struct/gfx_obj.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct FlagBits2
 {
@@ -137,7 +140,7 @@ struct SysArea
 #define RAMP_SLOT0_WORD 0x20
 #define RAMP_SLOT1_WORD 0x40
 
-#define SYS_AREA ((struct SysArea *)gSys)
+#define SYS_AREA ((struct SysArea *)&gSys)
 
 /* The multiplayer serial link (gUnk_03000D0C), set up by serial_link_init. */
 struct LinkState
@@ -167,7 +170,6 @@ struct LinkState
     u32 *code2;            /* irq_handler_3's copy inside it: the serial IRQ callback */
 };
 
-extern u8 gSys[];
 extern u8 gUnk_03000C28;
 extern u32 gUnk_03000C6C;
 extern u32 gUnk_03000C78;
@@ -263,25 +265,25 @@ void set_slot_target(u32 slot, u32 song, s32 volume)
     }
     else
     {
-        if ((u8)slot_bit_test(slot) == 0 || SYS_AREA->songSlot[slot] != song)
+        if ((u8)slot_bit_test(slot) == 0 || gSys.songSlot[slot] != song)
         {
             queue_player_start(slot + 1, song);
             if (volume == 0xFFFFFFFF)
             {
-                u16 lastVolume = SYS_AREA->slot8A0[slot];
+                u16 lastVolume = gSys.slotSavedVol[slot];
                 if (lastVolume == 0)
                     set_slot_fields(slot, 0xFF, 0);
                 else
-                    SYS_AREA->slot89C[slot] = lastVolume;
+                    gSys.slotVol[slot] = lastVolume;
             }
             else
             {
                 set_slot_fields(slot, (u8)volume, 0);
             }
-            SYS_AREA->slot8A4[slot] = 0x4B00;
+            gSys.slotWord[slot] = 0x4B00;
         }
     }
-    SYS_AREA->songSlot[slot] = song;
+    gSys.songSlot[slot] = song;
 }
 
 /* Sets the volume of sound player slot `slot` (player slot + 1) to `level`: at once (also as the
@@ -292,7 +294,7 @@ void set_slot_fields(u32 slot, u8 level, u8 frames)
     register u8 period asm("r6") = frames;
     if (period == 0)
     {
-        SYS_AREA->slot89C[slot] = SYS_AREA->slot8A0[slot] = level << 8;
+        gSys.slotVol[slot] = gSys.slotSavedVol[slot] = level << 8;
         queue_player_volume(slot + 1, level);
     }
     else
@@ -300,7 +302,7 @@ void set_slot_fields(u32 slot, u8 level, u8 frames)
         u16 target = level << 8;
         register u32 offset asm("r4");
         register u8 zero asm("r3");
-        register u32 sys asm("r5") = (u32)gSys;
+        register u32 sys asm("r5") = (u32)((u8 *)&gSys);
         u32 index = slot * 2;
         u32 base = sys + 0x8AC;
         u16 *fadeTarget = (u16 *)(index + base); /* &SYS_AREA->target8AC[slot] */
@@ -312,7 +314,7 @@ void set_slot_fields(u32 slot, u8 level, u8 frames)
         offset += 2;
         base = sys + offset;
         *(u8 *)(slot + base) = zero;    /* SYS_AREA->unk8AA[slot], the frames done */
-        SYS_AREA->speed8B0[slot] = (target - SYS_AREA->slot89C[slot]) / period;
+        SYS_AREA->speed8B0[slot] = (target - gSys.slotVol[slot]) / period;
         if (slot == 0)
         {
             u8 flags = SYS_AREA->rampFlags;
@@ -334,14 +336,14 @@ void set_slot_fields_45(u32 slot, u8 level, u8 period)
 {
     if (period == 0)
     {
-        SYS_AREA->slot8A4[slot] = level << 8;
+        gSys.slotWord[slot] = level << 8;
         queue_player_word(slot + 1, level);
     }
     else
     {
         u16 target = level << 8;
         register u8 zero asm("r3");
-        u32 sys = (u32)gSys;
+        u32 sys = (u32)((u8 *)&gSys);
         u32 index = slot * 2;
         u32 base = sys + 0x8B8;
         u16 *fadeTarget = (u16 *)(index + base); /* &SYS_AREA->target8B8[slot] */
@@ -352,7 +354,7 @@ void set_slot_fields_45(u32 slot, u8 level, u8 period)
         base = sys + 0x8B6;
         *(u8 *)(slot + base) = zero;    /* SYS_AREA->unk8B6[slot], the frames done */
         /* the current word is shifted up once more here, as for player 0's volume */
-        SYS_AREA->speed8BC[slot] = (target - (SYS_AREA->slot8A4[slot] << 8)) / period;
+        SYS_AREA->speed8BC[slot] = (target - (gSys.slotWord[slot] << 8)) / period;
         if (slot == 0)
         {
             u8 flags = SYS_AREA->rampFlags;
@@ -373,21 +375,21 @@ void set_ramp0_target(u8 level, u8 period)
     u8 frames = period;
     if (frames == 0)
     {
-        SYS_AREA->ramp0Value = level << 8;
+        gSys.songVol = level << 8;
         queue_player_volume(0, level);
     }
     else
     {
         u16 target = level << 8;
-        SYS_AREA->ramp0Target = target;
-        SYS_AREA->ramp0Period = frames;
-        SYS_AREA->unk893 = 0;
+        gSys.songVolTarget = target;
+        gSys.songVolPeriod = frames;
+        gSys.songVolCount = 0;
         {
             int flags = SYS_AREA->rampFlags;
             flags |= RAMP_SONG_VOL;
             SYS_AREA->rampFlags = flags;
         }
-        SYS_AREA->ramp0Speed = (target - (SYS_AREA->ramp0Value << 8)) / frames;
+        SYS_AREA->ramp0Speed = (target - (gSys.songVol << 8)) / frames;
     }
 }
 
@@ -415,9 +417,9 @@ void sound_stop_song(u32 song)
 void set_slot_value(u32 id, s32 volume)
 {
     queue_song_play(id, volume);
-    if (volume == 0xFFFFFFFF && SYS_AREA->ramp0Value != 0)
+    if (volume == 0xFFFFFFFF && gSys.songVol != 0)
         return;
-    if (SYS_AREA->ramp0Value == 0)
+    if (gSys.songVol == 0)
         volume = 0xFF;
     set_ramp0_target((u8)volume, 0);
 }
@@ -432,14 +434,14 @@ u32 slot_bit_test(u32 slot)
 /* Returns the song playing on music player slot `slot` (0 or 1), as stored by set_slot_target. */
 u32 sys_table_898(u32 slot)
 {
-    return SYS_AREA->songSlot[slot];
+    return gSys.songSlot[slot];
 }
 
 /* Stops the song on player slot (0 or 1) and clears its volume, so the next song starts from silence. */
 void slot_reset(u32 slot)
 {
     queue_player_key_off(slot + 1);
-    SYS_AREA->slot89C[slot] = 0;
+    gSys.slotVol[slot] = 0;
 }
 
 /* Enables sound player slot + 1 and sets its volume: `volume` 0xFFFFFFFF restores the slot's
@@ -449,7 +451,7 @@ void slot_set_mode(u32 slot, u32 volume, u8 frames)
     queue_player_enable(slot + 1);
     if (volume == 0xFFFFFFFF)
     {
-        volume = SYS_AREA->slot8A0[slot] >> 8;
+        volume = gSys.slotSavedVol[slot] >> 8;
         if (volume == 0)
             volume = 0xFF;
     }
@@ -504,7 +506,7 @@ void sound_stop_all_reset(void)
     queue_player_key_off(1);
     queue_stop_all();
     sound_dma_reset();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     ((struct FlagBits2 *)(sys + 0x88C))->unk0 = 0;
 }
 
@@ -660,11 +662,11 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data)
 
     task->desc = (void *)gDefaultTaskDesc;
     position = 0;
-    node = SYS_AREA->listHead;
+    node = gSys.listHead;
     if (node == 0)
     {
         /* the list is empty */
-        SYS_AREA->listHead = task;
+        gSys.listHead = task;
         task->prev = 0;
         task->next = 0;
     }
@@ -677,7 +679,7 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data)
             {
                 if (node->prev == 0)
                 {
-                    SYS_AREA->listHead = task;
+                    gSys.listHead = task;
                     task->prev = 0;
                 }
                 else
@@ -703,7 +705,7 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data)
         }
     }
 done:
-    task->unk14 = SYS_AREA->current;
+    task->unk14 = gSys.current;
     ((struct TaskHeader *)task)->depth = position;
     ((struct TaskHeader *)task)->unk0 = 0;
     ((struct TaskHeader *)task)->prio = prio;
@@ -714,7 +716,7 @@ done:
     ((struct TaskHeader *)task)->unk4 = 0;
     for (j = 0; j < 4; j++)
         task->unk8[j] = data[j];
-    SYS_AREA->taskCount++;
+    gSys.taskCount++;
     return task;
 }
 
@@ -729,15 +731,15 @@ void run_tasks(void)
     s32 period;
     struct ListNode *node;
 
-    if (SYS_AREA->listHead != NULL)
+    if (gSys.listHead != NULL)
     {
         do
         {
             done = TRUE;
-            for (task = SYS_AREA->listHead; task != NULL; task = SYS_AREA->iter)
+            for (task = gSys.listHead; task != NULL; task = gSys.iter)
             {
-                SYS_AREA->iter = task->next;
-                SYS_AREA->current = task;
+                gSys.iter = task->next;
+                gSys.current = task;
                 if (((struct TaskHeader *)task)->active)
                 {
                     if (!((struct TaskHeader *)task)->ranThisFrame)
@@ -751,7 +753,7 @@ void run_tasks(void)
                                 desc->run((u8 *)task + desc->thisOffset);
                                 ((struct TaskHeader *)task)->unk2_6 = 0;
                             }
-                            if (SYS_AREA->current != NULL)
+                            if (gSys.current != NULL)
                             {
                                 ((struct TaskHeader *)task)->unk4++;
                                 ((struct TaskHeader *)task)->ranThisFrame = 1;
@@ -761,7 +763,7 @@ void run_tasks(void)
                         {
                             desc = task->desc;
                             desc->run((u8 *)task + desc->thisOffset);
-                            if (SYS_AREA->current != NULL)
+                            if (gSys.current != NULL)
                             {
                                 ((struct TaskHeader *)task)->unk4++;
                                 if (++((struct TaskHeader *)task)->unk2_6 >= ((struct TaskHeader *)task)->unk2_2)
@@ -775,7 +777,7 @@ void run_tasks(void)
             }
         } while (!done);
     }
-    for (node = SYS_AREA->listHead; node != NULL; node = node->next)
+    for (node = gSys.listHead; node != NULL; node = node->next)
     {
         ((struct TaskHeader *)node)->ranThisFrame = 0;
         if (!(((struct TaskHeader *)node)->unk2_2 & 8))
@@ -786,7 +788,7 @@ void run_tasks(void)
 /* Returns 1 if task is in the task list (SysArea.listHead), 0 if not. */
 u32 task_is_linked(struct ListNode *task)
 {
-    struct ListNode *node = SYS_AREA->listHead;
+    struct ListNode *node = gSys.listHead;
     if (node != 0)
     {
         do
@@ -803,7 +805,7 @@ u32 task_is_linked(struct ListNode *task)
  * the same as set_flags_2_3 does for one task. */
 void obj_list_set_flags_3(void)
 {
-    struct ListNode *task = SYS_AREA->listHead;
+    struct ListNode *task = gSys.listHead;
     if (task != 0)
     {
         do
@@ -821,7 +823,7 @@ void obj_list_set_flags_3(void)
  * ran-this-frame bit, so run_tasks skips it (the same bits set_flag_2_2 writes). */
 void obj_list_update_flags(void)
 {
-    struct ListNode *task = SYS_AREA->listHead;
+    struct ListNode *task = gSys.listHead;
 
     for (; task != 0; task = task->next)
     {
@@ -860,14 +862,14 @@ void task_remove(struct ListNode *task, u32 flags)
     if (task->next != 0)
         task->next->prev = task->prev;
     if (task->prev == 0)
-        SYS_AREA->listHead = task->next;
+        gSys.listHead = task->next;
     else
         task->prev->next = task->next;
-    SYS_AREA->taskCount--;
-    if (SYS_AREA->current == task)
-        SYS_AREA->current = 0;
-    if (SYS_AREA->iter == task)
-        SYS_AREA->iter = task->next;
+    gSys.taskCount--;
+    if (gSys.current == task)
+        gSys.current = 0;
+    if (gSys.iter == task)
+        gSys.iter = task->next;
     if ((flags & 1) != 0)
         heap_free_b(task);
 }
@@ -952,7 +954,7 @@ void serial_link_shutdown(void)
     REG_IME = 0;
     gUnk_03000D0C = 0;
     gUnk_03000D10 = 0;
-    gSys[0x888] = gSys[0x888] & 0x7F;
+    gSys.waitIntr = 0;
     REG_IME = 1;
 }
 
@@ -1013,9 +1015,9 @@ void serial_frame(void)
     LINK_BUF->badId = sio.id > 3;
     LINK_BUF->settled = gUnk_03000D0C->unk8 >> 3;
     if ((((u8)LINK_BUF->connected ^ 1) & 1) || LINK_BUF->isParent)
-        gSys[0x888] &= 0x7F;
+        gSys.waitIntr = 0;
     else
-        gSys[0x888] |= 0x80;
+        gSys.waitIntr = 1;
     if (!LINK_BUF->idValid && ((u8)LINK_BUF->connected & 1))
     {
         LINK_BUF->id = ((*(vu32 *)REG_ADDR_SIOCNT) << 26) >> 30;
@@ -1176,7 +1178,7 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   task_insert(obj, kind, taskData);
   gfx = (struct GfxObj *) obj;
   gfx->handler = (void *) gObjHandler;
-  sys = gSys;
+  sys = (u8 *)&gSys;
   ((struct SysBits88A *) (&sys[0x88A]))->bit3 = 0;
   gfx->unk1C = 0x10;
   gfx->data2C = data;
@@ -1281,7 +1283,7 @@ void anim_state_step(struct AnimObj *task)
             {
                 u8 *sys;
                 task->handler = (void *)gObjHandler;
-                sys = gSys;
+                sys = (u8 *)&gSys;
                 sys[0x88A] |= 8; /* SysBits88A.bit3 */
                 *(vu16 *)&REG_BUF_DISPCNT = 0;
                 *(vu16 *)&REG_BUF_BLDCNT = 0;
@@ -1308,7 +1310,7 @@ void anim_state_step(struct AnimObj *task)
         task->dpadPressTime = now;
         if (lastPress != 0 && now - lastPress <= 3)
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
             ((struct LinkModeBits *)&sys[0x888])->mode = 1;
             ((struct LinkStateBits *)&gUnk_03000D18)->b1_3 = 0;
         }
@@ -1322,7 +1324,7 @@ void anim_state_step(struct AnimObj *task)
    (reload 0x8000, 64-cycle ticks, IRQ on). */
 void serial_link_enable(void)
 {
-    u8 *base = gSys;
+    u8 *base = (u8 *)&gSys;
     u32 zero;
 
     if (((struct LinkModeBits *)(base + 0x888))->mode == 1)
@@ -1371,7 +1373,7 @@ void serial_link_enable(void)
    puts SIO back in multiplayer mode and stops timer 3 (reload 0x8000, control 0). */
 void serial_link_disable(void)
 {
-    u8 *base = gSys;
+    u8 *base = (u8 *)&gSys;
 
     if (((struct LinkModeBits *)(base + 0x888))->mode == 1)
     {

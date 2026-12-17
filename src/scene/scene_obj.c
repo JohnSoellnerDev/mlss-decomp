@@ -551,7 +551,7 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
 void obj_teardown_subs(struct SceneObj *obj, u32 flags)
 {
     struct SceneObj *entryTask;
-    u8 *sys;
+    struct Sys *sys;
 
     obj->klass = gSceneObjClass;
     if (obj->menu != 0)
@@ -596,8 +596,8 @@ void obj_teardown_subs(struct SceneObj *obj, u32 flags)
     free_effect_state(obj->effect);
     run_pending_obj_callbacks();
     set_irq_callback(2, 0);
-    sys = (u8 *)&gSys;
-    ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
+    sys = &gSys;
+    sys->unk88A_5 = 0;
     task_remove(obj, flags);
 }
 
@@ -688,13 +688,13 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
     {
     case 0:
     {
-        u8 *sys;
+        struct Sys *sys;
 
         *gUnk_02000080 = SCENE_FIELD(obj, 0x128, u16);
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         *(u16 *)0x02000000 = 0;
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        sys = &gSys;
+        sys->palMask = 0;
         SCENE_MEMBER(obj, 0xFB, SceneBits).b2 = 0;
         SCENE_FIELD(obj, 0x12E, u16) = 0;
         SCENE_FIELD(obj, 0x130, u16) = 0;
@@ -823,23 +823,23 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
     }
     case 1:
     {
-        u8 *sys;
+        struct Sys *sys;
 
         *(u16 *)0x02000000 = 0;
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        sys = &gSys;
+        sys->palMask = 0;
         text_window_open();
         obj->state = 2;
         break;
     }
     case 2:
     {
-        u8 *sys;
+        struct Sys *sys;
         void **slot;
 
         *(u16 *)0x02000000 = 0;
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        sys = &gSys;
+        sys->palMask = 0;
         if (obj->parts != NULL)
             set_flag_2_2(obj->parts);
         slot = &obj->menu;

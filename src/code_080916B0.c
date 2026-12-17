@@ -226,7 +226,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
 void random_jump_orbit_step_a(struct Actor *obj)
 {
     u32 action;
-    u8 *sys;
+    struct Sys *sys;
 
     obj->state = random_jump_orbit_step_a;
     action = obj->flags76 & ACTOR_ACTION_MASK;
@@ -245,8 +245,8 @@ void random_jump_orbit_step_a(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, ANIM_ORBIT_CHARGE, 3);
     if (obj->step != 12)
     {
-        sys = (u8 *)&gSys;
-        if ((*(u16 *)(sys + SYS_HELD_KEYS) & obj->buttons) == 0)
+        sys = &gSys;
+        if ((sys->keys[1].held & obj->buttons) == 0)
         {
             obj->step *= 2;
             obj->state = random_jump_orbit_step_b;
@@ -326,15 +326,15 @@ void random_jump_orbit_step_b(struct Actor *obj)
 void random_jump_orbit_hold_a(struct Actor *obj)
 {
     u32 held;
-    u8 *sys;
+    struct Sys *sys;
 
     if (obj->flags76 & 0x38)
     {
         end_action(obj);
         return;
     }
-    sys = (u8 *)&gSys;
-    held = *(u16 *)(sys + 0x3C) & obj->buttons;
+    sys = &gSys;
+    held = sys->keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(0x16, mt19937_next()) + 10;
@@ -471,7 +471,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
 void random_jump_orbit_step_c(struct Actor *obj)
 {
     u32 action;
-    u8 *sys;
+    struct Sys *sys;
 
     obj->state = random_jump_orbit_step_c;
     action = obj->flags76 & ACTOR_ACTION_MASK;
@@ -490,8 +490,8 @@ void random_jump_orbit_step_c(struct Actor *obj)
           sprite_set_action((struct SpriteObj *)obj, 0, ANIM_ORBIT_WINDUP, 3);
     if (obj->step != 8)
     {
-        sys = (u8 *)&gSys;
-        if ((*(u16 *)(sys + 0x3C) & obj->buttons) == 0)
+        sys = &gSys;
+        if ((sys->keys[1].held & obj->buttons) == 0)
         {
             /* let go early: wind back down */
             obj->step *= 3;
@@ -563,15 +563,15 @@ void random_jump_orbit_step_d(struct Actor *obj)
 void random_jump_orbit_hold_b(struct Actor *obj)
 {
     u32 held;
-    u8 *sys;
+    struct Sys *sys;
 
     if (obj->flags76 & 0x38)
     {
         end_action(obj);
         return;
     }
-    sys = (u8 *)&gSys;
-    held = *(u16 *)(sys + 0x3C) & obj->buttons;
+    sys = &gSys;
+    held = sys->keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(6, mt19937_next()) + 8;

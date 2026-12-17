@@ -8,6 +8,9 @@
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 #include "struct/sys_keys.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 void driver_tables_init(u8 *block, u32 *params);
@@ -27,7 +30,6 @@ extern u8 gTextFrameTiles[];
 void *build_record_chain(void *table, u32 a, u32 b, u32 c);
 void free_text_pair(void *pair, u32 mode);
 extern const u16 gTextModeTable[];
-extern u8 gSys[];
 extern const u8 gRomPaletteStatus[];
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u8 gUnk_02000280[];
@@ -104,7 +106,7 @@ s32 sub_080E5590(const u16 *pal, s32 shade)
     }
     PAL_SLOTS->src[slot] = pal;
     PAL_SLOTS->shade[slot] = shade;
-    *(u16 *)gSys |= 1 << slot;
+    gSys.objPalDirty |= 1 << slot;
     if (shade == 0)
     {
         MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(pal, dst, 0x20);
@@ -478,7 +480,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
         gUnk_03000F94 = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
         gUnk_03000F98 = (u32)lineTable;
         vblankCbOffset = 0x8C4;
-        gUnk_03000F9C = *(void **)(gSys + vblankCbOffset);
+        gUnk_03000F9C = *(void **)(((u8 *)&gSys) + vblankCbOffset);
         set_irq_callback(2, start_dma_window);
         if (dmaChannel > 3)
         {
@@ -683,7 +685,7 @@ struct TextVars
 
 #define TEXT_VARS ((struct TextVars *)gUnk_03000FBC)
 
-#define SYS_KEYS ((struct SysKeys *)gSys)
+#define SYS_KEYS ((struct SysKeys *)&gSys)
 
 /* The text printer (struct TextPrinter in code_080E9020.c): voice_setup_params sets it up. */
 struct TextPrinter
@@ -886,10 +888,10 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     if (palette < 16)
     {
         src = gRomPaletteStatus;
-        if (gSys[0x888] & 6)
+        if (gSys.linkMode)
             src += 0x20;
         cpu_fast_set(src, (u16 *)0x02000080 + palette * 16, 8);
-        *(u16 *)(gSys + 2) |= 1 << palette;
+        gSys.bgPalDirty |= 1 << palette;
     }
 }
 
@@ -923,7 +925,7 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
 
     if (width == 0)
         width = lang_table_pair(holder, langTable) >> 16;
-    text = langTable[gSys[0x8C0]];
+    text = langTable[gSys.lang];
     if ((flags & 7) == 2)
     {
         if (height < 4)
@@ -1162,9 +1164,9 @@ u16 text_layer_step(struct TextHolder *holder)
         st = TEXT_BOX;
         if ((count = st->count) > 1)
         {
-            if (SYS_KEYS->unk28 & 0x40)
+            if (gSys.keys[0].held & 0x40)
             {
-                if (SYS_KEYS->unk2E & 0x40)
+                if (gSys.keys[0].fired & 0x40)
                 {
                     if (st->cursor != 0)
                         st->cursor--;
@@ -1173,9 +1175,9 @@ u16 text_layer_step(struct TextHolder *holder)
                     set_slot_value(0x4E, -1);
                 }
             }
-            else if (SYS_KEYS->unk28 & 0x20)
+            else if (gSys.keys[0].held & 0x20)
             {
-                if (SYS_KEYS->unk2E & 0x20)
+                if (gSys.keys[0].fired & 0x20)
                 {
                     if (st->cursor != 0)
                         st->cursor--;
@@ -1184,9 +1186,9 @@ u16 text_layer_step(struct TextHolder *holder)
                     set_slot_value(0x4E, -1);
                 }
             }
-            else if (SYS_KEYS->unk28 & 0x80)
+            else if (gSys.keys[0].held & 0x80)
             {
-                if (SYS_KEYS->unk2E & 0x80)
+                if (gSys.keys[0].fired & 0x80)
                 {
                     if (st->cursor < *(vu8 *)&st->count - 1)
                         st->cursor++;
@@ -1195,9 +1197,9 @@ u16 text_layer_step(struct TextHolder *holder)
                     set_slot_value(0x4E, -1);
                 }
             }
-            else if (SYS_KEYS->unk28 & 0x10)
+            else if (gSys.keys[0].held & 0x10)
             {
-                if (SYS_KEYS->unk2E & 0x10)
+                if (gSys.keys[0].fired & 0x10)
                 {
                     if (st->cursor < *(vu8 *)&st->count - 1)
                         st->cursor++;
@@ -1226,7 +1228,7 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         else if (TEXT_BOX->count > 1)
         {
-            if (TEXT_BOX->unk2A & SYS_KEYS->pressed)
+            if (TEXT_BOX->unk2A & gSys.keys[0].pressed)
             {
                 set_slot_value(0x60, -1);
                 holder->obj->unk1B6_b6 = 0;
@@ -1234,7 +1236,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 TEXT_BOX->unk32 = 1;
                 TEXT_BOX->count = 0;
             }
-            else if (TEXT_BOX->unk32 < TEXT_BOX->count && (TEXT_BOX->unk2C & SYS_KEYS->pressed))
+            else if (TEXT_BOX->unk32 < TEXT_BOX->count && (TEXT_BOX->unk2C & gSys.keys[0].pressed))
             {
                 set_slot_value(0x61, -1);
                 holder->obj->unk1B6_b6 = 0;
@@ -1244,7 +1246,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 TEXT_BOX->count = 0;
             }
         }
-        else if (TEXT_BOX->unk28 & SYS_KEYS->pressed)
+        else if (TEXT_BOX->unk28 & gSys.keys[0].pressed)
         {
             holder->obj->unk1B6_b6 = 0;
             holder->obj->unk1B6_b4 = 1;
@@ -1252,7 +1254,7 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         emit_box_oam((struct ObjWithState *)holder, (struct BoxEnt *)st);
     }
-    else if (TEXT_BOX->unk2E & SYS_KEYS->pressed)
+    else if (TEXT_BOX->unk2E & gSys.keys[0].pressed)
     {
         holder->obj->unk1B6_b5 = 1;
     }

@@ -16,6 +16,9 @@
 #include "script/part_cmds.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SpriteLink
 {
@@ -1624,7 +1627,6 @@ struct PartKids
     u8 flags;
 };
 
-extern u8 gSys[];
 extern u8 *gMathRoutines;
 extern u8 iwram_div[];
 extern u8 iwram_sqrt[];
@@ -1724,7 +1726,7 @@ u32 emit_active_parts_oam(u32 oam)
         scale = obj->posZ / 128 + 0x100;
         if (scale > 0x200)
             scale = 0x200;
-        affine = (struct OamAffineQuad *)(gSys + 0x80 + ((((u32)gSys[0x888] << 28) >> 31) << 10) + (level << 5));
+        affine = (struct OamAffineQuad *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (level << 5));
         affine->pa = scale;
         affine->pb = noScale;
         affine->pc = noScale;

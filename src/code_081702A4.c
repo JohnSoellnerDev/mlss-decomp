@@ -965,7 +965,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     u32 zero;
     s32 spriteId;
     s32 noParent;
-    u8 *sys;
+    struct Sys *sys;
     u16 winPrio;
 
     task_insert((struct ListNode *)scene, prio, taskArg);
@@ -1024,8 +1024,8 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     vram_load_packed(gHudScreenMap7000, (void *)(VRAM + 0x7000));
     vram_load_packed(gHudScreenMap6800, (void *)(VRAM + 0x6800));
     vram_load_packed(gSparkleStars, (void *)(VRAM + 0x4000));
-    sys = (u8 *)&gSys;
-    if (((struct HudModeBits *)&sys[0x888])->mode == 1)
+    sys = &gSys;
+    if (sys->linkMode == 1)
     {
         vram_load_packed(gUnidentifiedDitherStrip0821b851, gUnk_02000080);
         vram_load_packed(gUnk_0821BA44 + 1, gUnk_02000260);

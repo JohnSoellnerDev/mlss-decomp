@@ -5,6 +5,9 @@
 #include "struct/scroll_obj.h"
 #include "struct/map_loader_obj.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SysWords
 {
@@ -740,13 +743,12 @@ void copy_map_layers_12(u8 *obj, u32 unused)
     }
 }
 
-extern u8 gSys[];
 extern const u8 gMapPalettesA[];
 extern const u8 gMapPalettesB[];
 
 static inline const u8 *map_palette_set(void)
 {
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
         return gMapPalettesB;
     return gMapPalettesA;
 }
@@ -758,7 +760,7 @@ extern u8 gUnk_03000DE8[];
 void obj_copy_rom_block(u8 *obj)
 {
     register const u8 *src asm("r2");
-    if ((gSys[0x888] & 6) != 2)
+    if (gSys.linkMode != 1)
         goto use_default;
     src = gMapPalettesB;
     goto copy;
@@ -882,7 +884,7 @@ void write_scroll_shadows(u8 *obj)
 extern u8 gUnk_02000080[];
 static inline struct SysWords *sys_words(void)
 {
-    return (struct SysWords *)gSys;
+    return (struct SysWords *)&gSys;
 }
 
 /* Copies the current area's palette block into the shadow palette: the B palette set while the
@@ -891,7 +893,7 @@ static inline struct SysWords *sys_words(void)
 void copy_rom_block_fixed_dst(void)
 {
     register const u8 *palettes asm("r2");
-    if ((gSys[0x888] & 6) != 2)
+    if (gSys.linkMode != 1)
         goto use_default;
     palettes = gMapPalettesB;
     goto copy;
@@ -899,7 +901,7 @@ use_default:
     palettes = gMapPalettesA;
 copy:
     cpu_fast_set(palettes + ((const u32 *)palettes)[gRomBlockTable[gUnk_03000DD0[5]]], gUnk_02000080, 0x78);
-    ((struct SysWords *)gSys)->unk2 = 0x7FFF;
+    gSys.bgPalDirty = 0x7FFF;
 }
 
 /* Reloads a map object after a map change: writes its scroll shadows, loads the layout and the
@@ -1246,7 +1248,7 @@ void map_obj_draw(u8 *obj)
     map_load_metatiles(obj);
     map_blit_chunks(obj);
     dma_copy_or_queue(*(void **)(obj + 0x38), (void *)0x0600D000, 0x2000, 0x20, 0);
-    if ((gSys[0x888] & 6) != 2)
+    if (gSys.linkMode != 1)
         goto use_b;
     palettes = gObjectPalettesA;
     goto copy;

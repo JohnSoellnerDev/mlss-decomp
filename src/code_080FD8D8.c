@@ -10,6 +10,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "actor/actor_candidates.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct FigWorld
 {
@@ -214,7 +217,6 @@ struct FigObj
 
 extern struct FigWorld *gWorld;
 extern u8 *gWorkBuf;
-extern u8 gSys[];
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000440[];
@@ -1050,10 +1052,10 @@ void figure_status_enter(struct StateOwner *owner)
         }
     }
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    paletteIndex = gGlyphIndexTable[(gSys[0x888] & 6) ? 0x10 : 0xF];
+    paletteIndex = gGlyphIndexTable[gSys.linkMode ? 0x10 : 0xF];
     copy((u8 *)gMapTable + *(gMapTable + paletteIndex), gUnk_02000440, 0x20);
     // The palette shadow changed.
-    ((struct { u16 unk0; } *)gSys)->unk0 |= 0x4000;
+    gSys.objPalDirty |= 0x4000;
     create_status_objects();
     owner->callback = (u32)hero_select_begin;
 }

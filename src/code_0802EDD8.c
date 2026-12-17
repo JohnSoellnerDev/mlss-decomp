@@ -24,10 +24,12 @@
 #include "field/obj_tile_collide.h"
 #include "system/agb_main.h"
 #include "field/obj_move.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C, 0x570 bytes */
 extern u8 *gModelCtx;
-extern u8 gSys[];
 extern u16 gUnk_02000282; /* OBJ palette 0, colour 1 (palette shadow) */
 extern u16 gUnk_020002A2; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
@@ -689,15 +691,15 @@ void apply_test_level(struct SceneObj *obj)
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
             u16 *color = &gUnk_02000282; /* OBJ palette 0, colour 1 */
-            *color = gRomLevelTable[((((u32)gSys[0x888] << 29) >> 30) * 3) + index];
-            *(u16 *)gSys = pal0Bit | *(u16 *)gSys;
+            *color = gRomLevelTable[(gSys.linkMode * 3) + index];
+            gSys.objPalDirty = pal0Bit | gSys.objPalDirty;
         }
         entry = *(u16 *)(ctx + 0xE);
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
             u16 *color = &gUnk_020002A2; /* OBJ palette 1, colour 1 */
-            *color = gRomLevelTable[((((u32)gSys[0x888] << 29) >> 30) * 3) + index];
-            *(u16 *)gSys = pal1Bit | *(u16 *)gSys;
+            *color = gRomLevelTable[(gSys.linkMode * 3) + index];
+            gSys.objPalDirty = pal1Bit | gSys.objPalDirty;
         }
     }
 }

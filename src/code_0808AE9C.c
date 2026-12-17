@@ -16,6 +16,9 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Pose
 {
@@ -73,15 +76,14 @@ struct AffineFlags
     u8 unk4 : 4;
 };
 
-extern u8 gSys[];
 
 // The rotation entry of the object's sprite: sys flag bit 3 selects the bank, the OAM index the entry.
 static inline struct AffineSet *oam_affine_group_of(struct Actor *obj)
 {
-    u32 bank = ((u32)gSys[0x888] << 28) >> 31;
+    u32 bank = gSys.oamBank;
     u32 off;
     bank <<= 10;
-    off = (((struct Oam *)obj->routine4)->index << 5) + (u32)(gSys + 0x80);
+    off = (((struct Oam *)obj->routine4)->index << 5) + (u32)(((u8 *)&gSys) + 0x80);
     return (struct AffineSet *)(bank + off);
 }
 

@@ -26,6 +26,9 @@ void thunk_set_r0_91_jump(void);
 #include "struct/status_sprite.h"
 #include "struct/menu_row_entry.h"
 #include "struct/party_data.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ViewFrame
 {
@@ -112,7 +115,6 @@ extern const struct MenuTableRow gRowTable[];
 extern const struct MenuTableRow gRowTableC[];
 extern const u8 gSubCallbacks[];
 extern const u8 gScreenTagOpen[];
-extern u8 gSys[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
@@ -226,7 +228,7 @@ void menu_redraw_step(struct ViewFrame *menu)
     if (m->flagB8 == 1)
     {
         struct MenuStrings *texts[4] = {
-            gLangTblA[gSys[0x8C0]], gLangTblB[gSys[0x8C0]], gLangTblC[gSys[0x8C0]], gLangTblD[gSys[0x8C0]] };
+            gLangTblA[gSys.lang], gLangTblB[gSys.lang], gLangTblC[gSys.lang], gLangTblD[gSys.lang] };
 
         if (m->stepB9 != 1)
         {
@@ -234,13 +236,13 @@ void menu_redraw_step(struct ViewFrame *menu)
             if (m->unkBD == 0)
             {
                 if ((m->cursorC4 & 0x7F) < m->firstAA)
-                    draw_text(m->text5C, 0x1B, 0, 6, gItemTable[m->items40[m->cursorC4 & 0x7F]].names[gSys[0x8C0]][1], 1);
+                    draw_text(m->text5C, 0x1B, 0, 6, gItemTable[m->items40[m->cursorC4 & 0x7F]].names[gSys.lang][1], 1);
                 else if (m->firstAA <= (m->cursorC4 & 0x7F) && (m->cursorC4 & 0x7F) < m->firstAA + m->countAE
                          && m->countAE != 0)
-                    draw_text(m->text5C, 0x1B, 0, 6, gRowTable[m->items40[m->cursorC4 & 0x7F]].names[gSys[0x8C0]][1], 1);
+                    draw_text(m->text5C, 0x1B, 0, 6, gRowTable[m->items40[m->cursorC4 & 0x7F]].names[gSys.lang][1], 1);
                 else if (m->firstAA + m->countAE <= (m->cursorC4 & 0x7F) && (m->cursorC4 & 0x7F) < m->countA8
                          && m->countAC != 0)
-                    draw_text(m->text5C, 0x1B, 0, 6, gRowTableC[m->items40[m->cursorC4 & 0x7F]].names[gSys[0x8C0]][1], 1);
+                    draw_text(m->text5C, 0x1B, 0, 6, gRowTableC[m->items40[m->cursorC4 & 0x7F]].names[gSys.lang][1], 1);
             }
             else if (m->unkBE & 1)
             {
@@ -248,16 +250,16 @@ void menu_redraw_step(struct ViewFrame *menu)
                 {
                     if (m->unkC0 & 0x7F)
                         draw_text(m->text5C, 0x1B, 0, 6,
-                            gRowTableC[m->items40[m->cursorC4 & 0x7F] & 0x7F].names[gSys[0x8C0]][1], 1);
+                            gRowTableC[m->items40[m->cursorC4 & 0x7F] & 0x7F].names[gSys.lang][1], 1);
                     else
                         draw_text(m->text5C, 0x1B, 0, 6,
-                            gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].names[gSys[0x8C0]][1], 1);
+                            gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].names[gSys.lang][1], 1);
                 }
             }
             else
             {
                 draw_text(m->text5C, 0x1B, 0, 6,
-                    gItemTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].names[gSys[0x8C0]][1], 1);
+                    gItemTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].names[gSys.lang][1], 1);
             }
             dma_copy_or_queue(m->text5C, m->text5C - m->view24->ref28->info->vramBase, 0xA20, 0x20, 0);
         }
@@ -311,7 +313,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                                 || value > ((struct PartyData *)gParty)->unk88
                                 || ((struct PartyData *)gParty)->gearCCount[id] == 9)
                                 pal = 0xB;
-                            draw_text(m->text60, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys[0x8C0]][0], pal);
+                            draw_text(m->text60, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys.lang][0], pal);
                         }
                         else
                         {
@@ -320,7 +322,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                                 || value > ((struct PartyData *)gParty)->unk88
                                 || ((struct PartyData *)gParty)->gearCount[id] == 9)
                                 pal = 0xB;
-                            draw_text(m->text60, 0x12, 0x18, i * 11, gRowTable[id].names[gSys[0x8C0]][0], pal);
+                            draw_text(m->text60, 0x12, 0x18, i * 11, gRowTable[id].names[gSys.lang][0], pal);
                         }
                         if (++pos >= m->countA8)
                             pos = 0;
@@ -335,12 +337,12 @@ void menu_redraw_step(struct ViewFrame *menu)
                 {
                     if (((struct PartyData *)gParty)->bros[m->unkC1].gearC31 != 0xFF)
                         draw_text(m->text60, 0x12, 0xD, 0x4D,
-                            gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].gearC31].names[gSys[0x8C0]][0], 5);
+                            gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].gearC31].names[gSys.lang][0], 5);
                 }
                 else
                 {
                     draw_text(m->text60, 0x12, 0xD, 0x4D,
-                        gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].gear32].names[gSys[0x8C0]][0], 5);
+                        gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].gear32].names[gSys.lang][0], 5);
                 }
             }
             else
@@ -361,7 +363,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                         || value > ((struct PartyData *)gParty)->unk88
                         || ((struct PartyData *)gParty)->items8A[id] == 0x63)
                         pal = 0xB;
-                    draw_text(m->text60, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys[0x8C0]][0], pal);
+                    draw_text(m->text60, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= m->countA8)
                         pos = 0;
                 }
@@ -450,7 +452,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                                 u16 x = tile->flag4 ? 0x80 : 0x6B;
 
                                 if (icon != icons[m->unkC0 & 0x7F])
-                                    draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys[0x8C0]][0], 5);
+                                    draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                             }
                         }
                         if (ids[m->unkC0 & 0x7F] != 0xFF && icons[m->unkC0 & 0x7F] < 100)
@@ -459,7 +461,7 @@ void menu_redraw_step(struct ViewFrame *menu)
                             const struct MenuTileInfo *tile = &tiles[icons[m->unkC0 & 0x7F]];
                             u16 x = tile->flag4 ? 0x18 : 3;
 
-                            draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys[0x8C0]][0], 5);
+                            draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                         }
                     }
                 }
@@ -696,7 +698,7 @@ void obj_view_frame(struct ViewOwner *ctx)
 {
     struct ViewFrame *view = (struct ViewFrame *)ctx->screen;
     u32 oamOffset = 0x880;
-    u32 *oamSlot = (u32 *)(gSys + oamOffset);
+    u32 *oamSlot = (u32 *)(((u8 *)&gSys) + oamOffset);
     u32 oam = *oamSlot;
 
     if (view->mode > 3)
@@ -740,7 +742,7 @@ void sub_081302FC(struct MenuSub *menu)
 {
     u32 off = 0x884;
 
-    *(s32 *)(gSys + off) = -1;
+    *(s32 *)(((u8 *)&gSys) + off) = -1;
     sub_08115F54(menu->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
 }
 
@@ -824,7 +826,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     clear_anim_record((struct AnimRec *)obj->animRecord);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000080 = 0;
-    sys = gSys;
+    sys = (u8 *)&gSys;
     *(u16 *)(sys + 2) |= 1;
     sys[0x88A] |= 0x20;
     slot_reset(0);
@@ -874,7 +876,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         obj->langTiles[t] |= 0x1000;
     }
 
-    lookup_or_alloc_13b4(9, gLangEntryIds[gSys[0x8C0]], -1, 1);
+    lookup_or_alloc_13b4(9, gLangEntryIds[gSys.lang], -1, 1);
     for (g = 1; g < 19; g++)
         lookup_or_alloc_13b4(9, gStatusLookupGroups[g], -1, 1);
     mask = 0;
@@ -884,7 +886,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     for (i = 0; i < 0x38; i++)
     {
         if (i == 0)
-            obj->objs[0] = (struct StatusSprite *)create_obj_de4(9, gLangEntryIds[gSys[0x8C0]], gRomObjRecords[0].withSize, -1, -1, -1, -1);
+            obj->objs[0] = (struct StatusSprite *)create_obj_de4(9, gLangEntryIds[gSys.lang], gRomObjRecords[0].withSize, -1, -1, -1, -1);
         else
             obj->objs[i] = (struct StatusSprite *)create_obj_de4(9, gRomObjRecords[i].id, gRomObjRecords[i].withSize, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)obj->objs[i], gRomObjRecords[i].record, -1, (void (*)(void *, s32))0, 0);
@@ -910,10 +912,10 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     SET_FIELD(obj->map, init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, gTagMap, 0x207, 0, 0, obj->menu));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
-    if (gSys[0x888] & 6)
+    if (gSys.linkMode)
         pal += 0x20;
     copy(pal, gUnk_02000260, 0x20);
-    ((struct SysDisplay *)gSys)->dispcnt |= 0x8000;
+    gSys.bgPalDirty |= 0x8000;
     obj->flag0 = 0;
     obj->flag1 = 0;
     obj->flag3 = 0;

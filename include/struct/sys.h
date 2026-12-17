@@ -78,7 +78,9 @@ struct Sys
     u8 asleep : 1;
     u8 optB : 1;               /* save option bit 4 */
     u8 unk88B_1 : 7;
-    u8 busy;
+    u8 unk88C_0 : 1;
+    u8 busy : 2;
+    u8 unk88C_3 : 5;
     /* Fades in progress, stepped once a frame by update_meter_ramps. */
     u8 rampUnk0 : 2;
     u8 songVolRamping : 1;     /* player 0 volume */

@@ -641,9 +641,9 @@ void pair_frame4_step(struct PairObj *obj)
         break;
     case 0x28:
     {
-        u8 *sys = (u8 *)&gSys;
+        struct Sys *sys = &gSys;
 
-        if ((*(u16 *)(sys + 0x2A) & 0xF0) == 0)
+        if ((sys->keys[0].pressed & 0xF0) == 0)
             break;
         {
             struct PairSub *subB = obj->subB;

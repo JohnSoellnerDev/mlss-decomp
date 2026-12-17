@@ -6,11 +6,9 @@
 #include "field/map_loader.h"
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
-struct SysHeadPal
-{
-    u8 filler0[2];
-    u16 palDirty;
-};
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 void menu_entry_refresh(void *ctx, u32 id, u32 value);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 typedef u32 MetatileId;
@@ -33,7 +31,6 @@ extern const struct BgViewEntry gBgViewTable[];
 extern const u8 gMapBg3ScrollClass[];
 extern const u8 gBgSlotTable[];
 extern const u8 gColumnTable[];
-extern u8 gSys[];
 extern u8 gUnk_02000080[];
 extern const u8 gMapPalettesA[];
 extern const u8 gMapPalettesB[];
@@ -799,7 +796,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
 
 static inline const u8 *map_palette_set(void)
 {
-    if ((gSys[0x888] & 6) == 2)
+    if (gSys.linkMode == 1)
         return gMapPalettesB;
     return gMapPalettesA;
 }
@@ -816,7 +813,7 @@ void upload_map_palettes(u8 *obj)
   u16 color;
   u8 used;
 
-  if ((gSys[0x888] & 6) != 2) /* not in link mode */
+  if (gSys.linkMode != 1) /* not in link mode */
   {
     goto single_player;
   }
@@ -848,7 +845,7 @@ have_set:
     }
   }
 
-  ((struct SysHeadPal *)gSys)->palDirty = 0x7FFF;
+  gSys.bgPalDirty = 0x7FFF;
 }
 
 extern const u8 gLayouts[];

@@ -592,7 +592,7 @@ void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box)
 void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
 {
     struct ObjState *st;
-    u8 *sys;
+    struct Sys *sys;
     u16 **oamCursor;
     u16 *oam;
     s32 xSum;
@@ -615,8 +615,8 @@ void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
             {
                 if (screenY <= 172)
                 {
-                    sys = (u8 *)&gSys;
-                    oamCursor = &((struct SysOamCursor *)sys)->oam;
+                    sys = &gSys;
+                    oamCursor = &sys->oamCur;
                     oam = *oamCursor;
                     /* attr0: y, tall shape */
                     *oam = (((u32)ent->b43 << 29) >> 31 << 15) | (screenY & 0xFF);

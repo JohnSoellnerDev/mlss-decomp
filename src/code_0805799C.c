@@ -211,7 +211,7 @@ u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
 void map_scene_free(struct MapObj *obj, u32 kind)
 {
     vu16 *dma0;
-    u8 *sys;
+    struct Sys *sys;
     u32 bits;
     u16 zero;
     u16 oldFlags;
@@ -229,14 +229,14 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     heap_free_b(gUnk_03000DA0);
     run_pending_obj_callbacks();
     *(u16 *)gUnk_02000080 = 0x7FFF;
-    sys = (u8 *)&gSys;
-    oldFlags = *(u16 *)(sys + 2);
+    sys = &gSys;
+    oldFlags = sys->bgPalDirty;
     bits = 1;
     zero = 0;
     bits |= oldFlags;
-    *(u16 *)(sys + 2) = bits;
+    sys->bgPalDirty = bits;
     *(u16 *)0x02000000 = zero;
-    sys[0x31] = 2;
+    sys->keys[0].interval = 2;
     frame_update();
     task_remove((struct ListNode *)obj, kind);
 }
