@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/save_file.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/obj_list.h"
@@ -146,44 +147,13 @@ extern u16 gUnk_02000040; /* WIN0H shadow */
 extern u16 gUnk_02000044; /* WIN0V shadow */
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
 
-/* Where the party was when a save slot was written. */
-struct SaveSlotArea
-{
-    u16 entry; /* area entry, see area_table_lookup_081240AC */
-    u8 filler2[12 - 2];
-};
-
-/* One save slot in the EEPROM image (see code_081233BC.c). */
-struct SaveSlot
-{
-    u8 index;
-    u8 sum;
-    u8 tag[2];
-    u8 flags0 : 3;
-    u8 area : 1; /* which of areas[] is current */
-    u8 flags4 : 4;
-    u8 filler5[3];
-    struct SaveSlotArea areas[2];
-    u8 filler20[0x6F8 - 0x20];
-};
-
-/* The EEPROM save image. */
-struct SaveFile
-{
-    u8 magic[6];
-    u8 valid; /* bit n: slot n holds a save */
-    u8 unk7;
-    u8 filler8[8];
-    struct SaveSlot slots[3];
-};
-
 /* The area entry the selected save slot was written in. */
 static inline u16 save_area_entry(u8 *image)
 {
     struct SaveFile *file = (struct SaveFile *)image;
     register u32 bits asm("r2") = gUnk_03000D40 << 28;
 
-    return file->slots[bits >> 30].areas[file->slots[bits >> 30].area].entry;
+    return file->slots[bits >> 30].data.fields.areas[file->slots[bits >> 30].data.fields.area].entry;
 }
 
 /* Byte i of language track n. */

@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/save_file.h"
 #include "system/link_window.h"
 #include "ram_routines.h"
 #include "struct/obj_lists.h"
@@ -208,33 +209,6 @@ struct StatusView
 
 extern u16 gUnk_02000040; /* WIN0H shadow */
 
-/* One save slot in the EEPROM image (see code_081233BC.c). */
-struct SaveSlot
-{
-    u8 index;
-    u8 sum;
-    u8 tag[2];
-    u8 data[0x9C - 0x4];
-    u8 unk9C;
-    u8 filler9D[0xA4 - 0x9D];
-    u8 unkA4;
-    u8 fillerA5[0xA8 - 0xA5];
-    u16 unkA8;
-    u8 fillerAA[0x6F0 - 0xAA];
-    u32 playTime;
-    u8 tail[4];
-};
-
-/* The EEPROM save image. */
-struct SaveFile
-{
-    u8 magic[6];
-    u8 valid;
-    u8 unk7;
-    u8 filler8[8];
-    struct SaveSlot slots[3];
-};
-
 /* A save slot's two area records (see code_08128B60.c): byte 4 bit 3 picks the current one. */
 struct SaveSlotAreas
 {
@@ -340,9 +314,9 @@ void *member_panel_draw(struct StatusView *view, void *oam)
             minutes = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 0x3C);
         }
         oam = text_sprites_b(oam, hoursCl, minutes,
-                             ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].unkA8);
-        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].unk9C,
-                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].unkA4);
+                             ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.coins);
+        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.unk7C,
+                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.unk84);
     }
     else
     {

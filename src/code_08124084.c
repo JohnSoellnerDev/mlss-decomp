@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/save_file.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/party_member.h"
@@ -21,19 +22,6 @@ extern struct Sys gSys;
 
 #define PARTY ((struct PartyState *)gParty)
 
-/* One save slot in the EEPROM image (gUnk_03000FFC + 0x10 + n * 0x6F8). */
-struct SaveSlot
-{
-    u8 index;               /* slot number 0-2 */
-    u8 sum;                 /* low byte of the sum of the 0x6F0 bytes from data */
-    u8 tag[2];              /* "AD" once written */
-    u8 data[0x20 - 0x4];
-    u8 party[0x1BC];        /* copy of the gParty block */
-    u8 data1DC[0x6F0 - 0x1DC];
-    u32 playTime;           /* gSys.playTime when saved */
-    u8 tail[4];
-};
-
 /* The selected save slot, from gUnk_03000D40. */
 #define CUR_SAVE_SLOT (((struct SaveCtl *)&gUnk_03000D40)->slot)
 
@@ -46,16 +34,6 @@ static inline u32 save_checksum(u8 *data, s32 size)
         sum += data[i];
     return sum;
 }
-
-/* The EEPROM save image gUnk_03000FFC points at. */
-struct SaveFile
-{
-    u8 magic[6];            /* "MALRPG" */
-    u8 valid;               /* bit n: slot n holds a save */
-    u8 unk7;                /* save_data_verify: bit 0 header bad, bit n + 1 slot n bad */
-    struct SaveOpts opts;   /* bytes 8-14: options, byte 15: their checksum */
-    struct SaveSlot slots[3];
-};
 
 /* SaveFile.unk7 as bits. */
 struct SaveBadFlags
@@ -138,7 +116,7 @@ void state_load(void)
     struct SaveFile *saveFile = (struct SaveFile *)gUnk_03000FFC;
 
     gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
-    cpu_set(saveFile->slots[CUR_SAVE_SLOT].party, gParty, 0xDE);
+    cpu_set(&saveFile->slots[CUR_SAVE_SLOT].data.fields.party, gParty, 0xDE);
     gUnk_03000FF8 = (u32)(gParty + 0x78);
 }
 
@@ -344,11 +322,11 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
         {
             save_slot_store();
             save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(gParty, save->slots[CUR_SAVE_SLOT].party, 0x1BC);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(gParty, &save->slots[CUR_SAVE_SLOT].data.fields.party, 0x1BC);
         }
         save->valid |= 1 << CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT & 3;
-        save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data, 0x6F0);
+        save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data.bytes, 0x6F0);
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
         for (i = 0; i < 4; i++)
@@ -433,7 +411,7 @@ void save_slot(u32 mode)
             save_slot_store();
             save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
             /* 0xDE halfwords: the whole 0x1BC-byte party block */
-            cpu_set(gParty, save->slots[CUR_SAVE_SLOT].party, 0xDE);
+            cpu_set(gParty, &save->slots[CUR_SAVE_SLOT].data.fields.party, 0xDE);
         }
         save->valid |= 1 << CUR_SAVE_SLOT;
         {
@@ -441,7 +419,7 @@ void save_slot(u32 mode)
             register u32 slot asm("r1") = bits >> 0x1E;
             save->slots[slot].index = bits = slot;
         }
-        save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data, 0x6F0);
+        save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data.bytes, 0x6F0);
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
         for (i = 0; i < 4; i++)

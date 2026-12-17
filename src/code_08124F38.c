@@ -1275,8 +1275,8 @@ void save_screen_task(struct ScreenObj *obj)
             {
                 obj->timerEC |= 0xFFFF;
                 ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->order154[obj->unkFB - 1];
-                cpu_set(((struct SaveFile *)obj->save48)->slots[obj->slotFA].data,
-                    ((struct SaveFile *)obj->save48)->slots[obj->order154[obj->unkFB - 1]].data, 0x378);
+                cpu_set(((struct SaveFile *)obj->save48)->slots[obj->slotFA].data.bytes,
+                    ((struct SaveFile *)obj->save48)->slots[obj->order154[obj->unkFB - 1]].data.bytes, 0x378);
                 save_slot(2);
                 obj->blockE8 = 0;
                 sound_dma_reset();
@@ -1361,7 +1361,7 @@ void save_screen_task(struct ScreenObj *obj)
         zero = 0;
         dma = (vu32 *)0x040000D4;
         dma[0] = (u32)&zero;
-        dma[1] = (u32)((struct SaveFile *)obj->save48)->slots[obj->slotFA].data;
+        dma[1] = (u32)((struct SaveFile *)obj->save48)->slots[obj->slotFA].data.bytes;
         dma[2] = 0x850001BC;
         (void)dma[2];
         if (obj != NULL)
