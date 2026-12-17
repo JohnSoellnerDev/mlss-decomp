@@ -12,6 +12,7 @@
 #include "scene/scene_overlay.h"
 #include "system/save_game.h"
 #include "system/agb_main.h"
+#include "text/window.h"
 #include "struct/sys.h"
 
 extern struct Sys gSys;
@@ -67,7 +68,6 @@ extern u16 gUnk_02000050;
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-void window_place(void *window, void *data, u32 x, u32 y, u32 w, u32 h, u32 flags);
 extern u8 *gBgRequestPtr;
 extern const u8 gBoxStyleSizes[];
 extern const u8 gTagSceneObj[];
@@ -80,8 +80,8 @@ extern u16 gUnk_02000010;
 extern u16 gUnk_02000054;
 extern u16 gUnk_02000080;
 void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
-s32 track_run(void *voice);
+void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
+u32 track_run(void *printer);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 void driver_tables_init(void *block, const void *params);
 void textbox_place_style(struct TextboxObj *obj);

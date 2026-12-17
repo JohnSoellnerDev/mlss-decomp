@@ -23,17 +23,17 @@ extern struct Sys gSys;
 
 void voice_setup_params(void *track, void *src, u32 pitch, u32 a3, u32 a4, u32 a5, u32 a6,
                         u32 a7, u32 a8, u32 a9);
-u32 voice_set_data_ptr(void *track, u32 a1, u32 a2, u32 ptr);
-u32 track_run(void *track);
+void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
+u32 track_run(void *printer);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
-extern u32 gVoiceListTable[];
+extern u8 **gVoiceListTable[];
 extern u8 *gBgRequestPtr;
 struct WinObj;
 struct TextBox;
 void driver_tables_init(void *block, const void *params);
-extern u32 *gRowPtrTable[];
+extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
@@ -256,7 +256,14 @@ void *window_sub_block_init(void *obj, u8 kind, u8 *data)
 /* Sets up a message window at tile (x, y), w by h tiles: draws its frame into the tile map (corner, edge
  * and fill tiles, the flipped ones on the right), copies the map to VRAM and starts the window's
  * open animation with its window-layer registers. */
-void window_place(void *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram)
+void window_place(window, map, x, y, w, h, vram)
+    void *window;
+    u16 *map;
+    u8 x;
+    u8 y;
+    u8 w;
+    u8 h;
+    u16 vram;
 {
     s32 i;
     s32 j;
@@ -1066,7 +1073,7 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
         }
         /* x 0, y = item * 16 + 2; the string's 2-byte header is skipped */
         voice_set_data_ptr(obj->unk38, 0, (u8)((item << 4) + 2),
-                           ((u32 *)gVoiceListTable[item])[((u32)obj->unk3C << 28) >> 29] + 2);
+                           gVoiceListTable[item][((u32)obj->unk3C << 28) >> 29] + 2);
         item++;
         do
         {
@@ -1099,8 +1106,8 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
     s32 line;
     s32 page;
     u32 lang;
-    u32 top_text;
-    u32 bottom_text;
+    u8 *top_text;
+    u8 *bottom_text;
     u16 width;
     s16 height;
     u16 top_tile;
