@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/menu_sprite.h"
 #include "ram_routines.h"
 #include "struct/obj_lists.h"
 #include "struct/gear_row.h"
@@ -19,32 +20,6 @@ extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
-struct MenuSprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0xE - 0x4];
-    u16 attrE;
-    u8 b0_10 : 1;
-    u8 pal10 : 5;
-    u8 hi10 : 2;
-    u8 filler11;
-    u8 b0_12 : 1;
-    u8 prio12 : 2;
-    u8 rest12 : 5;
-    u8 filler13[0x1F - 0x13];
-    u8 lo1F : 2;
-    u8 b2_1F : 2;
-    u8 b4_1F : 2;
-    u8 b6_1F : 2;
-    u8 filler20[0x29 - 0x20];
-    u8 b0_29 : 1;
-    u8 b1_29 : 1;
-    u8 b2_29 : 3;
-    u8 b5_29 : 1;
-    u8 b6_29 : 2;
-};
-
 /* The screen that owns a menu (MenuObj.parent14). */
 struct MenuParent
 {
@@ -845,7 +820,7 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->hand30->pal10 = 0;
     obj->hand30->b1_29 = 0;
     obj->hand30->b5_29 = 0;
-    obj->hand30->prio12 = 2;
+    obj->hand30->flags12.bits.prio = 2;
     update_obj_list();
     obj_list_pass_0a8c();
     gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);

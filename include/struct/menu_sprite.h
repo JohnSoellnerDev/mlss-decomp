@@ -3,6 +3,13 @@
 
 #include "global.h"
 
+struct MenuSpriteBits12
+{
+    u8 b0 : 1;
+    u8 prio : 2;
+    u8 rest : 5;
+} __attribute__((packed));
+
 /* A sprite of the menu screen (the cursor and the hand). */
 struct MenuSprite
 {
@@ -14,7 +21,11 @@ struct MenuSprite
     u8 pal10 : 5;
     u8 hi10 : 2;
     u8 filler11;
-    u8 unk12; /* bits 1-2: priority, bit 3: animation done */
+    union
+    {
+        u8 byte; /* bit 3: animation done */
+        struct MenuSpriteBits12 bits;
+    } __attribute__((packed)) flags12;
     u8 filler13[0x1F - 0x13];
     u8 lo1F : 2;
     u8 b2_1F : 2;

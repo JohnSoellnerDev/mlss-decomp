@@ -41,13 +41,6 @@ struct KeyBlock
     u16 enableMask3C;
 };
 
-struct MenuSpriteBits12
-{
-    u8 b0 : 1;
-    u8 prio : 2;
-    u8 rest : 5;
-} __attribute__((packed));
-
 /* A shop menu screen: flagsBD set lists the stage's items (flagsBE picks the stage, bit 0 for
  * the gear and badge lists), clear lists the bros' items (menu_list_build). */
 struct MenuObj
@@ -111,11 +104,6 @@ struct MenuObj
     u8 unkC5;
     u8 unkC6;
 };
-
-static inline struct MenuSpriteBits12 *menu_sprite_bits12(struct MenuSprite *p)
-{
-    return (struct MenuSpriteBits12 *)&p->unk12;
-}
 
 /* gMenuStageTables: per stage, the list of its entries (an entry < 0 marks a stage). */
 struct MenuStageTables
@@ -762,7 +750,7 @@ void menu_screen_state_step(struct MenuObj *obj)
 
                 obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0((struct ObjNode *)obj->hand30);
-                menu_sprite_bits12(obj->hand30)->prio = 2;
+                obj->hand30->flags12.bits.prio = 2;
                 obj->flagB8 = 1;
                 obj->modeBB = 2;
                 party = gParty;
@@ -781,7 +769,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->modeBB == 2)
         {
-            if (obj->hand30->unk12 & 8)
+            if (obj->hand30->flags12.byte & 8)
             {
                 obj->modeBB = 0;
                 sprite_update_cd0((struct ObjNode *)obj->cursor2C);
@@ -830,7 +818,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                     obj->hand30->x = 0xC0;
                     obj->hand30->y = 0x2C;
                 }
-                menu_sprite_bits12(obj->hand30)->prio = 2;
+                obj->hand30->flags12.bits.prio = 2;
                 obj->flagB8 = 1;
                 obj->stepB9 = 1;
                 obj->modeBB = 2;
@@ -862,7 +850,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->modeBB == 2)
         {
-            if (obj->hand30->unk12 & 8)
+            if (obj->hand30->flags12.byte & 8)
             {
                 obj->unkC6 = 0;
                 obj->cursorC4 &= 0x7F;
