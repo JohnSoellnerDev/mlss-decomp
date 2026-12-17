@@ -1305,7 +1305,7 @@ struct FieldObj;
 void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_set_active(void *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
-void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
+void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
 void tick_body_timer(void);
 void move_toward_partner(void);
 /* Puts ent's child (its aim part) just outside ent, on the side ent's sector faces, and picks one of the
@@ -1353,7 +1353,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
         spawnY += 0x100;
         break;
     }
-    obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
+    obj_set_or_add_pos((struct FieldObj *)child, spawnX, spawnY, spawnZ, 1, 0);
     obj_set_cell_coord((struct FieldObj *)ent, (((u32)ent->flags24 << 29) >> 30) + 4, 0);
     ((struct ModeBits *)&ent->mode)->low3 = 1;
     sub->waitTimer = params->waitTimes[pick];

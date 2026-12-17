@@ -86,30 +86,36 @@ struct EffectWatch
     u8 fillerC[0x2C - 0xC];
 };
 
-u32 obj_has_pending_bits(u8 *list);
-void tick_obj_timer(u8 *ctx, u8 *thread);
-void update_obj_sub_state(u8 *owner, u8 *obj, u8 *thread);
-void set_obj_mode(u8 *owner, u8 *obj, u32 mode, u32 arg);
+struct SceneObj;
+u16 obj_has_pending_bits(struct SceneObj *obj);
+struct ScriptObj;
+void tick_obj_timer(void *ctx, struct ScriptObj *obj);
+struct ObjSubState;
+void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *other);
+void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg);
 extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
 void clear_slot_rect(u8 *rect, u32 n);
 void copy_map_rects(u8 *rects, u32 n);
 void release_obj_parts(u8 *p, u32 n);
-void free_ptr_pair(u8 *p, u32 n);
+void free_ptr_pair(void **slot, u32 flags);
 struct ScriptObj;
 void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
-void set_var(u8 *vars, void *dst, u8 *buf, u32 zero, s32 e, u32 f);
+void set_var(u8 *midSlots, u8 *lowSlots, u8 *flagsA, u8 *flagsB, s16 varIndex, u32 value);
 void text_window_close(void);
-void entity_camera_offset(u8 *list, u32 index, s32 *x, s32 *y);
+struct SceneObj;
+void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY);
 u32 claim_table_slot(u8 *table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
-void update_slot_bounds(u8 *pool, u32 slot);
-void *init_slot_table(void *state);
+void update_slot_bounds(u8 **table, u8 idx);
+void *init_slot_table(void **tablePtr);
 extern const u8 gBgLayerTag[];
 extern const u8 gBgBufferTag[];
 extern u16 gUnk_02000010[];
-void *init_text_obj(void *holder, u32 arg1, u32 size, u32 arg3);
-void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
-u8 text_layer_step(u8 *owner);
+struct TextHolder;
+struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount);
+struct TextHolder;
+void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
+u16 text_layer_step(struct TextHolder *holder);
 void update_box_and_scroll(u8 *owner);
 void update_owner_objects(u8 *owner);
 
@@ -130,7 +136,7 @@ u32 claim_effect_slot(u8 *owner, u32 unused, u32 *args)
     offsetX = 0;
     if (args[2] != 0)
     {
-        entity_camera_offset(scene, entity, &offsetX, &offsetY);
+        entity_camera_offset((struct SceneObj *)scene, entity, &offsetX, &offsetY);
         offsetY = offsetY - entityObj[0x283];
     }
     if (args[5] == 0xFF)
@@ -147,7 +153,7 @@ u32 claim_effect_slot(u8 *owner, u32 unused, u32 *args)
 
         *(s16 *)(entry + 8) = offsetX;
         *(s16 *)(entry + 0xA) = offsetY;
-        update_slot_bounds(table, slot);
+        update_slot_bounds((u8 **)table, slot);
     }
     return 1;
 }
@@ -309,7 +315,7 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
 extern u8 *gMemRoutines;
 extern const u8 gAreaEntryTable[];
 extern u8 *const gRecordPtrTable[];
-void set_flag(u32 a, u32 b, u32 value, u32 flag);
+void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value);
 
 /* Script command (area, record, value): sets the "done" flag of one of an area's object records,
    flag 0x960 + the record's id, to value; only records of kind 3 (byte 0x12 bits 3-5) have one.
@@ -551,10 +557,10 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         break;
     }
     case ENTITY_PROP_SCREEN_X:
-        entity_camera_offset(*(u8 **)(owner + 0x14), cmd->entity, &value, &other);
+        entity_camera_offset((struct SceneObj *)(*(u8 **)(owner + 0x14)), cmd->entity, &value, &other);
         break;
     case ENTITY_PROP_SCREEN_Y:
-        entity_camera_offset(*(u8 **)(owner + 0x14), cmd->entity, &other, &value);
+        entity_camera_offset((struct SceneObj *)(*(u8 **)(owner + 0x14)), cmd->entity, &other, &value);
         break;
     case ENTITY_PROP_SPRITE_UNK23:
         value = *(u8 *)(*(u8 **)(entity + 0x294) + 0x23);
@@ -654,9 +660,10 @@ u32 set_state_slot(u8 *owner, u8 *obj, u8 *thread, u32 *cmds)
 #define SCRIPT_THREAD_3_OFFSET   0x1F8  /* the fourth thread, 3 * EFFECT_SLOT_SIZE */
 #define EFFECT_CUR_THREAD        0x548  /* u8: index of the thread being stepped */
 
-void sprites_obj_step_move(u8 *list);
-void decode_stream_run(u8 *record, u32 *buf, u8 *gfx, u8 *vars, u8 *extra, u32 kind);
-u32 obj_command_dispatch(u8 *owner, u32 zero, u8 *record, u32 *buf);
+void sprites_obj_step_move(struct SceneObj *obj);
+u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kind);
+struct ScriptThread;
+u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args);
 u32 step_effect_slot(u8 *owner, u32 zero, u8 *record);
 
 /* Steps script thread 3 (the fourth one in gEffectState) for one frame: updates its waits, and if
@@ -676,7 +683,7 @@ void step_object_effects(u8 **obj)
   flags = *((u16 *) (gEffectState + SCRIPT_THREAD_3_OFFSET + 0xA0));
   if ((flags & SCRIPT_THREAD_WAIT_OWNER) != 0)
   {
-    sprites_obj_step_move(*((u8 **) ((*obj) + 0x14)));
+    sprites_obj_step_move((struct SceneObj *)(*((u8 **) ((*obj) + 0x14))));
     return;
   }
   if ((flags & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) != 0)
@@ -697,7 +704,7 @@ void step_object_effects(u8 **obj)
   while (done == 0)
   {
     decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
-    if (((u8) obj_command_dispatch(owner, 0, thread, cmd)) == 0)
+    if (((u8) obj_command_dispatch(owner, (u8 *)0, (struct ScriptThread *)thread, cmd)) == 0)
     {
       break;
     }
@@ -785,7 +792,7 @@ void update_object_effects(u8 **obj)
     {
         if (*(u16 *)(thread + 0xA0) & SCRIPT_THREAD_WAIT_OWNER)
         {
-            sprites_obj_step_move(*(u8 **)(*obj + 0x14));
+            sprites_obj_step_move((struct SceneObj *)(*(u8 **)(*obj + 0x14)));
         }
         else if ((*(u16 *)(thread + 0xA0) & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) == 0)
         {
@@ -797,7 +804,7 @@ void update_object_effects(u8 **obj)
                 while (done == 0)
                 {
                     decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
-                    if ((u8)obj_command_dispatch(owner, 0, thread, cmd) == 0)
+                    if ((u8)obj_command_dispatch(owner, (u8 *)0, (struct ScriptThread *)thread, cmd) == 0)
                     {
                         break;
                     }
@@ -813,7 +820,7 @@ void update_object_effects(u8 **obj)
     advance_motion_slots(obj);
     if (*(u8 *)(*(u8 **)(gUnk_03000FCC + 4) + 0x1B2) != 0)
     {
-        *(u8 *)(*(u8 **)(gUnk_03000FCC + 4) + 0x1B2) = text_layer_step(gUnk_03000FCC);
+        *(u8 *)(*(u8 **)(gUnk_03000FCC + 4) + 0x1B2) = text_layer_step((struct TextHolder *)gUnk_03000FCC);
         update_box_and_scroll(gUnk_03000FCC);
     }
 }
@@ -864,7 +871,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
     draw_text_box(gUnk_03000FCC, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 
-u32 slot_countdown(u8 *pool, u32 idx);
+u32 slot_countdown(u8 **table, u32 idx);
 
 struct EffectSlotPos
 {
@@ -891,7 +898,7 @@ void update_effect_slots(u8 **task)
     slot = *(u8 **)gUnk_03000FC8;
     for (; i <= 3; i++, slot += 0x10)
     {
-        if ((u8)slot_countdown(gUnk_03000FC8, (idx = i)) != 0)
+        if ((u8)slot_countdown((u8 **)gUnk_03000FC8, (idx = i)) != 0)
         {
             if (slot[0xE] != 0)
             {
@@ -899,13 +906,13 @@ void update_effect_slots(u8 **task)
                 u32 entityOff = slot[0xC] << 2;
                 u8 *entityTable = scene + 0x28;
                 u8 *entity = *(u8 **)(entityTable + entityOff);
-                entity_camera_offset(scene, slot[0xC], &x, &y);
+                entity_camera_offset((struct SceneObj *)scene, slot[0xC], &x, &y);
                 y = y - entity[0x283];
                 pos = (struct EffectSlotPos *)slot;
                 pos->x = x;
                 pos->y = y;
             }
-            update_slot_bounds(gUnk_03000FC8, idx);
+            update_slot_bounds((u8 **)gUnk_03000FC8, idx);
         }
     }
 }
@@ -1024,13 +1031,13 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     reg -= 5;
     /* BG0CNT shadow: screen base block in bits 8-12, character base block in bits 2-3 */
     *reg = (((screen >> 11) & 0x1F) << 8) | (((chars >> 14) & 3) << 2);
-    gUnk_03000FCC = init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + chars, 0x4AE0, 6);
+    gUnk_03000FCC = (u8 *)init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + chars, 0x4AE0, 6);
     ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, (void *)(0x06000000 + screen), 0x800);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(0x06000000 + chars), 0x20);
     mapBuf = heap_alloc_raw(1, 0x800, gBgBufferTag);
     *(u8 **)(gEffectState + 0x4AC) = mapBuf;
     ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, mapBuf, 0x800);
-    flags_vars_setup_bg_layer(gUnk_03000FCC, 0, 0xF, *(u8 **)(gEffectState + 0x4AC), 2, 0x180, state + 0x540, state + 0x538, state + 0x528);
+    flags_vars_setup_bg_layer((struct TextHolder *)gUnk_03000FCC, 0, 0xF, (u32)(*(u8 **)(gEffectState + 0x4AC)), 2, 0x180, (u32)(state + 0x540), (u32)(state + 0x538), (u32)(state + 0x528));
 }
 
 void cpu_set(const void *src, void *dst, u32 ctl);
@@ -1112,10 +1119,10 @@ void update_object_states(u8 **task)
 
     for (; i > 0; i--, thread_flags += 0xA8 / 2, thread += 0xA8)
     {
-        if ((*thread_flags & 0x100) && (u8)obj_has_pending_bits(*(u8 **)(*task + 0x14)) == 0)
+        if ((*thread_flags & 0x100) && (u8)obj_has_pending_bits((struct SceneObj *)(*(u8 **)(*task + 0x14))) == 0)
             *thread_flags ^= 0x100;
         if (*thread_flags & 0x10)
-            tick_obj_timer(*task + 0x1C, thread);
+            tick_obj_timer(*task + 0x1C, (struct ScriptObj *)thread);
     }
 
     list = *(u8 **)(*task + 0x14);
@@ -1131,11 +1138,11 @@ void update_object_states(u8 **task)
             if ((*(u16 *)(obj_thread + 0xA0) & 0x40) && (u8)flag_2b5_bit3((struct FieldObj *)(*obj_slot)) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 0x40;
             if (*(u16 *)(obj_thread + 0xA0) & 0x20)
-                update_obj_sub_state(*task, *obj_slot, obj_thread);
-            if ((*(u16 *)(obj_thread + 0xA0) & 0x100) && (u8)obj_has_pending_bits(*(u8 **)(*task + 0x14)) == 0)
+                update_obj_sub_state(*task, (struct ObjSubState *)(*obj_slot), (struct ScriptObj *)obj_thread);
+            if ((*(u16 *)(obj_thread + 0xA0) & 0x100) && (u8)obj_has_pending_bits((struct SceneObj *)(*(u8 **)(*task + 0x14))) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 0x100;
             if (*(u16 *)(obj_thread + 0xA0) & 0x10)
-                tick_obj_timer(*task + 0x1C, obj_thread);
+                tick_obj_timer(*task + 0x1C, (struct ScriptObj *)obj_thread);
         }
     }
 
@@ -1364,7 +1371,7 @@ void free_effect_state(void *p)
     }
     if (gUnk_03000FC8 != 0)
     {
-        free_ptr_pair(gUnk_03000FC8, 3);
+        free_ptr_pair((void **)gUnk_03000FC8, 3);
         gUnk_03000FC8 = 0;
     }
 }

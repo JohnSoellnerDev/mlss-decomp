@@ -175,10 +175,10 @@ struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 struct MenuObj;
-void menu_entry_mark_2(struct MenuObj *obj, u8 index);
+void menu_entry_mark_2(struct MenuTable *obj, u8 index);
 struct MenuObj;
-void menu_entry_mark_1(struct MenuObj *obj, u8 index);
-u32 find_entry_code(void *table, u32 key);
+void menu_entry_mark_1(struct MenuTable *obj, u8 index);
+u32 find_entry_code(u32 unused, u32 key);
 
 /* Frame step of the status screen: the blend fade of the current mode, the two palette fades,
  * the screen's state (0: start the map, 1: run the script, 2: wait for a key), the text track,
@@ -372,7 +372,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             init_anim_record(&obj->animRecord, gStatusAnimPathA, 0x12, 0x100);
                             obj->objs[idx]->y = gStatusAnimPathA[1];
                             obj->objY[idx] = gStatusAnimPathA[1] << 8;
-                            obj->unk28 = find_entry_code(obj->menu, 0xA012);
+                            obj->unk28 = find_entry_code((u32)obj->menu, 0xA012);
                         }
                         else
                         {

@@ -42,10 +42,10 @@ extern u8 gUnk_03000C80[];
 extern u8 gClaimKindTable[];
 extern u8 gTextWidthTable[];
 
-void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
+void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
 void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, u32 v2, s32 v3);
 u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
-void update_slot_bounds(u32 table, u32 index);
+void update_slot_bounds(u8 **table, u8 idx);
 
 /* A Slot with its flags byte (0x3C) seen as bits. */
 struct SlotFlagBits
@@ -55,17 +55,19 @@ struct SlotFlagBits
     u8 rest : 7;
 };
 
-void set_tween_anim(struct ObjList *list, u32 a, u32 b, u32 c);
-void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);
+struct StatsCtx;
+void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell);
+struct StatsCtx;
+void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId);
 struct ScriptObj;
 struct FlagRec;
 u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
-u32 sub_08122768(struct ObjList *list);
-void start_sub_obj(struct ObjList *list);
-void start_sub_obj_display(struct ObjList *list);
-void release_obj_slots(struct ObjList *list);
-void update_sprite_obj(struct ObjList *list);
-u32 restore_obj_word0(u8 *obj, u32 arg);
+u8 sub_08122768(struct StatsCtx *ctx);
+void start_sub_obj(struct StatsCtx *ctx);
+void start_sub_obj_display(struct StatsCtx *ctx);
+void release_obj_slots(struct StatsCtx *ctx);
+void update_sprite_obj(struct StatsCtx *ctx);
+u32 restore_obj_word0(void *ctx, struct ScriptObj *obj);
 struct ScriptObj;
 void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 
@@ -289,8 +291,8 @@ u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
     u8 *sprite;
 
     slot_load_object(owner, (u8)args[0]);
-    ensure_tween_sprite(owner->list, (u8)args[0], args[1]);
-    set_tween_anim(owner->list, (u8)args[0], args[2], 0);
+    ensure_tween_sprite((struct StatsCtx *)owner->list, (u8)args[0], args[1]);
+    set_tween_anim((struct StatsCtx *)owner->list, (u8)args[0], args[2], 0);
     slot_store_object(owner, (u8)args[0]);
     sprite = owner->list->slots[args[0]].obj;
     ((struct SprBits12 *)(sprite + 0x12))->b4 = 0;
@@ -560,7 +562,7 @@ u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
 
         entry->offsetX = offX;
         entry->offsetY = offY;
-        update_slot_bounds(owner->aux, slot);
+        update_slot_bounds((u8 **)owner->aux, slot);
     }
     return 1;
 }
@@ -569,7 +571,7 @@ u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
 // cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
 u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd)
 {
-    if ((u8)sub_08122768(owner->list) != 0)
+    if ((u8)sub_08122768((struct StatsCtx *)owner->list) != 0)
     {
         cmd[0] = cmd[5];
         return 0;
@@ -582,9 +584,9 @@ u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd)
 u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *args)
 {
     if (*args & 1)
-        start_sub_obj(owner->list);
+        start_sub_obj((struct StatsCtx *)owner->list);
     else
-        start_sub_obj_display(owner->list);
+        start_sub_obj_display((struct StatsCtx *)owner->list);
     return 1;
 }
 
@@ -627,10 +629,10 @@ u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args)
     switch (*args)
     {
     case 0:
-        release_obj_slots(owner->list);
+        release_obj_slots((struct StatsCtx *)owner->list);
         break;
     case 1:
-        update_sprite_obj(owner->list);
+        update_sprite_obj((struct StatsCtx *)owner->list);
         break;
     }
     return 1;
@@ -641,7 +643,7 @@ u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args)
 u8 cmd_set_mode_1(struct Owner *owner, u32 rec)
 {
     owner->unk24->mode9A1 = 1;
-    return restore_obj_word0(owner->unk1C, rec);
+    return restore_obj_word0(owner->unk1C, (struct ScriptObj *)rec);
 }
 
 /*

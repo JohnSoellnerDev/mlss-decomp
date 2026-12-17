@@ -78,9 +78,10 @@ extern void *gUnk_03000FD4;
 
 struct FieldObj;
 void obj_request_entry(struct FieldObj *obj, u32 spriteKey);
-u32 object_mode_check(struct ObjList *list);
-void set_scene_loaded(struct ObjList *list);
-void set_scene_flag_20(struct ObjList *list);
+struct SceneObj;
+u32 object_mode_check(struct SceneObj *obj);
+void set_scene_loaded(struct SceneObj *obj);
+void set_scene_flag_20(struct SceneObj *obj);
 void obj_release_entry(struct FieldObj *obj, u8 restorePalette);
 void obj_entry_release(struct FieldObj *obj);
 void obj_entry_activate(struct FieldObj *obj);
@@ -88,11 +89,12 @@ void obj_set_move_params(void *obj, u32 a, u32 b, s32 c, u32 d);
 void set_object_mode(struct ObjList *list, u32 mode, u32 a, u32 packed, u32 x, u32 y);
 void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
 void obj_set_motion_b(void *obj, u32 a, u32 b, s32 c, u32 d);
-u32 obj_has_pending_bits(struct ObjList *list);
-void obj_set_move(void *obj, u32 v, u32 b);
-void obj_set_limit(void *obj, s32 v);
-void obj_set_or_add_pos(void *obj, s32 a, s32 b, s32 c, u32 d, u32 e);
-void camera_track_entity(void *list, u32 field, u32 zero);
+u16 obj_has_pending_bits(struct SceneObj *obj);
+void obj_set_move(struct FieldObj *obj, u32 mode, u32 value);
+void obj_set_limit(struct FieldObj *obj, s32 limit);
+void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
+struct SceneObj;
+void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap);
 
 #define SCENE_CAMERA_FLAGS 0xF8  /* u8: bit 6 (SCENE_CAMERA_FOLLOW) makes the camera follow an entity */
 #define SCENE_CAMERA_FOLLOW 0x40
@@ -112,8 +114,8 @@ struct PlaceArgs
 };
 struct FieldObj;
 void set_half_23e(struct FieldObj *obj, s16 speed);
-void entity_camera_offset(void *list, u32 mode, s32 *x, s32 *y);
-void sprites_obj_set_move_target(void *list, u32 type, u32 one, s32 x, s32 y, s32 z);
+void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY);
+void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed);
 void object_setup_wipe(void *list, u32 mode, u32 a, s32 x, s32 y);
 
 typedef u32 (*KindHandler)(struct ObjList *list, void *slot);
@@ -124,12 +126,12 @@ extern u8 *gUnk_03000FC0;
 extern u8 gUnk_03000DD0[];
 extern const u8 gLayer3Table[];
 
-void obj_clear_flags_2b5_30(void *obj);
-void obj_clear_flags_2b5_c0(void *obj);
-void obj_clear_flags_2b6_30(void *obj);
-u8 obj_flags_2b5_30_set(void *obj);
-u8 obj_flags_2b5_c0_set(void *obj);
-u8 obj_flags_2b6_30_set(void *obj);
+void obj_clear_flags_2b5_30(struct FieldObj *obj);
+void obj_clear_flags_2b5_c0(struct FieldObj *obj);
+void obj_clear_flags_2b6_30(struct FieldObj *obj);
+u8 obj_flags_2b5_30_set(struct FieldObj *obj);
+u8 obj_flags_2b5_c0_set(struct FieldObj *obj);
+u8 obj_flags_2b6_30_set(struct FieldObj *obj);
 
 
 typedef void (*ObjMethod)(void *self, u32 arg);
@@ -151,7 +153,7 @@ void step_status_1f8(struct OwnerObj **self)
     u8 *effectState = gEffectState;
     u8 *thread = effectState + 0x1f8;
     u16 *threadFlags = (u16 *)(thread + 0xa0);
-    if ((*threadFlags & 0x100) && (u8)obj_has_pending_bits((*self)->list) == 0)
+    if ((*threadFlags & 0x100) && (u8)obj_has_pending_bits((struct SceneObj *)(*self)->list) == 0)
         *threadFlags ^= 0x100;
     if (*(u16 *)(thread + 0xa0) & 0x10)
         tick_obj_timer((u8 *)*self + 0x1c, (struct ScriptObj *)thread);
@@ -576,10 +578,10 @@ u32 scene_mode_command(struct OwnerObj *owner, void *unused, u32 *args)
     switch (*args)
     {
     case 0:
-        set_scene_loaded(owner->list);
+        set_scene_loaded((struct SceneObj *)owner->list);
         break;
     case 1:
-        set_scene_flag_20(owner->list);
+        set_scene_flag_20((struct SceneObj *)owner->list);
         break;
     }
     return 1;
@@ -620,7 +622,7 @@ u32 obj_fc_state_command(struct OwnerObj *owner, void *unused, s32 *args)
 u32 obj_mode_check_copy(struct OwnerObj *owner, u32 *args)
 {
     u32 result;
-    if ((u8)object_mode_check(owner->list) != 1)
+    if ((u8)object_mode_check((struct SceneObj *)owner->list) != 1)
     {
         result = 1;
     }
@@ -704,7 +706,7 @@ u32 obj_display_command(struct OwnerObj *owner, void *unused, u32 *args)
     case 5:
         mode = 1;
     case 4:
-        entity_camera_offset(owner->list, (*(u8 **)((u8 *)owner->list + 0x200))[ENTITY_LIST_INDEX], &x, &y);
+        entity_camera_offset((struct SceneObj *)owner->list, (*(u8 **)((u8 *)owner->list + 0x200))[ENTITY_LIST_INDEX], &x, &y);
         object_setup_wipe(owner->list, mode + 6, *args, (s16)x, (s16)(y - 16));
         return 1;
     default:
@@ -841,8 +843,8 @@ u32 start_move_to_target(struct OwnerObj *owner, u8 *thread, s32 *args)
     if (args[0] == 0)
         args[1] = (args[1] & 0x40) ? ((args[1] & 0xF) << 4) : (args[1] << 8);
     bit = ((u32)owner->list->unk208 << 29) >> 31;
-    entity_camera_offset(owner->list, bit, &x, &y);
-    sprites_obj_set_move_target(owner->list, args[0] + 1, 1, x - 0x78, y - 0x64, ((s16 *)args)[2]);
+    entity_camera_offset((struct SceneObj *)owner->list, bit, &x, &y);
+    sprites_obj_set_move_target((struct SceneObj *)owner->list, args[0] + 1, 1, x - 0x78, y - 0x64, ((s16 *)args)[2]);
     {
         struct { u8 pad[0xA0]; u16 flags; } *fo = (void *)thread;
         fo->flags |= 0x100;
@@ -922,7 +924,7 @@ u32 start_move_params(struct OwnerObj *owner, u8 *rec, s32 *args)
             speed = packed << 8;
         block[4] = speed;
     }
-    sprites_obj_set_move_target(owner->list, (flags >> 1) & 3, flags & 1,
+    sprites_obj_set_move_target((struct SceneObj *)owner->list, (flags >> 1) & 3, flags & 1,
         block[2], block[3], ((s16 *)block)[8]);
     {
         struct { u8 pad[0xA0]; u16 flags; } *fo = (void *)rec;
@@ -993,7 +995,6 @@ u32 store_param_block(void *unused0, u8 *ent, void *unused2, u32 *block)
     return 1;
 }
 
-void sprites_obj_set_move_target(void *list, u32 type, u32 one, s32 x, s32 y, s32 z);
 struct ScaledPair
 {
     u8 filler0[0x30];
@@ -1216,7 +1217,7 @@ u32 place_object_scaled(struct OwnerObj *owner, u8 *obj, void *unused2, s32 *blo
             args->y = (args->y >> 4 << 4) + 8;
         }
     }
-    obj_set_or_add_pos(obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
+    obj_set_or_add_pos((struct FieldObj *)obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
     listFocus = 0;
     if (*((u8 *)owner->list + 0xF8) & 0x40)
     {
@@ -1225,7 +1226,7 @@ u32 place_object_scaled(struct OwnerObj *owner, u8 *obj, void *unused2, s32 *blo
             listFocus = 1;
     }
     if (listFocus & args->warp)
-        camera_track_entity(owner->list, *(obj + ENTITY_LIST_INDEX), 0);
+        camera_track_entity((struct SceneObj *)owner->list, *(obj + ENTITY_LIST_INDEX), 0);
     return 0;
 }
 
@@ -1306,12 +1307,5 @@ u32 scale_and_probe_block(struct OwnerObj *owner, void *obj, void *rec, s32 *blo
     return result;
 }
 
-void entity_camera_offset(void *list, u32 mode, s32 *x, s32 *y);
 void object_setup_wipe(void *list, u32 mode, u32 a, s32 x, s32 y);
 
-void obj_clear_flags_2b5_30(void *obj);
-void obj_clear_flags_2b5_c0(void *obj);
-void obj_clear_flags_2b6_30(void *obj);
-u8 obj_flags_2b5_30_set(void *obj);
-u8 obj_flags_2b5_c0_set(void *obj);
-u8 obj_flags_2b6_30_set(void *obj);

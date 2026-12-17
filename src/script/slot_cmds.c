@@ -154,7 +154,6 @@ struct WorkSlot
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
 
-void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
 u32 world_frame_index(struct Owner *owner);
 u32 world_frame_index_b(struct Owner *owner);
 

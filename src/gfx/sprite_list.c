@@ -784,7 +784,7 @@ extern const u8 gRomMotionTable[];
 
 struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
-u32 find_entry_code(struct SlotTable *tbl, u32 v);
+u32 find_entry_code(u32 unused, u32 key);
 struct MenuTable;
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 
@@ -1346,7 +1346,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
+    entryKey = (u16)find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
     palIndex = 0;
     while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -1512,7 +1512,7 @@ void sprite_entry_update(struct SpriteEnt *ent)
         }
         else
         {
-            found = find_entry_code((struct SlotTable *)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
+            found = find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
