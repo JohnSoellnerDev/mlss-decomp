@@ -200,7 +200,8 @@ struct HeapOwner
     void *block;
 };
 
-extern u8 *gWorld;
+struct World;
+extern struct World *gWorld;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];

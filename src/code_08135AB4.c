@@ -47,7 +47,8 @@ extern const s32 gZoneTable[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-extern u8 *gWorld;
+struct World;
+extern struct World *gWorld;
 
 struct ListOwner
 {
@@ -55,7 +56,7 @@ struct ListOwner
     u32 owner;
 };
 
-extern struct ModelCtx *gModelCtx;
+extern u8 *gModelCtx;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 

@@ -162,7 +162,8 @@ extern const u8 gMapObjDescriptor[];
 
 void run_obj_entry();
 extern const u8 gPartTemplates[];
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct SpriteObj *owner);
+struct Actor;
+void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 u16 *load_table_value(s32 *count, u16 code);
 
 /* Resource ids (lookup_or_alloc_14b8): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
@@ -248,7 +249,7 @@ void move_slots_toward(struct SpriteObj *obj)
                 ((struct SpriteHead *)target->ring)->timerF6 -= damage;
             }
             number_popup(damage, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100 + target->unkC5, 0, 0xB, 0);
-            effect_spawn_at(0x17B, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100, target);
+            effect_spawn_at(0x17B, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100, (struct Actor *)target);
             hitAction = ((struct SpriteHead *)target->ring)->unkE4[8];
             if (hitAction != -1)
                 hitAction = 1;
@@ -301,7 +302,7 @@ void state_show_and_scale(struct SpriteTask *task)
     }
     sprite_set_action(obj, 3, anim, 0);
     ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 0;
-    effect_spawn_at(0x1E0, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+    effect_spawn_at(0x1E0, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     /* parts 0-5, two at a time */
     for (part = 0; part <= 5; part += 2)
     {
@@ -458,7 +459,7 @@ void state_draw_pose(struct SpriteTask *task)
     {
         effectType -= 0xC;
     }
-    effect_spawn_at(effectType, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+    effect_spawn_at(effectType, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     task->timer = 0x3C;
     task->next = state_start_idle;
 }

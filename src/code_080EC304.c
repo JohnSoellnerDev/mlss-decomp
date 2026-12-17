@@ -105,7 +105,8 @@ struct SpriteBits10
 
 extern u8 *gRecordPtrTable[];
 void obj_set_active(u8 *obj, s32 value);
-void obj_set_sprite_link(u8 *obj, s32 value);
+struct FieldObj;
+void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
 /* obj_command_dispatch's command handlers */
 extern u8 *gUnk_03000FC0;
@@ -127,7 +128,7 @@ u32 obj_mode_check_copy();
 u32 obj_fc_state_command();
 u32 obj_set_sub_1f_bits();
 u32 obj_mark_dirty();
-u32 free_slot_and_call_1588();
+void free_slot_and_call_1588(s32 unused, u32 bank, u32 index, s32 slot);
 u32 scale_and_probe_block();
 u32 place_object_scaled();
 u32 probe_object_entry();
@@ -372,7 +373,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
         obj_mark_dirty(ent);
         break;
     case 87:
-        free_slot_and_call_1588(*(u8 **)(owner + 0x14), 0, args[0], args[1]);
+        free_slot_and_call_1588((s32)(*(u8 **)(owner + 0x14)), 0, args[0], args[1]);
         break;
     case 109:
         obj_apply_state_a((struct FieldObj *)ent);
@@ -818,7 +819,7 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
     case 1: /* set active, then the sprite link */
         obj_set_active(obj, *args);
     case 0: /* set the sprite link */
-        obj_set_sprite_link(obj, *args);
+        obj_set_sprite_link((struct FieldObj *)obj, *args);
         break;
     case 2:
         ((struct ObjCmdBits *)obj)->b20D_3 = *args;

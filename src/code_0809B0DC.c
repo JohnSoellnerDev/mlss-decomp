@@ -81,7 +81,7 @@ extern u16 gUnk_02000052; /* BLDALPHA shadow in EWRAM (REG_BUF_BLDALPHA) */
 extern const u16 gActionCodes[];
 extern u32 gPoseTable[];
 
-extern struct ModelCtx *gModelCtx;
+extern u8 *gModelCtx;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 

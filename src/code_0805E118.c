@@ -12,8 +12,8 @@ extern const u32 gObjectTilesets[];
 extern const u8 gMapObjLoaderClass[];
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
-extern const s16 gCosineTable[];
-extern const s16 gSineTable[];
+extern s16 gCosineTable[];
+extern s16 gSineTable[];
 
 // Queues a DMA of tileCount 32-byte tiles from object tileset `tileset` into VRAM at tile slot tileSlot.
 void map_anim_upload(struct MapObj *obj, u16 tileSlot, u8 tileCount, u16 tileset)

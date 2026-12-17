@@ -98,10 +98,11 @@ extern void obj_stop(struct Body *body);
 extern void motion_timed(struct Body *body, s32 frames, s32 zero);
 s32 lookup_slot();
 s32 query_contact();
-extern void place_targets(struct Body *body, s32 x, s32 y, s32 z, s32 flag);
-extern void set_motion_offsets(struct Body *body, s32 value);
+struct Actor;
+void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
+void set_motion_offsets(struct Actor *obj, u32 value);
 extern void move_step(s16 *x, s16 *y, s16 *z, s32 dx, s32 dy, s32 dz, s32 speed);
-extern void state_stack_advance_progress(struct Body *body);
+u32 state_stack_advance_progress(struct Actor *obj);
 extern s32 candidates_advance_progress(struct Body *body);
 extern void set_motion_start(struct Body *body, u32 speed);
 
@@ -145,7 +146,7 @@ void anim4_with_effect_rate(struct Body *body)
  * starts action 5 in sprite mode 1 and goes on to spawn_effect_child. */
 void advance_and_fx_when_ready(struct Body *body)
 {
-    state_stack_advance_progress(body);
+    state_stack_advance_progress((struct Actor *)body);
     body->unkA8 += 1;
     if (body->unkA8 > 12)
     {
@@ -218,9 +219,9 @@ void setup_group_motion(struct Body *body)
     {
         s32 height = body->unk9C;
 
-        place_targets(body, partner->targetX / 0x100, partner->targetY / 0x100, height, -1);
+        place_targets((struct Actor *)body, partner->targetX / 0x100, partner->targetY / 0x100, height, -1);
         body->unk92 = body->unkA4;
-        set_motion_offsets(body, body->unkA0 << 8);
+        set_motion_offsets((struct Actor *)body, body->unkA0 << 8);
     }
     body->state = (void *)step_then_remove_if_flagged;
 }
@@ -327,10 +328,10 @@ void group_targets_then_step(struct Body *body)
     {
         u16 offset;
 
-        place_targets(body, partner->targetX / 0x100, partner->targetY / 0x100, 0x10, -1);
+        place_targets((struct Actor *)body, partner->targetX / 0x100, partner->targetY / 0x100, 0x10, -1);
         offset = 0x10;
         body->unk92 = offset;
-        set_motion_offsets(body, 0x600);
+        set_motion_offsets((struct Actor *)body, 0x600);
     }
     body->state = (void *)step_and_detach_child;
 }
@@ -388,10 +389,10 @@ void build_part_chain(struct Body *body)
  * position, starts both moving there, then hands the body to settle_members_then_orbit. */
 void arrange_group_on_ellipse(struct Body *body)
 {
-    place_targets(body, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
+    place_targets((struct Actor *)body, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
                   body->data->sub8.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A),
                   0x3C, 0x100);
-    place_targets(body->child, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
+    place_targets((struct Actor *)body->child, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
                   body->data->sub8.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B),
                   0x3C, 0x100);
     set_motion_start(body, 0x200);
@@ -644,8 +645,8 @@ void orbit_parts_sway(struct Body *body)
     }
     else
     {
-        place_targets(body, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
-        place_targets(body->child, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
+        place_targets((struct Actor *)body, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
+        place_targets((struct Actor *)body->child, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
         set_motion_start(body, 0x400);
         set_motion_start(body->child, 0x400);
         body->state = (void *)land_group_with_effect;

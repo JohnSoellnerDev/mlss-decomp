@@ -121,11 +121,13 @@ extern u16 gUnk_02000016;
 extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
 extern u16 gUnk_02000050;
-void obj_scroll_tile_ring(u8 *game, s32 x, s32 y);
+struct TileRing;
+void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern const u8 gSlotTable[];
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void obj_free_tile_bufs(void *obj);
+struct TileObj;
+void obj_free_tile_bufs(struct TileObj *obj);
 u32 view_coord(u32 a, s32 b);
 extern const u8 gHeapTagSpawnE8e0A[];
 extern const u8 gHeapTagSpawnE8e0B[];
@@ -310,9 +312,9 @@ void scene_free_objects(struct GameVars *scene)
         window_destroy(*slot, 3);
         *slot = 0;
     }
-    obj_free_tile_bufs(scene->tileBufs[0]);
-    obj_free_tile_bufs(scene->tileBufs[1]);
-    obj_free_tile_bufs(scene->tileBufs[2]);
+    obj_free_tile_bufs((struct TileObj *)scene->tileBufs[0]);
+    obj_free_tile_bufs((struct TileObj *)scene->tileBufs[1]);
+    obj_free_tile_bufs((struct TileObj *)scene->tileBufs[2]);
 }
 
 s32 transition_scene_step(struct GameVars *game)
@@ -749,11 +751,11 @@ void update_bg_scroll_shadows(void *node)
     oamCur = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oamCur);
     *oamCurSlot = oamCur;
 
-    obj_scroll_tile_ring(game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->scrollX) >> 8,
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->scrollX) >> 8,
                          (game->bg1OffsetY + *(vs32 *)&game->scrollY) >> 8);
-    obj_scroll_tile_ring(game->tileBufs[1], (game->bg3OffsetX + *(vs32 *)&game->scrollX) >> 8,
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[1], (game->bg3OffsetX + *(vs32 *)&game->scrollX) >> 8,
                          (game->bg3OffsetY + *(vs32 *)&game->scrollY) >> 8);
-    obj_scroll_tile_ring(game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->scrollX) / 4 >> 8,
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->scrollX) / 4 >> 8,
                          (game->bg3OffsetY + *(vs32 *)&game->scrollY) / 4 >> 8);
 
     bg1Shadow = &gUnk_02000014;

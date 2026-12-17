@@ -878,7 +878,7 @@ extern u8 irq_handler_2[];
 extern u8 irq_handler_2_end[];  /* = irq_handler_3: the end of the first handler's code */
 extern u8 irq_handler_3[];
 extern u8 gUnk_08000530[];      /* the end of irq_handler_3's code */
-void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u32 clear);
+void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
 /* Opens the multiplayer serial link: masks the timer 3 and serial IRQs, puts SIO in multiplayer mode
    at 115200 bps, allocates and clears the link state and the transfer buffer, copies the two serial
    IRQ handlers into a heap block (the second becomes the serial IRQ callback) and unmasks the serial IRQ.
@@ -1161,7 +1161,7 @@ extern u8 gUnk_02000080[];
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;
 void cpu_fast_set(const void *src, void *dst, u32 control);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
+u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
 void frame_update(void);
 
 /* Sets up a full-screen picture object: links it into the task list, resets its

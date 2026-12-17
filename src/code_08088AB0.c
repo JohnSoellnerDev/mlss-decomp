@@ -8,7 +8,8 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 
-extern struct CandMgr *gWorld;
+struct World;
+extern struct World *gWorld;
 
 
 /* Sets up an accelerated move along the path in targetX/Y/H (each packed as to << 16 | from, in

@@ -355,7 +355,8 @@ void hero_select_target(void)
 }
 
 
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
+struct SpriteObj;
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 /* Hero-select cursor step. When status_cursor_step returns a row other than the stored one, the
    choice is confirmed: the active figure leaves its busy state, is placed back at its spot and the
    menu returns to hero_select_step. Otherwise the up/down keys move the selection over the rows
@@ -378,9 +379,9 @@ void hero_select_cursor(struct MenuOwner *owner)
 
         ((struct FigFlags7F *)&active->flags7F)->bit3 = 0;
         if (body->ref->b21 == 0)
-            sprite_set_action(body, 1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         if (body->ref->b21 == 0xE)
-            sprite_set_action(body, 1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         ((struct FigFlags7F *)&active->flags7F)->bit3 = 0;
         body->target2C = NULL;
         clear_world_effect();
@@ -452,9 +453,9 @@ void hero_select_pick_step(struct MenuOwner *owner)
 
         ((struct FigFlags7F *)&active->flags7F)->bit3 = 0;
         if (body->ref->b21 == 0)
-            sprite_set_action(body, 1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         if (body->ref->b21 == 0xE)
-            sprite_set_action(body, 1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         body->target2C = NULL;
         clear_world_effect();
         place_at_active((struct Obj *)0xF);
@@ -606,9 +607,9 @@ extern u32 *gStatusTextTable[];
 static inline void hero_actor_walk(struct HeroRef *actor)
 {
     if (actor->ref->b21 == 0)
-        sprite_set_action(actor, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)actor, 1, 0, 0);
     if (actor->ref->b21 == 0xE)
-        sprite_set_action(actor, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)actor, 1, 0, 0);
 }
 
 /* The standing pose for a figure's body (action 1 becomes 0, then 0xE). */
@@ -616,9 +617,9 @@ static inline void hero_actor_stand(struct HeroRef *actor)
 {
     if (actor->ref->b21 == 1)
     {
-        sprite_set_action(actor, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)actor, 0, 0, 0);
         if (actor->ref->b21 == 1)
-            sprite_set_action(actor, 0xE, 0, 0);
+            sprite_set_action((struct SpriteObj *)actor, 0xE, 0, 0);
     }
 }
 
@@ -667,9 +668,9 @@ void hero_select_frame(struct MenuOwner *owner)
 
         ((struct FigFlags7F *)&active->flags7F)->bit3 = 0;
         if (body->ref->b21 == 0)
-            sprite_set_action(body, 1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         if (body->ref->b21 == 0xE)
-            sprite_set_action(body, 1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         body->target2C = NULL;
         clear_world_effect();
         place_at_active((struct Obj *)0xF);

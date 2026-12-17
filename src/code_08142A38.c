@@ -154,7 +154,8 @@ struct Flag2B6
     u8 rest : 1;
 };
 
-u8 step_pos_xyz(struct Actor *ent);
+struct Obj;
+u8 step_pos_xyz(struct Obj *obj);
 void enemy_hop_land_on_partner(void);
 u8 step_pos_xy_c(struct Actor *ent);
 void collide_react(struct Owner *owner, struct Actor *ent, struct Actor *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
@@ -181,7 +182,8 @@ void enemy_hop_start_kick(void);
 void run_state_handler(void);
 void reset_record_fields(struct Actor *ent);
 void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
-void obj_advance_axes(void *obj);
+struct FieldObj;
+void obj_advance_axes(struct FieldObj *obj);
 void tick_store(void);
 void start_wander_b(void);
 void enemy_hop_return_home(void);
@@ -616,7 +618,7 @@ void enemy_begin_motion(void *owner, struct Actor *ent, void **handlers)
     struct Rec *rec = ent->rec;
 
     obj_set_motion_a_08046AA4(ent, 2, 0, rec->unk24, rec->unk26);
-    obj_advance_axes(ent);
+    obj_advance_axes((struct FieldObj *)ent);
     ((struct Flags1D6 *)&ent->flags1D6)->bit0 = 0;
     handlers[0] = enemy_start_motion_if_free;
 }
@@ -705,7 +707,7 @@ void enemy_reset_state_b(void *owner, struct Actor *ent, void **out)
 void enemy_z_step_done_wait(void *owner, struct Actor *ent, void **next)
 {
     u8 *rec = (u8 *)ent->rec;
-    u8 done = step_pos_xyz(ent);
+    u8 done = step_pos_xyz((struct Obj *)ent);
 
     /* A fall or hop step that has run out of steps: land at the current height,
        start the wait timer from the record, and queue the timer, wander-start
@@ -874,7 +876,7 @@ void enemy_wait_after_step_c(void *owner, struct Actor *ent, void **handlers)
 void enemy_after_fall_check_box(void *owner, struct Actor *ent, void **handlers)
 {
     s16 box[8];
-    u8 moving = step_pos_xyz(ent);
+    u8 moving = step_pos_xyz((struct Obj *)ent);
 
     if (!moving)
     {
@@ -928,7 +930,7 @@ void enemy_hop_fall_then_next(void *owner, struct Actor *ent, void **out)
  * becomes enemy_hop_land_on_partner. */
 void enemy_xyz_step_done(void *unused, struct Actor *ent, void **next_state)
 {
-    if (!step_pos_xyz(ent))
+    if (!step_pos_xyz((struct Obj *)ent))
     {
         *next_state = enemy_hop_land_on_partner;
     }
@@ -1048,7 +1050,7 @@ void enemy_start_motion_if_free(void *owner, struct Actor *ent, void **nextState
         if (!obj_flags_2b5_30_set((struct FieldObj *)ent))
         {
             obj_set_motion_a_08046AA4(ent, 2, 0, 0x100, rec->unk27);
-            obj_advance_axes(ent);
+            obj_advance_axes((struct FieldObj *)ent);
             ((struct Flags1D6 *)&ent->flags1D6)->bit0 = 1;
         }
     }

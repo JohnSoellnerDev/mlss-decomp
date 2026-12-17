@@ -87,13 +87,13 @@ struct EntryBits
 extern u8 gScreenObjClass[];
 extern u8 gMenuTableVtable[];
 extern u8 gScreenChildClass[];
-void menu_obj_free(struct MenuTable *obj, u32 flags);
+void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
-void menu_entry_refresh(void *ctx, u32 id, u32 value);
+u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-void *menu_obj_init(void *block, u32 a, const void *tag, u32 c);
+struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gScreenChildTag[];
 extern const u8 gScreenChildTaskTag[];

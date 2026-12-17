@@ -19,9 +19,11 @@ extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionRec[];
 extern const u8 gTransitionClassDf20[];
 s32 transition_scene_update(u8 *game);
-void obj_build_iris_rows(void *iris, void *rows);
-void game_set_chars_active(u8 *game, u32 active);
-void obj_clear_flag_01(void *obj);
+struct Obj;
+void obj_build_iris_rows(struct Obj *obj, s32 *offset);
+struct GameState;
+void game_set_chars_active(struct GameState *game, u32 active);
+void obj_clear_flag_01(struct Obj *obj);
 
 /* Iris transition, one of two variants: state 0 sets up the window and palette (or fades it when skipping),
  * state 1 shows the iris sprite, state 2 waits for the fall animation then aims the iris at the player,
@@ -108,7 +110,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
         }
         obj->state++;
     case 4:
-        game_set_chars_active(game, 0);
+        game_set_chars_active((struct GameState *)game, 0);
         obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
         if (game[GAME_STATE] == 0)
         {
@@ -178,10 +180,12 @@ extern const u8 gHeapTagWindowObj[];
 void game_var_write(s32 index, u8 value);
 void sync_script_vars(void);
 s32 transition_scene_update(u8 *game);
-void obj_free_tile_bufs(void *obj);
+struct TileObj;
+void obj_free_tile_bufs(struct TileObj *obj);
 struct TileRing;
 void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
-void dma3_copy_tilemap(void *obj);
+struct TileObj;
+u32 dma3_copy_tilemap(struct TileObj *obj);
 void hblank_iris_window(void);
 
 #define DISPCNT_SHADOW (*(u16 *)0x02000000)
@@ -259,7 +263,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         break;
 
     case 1:
-        obj_free_tile_bufs(game + GAME_1064);
+        obj_free_tile_bufs((struct TileObj *)(game + GAME_1064));
         reg = (vu16 *)0x02000000;
         *reg &= 0xFEFF;
         *(u16 *)(game + GAME_FLAGS) &= 0xFFFB;
@@ -308,7 +312,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
     case 5:
         obj_setup_tiles((struct TileRing *)(game + GAME_1064), gSceneStateTable_083CCAC0[game[GAME_STATE]].tilemap, 0x60, 0x20, 0, 0,
                         0x0600E000, 0);
-        dma3_copy_tilemap(game + GAME_1064);
+        dma3_copy_tilemap((struct TileObj *)(game + GAME_1064));
         *(vu16 *)&gUnk_02000008 = 0x1C03;
         *(vu16 *)0x02000000 |= 0x100;
         ((struct GameFlagsView *)game)->flags |= 4;
@@ -586,11 +590,12 @@ static inline void ddf_hblank_line(void)
     REG_IME = 1;
 }
 
-void obj_set_flag_08(void *obj, s32 on);
-void obj_set_flag_01(void *obj);
-void obj_place_on_screen(void *obj, struct DdfPos *pos);
+void obj_set_flag_08(struct Obj *obj, s32 on);
+void obj_set_flag_01(struct Obj *obj);
+struct CamXY;
+void obj_place_on_screen(struct Obj *obj, struct CamXY *cam);
 struct DdfPos *obj_ofs_addr(void *obj);
-s32 obj_get_base(void *obj);
+s32 obj_get_base(struct Obj *obj);
 
 /* Puts the camera back over character A. */
 static inline void ddf_cam_to_char(struct DdfGame *game)
@@ -602,7 +607,7 @@ static inline void ddf_cam_to_char(struct DdfGame *game)
     pos.x -= game->camX;
     rel = &pos;
     rel->y -= game->camY;
-    obj_place_on_screen(game->cam, rel);
+    obj_place_on_screen((struct Obj *)game->cam, (struct CamXY *)rel);
 }
 
 s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
@@ -618,9 +623,9 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     {
     case 0:
         obj->win = game->win;
-        game_set_chars_active((u8 *)game, 1);
-        obj_clear_flag_01(game->cam);
-        obj_set_flag_08(game->cam, 0);
+        game_set_chars_active((struct GameState *)(u8 *)game, 1);
+        obj_clear_flag_01((struct Obj *)game->cam);
+        obj_set_flag_08((struct Obj *)game->cam, 0);
         game->cam->flags2C |= 0x20;
         *(vu16 *)0x02000000 |= 0x1B40;
         *(vu16 *)0x02000008 &= 0xFFFC;
@@ -664,8 +669,8 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         *&pos = game->charA->pos;
         pos.x -= game->camX;
         pos.y -= game->camY;
-        obj_place_on_screen(game->cam, &pos);
-        obj_set_flag_01(game->cam);
+        obj_place_on_screen((struct Obj *)game->cam, (struct CamXY *)(&pos));
+        obj_set_flag_01((struct Obj *)game->cam);
         obj_release_and_flush(game->win, 1);
         obj->timer = 0x3C;
         obj->state = 0x1F;
@@ -742,8 +747,8 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x28:
         ((struct DdfGame *)gGamePtr)->charA->flags36 |= 4;
         ((struct DdfGame *)gGamePtr)->charB->flags36 |= 4;
-        game_set_chars_active((u8 *)game, 0);
-        game_set_chars_active((u8 *)game, 1);
+        game_set_chars_active((struct GameState *)(u8 *)game, 0);
+        game_set_chars_active((struct GameState *)(u8 *)game, 1);
         obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C9F0));
         obj->state++;
         break;
@@ -847,7 +852,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x6E;
         break;
     case 0x6E:
-        game_set_chars_active((u8 *)game, 0);
+        game_set_chars_active((struct GameState *)(u8 *)game, 0);
         game->charA->flags36 &= 0xFFFB;
         game->charB->flags36 &= 0xFFFB;
         obj->savedA = game->charA->pos;
@@ -860,7 +865,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj_slide_advance(game->win);
         if (game->charA->pos.x > obj->mark->pos.x + 0x3000)
         {
-            game_set_chars_active((u8 *)game, 1);
+            game_set_chars_active((struct GameState *)(u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
             obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
@@ -869,7 +874,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         }
         if (ddf_counter_get(game->counter) != 1)
             break;
-        game_set_chars_active((u8 *)game, 1);
+        game_set_chars_active((struct GameState *)(u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
         obj->state++;
@@ -919,14 +924,14 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->savedA = game->charA->pos;
         obj->savedB = game->charB->pos;
         obj->savedFocus = obj->focus->pos;
-        game_set_chars_active((u8 *)game, 0);
+        game_set_chars_active((struct GameState *)(u8 *)game, 0);
         obj->state++;
         break;
     case 0x7A:
         obj_slide_advance(game->win);
         if (game->charB->pos.x > obj->mark->pos.x + 0x3000)
         {
-            game_set_chars_active((u8 *)game, 1);
+            game_set_chars_active((struct GameState *)(u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
             obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
@@ -935,7 +940,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         }
         if (ddf_counter_get(game->counter) != 2)
             break;
-        game_set_chars_active((u8 *)game, 1);
+        game_set_chars_active((struct GameState *)(u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
         obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA2C));
@@ -994,7 +999,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->pos6 = ddf_find_kind(game, 6)->pos;
         obj->savedFocus = obj->focus->pos;
         obj->timer = 0x294;
-        game_set_chars_active((u8 *)game, 0);
+        game_set_chars_active((struct GameState *)(u8 *)game, 0);
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
         obj->state++;
         break;
@@ -1002,7 +1007,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj_slide_advance(game->win);
         if (--obj->timer < 0)
         {
-            game_set_chars_active((u8 *)game, 1);
+            game_set_chars_active((struct GameState *)(u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
             obj->state = 0x8B;
@@ -1010,7 +1015,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         }
         if (ddf_counter_get(game->counter) != 0)
             break;
-        game_set_chars_active((u8 *)game, 1);
+        game_set_chars_active((struct GameState *)(u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
         obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
@@ -1062,7 +1067,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x8B:
         obj->savedA = game->charA->pos;
         obj->savedB = game->charB->pos;
-        obj->base = obj_get_base(game->cam);
+        obj->base = obj_get_base((struct Obj *)game->cam);
         obj->savedFocus = obj->focus->pos;
         obj->state = 0x8C;
         break;
@@ -1075,14 +1080,14 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (obj_flush_anim(game->win) != 0)
             break;
         obj_release_and_flush(game->win, 1);
-        obj_set_flag_08(game->cam, 1);
-        game_set_chars_active((u8 *)game, 0);
+        obj_set_flag_08((struct Obj *)game->cam, 1);
+        game_set_chars_active((struct GameState *)(u8 *)game, 0);
         game->cam->flags2C &= mask;
         obj->state++;
     case 0x8E:
         if (game->charA->pos.x > obj->mark->pos.x + 0x3000)
         {
-            game_set_chars_active((u8 *)game, 1);
+            game_set_chars_active((struct GameState *)(u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
             obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
@@ -1128,7 +1133,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x96:
         if (--obj->timer > 0)
             break;
-        game_set_chars_active((u8 *)game, 1);
+        game_set_chars_active((struct GameState *)(u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
         obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C9C8));
@@ -1144,7 +1149,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             break;
         obj->state++;
     case 0x99:
-        game_set_chars_active((u8 *)game, 0);
+        game_set_chars_active((struct GameState *)(u8 *)game, 0);
         if (game->unk1F24 == 0)
             write_var(0x1CDF, 1);
         if (game->win != 0)

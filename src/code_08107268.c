@@ -263,10 +263,11 @@ extern u16 gUnk_0200001E;
 extern const u16 gGlyphIndexTable[];
 extern const u32 gMapTable[];
 s32 sprite_node_release(void);
-void obj_release_node(void *node);
+struct SpriteObj;
+void obj_release_node(struct SpriteObj *obj);
 u8 sub_obj_running(void *menu);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
-void sprite_set_action(struct Owner *obj, u32 action, u32 a2, u32 a3);
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 struct Entry *list_add_task(void *list, void (*state)(struct Owner *));
 void noop_stub_080826AC(void);
 void run_sequence_of_obj_b(void *obj);
@@ -456,7 +457,7 @@ void state_hero_anim_then_notify(struct Owner *owner)
     }
     else
     {
-        sprite_set_action((struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)(struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
         owner->timer = 0x20;
         owner->state = state_marker_gfx_place;
         owner->state(owner);
@@ -637,7 +638,7 @@ void state_pose_draw_free(struct Owner *owner)
     draw_digits_c0_p11(number, rightX, rowY, 0);
     if (owner->sprite->flags.byte & 8)
     {
-        obj_release_node(owner->sprite);
+        obj_release_node((struct SpriteObj *)owner->sprite);
         owner->timer = 0;
         owner->state = state_cursor_anim_step;
     }
@@ -674,7 +675,7 @@ void state_obj_anim_5_when_active(struct Owner *owner)
 
     if (cursor->sprite->flags.byte & 8)
     {
-        sprite_set_action(cursor, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)cursor, 5, 0, 0);
         cursor->sprite->animSpeed = 0x10;
         owner->state = state_select_pose;
     }
@@ -953,8 +954,8 @@ void state_show_figs(struct Owner *owner)
         selOffset &= figMode;
         figs = (u8 *)gWorld + 0x80;
         selected = (struct Owner *)((u8 *)*(struct Obj **)(figs + selOffset) + 8);
-        sprite_set_action(moving, 4, 0, 0);
-        sprite_set_action(selected, 9, 0, 0);
+        sprite_set_action((struct SpriteObj *)moving, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)selected, 9, 0, 0);
         owner->state = (void (*)(struct Owner *))figure_sync_step;
     }
 }

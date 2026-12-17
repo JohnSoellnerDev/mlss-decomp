@@ -130,7 +130,8 @@ void set_timer_from_table(struct Enemy *ent, u32 index);
 void reset_record_fields(struct Enemy *ent);
 u8 z_approach(struct Enemy *ent);
 void obj_drift_with_cap_step(struct Enemy *ent);
-u8 step_pos_xyz(struct Enemy *ent);
+struct Obj;
+u8 step_pos_xyz(struct Obj *obj);
 u8 step_pos_xy_b(struct Enemy *ent);
 u8 step_pos_xy_c(struct Enemy *ent);
 u32 mt19937_next(void);
@@ -703,7 +704,7 @@ void enemy_stop_tracking_b(struct Owner *owner, struct Enemy *ent)
 /* State handler for a 3D move started by enemy_start_move_3d: steps the enemy's position each frame, and when the move ends (step_pos_xyz returns 0) the state becomes the handler kept in unk1A0[1]. */
 void body_contact_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
 {
-    if (step_pos_xyz(ent) == 0)
+    if (step_pos_xyz((struct Obj *)ent) == 0)
     {
         state_out->state = ent->unk1A0[1];
     }

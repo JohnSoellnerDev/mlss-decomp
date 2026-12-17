@@ -123,7 +123,8 @@ struct Enemy
     u8 filler33F[0x344 - 0x33F];
     struct Enemy *body;
 };
-u8 step_pos_xyz(struct Enemy *ent);
+struct Obj;
+u8 step_pos_xyz(struct Obj *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
@@ -200,7 +201,7 @@ void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateO
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
-        moving = step_pos_xyz(ent);
+        moving = step_pos_xyz((struct Obj *)ent);
         if (moving == 0)
         {
             /* unk2D4: floor height, 24.8 fixed point */
@@ -305,7 +306,7 @@ void enemy_state_step_xyz(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
-        moving = step_pos_xyz(ent);
+        moving = step_pos_xyz((struct Obj *)ent);
         if (moving == 0)
         {
             /* unk2D4: floor height, 24.8 fixed point */

@@ -88,7 +88,7 @@ extern u32 gClassEa88[];
 extern u32 gClassEa60[];
 extern u32 gClassEa78[];
 extern u32 gClassE9e8[];
-extern const s16 gSineTable[];
+extern s16 gSineTable[];
 
 struct EffectC
 {
@@ -170,7 +170,7 @@ static inline void *obj_src_lookup(struct EffectObj *obj)
 }
 struct TileRing;
 void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
-void obj_scroll_tile_ring(struct TileObj *obj, s32 x, s32 y);
+void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern u32 gEffectTilesATag[];
 extern u32 gEffectTilesBTag[];
 extern u32 gEffectChildTag[];
@@ -967,8 +967,8 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         table->fn34((u8 *)scene->child + table->ofs30, cam);
         scrollX = scene->posX >> 8;
         scrollY = scene->posY >> 8;
-        obj_scroll_tile_ring(scene->tilesA, scrollX, scrollY);
-        obj_scroll_tile_ring(scene->tilesB, scrollX, scrollY);
+        obj_scroll_tile_ring((struct TileRing *)scene->tilesA, scrollX, scrollY);
+        obj_scroll_tile_ring((struct TileRing *)scene->tilesB, scrollX, scrollY);
         // BG1HOFS/BG1VOFS, then BG3HOFS/BG3VOFS shadows
         reg = gUnk_02000014;
         *reg = scrollX;

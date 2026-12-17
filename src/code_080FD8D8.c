@@ -213,7 +213,8 @@ extern u8 *gWorkBuf;
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000440[];
-void sprite_set_action(struct FigPart *part, u32 action, u32 arg, u32 extra);
+struct SpriteObj;
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 u8 is_state_busy(void);
 void sprite_load_active_tables(void);
 void draw_obj_pose(u8 *obj);
@@ -560,7 +561,7 @@ void state_message(struct StateOwner *owner)
     world = (struct FigWorld *)gWorld;
     figPart = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     msgText = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
-    sprite_set_action(figPart, 2, msgText, 0);
+    sprite_set_action((struct SpriteObj *)figPart, 2, msgText, 0);
     gWorld->figMode2C0.bits.mode = 2;
     owner->callback = (u32)state_fig_active_call;
 }
@@ -597,7 +598,7 @@ void state_setup_menu(struct StateOwner *owner)
         dest_y = 0x5C;
         images = IMAGES_HERO_B;
     }
-    sprite_set_action((struct FigPart *)body, 3, images, 0);
+    sprite_set_action((struct SpriteObj *)(struct FigPart *)body, 3, images, 0);
     place_targets((struct Actor *)body, dest_x, dest_y, 0, 0x100);
     set_step_and_offsets((struct Actor *)body, 0x400, 0x20);
     next = (void (*)(struct StateOwner *))state_show_figs;
@@ -647,12 +648,12 @@ void figure_sync_step(struct FigObj *obj)
         anim = 0x2069;
         if (second_bro)
             anim -= 0x2F;
-        sprite_set_action(part_other, 0, anim, 0);
+        sprite_set_action((struct SpriteObj *)part_other, 0, anim, 0);
         second_bro = gWorld->figMode2C0.byte & 4;
         anim = 0x203B;
         if (second_bro)
             anim += 0x2F;
-        sprite_set_action(part_active, 0, anim, 0);
+        sprite_set_action((struct SpriteObj *)part_active, 0, anim, 0);
         home_x = (u32)part_other->unk28 + 0xD8;
         *(u32 *)home_x = part_other->unk10;
         home_y = home_x + 4;
@@ -685,12 +686,12 @@ void figure_pair_begin(struct StateOwner *owner)
     image = 0x2068;
     if (hero_b_active)
         image -= 0x2F;
-    sprite_set_action(part_other, 5, image, 0);
+    sprite_set_action((struct SpriteObj *)part_other, 5, image, 0);
     hero_b_active = gWorld->figMode2C0.byte & 4;
     image = 0x2039;
     if (hero_b_active)
         image += 0x2F;
-    sprite_set_action(part_active, 0xA, image, 0);
+    sprite_set_action((struct SpriteObj *)part_active, 0xA, image, 0);
     sprite_other = part_other->unk8;
     sprite_active = part_active->unk8;
     ((struct ObjMode12 *)sprite_active)->mode = 1;
@@ -718,8 +719,8 @@ void figure_pair_place(struct StateOwner *owner)
     if (part_other->unk8[0x12] & 8)
     {
         part_active = (struct FigPart *)(world->fig[((struct FigBits *)&world->flags2C0)->bit2] + 8);
-        sprite_set_action(part_other, 6, 0, 0);
-        sprite_set_action(part_active, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)part_other, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)part_active, 1, 0, 0);
         hero_b_active = gWorld->figMode2C0.byte & 4;
         dest_x = 0x28;
         if (hero_b_active != 0)
@@ -758,7 +759,7 @@ void figure_pair_step(struct FigObj *obj)
     part = (struct FigPart *)(world->fig[active] + 8);
     if (!step_motion((struct Actor *)part))
     {
-        sprite_set_action(part, 0, -1, 0);
+        sprite_set_action((struct SpriteObj *)part, 0, -1, 0);
         dst = (u32)part->unk28 + 0xD8;
         *(u32 *)dst = part->unk10;
         dstY = dst + 4;
@@ -1004,9 +1005,9 @@ void figure_vectors_setup(struct StateOwner *owner)
         slot_set_timer(bro->slotIndex, 4);
         slot_start_motion(bro->slotIndex, 0);
         if (bro->slot == SLOT_HERO_A)
-            sprite_set_action(&bro->body, 0, 0x2002, 0);
+            sprite_set_action((struct SpriteObj *)(&bro->body), 0, 0x2002, 0);
         else
-            sprite_set_action(&bro->body, 0, 0x204F, 0);
+            sprite_set_action((struct SpriteObj *)(&bro->body), 0, 0x204F, 0);
         // Moving left: flip the sprite.
         if (bro->destX < bro->posX)
             ((struct ObjFlags11 *)bro->body.unk8)->bit6 = 1;
@@ -1037,9 +1038,9 @@ void figure_status_enter(struct StateOwner *owner)
         if (bro != 0 && bro->mode == 1)
         {
             if ((u8 *)bro == world->cur)
-                sprite_set_action(&bro->body, 1, -1, 0);
+                sprite_set_action((struct SpriteObj *)(&bro->body), 1, -1, 0);
             else
-                sprite_set_action(&bro->body, -1, -1, 0);
+                sprite_set_action((struct SpriteObj *)(&bro->body), -1, -1, 0);
             // Face right: clear the sprite's flip bit.
             ((struct ObjFlags11 *)bro->body.unk8)->bit6 = 0;
         }

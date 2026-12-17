@@ -1306,7 +1306,7 @@ void flags_obj_set_mode(void *obj, s32 mode);
 struct FieldObj;
 void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_set_active(void *obj, u32 on);
-void obj_set_sprite_link(void *obj, u32 link);
+void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
 void tick_body_timer(void);
 void move_toward_partner(void);
@@ -1329,7 +1329,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     flags_obj_set_mode(child, (s8)child->modes[pick]);
     set_half_23e((struct FieldObj *)child, params->speeds[pick]);
     obj_set_active(child, 1);
-    obj_set_sprite_link(child, 1);
+    obj_set_sprite_link((struct FieldObj *)child, 1);
     ((struct ModeBits *)&child->mode)->low3 = 1;
     ((struct FlagBits *)&child->flags210)->bit3 = 0;
     ((struct FlagBits *)&child->flags20D)->bit3 = 0;

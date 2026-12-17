@@ -56,9 +56,11 @@ struct FieldBits212
 struct MenuObj;
 void menu_entry_mark_1(struct MenuObj *obj, u8 index);
 void menu_entry_mark_2(struct MenuObj *obj, u8 index);
-void menu_entry_refresh(void *table, u32 idx, u32 mode);
+struct MenuTable;
+u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void obj_queue_update();
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
+struct ObjNode;
+struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
 extern const u8 gObjBaseClass[];
 u32 arc_tan2(s32 x, s32 y);
 
@@ -938,7 +940,7 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16
     obj_create_sub(obj, ids, extras, table);
     if ((obj->savedAttrFlags & 1) != 0)
     {
-        obj->attr = create_obj_de4(0, obj->attrSpriteId, 1, -1, -1, -1, -1);
+        obj->attr = (struct FieldAttrEntry *)create_obj_de4(0, obj->attrSpriteId, 1, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, -1, (void (*)(void *, s32))0, 0);
         obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, obj->savedFrame, (void (*)(void *, s32))0, 0);
         obj_queue_update(obj->attr);
@@ -956,7 +958,7 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16
     }
     else
     {
-        obj->attr = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        obj->attr = (struct FieldAttrEntry *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
     }
 }
 

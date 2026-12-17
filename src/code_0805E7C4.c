@@ -63,8 +63,8 @@ struct MapObj
 
 u32 arc_tan2(s32 x, s32 y);
 
-extern const s16 gCosineTable[];
-extern const s16 gSineTable[];
+extern s16 gCosineTable[];
+extern s16 gSineTable[];
 extern u8 gUnk_03000E14;
 extern u8 gUnk_03000E15;
 

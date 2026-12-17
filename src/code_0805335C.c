@@ -71,7 +71,8 @@ void window_place(void *window, void *data, u32 x, u32 y, u32 w, u32 h, u32 flag
 extern u8 *gBgRequestPtr;
 extern const u8 gBoxStyleSizes[];
 extern const u8 gTagSceneObj[];
-void window_anim_step(void *window);
+struct AnimWin;
+void window_anim_step(struct AnimWin *win);
 extern const u8 gLangBoxSizes[];
 extern const u8 gText[];
 extern u16 gUnk_02000008;
@@ -553,7 +554,7 @@ void textbox_step(struct TextboxObj *obj)
     case 0:
         if (((s8 *)&obj->unk40)[1] > 0)
         {
-            window_anim_step(&obj->unk40);
+            window_anim_step((struct AnimWin *)(&obj->unk40));
             if (((s8 *)&obj->unk40)[1] == 0 && (((u8 *)&obj->unk40)[0] & 1))
             {
                 dma_copy_or_queue((u8 *)obj->unk24 + CHANNEL_SLICE, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
@@ -586,7 +587,7 @@ void textbox_step(struct TextboxObj *obj)
         {
             s32 now;
 
-            window_anim_step(&obj->unk40);
+            window_anim_step((struct AnimWin *)(&obj->unk40));
             now = ((s8 *)&obj->unk40)[1];
             if (now == 1 && (now &= ((u8 *)&obj->unk40)[0]))
             {
@@ -624,7 +625,7 @@ void textbox_step(struct TextboxObj *obj)
             s32 frames;
             struct Sys *sys;
 
-            window_anim_step(&obj->unk40);
+            window_anim_step((struct AnimWin *)(&obj->unk40));
             frames = ((s8 *)&obj->unk40)[1];
             if (frames != 0)
                 break;
@@ -702,7 +703,7 @@ void textbox_step(struct TextboxObj *obj)
         }
         break;
     case 5:
-        window_anim_step(&obj->unk40);
+        window_anim_step((struct AnimWin *)(&obj->unk40));
         if (((s8 *)&obj->unk40)[1] != 0)
             break;
         if (obj != NULL)
@@ -834,7 +835,7 @@ void textbox_update(struct TextboxObj *obj)
         frames = ((s8 *)&obj->unk38)[1];
         if (frames > 0)
         {
-            window_anim_step(&obj->unk38);
+            window_anim_step((struct AnimWin *)(&obj->unk38));
             break;
         }
         timeLeft = obj->unk1C - 1;
@@ -852,7 +853,7 @@ void textbox_update(struct TextboxObj *obj)
     {
         s32 frames;
 
-        window_anim_step(&obj->unk38);
+        window_anim_step((struct AnimWin *)(&obj->unk38));
         frames = ((s8 *)&obj->unk38)[1];
         if (frames != 0)
             break;

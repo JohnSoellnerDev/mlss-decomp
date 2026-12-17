@@ -69,7 +69,7 @@ void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, 
 struct ScriptObj;
 void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
-u32 lang_table_pair(u8 *entry, u32 lo);
+u32 lang_table_pair(u32 unused0, u8 **table);
 
 /*
  * Script command: starts script slot args[1] + 1 of the owner at address args[2]
@@ -445,7 +445,7 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     }
     width = (packedSize >> 8) & 0xFF;
     if (width == 0)
-        width = (lang_table_pair(((u8 *)owner->entry), args[5]) >> 16) & 0xFF;
+        width = (lang_table_pair((u32)((u8 *)owner->entry), (u8 **)args[5]) >> 16) & 0xFF;
     if ((attr & 3) == 2)
     {
         width = ((width + 2) / 3) * 3;

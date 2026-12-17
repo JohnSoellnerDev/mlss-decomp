@@ -134,11 +134,13 @@ static inline s32 lerp_fifths(s32 from, s32 delta, s32 step)
 
 void set_motion_from_value(struct Body *body, u32 value);
 u32 step_motion(struct Body *body);
-void state_stack_advance_progress(struct Body *body);
+struct Actor;
+u32 state_stack_advance_progress(struct Actor *obj);
 void enter_finish_rebuild(struct Body *body);
 void set_motion_start(struct Body *body, u32 speed);
-void place_targets(struct Body *body, s32 x, s32 y, s32 z, s32 flag);
-void set_motion_offsets(struct Body *body, u32 a);
+struct Actor;
+void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
+void set_motion_offsets(struct Actor *obj, u32 value);
 void schedule_pose_task(struct Body *body);
 
 void place_chain_nodes(struct Body *body)
@@ -761,7 +763,7 @@ void hero_pose_and_fx(struct Body *body)
     effect_spawn_at(1, bodyA->x / 0x100, bodyA->y / 0x100, bodyA->z / 0x100, (struct Actor *)bodyA);
     if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
     {
-        place_targets(bodyA, bodyA->data->targetX / 0x100 + 0x18, bodyA->data->targetY / 0x100,
+        place_targets((struct Actor *)bodyA, bodyA->data->targetX / 0x100 + 0x18, bodyA->data->targetY / 0x100,
                       bodyA->data->targetH / 0x100, -1);
         set_motion_start(bodyA, 0x300);
     }
@@ -814,7 +816,7 @@ void hero_advance_and_pose(struct Body *body)
 
     hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
-    state_stack_advance_progress(heroBody);
+    state_stack_advance_progress((struct Actor *)heroBody);
     if (hero->body.flags & 0x20)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
@@ -861,7 +863,7 @@ void hero_a_move_to_partner_target(struct Body *body)
             x = target->targetX / 0x100 + target->ofsX;
             y = target->targetY / 0x100 + target->ofsY;
             z = target->targetZ / 0x100 + target->ofsZ;
-            place_targets(heroA, x, y, z, -1);
+            place_targets((struct Actor *)heroA, x, y, z, -1);
             /* the target's own body uses its offset, a part its current frame */
             if ((u8 *)target == (u8 *)target->data + 8)
             {
@@ -876,7 +878,7 @@ void hero_a_move_to_partner_target(struct Body *body)
             /* the jump's peak: the target's height plus 0x5A4 / (height^2 / 0x40 + 0x26) */
             height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5A4, (height * height) / 0x40 + 0x26);
             heroA->arc = height;
-            set_motion_offsets(heroA, 0x680);
+            set_motion_offsets((struct Actor *)heroA, 0x680);
         }
         if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
         {
@@ -1114,7 +1116,7 @@ void hero_a_advance_and_place(struct Body *body)
 
     hero = gWorld->slots[HERO_SLOT_A];
     heroA = &hero->body;
-    state_stack_advance_progress(heroA);
+    state_stack_advance_progress((struct Actor *)heroA);
     if (hero->body.flags & 0x20)
     {
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
@@ -1122,9 +1124,9 @@ void hero_a_advance_and_place(struct Body *body)
         {
             x = heroA->targetX / 0x100 + hero->body.ofsX - 0x2E;
             y = heroA->targetY / 0x100 + hero->body.ofsY;
-            place_targets(heroA, x, y, 0, -1);
+            place_targets((struct Actor *)heroA, x, y, 0, -1);
             heroA->arc = heroA->targetZ / 0x100 + 0x10;
-            set_motion_offsets(heroA, 0x633);
+            set_motion_offsets((struct Actor *)heroA, 0x633);
         }
         heroA->timer &= 0xFFF;
         body->state = (u32)hero_a_step_end_fx;
@@ -1211,7 +1213,7 @@ void hero_pair_place_finish_t3cc(struct Body *body)
     {
         if ((hero_a->mode & 6) == 2 || (hero_a->mode & 6) == 4)
         {
-            place_targets(hero_a, hero_a->data->targetX / 0x100, hero_a->data->targetY / 0x100,
+            place_targets((struct Actor *)hero_a, hero_a->data->targetX / 0x100, hero_a->data->targetY / 0x100,
                           hero_a->data->targetH / 0x100, -1);
             set_motion_start(hero_a, 0x3CC);
         }
@@ -1236,7 +1238,7 @@ void hero_pair_place_finish_t3cc(struct Body *body)
         }
         if ((hero_b->mode & 6) == 2 || (hero_b->mode & 6) == 4)
         {
-            place_targets(hero_b, hero_b->data->targetX / 0x100, hero_b->data->targetY / 0x100,
+            place_targets((struct Actor *)hero_b, hero_b->data->targetX / 0x100, hero_b->data->targetY / 0x100,
                           hero_b->data->targetH / 0x100, -1);
             set_motion_start(hero_b, 0x3CC);
         }

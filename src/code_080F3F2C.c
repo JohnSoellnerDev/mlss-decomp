@@ -156,14 +156,14 @@ void slot_set_value(struct Owner *owner, u32 idx, s32 value, u32 flag);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_start_motion(u32 idx, u32 flag);
 void slot_set_pos_rel(struct Owner *owner, u32 idx, s32 x, s32 y, s32 z);
-void slot_set_pos_abs(struct Owner *owner, u32 idx, s32 x, s32 y, s32 z);
+void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
 void refresh_slot_view(struct Owner *owner, s32 idx);
 
 u32 flags_vars_set_obj_state(void *root, void *dst, struct Obj *obj, u32 state, u32 zero);
 void slot_reload_record(struct Owner *owner, s32 idx, s32 value);
 void slot_set_flag6(struct Owner *owner, s32 idx, s32 flag);
 void slot_set_bias(struct Owner *owner, u32 idx, s32 value);
-void slot_read_pos(struct Owner *owner, s32 idx, s16 *x, s16 *y, s16 *z);
+void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 void reset_obj_params_a(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
 void reset_obj_params_b(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
 

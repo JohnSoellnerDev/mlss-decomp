@@ -104,7 +104,7 @@ struct NodeCopy
 
 extern struct ObjListHead gUnk_0203FFB8;
 extern struct BlockRec gUnk_0203FFA8;
-extern void *gModelCtx;
+extern u8 *gModelCtx;
 extern u8 *gMemRoutines;
 extern const u8 gHeapTagSpriteNodes[];
 
@@ -302,7 +302,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     struct BlockRec *aux = &gUnk_0203FFA8;
     s32 i;
 
-    gModelCtx = obj;
+    gModelCtx = (u8 *)obj;
     aux->next = NULL;
     aux->prev = NULL;
     aux->size = 0x0003FFB8;

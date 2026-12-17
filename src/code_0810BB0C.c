@@ -150,10 +150,12 @@ struct EffRow
 extern vu16 gUnk_0200001A;
 extern u16 gUnk_0200001E;
 
-void obj_release_node(void *node);
+struct SpriteObj;
+void obj_release_node(struct SpriteObj *obj);
 struct Obj *list_add_task(void *list, void *next);
 struct Obj *raster_line_add(void *fn, u32 kind, void *arg);
-struct Obj *task_create_list_4c(void *next, void *obj);
+struct TaskNode;
+struct TaskNode *task_create_list_4c(void *fn, void *obj);
 extern u16 gUnk_02000048;
 
 static inline void *world_slot4(void)
@@ -621,7 +623,7 @@ void create_status_objects(void)
     {
         if (gWorld->timerObj == 0)
         {
-            timerTask = task_create_list_4c(scroll_text_step, 0);
+            timerTask = (struct Obj *)task_create_list_4c(scroll_text_step, 0);
             gWorld->timerObj = timerTask;
             flags = gWorld->flags0B.byte;
             flags |= 0x40;
@@ -1202,7 +1204,7 @@ void clear_slot_entry(struct Obj *obj)
         marker = gWorld->slotObjs[slot];
         if (marker != 0)
         {
-            obj_release_node(marker->unk8);
+            obj_release_node((struct SpriteObj *)marker->unk8);
             gWorld->slotObjs[slot] = 0;
             marker->unk4 = 0;
         }
@@ -1232,7 +1234,7 @@ void clear_slot_entry(struct Obj *obj)
         marker = gWorld->slotObjs[slotIdx];
         if (marker != 0)
         {
-            obj_release_node(marker->unk8);
+            obj_release_node((struct SpriteObj *)marker->unk8);
             gWorld->slotObjs[slot] = 0;
             marker->unk4 = 0;
         }
@@ -1255,7 +1257,7 @@ void step_slot_object(struct Obj *obj)
         slotObj = gWorld->slotObjs[slot];
         if (slotObj != 0)
         {
-            obj_release_node(slotObj->unk8);
+            obj_release_node((struct SpriteObj *)slotObj->unk8);
             gWorld->slotObjs[slot] = 0;
             slotObj->unk4 = 0;
         }

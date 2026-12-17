@@ -161,7 +161,7 @@ struct MarkerPool
     struct MarkerNode *free;
 };
 
-extern void *gModelCtx;
+extern u8 *gModelCtx;
 extern s8 gTable400Timer[];
 extern s8 gTable400Y[];
 extern u8 gMarkerFrameIndexTable[];
@@ -287,7 +287,7 @@ void marker_flag100_update(struct MarkerObj *obj)
         hidden = link->flags12 & 0x20;
         if (hidden == 0)
         {
-            oamPool = gModelCtx;
+            oamPool = (struct MarkerPool *)gModelCtx;
             sprA = oamPool->free;
             sprB = sprA->next;
             frameIdx = gMarkerFrameIndexTable[(s8)obj->frame];
@@ -345,7 +345,7 @@ void marker_flag1_update(struct MarkerObj *obj)
     link = obj->link;
     if (link->poseList != NULL && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
     {
-        struct MarkerPool *pool = gModelCtx;
+        struct MarkerPool *pool = (struct MarkerPool *)gModelCtx;
         struct MarkerNode *oam = pool->free;
         struct MarkerNode *ring;
         struct MarkerNode *ringPrev;
@@ -424,7 +424,7 @@ void marker_flag2_update(struct MarkerObj *obj)
     link = obj->link;
     if (link->poseList != NULL && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
     {
-        struct MarkerPool *pool = gModelCtx;
+        struct MarkerPool *pool = (struct MarkerPool *)gModelCtx;
         struct MarkerNode *oam = pool->free;
         struct MarkerNode *ring;
         struct MarkerNode *ringPrev;
@@ -497,7 +497,7 @@ void marker_cursor_update(struct MarkerObj *obj)
     link = obj->link;
     if (link->poseList != NULL && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
     {
-        struct MarkerPool *pool = gModelCtx;
+        struct MarkerPool *pool = (struct MarkerPool *)gModelCtx;
         struct MarkerNode *a = pool->free;
         struct MarkerNode *b = a->next;
         struct MarkerPose **cache;
@@ -591,7 +591,7 @@ void marker_flag400_update(struct MarkerObj *obj)
             if (pos <= 15 && ((mask >> pos) & bit) == 0)
                 goto next_bank;
         }
-        pool = gModelCtx;
+        pool = (struct MarkerPool *)gModelCtx;
         partA = pool->free;
         unitX = (s16)link->unk0;
         unitY = link->y2;

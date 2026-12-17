@@ -97,7 +97,7 @@ extern u16 gUnk_02000008[]; /* RAM copies of REG_BG0CNT..REG_BG3CNT */
 extern void *gUnk_03000F8C;
 /* RAM copy of the var-block routines (base of the block starting at gUnk_08000AF0 + 0x80) */
 extern void *gUnk_03000F88;
-extern void *gModelCtx;
+extern u8 *gModelCtx;
 extern u8 gUnk_03000F78[];
 extern u8 gUnk_08000AF0[];
 void cpu_set(const void *src, void *dst, u32 ctl);
@@ -532,7 +532,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         gUnk_03000F78[i] = pal;
     }
 found:
-    ctx = gModelCtx;
+    ctx = (struct PendingCtx *)gModelCtx;
     oam = ctx->cursor;
     oam->attr0 = (y & 0xFF) | 0x4000;
     oam->attr1 = (x & 0x1FF) | ((tile0 & 0xC00) << 2);

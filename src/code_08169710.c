@@ -153,12 +153,15 @@ extern const u8 gClassEba8[];
 extern const u8 gObjScript08217b64[];
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, ByteArg flag);
-void obj_set_table_44(void *obj, const void *table);
+struct Obj;
+void obj_set_table_44(struct Obj *obj, void *table);
 extern u16 gUnk_03000374[];
 extern const s16 gKeyStepTable[];
 extern const u8 gHeapTagProjectile[];
-void list_insert(void *list, void *node);
-void obj_script_step(void *obj);
+struct ObjList;
+struct Obj;
+void list_insert(struct ObjList *list, struct Obj *obj);
+u32 obj_script_step(struct BigObj *obj);
 void obj_copy_mode_fields(void *obj);
 
 /* The screen's text window (window_obj_setup). */
@@ -199,9 +202,11 @@ struct ChildStatesObj
 };
 
 extern u16 gUnk_02000050[];
-void palette_fill(u32 v);
-u8 timer_tick(void *timer);
-void obj_copy_pos_to_shadow(void *src);
+void palette_fill(u16 color);
+struct Timer;
+u8 timer_tick(struct Timer *timer);
+struct TweenObj;
+void obj_copy_pos_to_shadow(struct TweenObj *obj);
 
 extern const u8 gClassEb68[];
 void free_if_bit0(void *ptr, u32 flags);
@@ -302,10 +307,10 @@ enum OrbiterState
 };
 
 extern const u8 gHeapTagRingShotSub[];
-u8 obj_is_done(void *obj);
-void obj_release_sprites(void *obj);
-void obj_update_sprites(void *obj);
-void obj_list_unlink(void *list, void *obj);
+u8 obj_is_done(struct Obj *obj);
+void obj_release_sprites(struct Obj *obj);
+void obj_update_sprites(struct Obj *obj);
+void obj_list_unlink(struct ObjList *list, struct Obj *node);
 
 /* Tests a flag bit of a part's flag halfword. */
 static inline u32 part_has_flag(struct GridPart *p, u16 mask)
@@ -391,7 +396,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
         if ((keys[1] & R_BUTTON) && part_has_flag(obj->unk0, 1))
         {
             proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk0->pos18, &obj->pos14, 1);
-            list_insert(list, proj);
+            list_insert(list, (struct Obj *)proj);
             obj_set_speed_from((u8 *)proj, (u8 *)obj->unk0);
         }
         else
@@ -399,7 +404,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
             if ((keys[1] & L_BUTTON) && part_has_flag(obj->unk4, 1))
             {
                 proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk4->pos18, &obj->pos14, 1);
-                list_insert(list, proj);
+                list_insert(list, (struct Obj *)proj);
                 obj_set_speed_from((u8 *)proj, (u8 *)obj->unk4);
             }
         }
@@ -419,9 +424,9 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     obj->vel20.y = stepY;
     obj_clamp_pos(region, &obj->pos14, &obj->vel20);
     obj_copy_mode_fields(obj->unk0);
-    obj_script_step(obj->unk0);
+    obj_script_step((struct BigObj *)obj->unk0);
     obj_copy_mode_fields(obj->unk4);
-    obj_script_step(obj->unk4);
+    obj_script_step((struct BigObj *)obj->unk4);
     obj_place_pair((struct GridGroup *)obj, moved);
 }
 
@@ -636,7 +641,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         if (++shot->unk80 > 19)
         {
         destroy:
-            obj_list_unlink(orbiterList, shot);
+            obj_list_unlink(orbiterList, (struct Obj *)shot);
             if (shot != NULL)
                 ((struct VtA *)shot->unkC)->fn((u8 *)shot + ((struct VtA *)shot->unkC)->thisOff, 3);
             return;
@@ -718,7 +723,7 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
     orbitX = centerX + (gSineTable[angle & 0xFF] / 0x40) * radiusX;
     orbitY = (gCosineTable[angle & 0xFF] / 0x40) * radiusY + centerY;
     obj_setup_slot(obj, orbitX, 0, orbitY, moveTime + 60, one);
-    obj_set_table_44(obj, gObjScript08217b64);
+    obj_set_table_44((struct Obj *)obj, (void *)gObjScript08217b64);
     obj->state = ORBITER_APPEAR;
     return obj;
 }
@@ -739,11 +744,11 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
 
     obj->angle = (turn + obj->baseAngle) & 0xFF;
     obj_copy_mode_fields(obj);
-    obj_script_step(obj);
+    obj_script_step((struct BigObj *)obj);
     switch (obj->state)
     {
     case ORBITER_APPEAR:
-        if (obj_is_done(obj))
+        if (obj_is_done((struct Obj *)obj))
         {
             set_slot_value(0x120, -1);
             obj->phase = 3;
@@ -778,7 +783,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         hubMode = hub->mode;
         if (hubMode == ORBITER_HUB_ENDING)
         {
-            obj_list_unlink(list, obj);
+            obj_list_unlink(list, (struct Obj *)obj);
             if (obj != 0)
                 obj->vtable->fn((u8 *)obj + obj->vtable->thisOff, 3);
             return 0;
@@ -788,7 +793,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (++obj->stateTimer > 29)
         {
             proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->pos, obj->shotTarget, obj->shotMode);
-            list_insert(list, proj);
+            list_insert(list, (struct Obj *)proj);
             if (obj->hits > 1)
             {
                 obj_set_fields_18(proj, obj->pos.x + (proj->unk70 << 3), 0, obj->pos.y + (proj->unk78 << 3));
@@ -807,7 +812,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         hubMode = hub->mode;
         if (hubMode == ORBITER_HUB_ENDING)
         {
-            obj_list_unlink(list, obj);
+            obj_list_unlink(list, (struct Obj *)obj);
             if (obj != 0)
                 obj->vtable->fn((u8 *)obj + obj->vtable->thisOff, 3);
             return 0;
@@ -844,20 +849,20 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (++obj->hitTimer > 59)
         {
             obj->stateTimer = 0;
-            obj_release_sprites(obj);
+            obj_release_sprites((struct Obj *)obj);
             obj->state = ORBITER_GONE;
         }
         else if ((obj->hitTimer & 7) == 1)
         {
             trail = heap_alloc2(0x6C, 1, gHeapTagRingShotSub, 0);
-            list_insert(list, obj_init_sprite_offset(trail, (s32 *)(&obj->pos), (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
+            list_insert(list, (struct Obj *)obj_init_sprite_offset(trail, (s32 *)(&obj->pos), (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
                                                      (gCosineTable[obj->angle & 0xFF] / 0x40) << 3));
         }
         break;
     case ORBITER_FADE_OUT:
         if (++obj->hitTimer > 59)
         {
-            obj_list_unlink(list, obj);
+            obj_list_unlink(list, (struct Obj *)obj);
             if (obj != 0)
                 obj->vtable->fn((u8 *)obj + obj->vtable->thisOff, 3);
             return 0;
@@ -870,7 +875,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
     case ORBITER_GONE:
         if (hub->mode == ORBITER_HUB_ENDING)
         {
-            obj_list_unlink(list, obj);
+            obj_list_unlink(list, (struct Obj *)obj);
             if (obj != 0)
                 obj->vtable->fn((u8 *)obj + obj->vtable->thisOff, 3);
             return 0;
@@ -885,13 +890,13 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
     case ORBITER_REAPPEAR:
         if (hub->mode == ORBITER_HUB_ENDING)
         {
-            obj_list_unlink(list, obj);
+            obj_list_unlink(list, (struct Obj *)obj);
             if (obj != 0)
                 obj->vtable->fn((u8 *)obj + obj->vtable->thisOff, 3);
             return 0;
         }
         obj->idleTime = rand_scaled(0, 0x80);
-        obj_update_sprites(obj);
+        obj_update_sprites((struct Obj *)obj);
         if (obj->hits > 1)
             obj_load_record((struct RecObj *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
         else
@@ -1245,15 +1250,17 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
     pos->y = y;
 }
 
-void timer_init_default(void *timer);
-void timer_set(void *timer, u32 limit);
+struct Timer;
+void timer_init_default(struct Timer *timer);
+void timer_set(struct Timer *timer, u32 frames);
 void tween_groups_set_flag_bit(u16 index, u8 value);
-u8 get_flag_bit(u32 id);
+u8 get_flag_bit(u32 flagId);
 void *obj_init_empty(void *obj);
 void *create_obj_group_5005(void *obj);
 void *create_obj_group_500b(void *obj);
-void vram_load_packed(const void *src, void *dst);
-void *obj_clear(void *obj, u16 flags);
+void vram_load_packed(const u8 *src, void *dst);
+struct TweenObj;
+struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 extern const u8 gAnimTaskTag[];
 extern const u8 gHeapTagScreenEmpty[];
 extern const u8 gHeapTagScreenObj[];
@@ -1283,8 +1290,8 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
 
     task_insert((struct ListNode *)screen, prio, (u8 *)tag);
     screen->vtbl = (void *)gClassEb68;
-    timer_init_default(&screen->timer);
-    timer_set(&screen->timer, 0x20);
+    timer_init_default((struct Timer *)(&screen->timer));
+    timer_set((struct Timer *)(&screen->timer), 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
     screen->state = 0;
     screen->unk478 = 0;
@@ -1454,7 +1461,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         set_slot_target(0, 3, -1);
         screen->state = 1;
     case 1:
-        if (timer_tick(&screen->timer))
+        if (timer_tick((struct Timer *)(&screen->timer)))
         {
             screen->state = 2;
         }
@@ -1476,7 +1483,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         child_states_obj_state4_if_flag8((u8 *)screen);
         break;
     case 6:
-        if (timer_tick(&screen->timer))
+        if (timer_tick((struct Timer *)(&screen->timer)))
         {
             screen->state = 7;
         }

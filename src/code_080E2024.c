@@ -84,9 +84,10 @@ extern void fx_spawn_list_step();
 extern void fx_script_step();
 void run_command_stream(struct StreamObj *obj);
 void display_pause(void);
-void obj_release_node(struct Rec *rec);
+struct SpriteObj;
+void obj_release_node(struct SpriteObj *obj);
 void write_entry_offsets_camera(u16 *rec, s16 a, s16 b, s16 d, u32 e);
-void sprite_set_action(void *obj, u32 a, u32 b, u32 c);
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 void effect_spawn_at(u16 cmd, s16 b, s16 c, s16 d, void *owner);
 void release_or_update_rec(struct StreamObj *obj);
 
@@ -229,7 +230,7 @@ void flush_pending_count(struct StreamObj *obj, struct Rec *rec)
     obj->unk60 = 0;
     if (image != 0 && (rec->flags7E & 0x38) != 0)
     {
-        sprite_set_action(&rec->unk8, action, image, 0);
+        sprite_set_action((struct SpriteObj *)(&rec->unk8), action, image, 0);
         ((struct Bits7E *)&rec->flags7E)->mid3 = 0;
     }
 }
@@ -337,7 +338,7 @@ void release_or_update_rec(struct StreamObj *obj)
     }
     else
     {
-        obj_release_node(rec);
+        obj_release_node((struct SpriteObj *)rec);
         obj->state = 0;
     }
 }

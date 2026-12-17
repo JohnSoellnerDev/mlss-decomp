@@ -35,7 +35,7 @@ struct ActiveMgr
     struct PartObj *tail;
 };
 
-extern struct ActiveMgr *gModelCtx;
+extern u8 *gModelCtx;
 extern const s16 gOffsetRows[];
 extern const u8 gMapObjDescriptor[];
 extern u8 *gWorkBuf;

@@ -33,12 +33,16 @@ void obj_run_children3_free(void *obj, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 extern const u8 gClassEaf8[];
 extern u16 gUnk_02000050[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
-u8 timer_tick(void *timer);
-void palette_fill(u32 v);
-void obj_copy_pos_to_shadow(void *src);
+struct Timer;
+u8 timer_tick(struct Timer *timer);
+void palette_fill(u16 color);
+struct TweenObj;
+void obj_copy_pos_to_shadow(struct TweenObj *obj);
 struct BigObj;
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
-void list_insert(void *list, void *node);
+struct ObjList;
+struct Obj;
+void list_insert(struct ObjList *list, struct Obj *obj);
 struct Obj;
 void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void obj_set_table_and_init(void *obj, const void *table);
@@ -63,9 +67,9 @@ struct FourChildObj
     const u8 *cls;
 };
 
-void obj_release_sprites(void *obj);
-void obj_update_sprites(void *obj);
-void obj_update_frame_flags(void *obj);
+void obj_release_sprites(struct Obj *obj);
+void obj_update_sprites(struct Obj *obj);
+void obj_update_frame_flags(struct BigObj *obj);
 void obj_set_anim_from_offset(void *obj);
 extern const u8 gFrameRecordOffsets[];
 extern const u8 gKeyRecOffsets[];
@@ -453,15 +457,15 @@ void obj_refresh_flags(u8 *obj, s32 value)
     if (flags != 0)
     {
         if (((flags >> 17) & 1) != 0)
-            obj_release_sprites(obj);
+            obj_release_sprites((struct Obj *)obj);
         else
-            obj_update_sprites(obj);
+            obj_update_sprites((struct Obj *)obj);
     }
     else
     {
-        obj_update_sprites(obj);
+        obj_update_sprites((struct Obj *)obj);
     }
-    obj_update_frame_flags(obj);
+    obj_update_frame_flags((struct BigObj *)obj);
     if (value < *(s32 *)(obj + 0x3C) - 0x800)
     {
         struct PrioBits bits;
@@ -541,13 +545,13 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
 {
     obj->cls = gClassEb28;
     obj->childA = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild0, 0), 3);
-    list_insert(list, obj->childA);
+    list_insert((struct ObjList *)list, obj->childA);
     obj->childB = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild1, 0), 4);
-    list_insert(list, obj->childB);
+    list_insert((struct ObjList *)list, obj->childB);
     obj->childC = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild2, 0), 5);
-    list_insert(list, obj->childC);
+    list_insert((struct ObjList *)list, obj->childC);
     obj->childD = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild3, 0), 6);
-    list_insert(list, obj->childD);
+    list_insert((struct ObjList *)list, obj->childD);
     obj_create_sprite_10(obj->childA, 4, 0x5002, 0, 1, 3);
     obj_create_sprite_10(obj->childB, 4, 0x5002, 0, 2, 3);
     obj_create_sprite_10(obj->childC, 4, 0x5002, 0, 0xA, 1);
@@ -559,21 +563,23 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
     return (u32)obj;
 }
 
-void timer_init_default(void *timer);
+struct Timer;
+void timer_init_default(struct Timer *timer);
 void timer_set(void *timer, u32 n);
-u8 get_flag_bit(u32 id);
+u8 get_flag_bit(u32 flagId);
 void clear_gate_flags(void);
-void vram_load_packed(const void *src, void *dst);
+void vram_load_packed(const u8 *src, void *dst);
 void *obj_init_empty(void *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void *tilemap_obj_init(void *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
 void *create_obj_group_5005(void *obj);
 void *create_obj_group_5001(void *obj);
-void *obj_clear(void *obj, u16 flags);
-void obj_set_pos(void *obj, u32 x, u32 y);
+struct TweenObj;
+struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
+void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
 void obj_tween_step(void *tween);
 void obj_create_sprite_14(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e);
-void obj_set_frame_table(void *obj, const void *table);
+void obj_set_frame_table(struct Obj *obj, void *table);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void obj_list_update_pos(void *list, u32 camX, u32 camY);
 extern void path_step_main(void);
@@ -606,7 +612,7 @@ static inline struct GridObj *rope_brother_init(struct GridObj *obj, u32 sprite,
     obj_create_sprite_10((struct Obj *)obj, 0, sprite, 1, 0, 2);
     obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
     obj_set_table_and_init(obj, table);
-    obj_set_frame_table(obj, gFrameRecordOffsets);
+    obj_set_frame_table((struct Obj *)obj, (void *)gFrameRecordOffsets);
     obj_refresh_flags((u8 *)obj, 0);
     return obj;
 }
@@ -680,7 +686,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
 
     task_insert((struct ListNode *)obj, prio, (u8 *)tag);
     obj->cls = (const struct RopeJumpClass *)gClassEaf8;
-    timer_init_default(&obj->wait);
+    timer_init_default((struct Timer *)(&obj->wait));
     timer_set(&obj->wait, 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
     obj->unk54 = 0;
@@ -777,19 +783,19 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     {
         {
             void *list1 = obj->unk1C;
-            list_insert(list1, obj->unk28 = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0), gObjScript08215644));
+            list_insert(list1, (struct Obj *)(obj->unk28 = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0), gObjScript08215644)));
         }
         {
             void *list2 = obj->unk1C;
-            list_insert(list2, obj->unk2C = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0), gObjScript08215652));
+            list_insert(list2, (struct Obj *)(obj->unk2C = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0), gObjScript08215652)));
         }
         {
             void *list3 = obj->unk1C;
-            list_insert(list3, obj->unk20 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0), 0x1001, gObjScript0821532a));
+            list_insert(list3, (struct Obj *)(obj->unk20 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0), 0x1001, gObjScript0821532a)));
         }
         {
             void *list4 = obj->unk1C;
-            list_insert(list4, obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0), 0x1002, gObjScript08215338));
+            list_insert(list4, (struct Obj *)(obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0), 0x1002, gObjScript08215338)));
         }
         obj_set_child_tables(obj, (void *)gObjScript0821535e, (void *)gObjScript0821536a);
     }
@@ -797,19 +803,19 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     {
         {
             void *list1 = obj->unk1C;
-            list_insert(list1, obj->unk28 = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0), gObjScript08215660));
+            list_insert(list1, (struct Obj *)(obj->unk28 = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0), gObjScript08215660)));
         }
         {
             void *list2 = obj->unk1C;
-            list_insert(list2, obj->unk2C = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0), gObjScript0821566e));
+            list_insert(list2, (struct Obj *)(obj->unk2C = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0), gObjScript0821566e)));
         }
         {
             void *list3 = obj->unk1C;
-            list_insert(list3, obj->unk20 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0), 0x1001, gObjScript08215306));
+            list_insert(list3, (struct Obj *)(obj->unk20 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0), 0x1001, gObjScript08215306)));
         }
         {
             void *list4 = obj->unk1C;
-            list_insert(list4, obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0), 0x1002, gObjScript08215318));
+            list_insert(list4, (struct Obj *)(obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0), 0x1002, gObjScript08215318)));
         }
         obj_set_child_tables(obj, (void *)gObjScript08215346, (void *)gObjScript08215352);
     }
@@ -925,7 +931,7 @@ void obj_state_machine(struct Phase4Obj *obj)
         obj->unk54 = ROPE_JUMP_PHASE_FADE_IN;
         break;
     case ROPE_JUMP_PHASE_FADE_IN:
-        if (timer_tick(&obj->wait) != 0)
+        if (timer_tick((struct Timer *)(&obj->wait)) != 0)
             obj->unk54 = ROPE_JUMP_PHASE_MENU;
         else
             obj_copy_end_points((struct GridObj *)obj);
@@ -943,7 +949,7 @@ void obj_state_machine(struct Phase4Obj *obj)
         obj_set_mode_if_flag8((struct GridObj *)obj);
         break;
     case ROPE_JUMP_PHASE_FADE_OUT:
-        if (timer_tick(&obj->wait) != 0)
+        if (timer_tick((struct Timer *)(&obj->wait)) != 0)
             obj->unk54 = ROPE_JUMP_PHASE_EXIT;
         break;
     case ROPE_JUMP_PHASE_EXIT:
@@ -972,10 +978,10 @@ extern const u8 gObjScript08215556[];
 void obj_tween_step(void *tween);
 struct Obj;
 void obj_copy_mode_fields(struct Obj *obj);
-void obj_script_step(struct GridObj *obj);
+u32 obj_script_step(struct BigObj *obj);
 void obj_set_child_class_3a04(void *marks, u32 group, u32 slot);
-u8 obj_is_done(struct GridObj *obj);
-void obj_set_table_fields(struct GridObj *obj, const void *table);
+u8 obj_is_done(struct Obj *obj);
+void obj_set_table_fields(struct Obj *obj, void *table);
 void obj_list_remove_call(void *list, struct GridObj *node);
 void obj_refresh_triples(void *marks);
 void obj_wait_children_done(void *banner);
@@ -1010,14 +1016,14 @@ static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u3
 
 static inline void phase4_set_tables_20_24(struct Phase4Obj *obj, const void *table_a, const void *table_b)
 {
-    obj_set_table_fields(obj->unk20, table_a);
-    obj_set_table_fields(obj->unk24, table_b);
+    obj_set_table_fields((struct Obj *)obj->unk20, (void *)table_a);
+    obj_set_table_fields((struct Obj *)obj->unk24, (void *)table_b);
 }
 
 static inline void phase4_set_tables_28_2c(struct Phase4Obj *obj, const void *table_a, const void *table_b)
 {
-    obj_set_table_fields(obj->unk28, table_a);
-    obj_set_table_fields(obj->unk2C, table_b);
+    obj_set_table_fields((struct Obj *)obj->unk28, (void *)table_a);
+    obj_set_table_fields((struct Obj *)obj->unk2C, (void *)table_b);
 }
 
 // The mean x (rope + 0) or z (rope + 8) of the rope's 15 points (avg_fields_sdiv15_b/_a).
@@ -1060,10 +1066,10 @@ static inline u32 obj_rope_touches(struct Phase4Obj *obj, u32 x, u32 y, u32 z, u
 // obj_step_remove_when_done
 static inline void rope_child_step(struct GridObj *obj, void *list)
 {
-    obj_script_step(obj);
+    obj_script_step((struct BigObj *)obj);
     if (((struct GridSprite *)obj->unk10)->attr12 & 0x10)
     {
-        if (obj_is_done(obj))
+        if (obj_is_done((struct Obj *)obj))
             obj_list_remove_call(list, obj);
     }
 }
@@ -1092,7 +1098,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
         obj_copy_mode_fields((struct Obj *)child);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
             obj_set_dir_to_point((u32)obj, child, mean_x, mean_z);
-        obj_script_step(child);
+        obj_script_step((struct BigObj *)child);
         obj_update_anim_state(child);
     }
 
@@ -1121,11 +1127,11 @@ void obj_update_grid_children(struct Phase4Obj *obj)
         {
             if (((gUnk_03000374[1] & A_BUTTON) && brother == 0) || ((gUnk_03000374[1] & B_BUTTON) && brother == 1))
             {
-                if (obj_is_done(child))
-                    obj_set_table_fields(child, gObjScript08215556);
+                if (obj_is_done((struct Obj *)child))
+                    obj_set_table_fields((struct Obj *)child, (void *)gObjScript08215556);
             }
         }
-        obj_script_step(child);
+        obj_script_step((struct BigObj *)child);
         obj_refresh_flags((u8 *)child, ((struct AvgSample *)obj->path40)[7].pad[0]);
     }
 
@@ -1138,7 +1144,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
         case 4:
         case 5:
         case 6:
-            obj_script_step(child);
+            obj_script_step((struct BigObj *)child);
             break;
         case 2:
             rope_child_step(child, obj->unk1C);
@@ -1172,7 +1178,7 @@ extern const u8 gObjScript08215546[];
 extern const u8 gObjScript08215516[];
 extern const u8 gObjScript08215526[];
 void obj_init_class_38fa(void *obj, u32 n);
-void obj_set_table_44(struct GridObj *obj, const void *table);
+void obj_set_table_44(struct Obj *obj, void *table);
 void obj_set_fields_18(void *obj, u32 a, s32 b, u32 c);
 void obj_start_tween_len(void *obj, u32 a, u32 b);
 void timer_set(void *timer, u32 n);
@@ -1211,7 +1217,7 @@ void obj_panel_sequence(u8 *p)
 
         if (busy != 0)
             break;
-        if (!obj_is_done(obj->unk20))
+        if (!obj_is_done((struct Obj *)obj->unk20))
             break;
         obj->flags &= ~1;
         if (obj->flags & 0x40)
@@ -1220,10 +1226,10 @@ void obj_panel_sequence(u8 *p)
             void *list2;
 
             list = obj->unk1C;
-            list_insert(list, panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
+            list_insert(list, (struct Obj *)panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
                 (u32)obj->unk20->unk18, obj->unk20->unk1C - 0x2000, (u32)obj->unk20->unk20));
             list2 = obj->unk1C;
-            list_insert(list2, panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
+            list_insert(list2, (struct Obj *)panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
                 (u32)obj->unk24->unk18, obj->unk24->unk1C - 0x2000, (u32)obj->unk24->unk20));
             obj_init_class_38fa(obj->unk20, 0x3C);
             obj->state = 8;
@@ -1238,27 +1244,27 @@ void obj_panel_sequence(u8 *p)
                 obj->flags &= ~0x80;
                 ((s32 *)obj->win48)[0x68 / 4] = ((s32 *)obj->win48)[0x6C / 4] = 2;
             }
-            obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+            obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 2:
             win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8C4), textB[0], textB[1], flagB);
-            obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+            obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 3:
             win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8D8), textB[0], textB[1], flagB);
-            obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+            obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 4:
             win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8EC), textB[0], textB[1], flagB);
-            obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+            obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 5:
             win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C900), textB[0], textB[1], flagB);
-            obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+            obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
             obj->state = 0xE;
             break;
         default:
@@ -1268,28 +1274,28 @@ void obj_panel_sequence(u8 *p)
         break;
     }
     case 8:
-        if (!obj_is_done(obj->unk20))
+        if (!obj_is_done((struct Obj *)obj->unk20))
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C040), textB[0], textB[1], flagB);
-        obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
         obj->state = 9;
         break;
     case 9:
         if (obj_flush_anim(obj->win48) != 0)
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C054), textA[0], textA[1], flagA);
-        obj_set_table_fields(obj->unk28, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk28, (void *)gObjScript0821567c);
         obj->state = 10;
         break;
     case 10:
         if (obj_flush_anim(obj->win48) != 0)
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
-        obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
         obj_init_class_38fa(obj->unk20, 0x3C);
         obj_init_class_38fa(obj->unk24, 0x3C);
-        obj_set_table_44(obj->unk20, gObjScript08215562);
-        obj_set_table_44(obj->unk24, gObjScript08215588);
+        obj_set_table_44((struct Obj *)obj->unk20, (void *)gObjScript08215562);
+        obj_set_table_44((struct Obj *)obj->unk24, (void *)gObjScript08215588);
         obj->state = 0xB;
         break;
     case 0xB:
@@ -1299,7 +1305,7 @@ void obj_panel_sequence(u8 *p)
         if (busy != 0)
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C090), textA[0], textA[1], flagA);
-        obj_set_table_fields(obj->unk28, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk28, (void *)gObjScript0821567c);
         obj->flags &= ~0x40;
         obj->state = busy;
         break;
@@ -1331,30 +1337,30 @@ void obj_panel_sequence(u8 *p)
         break;
     }
     case 2:
-        if (!obj_is_done(obj->unk20))
+        if (!obj_is_done((struct Obj *)obj->unk20))
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0A4), textA[0], textA[1], flagA);
-        obj_set_table_fields(obj->unk28, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk28, (void *)gObjScript0821567c);
         obj->state = 3;
         break;
     case 3:
         if (obj_flush_anim(obj->win48) != 0)
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0B8), textB[0], textB[1], flagB);
-        obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
         obj->state = 4;
         break;
     case 4:
         if (obj_flush_anim(obj->win48) != 0)
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0CC), textA[0], textA[1], flagA);
-        obj_set_table_fields(obj->unk28, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk28, (void *)gObjScript0821567c);
         obj->state = 1;
         break;
     case 1:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        if (!obj_is_done(obj->unk20))
+        if (!obj_is_done((struct Obj *)obj->unk20))
             break;
         if (obj->flags & 0x20)
         {
@@ -1376,10 +1382,10 @@ void obj_panel_sequence(u8 *p)
         obj->state = 0;
         break;
     case 5:
-        if (!obj_is_done(obj->unk20))
+        if (!obj_is_done((struct Obj *)obj->unk20))
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C1E4), textA[0], textA[1], flagA);
-        obj_set_table_fields(obj->unk28, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk28, (void *)gObjScript0821567c);
         obj->state = 6;
         break;
     case 6:
@@ -1393,7 +1399,7 @@ void obj_panel_sequence(u8 *p)
         obj->state = 7;
         break;
     case 7:
-        if (obj_is_done(obj->unk20))
+        if (obj_is_done((struct Obj *)obj->unk20))
         {
             timer_set(&obj->wait, 0x20);
             anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
@@ -1421,10 +1427,10 @@ void obj_panel_sequence(u8 *p)
         }
         break;
     case 0xF:
-        if (!obj_is_done(obj->unk20))
+        if (!obj_is_done((struct Obj *)obj->unk20))
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C914), textB[0], textB[1], flagA);
-        obj_set_table_fields(obj->unk2C, gObjScript0821567c);
+        obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
         obj->state = 0xC;
         break;
     }

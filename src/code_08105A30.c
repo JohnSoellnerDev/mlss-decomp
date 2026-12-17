@@ -215,14 +215,16 @@ extern u8 gSceneTable0820218c[];
 extern u8 *gWorkBuf;
 u8 is_state_busy(void);
 u8 sub_obj_running(void *menu);
-void menu_entry_refresh(void *menu, u32 idx, u32 zero);
+struct MenuTable;
+u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
 struct Entry *list_add_task(void *list, void (*state)(struct Owner *));
 void display_finish(u32 a, s32 b);
 
 void obj_detach_active(struct Sprite *sprite);
-void obj_release_node(void *node);
-void sprite_set_action(void *obj, u32 action, u32 a2, u32 a3);
+struct SpriteObj;
+void obj_release_node(struct SpriteObj *obj);
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 
 /* Level-up screen, once A is pressed: recalculates the shown hero's stats and gives its figure the new
  * level, then state_assign_figure looks for a hero with another level up. If it's the other hero, a
@@ -400,7 +402,7 @@ void state_build_hero_sprites(struct Owner *owner)
     x = (s16)obj_last_x((struct Obj *)gWorld->focus24C) + 0x78;
     y = (s16)obj_last_y((struct Obj *)gWorld->focus24C) + 0xA0;
     orbit = (struct OrbitRoot *)obj_spawn(0, 0x7003, x, y, 0x50, 0, 1);
-    sprite_set_action(orbit, 2, 0, 0);
+    sprite_set_action((struct SpriteObj *)orbit, 2, 0, 0);
     flags = (s8 *)&orbit->sprite->unk1F;
     *flags &= ~0x03;
     flags = (s8 *)&orbit->sprite->unk1F;
@@ -801,7 +803,7 @@ void state_marker_show(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        sprite_set_action((u8 *)hero + 8, 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
+        sprite_set_action((struct SpriteObj *)((u8 *)hero + 8), 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
         marker = (struct Sprite *)spawn_obj_by_id(0x8004, 3, 2, 0);
         owner->sprite = marker;
         sprite_entry_update((struct SpriteEnt *)marker);
@@ -845,7 +847,7 @@ void state_marker_reset(struct Owner *owner)
     else
     {
         obj_detach_active(owner->sprite);
-        sprite_set_action((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8,
+        sprite_set_action((struct SpriteObj *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8),
                           gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
         owner->timer = 0x10;
         owner->state = state_marker_place_hero;
@@ -927,7 +929,7 @@ void state_marker_text_place(struct Owner *owner)
         s32 x;
         s32 y;
 
-        sprite_set_action(body, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
         ((struct MsBits *)&body->sprite->flags)->mode = 1;
         switch (gSys.lang)
         {
@@ -1042,9 +1044,9 @@ void state_hero_anim_notify(struct Owner *owner)
         s32 spriteFlags;
         s32 newFlags;
 
-        obj_release_node(owner->sprite);
+        obj_release_node((struct SpriteObj *)owner->sprite);
         hero = (struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8);
-        sprite_set_action(hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
+        sprite_set_action((struct SpriteObj *)hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
         spriteFlags = hero->sprite->flags;
         newFlags = ~6;
         newFlags &= spriteFlags;
@@ -1068,9 +1070,9 @@ void state_hero_anim_when_active(struct Owner *owner)
     body = (struct Owner *)((u8 *)((struct Obj *)gWorld->slots[heroIndex + 6]) + 8);
     if ((body->sprite->flags & 8) != 0)
     {
-        sprite_set_action(body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
+        sprite_set_action((struct SpriteObj *)body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
         body = (struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8);
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
         ((struct MsBits *)&body->sprite->flags)->mode = 1;
         owner->state = state_hero_sprite_check;
         set_slot_value(0x53, -1);
@@ -1093,8 +1095,8 @@ void state_heroes_anim_stop(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        sprite_set_action((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8, -1, -1, 0);
-        sprite_set_action((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8), -1, -1, 0);
         flags = gWorld->flags0B.byte;
         mask = ~1;
         mask &= flags;
@@ -1134,13 +1136,13 @@ void state_menu_build(struct Owner *owner)
         i = 0;
         do
         {
-            menu_entry_refresh(menu_root(), (u8)i, 0);
+            menu_entry_refresh((struct MenuTable *)menu_root(), (u8)i, 0);
             entry = i + 1;
-            menu_entry_refresh(menu_root(), (u8)entry, 0);
+            menu_entry_refresh((struct MenuTable *)menu_root(), (u8)entry, 0);
             entry = i + 2;
-            menu_entry_refresh(menu_root(), (u8)entry, 0);
+            menu_entry_refresh((struct MenuTable *)menu_root(), (u8)entry, 0);
             entry = i + 3;
-            menu_entry_refresh(menu_root(), (u8)entry, 0);
+            menu_entry_refresh((struct MenuTable *)menu_root(), (u8)entry, 0);
             i += 4;
             if (i > 7)
             {

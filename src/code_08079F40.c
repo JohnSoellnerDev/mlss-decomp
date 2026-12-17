@@ -230,7 +230,8 @@ struct PalMode
 
 extern u32 gUnk_03000FC0;
 extern u8 gUnk_03000BD4;
-extern struct SlotWorld *gWorld;
+struct World;
+extern struct World *gWorld;
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000280[];

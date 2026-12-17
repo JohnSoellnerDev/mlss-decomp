@@ -208,7 +208,7 @@ void task_wait_idle(struct TaskNode *task);
 void obj_finish_anim(struct SpriteObj *obj);
 void task_slide_back(struct TaskNode *task);
 void popup_wave_step(void);
-void sprite_set_action(struct SpriteObj *obj, u32 action, u32 anim, u32 a3);
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 void oam_write_tiles(void *tiles, s32 x, s32 y, u32 prio, u32 right);
 u8 is_state_busy(void);
 void state_clear_mode_bit(void);

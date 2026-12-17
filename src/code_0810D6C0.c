@@ -201,7 +201,8 @@ extern u16 gUnk_02000048;
 
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 struct Obj *list_add_task(void *list, void *next);
-struct Obj *task_create_list_4c(u32 next, u32 obj);
+struct TaskNode;
+struct TaskNode *task_create_list_4c(void *fn, void *obj);
 extern u8 *gWorkBuf;
 extern u8 gGaugeTableC[];
 struct GlyphIndexTable
@@ -213,7 +214,8 @@ struct GlyphIndexTable
 
 extern u32 gMapTable[];
 extern struct GlyphIndexTable gGlyphIndexTable;
-void obj_release_node(struct Obj *node);
+struct SpriteObj;
+void obj_release_node(struct SpriteObj *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);
 struct Obj *raster_line_add(void *fn, u32 kind, u32 arg);
@@ -225,14 +227,14 @@ void release_slot_objects(void)
 
     if (slot != 0)
     {
-        obj_release_node(slot->unk8);
+        obj_release_node((struct SpriteObj *)slot->unk8);
         gWorld->slotObjs[0] = 0;
         slot->unk4 = 0;
     }
     slot = gWorld->slotObjs[1];
     if (slot != 0)
     {
-        obj_release_node(slot->unk8);
+        obj_release_node((struct SpriteObj *)slot->unk8);
         gWorld->slotObjs[1] = 0;
         slot->unk4 = 0;
     }
@@ -245,7 +247,7 @@ void release_slot_object(u32 index)
 
     if (slot != 0)
     {
-        obj_release_node(slot->unk8);
+        obj_release_node((struct SpriteObj *)slot->unk8);
         gWorld->slotObjs[index] = 0;
         slot->unk4 = 0;
     }
@@ -592,7 +594,7 @@ void start_timer_display(void)
 
     if (gWorld->timerObj == 0)
     {
-        timerTask = task_create_list_4c((u32)scroll_text_step, 0);
+        timerTask = (struct Obj *)task_create_list_4c((void *)(u32)scroll_text_step, (void *)0);
         gWorld->timerObj = timerTask;
         gWorld->flags0B.bits.bit6 = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, (u32)update_voice_message);
@@ -917,7 +919,7 @@ s32 set_status_entry(u32 value, struct Obj *dst, u32 flag)
     obj = (struct Obj *)gWorld->statusObj;
     if (obj == 0)
     {
-        obj = task_create_list_4c(0, 0);
+        obj = (struct Obj *)task_create_list_4c(0, 0);
         gWorld->statusObj = obj;
         obj->unk12 = value;
         obj->unk14 = flag;

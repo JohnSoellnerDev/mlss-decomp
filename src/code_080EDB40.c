@@ -186,7 +186,8 @@ void set_half_23e(void *obj, s32 speed);
 #define MOTION_BY_TIME 4
 extern u8 *gEffectState;
 extern const u32 gRecordPtrTable[];
-void obj_set_sprite_link(struct Entity *ent, u32 link);
+struct FieldObj;
+void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
 /* Script command on one entity of the owner's list: args are (slot, op, value).
    op 0: set the entity's sprite link to value.
@@ -206,7 +207,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
     switch (*args++)
     {
     case 0:
-        obj_set_sprite_link(ent, *args);
+        obj_set_sprite_link((struct FieldObj *)ent, *args);
         break;
     case 1:
         ((struct EntityFlagBits *)ent)->bit2_20E = *args;

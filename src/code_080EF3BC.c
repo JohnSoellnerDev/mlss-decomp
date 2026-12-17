@@ -822,7 +822,8 @@ extern u8 gTextWidthTable[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
 
-u32 text_run_layout(u8 *obj, void *dataPtr, u32 mode);
+struct SlotState;
+u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
@@ -834,7 +835,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 
     if (width == 0)
     {
-        width = (((text_run_layout(gUnk_03000FCC, text, 0) >> 16) & 0xFF) + 7) >> 3;
+        width = (((text_run_layout((struct SlotState *)gUnk_03000FCC, text, 0) >> 16) & 0xFF) + 7) >> 3;
     }
     x = 0x70 - (width + 2) * 4;
     if (x < 0)

@@ -1251,13 +1251,13 @@ u8 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other)
     return 0;
 }
 
-void obj_halt(struct CompanionObj *obj, u8 flag);
+void obj_halt(struct Obj *obj, u8 entry);
 u8 obj_target_in_reach(struct CompanionObj *obj, struct CompanionObj *target);
-void obj_random_cell(struct CompanionObj *obj, s32 kind);
-void zone_target_check(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
-u32 distance_xy(struct CompanionObj *a, struct CompanionObj *b);
+void obj_random_cell(struct Obj *obj, s32 baseKind);
+void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot);
+u32 distance_xy(struct Obj *from, struct Obj *to);
 void start_move_to_3d(struct CompanionObj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
-u8 step_pos_xyz(struct CompanionObj *obj);
+u8 step_pos_xyz(struct Obj *obj);
 void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
@@ -1290,7 +1290,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     if ((sensor->unk18 << 8) > target->z + target->dz || (sensor->unk1A << 8) < target->z + target->dz)
     {
     halt:
-        obj_halt(obj, 1);
+        obj_halt((struct Obj *)obj, 1);
         return;
     }
     dx = target->x - obj->x;
@@ -1325,7 +1325,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
                 ai->index = ai->anim158->unk1E;
         }
         ai->timer = 0;
-        obj_random_cell(obj, 4);
+        obj_random_cell((struct Obj *)obj, 4);
         *slot = (u32)zone_target_check;
         return;
     }
@@ -1350,11 +1350,11 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         speed = obj->speed2F8;
     else
         speed = obj->speed23E;
-    if ((s32)distance_xy(target, obj) <= 0x2000)
+    if ((s32)distance_xy((struct Obj *)target, (struct Obj *)obj) <= 0x2000)
         z = target->z + target->dz + 0x800;
     else
         z = target->z + target->dz + 0x2900;
     start_move_to_3d(obj, target->x, target->y, z, speed, zero);
-    step_pos_xyz(obj);
+    step_pos_xyz((struct Obj *)obj);
     ai->timer++;
 }

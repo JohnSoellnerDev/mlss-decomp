@@ -897,7 +897,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     }
 }
 
-u32 lang_table_pair(struct TextHolder *holder, u8 **table);
+u32 lang_table_pair(u32 unused0, u8 **table);
 u32 free_list_alloc(void *st, u32 size);
 void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height);
 void set_obj_fields(struct TextHolder *holder, struct TextSlot *slot, u32 index, u32 width, u8 height, u16 a6, u16 flags);
@@ -926,7 +926,7 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
     vu32 *dma;
 
     if (width == 0)
-        width = lang_table_pair(holder, langTable) >> 16;
+        width = lang_table_pair((u32)holder, langTable) >> 16;
     text = langTable[gSys.lang];
     if ((flags & 7) == 2)
     {
@@ -1008,7 +1008,8 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
     }
 }
 
-u32 text_run_layout(void *obj, void *dataPtr, u32 mode);
+struct SlotState;
+u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
 u32 free_list_alloc(void *st, u32 size);
 void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height);
 void set_obj_fields(struct TextHolder *holder, struct TextSlot *slot, u32 index, u32 width, u8 height, u16 a6, u16 flags);
@@ -1039,7 +1040,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     vu32 *dma;
 
     if (width == 0)
-        width = text_run_layout(holder, text, 0) >> 16;
+        width = text_run_layout((struct SlotState *)holder, text, 0) >> 16;
     if ((flags & 7) == 2)
     {
         if (height < 4)
@@ -1127,12 +1128,13 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
 }
 
 u32 track_run(struct TextPrinter *printer);
-void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot *slot);
-void text_mode_update(struct TextHolder *holder, u32 sound, u32 mode);
+struct SlotRec;
+void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec);
+void text_mode_update(u32 unused, u32 sound, u32 mode);
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
-u8 *text_copy_entry(u8 *dst, u16 idx);
-u8 *format_decimal(u8 *dst, u16 width, s32 value);
+char *text_copy_entry(char *dst, u16 idx);
+void *format_decimal(void *dst, u16 width, s32 value);
 extern u8 *gStrEqual;
 extern u8 *gStrNotEqual;
 u16 text_layer_step(struct TextHolder *holder)
@@ -1337,7 +1339,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 goto loop;
             break;
         case 1:
-            slot_tile_upload_draw_obj_tiles(holder, slot);
+            slot_tile_upload_draw_obj_tiles((struct ObjWithState *)holder, (struct SlotRec *)slot);
             slot->unk42_b1 = 1;
             slot->unk42_b0 = 0;
             mode = 0;
@@ -1451,7 +1453,7 @@ u16 text_layer_step(struct TextHolder *holder)
                         clear_slot_rect((struct ObjWithState *)holder, (u16)i);
                         holder->obj->flags1B2 &= ~cleared;
                         cleared = 0;
-                        text_mode_update(holder, slot->sound, mode);
+                        text_mode_update((u32)holder, slot->sound, mode);
                         slot->unk41_b3 = 0;
                         continue;
                     }
@@ -1465,7 +1467,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 {
                     emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
                     drawn |= 1 << i;
-                    text_mode_update(holder, slot->sound, mode);
+                    text_mode_update((u32)holder, slot->sound, mode);
                     slot->unk41_b3 = 0;
                     continue;
                 }
@@ -1483,7 +1485,7 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
         drawn |= 1 << i;
-        text_mode_update(holder, slot->sound, mode);
+        text_mode_update((u32)holder, slot->sound, mode);
         slot->unk41_b3 = (mode == 0 || mode == 2) ? 0 : 3;
     }
     if (drawn == 0 || holder->obj->frame > 1)

@@ -226,8 +226,9 @@ void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
 struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u8 sub_obj_running(void *menu);
-void obj_release_parts(void *parts, u32 mode);
-void menu_obj_free(void *obj, u32 kind);
+struct MapObj;
+void obj_release_parts(struct MapObj *obj, u32 mode);
+void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 
 
 /* state bits of an object and the link flags that update them */
@@ -297,7 +298,7 @@ extern const u16 gSpriteSelectAnimTable[];
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
-void *menu_obj_init(void *obj, u32 a, const void *table, u32 c);
+struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
 void *map_obj_start(void *obj, u32 a, u8 *table, u32 c, s32 x, s32 y, void *d);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
@@ -345,7 +346,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     window->block = block;
     *(struct MapWindow **)(block + 0x14) = window;
     set_flag_2_2(block);
-    fader = menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
+    fader = (u8 *)menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
     set_flag_2_2(fader);
@@ -456,7 +457,7 @@ void window_state_step(struct MapWindow *window)
             run_pending_obj_callbacks();
             if (window->map != NULL)
             {
-                obj_release_parts(window->map, 3);
+                obj_release_parts((struct MapObj *)window->map, 3);
             }
             if (window->block != NULL)
             {
@@ -465,7 +466,7 @@ void window_state_step(struct MapWindow *window)
             }
             if (window->fader != NULL)
             {
-                menu_obj_free(window->fader, 3);
+                menu_obj_free((struct MenuTable *)window->fader, 3);
             }
             task_remove((struct ListNode *)window, 3);
         }

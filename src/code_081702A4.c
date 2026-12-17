@@ -68,7 +68,8 @@ struct Obj;
 void obj_copy_mode_fields(struct Obj *obj);
 struct BigObj;
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
-void list_insert(void *list, void *node);
+struct ObjList;
+void list_insert(struct ObjList *list, struct Obj *obj);
 void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 
 extern const u8 gClassEc78[];
@@ -76,9 +77,11 @@ extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 extern u16 gUnk_02000050[];
 extern s16 gLanguageRowOffsets[];
-u8 timer_tick(void *timer);
-void palette_fill(u32 v);
-void obj_copy_pos_to_shadow(void *src);
+struct Timer;
+u8 timer_tick(struct Timer *timer);
+void palette_fill(u16 color);
+struct TweenObj;
+void obj_copy_pos_to_shadow(struct TweenObj *obj);
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, ByteArg flag);
@@ -115,10 +118,10 @@ struct HudSprite
 #define HUD_DIGITS 0x290
 
 void obj_update_frame_flags(void *obj);
-void obj_script_step(void *obj);
+u32 obj_script_step(struct BigObj *obj);
 u8 gate_flag_set(u16 mask);
-u8 obj_is_done(void *obj);
-void obj_set_table_fields(void *obj, const void *table);
+u8 obj_is_done(struct Obj *obj);
+void obj_set_table_fields(struct Obj *obj, void *table);
 extern const u8 gSlotHudUpScript[];
 extern const u8 gSlotHudDownScript[];
 extern const u8 gSlotHudLeftScript[];
@@ -627,7 +630,7 @@ void obj_reset_hud_tiles(struct SlotObj *obj)
 void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
 {
     obj_copy_mode_fields((struct Obj *)(struct SlotObj *)cursor);
-    obj_script_step(cursor);
+    obj_script_step((struct BigObj *)cursor);
     if (gate_flag_set(1))
     {
         s32 col = cursor->unk6C * 2 + 8;
@@ -639,7 +642,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
         dst[0x20] = *(u16 *)0x060068FC;
         dst[0x21] = *(u16 *)0x060068FE;
     }
-    if (obj_is_done(cursor) && !(board->flagsE8 & 0x80))
+    if (obj_is_done((struct Obj *)cursor) && !(board->flagsE8 & 0x80))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
         {
@@ -659,7 +662,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x0600697C;
                         dst[0x21] = *(u16 *)0x0600697E;
                     }
-                    obj_set_table_fields(cursor, gSlotHudUpScript);
+                    obj_set_table_fields((struct Obj *)cursor, (void *)gSlotHudUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
@@ -674,7 +677,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x060069FC;
                         dst[0x21] = *(u16 *)0x060069FE;
                     }
-                    obj_set_table_fields(cursor, gSlotHudDownScript);
+                    obj_set_table_fields((struct Obj *)cursor, (void *)gSlotHudDownScript);
                 }
             }
         }
@@ -688,7 +691,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                     obj_setup_slot(cursor, (cursor->unk6C << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
                     cursor->unk56 = 1;
                     cursor->unk52 = 6;
-                    obj_script_step(cursor);
+                    obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
             }
@@ -700,7 +703,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                     obj_setup_slot(cursor, (cursor->unk6C << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
                     cursor->unk56 = 1;
                     cursor->unk52 = 2;
-                    obj_script_step(cursor);
+                    obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
             }
@@ -719,7 +722,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
 void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
 {
     obj_copy_mode_fields((struct Obj *)(struct SlotObj *)cursor);
-    obj_script_step(cursor);
+    obj_script_step((struct BigObj *)cursor);
     if (gate_flag_set(2))
     {
         s32 col = cursor->unk6C * 0x40 + 0xC0;
@@ -731,7 +734,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
         dst[0x20] = *(u16 *)0x06006D44;
         dst[0x21] = *(u16 *)0x06006D46;
     }
-    if (obj_is_done(cursor) && !(board->flagsE8 & 0x80))
+    if (obj_is_done((struct Obj *)cursor) && !(board->flagsE8 & 0x80))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
         {
@@ -751,7 +754,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x06006D48;
                         dst[0x21] = *(u16 *)0x06006D4A;
                     }
-                    obj_set_table_fields(cursor, gSlotHudLeftScript);
+                    obj_set_table_fields((struct Obj *)cursor, (void *)gSlotHudLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
@@ -766,7 +769,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x06006D4C;
                         dst[0x21] = *(u16 *)0x06006D4E;
                     }
-                    obj_set_table_fields(cursor, gSlotHudRightScript);
+                    obj_set_table_fields((struct Obj *)cursor, (void *)gSlotHudRightScript);
                 }
             }
         }
@@ -780,7 +783,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                     obj_setup_slot(cursor, 0x3000, 0, (cursor->unk6C << 12) + 0x3C00, 8, (u8)0);
                     cursor->unk56 = 1;
                     cursor->unk52 = 0;
-                    obj_script_step(cursor);
+                    obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
             }
@@ -792,7 +795,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                     obj_setup_slot(cursor, 0x3000, 0, (cursor->unk6C << 12) + 0x3C00, 8, (u8)0);
                     cursor->unk56 = 1;
                     cursor->unk52 = 4;
-                    obj_script_step(cursor);
+                    obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
             }
@@ -816,14 +819,14 @@ struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
     obj_init_big((struct BigObj *)obj, 0xA);
     obj->classPtr = gClassEc78;
     obj->childA = (struct SlotChild *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair0, 0), 0xB);
-    list_insert(list, obj->childA);
+    list_insert(list, (struct Obj *)obj->childA);
     obj_create_sprite_10((struct Obj *)obj->childA, 4, 0x5009, 0, 0x11, 2);
     obj->childA->unk18 = 0x6E00;
     sprite = obj->childA->sprite;
     sprite[0x12] |= 0x10;
 
     obj->childB = (struct SlotChild *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair1, 0), 0xC);
-    list_insert(list, obj->childB);
+    list_insert(list, (struct Obj *)obj->childB);
     obj_create_sprite_10((struct Obj *)obj->childB, 4, 0x5009, 0, 0x10, 2);
     obj->childB->unk20 = 0x5C00;
     sprite = obj->childB->sprite;
@@ -921,17 +924,19 @@ extern u8 gUnk_02000008[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000260[];
 
-void timer_init_default(void *timer);
+struct Timer;
+void timer_init_default(struct Timer *timer);
 void clear_gate_flags(void);
 void timer_set(void *timer, u32 limit);
-u8 get_flag_bit(u32 flag);
+u8 get_flag_bit(u32 flagId);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void *obj_init_empty(void *block);
-void vram_load_packed(const void *src, void *dst);
+void vram_load_packed(const u8 *src, void *dst);
 void cpu_set(void *src, void *dst, u32 control);
-void *obj_clear(void *block, u32 a);
-void obj_list_update_pos(void *list, u32 a, u32 b);
-void obj_set_frame_table(void *obj, const void *table);
+struct TweenObj;
+struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
+void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
+void obj_set_frame_table(struct Obj *obj, void *table);
 void obj_update_frame_flags(void *obj);
 
 struct HudModeBits
@@ -951,7 +956,7 @@ struct HudCounterObj
 static inline void hud_sprite_setup(struct HudSprite *sprite, u32 id)
 {
     obj_create_sprite_10((struct Obj *)sprite, 0, id, 1, 0, 3);
-    obj_set_frame_table(sprite, gSpriteFrameBaseByMode);
+    obj_set_frame_table((struct Obj *)sprite, (void *)gSpriteFrameBaseByMode);
     sprite->unk52 = 2;
     obj_update_frame_flags(sprite);
 }
@@ -971,7 +976,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
 
     task_insert((struct ListNode *)scene, prio, taskArg);
     scene->classPtr = gClassScene;
-    timer_init_default(&scene->timer40);
+    timer_init_default((struct Timer *)(&scene->timer40));
     clear_gate_flags();
     timer_set(&scene->timer40, 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 0, 0x20);
@@ -1069,7 +1074,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         sprite->unk70 = 0;
         sprite->unk74 = 0;
         scene->spriteA = sprite;
-        list_insert(list, sprite);
+        list_insert(list, (struct Obj *)sprite);
     }
     {
         void *list = scene->list;
@@ -1083,7 +1088,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         sprite->unk70 = 0;
         sprite->unk74 = 0;
         scene->spriteB = sprite;
-        list_insert(list, sprite);
+        list_insert(list, (struct Obj *)sprite);
     }
     {
         void *list = scene->list;
@@ -1099,7 +1104,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         obj_init_counters((struct HudObj *)counters);
         obj_restore_counter_tiles((struct EffectObj *)counters);
         scene->counters = counters;
-        list_insert(list, counters);
+        list_insert(list, (struct Obj *)counters);
     }
     scene->clearBlock = obj_clear(heap_alloc2(0x30, 0, gHeapTagHudCounterB, 0), 0xD);
     scene->hud = obj_create_hud_counter(heap_alloc2(0x110, 0, gHeapTagHudCounterObj, 0), scene->list);
@@ -1134,7 +1139,7 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
         obj->state = 1;
         /* fall through */
     case 1:
-        if (timer_tick(&obj->timer40))
+        if (timer_tick((struct Timer *)(&obj->timer40)))
             obj->state = 2;
         break;
     case 2:
@@ -1150,7 +1155,7 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
         slot_hud_obj_state4_if_flag8((struct HudObj *)obj);
         break;
     case 6:
-        if (timer_tick(&obj->timer40))
+        if (timer_tick((struct Timer *)(&obj->timer40)))
             obj->state = 7;
         break;
     case 7:
@@ -1258,8 +1263,8 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             struct HudSprite *counters;
 
             obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, gPartBScriptAfterARelease);
-            obj_set_table_fields(obj->scriptB, gPartCScriptAfterARelease);
+            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptAfterARelease);
+            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptAfterARelease);
             obj->stage48 = 6;
             board = obj->board;
             board->numD8 = 0;
@@ -1277,8 +1282,8 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
         case 2:
         case 999:
             obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, gPartBScriptWindowLayout);
-            obj_set_table_fields(obj->scriptB, gPartCScriptWindowLayout);
+            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptWindowLayout);
+            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptWindowLayout);
             obj->stage48 = 7;
             break;
         case 3:
@@ -1286,8 +1291,8 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             struct SlotObj *board;
 
             obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, gPartBScriptModes34);
-            obj_set_table_fields(obj->scriptB, gPartCScriptModes34);
+            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptModes34);
+            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptModes34);
             obj->flags50 |= 4;
             obj->stage48 = 4;
             board = obj->board;
@@ -1299,8 +1304,8 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
         }
         case 4:
             obj_release_and_flush(obj->window20, 0);
-            obj_set_table_fields(obj->scriptA, gPartBScriptModes34);
-            obj_set_table_fields(obj->scriptB, gPartCScriptModes34);
+            obj_set_table_fields(obj->scriptA, (void *)gPartBScriptModes34);
+            obj_set_table_fields(obj->scriptB, (void *)gPartCScriptModes34);
             obj->flags50 |= 2;
             obj->stage48 = 5;
             obj_reset_hud_tiles(obj->board);

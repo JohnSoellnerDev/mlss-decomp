@@ -9,7 +9,8 @@
 #include "struct/sys.h"
 
 extern struct Sys gSys;
-void menu_entry_refresh(void *ctx, u32 id, u32 value);
+struct MenuTable;
+u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 typedef u32 MetatileId;
 void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg);

@@ -180,11 +180,13 @@ extern u8 *gUnk_03000FC0;
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 extern const u8 gFrameAttrTable[];
-void obj_random_cell(struct Obj *obj, s32 zero);
-void obj_halt(struct Obj *obj, u8 flag);
-void zone_move_handler(void);
-void enter_zone_move(void);
-void enter_zone_entry(void);
+void obj_random_cell(struct Obj *obj, s32 baseKind);
+void obj_halt(struct Obj *obj, u8 entry);
+struct OwnerObj;
+struct CompanionObj;
+void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
+void enter_zone_move(s32 unused, struct Obj *obj, void **handler_slot);
+void enter_zone_entry(s32 unused, struct Obj *obj, void **handler_slot);
 void obj_jump_step(s32 unused, struct Obj *obj, void **slot);
 void obj_air_step(s32 unused, struct Obj *obj, void **slot);
 void zone_timer_step(void *parent, struct Obj *obj, void **slot);
@@ -192,7 +194,8 @@ void zone_start_move(void *parent, struct Obj *obj, void **slot);
 u8 obj_target_in_reach(struct Obj *obj, s32 target);
 void obj_apply_speed_xy(s32 unused, struct Obj *obj);
 void load_anim_tables_plain(struct Obj *obj);
-void zone_entry_handler(void);
+struct Owner;
+void zone_entry_handler(struct Owner *parent, struct Obj *obj);
 void zone_pick_handler(void *parent, struct Obj *obj, void **out);
 void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot);
 void spawn_small_handler(s32 unused0, s32 unused1, void **slot);
@@ -1333,7 +1336,8 @@ extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
 extern const u8 gHeapTagWindowObj[];
 void obj_setup_tiles(void *obj, const void *src, u32 w, u32 h, u32 x, u32 y, void *vram, u32 extra);
-void *obj_clear_bounds(void *obj);
+struct EffectB;
+struct EffectB *obj_clear_bounds(struct EffectB *obj);
 
 static inline void window_set_unkA2(void *window, u16 value)
 {

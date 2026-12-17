@@ -29,7 +29,8 @@ struct BigObj;
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 struct Obj;
 void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
-void list_insert(void *list, void *node);
+struct ObjList;
+void list_insert(struct ObjList *list, struct Obj *obj);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void timer_set(void *timer, u32 limit);
 extern const u8 gHeapTagAnimTaskData[];
@@ -208,18 +209,20 @@ struct ChildObj
 #define SPRITE_MIRROR_FLIP 0x40
 
 extern const u8 gChaseReturnTable[];
-u32 timer_tick(void *timer);
-void palette_fill(u32 v);
-void obj_copy_pos_to_shadow(void *src);
-void obj_script_step(void *obj);
+struct Timer;
+u8 timer_tick(struct Timer *timer);
+void palette_fill(u16 color);
+struct TweenObj;
+void obj_copy_pos_to_shadow(struct TweenObj *obj);
+u32 obj_script_step(struct BigObj *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *part, s32 pos, s32 a, s32 b, s32 c, ByteArg d);
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 #define OBJ_SETUP_SLOT_FLAG ((void (*)(void *, s32, s32, s32, s32, SlotFlagArg))obj_setup_slot)
-u32 obj_is_done(void *obj);
-u32 get_flag_bit(u32 id);
-void obj_init_class_38fa(void *part, u32 v);
-void obj_list_update_pos(void *children, u32 a, u32 b);
+u8 obj_is_done(struct Obj *obj);
+u8 get_flag_bit(u32 flagId);
+void obj_init_class_38fa(struct Obj *obj, u32 offset);
+void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 extern const u8 gText[];
 
 static inline u32 sys_lang(void)
@@ -317,9 +320,9 @@ struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
     obj_init_big((struct BigObj *)obj, 0);
     obj->classC = (u32)gPairClass;
     obj->part6C = pair_part_init(heap_alloc2(0x7C, 0, gHeapTagPairPart, 0), 1, 0x5000);
-    list_insert(partList, obj->part6C);
+    list_insert(partList, (struct Obj *)obj->part6C);
     obj->part70 = pair_part_init(heap_alloc2(0x7C, 0, gHeapTagPairPartB, 0), 0, 0xA000);
-    list_insert(partList, obj->part70);
+    list_insert(partList, (struct Obj *)obj->part70);
     obj_create_sprite_10((struct Obj *)obj, 4, 0x5007, 0, 2, 2);
     obj->unk78 = 0;
     *(s32 *)&obj->part74 = 0;
@@ -426,13 +429,13 @@ struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y
     obj_init_big((struct BigObj *)obj, 2);
     obj->classC = (u32)gStackClass;
     obj->part6C = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart1, 0), 3);
-    list_insert(list, obj->part6C);
+    list_insert(list, (struct Obj *)obj->part6C);
     obj_create_sprite_10((struct Obj *)obj->part6C, 4, 0x5007, 0, 3, 2);
     obj->part70 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart2, 0), 4);
-    list_insert(list, obj->part70);
+    list_insert(list, (struct Obj *)obj->part70);
     obj_create_sprite_10((struct Obj *)obj->part70, 4, 0x5007, 0, 4, 2);
     obj->part74 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart3, 0), 5);
-    list_insert(list, obj->part74);
+    list_insert(list, (struct Obj *)obj->part74);
     if (x > 0x7800)
     {
         upperSprite = obj->part6C->sprite;
@@ -608,7 +611,7 @@ struct ChaseLine
     s32 y2;
 };
 
-void obj_list_unlink(void *list, void *obj);
+void obj_list_unlink(struct ObjList *list, struct Obj *node);
 
 s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, void *left, void *right)
 {
@@ -737,7 +740,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         r = ball->radius;
         if (y - r > 0xA000)
         {
-            obj_list_unlink(list, ball);
+            obj_list_unlink(list, (struct Obj *)ball);
             if (ball != 0)
                 ball->cls->destroy((u8 *)ball + ball->cls->thisOffset, 3);
         }
@@ -749,7 +752,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         if (ball->y - ball->radius > 0xA000 || (dot = ball->x) + (r = ball->radius) < 0 || (r = dot - r) > 0xF000)
         {
             points = ball->points;
-            obj_list_unlink(list, ball);
+            obj_list_unlink(list, (struct Obj *)ball);
             if (ball != 0)
                 ball->cls->destroy((u8 *)ball + ball->cls->thisOffset, 3);
             return (s8)gChaseReturnTable[points];
@@ -759,12 +762,14 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
     return 0;
 }
 
-void timer_init_default(void *timer);
+struct Timer;
+void timer_init_default(struct Timer *timer);
 void *obj_init_empty(void *list);
-void *obj_clear(void *obj, u32 a);
-void obj_set_pos(void *obj, s32 x, s32 y);
-void obj_tween_step(void *obj);
-void vram_load_packed(const void *src, void *dst);
+struct TweenObj;
+struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
+void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
+u32 obj_tween_step(struct TweenObj *obj);
+void vram_load_packed(const u8 *src, void *dst);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gStageClass[];
 extern const u8 gHeapTagListBlock[];
@@ -821,7 +826,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   u16 winPrio;
   task_insert((struct ListNode *)obj, prio, data);
   obj->cls = (struct StageClass *) gStageClass;
-  timer_init_default(&obj->timer4C);
+  timer_init_default((struct Timer *)(&obj->timer4C));
   obj->flags6E = 0;
   timer_set(&obj->timer4C, 0x20);
   anim_task_start(heap_alloc2(0x24, 0, gHeapTagAnimTaskData, 0), 8, gHeapTagAnimTaskData, 0, 0x20);
@@ -878,9 +883,9 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->stage = 0;
   obj->substate = 0;
   obj->unk60 = 0;
-  list_insert(obj->children, obj->partA = (struct PartA *) obj_create_pair_children(heap_alloc2(0x8C, 0, gHeapTagPairChildren, 0), obj->children));
-  list_insert(obj->children, obj->part30 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackA, 0), obj->children, 0, 0x8000, 0x80));
-  list_insert(obj->children, obj->part34 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackB, 0), obj->children, 0xF000, 0x8000, -0x80));
+  list_insert(obj->children, (struct Obj *)(obj->partA = (struct PartA *) obj_create_pair_children(heap_alloc2(0x8C, 0, gHeapTagPairChildren, 0), obj->children)));
+  list_insert(obj->children, (struct Obj *)(obj->part30 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackA, 0), obj->children, 0, 0x8000, 0x80)));
+  list_insert(obj->children, (struct Obj *)(obj->part34 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackB, 0), obj->children, 0xF000, 0x8000, -0x80)));
   obj->placed38 = (struct PlacedObj *)obj_create_group(heap_alloc2(0x54, 0, gHeapTagTween, 0), obj->children, best);
   anim = heap_alloc2(0x20, 0, gHeapTagPair, 0);
   list = obj->children;
@@ -897,11 +902,11 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj_set_wait_60((struct EffectObj *)anim);
   obj_update_anim_pair((struct DigitPair *)anim, 1, 0);
   obj->anim3C = anim;
-  list_insert(obj->children, obj->target = (struct StageTarget *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7));
+  list_insert(obj->children, (struct Obj *)(obj->target = (struct StageTarget *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7)));
   obj_create_sprite_10((struct Obj *)obj->target, 4, 0x5007, 0, 0xA, 2);
   ((struct ChildPart *) obj->target)->x = 0x12000;
   ((struct ChildPart *) obj->target)->y = 0x7000;
-  list_insert(obj->children, obj->part48 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA));
+  list_insert(obj->children, (struct Obj *)(obj->part48 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA)));
   obj_create_sprite_10((struct Obj *)obj->part48, 4, 0x5007, 0, 0x25, 2);
   ((union 
   {
@@ -941,7 +946,7 @@ void obj_step_stages(struct StageObj *game)
         game->stage = STACK_STAGE_FADE_IN;
         break;
     case STACK_STAGE_FADE_IN:
-        if ((u8)timer_tick(&game->timer4C))
+        if ((u8)timer_tick((struct Timer *)(&game->timer4C)))
             game->stage = STACK_STAGE_INTRO;
         break;
     case STACK_STAGE_INTRO:
@@ -957,7 +962,7 @@ void obj_step_stages(struct StageObj *game)
         obj_tween_state((struct EffectObj *)game);
         break;
     case STACK_STAGE_FADE_OUT:
-        if ((u8)timer_tick(&game->timer4C))
+        if ((u8)timer_tick((struct Timer *)(&game->timer4C)))
             game->stage = STACK_STAGE_EXIT;
         break;
     case STACK_STAGE_EXIT:
@@ -1104,7 +1109,7 @@ void obj_step_stage2(struct StageObj *obj)
             return;
         }
     }
-    obj_script_step(obj->target);
+    obj_script_step((struct BigObj *)obj->target);
     bounce = obj->partA->bounce1;
     bounce->unk70 += 0x20;
     if (bounce->unk70 > 0x100)
@@ -1116,8 +1121,8 @@ void obj_step_stage2(struct StageObj *obj)
         bounce->unk70 = 0x100;
     obj_step_bounce((struct EffectObj *)bounce);
     obj_aim_children((struct ChildObj *)obj->partA);
-    obj_script_step(obj->part30);
-    obj_script_step(obj->part34);
+    obj_script_step((struct BigObj *)obj->part30);
+    obj_script_step((struct BigObj *)obj->part34);
     obj_place_children((struct DigitPanel *)obj->placed38, 0);
     obj_update_anim_pair((struct DigitPair *)obj->anim3C, 0, 0);
 
@@ -1148,7 +1153,7 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 2:
-        if ((u8)obj_is_done(obj->target))
+        if ((u8)obj_is_done((struct Obj *)obj->target))
         {
             r = (u8)get_flag_bit(0x1F1);
             if (r == 0)
@@ -1189,7 +1194,7 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 5:
-        if ((u8)obj_is_done(obj->target))
+        if ((u8)obj_is_done((struct Obj *)obj->target))
             obj->substate = 6;
         break;
     case 6:
@@ -1203,24 +1208,24 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 7:
-        if ((u8)obj_is_done(obj->part30))
+        if ((u8)obj_is_done((struct Obj *)obj->part30))
         {
-            obj_init_class_38fa(obj->part30, 0x1E);
+            obj_init_class_38fa((struct Obj *)obj->part30, 0x1E);
             obj->substate = 8;
         }
         break;
     case 8:
-        if ((u8)obj_is_done(obj->part30))
+        if ((u8)obj_is_done((struct Obj *)obj->part30))
         {
             obj->substate = 9;
-            obj_init_class_38fa(obj->part30, 0x40);
+            obj_init_class_38fa((struct Obj *)obj->part30, 0x40);
         }
         break;
     case 9:
-        if ((u8)obj_is_done(obj->part30))
+        if ((u8)obj_is_done((struct Obj *)obj->part30))
         {
             obj->substate = 10;
-            obj_init_class_38fa(obj->part30, 0x1E);
+            obj_init_class_38fa((struct Obj *)obj->part30, 0x1E);
             obj->part30->unk84 = obj->part30->unk88 = obj->part34->unk84 = obj->part34->unk88 = 0;
         }
         else
@@ -1230,7 +1235,7 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 10:
-        if ((u8)obj_is_done(obj->part30))
+        if ((u8)obj_is_done((struct Obj *)obj->part30))
         {
             obj->stage = 3;
             obj->substate = 0;
@@ -1246,7 +1251,7 @@ void obj_step_stage2(struct StageObj *obj)
 extern const u8 gHeapTagPuff[];
 extern const u8 gParticleClass[];
 extern const s8 gPuffBaseTable[];
-s32 obj_list_count_value(void *list, u32 kind);
+s32 obj_list_count_value(struct ObjList *list, u32 kind);
 /* One frame of the stack minigame's spawn stage. Start leaves the stage at once. Otherwise: the
    substate machine starts the puffs and bounces the two parts, the children and animations step,
    and the stage moves on when the bounce ends. */
@@ -1302,7 +1307,7 @@ void obj_spawn_phase(struct StageObj *obj)
                 }
                 if (++obj->unk6C > 15)
                     obj->unk6C = 0;
-                list_insert(obj->children, puff_init(heap_alloc2(0x80, 0, gHeapTagPuff, 0), puffKind));
+                list_insert(obj->children, (struct Obj *)puff_init(heap_alloc2(0x80, 0, gHeapTagPuff, 0), puffKind));
             }
         }
         if (stack_part_idle(obj->part30) && stack_part_idle(obj->part34))
@@ -1375,9 +1380,9 @@ void obj_step_stage4(struct StageObj *obj)
     ByteArg one = { 1 };
     s32 off;
 
-    obj_script_step(obj->target);
-    obj_script_step(obj->part30);
-    obj_script_step(obj->part34);
+    obj_script_step((struct BigObj *)obj->target);
+    obj_script_step((struct BigObj *)obj->part30);
+    obj_script_step((struct BigObj *)obj->part34);
     bounce = obj->partA->bounce1;
     bounce->unk70 -= 0x20;
     if (bounce->unk70 < -512)
@@ -1431,15 +1436,15 @@ void obj_step_stage4(struct StageObj *obj)
         obj->substate = 1;
         break;
     case 1:
-        if ((u8)obj_is_done(obj->part30))
+        if ((u8)obj_is_done((struct Obj *)obj->part30))
         {
             flag88_slot97_clear(obj->partA);
-            obj_init_class_38fa(obj->part30, 0x3C);
+            obj_init_class_38fa((struct Obj *)obj->part30, 0x3C);
             obj->substate = 2;
         }
         break;
     case 2:
-        if ((u8)obj_is_done(obj->part30))
+        if ((u8)obj_is_done((struct Obj *)obj->part30))
         {
             if (chaseCount == 0)
                 obj->substate = 3;
@@ -1455,7 +1460,7 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     case 4:
-        if ((u8)obj_is_done(obj->target))
+        if ((u8)obj_is_done((struct Obj *)obj->target))
         {
             if (obj->lastCount < obj->placed38->unk18)
             {
@@ -1521,7 +1526,7 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     case 5:
-        if ((u8)obj_is_done(obj->target))
+        if ((u8)obj_is_done((struct Obj *)obj->target))
             obj->substate = 6;
         break;
     case 6:

@@ -36,7 +36,8 @@ extern const u16 gRomLevelTable[];
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
-s32 obj_compare_depth(void *a, void *b);
+struct FieldObj;
+s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
 u32 obj_flags_2b5_07_set(void *obj);
 void obj_set_id(void *sub, u32 id);
 extern const s8 gRomAmountTable[];
@@ -258,7 +259,7 @@ u32 try_engage_pair(struct PairObj *obj, struct PairSub *other, u8 engage, u8 zo
                 obj_shift_state_slots((struct Obj *)obj->subB);
                 if ((obj->flags208 & 0x10) != 0)
                 {
-                    if (obj_compare_depth(other, (void *)other->ptr388) != 0)
+                    if (obj_compare_depth((struct FieldObj *)other, (void *)other->ptr388) != 0)
                     {
                         obj->flags2B8 |= 0x20;
                         obj->half26E = 60;
@@ -898,9 +899,9 @@ void update_sub_pair_layers(struct PairObj *obj)
        from the relative position, direction and the tiles under the first object's probes. */
     if (obj->subA->flags358 & 8)
         return;
-    if (obj_compare_depth(obj->subA, obj->subB) != 0 || (obj->subA->type26 & 0xC) || (obj->subB->type26 & 0xC))
+    if (obj_compare_depth((struct FieldObj *)obj->subA, (struct FieldObj *)obj->subB) != 0 || (obj->subA->type26 & 0xC) || (obj->subB->type26 & 0xC))
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
-    if (obj_compare_depth(obj->subA, obj->subB) != 0
+    if (obj_compare_depth((struct FieldObj *)obj->subA, (struct FieldObj *)obj->subB) != 0
         && obj->subA->unk14 + obj->subA->unk18 != obj->subB->unk14 + obj->subB->unk18)
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x10;
     if (obj->subA->byte54 == 1 && obj->subA->unk01 != -1)

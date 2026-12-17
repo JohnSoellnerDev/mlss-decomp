@@ -784,7 +784,8 @@ extern const u8 gRomMotionTable[];
 
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 u32 find_entry_code(struct SlotTable *tbl, u32 v);
-void menu_entry_refresh(void *entry, u32 idx, u32 arg);
+struct MenuTable;
+u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 
 /* Walks the world's sprite list. Each node counts its timer down: when it reaches 0 (or goes negative
    with flag 8 set in the entry's link flags), the entry is released, the node's buffer is freed and its
@@ -1408,7 +1409,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
             rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
-                menu_entry_refresh((struct SlotTable *)gWorld->menu248, (u8)i, 0);
+                menu_entry_refresh((struct MenuTable *)(struct SlotTable *)gWorld->menu248, (u8)i, 0);
                 sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
                 task->callback = NULL;
                 return;
@@ -1442,7 +1443,7 @@ void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode)
 
                 if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
                 {
-                    menu_entry_refresh((struct SlotTable *)gWorld->menu248, (u8)slot, (u8)mode);
+                    menu_entry_refresh((struct MenuTable *)(struct SlotTable *)gWorld->menu248, (u8)slot, (u8)mode);
                     break;
                 }
             }
@@ -1624,7 +1625,7 @@ void obj_bind_slots(struct PoolRecord *rec)
             {
                 if (other == NULL)
                 {
-                    menu_entry_refresh((struct SlotTable *)gWorld->menu248, (u8)i, 0);
+                    menu_entry_refresh((struct MenuTable *)(struct SlotTable *)gWorld->menu248, (u8)i, 0);
                     break;
                 }
                 if (!(other->flags12 & 0x20) && other != (struct SpriteEnt *)rec && ((other->mask14 >> firstSlot) & 1))

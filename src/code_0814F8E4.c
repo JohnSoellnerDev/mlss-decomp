@@ -76,7 +76,8 @@ enum TweenMode
 /* Tweens the sprite's horizontal scale (8.8, 0x100 = normal) to target */
 void obj_set_motion_a_08046AA4(void *obj, u32 mode, u32 relative, u32 target, u32 frames);
 /* Advances every running sprite tween by a frame */
-void obj_advance_axes(void *obj);
+struct FieldObj;
+void obj_advance_axes(struct FieldObj *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 /* A u8 argument passed in memory as a byte (strb), not promoted to int */
@@ -183,7 +184,7 @@ void enter_zone_move(s32 unused, struct Obj *obj, void **handler_slot)
         choice = rand_below(4, rnd);
         frames = params[choice + 20];
         obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, frames);
-        obj_advance_axes(obj);
+        obj_advance_axes((struct FieldObj *)obj);
         ((struct Bits *)&obj->flags1D6)->b2 = 1;
     }
     scaling = obj_flags_2b5_30_set((struct FieldObj *)obj);
@@ -218,7 +219,7 @@ void enter_zone_entry(s32 unused, struct Obj *obj, void **handler_slot)
         choice = rand_below(4, rnd);
         frames = params[choice + 20];
         obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10, frames);
-        obj_advance_axes(obj);
+        obj_advance_axes((struct FieldObj *)obj);
         ((struct Bits *)&obj->flags1D6)->b2 = 1;
     }
     squashing = obj_flags_2b5_30_set((struct FieldObj *)obj);
@@ -595,7 +596,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             obj_place_linked(obj, 0);
             obj_set_motion_a_08046AA4(obj->linked, 2, 0, 0x100, 1);
             obj_set_motion_b(obj->linked, 2, 0, 0x100, 1);
-            obj_advance_axes(obj->linked);
+            obj_advance_axes((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_30((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->linked);
             ((struct Bits3 *)&obj->linked->mode)->field0 = 4;
@@ -620,7 +621,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             scale = kind_value(3);
             obj_set_motion_a_08046AA4(obj->linked, 2, 0, scale, 1);
             obj_set_motion_b(obj->linked, 2, 0, scale, 1);
-            obj_advance_axes(obj->linked);
+            obj_advance_axes((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_30((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->linked);
             obj->linked->zspeed = table[rand_below(4, mt19937_next()) + 8];
@@ -699,7 +700,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
         obj->linked->x += obj->linked->vx;
         obj->linked->y += obj->linked->vy;
         obj->linked->dz += (s16)obj->linked->zspeed;
-        obj_advance_axes(obj->linked);
+        obj_advance_axes((struct FieldObj *)obj->linked);
         if (obj->linked->cell->scaleX4 <= 0xA0)
         {
             obj_clear_flags_2b5_30((struct FieldObj *)obj->linked);
@@ -730,7 +731,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
     case 6:
         obj->linked->x += obj->linked->vx;
         obj->linked->y += obj->linked->vy;
-        obj_advance_axes(obj->linked);
+        obj_advance_axes((struct FieldObj *)obj->linked);
         if (obj->linked->cell->scaleX4 <= 0xA0)
         {
             obj_clear_flags_2b5_30((struct FieldObj *)obj->linked);
