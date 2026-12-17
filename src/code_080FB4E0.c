@@ -17,19 +17,6 @@
 #include "text/text_window.h"
 #include "scene/scene_inline.h"
 
-struct Slot
-{
-    u8 *obj;
-    u8 filler4[0x14 - 0x4];
-    s32 xFix;
-    s32 yFix;
-    u8 filler1C[0x3A - 0x1C];
-    u16 moveSpeed; /* tween_move_to's speed (8.8 pixels per frame) when a move gives none */
-    u8 flag0 : 1;
-    u8 flagsRest : 7;
-    u8 unk3D;
-    u8 filler3E[0x40 - 0x3E];
-};
 
 struct SlotTimer
 {
@@ -298,7 +285,7 @@ void clear_slot_marks(struct Owner *owner)
     if (owner->state->flags9A3 & 1)
     {
         s16 remaining = 12;
-        struct Slot *slot = owner->list->slots;
+        struct SlotObjectEntry *slot = owner->list->slots;
 
         do
         {
