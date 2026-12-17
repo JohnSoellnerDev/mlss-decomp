@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -60,7 +61,7 @@ void hero_a_mode_place_finish(struct HeroBody *body)
             /* face by its span: mirrored unless span.a < span.b */
             sprite = body_a->sprite;
             mirror = 0;
-            span = &body_a->span.a;
+            span = &HERO_WORK(body_a)->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -100,7 +101,7 @@ void hero_b_start_step32_then_next(struct HeroBody *body)
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2024, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        body_b->unkAE = body_b->unkAE & 0xFFF;
+        HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
         body->state = hero_b_step_window_d72e4;
     }
 }

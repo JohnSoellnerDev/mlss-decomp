@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -64,7 +65,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
         ((struct HeroActiveBits *)&hero_a->child->flags)->active = 0;
     }
 
-    if ((hero_a->child->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_a->child)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a->child, lead24))
@@ -91,19 +92,19 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
                     body_speed_100(hero_a, hero_b, partner);
                 display_flush();
             }
-            hero_a->child->unkAE &= 0xFFF;
-            hero_a->child->unkAE |= 0x2000;
+            HERO_WORK(hero_a->child)->timing &= 0xFFF;
+            HERO_WORK(hero_a->child)->timing |= 0x2000;
         }
     }
 
-    if ((hero_a->child->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_a->child)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a->child, step_end))
     {
         world_mode_set_bit5();
-        hero_a->child->unkAE &= 0xFFF;
-        hero_a->child->unkAE |= 0x1000;
+        HERO_WORK(hero_a->child)->timing &= 0xFFF;
+        HERO_WORK(hero_a->child)->timing |= 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
         else
@@ -123,8 +124,8 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
-    hero_a->child->unkAE &= 0xFFF;
-    hero_a->child->unkAE |= 0x1000;
+    HERO_WORK(hero_a->child)->timing &= 0xFFF;
+    HERO_WORK(hero_a->child)->timing |= 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(hero_a, hero_b, partner);
     else
@@ -134,7 +135,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timer_mode = hero_a->child->unkAE >> 12;
+        s32 timer_mode = HERO_WORK(hero_a->child)->timing >> 12;
 
         if (timer_mode != 0 && step_in_window(hero_a->child, lead22, step_end) && timer_mode == 2)
         {

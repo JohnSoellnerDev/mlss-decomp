@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -95,7 +96,7 @@ void hero_a_begin_slow_step(struct HeroBody *body)
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
-        body_a->unkAE = body_a->unkAE & 0xFFF;
+        HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
         body->state = hero_a_step_with_input;
     }
 }
@@ -121,16 +122,16 @@ void hero_a_step_with_input(struct HeroBody *body)
     state_stack_advance_progress((struct Actor *)hero_body);
     if (hero->body.progress < step_end)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
-    if ((hero->body.unkAE >> 12) != 0)
+    if ((HERO_WORK(&hero->body)->timing >> 12) != 0)
         goto after_zero;
     if (step_in_window(&hero->body, step_start, step_end) && (gSys.keys[1].pressed & 1))
-        hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x2000;
-    if ((hero_body->unkAE >> 12) != 0)
+        HERO_WORK(hero_body)->timing = (HERO_WORK(hero_body)->timing & 0xFFF) | 0x2000;
+    if ((HERO_WORK(hero_body)->timing >> 12) != 0)
         goto after_zero;
     if (step_reached(hero_body, step_end))
     {
         world_mode_set_bit4();
-        hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(hero_body)->timing = (HERO_WORK(hero_body)->timing & 0xFFF) | 0x1000;
         goto after_zero;
     }
     if (hero_body->progress > step_end)
@@ -140,12 +141,12 @@ void hero_a_step_with_input(struct HeroBody *body)
     world_mode_set_bit4();
     if (world_mode_bit3())
         goto after_zero;
-    hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(hero_body)->timing = (HERO_WORK(hero_body)->timing & 0xFFF) | 0x1000;
 after_zero:
-    timer_mode = hero_body->unkAE >> 12;
+    timer_mode = HERO_WORK(hero_body)->timing >> 12;
     if (timer_mode != 0 && step_in_window(hero_body, step_start, step_end) && timer_mode > 1)
     {
-        hero_body->unkAE &= 0xFFF;
+        HERO_WORK(hero_body)->timing &= 0xFFF;
         fn = hero_a_step_once;
         body->state = fn;
         fn(body);

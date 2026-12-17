@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -57,7 +58,7 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     /* The marks before the end of the step only count while no timer mode is set. */
     do
     {
-        if ((b->unkAE >> 12) != 0)
+        if ((HERO_WORK(b)->timing >> 12) != 0)
             break;
 
         if (step_reached(b, lead14))
@@ -85,18 +86,18 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
                         body_speed_100(a, b, partner);
                     display_flush();
                 }
-                b->unkAE = (b->unkAE & 0xFFF) | 0x2000;
+                HERO_WORK(b)->timing = (HERO_WORK(b)->timing & 0xFFF) | 0x2000;
             }
         }
     } while (0);
 
-    if ((b->unkAE >> 12) != 0)
+    if ((HERO_WORK(b)->timing >> 12) != 0)
         goto finish;
 
     if (step_reached(b, full))
     {
         world_mode_set_bit4();
-        b->unkAE = (b->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(b)->timing = (HERO_WORK(b)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(a, b, partner);
         else
@@ -119,7 +120,7 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     if (world_mode_bit3())
         goto finish;
 
-    b->unkAE = (b->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(b)->timing = (HERO_WORK(b)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(a, b, partner);
     else
@@ -129,10 +130,10 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     body_set_pose(6, a, 0x2E, -8);
 
 finish:
-    tmode = b->unkAE >> 12;
+    tmode = HERO_WORK(b)->timing >> 12;
     if (tmode != 0 && step_in_window(b, lead12, full) && tmode > 1)
     {
-        b->unkAE &= 0xFFF;
+        HERO_WORK(b)->timing &= 0xFFF;
         fn = hero_pair_spawn_fx_anim_next;
         body->state = fn;
         fn(body);

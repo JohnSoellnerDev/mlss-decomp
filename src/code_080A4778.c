@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -40,16 +41,16 @@ void hero_b_step_with_input(struct HeroBody *body)
     state_stack_advance_progress((struct Actor *)heroBody);
     if (hero->body.progress < stepEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
-    if ((hero->body.unkAE >> 12) != 0)
+    if ((HERO_WORK(&hero->body)->timing >> 12) != 0)
         goto after_zero;
     if (step_in_window(&hero->body, stepStart, stepEnd) && (gSys.keys[1].pressed & 2))
-        heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x2000;
-    if ((heroBody->unkAE >> 12) != 0)
+        HERO_WORK(heroBody)->timing = (HERO_WORK(heroBody)->timing & 0xFFF) | 0x2000;
+    if ((HERO_WORK(heroBody)->timing >> 12) != 0)
         goto after_zero;
     if (step_reached(heroBody, stepEnd))
     {
         world_mode_set_bit5();
-        heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroBody)->timing = (HERO_WORK(heroBody)->timing & 0xFFF) | 0x1000;
         goto after_zero;
     }
     if (heroBody->progress > stepEnd)
@@ -59,13 +60,13 @@ void hero_b_step_with_input(struct HeroBody *body)
     world_mode_set_bit5();
     if (world_mode_bit2())
         goto after_zero;
-    heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroBody)->timing = (HERO_WORK(heroBody)->timing & 0xFFF) | 0x1000;
 after_zero:
     {
-        s32 tmode = heroBody->unkAE >> 12;
+        s32 tmode = HERO_WORK(heroBody)->timing >> 12;
         if (tmode != 0 && step_in_window(heroBody, stepStart, stepEnd) && tmode > 1)
         {
-            heroBody->unkAE &= 0xFFF;
+            HERO_WORK(heroBody)->timing &= 0xFFF;
             fn = hero_b_step_once;
             body->state = fn;
             fn(body);

@@ -2,7 +2,6 @@
 #define GUARD_STRUCT_HERO_BODY_H
 
 #include "global.h"
-#include "struct/hero_span.h"
 
 /* A hero's body object (body_set_pose): position in 1/256 pixels, and its hero data, whose byte
  *    at 0xF4 is the unit of its sprite in gWorld->partsByUnit. */
@@ -53,7 +52,7 @@ struct HeroBody
     s16 motionSpeed; /* 0x100 full speed, 0x4C slow */
     s16 progress; /* 0..0x3FFF, advanced by state_stack_advance_progress */
     u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
+    s32 targetX; /* where start_motion moves the actor (the hero states: see struct HeroWork) */
     s32 targetY;
     s32 targetZ;
     u8 filler90[0x92 - 0x90];
@@ -64,8 +63,8 @@ struct HeroBody
     s32 paramA0; /* ... and the cursor art shown over hero B while it aims (0: none) */
     s32 paramA4; /* partner roulette: cursor lit over a slot */
     s32 paramA8; /* partner roulette: 8.8 frames until the cursor blinks */
-    s16 step; /* progress before the last step_motion */
-    u16 unkAE; /* hero A in the pair slides: X velocity (s16, 1/256 px a frame) */
+    u16 timer; /* frames in the current state (the hero states: see struct HeroWork) */
+    s16 dx; /* hero A in the pair slides: X velocity (s16, 1/256 px a frame); the hero states: see struct HeroWork */
     s16 dy; /* ... and Y velocity */
     s16 dh; /* bounce off a target: upward speed (8.8) */
     u8 fillerB4[0xB8 - 0xB4];

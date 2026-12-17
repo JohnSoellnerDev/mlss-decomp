@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
@@ -153,7 +154,7 @@ void hero_pair_place_finish(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -194,7 +195,7 @@ void hero_pair_place_finish(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -357,7 +358,7 @@ void pair_meet_hero_pair_place_finish_b(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -396,7 +397,7 @@ void pair_meet_hero_pair_place_finish_b(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -537,7 +538,7 @@ void hero_b_go_to_partner(struct HeroBody *body)
         {
             /* mirrored when span.a >= span.b */
             s32 flip = 0;
-            span = &body_b->span;
+            span = &HERO_WORK(body_b)->span;
             if (span->a >= span->b)
                 flip = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -608,7 +609,7 @@ void hero_b_begin_slow_step(struct HeroBody *body)
             body_b->progress = 0;
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
-        body_b->unkAE = body_b->unkAE & 0xFFF;
+        HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
         body->state = hero_b_step_with_input;
     }
 }

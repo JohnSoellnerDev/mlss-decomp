@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -56,7 +57,7 @@ static inline u32 step_reached_at(struct HeroBody *a, s32 x)
     register u32 r asm("r1");
     s32 t;
 
-    if (a->step <= x)
+    if (HERO_WORK(a)->step <= x)
     {
         t = a->progress;
         r = 1;
@@ -138,7 +139,7 @@ void hero_pair_finish(struct HeroBody *body)
             {
                 sprite_set_action((struct SpriteObj *)bodyB, 0, 0x204F, 0);
             }
-            ((struct HeroMirrorBits *)&bodyB->sprite->mirror)->flip = (span = &bodyB->span.a)[0] >= span[1];
+            ((struct HeroMirrorBits *)&bodyB->sprite->mirror)->flip = (span = &HERO_WORK(bodyB)->span.a)[0] >= span[1];
             bodyB->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
@@ -176,7 +177,7 @@ void hero_pair_finish(struct HeroBody *body)
             {
                 sprite_set_action((struct SpriteObj *)bodyA, 0, 0x204F, 0);
             }
-            ((struct HeroMirrorBits *)&bodyA->sprite->mirror)->flip = (span = &bodyA->span.a)[0] >= span[1];
+            ((struct HeroMirrorBits *)&bodyA->sprite->mirror)->flip = (span = &HERO_WORK(bodyA)->span.a)[0] >= span[1];
             bodyA->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
@@ -278,7 +279,7 @@ void hero_b_set_fall_timers(struct HeroBody *body)
     struct World *world = gWorld;
     struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
-    body_b->unkAE = 0x400;
+    HERO_WORK(body_b)->timing = 0x400;
     body_b->dh = 0x400;
     body->state = hero_b_fall_and_land;
 }

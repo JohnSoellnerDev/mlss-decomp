@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -148,12 +149,12 @@ void update_pose_timers(struct HeroBody *body)
         body->state = 0;
         return;
     }
-    soundTimer = (u16)body->unkAE - 1;
-    body->unkAE = soundTimer;
+    soundTimer = (u16)HERO_WORK(body)->timing - 1;
+    HERO_WORK(body)->timing = soundTimer;
     if ((soundTimer << 16) < 0)
     {
         set_slot_value(0x15D, -1);
-        body->unkAE = rand_below(40, mt19937_next()) + 30;
+        HERO_WORK(body)->timing = rand_below(40, mt19937_next()) + 30;
     }
     if (--body->paramA8 < 0)
     {
@@ -450,7 +451,7 @@ void random_timers_init(struct HeroBody *body)
     {
         sprite_set_action((struct SpriteObj *)body, 0, 0x40BE, 0);
         body->sprite->flags.bits.mode = 0;
-        body->unkAE = rand_below(0x28, mt19937_next()) + 0x1E;
+        HERO_WORK(body)->timing = rand_below(0x28, mt19937_next()) + 0x1E;
         body->paramA8 = rand_below(0xA, mt19937_next()) + 0x32;
         body->state = update_pose_timers;
     }

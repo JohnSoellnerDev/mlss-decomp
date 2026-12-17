@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -138,17 +139,17 @@ void hero_b_fall_and_land(struct HeroBody *body)
     struct HeroBody *body_b = &hero_b->body;
     s32 slowed;
 
-    slowed = (s16)body_b->unkAE * 0xDE;
+    slowed = (s16)HERO_WORK(body_b)->timing * 0xDE;
     if (slowed < 0)
         slowed += 0xFF;
-    body_b->unkAE = slowed >> 8;
+    HERO_WORK(body_b)->timing = slowed >> 8;
     body_b->dh -= 0x80;
-    body_b->posX += (s16)body_b->unkAE;
+    body_b->posX += (s16)HERO_WORK(body_b)->timing;
     body_b->posZ += (s16)body_b->dh;
     if (body_b->posZ <= -0x400)
     {
         set_slot_value(0x47, -1);
-        body_b->unkAE = 0;
+        HERO_WORK(body_b)->timing = 0;
         body_b->dh = 0;
         body_b->posZ = 0;
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -197,7 +198,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -226,7 +227,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;

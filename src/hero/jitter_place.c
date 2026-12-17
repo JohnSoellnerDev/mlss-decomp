@@ -1,6 +1,7 @@
 /* Hero A's jitter placement near the partner, with its jitter steps and the pair's pose setup. */
 
 #include "global.h"
+#include "struct/hero_work.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
@@ -122,7 +123,7 @@ void hero_b_anim_a_and_rate(struct HeroBody *body)
             body_b->progress = 0;
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
-        body_b->unkAE = body_b->unkAE & 0xFFF;
+        HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
         body->state = hero_b_pair_step_1948;
     }
 }
@@ -152,7 +153,7 @@ void hero_b_pair_step_1948(struct HeroBody *body)
         ((struct HeroActiveBits *)&hero_b->flags)->active = 0;
     }
 
-    if ((hero_b->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_b)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_b, step_start))
@@ -180,17 +181,17 @@ void hero_b_pair_step_1948(struct HeroBody *body)
                     body_speed_100(hero_a, hero_b, partner);
                 display_flush();
             }
-            hero_b->unkAE = (hero_b->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(hero_b)->timing = (HERO_WORK(hero_b)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((hero_b->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_b)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_b, step_end))
     {
         world_mode_set_bit5();
-        hero_b->unkAE = (hero_b->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(hero_b)->timing = (HERO_WORK(hero_b)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
         else
@@ -210,7 +211,7 @@ void hero_b_pair_step_1948(struct HeroBody *body)
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
-    hero_b->unkAE = (hero_b->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(hero_b)->timing = (HERO_WORK(hero_b)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(hero_a, hero_b, partner);
     else
@@ -221,10 +222,10 @@ void hero_b_pair_step_1948(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = hero_b->unkAE >> 12;
+        s32 tmode = HERO_WORK(hero_b)->timing >> 12;
         if (tmode != 0 && step_in_window(hero_b, step_start, step_end) && tmode > 1)
         {
-            hero_b->unkAE &= 0xFFF;
+            HERO_WORK(hero_b)->timing &= 0xFFF;
             next_state = hero_b_set_step_rate_and_release;
             body->state = next_state;
             next_state(body);
@@ -412,7 +413,7 @@ void hero_a_visible_place_on_target(struct HeroBody *body)
                 body_a->arcHeight = body_a->baseZ / 0x100 + 8;
                 set_motion_offsets((struct Actor *)body_a, 0x500);
             }
-            body_a->unkAE = body_a->unkAE & 0xFFF;
+            HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
             body->state = hero_a_wide_step_finish;
         }
     }
@@ -441,7 +442,7 @@ void hero_a_wide_step_finish(struct HeroBody *body)
     hi = body_a->ground;
     point = MATH_ROUTINE(s32 (*)(u32, u32), iwram_div)(hi << 14, lo);
     /* this frame's step went from at most point to at least point */
-    if (body_a->step <= point)
+    if (HERO_WORK(body_a)->step <= point)
     {
         progress = body_a->progress;
         passed = 1;
@@ -529,7 +530,7 @@ void hero_pair_place_and_finish(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -570,7 +571,7 @@ void hero_pair_place_and_finish(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -632,7 +633,7 @@ void hero_b_active_set_a_step_rate(struct HeroBody *body)
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
-        body_a->unkAE = body_a->unkAE & 0xFFF;
+        HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
         body->state = hero_a_step_c2850;
     }
 }
@@ -667,7 +668,7 @@ void hero_a_step_c2850(struct HeroBody *body)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if ((gWorld->mode.byte & 0xC0) != 0 && step_reached(heroA, 0))
@@ -699,17 +700,17 @@ void hero_a_step_c2850(struct HeroBody *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, end))
     {
         world_mode_set_bit4();
-        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
@@ -729,7 +730,7 @@ void hero_a_step_c2850(struct HeroBody *body)
     if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
-    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
@@ -740,10 +741,10 @@ void hero_a_step_c2850(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = heroA->unkAE >> 12;
+        s32 tmode = HERO_WORK(heroA)->timing >> 12;
         if (tmode != 0 && step_in_window(heroA, zero, full) && tmode > 1)
         {
-            heroA->unkAE &= 0xFFF;
+            HERO_WORK(heroA)->timing &= 0xFFF;
             fn = hero_pair_mode_and_ready_anims;
             body->state = fn;
             fn(body);
@@ -793,7 +794,7 @@ void hero_b_visible_anim_b_rate_a(struct HeroBody *body)
             heroA->progress = 0;
             ((struct HeroFlagBits *)&heroA->flags)->active = 0;
         }
-        heroA->unkAE = heroA->unkAE & 0xFFF;
+        HERO_WORK(heroA)->timing = HERO_WORK(heroA)->timing & 0xFFF;
         body->state = hero_a_step_window_2fec;
     }
 }
@@ -834,7 +835,7 @@ void hero_a_step_window_2fec(struct HeroBody *body)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, leadStep))
@@ -862,17 +863,17 @@ void hero_a_step_window_2fec(struct HeroBody *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, stepEnd))
     {
         world_mode_set_bit5();
-        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
@@ -892,7 +893,7 @@ void hero_a_step_window_2fec(struct HeroBody *body)
     if (world_mode_bit2())
         goto after_zero;
 
-    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
@@ -903,10 +904,10 @@ void hero_a_step_window_2fec(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timerMode = heroA->unkAE >> 12;
+        s32 timerMode = HERO_WORK(heroA)->timing >> 12;
         if (timerMode != 0 && step_in_window(heroA, stepMid, stepEnd) && timerMode > 1)
         {
-            heroA->unkAE &= 0xFFF;
+            HERO_WORK(heroA)->timing &= 0xFFF;
             fn = hero_a_place_on_partner_offset;
             body->state = fn;
             fn(body);
@@ -945,7 +946,7 @@ after_zero:
         sprite_set_action((struct SpriteObj *)heroA, 4, 0x2034, 0);
         heroA->sprite->flags.bits.mode = 0;
     }
-    heroA->unkAE &= 0xFFF;
+    HERO_WORK(heroA)->timing &= 0xFFF;
     body->state = hero_a_step_sprite_anim5_to_3754;
 }
 
@@ -1042,7 +1043,7 @@ void hero_pair_place_and_finish_alt(struct HeroBody *body)
 
                 sprite = body_a->sprite;
                 mirror = 0;
-                span = &body_a->span.a;
+                span = &HERO_WORK(body_a)->span.a;
                 if (!(span[0] < span[1]))
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -1073,7 +1074,7 @@ void hero_pair_place_and_finish_alt(struct HeroBody *body)
 
                 sprite = body_b->sprite;
                 mirror = 0;
-                span = &body_b->span.a;
+                span = &HERO_WORK(body_b)->span.a;
                 if (!(span[0] < span[1]))
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -1139,7 +1140,7 @@ void hero_b_visible_anim_b_rate_a_alt(struct HeroBody *body)
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
-        body_a->unkAE = body_a->unkAE & 0xFFF;
+        HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
         body->state = hero_a_walk_to_partner_3cb8;
     }
 }
@@ -1180,7 +1181,7 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
         ((struct HeroActiveBits *)&hero_a->flags)->active = 0;
     }
 
-    if ((hero_a->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a, lead10))
@@ -1208,17 +1209,17 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
                     body_speed_100(hero_a, hero_b, partner);
                 display_flush();
             }
-            hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(hero_a)->timing = (HERO_WORK(hero_a)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((hero_a->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a, step_end))
     {
         world_mode_set_bit5();
-        hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(hero_a)->timing = (HERO_WORK(hero_a)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
         else
@@ -1238,7 +1239,7 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
-    hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(hero_a)->timing = (HERO_WORK(hero_a)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(hero_a, hero_b, partner);
     else
@@ -1249,10 +1250,10 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timer_mode = hero_a->unkAE >> 12;
+        s32 timer_mode = HERO_WORK(hero_a)->timing >> 12;
         if (timer_mode != 0 && step_in_window(hero_a, step_start, step_end) && timer_mode > 1)
         {
-            hero_a->unkAE &= 0xFFF;
+            HERO_WORK(hero_a)->timing &= 0xFFF;
             next_state = hero_a_jitter_place_near_partner;
             body->state = next_state;
             next_state(body);
@@ -1374,7 +1375,7 @@ void hero_pair_place_and_finish_alt2(struct HeroBody *body)
 
                 sprite = body_a->sprite;
                 mirror = 0;
-                span = &body_a->span.a;
+                span = &HERO_WORK(body_a)->span.a;
                 if (span[0] >= span[1])
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -1407,7 +1408,7 @@ void hero_pair_place_and_finish_alt2(struct HeroBody *body)
 
                 sprite = body_b->sprite;
                 mirror = 0;
-                span = &body_b->span.a;
+                span = &HERO_WORK(body_b)->span.a;
                 if (span[0] >= span[1])
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -1470,7 +1471,7 @@ void hero_a_place_on_partner_offset(struct HeroBody *body)
         sprite_set_action((struct SpriteObj *)body_a, 4, 0x2034, 0);
         body_a->sprite->flags.bits.mode = 0;
     }
-    body_a->unkAE &= HERO_TIMER_COUNT_MASK;
+    HERO_WORK(body_a)->timing &= HERO_TIMER_COUNT_MASK;
     body->state = hero_a_step_window_c491c;
 }
 
@@ -1515,7 +1516,7 @@ void hero_a_step_window_c491c(struct HeroBody *body)
     if (heroA->progress < end)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, lead10))
@@ -1543,17 +1544,17 @@ void hero_a_step_window_c491c(struct HeroBody *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, end))
     {
         world_mode_set_bit4();
-        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
@@ -1576,7 +1577,7 @@ void hero_a_step_window_c491c(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
@@ -1587,7 +1588,7 @@ void hero_a_step_window_c491c(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = heroA->unkAE >> 12;
+        s32 tmode = HERO_WORK(heroA)->timing >> 12;
 
         if (tmode != 0 && step_in_window(heroA, full, end))
         {
@@ -1611,7 +1612,7 @@ after_zero:
                 effect_spawn_at(0x2E7A, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, (struct Actor *)partner);
             else
                 effect_spawn_at(0x6F7, heroA->posX / 0x100 + 4, heroA->posY / 0x100, heroA->posZ / 0x100 + 0x14, (struct Actor *)partner);
-            heroA->unkAE &= 0xFFF;
+            HERO_WORK(heroA)->timing &= 0xFFF;
             ((struct HeroFlagBits *)&heroA->flags)->active = 1;
         }
     }
@@ -1623,7 +1624,7 @@ after_zero:
             sprite_set_action((struct SpriteObj *)heroA, 5, 0x2034, 0);
             heroA->sprite->flags.bits.mode = 0;
         }
-        heroA->unkAE &= 0xFFF;
+        HERO_WORK(heroA)->timing &= 0xFFF;
         body->state = hero_a_step_pose_c5054;
     }
 }
@@ -1660,7 +1661,7 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
     if (heroA->progress < stepEnd)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, lead10))
@@ -1688,17 +1689,17 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, stepEnd))
     {
         world_mode_set_bit4();
-        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
@@ -1721,7 +1722,7 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
@@ -1732,7 +1733,7 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = heroA->unkAE >> 12;
+        s32 tmode = HERO_WORK(heroA)->timing >> 12;
 
         if (tmode != 0 && step_in_window(heroA, stepStart, stepEnd))
         {
@@ -1756,7 +1757,7 @@ after_zero:
                 effect_spawn_at(0x2E7A, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, (struct Actor *)partner);
             else
                 effect_spawn_at(0x6F7, heroA->posX / 0x100 + 4, heroA->posY / 0x100, heroA->posZ / 0x100 + 0x14, (struct Actor *)partner);
-            heroA->unkAE &= 0xFFF;
+            HERO_WORK(heroA)->timing &= 0xFFF;
             ((struct HeroFlagBits *)&heroA->flags)->active = 1;
         }
     }
@@ -1851,7 +1852,7 @@ void hero_pair_place_and_finish_alt3(struct HeroBody *body)
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
             sprite = body_a->sprite;
             face_left = 0;
-            walk = &body_a->span;
+            walk = &HERO_WORK(body_a)->span;
             if (walk->a >= walk->b)
                 face_left = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = face_left;
@@ -1879,7 +1880,7 @@ void hero_pair_place_and_finish_alt3(struct HeroBody *body)
                 sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
             sprite = body_b->sprite;
             face_left = 0;
-            walk = &body_b->span;
+            walk = &HERO_WORK(body_b)->span;
             if (walk->a >= walk->b)
                 face_left = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = face_left;
@@ -1905,11 +1906,11 @@ void hero_a_jitter_place_near_partner(struct HeroBody *body)
     s32 jitter_x;
     s32 jitter_y;
 
-    repeat = body_a->unkAE & HERO_TIMER_COUNT_MASK;
+    repeat = HERO_WORK(body_a)->timing & HERO_TIMER_COUNT_MASK;
     if (repeat <= 3)
     {
         hero_a->body.dy = gJitterTable1[repeat * 2];
-        hero_a->body.dh = gJitterTable1[(body_a->unkAE & HERO_TIMER_COUNT_MASK) * 2 + 1];
+        hero_a->body.dh = gJitterTable1[(HERO_WORK(body_a)->timing & HERO_TIMER_COUNT_MASK) * 2 + 1];
     }
     else
     {
@@ -1942,7 +1943,7 @@ void hero_a_jitter_place_near_partner(struct HeroBody *body)
         sprite_set_action((struct SpriteObj *)body_a, 4, 0x2034, 0);
         body_a->sprite->flags.bits.mode = 0;
     }
-    body_a->unkAE = body_a->unkAE & HERO_TIMER_COUNT_MASK;
+    HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & HERO_TIMER_COUNT_MASK;
     body->state = hero_a_jitter_step_5ca4;
 }
 
@@ -1978,7 +1979,7 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
     if (body_a->progress < stepEnd)
         ((struct HeroFlagBits *)&body_a->flags)->active = 0;
 
-    if ((body_a->unkAE >> 12) != 0)
+    if ((HERO_WORK(body_a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(body_a, leadStep))
@@ -2006,17 +2007,17 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
                     body_speed_100(body_a, body_b, partner);
                 display_flush();
             }
-            body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(body_a)->timing = (HERO_WORK(body_a)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((body_a->unkAE >> 12) != 0)
+    if ((HERO_WORK(body_a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(body_a, stepEnd))
     {
         world_mode_set_bit4();
-        body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(body_a)->timing = (HERO_WORK(body_a)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(body_a, body_b, partner);
         else
@@ -2039,7 +2040,7 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(body_a)->timing = (HERO_WORK(body_a)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(body_a, body_b, partner);
     else
@@ -2050,10 +2051,10 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timerMode = body_a->unkAE >> 12;
+        s32 timerMode = HERO_WORK(body_a)->timing >> 12;
         if (timerMode != 0 && step_in_window(body_a, stepMid, stepEnd) && timerMode > 1)
         {
-            body_a->unkAE &= 0xFFF;
+            HERO_WORK(body_a)->timing &= 0xFFF;
             fn = hero_a_jitter_link_partner;
             body->state = fn;
             fn(body);
@@ -2068,7 +2069,7 @@ after_zero:
             sprite_set_action((struct SpriteObj *)body_a, 5, 0x2034, 0);
             body_a->sprite->flags.bits.mode = 0;
         }
-        body_a->unkAE &= 0xFFF;
+        HERO_WORK(body_a)->timing &= 0xFFF;
         body->state = hero_pair_timer_pose_6344;
     }
 }
@@ -2121,7 +2122,7 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (hero_a->progress < step_end)
         ((struct HeroFlagBits *)&hero_a->flags)->active = 0;
 
-    if ((hero_a->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a, lead10))
@@ -2149,17 +2150,17 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
                     body_speed_100(hero_a, hero_b, partner);
                 display_flush();
             }
-            hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(hero_a)->timing = (HERO_WORK(hero_a)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((hero_a->unkAE >> 12) != 0)
+    if ((HERO_WORK(hero_a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(hero_a, step_end))
     {
         world_mode_set_bit4();
-        hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(hero_a)->timing = (HERO_WORK(hero_a)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
         else
@@ -2182,7 +2183,7 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(hero_a)->timing = (HERO_WORK(hero_a)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(hero_a, hero_b, partner);
     else
@@ -2193,10 +2194,10 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timer_mode = hero_a->unkAE >> 12;
+        s32 timer_mode = HERO_WORK(hero_a)->timing >> 12;
         if (timer_mode != 0 && step_in_window(hero_a, step_start, step_end) && timer_mode > 1)
         {
-            hero_a->unkAE &= 0xFFF;
+            HERO_WORK(hero_a)->timing &= 0xFFF;
             next_state = hero_a_jitter_link_partner;
             body->state = next_state;
             next_state(body);
@@ -2371,7 +2372,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -2412,7 +2413,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -2443,13 +2444,13 @@ void hero_a_jitter_link_partner(struct HeroBody *body)
   s32 tx;
   s32 ty;
   ((struct HeroDataFlagBits *) (&partner->part->unk111))->partnerLinked = 1;
-  raw = hero_a->body.unkAE + 1;
-  hero_a->body.unkAE = raw;
+  raw = HERO_WORK(&hero_a->body)->timing + 1;
+  HERO_WORK(&hero_a->body)->timing = raw;
   jitterIdx = raw & 0xFFF;
   if (jitterIdx <= 4)
   {
     hero_a->body.dy = gJitterTable2[jitterIdx * 2];
-    hero_a->body.dh = gJitterTable2[((hero_a->body.unkAE & 0xFFF) * 2) + 1];
+    hero_a->body.dh = gJitterTable2[((HERO_WORK(&hero_a->body)->timing & 0xFFF) * 2) + 1];
   }
   else
   {
@@ -2533,7 +2534,7 @@ void hero_a_phase_place_or_next(struct HeroBody *body)
     if ((body_a->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         limit = gPhaseTable[world->flags2BF.byte >> 6];
-        if (limit != 0 && limit <= (s32)(hero_a->body.unkAE & HERO_TIMER_COUNT_MASK))
+        if (limit != 0 && limit <= (s32)(HERO_WORK(&hero_a->body)->timing & HERO_TIMER_COUNT_MASK))
         {
             if (HERO_MODE_ACTIVE(body->mode))
                 body->state = hero_a_clear_partner_flag_anim;
@@ -2567,7 +2568,7 @@ void hero_a_phase_place_or_next(struct HeroBody *body)
                 sprite_set_action((struct SpriteObj *)body_a, 5, 0x2034, 0);
                 body_a->sprite->flags.bits.mode = 0;
             }
-            body_a->unkAE = body_a->unkAE & HERO_TIMER_COUNT_MASK;
+            HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & HERO_TIMER_COUNT_MASK;
             body->state = hero_pair_timer_step_080c7104;
         }
     }
@@ -2596,7 +2597,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     partner = body->owner;
     stepEnd = 0x4000;
     step_motion((struct Actor *)heroA);
-    oldMode = (heroA->unkAE >> 12) & 0xF;
+    oldMode = (HERO_WORK(heroA)->timing >> 12) & 0xF;
     rate = (s16)heroA->motionStart;
     lead20 = stepEnd - (((rate << 2) + rate) << 2);
     stepLo = heroA->dy * rate + stepEnd;
@@ -2606,7 +2607,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (heroA->progress < stepEnd)
         ((struct HeroFlagBits *)&heroA->flags)->active = 0;
 
-    if (((heroA->unkAE >> 12) & 0xF) != 0)
+    if (((HERO_WORK(heroA)->timing >> 12) & 0xF) != 0)
         goto after_zero;
 
     if (step_reached(heroA, lead20))
@@ -2634,17 +2635,17 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroA->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroA)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroA, stepEnd))
     {
         world_mode_set_bit5();
-        heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
@@ -2664,7 +2665,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (world_mode_other_keys(2))
         goto after_zero;
 
-    heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
@@ -2675,10 +2676,10 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = heroA->unkAE >> 12;
+        s32 tmode = HERO_WORK(heroA)->timing >> 12;
         if (tmode != 0 && step_in_window(heroA, stepStart, stepEnd) && tmode > 1)
         {
-            heroA->unkAE &= 0xFFF;
+            HERO_WORK(heroA)->timing &= 0xFFF;
             fn = hero_a_jitter_fx_b_step_start;
             body->state = fn;
             fn(body);
@@ -2686,7 +2687,7 @@ after_zero:
         }
     }
 
-    if ((heroA->unkAE >> 12) == 1 && (heroA->unkAE >> 12) != oldMode && heroA->progress < stepEnd && HERO_MODE_ACTIVE(heroB->mode))
+    if ((HERO_WORK(heroA)->timing >> 12) == 1 && (HERO_WORK(heroA)->timing >> 12) != oldMode && heroA->progress < stepEnd && HERO_MODE_ACTIVE(heroB->mode))
     {
         sprite_set_action((struct SpriteObj *)heroB, 8, 0x2063, 0);
         heroB->sprite->flags.bits.mode = 1;
@@ -2763,7 +2764,7 @@ void hero_pair_b_advance_place_finish(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -2802,7 +2803,7 @@ void hero_pair_b_advance_place_finish(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -2834,11 +2835,11 @@ void hero_a_jitter_fx_b_step_start(struct HeroBody *body)
     s32 jitterY;
 
     /* timer bits 0-11: frames in this state */
-    frame = body_a->unkAE & 0xFFF;
+    frame = HERO_WORK(body_a)->timing & 0xFFF;
     if (frame <= 3)
     {
         hero_a->body.dy = gJitterTable1[frame * 2];
-        hero_a->body.dh = gJitterTable1[(body_a->unkAE & 0xFFF) * 2 + 1];
+        hero_a->body.dh = gJitterTable1[(HERO_WORK(body_a)->timing & 0xFFF) * 2 + 1];
     }
     else
     {
@@ -2870,7 +2871,7 @@ void hero_a_jitter_fx_b_step_start(struct HeroBody *body)
         /* clears HERO_FLAG_PROGRESS_DONE */
         ((struct HeroFlagBits *)&body_b->flags)->active = 0;
     }
-    body_b->unkAE = body_b->unkAE & 0xFFF;
+    HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
     body->state = hero_a_place_near_partner_if_b_active;
 }
 
@@ -2907,7 +2908,7 @@ void hero_a_place_near_partner_if_b_active(struct HeroBody *body)
             sprite_set_action((struct SpriteObj *)a_body, 4, 0x2034, 0);
             a_body->sprite->flags.bits.mode = 0;
         }
-        a_body->unkAE = a_body->unkAE & 0xFFF;
+        HERO_WORK(a_body)->timing = HERO_WORK(a_body)->timing & 0xFFF;
         body->state = hero_a_jitter_step_alt_7d58;
     }
 }
@@ -2943,7 +2944,7 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
     if (a_body->progress < step_end)
         ((struct HeroFlagBits *)&a_body->flags)->active = 0;
 
-    if ((a_body->unkAE >> 12) != 0)
+    if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(a_body, lead_step))
@@ -2971,17 +2972,17 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
                     body_speed_100(a_body, b_body, partner);
                 display_flush();
             }
-            a_body->unkAE = (a_body->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((a_body->unkAE >> 12) != 0)
+    if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(a_body, step_end))
     {
         world_mode_set_bit4();
-        a_body->unkAE = (a_body->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(a_body, b_body, partner);
         else
@@ -3004,7 +3005,7 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    a_body->unkAE = (a_body->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(a_body, b_body, partner);
     else
@@ -3016,10 +3017,10 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
 after_zero:
     {
         /* a timer mode above 1 inside the window links to the partner */
-        s32 timer_mode = a_body->unkAE >> 12;
+        s32 timer_mode = HERO_WORK(a_body)->timing >> 12;
         if (timer_mode != 0 && step_in_window(a_body, step_full, step_end) && timer_mode > 1)
         {
-            a_body->unkAE &= 0xFFF;
+            HERO_WORK(a_body)->timing &= 0xFFF;
             fn = hero_a_jitter_link_partner;
             body->state = fn;
             fn(body);
@@ -3034,7 +3035,7 @@ after_zero:
             sprite_set_action((struct SpriteObj *)a_body, 5, 0x2034, 0);
             a_body->sprite->flags.bits.mode = 0;
         }
-        a_body->unkAE &= 0xFFF;
+        HERO_WORK(a_body)->timing &= 0xFFF;
         body->state = hero_a_pair_step_83f8;
     }
 }
@@ -3073,7 +3074,7 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
     if (a_body->progress < step_end)
         ((struct HeroFlagBits *)&a_body->flags)->active = 0;
 
-    if ((a_body->unkAE >> 12) != 0)
+    if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(a_body, lead_step))
@@ -3101,17 +3102,17 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
                     body_speed_100(a_body, b_body, partner);
                 display_flush();
             }
-            a_body->unkAE = (a_body->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((a_body->unkAE >> 12) != 0)
+    if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(a_body, step_end))
     {
         world_mode_set_bit4();
-        a_body->unkAE = (a_body->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(a_body, b_body, partner);
         else
@@ -3134,7 +3135,7 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    a_body->unkAE = (a_body->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(a_body, b_body, partner);
     else
@@ -3146,10 +3147,10 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
 after_zero:
     {
         /* a timer mode above 1 inside the window links to the partner */
-        s32 timer_mode = a_body->unkAE >> 12;
+        s32 timer_mode = HERO_WORK(a_body)->timing >> 12;
         if (timer_mode != 0 && step_in_window(a_body, step_full, step_end) && timer_mode > 1)
         {
-            a_body->unkAE &= 0xFFF;
+            HERO_WORK(a_body)->timing &= 0xFFF;
             fn = hero_a_jitter_link_partner;
             body->state = fn;
             fn(body);
@@ -3324,7 +3325,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -3365,7 +3366,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;

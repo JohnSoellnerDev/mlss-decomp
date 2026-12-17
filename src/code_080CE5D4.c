@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -138,7 +139,7 @@ void hero_pair_place_both_finish_sprite(struct HeroBody *body)
                 /* face left unless the move goes right (span.a = start x, span.b = target x) */
                 struct Sprite *sprite = bodyB->sprite;
                 s32 flip = 0;
-                struct HeroSpan *span = &bodyB->span;
+                struct HeroSpan *span = &HERO_WORK(bodyB)->span;
 
                 if (span->a >= span->b)
                     flip = 1;
@@ -168,7 +169,7 @@ void hero_pair_place_both_finish_sprite(struct HeroBody *body)
             {
                 struct Sprite *sprite = bodyA->sprite;
                 s32 flip = 0;
-                struct HeroSpan *span = &bodyA->span;
+                struct HeroSpan *span = &HERO_WORK(bodyA)->span;
 
                 if (span->a >= span->b)
                     flip = 1;
@@ -232,6 +233,6 @@ void hero_a_spawn_linked_child(struct HeroBody *body)
         aChild->arcHeight = height;
         set_motion_offsets((struct Actor *)body_a->child, 0x400);
     }
-    body_a->child->unkAE = body_a->child->unkAE & 0xFFF;
+    HERO_WORK(body_a->child)->timing = HERO_WORK(body_a->child)->timing & 0xFFF;
     body->state = hero_a_child_window_eb9c;
 }

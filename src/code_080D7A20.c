@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -158,7 +159,7 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
 
                 sprite = body_a->sprite;
                 mirror = 0;
-                span = &body_a->span.a;
+                span = &HERO_WORK(body_a)->span.a;
                 if (span[0] >= span[1])
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -189,7 +190,7 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
 
                 sprite = body_b->sprite;
                 mirror = 0;
-                span = &body_b->span.a;
+                span = &HERO_WORK(body_b)->span.a;
                 if (span[0] >= span[1])
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
@@ -295,7 +296,7 @@ void hero_b_active_partner_anim_place(struct HeroBody *body)
             place_targets((struct Actor *)body_b, x, y, 0, -1);
             set_motion_start((struct Actor *)body_b, 0x300);
         }
-        body_b->unkAE = body_b->unkAE & 0xFFF;
+        HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
         body->state = hero_b_step_d8164;
     }
 }

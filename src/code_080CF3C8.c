@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
@@ -137,7 +138,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
             {
                 struct Sprite *sprite = body_b->sprite;
                 s32 flip = 0;
-                struct HeroSpan *span = &body_b->span;
+                struct HeroSpan *span = &HERO_WORK(body_b)->span;
 
                 if (span->a >= span->b)
                     flip = 1;
@@ -165,7 +166,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
             {
                 struct Sprite *sprite = body_a->sprite;
                 s32 flip = 0;
-                struct HeroSpan *span = &body_a->span;
+                struct HeroSpan *span = &HERO_WORK(body_a)->span;
 
                 if (span->a >= span->b)
                     flip = 1;
@@ -242,9 +243,9 @@ void hero_pair_place_partner_height(struct HeroBody *body)
             set_motion_offsets((struct Actor *)body, 0x800);
         }
         ((struct HeroMirrorBits *)&body->sprite->mirror)->flip = 1;
-        body_a->unkAE = body_a->unkAE & HERO_TIMER_COUNT_MASK;
+        HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & HERO_TIMER_COUNT_MASK;
         body->paramA8 = 1;
-        body->unkAE = body->unkAE & HERO_TIMER_COUNT_MASK;
+        HERO_WORK(body)->timing = HERO_WORK(body)->timing & HERO_TIMER_COUNT_MASK;
         body->state = hero_a_release_body_cf9f4;
     }
 }

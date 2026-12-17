@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -53,7 +54,7 @@ void hero_b_step_d8164(struct HeroBody *body)
         ((struct HeroActiveBits *)&heroB->flags)->active = 0;
     }
 
-    if ((heroB->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroB)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroB, lead))
@@ -81,17 +82,17 @@ void hero_b_step_d8164(struct HeroBody *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            heroB->unkAE = (heroB->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(heroB)->timing = (HERO_WORK(heroB)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((heroB->unkAE >> 12) != 0)
+    if ((HERO_WORK(heroB)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(heroB, stepEnd))
     {
         world_mode_set_bit5();
-        heroB->unkAE = (heroB->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(heroB)->timing = (HERO_WORK(heroB)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
@@ -111,7 +112,7 @@ void hero_b_step_d8164(struct HeroBody *body)
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
-    heroB->unkAE = (heroB->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(heroB)->timing = (HERO_WORK(heroB)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
@@ -122,10 +123,10 @@ void hero_b_step_d8164(struct HeroBody *body)
 
 after_zero:
     {
-        s32 timerMode = heroB->unkAE >> 12;
+        s32 timerMode = HERO_WORK(heroB)->timing >> 12;
         if (timerMode != 0 && step_in_window(heroB, stepStart, stepEnd) && timerMode > 1)
         {
-            heroB->unkAE &= 0xFFF;
+            HERO_WORK(heroB)->timing &= 0xFFF;
             nextState = (void (*)(struct HeroBody *))hero_b_unlink_a;
             body->state = nextState;
             nextState(body);

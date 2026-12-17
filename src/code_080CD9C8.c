@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -123,7 +124,7 @@ void hero_a_child_anim_then_done(struct HeroBody *body)
         body_a->child->sprite->flags.bits.mode = 0;
         body_a->param9C = 0;
         body_a->paramA0 = 0;
-        body_a->unkAE = body_a->unkAE & 0xFFF;
+        HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
         body->state = hero_a_press_pose_cdbd4;
     }
 }
@@ -148,7 +149,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     if (a->progress < full)
         ((struct HeroFlagBits *)&a->flags)->active = 0;
 
-    if ((a->unkAE >> 12) != 0)
+    if ((HERO_WORK(a)->timing >> 12) != 0)
         goto after_zero;
 
     {
@@ -159,7 +160,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
             x = 0;
         if (x > 0x7FFF)
             x = 0x7FFF;
-        if (a->step <= x)
+        if (HERO_WORK(a)->step <= x)
         {
             s32 t = a->progress;
 
@@ -183,16 +184,16 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     {
         set_body_part((struct SpriteObj *)a, 1, 0x1E, 0, 1);
         if ((gSys.keys[1].pressed & 1) != 0)
-            a->unkAE = (a->unkAE & 0xFFF) | 0x2000;
+            HERO_WORK(a)->timing = (HERO_WORK(a)->timing & 0xFFF) | 0x2000;
     }
 
-    if ((a->unkAE >> 12) != 0)
+    if ((HERO_WORK(a)->timing >> 12) != 0)
         goto after_zero;
 
     if (step_reached(a, full))
     {
         world_mode_set_bit4();
-        a->unkAE = (a->unkAE & 0xFFF) | 0x1000;
+        HERO_WORK(a)->timing = (HERO_WORK(a)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(a, b, partner);
         else
@@ -215,7 +216,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     if (world_mode_bit3())
         goto after_zero;
 
-    a->unkAE = (a->unkAE & 0xFFF) | 0x1000;
+    HERO_WORK(a)->timing = (HERO_WORK(a)->timing & 0xFFF) | 0x1000;
     if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(a, b, partner);
     else
@@ -225,7 +226,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
 
 after_zero:
     {
-        s32 tmode = a->unkAE >> 12;
+        s32 tmode = HERO_WORK(a)->timing >> 12;
         if (tmode != 0 && step_in_window(a, start, full) && tmode == 2)
         {
             s32 n = a->param9C++;
@@ -241,7 +242,7 @@ after_zero:
                 a->paramA0++;
                 body_set_pose(3, a, 0, -0x20);
             }
-            a->unkAE &= 0xFFF;
+            HERO_WORK(a)->timing &= 0xFFF;
         }
     }
 
