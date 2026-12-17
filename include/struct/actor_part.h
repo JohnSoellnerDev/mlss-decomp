@@ -43,7 +43,8 @@ struct ActorPart
     u16 unk11E;
     u8 filler120[0x122 - 0x120];
     s16 dropState; /* bits 7-8: the drop roll is done */
-    u8 filler124[0x12D - 0x124];
+    u16 unk124; /* a pair shot sets it to 0x100 - 51 per hit (link_anim) */
+    u8 filler126[0x12D - 0x126];
     u8 kind;
     u8 filler12E[0x130 - 0x12E];
 };

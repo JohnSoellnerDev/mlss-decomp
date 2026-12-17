@@ -25,6 +25,7 @@ struct SpriteNode
     void *unk8;
     u8 lo5 : 5;
     u8 hi3 : 3;
+    u8 fillerD[0x10 - 0xD];
 };
 
 struct LinkBlock

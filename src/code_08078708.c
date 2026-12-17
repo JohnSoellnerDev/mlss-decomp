@@ -15,6 +15,7 @@
 #include "gfx/sprite_list.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/actor_part.h"
 
 extern struct World *gWorld;
 
@@ -31,9 +32,11 @@ struct ScrollNode
 struct SpriteNode
 {
     struct SpriteNode *next;
-    struct SpriteEntry *unk4;
-    struct ScrollNode **unk8;
-    u8 unkC;
+    void *unk4;
+    void *unk8;
+    u8 lo5 : 5;
+    u8 hi3 : 3;
+    u8 fillerD[0x10 - 0xD];
 };
 
 struct SpriteObj;
@@ -71,7 +74,7 @@ struct SpriteObj
     u8 filler1C[0x20 - 0x1C];
     s32 unk20;
     u8 filler24[0x28 - 0x24];
-    struct SpriteObj *mainObj;
+    struct ActorPart *mainObj;
     struct SpriteObj *owner;
     struct SpriteObj *child;
     u8 filler34[0x38 - 0x34];
@@ -228,14 +231,14 @@ void unlink_actor_pair(struct SpriteObj *shot)
 // 0x10000. The shot then runs ramp_values_then_remove for 40 frames.
 void spawn_child_4025_adopt(struct SpriteObj *obj)
 {
-    struct SpriteObj *parent;
+    struct ActorPart *parent;
     struct SpriteObj *parentBody;
     struct SpriteObj *hitCheck;
 
     obj->timer2 += 0x400;
     update_positions_to_target(obj);
     parent = obj->mainObj;
-    parentBody = (struct SpriteObj *)((u8 *)parent + 8);
+    parentBody = (struct SpriteObj *)&parent->body;
     hitCheck = (struct SpriteObj *)obj_spawn((struct PoolObj *)parent, 0x4025, gUnk_03000EB0[obj->mode] / 0x100, gUnk_03000EB8[obj->mode] / 0x100,
                          gUnk_03000EC0[obj->mode] / 0x100, 0, 1);
     sprite_set_action(hitCheck, 1, 0, 0);
@@ -324,33 +327,33 @@ void ramp_values_then_remove(struct SpriteObj *obj)
 }
 /* State of the hit check a pair shot spawns (spawn_child_4025_adopt), for `timer` frames: hits
  * its hero (world slot 6 for mode 0, slot 7 for mode 1) through partner_link_update unless the
- * hero's flags7E bit 7 is set. A shot that flies past its hero (PairShotPattern) hits only a hero
+ * hero body's mode bit 7 is set. A shot that flies past its hero (PairShotPattern) hits only a hero
  * higher than 0x1000 (jumped into it), any other shot only a hero on the ground (height 0).
  * Releases itself once the timer runs out. */
 void link_actor_if_free(struct SpriteObj *obj)
 {
-    struct SpriteObj *heroA;
-    struct SpriteObj *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     struct SpriteObj *bodyA;
     struct SpriteObj *bodyB;
     s32 pattern;
     s32 left;
 
-    heroA = (struct SpriteObj *)gWorld->slots[HERO_SLOT_A];
-    bodyA = (struct SpriteObj *)((u8 *)heroA + 8);
-    heroB = (struct SpriteObj *)gWorld->slots[HERO_SLOT_B];
-    bodyB = (struct SpriteObj *)((u8 *)heroB + 8);
+    heroA = gWorld->slots[HERO_SLOT_A];
+    bodyA = (struct SpriteObj *)&heroA->body;
+    heroB = gWorld->slots[HERO_SLOT_B];
+    bodyB = (struct SpriteObj *)&heroB->body;
     if (obj->mode == 0)
     {
         pattern = obj->unkA0;
         if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
         {
-            if ((heroA->flags7E & 0x80) || bodyA->unk18 <= 0x1000)
+            if ((heroA->body.mode & 0x80) || bodyA->unk18 <= 0x1000)
                 goto count_down;
             partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyA, 0xFF);
             goto count_down;
         }
-        if ((heroA->flags7E & 0x80) || bodyA->unk18 != 0)
+        if ((heroA->body.mode & 0x80) || bodyA->unk18 != 0)
             goto count_down;
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyA, 0xFF);
         goto count_down;
@@ -360,7 +363,7 @@ void link_actor_if_free(struct SpriteObj *obj)
     {
     case PAIR_SHOT_PAST_B:
     case PAIR_SHOT_PAST_BOTH:
-        if ((heroB->flags7E & 0x80) || bodyB->unk18 <= 0x1000)
+        if ((heroB->body.mode & 0x80) || bodyB->unk18 <= 0x1000)
             goto count_down;
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyB, 0xFF);
         goto count_down;
@@ -368,7 +371,6 @@ void link_actor_if_free(struct SpriteObj *obj)
         goto hits_on_ground;
     }
 hits_on_ground:
-    /* bodyB->flags76 is the same byte as heroB->flags7E */
     if (!(bodyB->flags76 & 0x80) && bodyB->unk18 == 0)
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyB, 0xFF);
 count_down:
@@ -490,8 +492,8 @@ void set_anim_14_spawn_child(struct SpriteObj *obj)
         child->unk58 = (void *)actor_link_anim_minus1;
         child->unk60 = (void (*)(struct SpriteObj *))slot_step_or_remove;
         /* where the child flies to */
-        child->unk84 = obj->owner->mainObj->unkD8;
-        child->unk88 = obj->owner->mainObj->unkDC;
+        child->unk84 = obj->owner->mainObj->targetX;
+        child->unk88 = obj->owner->mainObj->targetY;
         child->unk8C = 0xC000;
         ((struct Flags79Bits *)&child->flags79)->bit5 = 1;
         child->unk7C = 0x200;
@@ -650,7 +652,7 @@ void timer_spawn_child_402f(struct SpriteObj *obj)
 
 // Counts mode down. At zero: while timer is left, plays action 2 and picks a new random spot
 // (random_spawn_pos); when timer runs out, picks one of the two heroes (world slots 6/7), starting
-// at a random one and taking the first whose child has unkF6 set (hero 0 if none in 3 tries),
+// at a random one and taking the first whose body's part has hp left (hero 0 if none in 3 tries),
 // plays action 3 + hero and snaps to that hero (snap_to_world_slot). Plays sound slot 0x119 either way.
 void pick_side_random_then_anim(struct SpriteObj *obj)
 {
@@ -674,7 +676,7 @@ void pick_side_random_then_anim(struct SpriteObj *obj)
                 tries = (u8)(tries + 1);
                 hero = (u8)(hero + 1);
                 hero &= 1;
-            } while (((struct SpriteObj *)gWorld->slots[hero + 6])->child->unkF6 == 0 && tries <= 2);
+            } while (gWorld->slots[hero + 6]->body.part->hp == 0 && tries <= 2);
             if (tries > 2)
                 hero = 0;
             obj->phase = hero;
@@ -713,12 +715,12 @@ void spawn_child_4030_with_nodes(struct SpriteObj *obj)
         child->unk74 = obj->unk74;
         child->callback = scroll_queue_and_cull;
         child->unkB2 = 0x2222;
-        slot = &child->list;
+        slot = (struct ScrollNode **)&child->list;
         node = sprite_node_take();
         child->desc = (struct SpriteDesc *)node;
         node->unk4 = child->entry;
         node->unk8 = slot;
-        ((struct Lo5Bits *)&node->unkC)->lo5 = gWorld->affine.bits.affineNext--;
+        node->lo5 = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 3; i++)
         {
             *slot = (struct ScrollNode *)sprite_node_alloc(child->unk10, child->unk14, child->unk18);
@@ -744,9 +746,9 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
     s32 walkActive;
     s32 idx;
     s32 zero;
-    struct SpriteObj *part;
+    struct ActorPart *part;
     struct SpriteObj *child;
-    struct SpriteObj *walk;
+    struct ActorPart *walk;
     s32 *posX;
     s32 *posY;
     u8 *flags79;
@@ -759,11 +761,11 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
     if (found != 0)
         return found;
     gUnk_03000F64 = other;
-    if ((s16)((struct SpriteObj *)other)->mainObj->unkEC == -1)
+    if (((struct SpriteObj *)other)->mainObj->slot == -1)
         gUnk_03000F68 = found;
     else
         gUnk_03000F68 = 1;
-    child = (struct SpriteObj *)obj->mainObj->unk38;
+    child = (struct SpriteObj *)obj->mainObj->body.child;
     posX = &obj->unk84;
     posY = &obj->unk88;
     posH = &obj->unk8C;
@@ -781,23 +783,23 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
     rnd = mt19937_next();
     pick = rnd & 3;
     gUnk_03000F60 = 0;
-    walk = *(struct SpriteObj **)obj->mainObj;
-    slotBase = (s16)obj->mainObj->unkEC;
+    walk = obj->mainObj->link;
+    slotBase = obj->mainObj->slot;
     for (i = 0; i < pick + 1; i++)
     {
         do
         {
-            walk = *(struct SpriteObj **)walk;
-            walkSlot = (s16)walk->unkEC;
-            walkActive = (s16)walk->unkF6;
+            walk = walk->link;
+            walkSlot = walk->slot;
+            walkActive = walk->hp;
         } while (walkActive == 0 || walkSlot == slotBase + 1);
     }
-    gUnk_03000F60 = (struct SpriteObj *)((u8 *)walk + 8);
+    gUnk_03000F60 = (struct SpriteObj *)&walk->body;
     idx = ((u32)(walkSlot - slotBase) << 24) >> 22;
     part = obj->mainObj;
-    *posX = part->unkD8 + (gLinkOffsetX[idx >> 2] << 8);
-    *posY = part->unkDC;
-    *posH = part->unkE0 + (gLinkOffsetH[idx >> 2] << 8);
+    *posX = part->targetX + (gLinkOffsetX[idx >> 2] << 8);
+    *posY = part->targetY;
+    *posH = part->targetH + (gLinkOffsetH[idx >> 2] << 8);
     *flags79 |= 0x20;
     zero = 0;
     *velX = speed;
@@ -833,7 +835,7 @@ void set_pose_halfword_and_link(struct SpriteObj *obj)
         {
             target = gUnk_03000F60;
             resolve_contact_action((struct PartnerObj *)shooter, (struct PartnerObj *)target, target->unk10 / 0x100, target->unk18 / 0x100,
-                                   (((struct SpriteObj *)shooter)->mainObj->unkEC != -1) ? 0x13 : 0x12);
+                                   (((struct SpriteObj *)shooter)->mainObj->slot != -1) ? 0x13 : 0x12);
         }
         set_slot_value(0xCC, -1);
         effect_spawn_at(0x2A76, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
@@ -1007,7 +1009,7 @@ void spawn_child_4059_moving(struct SpriteObj *obj)
 /*
  * Once the current animation ends: plays action 0x11 and waits in mode_counter_tick. Its child (if
  * any) flies at speed 0x300 to 28 px right of the owner's main object (unk84/88/8C: destination,
- * flags79 bit 5: moving); timer2 says whether that object has a slot (unkEC != -1), and on arrival
+ * flags79 bit 5: moving); timer2 says whether that object has a slot (slot != -1), and on arrival
  * the child goes on with start_timer_anim4. With no child the callback is cleared.
  */
 void start_child_at_main(struct SpriteObj *obj)
@@ -1024,10 +1026,10 @@ void start_child_at_main(struct SpriteObj *obj)
         else
         {
             struct SpriteObj *child = obj->child;
-            struct SpriteObj *mainObj;
+            struct ActorPart *mainObj;
 
-            child->unk84 = (mainObj = obj->owner->mainObj)->unkD8 + 0x1C00;
-            child->unk88 = mainObj->unkDC;
+            child->unk84 = (mainObj = obj->owner->mainObj)->targetX + 0x1C00;
+            child->unk88 = mainObj->targetY;
             child->unk8C = 0;
             {
                 u32 flags = child->flags79;
@@ -1037,7 +1039,7 @@ void start_child_at_main(struct SpriteObj *obj)
             child->unk7C = 0x300;
             child->unk7A = 0;
             start_motion((struct MotionObj *)child);
-            if (obj->owner->mainObj->unkEC == -1)
+            if (obj->owner->mainObj->slot == -1)
                 child->timer2 = 0;
             else
                 child->timer2 = 1;
@@ -1081,17 +1083,17 @@ void timer_reset_pos_and_cb(struct SpriteObj *obj)
 }
 
 /* Callback set by the shot's approach (see its caller): with no target left, the object stops calling
- * itself and sets its main object's phase timer to 2 and its state (unk113) to 2. */
+ * itself and sets its main object's body param9C to 2 and its heldItem byte to 2. */
 void end_without_target(struct SpriteObj *obj)
 {
     if (obj->target == 0)
     {
-        struct SpriteObj *mainObj;
+        struct ActorPart *mainObj;
 
         obj->callback = 0;
         mainObj = obj->mainObj;
-        mainObj->phaseTimer = 2;
-        mainObj->unk113 = 2;
+        mainObj->body.param9C = 2;
+        mainObj->heldItem = 2;
     }
 }
 
@@ -1245,11 +1247,11 @@ void snap_to_world_slot(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        struct SpriteObj *hero = ((struct SpriteObj *)gWorld->slots[obj->phase + 6])->child;
+        struct ActorPart *hero = gWorld->slots[obj->phase + 6]->body.part;
 
-        obj->unk10 = hero->unkD8 + 0x3800;
-        obj->unk14 = hero->unkDC + 0x200;
-        obj->unk18 = hero->unkE0;
+        obj->unk10 = hero->targetX + 0x3800;
+        obj->unk14 = hero->targetY + 0x200;
+        obj->unk18 = hero->targetH;
         sprite_set_action(obj, obj->phase + 8, 0, 0);
         obj->callback = anim_from_phase_plus5;
     }
