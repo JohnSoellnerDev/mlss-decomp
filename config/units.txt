@@ -19,8 +19,7 @@
 0802B818 0802F94C hero/hero_follow
 0802F94C 08032AA4 field/pair_steps
 08032AA4 08033BAC field/pair_frame4_step
-08033BAC 08033E44 code_08033BAC
-08033E44 08035988 code_08033E44
+08033BAC 08035988 field/pair_moves
 08035988 08036E28 field/pair_ab_step
 08036E28 08038154 field/pair_state_6c_76
 08038154 0803908C field/pair_state_77_7f

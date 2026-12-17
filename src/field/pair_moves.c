@@ -1,28 +1,136 @@
+/* Pair move starts for states 0x3B to 0x51, the pair jump step and the B-part climb states. */
+
 #include "global.h"
-#include "structs.h"
+#include "struct/bit1_bits.h"
+#include "struct/bit6_bits.h"
+#include "struct/bit4_bits.h"
+#include "struct/bit2_bits.h"
+#include "struct/hit_entry.h"
+#include "struct/pair_sub.h"
+#include "struct/pair_obj.h"
+#include "struct/pair_spr.h"
 #include "struct/lo3_bits.h"
 #include "struct/vt_slot.h"
 #include "struct/pair_sprite.h"
 #include "struct/pair_frames.h"
 #include "struct/bits1.h"
 #include "struct/pair_vtbl.h"
+#include "structs.h"
+#include "field/map_loader.h"
+#include "hero/hero_follow.h"
+#include "scene/scene_sprites.h"
+#include "text/text_window.h"
 #include "field/obj_child_forward.h"
+#include "field/obj_flags.h"
+#include "system/agb_main.h"
 #include "field/obj_motion.h"
+#include "stack_arg.h"
 #include "field/pair_moves.h"
 #include "field/pair_state_4d_64.h"
 #include "field/pair_steps.h"
 #include "gfx/sprite_parts.h"
-#include "hero/hero_follow.h"
 #include "scene/obj_blocks.h"
 #include "field/obj_collision.h"
-#include "field/obj_flags.h"
 #include "field/obj_settle_on_tiles.h"
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
-#include "system/agb_main.h"
 #include "field/obj_move.h"
-#include "struct/pair_sub.h"
-#include "struct/pair_obj.h"
+
+struct ModeBits
+{
+    u8 bit0 : 1;
+    u8 mode : 2;
+    u8 rest : 5;
+};
+u16 drop_roll(u32 item, u32 kind, u32 group);
+void obj_draw_desc_entries(void *obj, s32 x, s32 y, s32 z, s32 w, u32 amount, ByteArg flag, ByteArg one);
+extern u8 *gUnk_03000FC0;
+
+/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
+static inline void pair_shift_advance(struct PairObj *obj, u32 which)
+{
+    if ((which & 1) != 0)
+    {
+        obj_shift_state_slots((struct Obj *)obj->subA);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+    }
+    if ((which & 2) != 0)
+    {
+        obj_shift_state_slots((struct Obj *)obj->subB);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+    }
+}
+
+/* (pair_sub_state_3e) The sub object jumps into state 0x3E. If it is right under an unhit block,
+   the block is marked hit, its drop is rolled for this brother and shown, and its save flag is set. */
+void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
+{
+    u32 blockIndex;
+    struct HitEntry *block;
+    u32 drop;
+    u16 dropItem;
+    u8 dropGiven;
+    u32 dropCount;
+    u32 indexHi;
+
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    ((struct Bit4Bits *)&sub->flags35B)->bit4 = 0;
+    ((struct Bit1Bits *)&sub->flags210)->bit1 = 1;
+    ((struct Bit2Bits *)&sub->flags210)->bit2 = 1;
+    sub->state4 = 0x3E;
+    ((struct Bit6Bits *)&sub->flags351)->bit6 = 1;
+    if (obj->flags208 & 0x10)
+    {
+        if (sub->mode352 & 0x80)
+            pair_shift_advance(obj, 2);
+        ((struct Bit6Bits *)&sub->partner->flags351)->bit6 = 1;
+    }
+    ((struct Bit6Bits *)&sub->mode352)->bit6 = 0;
+    ((struct StateLo3 *)&sub->stateBits214)->lo3 = 4;
+    obj_set_id((struct UnitObj *)sub, 0x1044);
+    ((struct ModeBits *)&sub->sprite->flags12)->mode = 1;
+    sub->sprite->value20 = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
+    ((struct Bit7Bits *)&obj->select20B)->bit7 = 1;
+    set_slot_value(0x38, -1);
+    if (obj->flags20A & 2)
+        return;
+
+    /* -1: no block; bit 7 set: near a block but not right under it */
+    blockIndex = obj_find_hit_entry((struct Obj *)obj, (struct Desc *)sub);
+    if (blockIndex != -1 && !(blockIndex & 0x80))
+    {
+        block = &obj->hits[blockIndex];
+        ((struct Bit1Bits *)&block->flags)->bit1 = 1;
+        indexHi = block->data[7] << 8;
+        drop = drop_roll(block->data[6] | indexHi, block->data[0], sub->byte54);
+        dropItem = drop & 0xF;
+        dropGiven = (drop >> 4) & 1;
+        dropCount = (drop >> 5) & 0x7F;
+        obj_draw_desc_entries(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
+            block->tileZ << 11, 0xC00, dropItem, dropGiven, (u8)1);
+        obj_build_message((struct Obj *)obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
+        if (dropGiven)
+        {
+            set_flag(gUnk_03000FC0 + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);
+            if (!(block->flags & 1))
+            {
+                u32 *tile = (u32 *)tile_ptr_at(obj->world304, block->tileX, block->tileY);
+                layer3_entries_by_group(obj->world304, (*tile << 1) >> 30);
+            }
+        }
+    }
+    if (sub->entryIndex33E != -1)
+    {
+        struct PairSub *linked = obj->entries[sub->entryIndex33E];
+        if ((linked->state20E & 0x38) == 0x18)
+        {
+            obj_reset_movement((struct Obj *)linked);
+            attach_sprite_setup((struct UnitObj *)sub);
+        }
+        else
+            motion_obj_set_move_target((struct FieldObj *)linked, 0x30, -1, obj->move100);
+    }
+}
 
 struct ByteBit6
 {
@@ -36,20 +144,6 @@ struct HalfBit7
     u16 lo : 7;
     u16 bit7 : 1;
     u16 hi : 8;
-};
-
-/* A 24.8 fixed-point position word: its fraction byte and whole pixels. */
-struct PosFrac
-{
-    u32 frac : 8;
-    u32 pix : 24;
-};
-
-struct ModeBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 struct BitsLo6
@@ -102,21 +196,6 @@ enum MoveKind
 #define PAIR_SLOW_JUMP 4
 /* the gravity of a pair jump, halved by PAIR_SLOW_JUMP */
 #define PAIR_JUMP_GRAVITY 0xEE
-
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct PairObj *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
-    }
-}
 
 /*
  * A and B start state 0x40 (B jumps onto A): the pair keeps B's pixel spot, and B jumps
