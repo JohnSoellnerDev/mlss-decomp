@@ -681,7 +681,6 @@ void enemy_hop_state_runner(u8 *owner, struct Enemy *ent);
 void enemy_hop_start_kick(void);
 struct State;
 void run_state_handler(struct Obj *obj, struct State *state);
-void reset_record_fields(struct Enemy *ent);
 void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
 struct FieldObj;
 void obj_advance_axes(struct FieldObj *obj);
