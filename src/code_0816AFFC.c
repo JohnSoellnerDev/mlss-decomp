@@ -42,7 +42,7 @@ struct SysVars
 
 
 // The current language's text of the LangText at gText + off.
-#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[((struct SysVars *)&gSys)->lang])
+#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
 extern u8 *gUnk_03001030;
 extern u32 (*gUnk_03000D48)(u32, u32);
 extern u32 (*gUnk_03000D4C)(u32, u32);

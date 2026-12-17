@@ -94,14 +94,14 @@ struct TextPos
 };
 
 extern const u8 gText[];
-extern const u32 gPhase4ChildCTable[];
-extern const u32 gPhase4ChildDTable[];
+extern const void *const gPhase4ChildCTable[];
+extern const void *const gPhase4ChildDTable[];
 
 #define PHASE4_TABLE(off) ((const u32 *)(gText + (off)))
 
 // The current language's text of the LangText at gText + off. As a struct member the array
 // is indexed with an ARRAY_REF, which loads the table's address before the language.
-#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[((struct SysState *)&gSys)->lang])
+#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
 
 
 // Draws the current language's entry of a text table at pos.
@@ -114,13 +114,13 @@ static inline void child_reset_flags(struct GridObj *obj)
     obj->counter = 0;
 }
 
-static inline void phase4_set_tables_20_24(struct Phase4Obj *obj, u32 table_a, u32 table_b)
+static inline void phase4_set_tables_20_24(struct Phase4Obj *obj, const void *table_a, const void *table_b)
 {
     obj_set_table_fields((struct Obj *)obj->unk20, (void *)table_a);
     obj_set_table_fields((struct Obj *)obj->unk24, (void *)table_b);
 }
 
-static inline void phase4_set_tables_28_2c(struct Phase4Obj *obj, u32 table_a, u32 table_b)
+static inline void phase4_set_tables_28_2c(struct Phase4Obj *obj, const void *table_a, const void *table_b)
 {
     obj_set_table_fields((struct Obj *)obj->unk28, (void *)table_a);
     obj_set_table_fields((struct Obj *)obj->unk2C, (void *)table_b);
@@ -282,7 +282,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
         if (obj_flush_anim(obj->win48) != 0)
             break;
         obj_release_and_flush(obj->win48, 0);
-        phase4_set_tables_28_2c(obj, (u32)gObjScript082157d6, (u32)gObjScript082157d6);
+        phase4_set_tables_28_2c(obj, gObjScript082157d6, gObjScript082157d6);
         obj->flags |= 0xD;
         obj->state = 13;
         break;
@@ -315,7 +315,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
         if (obj_flush_anim(obj->win48) != 0)
             break;
         obj_release_and_flush(obj->win48, 0);
-        phase4_set_tables_28_2c(obj, (u32)gObjScript08215814, (u32)gObjScript08215814);
+        phase4_set_tables_28_2c(obj, gObjScript08215814, gObjScript08215814);
         obj->flags |= 5;
         obj->state = 16;
         break;
@@ -348,7 +348,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
         if (obj_flush_anim(obj->win48) != 0)
             break;
         obj_release_and_flush(obj->win48, 0);
-        phase4_set_tables_28_2c(obj, (u32)gObjScript08215852, (u32)gObjScript08215852);
+        phase4_set_tables_28_2c(obj, gObjScript08215852, gObjScript08215852);
         obj->flags |= 5;
         obj->state = 19;
         break;
@@ -384,8 +384,8 @@ void obj_key_state_update(struct Phase4Obj *obj)
         obj_release_and_flush(obj->win48, 0);
         obj_start_tween_len(obj->unk3C, 0x800, 0x2000);
         obj->flags = (obj->flags | 0x11) & ~2;
-        phase4_set_tables_20_24(obj, (u32)gObjScript0821549c, (u32)gObjScript082154cc);
-        phase4_set_tables_28_2c(obj, (u32)gObjScript08215742, (u32)gObjScript08215782);
+        phase4_set_tables_20_24(obj, gObjScript0821549c, gObjScript082154cc);
+        phase4_set_tables_28_2c(obj, gObjScript08215742, gObjScript08215782);
         obj->state = 22;
         break;
     case 22:
@@ -417,7 +417,7 @@ void obj_phase4_step(struct Phase4Obj *obj)
         && (obj->unk20->counter > ROPE_JUMP_MAX_MISSES || obj->unk24->counter > ROPE_JUMP_MAX_MISSES))
     {
         set_slot_value(0x76, -1);
-        phase4_set_tables_28_2c(obj, (u32)gObjScript082157b6, (u32)gObjScript082157c6);
+        phase4_set_tables_28_2c(obj, gObjScript082157b6, gObjScript082157c6);
         obj_set_table_fields((struct Obj *)obj->sub30->unk4, (void *)gObjScript082165c0);
         obj->flags = (obj->flags & ~ROPE_JUMP_JUMP_INPUT) | ROPE_JUMP_NO_HITS;
         obj->state = 3;
@@ -438,7 +438,7 @@ void obj_phase4_step(struct Phase4Obj *obj)
             break;
         if (obj->unk60 == ROPE_JUMP_LEVELS)
         {
-            phase4_set_tables_28_2c(obj, (u32)gObjScript08215896, (u32)gObjScript08215a94);
+            phase4_set_tables_28_2c(obj, gObjScript08215896, gObjScript08215a94);
             obj_set_table_fields((struct Obj *)obj->sub30->unk4, (void *)gObjScript082165b4);
             obj->unk64 = 0;
         }
@@ -511,14 +511,14 @@ void obj_phase4_step(struct Phase4Obj *obj)
         case ANSWER_YES:
             obj_release_and_flush(obj->win48, 0);
             obj_init_triples_class(obj->unk34);
-            phase4_set_tables_20_24(obj, (u32)gObjScript08215562, (u32)gObjScript08215588);
+            phase4_set_tables_20_24(obj, gObjScript08215562, gObjScript08215588);
             obj->state = 6;
             break;
         case ANSWER_NO:
         case ANSWER_CANCEL:
             obj_release_and_flush(obj->win48, 0);
             obj_init_triples_class(obj->unk34);
-            phase4_set_tables_20_24(obj, (u32)gObjScript082155ae, (u32)gObjScript082155d0);
+            phase4_set_tables_20_24(obj, gObjScript082155ae, gObjScript082155d0);
             obj->state = 7;
             break;
         }
@@ -533,13 +533,13 @@ void obj_phase4_step(struct Phase4Obj *obj)
             break;
         if (obj->flags & ROPE_JUMP_ALT_ENDING)
         {
-            phase4_set_tables_20_24(obj, (u32)gObjScript0821549c, (u32)gObjScript082154cc);
-            phase4_set_tables_28_2c(obj, (u32)gObjScript08215742, (u32)gObjScript08215782);
+            phase4_set_tables_20_24(obj, gObjScript0821549c, gObjScript082154cc);
+            phase4_set_tables_28_2c(obj, gObjScript08215742, gObjScript08215782);
         }
         else
         {
-            phase4_set_tables_20_24(obj, (u32)gObjScript08215422, (u32)gObjScript0821546c);
-            phase4_set_tables_28_2c(obj, (u32)gObjScript082156ce, (u32)gObjScript0821570e);
+            phase4_set_tables_20_24(obj, gObjScript08215422, gObjScript0821546c);
+            phase4_set_tables_28_2c(obj, gObjScript082156ce, gObjScript0821570e);
         }
         obj_start_tween_len(obj->unk3C, 0x800, 0x2000);
         obj->flags &= ~ROPE_JUMP_FACE_ROPE;
@@ -568,7 +568,7 @@ void obj_phase4_step(struct Phase4Obj *obj)
 
         if (!obj_slot0_is_empty(obj->unk38))
             break;
-        phase4_set_tables_20_24(obj, (u32)gObjScript0821563e, (u32)gObjScript0821563e);
+        phase4_set_tables_20_24(obj, gObjScript0821563e, gObjScript0821563e);
         score = 6 - obj->unk24->counter;
         score -= obj->unk20->counter;
         obj->unk68 = score;
@@ -583,8 +583,8 @@ void obj_phase4_step(struct Phase4Obj *obj)
             break;
         obj_start_tween_len(obj->unk3C, 0x800, 0x2000);
         obj->flags |= ROPE_JUMP_ROPE_FOLLOWS | ROPE_JUMP_NO_HITS;
-        phase4_set_tables_20_24(obj, (u32)gObjScript08215422, (u32)gObjScript0821546c);
-        phase4_set_tables_28_2c(obj, (u32)gObjScript082156ce, (u32)gObjScript0821570e);
+        phase4_set_tables_20_24(obj, gObjScript08215422, gObjScript0821546c);
+        phase4_set_tables_28_2c(obj, gObjScript082156ce, gObjScript0821570e);
         obj->state = 12;
         break;
     case 12: // back to the menu, after one more text from turner B if flagged
