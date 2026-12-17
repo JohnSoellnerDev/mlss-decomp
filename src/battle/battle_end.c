@@ -714,7 +714,7 @@ void state_play_result_effects(struct StateOwner *owner)
         kind1 = figure->unk12C;
         item1 = figure->unk12D;
     }
-    gWorld->statusCount = 0;
+    gWorld->status.bits.count = 0;
 
     tens = 0;
     if (kind1 == 10)
@@ -750,7 +750,7 @@ void state_play_result_effects(struct StateOwner *owner)
     for (; count != 0; count--)
         add_random_symbol_200();
 
-    for (i = 0; i < gWorld->statusCount; i++)
+    for (i = 0; i < gWorld->status.bits.count; i++)
         give_reward((u8)(((struct WorkResults *)gWorkBuf)->rewards[i] >> 7),
                     ((struct WorkResults *)gWorkBuf)->rewards[i] & 0x7F,
                     ((struct WorkResults *)gWorkBuf)->rewardFlags[i]);

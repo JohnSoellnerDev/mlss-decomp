@@ -278,7 +278,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
     else
         hero_actor_stand((struct HeroActor *)&bro->sprite8);
     broActor = (struct HeroActor *)&bro->sprite8;
-    if ((((struct WorldView *)gWorld)->flags2BE & 0x40) && target != NULL)
+    if ((gWorld->status.byte & 0x40) && target != NULL)
     {
         /* confirmed: remember the chosen command for this bro */
         broIndex = ~((struct WorldObj *)gWorld->active)->animIndex;

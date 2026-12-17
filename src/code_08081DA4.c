@@ -317,7 +317,7 @@ void state_show_and_scale(struct SpriteTask *task)
     s32 anim;
     s32 part;
 
-    variant = ((struct SpriteState *)gWorld)->unk2BE & 1;
+    variant = gWorld->status.byte & 1;
     anim = 0x2054;
     if (variant == 0)
     {
@@ -373,7 +373,7 @@ void state_random_step(struct SpriteTask *task)
     *hp = hpLeft;
     number_popup(damage, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100 + obj->unkC5, 1, 0xB, 0);
     anim = gActionCodes[5];
-    if ((1 & ((struct SpriteState *)gWorld)->unk2BE) != 0)
+    if ((1 & gWorld->status.byte) != 0)
     {
         anim++;
     }
@@ -476,7 +476,7 @@ void state_draw_pose(struct SpriteTask *task)
     s32 flag;
 
     anim_bit200_step((struct AnimObj *)obj->head, 0xC8);
-    flag = ((struct SpriteState *)gWorld)->unk2BE & 1;
+    flag = gWorld->status.byte & 1;
     effectType = 0x166;
     if (flag == 0)
     {

@@ -208,7 +208,7 @@ extern const u32 *gHeroEntryTextTable[][3];
 void obj_setup_load(void *obj, u32 a);
 /* gWorkBuf + WORK_WIPE_POINT: three s16 (x, y, size) a wipe is centred on */
 #define WORK_WIPE_POINT 0x8E10
-/* gWorkBuf + WORK_STATUS_ICONS: gWorld->statusCount u16 entries, kind << 7 | index */
+/* gWorkBuf + WORK_STATUS_ICONS: gWorld->status.bits.count u16 entries, kind << 7 | index */
 #define WORK_STATUS_ICONS 0x8E4E
 
 extern u8 gSceneTable0820218c[];
@@ -707,7 +707,7 @@ void symbol_add(s32 icon, s32 amount)
     s32 i;
     s32 j;
 
-    for (i = 0; i < gWorld->statusCount; i++)
+    for (i = 0; i < gWorld->status.bits.count; i++)
     {
         if (((struct Work *)gWorkBuf)->statusIcons[i] > icon)
         {
@@ -723,18 +723,18 @@ void symbol_add(s32 icon, s32 amount)
             return;
         }
     }
-    if (gWorld->statusCount > 3)
+    if (gWorld->status.bits.count > 3)
     {
         return;
     }
-    for (j = gWorld->statusCount; j > i; j--)
+    for (j = gWorld->status.bits.count; j > i; j--)
     {
         ((struct Work *)gWorkBuf)->statusValue[j] = ((struct Work *)gWorkBuf)->statusValue[j - 1];
         ((struct Work *)gWorkBuf)->statusIcons[j] = ((struct Work *)gWorkBuf)->statusIcons[j - 1];
     }
     ((struct Work *)gWorkBuf)->statusValue[j] = amount;
     ((struct Work *)gWorkBuf)->statusIcons[j] = icon;
-    gWorld->statusCount++;
+    gWorld->status.bits.count++;
 }
 
 extern const u8 gRowTable[];
@@ -750,7 +750,7 @@ void oam_add_status_icons(void)
 
     sys = &gSys;
     dst = sys->oamCur;
-    count = gWorld->statusCount;
+    count = gWorld->status.bits.count;
     for (i = 0, sys2 = &gSys; i < count; i++)
     {
         switch (((struct Work *)gWorkBuf)->statusIcons[i] >> 7)

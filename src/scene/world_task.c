@@ -276,8 +276,8 @@ void owner_release(u8 *owner, u32 mode)
         *scroll++ = 0;
         *scroll++ = 0;
         *scroll++ = 0;
-        heap_free(((u8 *)gWorld));
-        ((u8 *)gWorld) = NULL;
+        heap_free(gWorld);
+        gWorld = NULL;
         run_pending_obj_callbacks();
     }
     if (gWorkBuf != NULL)
@@ -307,7 +307,7 @@ void world_init(void)
     s32 i;
     struct WorldUnk2D8 *hdr;
 
-    ((u8 *)gWorld) = heap_alloc_raw(0, 0x3A8, gWorldTag);
+    gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, ((u8 *)gWorld), 0x3A8);
     WORLD->unk2D8 = (struct WorldUnk2D8 *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, 0x8E5C, gEffectTag);
@@ -319,11 +319,11 @@ void world_init(void)
     WORLD->state = task_init_sprites;
     gUnk_03000FE0 = world_tick;
     hdr = (struct WorldUnk2D8 *)gWorld->oldEffect;
-    WORLD->unk2B6 = hdr->unk0;
-    WORLD->unk2B9 = hdr->unk5_2;
-    WORLD->unk2B8 = hdr->unk2;
-    WORLD->unk2BA = hdr->unk4;
-    WORLD->unk2BE_0 = hdr->unk5_4;
+    gWorld->unk2B6 = hdr->unk0;
+    gWorld->unk2B9 = hdr->unk5_2;
+    gWorld->unk2B8 = hdr->unk2;
+    gWorld->unk2BA = hdr->unk4;
+    gWorld->status.bits.bit0 = hdr->unk5_4;
     init_obj_09a8(0x400, 0, 0, 0xAA);
     gUnk_0203FFB8[0] |= 1;
     gUnk_0203FFB8[0] |= 2;
@@ -351,10 +351,10 @@ void world_main_frame(void)
     if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
         set_slot_value(SE_KEY_BLOCKED, -1);
     ((u8 *)gWorld)[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
-    if (gSys.palMask != 0 && WORLD->holdTimer != 0)
+    if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
-        WORLD->holdTimer--;
-        if (WORLD->holdTimer == 0)
+        gWorld->holdTimer--;
+        if (gWorld->holdTimer == 0)
             gSys.oamHold = 0;
         else if (gSys.oamHold)
             return;
@@ -392,14 +392,14 @@ void world_main_frame(void)
         u32 bit;
 
         bit = gSys.keys[1].pressed & 1;
-        WORLD->keyBit0 = bit;
-        WORLD->keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
+        gWorld->status.bits.keyBit0 = bit;
+        gWorld->status.bits.keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
         if (((struct WorldUnk7C *)gWorld->active)->unkEC == -2)
         {
-            u32 tmp = WORLD->keyBit0;
+            u32 tmp = gWorld->status.bits.keyBit0;
 
-            WORLD->keyBit0 = WORLD->keyBit1;
-            WORLD->keyBit1 = tmp;
+            gWorld->status.bits.keyBit0 = gWorld->status.bits.keyBit1;
+            gWorld->status.bits.keyBit1 = tmp;
         }
         // Every object's sprite back to full size.
         parts = WORLD->parts;
@@ -420,7 +420,7 @@ void world_main_frame(void)
             parts[6]->gfx->scale = scale;
         if (parts[7] != NULL && parts[7]->gfx != NULL)
             parts[7]->gfx->scale = scale;
-        WORLD->state(&WORLD->stateTask);
+        WORLD->state(&gWorld->stateTask);
         update_active_objs();
         gWorld->word2B0++;
     }

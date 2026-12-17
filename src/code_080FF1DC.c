@@ -1129,7 +1129,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
     else
         hero_actor_stand((struct HeroRef *)((u8 *)fig + 8));
 
-    if ((((struct WorldView *)gWorld)->b2BE & 0x40) && target != NULL)
+    if ((gWorld->status.byte & 0x40) && target != NULL)
     {
         idx = ~((struct Fig *)gWorld->active)->unkEC;
         switch (gWorld->mode346)

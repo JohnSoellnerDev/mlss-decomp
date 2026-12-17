@@ -167,8 +167,8 @@ void state_draw_rows(struct Owner *owner)
     row = (s16)owner->timer;
     firstTile = (row * 0xB + 1) / 8;
     rowCount = 1;
-    if (gWorld->statusCount != 0)
-        rowCount = gWorld->statusCount;
+    if (gWorld->status.bits.count != 0)
+        rowCount = gWorld->status.bits.count;
     if (row == 0)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, tiles, 0x10E0);
@@ -177,7 +177,7 @@ void state_draw_rows(struct Owner *owner)
     for (;;)
     {
         icon = 0;
-        if (gWorld->statusCount != 0)
+        if (gWorld->status.bits.count != 0)
         {
             icon = ((struct Work *)gWorkBuf)->statusIcons[row];
             vram_slots_draw_number(tiles, 0xF, 0x68, (u16)(row * 0xB + 1), ((struct Work *)gWorkBuf)->statusValue[row], 1, 0, 0);

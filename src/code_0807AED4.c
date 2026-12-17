@@ -319,7 +319,7 @@ void sprite_frame_update(void)
 
     if (gWorld->flagsC.byte & 0x80)
     {
-        struct FrameHero *leadHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_A];
+        struct FrameHero *leadHero = (struct FrameHero *)gWorld->slots[6];
         struct FrameActor *src;
         struct FrameActor *dst;
         struct FrameSpr *spr;
@@ -329,7 +329,7 @@ void sprite_frame_update(void)
             struct FrameHero *followHero;
 
             src = &leadHero->actor;
-            followHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_B];
+            followHero = (struct FrameHero *)gWorld->slots[7];
             dst = &followHero->actor;
             spr = dst->spr;
             if ((spr->anim | ((spr->bank + 1) << 12)) == 0x206D)
@@ -359,7 +359,7 @@ void sprite_frame_update(void)
         {
             struct FrameHero *followHero;
 
-            followHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_B];
+            followHero = (struct FrameHero *)gWorld->slots[7];
             src = &followHero->actor;
             dst = &leadHero->actor;
             spr = dst->spr;
@@ -532,10 +532,10 @@ void update_slot_sprites(void)
             bit++;
         }
         pal = (u8 *)((bit << 5) + palBase);
-        hero = (struct SlotHero *)gWorld->slots[HERO_SLOT_A];
+        hero = (struct SlotHero *)gWorld->slots[6];
         if (hero->sprite != obj)
         {
-            hero = (struct SlotHero *)gWorld->slots[HERO_SLOT_B];
+            hero = (struct SlotHero *)gWorld->slots[7];
             if (hero->unk11E & 2)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);

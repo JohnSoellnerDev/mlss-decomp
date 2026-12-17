@@ -143,6 +143,22 @@ union WorldAffineByte
     struct WorldAffineFlags bits;
 } __attribute__((packed));
 
+/* World.status as bits */
+struct WorldStatusBits
+{
+    u8 bit0 : 1;
+    u8 : 2;
+    u8 count : 3; /* status icons (u16 entries at gWorkBuf + WORK_STATUS_ICONS) */
+    u8 keyBit0 : 1;
+    u8 keyBit1 : 1;
+} __attribute__((packed));
+
+union WorldStatusByte
+{
+    u8 byte;
+    struct WorldStatusBits bits;
+} __attribute__((packed));
+
 struct World
 {
     struct Scene *scene;
@@ -228,9 +244,7 @@ struct World
     u8 unk2BB;
     u8 uploadState;
     u8 mode2BD;
-    u8 unk2BE_0 : 3;
-    u8 statusCount : 3;
-    u8 unk2BE_6 : 2;
+    union WorldStatusByte status;
     union WorldFlags2BFByte flags2BF; /* bits 6-7: press-count tier */
     union WorldFigMode2C0Byte figMode2C0;
     union WorldFlags2C1Byte flags2C1;

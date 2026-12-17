@@ -278,8 +278,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     /* Portrait and text rows; n is the number of rows, from the world's mid count (WorldBits2BE). */
     n = 3;
-    if (gWorld->statusCount != 0)
-        n = (gWorld->statusCount * 11 + 1) / 8 + 2;
+    if (gWorld->status.bits.count != 0)
+        n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
     copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1,
         (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0xE), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1,
