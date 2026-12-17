@@ -3,17 +3,14 @@
 
 #include "global.h"
 #include "struct/bro_stats.h"
+#include "struct/party_sprite_rec.h"
 
 /* gParty: the two bros' records, the coins and how many of each item and gear row they carry
  * (worn gear included). */
 struct Party
 {
     struct BroStats bros[2];
-    u8 filler78[0x7C - 0x78];
-    u8 unk7C;
-    u8 filler7D[0x84 - 0x7D];
-    u8 unk84;
-    u8 filler85[0x88 - 0x85];
+    struct PartySpriteRec sprites[2];
     u16 coins;
     u8 items[0xAA - 0x8A];      /* per gItemTable entry: the amount carried (99 max, 0xFF: never had one) */
     u8 pieces[0xBA - 0xAA];     /* per gStringTable12 entry */

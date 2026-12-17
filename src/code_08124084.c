@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "struct/save_file.h"
+#include "struct/eeprom_type.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/party_member.h"
@@ -45,7 +46,7 @@ struct SaveBadFlags
 
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
-extern u32 gUnk_03000FF8;
+extern struct PartySpriteRec *gUnk_03000FF8;
 extern u32 gUnk_03000FFC;
 extern const u8 gPartyStateTag[];
 extern const u8 gPartyMenuObjTag[];
@@ -117,12 +118,12 @@ void state_load(void)
 
     gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
     cpu_set(&saveFile->slots[CUR_SAVE_SLOT].data.fields.party, gParty, 0xDE);
-    gUnk_03000FF8 = (u32)(gParty + 0x78);
+    gUnk_03000FF8 = (struct PartySpriteRec *)(gParty + 0x78);
 }
 
 extern const u8 gSaveHeapTag[];
 extern const u8 *gDefaultHeaderPtr;
-extern u16 *gUnk_03001BD0;
+extern const struct EepromType *gUnk_03001BD0;
 u16 sub_081DB7B8(u32 a);
 u16 eeprom_read_block(u16 idx, void *dst);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
@@ -149,7 +150,7 @@ u8 save_data_verify(void)
   REG_IME = 0;
   REG_IE = 0;
   p = (u8 *) gUnk_03000FFC;
-  for (i = 0; i < gUnk_03001BD0[2]; i++)
+  for (i = 0; i < gUnk_03001BD0->blocks; i++)
   {
     for (tries = 0; tries < 5; tries++)
     {

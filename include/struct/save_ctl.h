@@ -8,7 +8,7 @@ struct SaveCtl
 {
     u8 serial : 1;
     u16 bit1 : 1; /* the game was loaded from a save */
-    u8 slot : 2; /* selected save slot */
+    u16 slot : 2; /* selected save slot */
     u8 rest : 4;
     u8 filler1;
 };

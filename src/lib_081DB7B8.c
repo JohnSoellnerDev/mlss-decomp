@@ -1,18 +1,11 @@
 /* agbcc: -O1 */
 #include "global.h"
+#include "struct/eeprom_type.h"
 
 /* Nintendo's EEPROM save library: type select, DMA3 bit-stream transfer, block read, write,
    verify. */
 
 // One EEPROM type: block count, WAITCNT bits for the save chip, address width.
-struct EepromType
-{
-    u32 size;     // +0x00
-    u16 blocks;   // +0x04
-    u16 waitcnt;  // +0x06
-    u8 addrBits;  // +0x08
-};
-
 #define EEPROM_ADDR ((u16 *)0x0D000000)
 #define EEPROM_REG (*(vu16 *)0x0D000000)
 

@@ -287,8 +287,8 @@ void *member_panel_draw(struct StatusView *view, void *oam)
         }
         oam = text_sprites_b(oam, hoursCl, minutes,
                              ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.coins);
-        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.unk7C,
-                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.unk84);
+        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.sprites[0].hud,
+                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.sprites[1].hud);
     }
     else
     {

@@ -53,14 +53,6 @@ struct SaveMenuCursor
 };
 
 /* A sprite a save menu row shows: its object kind and the record and frame to load. */
-struct SaveMenuSprite
-{
-    u16 kind;
-    u8 record;
-    u8 frame;
-    u8 filler4[4];
-};
-
 /* The save menu's state (save_menu_update) */
 struct SaveMenu
 {
@@ -89,7 +81,7 @@ struct SaveMenu
     u8 unk69;
     u8 filler6A[0x6C - 0x6A];
     u32 unk6C;
-    struct SaveMenuSprite unk70[2];
+    struct PartySpriteRec unk70[2];
     u8 filler80[0x82 - 0x80];
     u16 unk82;
     u8 filler84[0x88 - 0x84];
@@ -1222,8 +1214,8 @@ extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;
 
 
-extern struct SaveMenuSprite *gSaveMenuSprites;
-extern struct SaveMenuSprite *gUnk_03000FF8;
+extern struct PartySpriteRec *gSaveMenuSprites;
+extern struct PartySpriteRec *gUnk_03000FF8;
 /* Save menu screen setup: creates the cursor sprite, the four-part frame sprites from the ROM
    templates, the two save slot previews (ROM art when the slot has a save, a blank otherwise), then
    updates the object list and runs the screen's pass. */
@@ -1333,10 +1325,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
         for (k = 0; k < 2; k++)
         {
-            if (obj->unk70[k].kind != 0 && (obj->unk88 == 2 || obj->unk88 == k))
+            if (obj->unk70[k].spriteId != 0 && (obj->unk88 == 2 || obj->unk88 == k))
             {
-                find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, obj->unk70[k].kind))->tiles, 0, 0, 0, (u8 *)obj + 0x60, -1);
-                obj->unk2C[k] = create_obj_de4(0, obj->unk70[k].kind, 1, -1, -1, -1, -1);
+                find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, obj->unk70[k].spriteId))->tiles, 0, 0, 0, (u8 *)obj + 0x60, -1);
+                obj->unk2C[k] = create_obj_de4(0, obj->unk70[k].spriteId, 1, -1, -1, -1, -1);
                 obj_load_record(obj->unk2C[k], obj->unk70[k].record, -1, 0, 0);
                 obj_load_record(obj->unk2C[k], obj->unk70[k].record, obj->unk70[k].frame, 0, 0);
                 sprite_update_cd0(obj->unk2C[k]);
@@ -1378,7 +1370,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
         for (k = 0; k < 2; k++)
         {
-            if (gUnk_03000FF8[k].kind == 0
+            if (gUnk_03000FF8[k].spriteId == 0
                 || ((saveState[0x208] & 0x50) == 0 && ((struct SaveStateBits208 *)&saveState[0x208])->row != k))
             {
                 find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, (u8 *)obj + 0x60, -1);
@@ -1398,8 +1390,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
             }
             else
             {
-                find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, gUnk_03000FF8[k].kind))->tiles, 0, 0, 0, (u8 *)obj + 0x60, -1);
-                obj->unk34[k] = create_obj_de4(0, gUnk_03000FF8[k].kind, 1, -1, -1, -1, -1);
+                find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, gUnk_03000FF8[k].spriteId))->tiles, 0, 0, 0, (u8 *)obj + 0x60, -1);
+                obj->unk34[k] = create_obj_de4(0, gUnk_03000FF8[k].spriteId, 1, -1, -1, -1, -1);
                 obj_load_record(obj->unk34[k], gUnk_03000FF8[k].record, -1, 0, 0);
                 obj_load_record(obj->unk34[k], gUnk_03000FF8[k].record, gUnk_03000FF8[k].frame, 0, 0);
                 sprite_update_cd0(obj->unk34[k]);

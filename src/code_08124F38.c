@@ -3,6 +3,8 @@
 #include "ram_routines.h"
 #include "struct/key_state.h"
 #include "struct/save_slot.h"
+#include "struct/save_ctl.h"
+#include "struct/eeprom_type.h"
 #include "struct/dma_channel.h"
 #include "struct/save_file.h"
 #include "menu/menu_objects.h"
@@ -128,14 +130,6 @@ struct ScreenObj
 };
 
 /* gUnk_03000D40: save/session state bits (its low halfword; slot is the selected save file). */
-struct SaveCtl
-{
-    u16 bit0 : 1;
-    u16 bit1 : 1;
-    u16 slot : 2;
-    u16 rest : 12;
-};
-
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern const u8 gSaveScreenClass[];
@@ -156,7 +150,7 @@ u16 eeprom_read_block(u16 idx, void *data);
 
 extern u8 gUnk_03001004; // song slots playing (bit 0, bit 1) when an EEPROM erase started
 extern u8 gUnk_03001006[]; // both slots' song ids, saved when an EEPROM erase started
-extern u8 *gUnk_03001BD0;
+extern const struct EepromType *gUnk_03001BD0;
 
 /* Stops both song slots and the sound DMAs, saving their song ids in dst[0..1];
  * returns which slots were playing (bit 0, bit 1). Same as sound_slots_save_reset. */
@@ -520,7 +514,7 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
         break;
     case 1:
         start = 0;
-        count = *(u16 *)(gUnk_03001BD0 + 4);
+        count = gUnk_03001BD0->blocks;
         break;
     }
     for (tries = 0; tries < 5; tries++)
@@ -596,13 +590,13 @@ void save_game_flush_sound_off(u8 *buf, u16 offset)
     else
         first -= (offset >> 3);
     p = buf;
-    for (blk = first; blk < *(u16 *)(gUnk_03001BD0 + 4); blk++)
+    for (blk = first; blk < gUnk_03001BD0->blocks; blk++)
     {
         eeprom_write_block_wait(blk, p);
         p += 8;
     }
     p = buf;
-    for (blk = first; blk < *(u16 *)(gUnk_03001BD0 + 4); blk++)
+    for (blk = first; blk < gUnk_03001BD0->blocks; blk++)
     {
         eeprom_verify(blk, p);
         p += 8;
@@ -702,7 +696,7 @@ u32 eeprom_read_slots_setup(u8 *buf)
     {
         err = 0;
         cursor = buf;
-        for (block = 0; block < *(u16 *)(gUnk_03001BD0 + 4); block++)
+        for (block = 0; block < gUnk_03001BD0->blocks; block++)
         {
             err = eeprom_read_block(block, cursor);
             if (err != 0)
@@ -743,7 +737,7 @@ u32 eeprom_write_slots_setup(u8 *buf)
     REG_IME = 0;
     REG_IE = 0;
     firstBlock = 0;
-    blockCount = *(u16 *)(gUnk_03001BD0 + 4);
+    blockCount = gUnk_03001BD0->blocks;
     for (attempt = 0; attempt < 5; attempt++)
     {
         err = 0;
