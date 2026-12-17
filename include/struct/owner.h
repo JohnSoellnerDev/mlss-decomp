@@ -14,8 +14,7 @@ struct Owner
     s16 timer;
     s16 posX;
     struct ObjList *list;
-    s16 scrollStep;
-    u8 filler1A[0x1C - 0x1A];
+    u32 type; /* gOwnerTypeCreateDestroy while it is set up (code_080FB4E0.c) */
     u8 unk1C[4]; /* handed to tick_obj_timer, which ignores it */
     u32 aux;
     struct OwnerState *unk24;

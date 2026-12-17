@@ -16,6 +16,7 @@
 #include "text/text_box.h"
 #include "text/text_window.h"
 #include "scene/scene_inline.h"
+#include "struct/owner.h"
 
 
 struct SlotTimer
@@ -23,17 +24,6 @@ struct SlotTimer
     u8 filler0[0x9C];
     s32 word9C;
     u16 halfA0;
-};
-
-struct Owner
-{
-    u8 filler0[0x14];
-    struct ObjList *list;
-    u32 type;
-    u8 filler1C[0x20 - 0x1C];
-    u32 aux;
-    struct OwnerState *state;
-    u8 *entry;
 };
 
 /* The text tables in the var block gUnk_03000FC0: which of the sets in gText*Ptrs is in use */
@@ -128,7 +118,7 @@ u32 cmd_set_slot_flag(struct Owner *owner, u32 unused, u32 *cmd)
  * gets cmd[5] and the function returns 0; otherwise it returns 1. */
 u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *args, u8 key)
 {
-    u8 *rec = (u8 *)owner->state + 0xA8;
+    u8 *rec = (u8 *)owner->unk24 + 0xA8;
     u32 count = 12;
     s16 remaining;
 
@@ -158,7 +148,7 @@ u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *args, u8 key)
 u32 cmd_set_next_flag4(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u16 flagBit = 4;
-    u8 *rec = (u8 *)owner->state + (cmd[1] * 0xA8);
+    u8 *rec = (u8 *)owner->unk24 + (cmd[1] * 0xA8);
 
     u16 *flags;
 
@@ -190,8 +180,8 @@ u32 run_record(struct Owner *owner, u8 *rec)
         return 0;
     while ((advanced = (u8)record_advance(owner, (struct ScriptThread *)rec)) == 0)
     {
-        decode_stream_run(rec, words, gUnk_03000FC0, (u8 *)owner->state + 0x908,
-                          (u8 *)owner->state + 0x99C, advanced);
+        decode_stream_run(rec, words, gUnk_03000FC0, (u8 *)owner->unk24 + 0x908,
+                          (u8 *)owner->unk24 + 0x99C, advanced);
         if ((u8)record_dispatch((u8 *)owner, rec, words) == 0)
             break;
     }
@@ -202,8 +192,8 @@ u32 run_record(struct Owner *owner, u8 *rec)
  * and the busy bit in OwnerState.busy9A2. */
 void owner_release_handles(struct Owner *owner)
 {
-    s16 remaining = owner->state->busy9A2 >> 1;
-    u32 *handle = owner->state->handles;
+    s16 remaining = owner->unk24->busy9A2 >> 1;
+    u32 *handle = owner->unk24->handles;
 
     if (remaining != 0)
     {
@@ -218,15 +208,15 @@ void owner_release_handles(struct Owner *owner)
             handle++;
         } while (remaining > 0);
     }
-    owner->state->busy9A2 = owner->state->busy9A2 & 1;
-    ((struct HandleCount *)&owner->state->busy9A2)->busy = 0;
+    owner->unk24->busy9A2 = owner->unk24->busy9A2 & 1;
+    ((struct HandleCount *)&owner->unk24->busy9A2)->busy = 0;
 }
 
 /* Zeroes the owner's 13 command records (0xA8 bytes each, from owner->state) with the RAM fill routine. */
 void clear_command_records(struct Owner *owner)
 {
     s16 remaining = 13;
-    u8 *rec = (u8 *)owner->state;
+    u8 *rec = (u8 *)owner->unk24;
 
     do
     {
@@ -264,7 +254,7 @@ void toggle_on_motion_done(struct Owner *owner, u8 *thread, u8 slot)
 /* Returns the owner state's mode byte (mode9A1): begin_state_mode sets it to 2, and the state scripts set it to 1 or 2. */
 u8 state_mode(struct Owner *owner)
 {
-    return owner->state->mode9A1;
+    return owner->unk24->mode9A1;
 }
 
 /* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save block (gUnk_03000FC0). */
@@ -282,7 +272,7 @@ void owner_stop(struct Owner *owner)
  * one; then clears the owner's command records. */
 void clear_slot_marks(struct Owner *owner)
 {
-    if (owner->state->flags9A3 & 1)
+    if (owner->unk24->flags9A3 & 1)
     {
         s16 remaining = 12;
         struct SlotObjectEntry *slot = owner->list->slots;
@@ -309,8 +299,8 @@ void owner_reset_commands(struct Owner *owner)
  * then sets the state's mode to 2. */
 void begin_state_mode(struct Owner *owner, u32 arg)
 {
-    reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)owner->state, arg, 0, 1, 0xFF);
-    owner->state->mode9A1 = 2;
+    reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)owner->unk24, arg, 0, 1, 0xFF);
+    owner->unk24->mode9A1 = 2;
 }
 
 /* Clears the owner's entry rectangles: slot 4 of its entry block is cleared, then the map rects
@@ -340,7 +330,7 @@ void owner_destroy(struct Owner *owner, u32 arg)
         release_obj_parts((struct TextHolder *)owner->entry, 3);
         owner->entry = 0;
     }
-    heap_free((u8 *)owner->state);
+    heap_free((u8 *)owner->unk24);
     vars = (struct VarBlockText *)gUnk_03000FC0;
     vars->extraFlags = gTextExtraFlagPtrs[0];
     vars->count = gTextCountPtrs[0];
@@ -363,7 +353,7 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u8 *arg)
     owner->entry = 0;
     owner->aux = 0;
     state = heap_alloc_raw(1, 0x9A8, gStateTag);
-    owner->state = (struct OwnerState *)state;
+    owner->unk24 = (struct OwnerState *)state;
     ((void (*)(u32, u8 *, u32))gMemRoutines)(0, state, 0x9A8);
     vars = (struct VarBlockText *)gUnk_03000FC0;
     vars->extraFlags = gTextExtraFlagPtrs[2];
