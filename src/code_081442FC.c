@@ -17,19 +17,8 @@
 #include "field/obj_flags.h"
 #include "struct/enemy.h"
 #include "struct/owner.h"
+#include "struct/flags8.h"
 
-
-struct Flags8
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
 
 struct RecBox
 {
@@ -61,7 +50,7 @@ void move_step_handler(void);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 extern const u8 gFrameAttrTable[];
 u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 rnd);
+s32 rand_below(s32 range, u32 seed);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);

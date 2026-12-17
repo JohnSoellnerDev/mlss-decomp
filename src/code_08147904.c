@@ -65,7 +65,7 @@ void enemy_chase_partner(struct Owner *owner, struct Enemy *ent, struct StateOut
 void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *out);
 u8 enemy_companion_hit(struct Owner *owner, struct Enemy *ent);
 void enemy_pose_a(struct Owner *owner, struct Enemy *ent, u32 *out);
-u8 enemy_touches_companion_oriented(struct Owner *owner, struct Enemy *ent);
+u32 enemy_touches_companion_oriented(struct Owner *owner, struct Enemy *ent);
 void enemy_run_return(struct Owner *owner, struct Enemy *ent, u32 *out);
 
 /* Enemy state while its body flies off: counts the timer unk1D2 down once (then shows the cell of
@@ -800,7 +800,7 @@ void enemy_idle_walk(struct Owner *owner, struct Enemy *ent, u32 *out)
 
     if (*checkTimer == 0)
     {
-        if (enemy_touches_companion_oriented(owner, ent) != 0)
+        if ((u8)enemy_touches_companion_oriented(owner, ent) != 0)
         {
             out[0] = (u32)enemy_pose_a;
             return;

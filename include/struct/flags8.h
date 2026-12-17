@@ -13,6 +13,6 @@ struct Flags8
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
+} __attribute__((packed));
 
 #endif // GUARD_STRUCT_FLAGS8_H
