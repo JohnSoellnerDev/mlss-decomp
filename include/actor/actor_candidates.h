@@ -5,6 +5,7 @@
 
 struct Actor;
 struct ActorObj;
+struct ActorPart;
 struct PartnerObj;
 struct Rec;
 
@@ -37,7 +38,7 @@ void start_placement(struct Actor *obj);
 void timed_wait_step(struct Actor *obj);
 void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets);
 void candidate_dispatch(void);
-void release_object_data(struct Actor *obj);
+void release_object_data(struct ActorPart *obj);
 void motion_timed(struct Actor *obj, s32 action, s32 duration);
 void obj_stop_step(struct Actor *obj);
 void noop_state_08087c7c(struct Actor *obj);

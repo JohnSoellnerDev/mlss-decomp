@@ -1898,7 +1898,7 @@ void obj_wait_index_release_data(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        release_object_data((struct Actor *)obj->part);
+        release_object_data(obj->part);
         on_arrive((struct Actor *)obj);
     }
 }

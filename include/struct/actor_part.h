@@ -17,7 +17,8 @@ struct ActorPart
     s16 slot;
     u8 fillerEE[0xF0 - 0xEE];
     struct ActorInfo *info;
-    u8 fillerF4[0xF6 - 0xF4];
+    u8 counter; /* release_object_data keeps info while this is above 5 */
+    u8 fillerF5;
     s16 unkF6; /* 0 once the actor is finished (obj_stop_a stops it then) */
     s16 maxHp;
     u8 fillerFA[0xFC - 0xFA];

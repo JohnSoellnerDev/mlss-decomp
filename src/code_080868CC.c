@@ -9,6 +9,7 @@
 #include "struct/cand_mgr.h"
 #include "struct/pose_bits11.h"
 #include "struct/actor.h"
+#include "struct/actor_part.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
@@ -1033,14 +1034,14 @@ void candidate_dispatch(void)
 }
 
 /* Releases the actor's object and task-list entry, then clears its data pointer if its counter is 5 or less. */
-void release_object_data(struct Actor *obj)
+void release_object_data(struct ActorPart *obj)
 {
     if (obj != NULL)
     {
         release_object((struct SpriteEntry *)obj);
         task_list_remove((struct RingNode *)obj);
         if (obj->counter <= 5)
-            obj->dataPtr = NULL;
+            obj->info = NULL;
     }
 }
 
