@@ -2,7 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/actor.h"
-#include "struct/pose.h"
+#include "struct/sprite.h"
 #include "struct/rec.h"
 #include "struct/cand_mgr.h"
 #include "actor/actor_candidates.h"
@@ -21,14 +21,14 @@ void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
-    s32 dz = (obj->targetH >> 16) - (s16)obj->targetH;
+    s32 dz = (obj->targetZ >> 16) - (s16)obj->targetZ;
     s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
     s32 endSpeed = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
     s32 gain;
     s32 step;
 
-    obj->mode = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
-    obj->speed = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(startSpeed << 9, endSpeed + startSpeed);
+    obj->ground = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
+    obj->dhStep = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(startSpeed << 9, endSpeed + startSpeed);
     if (accel != 0)
     {
         /* frames = gain / accel */
@@ -84,7 +84,7 @@ u8 candidates_advance_progress(struct Actor *actor)
 /* Sets the object's height step, then its motion offsets (the jump arc, see set_motion_offsets). */
 void set_step_and_offsets(struct Actor *obj, s32 offsets, s32 heightStep)
 {
-    obj->heightStep = heightStep;
+    obj->arcHeight = heightStep;
     set_motion_offsets(obj, offsets);
 }
 
@@ -95,8 +95,8 @@ void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
     obj->targetX = (toX << 16) | ((obj->baseX / 0x100) & 0xFFFF);
     obj->targetY = (toY << 16) | ((obj->baseY / 0x100) & 0xFFFF);
-    obj->targetH = (toH << 16) | ((obj->baseH / 0x100) & 0xFFFF);
-    obj->mode = 0;
+    obj->targetZ = (toH << 16) | ((obj->baseZ / 0x100) & 0xFFFF);
+    obj->ground = 0;
     obj->progress = 0;
     if (speed > 0)
         obj->motionSpeed = speed;
@@ -115,7 +115,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
     if (step < 0)
         step += 0xFF;
     next = current + (step >> 8);
-    obj->step = *(u16 *)progress;
+    obj->timer = *(u16 *)progress;
     *progress = next;
     if (next <= 0x3FFF)
         return 1;
@@ -129,13 +129,13 @@ void finish_rebuild(struct Actor *obj)
 {
     if (obj->flags & 0x20)
     {
-        u32 mode = obj->flags76 & 6;
+        u32 mode = obj->mode & 6;
 
         if (mode == 2 || mode == 4)
         {
             sprite_set_action((struct SpriteObj *)obj, 0, 0xFFFFFFFF, 0);
-            ((struct PoseFlags11Bits *)&obj->pose->flags11)->mirror = 0;
-            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
+            ((struct PoseFlags11Bits *)&obj->sprite->mirror)->mirror = 0;
+            ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
         }
         obj->state = obj->savedState;
         obj->savedState = 0;
@@ -147,17 +147,17 @@ void finish_rebuild(struct Actor *obj)
  * goes on to start_rebuild. */
 void start_action_5(struct Actor *obj)
 {
-    u32 moveMode = obj->flags76 & 6;
+    u32 moveMode = obj->mode & 6;
 
     if (moveMode == 2 || moveMode == 4)
     {
         s32 t;
 
-        if (((struct Rec *)obj->data)->slot == -1)
+        if (((struct Rec *)obj->part)->slot == -1)
             sprite_set_action((struct SpriteObj *)obj, 5, 0x2000, 0);
         else
             sprite_set_action((struct SpriteObj *)obj, 5, 0x204D, 0);
-        ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 1;
+        ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 1;
     }
     obj->state = start_rebuild;
 }
@@ -167,15 +167,15 @@ void start_action_5(struct Actor *obj)
    takes over the actor from here. */
 void start_action_4(struct Actor *obj)
 {
-    u32 moveMode = obj->flags76 & 6;
+    u32 moveMode = obj->mode & 6;
 
     if (moveMode == 2 || moveMode == 4)
     {
-        if (((struct Rec *)obj->data)->slot == -1)
+        if (((struct Rec *)obj->part)->slot == -1)
             sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
         else
             sprite_set_action((struct SpriteObj *)obj, 4, 0x204D, 0);
-        ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 1;
+        ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 1;
     }
     obj->savedState = obj->state;
     obj->state = start_action_6_if_posed;
@@ -200,17 +200,17 @@ void enter_finish_rebuild(struct Actor *obj)
    marks the pose's mode as 1, and hands the actor over to start_rebuild. */
 void start_action_6_if_posed(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
-        u32 modeBits = obj->flags76 & 6;
+        u32 modeBits = obj->mode & 6;
 
         if (modeBits == 2 || modeBits == 4)
         {
-            if (((struct Rec *)obj->data)->slot == -1)
+            if (((struct Rec *)obj->part)->slot == -1)
                 sprite_set_action((struct SpriteObj *)obj, 6, 0x2000, 0);
             else
                 sprite_set_action((struct SpriteObj *)obj, 6, 0x204D, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 1;
+            ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 1;
         }
         obj->state = start_rebuild;
     }
@@ -235,13 +235,13 @@ void finish_rebuild_checked(struct Actor *obj)
     step_motion(obj);
     if (obj->flags & 0x20)
     {
-        u32 mode = obj->flags76 & 6;
+        u32 mode = obj->mode & 6;
 
         if (mode == 2 || mode == 4)
         {
             sprite_set_action((struct SpriteObj *)obj, 0, 0xFFFFFFFF, 0);
-            ((struct PoseFlags11Bits *)&obj->pose->flags11)->mirror = 0;
-            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
+            ((struct PoseFlags11Bits *)&obj->sprite->mirror)->mirror = 0;
+            ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
         }
         obj->state = obj->savedState;
         obj->savedState = 0;

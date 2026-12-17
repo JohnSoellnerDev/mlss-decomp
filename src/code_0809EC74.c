@@ -34,10 +34,10 @@ void anim_b_then_wait(struct Body *body)
 
         sprite_set_action((struct SpriteObj *)body, 0xB, 0, 0);
         spr = (struct Sprite *)body->sprite;
-        flags = spr->flags;
+        flags = spr->flags.byte;
         bits = -7;
         bits &= flags;
-        spr->flags = bits;
+        spr->flags.byte = bits;
         body->state = (u32)(void *)stop_anim_when_shown;
     }
 }
@@ -53,7 +53,7 @@ s32 part_step_spawn_hero_children(struct Body *body)
    the state. */
 void stop_anim_when_shown(struct Body *body)
 {
-    if ((((struct Sprite *)body->sprite)->flags & 8) != 0)
+    if ((((struct Sprite *)body->sprite)->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)body, 0, -1, 0);
         body->state = 0;
@@ -128,7 +128,7 @@ void spawn_child_part(struct Body *body)
     s32 span;
     s32 (*divide)(s32, s32);
 
-    if ((spr->flags & 8) != 0)
+    if ((spr->flags.byte & 8) != 0)
     {
         pose = body->partner->data->slot;
         minusOne = -1;
@@ -141,7 +141,7 @@ void spawn_child_part(struct Body *body)
                           body->targetX / 0x100 - 0xA,
                           body->targetY / 0x100,
                           body->targetZ / 0x100 + 0xD,
-                          ((u32)spr->unk11 << 25) >> 31, 1);
+                          ((u32)spr->mirror << 25) >> 31, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)body)->bit6;
@@ -196,7 +196,7 @@ void companion_jump_land_step_toward_partner(struct Body *body)
     move_step(&offsetX, &offsetY, &offsetZ,
               partner->data->targetX - data->sub8.baseX,
               partner->data->targetY - data->sub8.baseY,
-              partner->data->targetH - (data->sub8.baseH + aimHeight),
+              partner->data->targetH - (data->sub8.baseZ + aimHeight),
               *speed);
     body->x = body->targetX + offsetX;
     body->y = body->targetY + offsetY;

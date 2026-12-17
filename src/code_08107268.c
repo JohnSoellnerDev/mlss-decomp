@@ -435,7 +435,7 @@ void state_hero_sprite_check(struct Owner *owner)
 {
     struct Obj *hero = (struct Obj *)gWorld->slots[gWorld->hero33F + 6];
 
-    if (((struct Sprite *)hero->y)->flags & 8)
+    if (((struct Sprite *)hero->y)->flags.byte & 8)
     {
         owner->timer = 8;
         owner->state = state_heroes_anim_stop;
@@ -603,14 +603,14 @@ void state_sprite_park(struct Owner *owner)
     }
     else
     {
-        s32 spriteFlags = sprite->flags;
+        s32 spriteFlags = sprite->flags.byte;
         s32 mask = ~0x10;
 
         mask &= spriteFlags;
-        sprite->unk00 = 0x78;
+        sprite->x = 0x78;
         sprite->y = 0x40;
         mask &= ~6;
-        sprite->flags = mask | 2;
+        sprite->flags.byte = mask | 2;
         owner->state = 0;
     }
 }
@@ -619,7 +619,7 @@ void state_sprite_park(struct Owner *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct Owner *owner)
 {
-    if (((struct Sprite *)owner->target->y)->flags & 8)
+    if (((struct Sprite *)owner->target->y)->flags.byte & 8)
     {
         owner->state = state_hero_select_confirm;
     }
@@ -635,7 +635,7 @@ void state_pose_draw_free(struct Owner *owner)
     s32 rightX = number_right_edge(number, 0xB8);
 
     draw_digits_c0_p11(number, rightX, rowY, 0);
-    if (owner->sprite->flags & 8)
+    if (owner->sprite->flags.byte & 8)
     {
         obj_release_node(owner->sprite);
         owner->timer = 0;
@@ -672,10 +672,10 @@ void state_obj_anim_5_when_active(struct Owner *owner)
 {
     struct Owner *cursor = gWorld->obj278;
 
-    if (cursor->sprite->flags & 8)
+    if (cursor->sprite->flags.byte & 8)
     {
         sprite_set_action(cursor, 5, 0, 0);
-        cursor->sprite->unk20 = 0x10;
+        cursor->sprite->animSpeed = 0x10;
         owner->state = state_select_pose;
     }
 }
@@ -970,7 +970,7 @@ void state_fig_active_call(struct Owner *owner)
 
     figIndex ^= figSide;
     fig = world->fig80[figIndex];
-    if (((struct Sprite *)fig->y)->flags & 8)
+    if (((struct Sprite *)fig->y)->flags.byte & 8)
     {
         owner->state = (void (*)(struct Owner *))state_camera;
         owner->state(owner);
@@ -1067,7 +1067,7 @@ void state_place_sprite_at_obj(struct Owner *owner)
     {
         obj = gWorld->active;
         pos = (struct Pos *)obj;
-        effect_spawn_at(gEffectCodeTable[(u16)owner->index], pos->x / 0x100, pos->y / 0x100 + 2, pos->z / 0x100 - 2, (struct ActorObj *)(obj + 8));
+        effect_spawn_at(gEffectCodeTable[(u16)owner->index], pos->x / 0x100, pos->y / 0x100 + 2, pos->z / 0x100 - 2, (struct Actor *)(obj + 8));
         owner->state = (void (*)(struct Owner *))state_move;
     }
 }

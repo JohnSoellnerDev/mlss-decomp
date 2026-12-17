@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -45,12 +45,12 @@ void hero_b_active_place_at_partner(struct HeroBody *body)
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)body_b, 0xE, 0x2066, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if (body_b->child != 0)
         {
             sprite_set_action((struct SpriteObj *)body_b->child, 0xE, 0x2095, 0);
-            ((struct HeroSpriteBits *)&body_b->child->sprite->flags)->mode = 0;
+            body_b->child->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
@@ -89,17 +89,17 @@ void hero_b_link_partner_child_fx(struct HeroBody *body)
         {
             x = partner->targetX / 0x100 + partner->ofsX;
             y = partner->targetY / 0x100 + partner->ofsY;
-            effect_spawn_at(0x6C4, x, y, 0, (struct ActorObj *)partner);
+            effect_spawn_at(0x6C4, x, y, 0, (struct Actor *)partner);
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)body_b, 0xF, 0x2066, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+            body_b->sprite->flags.bits.mode = 1;
         }
         if (body_b->child != 0)
         {
             sprite_set_action((struct SpriteObj *)body_b->child, 0xF, 0x2095, 0);
-            ((struct HeroSpriteBits *)&body_b->child->sprite->flags)->mode = 0;
+            body_b->child->sprite->flags.bits.mode = 0;
         }
         body->state = hero_b_sprite_active_start_step16;
     }
@@ -112,7 +112,7 @@ void hero_b_sprite_active_start_step16(struct HeroBody *body)
 {
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
 
-    if ((hero_b->body.sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((hero_b->body.sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
@@ -152,7 +152,7 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
             else
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
             {
-                struct HeroSprite *sprite;
+                struct Sprite *sprite;
                 s16 *span;
                 s32 mirror;
 
@@ -163,7 +163,7 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
             }
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
@@ -183,7 +183,7 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
             else
                 sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
             {
-                struct HeroSprite *sprite;
+                struct Sprite *sprite;
                 s16 *span;
                 s32 mirror;
 
@@ -194,7 +194,7 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
                     mirror = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
             }
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
@@ -214,24 +214,24 @@ void hero_pair_spawn_fx_anim_next(struct HeroBody *body)
     struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
     struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
-    effect_spawn_at(0x2FE6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x2FE6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
     /* mode bits 1-2 are 2 or 4 while the body is on the field */
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)body_a, 2, 0x2024, 0);
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+        body_a->sprite->flags.bits.mode = 1;
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)body_b, 0xC, 0x2066, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+        body_b->sprite->flags.bits.mode = 1;
     }
     if (body_b->child != NULL)
     {
         sprite_set_action((struct SpriteObj *)body_b->child, 0xC, 0x2095, 0);
-        ((struct HeroSpriteBits *)&body_b->child->sprite->flags)->mode = 0;
+        body_b->child->sprite->flags.bits.mode = 0;
     }
-    ((struct HeroSpriteBits *)&body_b->child->sprite->flags)->mode = 1;
+    body_b->child->sprite->flags.bits.mode = 1;
     body->state = hero_b_sprite_idle_start_step10;
 }
 
@@ -243,13 +243,13 @@ void hero_b_sprite_idle_start_step10(struct HeroBody *body)
     struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
     struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
-    if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_a->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, 0xFFFFFFFF, 0);
             ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = 0;
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -279,12 +279,12 @@ void hero_b_active_partner_anim_place(struct HeroBody *body)
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)body_b, 0xD, 0x2066, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if (body_b->child != NULL)
         {
             sprite_set_action((struct SpriteObj *)body_b->child, 0xD, 0x2095, 0);
-            ((struct HeroSpriteBits *)&body_b->child->sprite->flags)->mode = 0;
+            body_b->child->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {

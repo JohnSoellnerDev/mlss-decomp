@@ -977,7 +977,7 @@ void wait_child_then_place(struct ActionObj *obj)
         if (z < 0)
             z += 0xFF;
         z >>= 8;
-        effect_spawn_at(effectId, x, y, z, (struct ActorObj *)child);
+        effect_spawn_at(effectId, x, y, z, (struct Actor *)child);
         obj_release((struct PoolObj *)child);
         sound_stop_song(0x10F);
         part = obj->part;

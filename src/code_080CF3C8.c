@@ -1,6 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -55,7 +55,7 @@ void hero_b_match_partner(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 3, 0x2036, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         // 270 px in 8.8 fixed point.
         body_b->posX += 0x10E00;
@@ -100,12 +100,12 @@ void hero_b_partner_link_fx(struct HeroBody *body)
         if (partner->data->hp > 0 || (partner->data->unk111 & 2) != 0)
         {
             effect_spawn_at(0x7D, partner->targetX / 0x100 + partner->ofsX,
-                            partner->targetY / 0x100 + partner->ofsY, 0, (struct ActorObj *)partner);
+                            partner->targetY / 0x100 + partner->ofsY, 0, (struct Actor *)partner);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 2, 0x2065, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+            body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_finish_child_anim9;
     }
@@ -119,7 +119,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
     struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if ((body_b->sprite->flags & SPRITE_FLAG_ANIM_DONE) != 0)
+    if ((body_b->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE) != 0)
     {
         set_slot_value(0x53, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
@@ -135,7 +135,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
             else
                 sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
             {
-                struct HeroSprite *sprite = body_b->sprite;
+                struct Sprite *sprite = body_b->sprite;
                 s32 flip = 0;
                 struct HeroSpan *span = &body_b->span;
 
@@ -143,7 +143,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
             }
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -163,7 +163,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
             else
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
             {
-                struct HeroSprite *sprite = body_a->sprite;
+                struct Sprite *sprite = body_a->sprite;
                 s32 flip = 0;
                 struct HeroSpan *span = &body_a->span;
 
@@ -171,7 +171,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
             }
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -192,7 +192,7 @@ void hero_b_anim_and_step_rate8(struct HeroBody *body)
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         sprite_set_action((struct SpriteObj *)body_b, 2, 0x2054, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+        body_b->sprite->flags.bits.mode = 1;
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
     {

@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -22,7 +22,7 @@ struct HeroBody
 {
     struct HeroBody *next;
     u8 filler04[0x08 - 0x04];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
     u8 filler0C[0x10 - 0x0C];
     s32 x;
     s32 y;
@@ -143,12 +143,12 @@ void hero_a_active_anims(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2032, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2061, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+            body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_place_from_a;
     }
@@ -167,7 +167,7 @@ void hero_b_place_from_a(struct HeroBody *body)
     s32 y;
     s32 z;
 
-    if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
@@ -259,7 +259,7 @@ static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 6;
+            p->sprite->animSpeed = 6;
         p = p->next;
     }
 }
@@ -291,7 +291,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 0x10;
+            p->sprite->animSpeed = 0x10;
         p = p->next;
     }
 }
@@ -408,12 +408,12 @@ judged:
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)body_a, 6, 0x2032, 0);
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+        body_a->sprite->flags.bits.mode = 1;
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)body_b, 7, 0x2061, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+        body_b->sprite->flags.bits.mode = 0;
     }
     body->state = hero_b_follow_tracked_object;
 }
@@ -428,7 +428,7 @@ void hero_b_follow_tracked_object(struct HeroBody *body)
     s32 x;
     s32 y;
 
-    if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         s32 moved = body_b->x - 0x1000;
         body_b->x = moved;
@@ -436,11 +436,11 @@ void hero_b_follow_tracked_object(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 8, 0x2061, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            s32 spriteOfsY = body_b->sprite->unk2;
+            s32 spriteOfsY = body_b->sprite->y;
             x = (s16)obj_last_x(tracked_obj()) - 0x18;
             y = (s16)obj_last_y(tracked_obj()) + spriteOfsY;
             place_targets((struct Actor *)body_b, x, y, 0, -1);

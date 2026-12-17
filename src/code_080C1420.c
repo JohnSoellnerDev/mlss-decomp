@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -55,7 +55,7 @@ void hero_a_active_anim_24(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2024, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_rate_anim;
     }
@@ -77,7 +77,7 @@ void hero_a_active_anim_none(struct HeroBody *body)
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, -1, 0);
             ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = 0;
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         body->state = hero_a_rate_wait;
     }
@@ -184,7 +184,7 @@ void hero_pair_place_finish_ab(struct HeroBody *body)
     if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)bodyA, 0, 0x2034, 0);
-        ((struct HeroSpriteBits *)&bodyA->sprite->flags)->mode = 0;
+        bodyA->sprite->flags.bits.mode = 0;
     }
     if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
     {
@@ -203,7 +203,7 @@ void hero_pair_place_finish_ab(struct HeroBody *body)
     if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)bodyB, 0, 0x2063, 0);
-        ((struct HeroSpriteBits *)&bodyB->sprite->flags)->mode = 0;
+        bodyB->sprite->flags.bits.mode = 0;
     }
     body->state = hero_b_step_active_to_176c;
 }

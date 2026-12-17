@@ -51,7 +51,7 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
         *digit = (struct Sprite *)create_obj_de4(4, 0x500C, 0, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)(*digit), 0xA, -1, (void (*)(void *, s32))0, 0);
         sprite_update_cd0((struct ObjNode *)(*digit));
-        (*digit)->unk00 = 0xD8 + i * 8;
+        (*digit)->x = 0xD8 + i * 8;
         (*digit)->y = 0x10;
     }
 
@@ -79,16 +79,16 @@ void obj_shake_or_countdown(struct DigitObj *obj)
     } else {
         obj->unk28 = 4 - obj->unk28;
         {
-            s32 x = obj->unk00->unk00 - 2;
-            obj->unk00->unk00 = obj->unk28 + x;
+            s32 x = obj->unk00->x - 2;
+            obj->unk00->x = obj->unk28 + x;
         }
         {
-            s32 x = obj->unk04->unk00 - 2;
-            obj->unk04->unk00 = obj->unk28 + x;
+            s32 x = obj->unk04->x - 2;
+            obj->unk04->x = obj->unk28 + x;
         }
         {
-            s32 x = obj->unk08->unk00 - 2;
-            obj->unk08->unk00 = obj->unk28 + x;
+            s32 x = obj->unk08->x - 2;
+            obj->unk08->x = obj->unk28 + x;
         }
     }
     return;

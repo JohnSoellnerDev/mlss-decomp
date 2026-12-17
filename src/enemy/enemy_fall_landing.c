@@ -175,7 +175,7 @@ void enemy_move_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     ((struct Mode3 *)&ent->unk24)->mode = 0;
     /* ai + 0x178 is ent->index */
-    ent->sprite->unk20 = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
+    ent->sprite->animSpeed = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
     *stateOut = (u32)enemy_fall_landing_step;
 }
@@ -196,7 +196,7 @@ void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateO
     sensor = ent->sensor;
     if (((struct Flags8 *)&ent->unk1D6)->bit0 == 0)
     {
-        if (ent->sprite->unk23 > 1)
+        if (ent->sprite->frame > 1)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
@@ -213,7 +213,7 @@ void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateO
     }
     else
     {
-        if (((struct Flags8 *)&ent->sprite->flags)->bit3)
+        if (ent->sprite->flags.bits.animDone)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
@@ -279,7 +279,7 @@ void enemy_hop_to_partner(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     ((struct Mode3 *)&ent->unk24)->mode = 0;
     /* ai + 0x178 is ent->index */
-    ent->sprite->unk20 = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
+    ent->sprite->animSpeed = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
     *stateOut = (u32)enemy_move_axis;
 }
@@ -301,7 +301,7 @@ void enemy_state_step_xyz(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     sensor = ent->sensor;
     if (((struct Flags8 *)&ent->unk1D6)->bit0 == 0)
     {
-        if (ent->sprite->unk23 > 1)
+        if (ent->sprite->frame > 1)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
@@ -318,7 +318,7 @@ void enemy_state_step_xyz(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     }
     else
     {
-        if (((struct Flags8 *)&ent->sprite->flags)->bit3)
+        if (ent->sprite->flags.bits.animDone)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 0;
         }
@@ -346,7 +346,7 @@ void enemy_update_draw_flags(struct Owner *owner, struct Enemy *ent)
     ai = (u8 *)ent + 0x58;
     sprite = ent->sprite;
     flags = (u8 *)&ent->unk1D8;
-    sprite->unk20 = (*flags << 30) >> 31 ? 0x40 : 0x20;
+    sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
     if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 && owner->party[0]->unk4 == 4) || owner->party[1]->unk4 == 4)
     {
@@ -534,7 +534,7 @@ void enemy_check_owner_box(struct Owner *owner, struct Enemy *ent)
     sensor = (s16 *)((u8 *)ent->sensor + 8);
     sprite = ent->sprite;
     flags = (u8 *)&ent->unk1D8;
-    sprite->unk20 = (s32)((u32)*flags << 30) < 0 ? 0x40 : 0x20;
+    sprite->animSpeed = (s32)((u32)*flags << 30) < 0 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
     if (((s32)((u32)*flags << 29) >= 0 && (s32)((u32)*flags << 30) >= 0 && owner->party[0]->unk4 == 4)
         || owner->party[1]->unk4 == 4)

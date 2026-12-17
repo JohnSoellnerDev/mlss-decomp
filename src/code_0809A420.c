@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/model_ctx.h"
 #include "struct/actor_part.h"
 #include "struct/half_bit0.h"
@@ -77,7 +77,7 @@ typedef void (*BodyFunc)(struct HeroBody *);
 struct HeroBody
 {
     u8 filler0[0x08];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
     void **parts;   // list of extra sprite parts (each node starts with its next pointer)
     s32 x;
     s32 y;
@@ -162,9 +162,9 @@ void spawn_trail_part(struct HeroBody *body)
     void *head;
     s32 i;
 
-    if (body->sprite->flags & 0x8) {
+    if (body->sprite->flags.byte & 0x8) {
         sprite_set_action((struct SpriteObj *)body, 0xB, 0, 0);
-        effect_spawn_at(0xD5F, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0xD5F, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
         trail = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, 0, body->targetX / 0x100 - 0x14, body->targetY / 0x100 - 8,
                           body->targetZ / 0x100, 1, 1);
         body->child = trail;
@@ -316,7 +316,7 @@ u32 sub_0809A7F4(struct HeroBody *body)
 /* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
 void update_pose_if_shown(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
         on_arrive((struct Actor *)body);
 }
 
@@ -352,7 +352,7 @@ void run_sub_state(struct HeroBody *body)
         body->subState = body->state;
         body->state = run_sub_state;
     }
-    if (body->sprite->unk21 == 0)
+    if (body->sprite->anim == 0)
     {
         sprite_set_action((struct SpriteObj *)body, 5, 0, 0);
         body->state = body->subState;
@@ -373,11 +373,11 @@ void reset_anim2_then_9c85(struct HeroBody *body)
 /* Once the sprite's flag 8 is set: plays action 7, spawns effect 0xD26 at the body's target position and waits in anim8_when_shown. */
 void effect_0d26_then_wait(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 7, 0, 0);
         effect_spawn_at(0xD26, body->targetX / 0x100, body->targetY / 0x100,
-                        body->targetZ / 0x100, (struct ActorObj *)body);
+                        body->targetZ / 0x100, (struct Actor *)body);
         body->state = anim8_when_shown;
     }
 }
@@ -386,7 +386,7 @@ void effect_0d26_then_wait(struct HeroBody *body)
    anim9_when_shown. */
 void anim8_when_shown(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 8, 0, 0);
         body->state = anim9_when_shown;
@@ -396,7 +396,7 @@ void anim8_when_shown(struct HeroBody *body)
 /* Once the sprite's flag 8 is set (shown): plays action 9 and waits in anim10_when_shown. */
 void anim9_when_shown(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 9, 0, 0);
         body->state = anim10_when_shown;
@@ -407,7 +407,7 @@ void anim9_when_shown(struct HeroBody *body)
  * sequence (after anim9_when_shown) and hands over to spawn_trail_part. */
 void anim10_when_shown(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 0xA, 0, 0);
         body->state = spawn_trail_part;

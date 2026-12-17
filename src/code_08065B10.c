@@ -1,6 +1,6 @@
 #include "global.h"
-#include "struct/actor_pose.h"
-#include "struct/actor_obj.h"
+#include "struct/sprite.h"
+#include "struct/actor.h"
 #include "actor/actor_motion.h"
 #include "actor/glide.h"
 #include "actor/parts.h"
@@ -23,37 +23,37 @@
 /* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */
 
 /* Once the object has no child left, plays sprite action 0 (idle) and moves it to wait_for_index. */
-void obj_no_sprite_idle_b(struct ActorObj *obj)
+void obj_no_sprite_idle_b(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
-        obj->state = (void (*)(struct ActorObj *))wait_for_index;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
     }
 }
 
 /* Part step: hands the object over to obj_wait_ready_action2_c and reports 1 (done). */
-s32 unknown_part_steps_08065b34(struct ActorObj *obj)
+s32 unknown_part_steps_08065b34(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_action2_c;
+    obj->state = (void (*)(struct Actor *))obj_wait_ready_action2_c;
     return 1;
 }
 
 /* Part step: hands a gliding object to glide_obj_wait_ready_action2 and reports the step done (1). */
-s32 sub_08065B40(struct ActorObj *obj)
+s32 sub_08065B40(struct Actor *obj)
 {
-    obj->state = glide_obj_wait_ready_action2;
+    obj->state = (void (*)(struct Actor *))glide_obj_wait_ready_action2;
     return 1;
 }
 
 /* Queries contact for obj; when there is none (result 0), switches the sprite to action 3 and moves on to obj_pose_active_finish. Returns the query result. */
-s32 obj_query_part_action3(struct ActorObj *obj, s32 a, s32 b)
+s32 obj_query_part_action3(struct Actor *obj, s32 a, s32 b)
 {
     s32 result = query_contact(obj, a, b);
     if (result == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        obj->state = obj_pose_active_finish;
+        obj->state = (void (*)(struct Actor *))obj_pose_active_finish;
     }
     return result;
 }
@@ -61,85 +61,85 @@ s32 obj_query_part_action3(struct ActorObj *obj, s32 a, s32 b)
 /* Once the pose reports flag 8, switches to sprite action 3, starts effect 0x151D (kept in
    gEffectFollower), makes the contact query the object's handler and moves on to
    obj_pose_active_finish. */
-void obj_pose_active_effect_c(struct ActorObj *obj)
+void obj_pose_active_effect_c(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x151D);
+        gEffectFollower = effect_from_table_obj(obj, 0x151D);
         obj->handler5C = (void (*))obj_query_contact;
-        obj->state = obj_pose_active_finish;
+        obj->state = (void (*)(struct Actor *))obj_pose_active_finish;
     }
 }
 
 /* Finishes a placed sprite: sets slot 0xAD to -1, spawns effect 0xEFF at the object's tile
    position (base x/y/h in 8.8 fixed point, shifted down to whole units), then frees the object. */
-void obj_place_sprite_finish_b(struct ActorObj *obj)
+void obj_place_sprite_finish_b(struct Actor *obj)
 {
     set_slot_value(0xAD, -1);
-    effect_spawn_at(0xEFF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+    effect_spawn_at(0xEFF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release((struct PoolObj *)obj);
 }
 
 /* Chain step: once the object is no longer busy, plays animation action 2 and moves to obj_active_place_wait. */
-void obj_wait_ready_action2_c(struct ActorObj *obj)
+void obj_wait_ready_action2_c(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-        obj->state = obj_active_place_wait;
+        obj->state = (void (*)(struct Actor *))obj_active_place_wait;
     }
 }
 
 /* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) on the
  * glide object and moves its state on to obj_pose_active_place_sprite_a. */
-void glide_obj_wait_ready_action2(struct ActorObj *obj)
+void glide_obj_wait_ready_action2(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-        obj->state = obj_pose_active_place_sprite_a;
+        obj->state = (void (*)(struct Actor *))obj_pose_active_place_sprite_a;
     }
 }
 
 /* Contact handler (handler5C) for an object: passes the query_contact result for the other object and kind back to the caller. */
-s32 obj_query_contact(struct ActorObj *obj, s32 other, s32 kind)
+s32 obj_query_contact(struct Actor *obj, s32 other, s32 kind)
 {
     return query_contact(obj, other, kind);
 }
 
 /* Once the object's pose reports flag 8, switches it to sprite action 3, plays the burst effect,
    sets a 0x4A-frame timer, clears slot 0x119 and moves on to obj_timer_spawn_child_b. */
-void obj_active_place_wait(struct ActorObj *obj)
+void obj_active_place_wait(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        effect_spawn_at(EFFECT_ACTIVE_BURST, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        effect_spawn_at(EFFECT_ACTIVE_BURST, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0x4A;
         set_slot_value(0x119, -1);
-        obj->state = obj_timer_spawn_child_b;
+        obj->state = (void (*)(struct Actor *))obj_timer_spawn_child_b;
     }
 }
 
 // Once the pose's animation has finished, starts the glide back to the owner: sets sprite
 // action 3, aims at the owner's part (a fixed offset to the right), and hands over to
 // glide_obj_index_wait_action4 until the object arrives. Plays sound 0x81.
-void obj_active_move_to_owner(struct ActorObj *obj)
+void obj_active_move_to_owner(struct Actor *obj)
 {
     u8 *flags;
-    if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        obj->targetX = obj->owner->part->targetX + 0x1800;
-        obj->targetY = obj->owner->part->targetY;
-        obj->targetH = obj->baseH;
+        obj->targetX = (obj->owner)->part->targetX + 0x1800;
+        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetZ = obj->baseZ;
         flags = &obj->flags;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion((struct MotionObj *)obj);
-        obj->state = glide_obj_index_wait_action4;
+        obj->state = (void (*)(struct Actor *))glide_obj_index_wait_action4;
         set_slot_value(0x81, -1);
     }
 }
@@ -148,29 +148,29 @@ void obj_active_move_to_owner(struct ActorObj *obj)
 // current animation ends it plays sound slot 0x116 and action 5, spawns a 0x40A5 child just below
 // it (facing like its pose, bit 6 of unk11), passes paramA4 on as the pose command, and joins the
 // object list with obj_link_lookup_action1 as its link handler before obj_respawn_child_6 runs.
-void obj_active_spawn_child_5(struct ActorObj *obj)
+void obj_active_spawn_child_5(struct Actor *obj)
 {
-    struct ActorObj *child;
+    struct Actor *child;
     u8 *childFlagsp;
     u8 childFlags;
 
-    if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
+    if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
     {
         set_slot_value(0x116, -1);
         obj->param9C = 0;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
-                          ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
         childFlags = *childFlagsp;
         childFlags |= 1;
         childFlags |= 8;
         *childFlagsp = childFlags;
-        obj->pose->mode = obj->paramA4;
+        obj->sprite->animSpeed = obj->paramA4;
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
-        obj->state = obj_respawn_child_6;
+        obj->state = (void (*)(struct Actor *))obj_respawn_child_6;
     }
 }
 
@@ -178,9 +178,9 @@ void obj_active_spawn_child_5(struct ActorObj *obj)
 // it re-joins the object list with obj_link_lookup_action1 as its link handler. Once the current
 // animation ends it releases its child, marks phase 0x10 in param9C, plays action 6, spawns a new
 // 0x40A5 child just below it (facing like its pose) and moves on to obj_respawn_child_7_move.
-void obj_respawn_child_6(struct ActorObj *obj)
+void obj_respawn_child_6(struct Actor *obj)
 {
-    struct ActorObj *child;
+    struct Actor *child;
     u8 *childFlagsp;
     u8 childFlags;
 
@@ -190,20 +190,20 @@ void obj_respawn_child_6(struct ActorObj *obj)
         obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->param9C++;
     }
-    if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
+    if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
     {
         obj_release((struct PoolObj *)obj->child);
         obj->param9C |= 0x10;
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
-                          ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
         childFlags = *childFlagsp;
         childFlags |= 1;
         childFlags |= 8;
         *childFlagsp = childFlags;
-        obj->state = obj_respawn_child_7_move;
+        obj->state = (void (*)(struct Actor *))obj_respawn_child_7_move;
     }
 }
 
@@ -212,9 +212,9 @@ void obj_respawn_child_6(struct ActorObj *obj)
 // releases its child and leaves the list, plays action 7, spawns a new 0x40A5 child just below
 // it (facing like its pose), and glides to 0x30 px right of its owner's part target before
 // obj_index_wait_finish_child takes over.
-void obj_respawn_child_7_move(struct ActorObj *obj)
+void obj_respawn_child_7_move(struct Actor *obj)
 {
-    struct ActorObj *child;
+    struct Actor *child;
     u8 *childFlagsp;
     u8 childFlags;
     u8 *flagsp;
@@ -225,28 +225,28 @@ void obj_respawn_child_7_move(struct ActorObj *obj)
         obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->param9C++;
     }
-    if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
+    if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
     {
         obj_release((struct PoolObj *)obj->child);
         obj_list_remove((struct SpriteObj *)obj);
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-        obj->pose->mode = 0x10;
-        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
-                          ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        obj->sprite->animSpeed = 0x10;
+        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
         childFlags = *childFlagsp;
         childFlags |= 1;
         childFlags |= 8;
         *childFlagsp = childFlags;
-        obj->targetX = obj->owner->part->targetX + 0x3000;
-        obj->targetY = obj->owner->part->targetY;
-        obj->targetH = obj->baseH;
+        obj->targetX = (obj->owner)->part->targetX + 0x3000;
+        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetZ = obj->baseZ;
         flagsp = &obj->flags;
         *flagsp |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion((struct MotionObj *)obj);
-        obj->state = obj_index_wait_finish_child;
+        obj->state = (void (*)(struct Actor *))obj_index_wait_finish_child;
     }
 }

@@ -613,7 +613,7 @@ void place_members_on_orbit(struct Body *body)
  * links the body to its partner with partner_link_update and returns that result. */
 u32 link_to_partner_fx(struct Body *body, struct Body *partner, u32 mode)
 {
-    effect_spawn_at(0x2ADB, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)partner);
+    effect_spawn_at(0x2ADB, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)partner);
     return partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, mode);
 }
 
@@ -684,7 +684,7 @@ void start_fx_then_twin_chain(struct Body *body)
 {
     sprite_set_action((struct SpriteObj *)body, 0x20, 0, 0);
     ((struct SpriteModeByte *)&body->sprite->flags)->mode = 1;
-    effect_spawn_at(0x2AC7, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x2AC7, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
     set_slot_value(0xD5, -1);
     body->state = (u32)build_twin_part_chain;
 }
@@ -695,7 +695,7 @@ void start_fx_then_part_chain(struct Body *body)
 {
     sprite_set_action((struct SpriteObj *)body, 0x18, 0, 0);
     ((struct SpriteModeByte *)&body->sprite->flags)->mode = 0;
-    effect_spawn_at(0x2AAF, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x2AAF, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
     body->state = (u32)build_part_chain;
 }
 
@@ -758,7 +758,7 @@ void hero_pose_and_fx(struct Body *body)
         body->speed = 0x66;
         body->sprite->frame = 6;
     }
-    effect_spawn_at(1, bodyA->x / 0x100, bodyA->y / 0x100, bodyA->z / 0x100, (struct ActorObj *)bodyA);
+    effect_spawn_at(1, bodyA->x / 0x100, bodyA->y / 0x100, bodyA->z / 0x100, (struct Actor *)bodyA);
     if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
     {
         place_targets(bodyA, bodyA->data->targetX / 0x100 + 0x18, bodyA->data->targetY / 0x100,
@@ -1188,7 +1188,7 @@ done:
             sprite_set_action((struct SpriteObj *)heroA, 0, 0x2004, 0);
             ((struct SpriteModeByte *)&heroA->sprite->flags)->mode = 1;
         }
-        effect_spawn_at(0x33, heroA->x / 0x100, heroA->y / 0x100, heroA->z / 0x100, (struct ActorObj *)heroA);
+        effect_spawn_at(0x33, heroA->x / 0x100, heroA->y / 0x100, heroA->z / 0x100, (struct Actor *)heroA);
         body->state = (u32)hero_pair_place_finish_t3cc;
     }
 }

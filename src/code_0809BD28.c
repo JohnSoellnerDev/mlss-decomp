@@ -85,7 +85,7 @@ void fx_at_partner_a(struct ActorBody *body)
     {
         sprite_set_action((struct SpriteObj *)body, 2, 0x40C2, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-        effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, (struct ActorObj *)partner);
+        effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, (struct Actor *)partner);
         body->state = link_anim3_a;
     }
 }
@@ -100,7 +100,7 @@ void fx_at_partner_b(struct ActorBody *body)
     {
         sprite_set_action((struct SpriteObj *)body, 2, ART_HERO_STRIKE, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-        effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, (struct ActorObj *)partner);
+        effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, (struct Actor *)partner);
         body->state = link_anim3_b;
     }
 }
@@ -195,7 +195,7 @@ void attach_to_heroes(struct ActorBody *body)
     state_stack_advance_progress((struct Actor *)body);
     if (body->flags & ACTOR_FLAG_MOTION_DONE)
     {
-        effect_spawn_at(0x11F0, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x11F0, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
         if ((heroA->body.mode & 6) == 2)
         {
             body->partner = bodyA;
@@ -227,7 +227,7 @@ void fx_at_partner_link(struct ActorBody *body)
     {
         sprite_set_action((struct SpriteObj *)body, 2, ART_HERO_STRIKE, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-        effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, (struct ActorObj *)partner);
+        effect_spawn_at(0x1202, partner->x / 0x100, partner->y / 0x100, 0, (struct Actor *)partner);
         if (partner->targetZ == 0 && (partner->mode & 0x3E) == 2)
         {
             partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
@@ -325,7 +325,7 @@ void fx_anim8(struct ActorBody *body)
         sprite_set_action((struct SpriteObj *)body, 8, 0x40BF, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
     }
-    effect_spawn_at(0x11E6, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x11E6, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
     body->state = start_anim9;
 }
 

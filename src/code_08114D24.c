@@ -122,7 +122,7 @@ void obj_place_target_a(struct Obj *obj)
         flags -= 0x4D;
     }
     sprite_set_action((struct SpriteObj *)obj, 0xC, flags, 0);
-    obj->sprite->unk20 = 0xF0;
+    obj->sprite->animSpeed = 0xF0;
     scene = obj->scene;
     place_targets((struct Actor *)obj, scene->x / 0x100 - 0xC, scene->y / 0x100, scene->z / 0x100, 0x100);
     set_step_and_offsets((struct Actor *)obj, 0x800, 0x50);
@@ -146,7 +146,7 @@ void obj_place_target_b(struct Obj *obj)
         actionFlags -= 0x4D;
     }
     sprite_set_action((struct SpriteObj *)obj, 0xC, actionFlags, 0);
-    obj->sprite->unk20 = 0xF0;
+    obj->sprite->animSpeed = 0xF0;
     scene = obj->scene;
     place_targets((struct Actor *)obj, scene->x / 0x100, scene->y / 0x100, scene->z / 0x100, 0x100);
     set_step_and_offsets((struct Actor *)obj, 0x800, 0x50);
@@ -173,10 +173,10 @@ void obj_wait_target_anim6(struct Obj *obj)
 {
     struct Obj *target = obj->chain->chain;
 
-    if (target->sprite->flags & 8)
+    if (target->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)target, 6, 0, 0);
-        ((struct SpriteBits *)&target->sprite->flags)->mode = 1;
+        target->sprite->flags.bits.mode = 1;
         obj->callback = obj_wait_then_callback;
     }
 }
@@ -363,7 +363,7 @@ void obj_close_if_free(struct Obj *obj)
     {
         ((u8 *)gWorld)[0xC] |= 0x80;
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
-        obj->sprite->unk20 = 0x10;
+        obj->sprite->animSpeed = 0x10;
         obj->callback = NULL;
     }
 }
@@ -381,7 +381,7 @@ void obj_begin_when_free(struct Obj *obj)
     {
         owner = obj->owner;
         obj->callback = obj_clear_when_unflagged;
-        obj->sprite->unk20 = 0x10;
+        obj->sprite->animSpeed = 0x10;
         partner_link_update((struct PartnerObj *)owner, (struct PartnerObj *)obj, 0xFF);
         if (obj->scene->unkF6 == 0)
         {
@@ -412,7 +412,7 @@ void obj_wait_then_callback(struct Obj *obj)
 {
     struct Obj *target = obj->chain->chain;
 
-    if (target->sprite->flags & 8)
+    if (target->sprite->flags.byte & 8)
     {
         obj->unkA0 -= 1;
         obj->callback = (obj->unkA0 != 0) ? obj_begin_wait : obj_remove_target;

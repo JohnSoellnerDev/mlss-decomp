@@ -447,7 +447,7 @@ void finish_step_and_place(struct Actor *obj)
     {
         set_slot_value(0x2E, -1);
         ((struct PoseFlags12Bit4 *)&obj->pose->flags12)->bit4 = 0;
-        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
         obj->state = obj_finish_placement;
     }
@@ -480,7 +480,7 @@ void place_part_sprite(struct Actor *actor)
     if (pose->frame->count != 0) {
         u16 effectId = pose->frame->count;
 
-        effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct ActorObj *)&pose->filler8);
+        effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct Actor *)&pose->filler8);
     }
     pose->unk54 = 0;
     actor->unk4 = 0;

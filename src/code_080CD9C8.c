@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -85,7 +85,7 @@ void hero_a_spawn_child(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2036, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         child = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body_a, 0x208A, (struct PoolObj *)0);
         ((struct HeroChildFlagBits *)&child->flags)->bit0 = 1;
@@ -105,13 +105,13 @@ void hero_a_child_anim_then_done(struct HeroBody *body)
     struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
 
-    if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_a->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         set_slot_value(0x158, -1);
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 1, 0x2036, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -120,7 +120,7 @@ void hero_a_child_anim_then_done(struct HeroBody *body)
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
         sprite_set_action((struct SpriteObj *)body_a->child, 1, 0, 0);
-        ((struct HeroSpriteBits *)&body_a->child->sprite->flags)->mode = 0;
+        body_a->child->sprite->flags.bits.mode = 0;
         body_a->place = 0;
         body_a->unkA0 = 0;
         body_a->unkAE = body_a->unkAE & 0xFFF;
@@ -266,11 +266,11 @@ after_zero:
             if (HERO_MODE_ACTIVE(a->mode))
             {
                 sprite_set_action((struct SpriteObj *)a, 2, 0x2036, 0);
-                ((struct HeroSpriteBits *)&a->sprite->flags)->mode = 1;
+                a->sprite->flags.bits.mode = 1;
             }
             sprite_set_action((struct SpriteObj *)a->child, 1, 0x2092, 0);
             ((struct HeroChildFlagBits *)&a->child->flags)->bit0 = 0;
-            ((struct HeroSpriteBits *)&a->child->sprite->flags)->mode = 0;
+            a->child->sprite->flags.bits.mode = 0;
             if (HERO_MODE_ACTIVE(a->child->mode))
             {
                 struct HeroBody *child;

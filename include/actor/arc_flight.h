@@ -4,11 +4,11 @@
 #include "global.h"
 
 struct Actor;
-struct ActorObj;
+struct Actor;
 
 /* Arc-flying actors: parabolic flights, landing and spawn of arc children, follow chains, and falls with bounces. */
 
-void obj_spawn_part_start(struct ActorObj *obj);
+void obj_spawn_part_start(struct Actor *obj);
 void part_arc_move(struct Actor *obj);
 u32 obj_link_place_remove(struct Actor *obj, struct Actor *other);
 void obj_start_countdown_action9(struct Actor *obj);

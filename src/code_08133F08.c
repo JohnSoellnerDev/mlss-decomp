@@ -280,7 +280,7 @@ void part_fly_drop(struct Part *obj)
     obj->targetH -= obj->stepH;
     if (obj->height <= 0)
     {
-        effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, (struct Actor *)obj);
         set_slot_value(0x8B, -1);
 
         chain = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,

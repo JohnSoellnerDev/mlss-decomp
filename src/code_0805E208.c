@@ -76,7 +76,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         obj->state = map_obj_hide_step;
         upper = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
@@ -243,7 +243,7 @@ void map_obj_place_and_count(struct MapObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->timer = obj->wait;
         obj->state = map_obj_count_down;
-        effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         set_slot_value(0x120, -1);
     }
 }

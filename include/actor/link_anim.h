@@ -4,16 +4,16 @@
 #include "global.h"
 
 struct Actor;
-struct ActorObj;
+struct Actor;
 struct SpriteEntry;
 struct SpriteObj;
 
 /* Link-animation actors: the pair-link shots and their hit handlers, plus the sprite callbacks that drive them. */
 
-void countdown_set_anim_0b_place_part(struct ActorObj *obj);
-void link_actor_pair_start(struct ActorObj *obj);
-void countdown_phase_then_wait(struct ActorObj *obj);
-void countdown_spawn_pair_link(struct ActorObj *obj);
+void countdown_set_anim_0b_place_part(struct Actor *obj);
+void link_actor_pair_start(struct Actor *obj);
+void countdown_phase_then_wait(struct Actor *obj);
+void countdown_spawn_pair_link(struct Actor *obj);
 void unlink_actor_pair(struct SpriteObj *shot);
 void spawn_child_4025_adopt(struct SpriteObj *obj);
 void ramp_values_then_remove(struct SpriteObj *obj);

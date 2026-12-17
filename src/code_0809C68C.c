@@ -362,7 +362,7 @@ void anim_0c_fx_at_pos(struct ActorBody *body)
         sprite_set_action((struct SpriteObj *)body, 0xC, 0x40BF, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
         set_slot_value(0xD5, -1);
-        effect_spawn_at(0x1B78, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x1B78, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
         body->state = start_wander_timers;
     }
 }

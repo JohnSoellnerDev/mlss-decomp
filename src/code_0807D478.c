@@ -930,7 +930,7 @@ void draw_obj_pose(struct SpriteObj *obj)
         else
         {
             if (!((struct RingFlags111 *)&ring->flags111)->timed)
-                effect_spawn_at(pose, posX, posY, posZ, (struct ActorObj *)obj);
+                effect_spawn_at(pose, posX, posY, posZ, (struct Actor *)obj);
             busy = obj->record->unk12 & 0x20;
             if (busy == 0)
             {

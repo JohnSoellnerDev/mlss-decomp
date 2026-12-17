@@ -559,7 +559,7 @@ void obj_start_anim(struct SpriteObj *obj)
         }
         sprite_set_action(obj, 0xC, anim, 0);
         ((struct RecBits *)&obj->rec->bits12)->mode = 1;
-        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->stateFn = (void *)obj_finish_anim;
     }
 }

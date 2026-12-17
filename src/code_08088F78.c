@@ -2,7 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/actor.h"
-#include "struct/pose.h"
+#include "struct/sprite.h"
 #include "actor/actor_candidates.h"
 
 struct Rec
@@ -61,15 +61,15 @@ void approach_target(struct Actor *obj)
     owner = obj->owner;
     dxPtr = &obj->dx;
     x = *dxPtr + obj->baseX;
-    obj->posY = x;
+    obj->posX = x;
     dyPtr = &obj->dy;
     y = obj->baseY + *dyPtr;
-    obj->posZ = y;
+    obj->posY = y;
     dhPtr = &obj->dh;
-    h = obj->baseH + *dhPtr;
-    obj->h = h;
+    h = obj->baseZ + *dhPtr;
+    obj->posZ = h;
 
-    ownerRec = (struct Rec *)owner->data;
+    ownerRec = (struct Rec *)owner->part;
     targetX = ownerRec->targetX;
     posDX = (x - targetX) / 0x10;
     targetY = ownerRec->targetY;
@@ -78,7 +78,7 @@ void approach_target(struct Actor *obj)
     posDH = (h - targetH) / 0x10;
     baseDX = (obj->baseX - targetX) / 0x10;
     baseDY = (obj->baseY - targetY) / 0x10;
-    baseDH = (obj->baseH - targetH) / 0x10;
+    baseDH = (obj->baseZ - targetH) / 0x10;
 
     closer = 0;
     posDistSq = posDX * posDX + posDY * posDY + posDH * posDH;
@@ -87,9 +87,9 @@ void approach_target(struct Actor *obj)
         closer = 1;
     if (!closer)
     {
-        struct Rec *rec = (struct Rec *)obj->data;
+        struct Rec *rec = (struct Rec *)obj->part;
 
-        move_step(dxPtr, dyPtr, dhPtr, rec->targetX - obj->baseX, rec->targetY - obj->baseY, rec->targetH - obj->baseH, 0x500);
+        move_step(dxPtr, dyPtr, dhPtr, rec->targetX - obj->baseX, rec->targetY - obj->baseY, rec->targetH - obj->baseZ, 0x500);
         obj->state = snap_to_target;
     }
 }
@@ -116,10 +116,10 @@ void snap_to_target(struct Actor *obj)
     s32 baseDistSq;
     s32 closer;
 
-    rec = (struct Rec *)obj->data;
-    obj->posY = obj->baseX + obj->dx;
-    obj->posZ = obj->baseY + obj->dy;
-    obj->h = obj->baseH + obj->dh;
+    rec = (struct Rec *)obj->part;
+    obj->posX = obj->baseX + obj->dx;
+    obj->posY = obj->baseY + obj->dy;
+    obj->posZ = obj->baseZ + obj->dh;
 
     posDX = (rec->x - rec->targetX) / 0x10;
     targetX = rec->targetX;
@@ -138,9 +138,9 @@ void snap_to_target(struct Actor *obj)
         closer = 1;
     if (!closer)
     {
-        obj->posY = targetX;
-        obj->posZ = *targetY;
-        obj->h = *targetH;
+        obj->posX = targetX;
+        obj->posY = *targetY;
+        obj->posZ = *targetH;
         on_arrive(obj);
     }
 }

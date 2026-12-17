@@ -36,7 +36,7 @@ static inline void body_speed_100(struct HeroBody *a, struct HeroBody *b, struct
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 0x10;
+            p->sprite->animSpeed = 0x10;
         p = p->next;
     }
 }
@@ -69,7 +69,7 @@ static inline void body_speed_60(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 9;
+            p->sprite->animSpeed = 9;
         p = p->next;
     }
 }
@@ -102,7 +102,7 @@ static inline void body_speed_50(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 8;
+            p->sprite->animSpeed = 8;
         p = p->next;
     }
 }
@@ -135,7 +135,7 @@ static inline void body_speed_40(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 6;
+            p->sprite->animSpeed = 6;
         p = p->next;
     }
 }
@@ -168,7 +168,7 @@ static inline void body_speed_30(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 4;
+            p->sprite->animSpeed = 4;
         p = p->next;
     }
 }
@@ -201,7 +201,7 @@ static inline void body_speed_25(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 4;
+            p->sprite->animSpeed = 4;
         p = p->next;
     }
 }
@@ -234,7 +234,7 @@ static inline void body_speed_20(struct HeroBody *a, struct HeroBody *b, struct 
     while (p != 0)
     {
         if (p->sprite != 0)
-            p->sprite->frame = 3;
+            p->sprite->animSpeed = 3;
         p = p->next;
     }
 }

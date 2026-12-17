@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
-#include "struct/pose.h"
+#include "struct/sprite.h"
 #include "struct/rec.h"
 #include "struct/actor.h"
 #include "actor/actor_candidates.h"
@@ -21,17 +21,17 @@ void setup_motion_from_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    obj->targetX = ((struct Rec *)owner->data)->targetX;
-    obj->targetY = ((struct Rec *)owner->data)->targetY;
-    obj->targetH = obj->baseH;
+    obj->targetX = ((struct Rec *)owner->part)->targetX;
+    obj->targetY = ((struct Rec *)owner->part)->targetY;
+    obj->targetZ = obj->baseZ;
     ((struct FlagsBits *)&obj->flags)->rebuild = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion((struct MotionObj *)obj);
-    obj->step = obj->param9C;
+    obj->timer = obj->param9C;
     obj_list_push_default((struct SpriteObj *)obj);
     sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-    ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
+    ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
     sound_stop_song(0x81);
     set_slot_value(0x83, -1);
     obj->state = timed_move_3000;
@@ -41,23 +41,23 @@ void setup_motion_from_owner(struct Actor *obj)
  * list and moves 0x3000 along X from its base position, then waits for its index. */
 void timed_move_3000(struct Actor *obj)
 {
-    u32 index = obj->index;
+    u32 index = obj->motionLeft;
 
     if (index == 0)
     {
-        obj->step--;
-        if ((s16)obj->step <= 0)
+        obj->timer--;
+        if ((s16)obj->timer <= 0)
         {
             obj_list_remove((struct SpriteObj *)obj);
             obj->targetX = obj->baseX + 0x3000;
             obj->targetY = obj->baseY;
-            obj->targetH = obj->baseH;
+            obj->targetZ = obj->baseZ;
             ((struct FlagsBits *)&obj->flags)->rebuild = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion((struct MotionObj *)obj);
             sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
+            ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
             obj->state = wait_for_index;
         }
     }
@@ -76,27 +76,27 @@ void spawn_pose_child(struct Actor *obj)
 
     /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
        pose's mirror bit (flags11 bit 6). */
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->data, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
-                      obj->baseH / 0x100 + 0xE, ((u32)obj->pose->flags11 << 25) >> 31, 1);
+    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
+                      obj->baseZ / 0x100 + 0xE, ((u32)obj->sprite->mirror << 25) >> 31, 1);
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
+    child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
+    child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     child->state = (void (*)(struct Actor *))slide_x_timed;
-    child->callback = on_arrive;
+    child->handler68 = on_arrive;
     child->anim = obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->field5C = (s32)approach_contact;
-    child->cb60 = (u32 (*)())approach_slot;
+    child->handler5C = approach_contact;
+    child->handler60 = approach_slot;
     child->dx = -0x100;
-    child->step = 0;
+    child->timer = 0;
     child->param9C = obj->param9C;
     child->paramA0 = obj->paramA0;
     child->paramA4 = obj->paramA4;
-    child->buttons = obj->buttons;
-    child->tag = 0xFF;
-    effect_spawn_at(0xBDA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+    child->paramA8 = obj->paramA8;
+    child->drawGroup = 0xFF;
+    effect_spawn_at(0xBDA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
     obj->anim = 0;
     obj->state = (void (*)(struct Actor *))on_arrive_if_posed;
@@ -112,16 +112,16 @@ void begin_countdown(struct Actor *obj)
     struct Actor *owner = obj->owner;
 
     obj->state = countdown_then_move_2800;
-    obj->targetX = ((struct Rec *)owner->data)->targetX;
-    obj->targetY = ((struct Rec *)owner->data)->targetY;
-    obj->targetH = obj->baseH;
+    obj->targetX = ((struct Rec *)owner->part)->targetX;
+    obj->targetY = ((struct Rec *)owner->part)->targetY;
+    obj->targetZ = obj->baseZ;
     ((struct FlagsBits *)&obj->flags)->rebuild = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
     start_motion((struct MotionObj *)obj);
-    obj->step = 0x10;
+    obj->timer = 0x10;
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-    ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
+    ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
     obj->state = countdown_then_move_2800;
 }
 
@@ -132,24 +132,24 @@ void begin_countdown(struct Actor *obj)
  */
 void countdown_then_move_2800(struct Actor *obj)
 {
-    u32 index = obj->index;
+    u32 index = obj->motionLeft;
 
     if (index == 0)
     {
-        obj->step--;
-        if ((s16)obj->step <= 0)
+        obj->timer--;
+        if ((s16)obj->timer <= 0)
         {
             sound_stop_song(0x81);
             obj_list_remove((struct SpriteObj *)obj);
             obj->targetX = obj->baseX + 0x2800;
             obj->targetY = obj->baseY;
-            obj->targetH = obj->baseH;
+            obj->targetZ = obj->baseZ;
             ((struct FlagsBits *)&obj->flags)->rebuild = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion((struct MotionObj *)obj);
             sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-            ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
+            ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
             obj->state = wait_for_index;
         }
     }
@@ -160,15 +160,15 @@ void countdown_then_move_2800(struct Actor *obj)
    stops song 0x81, sets slot 0x84 to -1, and hands over to state_stack_fall_step. */
 void start_jump(struct Actor *obj)
 {
-    u32 index = obj->index;
+    u32 index = obj->motionLeft;
 
     if (index == 0)
     {
         struct Actor *owner = obj->owner;
 
-        obj->targetX = ((struct Rec *)owner->data)->targetX + 0x3000;
-        obj->targetY = ((struct Rec *)owner->data)->targetY;
-        obj->targetH = obj->baseH;
+        obj->targetX = ((struct Rec *)owner->part)->targetX + 0x3000;
+        obj->targetY = ((struct Rec *)owner->part)->targetY;
+        obj->targetZ = obj->baseZ;
         ((struct FlagsBits *)&obj->flags)->rebuild = 1;
         obj->motionSpeed = index;
         obj->motionStart = obj->paramA4;
@@ -189,24 +189,24 @@ void start_jump(struct Actor *obj)
  */
 void state_stack_fall_step(struct Actor *obj)
 {
-    struct Rec *data = (struct Rec *)obj->data;
+    struct Rec *data = (struct Rec *)obj->part;
     u16 *vspeed = (u16 *)&obj->dh;
     u32 index;
 
     *vspeed = *vspeed - 0x5E;
-    obj->h += obj->dh;
-    if (obj->h < data->targetH)
-        obj->h = data->targetH;
-    index = obj->index;
+    obj->posZ += obj->dh;
+    if (obj->posZ < data->targetH)
+        obj->posZ = data->targetH;
+    index = obj->motionLeft;
     if (index == 0)
     {
         struct Actor *owner = obj->owner;
 
         *vspeed = index; // 0
-        obj->h = ((struct Rec *)obj->data)->targetH;
-        obj->targetX = ((struct Rec *)owner->data)->targetX;
-        obj->targetY = ((struct Rec *)owner->data)->targetY;
-        obj->targetH = obj->baseH;
+        obj->posZ = ((struct Rec *)obj->part)->targetH;
+        obj->targetX = ((struct Rec *)owner->part)->targetX;
+        obj->targetY = ((struct Rec *)owner->part)->targetY;
+        obj->targetZ = obj->baseZ;
         ((struct FlagsBits *)&obj->flags)->rebuild = 1;
         obj->motionSpeed = obj->paramA0 << 8;
         obj->motionStart = index; // 0

@@ -395,7 +395,7 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
         sprite_entry_update((struct SpriteEnt *)obj->record);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
-        effect_spawn_at(0x219E, 0, 0, 0, (struct ActorObj *)(u32)busy);
+        effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler = (void (*)(struct ActionObj *))obj_lookup_link_or_move;
         set_slot_value(0xD5, -1);

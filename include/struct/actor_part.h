@@ -2,14 +2,13 @@
 #define GUARD_STRUCT_ACTOR_PART_H
 
 #include "global.h"
-#include "struct/actor_obj.h"
+#include "struct/actor.h"
 
 struct ActorPart
 {
     struct ActorPart *link; /* next part of a multi-part actor */
     u8 filler4[0x8 - 0x4];
-    struct ActorObj sub8;
-    u8 fillerD0[0xD8 - 0xD0];
+    struct Actor sub8;
     s32 targetX;
     s32 targetY;
     s32 targetH;
@@ -19,7 +18,7 @@ struct ActorPart
     u8 fillerEE[0xF0 - 0xEE];
     struct ActorInfo *info;
     u8 counter; /* release_object_data keeps info while this is above 5 */
-    u8 fillerF5;
+    s8 unkF5;
     s16 hp; /* 0 once the actor is finished (obj_stop_a stops it then) */
     s16 maxHp;
     u8 fillerFA[0xFC - 0xFA];
@@ -42,7 +41,9 @@ struct ActorPart
     u16 unk11E;
     u8 filler120[0x122 - 0x120];
     s16 dropState; /* bits 7-8: the drop roll is done */
-    u8 filler124[0x130 - 0x124];
+    u8 filler124[0x12D - 0x124];
+    u8 kind;
+    u8 filler12E[0x130 - 0x12E];
 };
 
 #endif /* GUARD_STRUCT_ACTOR_PART_H */

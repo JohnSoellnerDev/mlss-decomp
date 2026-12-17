@@ -535,7 +535,7 @@ void hero_a_step_scaled_fx(struct Body *body)
         if (z < 0)
             z += 0xff;
         z >>= 8;
-        effect_spawn_at(0x1E, x, y, z, (struct ActorObj *)heroA);
+        effect_spawn_at(0x1E, x, y, z, (struct Actor *)heroA);
         if (HERO_MODE_ACTIVE(heroA->mode))
         {
             sprite_set_action((struct SpriteObj *)heroA, 0xC, 0x2036, 0);
@@ -775,7 +775,7 @@ void body_link_partner_fx_slot55(struct Body *body)
                     hitY += 0xff;
                 hitY >>= 8;
                 hitY += target->ofsY;
-                effect_spawn_at(0x7D, hitX, hitY, 0, (struct ActorObj *)target);
+                effect_spawn_at(0x7D, hitX, hitY, 0, (struct Actor *)target);
                 break;
             default:
                 hitX = target->targetX;
@@ -788,7 +788,7 @@ void body_link_partner_fx_slot55(struct Body *body)
                     hitY += 0xff;
                 hitY >>= 8;
                 hitY += target->ofsY;
-                effect_spawn_at(0, hitX, hitY, 0, (struct ActorObj *)target);
+                effect_spawn_at(0, hitX, hitY, 0, (struct Actor *)target);
                 break;
             }
         }
@@ -879,7 +879,7 @@ void hero_a_step_scaled_fx_pose(struct Body *body)
         if (z < 0)
             z += 0xff;
         z >>= 8;
-        effect_spawn_at(0x1E, x, y, z, (struct ActorObj *)heroA);
+        effect_spawn_at(0x1E, x, y, z, (struct Actor *)heroA);
         if (HERO_MODE_ACTIVE(heroA->mode))
         {
             if (heroA->data->slot == -1)
@@ -995,22 +995,22 @@ void body_fx_then_place_on_partner(struct Body *body)
     switch (body->sprite->anim)
     {
     case 3:
-        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct ActorObj *)body);
+        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct Actor *)body);
         break;
     case 5:
-        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct ActorObj *)body);
+        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct Actor *)body);
         break;
     case 7:
-        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct ActorObj *)body);
+        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct Actor *)body);
         break;
     case 9:
-        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct ActorObj *)body);
+        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct Actor *)body);
         break;
     case 11:
-        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct ActorObj *)body);
+        effect_spawn_at(0x3002, body->x / 256, body->y / 256, body->z / 256, (struct Actor *)body);
         break;
     default:
-        effect_spawn_at(0, body->x / 256, body->y / 256, body->z / 256, (struct ActorObj *)body);
+        effect_spawn_at(0, body->x / 256, body->y / 256, body->z / 256, (struct Actor *)body);
         break;
     }
     if (HERO_MODE_ACTIVE(body->mode))
@@ -1061,7 +1061,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
                     fxY += 0xff;
                 fxY >>= 8;
                 fxY += partner->ofsY;
-                effect_spawn_at(0x2EAC, fxX, fxY, 0, (struct ActorObj *)partner);
+                effect_spawn_at(0x2EAC, fxX, fxY, 0, (struct Actor *)partner);
                 break;
             case 5:
                 fxX = partner->targetX;
@@ -1074,7 +1074,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
                     fxY += 0xff;
                 fxY >>= 8;
                 fxY += partner->ofsY;
-                effect_spawn_at(0x2EC5, fxX, fxY, 0, (struct ActorObj *)partner);
+                effect_spawn_at(0x2EC5, fxX, fxY, 0, (struct Actor *)partner);
                 break;
             case 7:
                 fxX = partner->targetX;
@@ -1087,7 +1087,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
                     fxY += 0xff;
                 fxY >>= 8;
                 fxY += partner->ofsY;
-                effect_spawn_at(0x2EE3, fxX, fxY, 0, (struct ActorObj *)partner);
+                effect_spawn_at(0x2EE3, fxX, fxY, 0, (struct Actor *)partner);
                 break;
             case 9:
                 fxX = partner->targetX;
@@ -1100,7 +1100,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
                     fxY += 0xff;
                 fxY >>= 8;
                 fxY += partner->ofsY;
-                effect_spawn_at(0x2F01, fxX, fxY, 0, (struct ActorObj *)partner);
+                effect_spawn_at(0x2F01, fxX, fxY, 0, (struct Actor *)partner);
                 break;
             case 11:
                 fxX = partner->targetX;
@@ -1113,7 +1113,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
                     fxY += 0xff;
                 fxY >>= 8;
                 fxY += partner->ofsY;
-                effect_spawn_at(0x2F1F, fxX, fxY, 0, (struct ActorObj *)partner);
+                effect_spawn_at(0x2F1F, fxX, fxY, 0, (struct Actor *)partner);
                 break;
             default:
                 fxX = partner->targetX;
@@ -1126,7 +1126,7 @@ void body_link_partner_fx_slot9d(struct Body *body)
                     fxY += 0xff;
                 fxY >>= 8;
                 fxY += partner->ofsY;
-                effect_spawn_at(0, fxX, fxY, 0, (struct ActorObj *)partner);
+                effect_spawn_at(0, fxX, fxY, 0, (struct Actor *)partner);
                 break;
             }
         }

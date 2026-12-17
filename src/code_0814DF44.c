@@ -435,9 +435,9 @@ void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32
     cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct FacingBits *)&obj->facing)->dir, 2);
     obj_set_cell_coord((struct FieldObj *)obj, cell, 0);
     ((struct StateBits *)&obj->state)->low3 = 1;
-    ((struct SpriteFlagBits *)&obj->sprite->flags)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     roll = rand_below(4, mt19937_next());
-    obj->sprite->unk20 = animTable[roll + 20];
+    obj->sprite->animSpeed = animTable[roll + 20];
     dx = target->x - obj->x;
     dy = target->y - obj->y;
     if ((dx | dy) != 0)
@@ -457,7 +457,7 @@ void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *nextHandl
 {
     u8 spriteState;
 
-    spriteState = obj->sprite->unk23;
+    spriteState = obj->sprite->frame;
     if (spriteState > 1)
     {
         obj->size272 = 0xC00;
@@ -470,7 +470,7 @@ void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *nextHandl
         obj->size274 = 0x800;
         obj->size276 = 0x800;
     }
-    if ((obj->sprite->flags & 8) != 0)
+    if ((obj->sprite->flags.byte & 8) != 0)
     {
         ((struct StateBits *)&obj->state)->low3 = 0;
         *nextHandler = (u32)run_e93c_then_handler;
@@ -498,7 +498,7 @@ void ai_hold_at_home(void *parent, struct CompanionObj *obj, u32 *slot)
 
     ai = (struct Behavior *)((u8 *)obj + 0x58);
     tbl = obj->tbl;
-    if (obj->sprite->unk23 == 0)
+    if (obj->sprite->frame == 0)
     {
         obj->size272 = 0xC00;
         obj->size274 = 0x600;
@@ -506,17 +506,17 @@ void ai_hold_at_home(void *parent, struct CompanionObj *obj, u32 *slot)
     }
     else
     {
-        if (obj->sprite->unk23 > 1)
+        if (obj->sprite->frame > 1)
             return;
         obj->size272 = 0xC00;
         obj->size274 = 0x800;
         obj->size276 = 0x800;
     }
     sprp = &obj->sprite;
-    if ((*sprp)->unk23 > 1)
+    if ((*sprp)->frame > 1)
         return;
     timer = (*sprp)->unk2A;
-    step = (s8)(*sprp)->unk20;
+    step = (s8)(*sprp)->animSpeed;
     if (step < 0)
         step = -step;
     if (timer > step)
@@ -634,7 +634,7 @@ void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj
     cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct FacingBits *)&obj->facing)->dir, 2);
     obj_set_cell_coord((struct FieldObj *)obj, cell, 0);
     roll = rand_below(4, mt19937_next());
-    obj->sprite->unk20 = params[roll + 20];
+    obj->sprite->animSpeed = params[roll + 20];
     dx = target->x - obj->x;
     dy = target->y - obj->y;
     if ((dx | dy) != 0)
@@ -658,10 +658,10 @@ void ai_reload_sprite_mirrored(void *parent, struct CompanionObj *obj)
 
     sprp = &obj->sprite;
     zero = 0;
-    obj_load_record((struct RecObj *)(*sprp), (*sprp)->unk21, 5, (void (*)(void *, s32))0, zero);
+    obj_load_record((struct RecObj *)(*sprp), (*sprp)->anim, 5, (void (*)(void *, s32))0, zero);
     ((struct StateBits *)&obj->state)->low3 = 1;
-    ((struct SpriteFlagBits *)&(*sprp)->flags)->mode = 1;
-    (*sprp)->unk20 = -(*sprp)->unk20;
+    (*sprp)->flags.bits.mode = 1;
+    (*sprp)->animSpeed = -(*sprp)->animSpeed;
 }
 
 /* Reloads the sprite with record 9, puts the object in AI state 4 and sets the sprite's anim value
@@ -677,22 +677,22 @@ void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode)
     obj_load_record((struct RecObj *)obj->sprite, 9, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(obj->sprite);
     ((struct StateBits *)&obj->state)->low3 = 4;
-    ((struct SpriteFlagBits *)&obj->sprite->flags)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     switch (mode)
     {
     case 0:
         roll = rand_below(4, mt19937_next());
-        obj->sprite->unk20 = params[roll + 8];
+        obj->sprite->animSpeed = params[roll + 8];
         break;
     case 1:
         roll = rand_below(2, mt19937_next());
-        obj->sprite->unk20 = params[roll + 12];
+        obj->sprite->animSpeed = params[roll + 12];
         break;
     case 2:
         obj_load_record((struct RecObj *)obj->sprite, 9, -1, (void (*)(void *, s32))0, 0);
         sprite_step_e6a0(obj->sprite);
         roll = rand_below(2, mt19937_next());
-        obj->sprite->unk20 = params[roll + 18];
+        obj->sprite->animSpeed = params[roll + 18];
         break;
     }
 }
@@ -803,7 +803,7 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
     child = obj->child;
     ((struct FlagBits *)&obj->flags33E)->bit4 = 1;
     sprp = &obj->sprite;
-    if ((*sprp)->unk21 == 1)
+    if ((*sprp)->anim == 1)
     {
         obj->size272 = 0xA00;
         obj->size274 = 0x1000;
@@ -815,8 +815,8 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
     init_size_and_pose(child);
     spr = obj->sprite;
     facing = (s8)obj->sensor->unk8;
-    ((struct MirrorBits *)&spr->unk11)->bit6 = facing & 1;
-    obj->variant = (*sprp)->unk21;
+    ((struct MirrorBits *)&spr->mirror)->bit6 = facing & 1;
+    obj->variant = (*sprp)->anim;
     obj->homeX = obj->x;
     obj->homeY = obj->y;
     obj->index1D0 = rand_below(4, mt19937_next());
@@ -920,8 +920,8 @@ void random_pose(void *owner, struct CompanionObj *obj, u32 *slot)
     ai = (struct Behavior *)((u8 *)obj + 0x58);
     tbl = obj->tbl;
     spritePtr = &obj->sprite;
-    ((struct SpriteFlagBits *)&(*spritePtr)->flags)->mode = 1;
-    (*spritePtr)->unk20 = ((u16 *)tbl)[rand_below(4, mt19937_next()) + 4];
+    (*spritePtr)->flags.bits.mode = 1;
+    (*spritePtr)->animSpeed = ((u16 *)tbl)[rand_below(4, mt19937_next()) + 4];
     switch (obj->variant)
     {
     case 0:
@@ -1069,7 +1069,7 @@ void enter_idle_wait(struct CompanionObj *obj, u32 *handlers)
     timers = obj->tbl;
     ((struct FlagBits *)&obj->flags20D)->bit2 = 1;
     sprp = &obj->sprite;
-    ((struct SpriteFlagBits *)&(*sprp)->flags)->mode = 0;
+    (*sprp)->flags.bits.mode = 0;
     ((struct StateBits *)&obj->state)->low3 = 1;
     obj_load_record((struct RecObj *)(*sprp), obj->variant, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(*sprp);
@@ -1087,7 +1087,7 @@ void init_size_and_pose(struct CompanionObj *obj)
 
     ((struct StateBits *)&obj->state)->low3 = 4;
     sprp = &obj->sprite;
-    (*sprp)->unk20 = 0x10;
+    (*sprp)->animSpeed = 0x10;
     obj_load_record((struct RecObj *)(*sprp), 8, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(*sprp);
     obj->size278 = 0x800;
@@ -1142,7 +1142,7 @@ void spawn_random_offset(struct CompanionObj *obj, u8 kind)
     {
     case 0:
         parent = obj->child;
-        if ((parent->sprite->unk11 & 0x40) != 0)
+        if ((parent->sprite->mirror & 0x40) != 0)
         {
             obj_set_or_add_pos((struct FieldObj *)obj, parent->x - 0x1400, parent->y, parent->z + parent->dz + 0xB00, 1, variant);
             obj->vx = -speed;
@@ -1163,7 +1163,7 @@ void spawn_random_offset(struct CompanionObj *obj, u8 kind)
         obj->vy = speed;
         break;
     }
-    obj->sprite->unk20 = 0x10;
+    obj->sprite->animSpeed = 0x10;
     ((struct StateBits *)&obj->state)->low3 = 1;
     obj_set_active((struct FieldObj *)obj, 1);
     obj_set_sprite_link((struct FieldObj *)obj, 1);
@@ -1189,7 +1189,7 @@ u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol
     switch (obj->variant)
     {
     case 0:
-        if ((obj->sprite->unk11 & 0x40) != 0)
+        if ((obj->sprite->mirror & 0x40) != 0)
         {
             xMinus = 0x6400;
             xPlus = 0;
@@ -1301,8 +1301,8 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         ady = -dy;
     if (adx > ady)
     {
-        obj->sprite->unk21 = 1;
-        ((struct MirrorBits *)&obj->sprite->unk11)->bit6 = dx < 0;
+        obj->sprite->anim = 1;
+        ((struct MirrorBits *)&obj->sprite->mirror)->bit6 = dx < 0;
         dir = 2;
         if (dx < 0)
             dir = 6;
@@ -1310,7 +1310,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     }
     else
     {
-        obj->sprite->unk21 = dy >= 0 ? 2 : 0;
+        obj->sprite->anim = dy >= 0 ? 2 : 0;
         dir = dy >= 0 ? 4 : 0;
         ((struct FacingBits *)&obj->facing)->dir = dir;
     }

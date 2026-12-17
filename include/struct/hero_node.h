@@ -8,7 +8,7 @@ struct HeroNode
     u16 x;
     u16 y;
     u8 filler4[0x8 - 0x4];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
     u8 fillerC[0xE - 0xC];
     u16 z;
 };

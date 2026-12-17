@@ -4,32 +4,32 @@
 #include "global.h"
 
 struct Actor;
-struct ActorObj;
+struct Actor;
 struct WaveObj;
 
 /* Wave actors: arc throws and spawn sequences, leftward and rightward waves, random launches and the wave's cleanup. */
 
-void obj_spawn_child_arc(struct ActorObj *obj);
-void obj_arc_step_clamped(struct ActorObj *obj);
-void obj_countdown_place_and_setup(struct ActorObj *obj);
-void obj_spawn_child_from_table(struct ActorObj *obj);
-void obj_spawn_child_seq(struct ActorObj *obj);
-void obj_arc_to_base_sprite(struct ActorObj *obj);
-void obj_link_then_finish(struct ActorObj *obj);
-void obj_start_wave_left(struct ActorObj *obj);
-void obj_wave_left(struct ActorObj *obj);
-void obj_wave_left_to_target(struct ActorObj *obj);
-void obj_wave_rise_stop(struct ActorObj *obj);
-void obj_wave_right(struct ActorObj *obj);
-void obj_wave_fall_stop(struct ActorObj *obj);
-void obj_land_random_target(struct ActorObj *obj);
-void obj_timer_release(struct ActorObj *obj);
-void obj_timer_to_move(struct ActorObj *obj);
-void obj_launch_to_target(struct ActorObj *obj);
-void obj_move_by_path(struct ActorObj *obj);
-void wave_obj_timer_spawn_effect(struct ActorObj *obj);
-void obj_count_down_exit(struct ActorObj *obj);
-void random_launch_step(struct ActorObj *obj);
+void obj_spawn_child_arc(struct Actor *obj);
+void obj_arc_step_clamped(struct Actor *obj);
+void obj_countdown_place_and_setup(struct Actor *obj);
+void obj_spawn_child_from_table(struct Actor *obj);
+void obj_spawn_child_seq(struct Actor *obj);
+void obj_arc_to_base_sprite(struct Actor *obj);
+void obj_link_then_finish(struct Actor *obj);
+void obj_start_wave_left(struct Actor *obj);
+void obj_wave_left(struct Actor *obj);
+void obj_wave_left_to_target(struct Actor *obj);
+void obj_wave_rise_stop(struct Actor *obj);
+void obj_wave_right(struct Actor *obj);
+void obj_wave_fall_stop(struct Actor *obj);
+void obj_land_random_target(struct Actor *obj);
+void obj_timer_release(struct Actor *obj);
+void obj_timer_to_move(struct Actor *obj);
+void obj_launch_to_target(struct Actor *obj);
+void obj_move_by_path(struct Actor *obj);
+void wave_obj_timer_spawn_effect(struct Actor *obj);
+void obj_count_down_exit(struct Actor *obj);
+void random_launch_step(struct Actor *obj);
 void obj_counter_next_target(struct WaveObj *obj);
 void obj_move_by_velocity_b(struct WaveObj *obj);
 s32 wave_obj_dispatch_by_mode(struct WaveObj *item, struct WaveObj *unit);

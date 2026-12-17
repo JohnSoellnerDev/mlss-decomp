@@ -2,7 +2,6 @@
 #define GUARD_STRUCT_HERO_BODY_H
 
 #include "global.h"
-#include "struct/actor_part.h"
 #include "struct/hero_span.h"
 
 /* A hero's body object (body_set_pose): position in 1/256 pixels, and its hero data, whose byte
@@ -11,7 +10,7 @@ struct HeroBody
 {
     struct HeroBody *next; /* next entry when listed in World.nodes */
     struct ChildList *list;
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
     struct ChildNode *nodes; /* list of extra sprite parts (each node starts with its next pointer) */
     s32 posX;
     s32 posY;

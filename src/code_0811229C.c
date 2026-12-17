@@ -127,7 +127,7 @@ void obj_wave_step_b(struct SceneObj *obj)
         {
             effect -= 9;
         }
-        effect_spawn_at(effect, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(effect, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->stepY = 6; /* effect countdown */
     }
     obj->stepY--;
@@ -169,7 +169,7 @@ void obj_countdown_then_place(struct SceneObj *obj)
         {
             if (obj->timer == 0)
             {
-                effect_spawn_at(0x2700, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+                effect_spawn_at(0x2700, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
                 obj->timer = 0x3E7;
             }
             obj->timer--;
@@ -215,7 +215,7 @@ void obj_anim6_spawn_child(struct SceneObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         ((struct SceneSpriteBits *)&obj->sprite->flags12)->mode = 1;
-        effect_spawn_at(0x270E, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x270E, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         child = (struct SceneObj *)obj_spawn_linked((struct PoolObj *)obj, 0x4040, (struct PoolObj *)0);
         /* positions are in 1/256 pixels */
         x = child->posX - 0x400;
@@ -323,7 +323,7 @@ void obj_spawn_and_place_part(struct SceneObj *obj)
     }
     obj_list_push_default((struct SpriteObj *)part);
     part->callback60 = (void *)obj_lookup_slot_or_place;
-    effect_spawn_at(0x2716, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2716, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     part->state = obj_place_by_owner_kind;
     obj->state = obj_anim_d_if_active;
     set_slot_value(0x6A, -1);
@@ -371,7 +371,7 @@ u32 obj_lookup_slot_or_place(struct SceneObj *part, struct SceneObj *hitter)
         /* positions are in 1/256 pixels */
         place_targets((struct Actor *)part, thrower->posX / 0x100 + 4, thrower->posY / 0x100 + 1, thrower->posZ / 0x100 + 0x28, -1);
         set_step_and_offsets((struct Actor *)part, gNodeChainStepTable[data->unkB0], 0x50);
-        effect_spawn_at(0x2661, hitter->posX / 0x100, hitter->posY / 0x100, hitter->posZ / 0x100, (struct ActorObj *)hitter);
+        effect_spawn_at(0x2661, hitter->posX / 0x100, hitter->posY / 0x100, hitter->posZ / 0x100, (struct Actor *)hitter);
         ((struct SpriteUnk11Bits *)&part->sprite->unk11)->bit6 = 0;
         part->phase = result;
         part->state = obj_phase_countdown;

@@ -160,7 +160,7 @@ void timed_child_effects(struct ActorBody *body)
         if (body->tick == 0)
         {
             body->tick = 20;
-            effect_spawn_at(0x227F, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+            effect_spawn_at(0x227F, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
         }
     }
     frames = body->wait + 1;
@@ -176,7 +176,7 @@ void timed_child_effects(struct ActorBody *body)
         else
         {
             obj_detach_active(body->child->sprite);
-            effect_spawn_at(0x2291, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+            effect_spawn_at(0x2291, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
             sprite_set_action((struct SpriteObj *)body, 9, 0, 0);
             ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 0;
             body->state = spawn_twelve_parts;
@@ -201,7 +201,7 @@ void spawn_twelve_parts(struct ActorBody *body)
 
     if ((body->sprite->flags & 8) != 0)
     {
-        effect_spawn_at(0x229B, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x229B, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
         child = body->child;
         child->x = body->x;
         child->y = body->y;

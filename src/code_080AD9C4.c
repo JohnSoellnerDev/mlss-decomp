@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -87,7 +87,7 @@ void hero_b_join_partner(struct HeroBody *body)
     {
         if (body_b->place != 0)
         {
-            effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, (struct ActorObj *)body_b);
+            effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, (struct Actor *)body_b);
             set_slot_value(0x30, -1);
             if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
             {
@@ -113,12 +113,12 @@ void hero_b_join_partner(struct HeroBody *body)
                     s32 x = target->targetX / 0x100 + target->ofsX;
                     s32 y = target->targetY / 0x100 + target->ofsY;
                     s32 z = target->targetZ / 0x100 + target->ofsZ;
-                    effect_spawn_at(0x6E3, x, y, z, (struct ActorObj *)target);
+                    effect_spawn_at(0x6E3, x, y, z, (struct Actor *)target);
                 }
                 if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
                 {
                     sprite_set_action((struct SpriteObj *)body_b, 0, 0x2005, 0);
-                    ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+                    body_b->sprite->flags.bits.mode = 1;
                 }
                 ((struct HeroMirrorBits *)&body_b->sprite->mirror)->flip = 1;
                 body->state = hero_b_set_fall_timers;
@@ -172,7 +172,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
     struct HeroBody *body_a = &hero_a->body;
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
     struct HeroSpan *span;
 
     state_stack_advance_progress((struct Actor *)body_b);
@@ -202,7 +202,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
             }
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
@@ -231,7 +231,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
             }
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {

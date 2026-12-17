@@ -188,7 +188,7 @@ void obj_spawn_child(struct Obj *obj)
 {
     struct Obj *thrown;
 
-    if (obj->sprite->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x18, 0, 0);
         thrown = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x403E, (struct PoolObj *)0);
@@ -203,7 +203,7 @@ void obj_spawn_child(struct Obj *obj)
         ((struct KindBits *)&thrown->kind)->kind = 2;
         obj_list_push_default((struct SpriteObj *)thrown);
         thrown->cb5C = (void (*)(struct Obj *))obj_query_contact_step;
-        effect_spawn_at(0x28F8, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x28F8, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->callback = obj_stop_anim_clear_cb;
         set_slot_value(0xA0, -1);
     }
@@ -268,7 +268,7 @@ void obj_motion_step_a(struct Obj *obj)
     obj->dispY = (((s32)obj->flightDy * obj->timer) << 8) / obj->flightFrames + ((s32)obj->pixY << 8);
     obj->dispZ += *(s16 *)&obj->speedZ;
     obj->speedZ = obj->speedZ - 0xCC;
-    obj->sprite->unkC += 0xB4C;
+    obj->sprite->rotation += 0xB4C;
     obj->timer += 1;
     if (obj->dispZ <= 0x800)
     {
@@ -290,7 +290,7 @@ void obj_motion_step_b(struct Obj *obj)
 {
     obj->dispX = (((s32)obj->slot * obj->timer) << 8) / obj->flightFrames + ((s32)obj->pixX << 8);
     obj->dispY = (((s32)obj->flightDy * obj->timer) << 8) / obj->flightFrames + ((s32)obj->pixY << 8);
-    obj->sprite->unkC -= 0xB4C;
+    obj->sprite->rotation -= 0xB4C;
     obj->timer++;
     if (obj->flightFrames <= obj->timer)
     {
@@ -319,7 +319,7 @@ void obj_place_sprite_part(struct Obj *obj)
     none = -1;
     sprite_set_action((struct SpriteObj *)part, none, none, 0);
     sprite_entry_update((struct SpriteEnt *)part->sprite);
-    effect_spawn_at(0x2900, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2900, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     obj_release((struct PoolObj *)obj);
     obj->callback = NULL;
     set_slot_value(0xAD, none);
@@ -395,7 +395,7 @@ u32 obj_query_contact_step(struct Obj *obj, struct Actor *other, u32 kind)
 /* Callback: when the sprite's mode has bit 3 (0x8) set, stops the object's animation and clears its callback. */
 void obj_stop_anim_clear_cb(struct Obj *obj)
 {
-    if (obj->sprite->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->callback = NULL;
@@ -418,7 +418,7 @@ u32 obj_link_flag_set(struct Obj *obj, struct Obj *other)
         *(scene + 0x7E) |= 0x80;
         *(scene + 0x7F) |= 0x20;
         obj->callback = (void (*)(struct Obj *))obj_scene_move_or_stop;
-        obj->sprite->unk20 = frame;
+        obj->sprite->animSpeed = frame;
         return 0;
     }
     return slot;
@@ -432,7 +432,7 @@ void obj_phase_wait_idle(struct Obj *obj)
 
     if (obj->phase == 0)
     {
-        effect_spawn_at(EFFECT_MOTION_TRAIL, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(EFFECT_MOTION_TRAIL, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->phase = 10;
     }
     obj->phase -= 1;
@@ -448,7 +448,7 @@ void obj_phase_wait_idle(struct Obj *obj)
  * timer to 3, moves on to obj_timer_anim_6 and sets slot 0x8A to -1. */
 void obj_anim_mode5_timer3(struct Obj *obj)
 {
-    if (obj->sprite->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, obj->scene->mode + 5, 0, 0);
         obj->timer = 3;
@@ -505,7 +505,7 @@ void obj_timer_countdown_anim17(struct Obj *obj)
 {
     u16 timer;
 
-    if (obj->sprite->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         timer = obj->timer;
         if (obj->timer != 0)
@@ -515,7 +515,7 @@ void obj_timer_countdown_anim17(struct Obj *obj)
         else
         {
             sprite_set_action((struct SpriteObj *)obj, 0x17, 0, 0);
-            ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
+            obj->sprite->flags.bits.mode = 1;
             obj->callback = obj_spawn_child;
         }
     }
@@ -535,7 +535,7 @@ void obj_setup_world_links(struct Obj *obj)
     struct Owner *owner;
     u32 zero;
 
-    if (obj->sprite->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x1C, 0, 0);
         link = (struct Obj *)((u8 *)gWorld->slots[2] + 8);
@@ -590,8 +590,8 @@ void obj_timer_release_hold(struct Obj *obj)
         owner = obj->owner;
         obj->level = owner->level - 1;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-        ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
-        effect_spawn_at(0x2ABF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        obj->sprite->flags.bits.mode = 1;
+        effect_spawn_at(0x2ABF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         effect_from_table_obj((struct Actor *)obj, 0x18CE);
         obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
         obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
@@ -767,7 +767,7 @@ void obj_begin_effect(struct Obj *obj)
     s32 mode;
 
     sprite_set_action((struct SpriteObj *)obj, 0x1E, 0, 0);
-    ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     obj->slot = 0;
     scene = obj->scene;
     mode = 0;
@@ -776,7 +776,7 @@ void obj_begin_effect(struct Obj *obj)
         mode = 1;
     }
     scene->mode = mode;
-    effect_spawn_at(0x2AE3, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2AE3, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     obj->callback = obj_spawn_effect_part;
     set_slot_value(0xD5, -1);
 }
@@ -790,16 +790,16 @@ void obj_spawn_effect_part(struct Obj *obj)
     struct Obj *piece;
     u8 *sceneMode;
 
-    if ((obj->sprite->flags & 8) != 0)
+    if ((obj->sprite->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x1F, 0, 0);
-        ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         piece = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x4036, (struct PoolObj *)0);
         piece->dispX = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->dispY = piece->posY = gModeStartY[*sceneMode] << 8;
         piece->dispZ = piece->posZ = gUnk_08202218[*sceneMode] << 8;
         piece->callback = obj_start_anim1_timer;
-        effect_spawn_at(0x2AED, piece->posX / 0x100, piece->posY / 0x100, piece->posZ / 0x100, (struct ActorObj *)piece);
+        effect_spawn_at(0x2AED, piece->posX / 0x100, piece->posY / 0x100, piece->posZ / 0x100, (struct Actor *)piece);
         obj->callback = obj_stop_anim;
         sound_stop_song(0xD5);
         set_slot_value(0x118, -1);
@@ -824,9 +824,9 @@ void obj_circle_step(struct Obj *obj)
     s32 next;
     s32 mask;
 
-    if ((obj->sprite->flags & 6) == 2)
+    if ((obj->sprite->flags.byte & 6) == 2)
     {
-        if ((obj->sprite->flags & 8) != 0)
+        if ((obj->sprite->flags.byte & 8) != 0)
         {
             obj_release((struct PoolObj *)obj);
             sound_stop_song(0x10C);
@@ -892,9 +892,9 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     if (obj->slot >= obj->unk9C)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
     }
-    effect_spawn_at(0x2AFB, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2AFB, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     set_slot_value(0x119, -1);
     return -1;
 }
@@ -908,9 +908,9 @@ void obj_finish_motion(struct Obj *obj)
     s32 sceneMode;
     u32 startAngle;
 
-    if ((obj->sprite->flags & 6) == 2)
+    if ((obj->sprite->flags.byte & 6) == 2)
     {
-        if ((obj->sprite->flags & 8) != 0)
+        if ((obj->sprite->flags.byte & 8) != 0)
         {
             obj_release((struct PoolObj *)obj);
             sound_stop_song(0x10C);
@@ -945,7 +945,7 @@ void obj_release_when_motion_done(struct Obj *obj)
    out, obj_timer_show places the object. Does nothing otherwise. */
 void obj_start_anim1_timer(struct Obj *obj)
 {
-    if (obj->sprite->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->timer = 0x28;
@@ -957,7 +957,7 @@ void obj_start_anim1_timer(struct Obj *obj)
  * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
 void obj_stop_anim(struct Obj *obj)
 {
-    if (obj->sprite->flags & SPRITE_MODE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_MODE_ANIM_DONE)
     {
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->callback = NULL;

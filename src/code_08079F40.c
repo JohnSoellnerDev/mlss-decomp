@@ -369,7 +369,7 @@ u32 check_and_place(struct SpriteObj *obj, struct Actor *slot)
     }
     obj_list_remove(obj);
     set_slot_value(0xE3, -1);
-    effect_spawn_at(0x2AA6, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2AA6, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     obj_release((struct PoolObj *)obj);
     obj->main->phaseTimer = 1;
     obj->main->unk113 = 1;
@@ -381,7 +381,7 @@ void place_child_and_clear(struct SpriteObj *obj)
 {
     struct SpriteObj *child = obj->child;
 
-    effect_spawn_at(0x2AA6, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100, (struct ActorObj *)child);
+    effect_spawn_at(0x2AA6, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100, (struct Actor *)child);
     obj_release((struct PoolObj *)obj->child);
     obj->callback = NULL;
     set_slot_value(0x55, -1);
@@ -439,7 +439,7 @@ void wait_child_then_pass_mode(struct SpriteObj *obj)
 void set_anim_f_place(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0xF, 0, 0);
-    effect_spawn_at(0x2A8B, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2A8B, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     set_slot_value(0x119, -1);
     obj->callback = set_anim_10_spawn_child_random;
 }
@@ -461,7 +461,7 @@ void anim_from_phase_plus5(struct SpriteObj *obj)
 void anim_15_place_2a58(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0x15, 0, 0);
-    effect_spawn_at(0x2A58, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2A58, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     obj->callback = anim16_timer6_mode0;
 }
 
@@ -470,7 +470,7 @@ void anim_15_place_2a58(struct SpriteObj *obj)
 void anim_13_place_29d2(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0x13, 0, 0);
-    effect_spawn_at(0x29D2, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x29D2, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     set_slot_value(0x10C, -1);
     obj->callback = set_anim_14_spawn_child;
 }

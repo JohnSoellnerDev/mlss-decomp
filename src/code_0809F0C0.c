@@ -163,7 +163,7 @@ void counter_then_begin_motion(struct Body *body)
     }
     else
     {
-        u8 spriteState = ((struct Sprite *)body->sprite)->unk21;
+        u8 spriteState = ((struct Sprite *)body->sprite)->anim;
 
         if (spriteState == 0)
         {
@@ -172,14 +172,14 @@ void counter_then_begin_motion(struct Body *body)
 
             body->landX = data->sub8.baseX - 0xA00;
             body->landY = data->sub8.baseY;
-            body->swing = data->sub8.baseH + 0xD00;
+            body->swing = data->sub8.baseZ + 0xD00;
             flags = body->flags;
             flags |= 0x20;
             body->flags = flags;
             body->speed = 0x400;
             body->rate = spriteState;
             start_motion((struct MotionObj *)body);
-            body->jumpDY = data->sub8.baseH + 0x680;
+            body->jumpDY = data->sub8.baseZ + 0x680;
             body->speedZ = spriteState;
             body->state = (u32)(void *)fall_step_then_remove;
         }
@@ -233,7 +233,7 @@ void reset_to_counter_state(struct Body *body)
 /* Once body's sprite has finished its animation (flag 8), body waits for its index. */
 void set_state_when_shown(struct Body *body)
 {
-    if ((((struct Sprite *)body->sprite)->flags & 8) != 0)
+    if ((((struct Sprite *)body->sprite)->flags.byte & 8) != 0)
     {
         body->state = (u32)(void *)wait_for_index;
     }
@@ -337,10 +337,10 @@ void anim_by_sprite_key(struct Body *body)
 
     /* sprite mode (flags bits 1-2) = 1 */
     spr = (struct Sprite *)body->sprite;
-    oldFlags = spr->flags;
+    oldFlags = spr->flags.byte;
     newFlags = ~6;
     newFlags &= oldFlags;
     newFlags |= 2;
-    spr->flags = newFlags;
+    spr->flags.byte = newFlags;
     body->state = (u32)(void *)anim4_with_effect_rate;
 }

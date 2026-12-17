@@ -1,7 +1,7 @@
 #include "global.h"
 #include "pair_shot.h"
-#include "struct/actor_pose.h"
-#include "struct/actor_obj.h"
+#include "struct/sprite.h"
+#include "struct/actor.h"
 #include "struct/byte_bit7.h"
 #include "struct/world.h"
 #include "actor/link_anim.h"
@@ -30,7 +30,7 @@ struct SpriteNode
 struct Hero
 {
     u8 filler0[0x08];
-    struct ActorObj body;
+    struct Actor body;
 };
 
 struct LinkBlock
@@ -47,8 +47,8 @@ extern const s32 gSpawnTargetX[];
 extern const s32 gSpawnTargetY[];
 // While link_actor_pair_start holds both heroes (until unlink_actor_pair): the states of hero
 // A and hero B, the states of their child chains (16 each), and how many of those are saved.
-extern void (*gUnk_03000ED4)(struct ActorObj *);
-extern void (*gUnk_03000ED8)(struct ActorObj *);
+extern void (*gUnk_03000ED4)(struct Actor *);
+extern void (*gUnk_03000ED8)(struct Actor *);
 extern u32 gUnk_03000EDC[];
 extern u32 gUnk_03000F1C[];
 extern u8 gUnk_03000F5C;
@@ -61,14 +61,14 @@ extern u16 gUnk_03000ECC[];
 
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
-static inline void place_effect_at_base(struct ActorObj *obj, u32 id)
+static inline void place_effect_at_base(struct Actor *obj, u32 id)
 {
-    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
 }
 
-static inline struct SpriteNode *alloc_node_at(struct ActorObj *obj)
+static inline struct SpriteNode *alloc_node_at(struct Actor *obj)
 {
-    return sprite_node_alloc(obj->posX, obj->posY, obj->posH);
+    return sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
 }
 
 
@@ -77,15 +77,15 @@ static inline struct SpriteNode *alloc_node_at(struct ActorObj *obj)
 // its pose flags and parks it in the empty actor_link_anim_steps state (unlink_actor_pair puts
 // them back). Then plays sound 0x54, marks the hold in the tracked object (+0x770) and moves on
 // to countdown_phase_then_wait.
-void link_actor_pair_start(struct ActorObj *obj)
+void link_actor_pair_start(struct Actor *obj)
 {
     struct Hero *heroA;
     struct Hero *heroB;
-    struct ActorObj *bodyA;
-    struct ActorObj *bodyB;
-    struct ActorObj *child;
+    struct Actor *bodyA;
+    struct Actor *bodyB;
+    struct Actor *child;
 
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
     }
@@ -99,12 +99,12 @@ void link_actor_pair_start(struct ActorObj *obj)
         bodyB = &heroB->body;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroA)->flags)->bit7 = 0;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroB)->flags)->bit7 = 0;
-        gUnk_03000ED4 = bodyA->state;
-        gUnk_03000ED8 = bodyB->state;
-        ((struct ByteBit4 *)&bodyA->pose->flags)->bit4 = 1;
-        ((struct ByteBit4 *)&bodyB->pose->flags)->bit4 = 1;
-        bodyA->state = (void (*)(struct ActorObj *))actor_link_anim_steps;
-        bodyB->state = (void (*)(struct ActorObj *))actor_link_anim_steps;
+        gUnk_03000ED4 = (void (*)(struct Actor *))bodyA->state;
+        gUnk_03000ED8 = (void (*)(struct Actor *))bodyB->state;
+        bodyA->sprite->flags.bits.bit4 = 1;
+        bodyB->sprite->flags.bits.bit4 = 1;
+        bodyA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
+        bodyB->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
         gUnk_03000F5C = 0;
         gUnk_03000F5D = 0;
 
@@ -113,9 +113,9 @@ void link_actor_pair_start(struct ActorObj *obj)
         {
             do
             {
-                ((struct ByteBit4 *)&child->pose->flags)->bit4 = 1;
-                gUnk_03000EDC[gUnk_03000F5C++] = (u32)child->state;
-                child->state = (void (*)(struct ActorObj *))actor_link_anim_steps;
+                child->sprite->flags.bits.bit4 = 1;
+                gUnk_03000EDC[gUnk_03000F5C++] = (u32)(void (*)(struct Actor *))child->state;
+                child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
             } while (child != NULL);
         }
@@ -125,9 +125,9 @@ void link_actor_pair_start(struct ActorObj *obj)
         {
             do
             {
-                ((struct ByteBit4 *)&child->pose->flags)->bit4 = 1;
-                gUnk_03000F1C[gUnk_03000F5D++] = (u32)child->state;
-                child->state = (void (*)(struct ActorObj *))actor_link_anim_steps;
+                child->sprite->flags.bits.bit4 = 1;
+                gUnk_03000F1C[gUnk_03000F5D++] = (u32)(void (*)(struct Actor *))child->state;
+                child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
             } while (child != NULL);
         }
@@ -136,14 +136,14 @@ void link_actor_pair_start(struct ActorObj *obj)
         set_slot_value(0x54, -1);
         *((u8 *)gWorld->focus24C + 0x770) = 1;
         obj->dx = 0xA;
-        obj->state = countdown_phase_then_wait;
+        obj->state = (void (*)(struct Actor *))countdown_phase_then_wait;
     }
 }
 
 /* One frame of the countdown: phase ticks down and at 0 clears slot 0x54 and restarts at 10. Then wait
  * ticks down, and at 0 the object plays action 0x11, restarts wait at 100 and hands over to
  * countdown_spawn_pair_link, which fires the linked shots. */
-void countdown_phase_then_wait(struct ActorObj *obj)
+void countdown_phase_then_wait(struct Actor *obj)
 {
     obj->dx--;
     if (obj->dx <= 0)
@@ -156,7 +156,7 @@ void countdown_phase_then_wait(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x11, 0, 0);
         obj->timer = 0x64;
-        obj->state = countdown_spawn_pair_link;
+        obj->state = (void (*)(struct Actor *))countdown_spawn_pair_link;
     }
 }
 
@@ -174,12 +174,12 @@ struct Bf8_0_1
 };
 
 // Takes a sprite node from the pool for `child` and gives it the next pool index.
-static inline void attach_sprite(struct ActorObj *child, struct SpriteNode **list)
+static inline void attach_sprite(struct Actor *child, struct SpriteNode **list)
 {
     struct SpriteNode *sprite = sprite_node_take();
 
     child->node = sprite;
-    sprite->unk4 = child->pose;
+    sprite->unk4 = child->sprite;
     sprite->unk8 = list;
     sprite->lo5 = gWorld->affine.bits.affineNext--;
 }
@@ -188,14 +188,14 @@ static inline void attach_sprite(struct ActorObj *child, struct SpriteNode **lis
 // one at each hero: two 0x4026 muzzle parts, and two 0x4025 shots with an 11-node
 // trail each, whose targets go into gUnk_03000EB0/EB8/EC0; param9C (PairShotPattern)
 // picks which shots fly past their hero instead of hitting.
-void countdown_spawn_pair_link(struct ActorObj *obj)
+void countdown_spawn_pair_link(struct Actor *obj)
 {
-    struct ActorObj *muzzleA;
-    struct ActorObj *muzzleB;
-    struct ActorObj *shotA;
-    struct ActorObj *shotB;
-    struct ActorObj *heroA;
-    struct ActorObj *heroB;
+    struct Actor *muzzleA;
+    struct Actor *muzzleB;
+    struct Actor *shotA;
+    struct Actor *shotB;
+    struct Actor *heroA;
+    struct Actor *heroB;
     struct SpriteNode *node;
     struct SpriteNode *prev;
     s32 originX;
@@ -217,18 +217,18 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
         set_slot_value(0x10B, -1);
         place_effect_at_base(obj, 0x29CA);
 
-        muzzleA = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
-                            obj->posH / 0x100 + 0x57, ((u32)obj->pose->unk11 << 25) >> 31, 1);
-        muzzleB = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
-                            obj->posH / 0x100 + 0x5A, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        muzzleA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
+                            obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+        muzzleB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
+                            obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror << 25) >> 31, 1);
         obj->child = muzzleA;
         muzzleA->child = muzzleB;
         ((struct Bf8_0_1 *)&muzzleA->flags)->f = 1;
-        muzzleA->byte74 = 0;
+        muzzleA->drawGroup = 0;
         ((struct Bf8_0_1 *)&muzzleB->flags)->f = 1;
-        muzzleB->byte74 = 0;
-        muzzleA->state = (void (*)(struct ActorObj *))remove_if_no_child;
-        muzzleB->state = (void (*)(struct ActorObj *))remove_if_no_child;
+        muzzleB->drawGroup = 0;
+        muzzleA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))remove_if_no_child;
+        muzzleB->state = (void (*)(struct Actor *))(void (*)(struct Actor *))remove_if_no_child;
 
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -274,15 +274,15 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
             break;
         }
 
-        shotA = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
-                          obj->posH / 0x100 + 0x57, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        shotA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
+                          obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror << 25) >> 31, 1);
         muzzleB->child = shotA;
         shotA->dx = 0;
         ((struct Bf8_0_1 *)&shotA->flags)->f = 1;
         shotA->targetX = shotA->baseX;
         shotA->targetY = shotA->baseY;
-        shotA->targetH = shotA->baseH;
-        shotA->byte74 = 0;
+        shotA->targetZ = shotA->baseZ;
+        shotA->drawGroup = 0;
         ((struct Bf8_1_2 *)&shotA->mode)->f = 3;
         shotA->owner = obj->owner;
         attach_sprite(shotA, &shotA->nodes);
@@ -296,17 +296,17 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
         prev->next = NULL;
         shotA->param9C = 0;
         shotA->paramA0 = obj->param9C;
-        shotA->state = (void (*)(struct ActorObj *))spawn_child_4025_adopt;
+        shotA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))spawn_child_4025_adopt;
 
-        shotB = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
-                          obj->posH / 0x100 + 0x5A, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        shotB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
+                          obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror << 25) >> 31, 1);
         shotA->child = shotB;
         shotB->dx = 0;
         ((struct Bf8_0_1 *)&shotB->flags)->f = 1;
         shotB->targetX = shotB->baseX;
         shotB->targetY = shotB->baseY;
-        shotB->targetH = shotB->baseH;
-        shotB->byte74 = 0;
+        shotB->targetZ = shotB->baseZ;
+        shotB->drawGroup = 0;
         ((struct Bf8_1_2 *)&shotB->mode)->f = 3;
         shotB->owner = obj->owner;
         attach_sprite(shotB, &shotB->nodes);
@@ -320,12 +320,12 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
         prev->next = NULL;
         shotB->param9C = 1;
         shotB->paramA0 = obj->param9C;
-        shotB->state = (void (*)(struct ActorObj *))spawn_child_4025_adopt;
+        shotB->state = (void (*)(struct Actor *))(void (*)(struct Actor *))spawn_child_4025_adopt;
 
         gUnk_03000EC8[1] = 0;
         gUnk_03000EC8[0] = 0;
         gUnk_03000ECC[1] = 0;
         gUnk_03000ECC[0] = 0;
-        obj->state = (void (*)(struct ActorObj *))timer2_anim_d;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))timer2_anim_d;
     }
 }

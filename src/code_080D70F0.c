@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -53,7 +53,7 @@ void hero_a_mode_place_finish(struct HeroBody *body)
         else
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
         {
-            struct HeroSprite *sprite;
+            struct Sprite *sprite;
             s16 *span;
             s32 mirror;
 
@@ -65,7 +65,7 @@ void hero_a_mode_place_finish(struct HeroBody *body)
                 mirror = 1;
             ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
         }
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+        body_a->sprite->flags.bits.mode = 0;
     }
     ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = 0;
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -98,7 +98,7 @@ void hero_b_start_step32_then_next(struct HeroBody *body)
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2024, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         body_b->unkAE = body_b->unkAE & 0xFFF;
         body->state = hero_b_step_window_d72e4;

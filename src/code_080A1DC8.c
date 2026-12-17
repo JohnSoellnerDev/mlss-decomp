@@ -385,7 +385,7 @@ reached_done:
         if (z < 0)
             z += 0xff;
         z >>= 8;
-        effect_spawn_at(0x1E, x, y, z, (struct ActorObj *)hero_a_body);
+        effect_spawn_at(0x1E, x, y, z, (struct Actor *)hero_a_body);
         body->state = (u32)hero_a_end_anim_clear;
     }
 }
@@ -553,7 +553,7 @@ void hero_b_place_with_effect(struct Body *body)
     if (z < 0)
         z += 0xff;
     z >>= 8;
-    effect_spawn_at(1, x, y, z, (struct ActorObj *)heroBody);
+    effect_spawn_at(1, x, y, z, (struct Actor *)heroBody);
     if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
     {
         data = heroBody->data;
@@ -911,7 +911,7 @@ done:
             sprite_set_action((struct SpriteObj *)heroBody, 0, 0x2005, 0);
             ((struct SpriteModeByte *)&heroBody->sprite->flags)->mode = 1;
         }
-        effect_spawn_at(0x33, heroBody->x / 0x100, heroBody->y / 0x100, heroBody->z / 0x100, (struct ActorObj *)heroBody);
+        effect_spawn_at(0x33, heroBody->x / 0x100, heroBody->y / 0x100, heroBody->z / 0x100, (struct Actor *)heroBody);
         body->state = (u32)hero_pair_place_both_finish_t399;
     }
 }
@@ -1229,7 +1229,7 @@ check:
         if (tileZ < 0)
             tileZ += 0xff;
         tileZ >>= 8;
-        effect_spawn_at(0x1E, tileX, tileY, tileZ, (struct ActorObj *)bodyB);
+        effect_spawn_at(0x1E, tileX, tileY, tileZ, (struct Actor *)bodyB);
         body->state = (u32)hero_b_release;
     }
 }

@@ -347,7 +347,7 @@ u32 obj_anim_fall_step(struct FallObj *obj)
     /* slide in */
     obj->unk14 -= obj->unk1C;
     obj->unk0C += obj->unk14;
-    obj->unk04->unk00 = (s32)obj->unk0C >> 8;
+    obj->unk04->x = (s32)obj->unk0C >> 8;
     if ((s32)obj->unk14 >= 0)
         return 0;
     obj->unk00 = 0;
@@ -364,7 +364,7 @@ hold:
 slide_out:
     obj->unk14 += obj->unk1C;
     obj->unk0C += obj->unk14;
-    obj->unk04->unk00 = (s32)obj->unk0C >> 8;
+    obj->unk04->x = (s32)obj->unk0C >> 8;
     if ((s32)obj->unk0C < (240 << 8))
         return 0;
     release_obj_131c((struct ObjNode *)obj->unk04);
@@ -422,7 +422,7 @@ void obj_create_sprite_record(struct RecObj *obj)
         break;
     }
     sprite_update_cd0((struct ObjNode *)obj->unk04);
-    obj->unk04->unk00 = (s32)obj->unk0C >> 8;
+    obj->unk04->x = (s32)obj->unk0C >> 8;
     obj->unk04->y = (s32)obj->unk10 >> 8;
     obj->unk08 = 1;
 }

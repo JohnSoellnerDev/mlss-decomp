@@ -9,7 +9,7 @@
 #include "struct/hero_sprite_bits.h"
 #include "struct/sprite_mirror_byte.h"
 #include "struct/hero_body.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero.h"
 #include "struct/hero_data.h"
 #include "struct/world.h"
@@ -19,7 +19,7 @@ struct HeroSpriteLink
 {
     struct HeroSpriteLink *next;
     u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
 };
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */

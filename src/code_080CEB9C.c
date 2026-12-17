@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -159,14 +159,14 @@ after_zero:
 
     sprite_set_action((struct SpriteObj *)hero_a->child, 0, 0, 0);
     ((struct HeroBit0 *)&hero_a->child->flags)->bit0 = 1;
-    ((struct HeroSpriteBits *)&hero_a->child->sprite->flags)->mode = 0;
+    hero_a->child->sprite->flags.bits.mode = 0;
     hero_a->child->unk75 = hero_b->unk75 - 1;
     set_slot_value(0x104, -1);
     mode_bits = hero_b->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
     {
         sprite_set_action((struct SpriteObj *)hero_b, 0, 0x2065, 0);
-        ((struct HeroSpriteBits *)&hero_b->sprite->flags)->mode = 0;
+        hero_b->sprite->flags.bits.mode = 0;
     }
     mode_bits = hero_b->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
@@ -196,7 +196,7 @@ void hero_b_follow_tracked_place(struct HeroBody *body)
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)bodyB, 1, 0x2065, 0);
-            ((struct HeroSpriteBits *)&bodyB->sprite->flags)->mode = 0;
+            bodyB->sprite->flags.bits.mode = 0;
         }
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {

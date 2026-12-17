@@ -414,7 +414,7 @@ u32 cmd_slot_link_list(u32 unused0, u32 unused1, u32 *cmd)
         ((struct SlotBits7F *)entry)->bit3 = ((struct SlotBits7F *)entry)->bit2;
         ((struct SlotBits7F *)entry)->bit2 = 1;
         effect_spawn_at(*cursor, *(s32 *)(obj + 0x38) / 0x100, *(s32 *)(obj + 0x3C) / 0x100,
-                        *(s32 *)(obj + 0x40) / 0x100, (struct ActorObj *)obj);
+                        *(s32 *)(obj + 0x40) / 0x100, (struct Actor *)obj);
         break;
     case 1:
         list_splice_pair((struct RingNode *)entry, (struct RingNode *)gWorld->slots[*cursor]);

@@ -1,9 +1,9 @@
 #include "global.h"
-#include "struct/actor_pose.h"
+#include "struct/sprite.h"
 #include "struct/flag_bits.h"
 #include "struct/flag_bits5.h"
 #include "struct/world.h"
-#include "struct/actor_obj.h"
+#include "struct/actor.h"
 #include "actor/actor_motion.h"
 #include "actor/anim_sets.h"
 #include "actor/link_anim.h"
@@ -29,7 +29,7 @@ struct Bits77
 struct Hero
 {
     u8 filler0[0x08];
-    struct ActorObj body;
+    struct Actor body;
 };
 
 extern struct World *gWorld;
@@ -43,17 +43,17 @@ u32 mt19937_next(void);
 u32 arc_tan2(s32 x, s32 y);
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
-static inline void place_effect_at_base(struct ActorObj *obj, u32 id)
+static inline void place_effect_at_base(struct Actor *obj, u32 id)
 {
-    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
 }
 
 /* Once the pose's animation is over (flag 8), counts obj->wait down. When it runs out: takes
    action 0xB, sets slot 0x89 to -1, places effect 0x2983 at the base, waits 0x3C more and moves
    on to link_actor_pair_start. */
-void countdown_set_anim_0b_place_part(struct ActorObj *obj)
+void countdown_set_anim_0b_place_part(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -62,7 +62,7 @@ void countdown_set_anim_0b_place_part(struct ActorObj *obj)
             set_slot_value(0x89, -1);
             place_effect_at_base(obj, 0x2983);
             obj->timer = 0x3C;
-            obj->state = link_actor_pair_start;
+            obj->state = (void (*)(struct Actor *))link_actor_pair_start;
         }
     }
 }

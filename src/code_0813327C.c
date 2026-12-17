@@ -155,7 +155,7 @@ void part_launch_a(struct Part *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         set_slot_value(0x85, -1);
-        effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct ActorObj *)obj);
+        effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct Actor *)obj);
         shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x17, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
@@ -196,7 +196,7 @@ void part_launch_b(struct Part *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         set_slot_value(0x62, -1);
-        effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct ActorObj *)obj);
+        effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct Actor *)obj);
         shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x1D, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;

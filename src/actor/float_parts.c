@@ -123,7 +123,7 @@ void start_child_chain(struct ActorBody *body)
                     child->y = y;
                     z = child->z + (b3 << 8);
                     child->z = z;
-                    effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, (struct ActorObj *)child);
+                    effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, (struct Actor *)child);
                     set_slot_value(0x86, -1);
                     ((struct ActorFlagByte *)&child->flags)->bit3 = 0;
                     sprite_set_action((struct SpriteObj *)child, 0, 0x40EF, 0);
@@ -165,7 +165,7 @@ void float_above_focus(struct ActorBody *body)
     if (body->tick++ > 5)
     {
         body->tick = 0;
-        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
     }
     if (body->flags & 0x20)
     {
@@ -197,7 +197,7 @@ void draw_while_group_busy(struct ActorBody *body)
     if (body->tick++ > 5)
     {
         body->tick = 0;
-        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct Actor *)body);
     }
     if (body->flags & 0x20)
     {
@@ -341,7 +341,7 @@ void float_parts_spawn_part_child(struct ActorBody *body)
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
         sprite_set_action((struct SpriteObj *)body, 7, 0, 0);
-        effect_spawn_at(0x1E47, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x1E47, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
         child = (struct ActorBody *)obj_spawn((struct PoolObj *)body->data, 0x410C, body->targetX / 0x100 - 0x15, body->targetY / 0x100 + 1, body->targetZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
@@ -500,7 +500,7 @@ void spawn_small_child(struct ActorBody *body)
         set_slot_value(0x8B, minusOne);
         set_slot_value(0x8C, minusOne);
         sprite_set_action((struct SpriteObj *)body, 7, 0, 0);
-        effect_spawn_at(0x1E47, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x1E47, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
         orbit = (struct ActorBody *)obj_spawn((struct PoolObj *)body->data, 0x403D, body->targetX / 0x100 - 0x15, body->targetY / 0x100 + 1,
                           body->targetZ / 0x100, 1, 1);
         orbit->child = body->child;
@@ -652,7 +652,7 @@ void start_anim4_fx_a(struct ActorBody *body)
 {
     set_slot_value(0xAF, -1);
     sprite_set_action((struct SpriteObj *)body, 4, 0, 0);
-    effect_spawn_at(0x1E3D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x1E3D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
     body->state = start_pair_anims_a;
 }
 
@@ -663,7 +663,7 @@ void start_anim4_fx_b(struct ActorBody *body)
 {
     set_slot_value(0xAF, -1);
     sprite_set_action((struct SpriteObj *)body, 4, 0, 0);
-    effect_spawn_at(0x1E3D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x1E3D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
     body->state = start_pair_anims_b;
 }
 
@@ -874,12 +874,12 @@ void hero_pair_link(struct ActorBody *body)
             {
                 if (attachment->sprite->scale == 0x100)
                 {
-                    effect_spawn_at(0xE8, attachment->targetX / 0x100, attachment->targetY / 0x100, attachment->targetZ / 0x100, (struct ActorObj *)hero);
+                    effect_spawn_at(0xE8, attachment->targetX / 0x100, attachment->targetY / 0x100, attachment->targetZ / 0x100, (struct Actor *)hero);
                     partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)hero, 0xFF);
                 }
                 else
                 {
-                    effect_spawn_at(0xDF, attachment->targetX / 0x100, attachment->targetY / 0x100, attachment->targetZ / 0x100, (struct ActorObj *)hero);
+                    effect_spawn_at(0xDF, attachment->targetX / 0x100, attachment->targetY / 0x100, attachment->targetZ / 0x100, (struct Actor *)hero);
                 }
                 if (hero->child != 0)
                 {
@@ -906,7 +906,7 @@ void slide_and_settle(struct ActorBody *body)
 
     body->x = body->data->sub8.posX;
     body->y = body->data->sub8.posY;
-    body->z = body->data->sub8.posH;
+    body->z = body->data->sub8.posZ;
     body->sprite->scale += 4;
     scale = body->sprite->scale;
     if ((s16)body->sprite->scale > (fullScale = 0x100))
@@ -930,13 +930,13 @@ void slide_and_settle(struct ActorBody *body)
     {
         body->sprite->scale = 2;
     }
-    effect_spawn_at(0xDF, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0xDF, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
     place_targets((struct Actor *)body, body->x / 0x100, body->y / 0x100, body->z / 0x100, fullScale);
     /* the hero hops: action 5, lifted by 2 pixels */
     ((struct ModeBits *)&body->data->sub8.mode)->mode = 0;
     sprite_set_action((struct SpriteObj *)((u8 *)body->data + 8), 5, 0, 0);
     ((struct ModeBits *)&body->data->sub8.mode)->mode = 1;
-    body->data->sub8.posH = (body->z += 0x200);
+    body->data->sub8.posZ = (body->z += 0x200);
     body->state = lower_height_then_slide;
 }
 /* Drops the body by 0xCC per frame, never below the ground (z 0), and keeps its data's z in step. On
@@ -952,7 +952,7 @@ void lower_height_then_slide(struct ActorBody *body)
         height = 0;
     data = body->data;
     body->z = height;
-    data->sub8.posH = height;
+    data->sub8.posZ = height;
     if (height == 0)
     {
         ((struct ModeBits *)&data->sub8.mode)->mode = 0;
@@ -972,7 +972,7 @@ void step_then_effect(struct ActorBody *body)
         sprite_set_action((struct SpriteObj *)body, 9, 0, 0);
         set_slot_value(0x118, -1);
         set_slot_value(0x127, -1);
-        effect_spawn_at(0x1E8A, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x1E8A, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct Actor *)body);
         body->wait = 0x96;
         body->state = hero_helper_spawn;
     }

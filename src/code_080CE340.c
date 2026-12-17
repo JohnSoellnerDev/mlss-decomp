@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -67,13 +67,13 @@ void hero_a_child_fade_b_step30(struct HeroBody *body)
     {
         sprite_set_action((struct SpriteObj *)body_a->child, 0, 0, 0);
         ((struct HeroChildFlagBits *)&body_a->child->flags)->bit0 = 0;
-        ((struct HeroSpriteBits *)&body_a->child->sprite->flags)->mode = 0;
+        body_a->child->sprite->flags.bits.mode = 0;
         body_a->child->unk75 = body_b->unk75 - 1;
         set_slot_value(0x104, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2065, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -103,11 +103,11 @@ void hero_b_follow_tracked(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 1, 0x2065, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            s32 offsetY = body_b->sprite->unk2;
+            s32 offsetY = body_b->sprite->y;
             x = (s16)obj_last_x(tracked_obj()) - 0x10;
             y = (s16)obj_last_y(tracked_obj()) + offsetY;
             place_targets((struct Actor *)body_b, x, y, 0, -1);

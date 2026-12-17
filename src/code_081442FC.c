@@ -135,7 +135,7 @@ void enemy_start_random_move(struct Owner *owner, struct Enemy *ent, u32 *state_
 {
     struct Sprite **spritep = &ent->sprite;
 
-    if (((*spritep)->flags & 8) != 0)
+    if (((*spritep)->flags.byte & 8) != 0)
     {
         u8 *speeds = (u8 *)ent + 0x100;
         struct SensorBox *sensor = ent->sensor;
@@ -152,7 +152,7 @@ void enemy_start_random_move(struct Owner *owner, struct Enemy *ent, u32 *state_
         kinds = (u8 *)ent + 0x108;
         kind = *(u16 *)(kinds + offset);
         ent->unk239 = kind;
-        sprite->unk20 = kind;
+        sprite->animSpeed = kind;
         ent->unk23E = *(u16 *)(speeds + offset);
         ((struct Flags8 *)&ent->unk20C)->bit5 = 1;
         ((struct Flags8 *)&ent->unk20C)->bit7 = 1;
@@ -378,8 +378,8 @@ void enemy_start_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     ((struct Mode3 *)&ent->unk24)->mode = facing;
     ((struct Mode3 *)&ent->unk214)->mode = 3;
-    ((struct SpriteMode12 *)&ent->sprite->flags)->mode = 0;
-    ent->sprite->unk20 = ((u16 *)table)[side + 4];
+    ent->sprite->flags.bits.mode = 0;
+    ent->sprite->animSpeed = ((u16 *)table)[side + 4];
     cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2);
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
     *(u16 *)(ai + 0x178) = side;
@@ -409,7 +409,7 @@ void enemy_walk(struct Owner *owner, struct Enemy *ent, u32 *state_out)
             if (boxes_overlap_oriented(sightBox, ent, bro, sightBox[4], sightBox[5]) != 0)
             {
                 ent->unk1D2 = *(u8 *)(ent->unk1D0 + (u32)rec + 0x26);
-                ent->sprite->unk20 = *(u8 *)(ent->unk1D0 + (u32)rec + 0x22);
+                ent->sprite->animSpeed = *(u8 *)(ent->unk1D0 + (u32)rec + 0x22);
                 ((struct Mode3 *)&ent->unk214)->mode = 1;
                 *state_out = (u32)enemy_wait_timer;
                 return;
@@ -483,7 +483,7 @@ void enemy_wait_timer(struct Owner *owner, struct Enemy *ent, u32 *state_out)
         *facing = div(dir, 2);
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2) != broIdx)
         {
-            obj_set_cell_coord((struct FieldObj *)ent, broIdx, ent->sprite->unk23);
+            obj_set_cell_coord((struct FieldObj *)ent, broIdx, ent->sprite->frame);
         }
     }
 }
@@ -529,18 +529,18 @@ void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
   }
   ay = dy;
  if (ay < 0) { ay = -ay; } if (ax > ay) {
-    ent->sprite->unk21 = (0, 4);
-    ((struct Flags8 *) (&ent->sprite->unk11))->bit6 = ((u32) dx) >> 31;
+    ent->sprite->anim = (0, 4);
+    ((struct Flags8 *) (&ent->sprite->mirror))->bit6 = ((u32) dx) >> 31;
   }
   else
   {
-    ent->sprite->unk21 = (dy >= 0) ? (5) : (3);
-    ((struct Flags8 *) (&ent->sprite->unk11))->bit6 = 0;
+    ent->sprite->anim = (dy >= 0) ? (5) : (3);
+    ((struct Flags8 *) (&ent->sprite->mirror))->bit6 = 0;
   }
   obj_refresh_sub_attr((struct FieldObj *)ent);
   ((struct Mode3 *) (&ent->unk214))->mode = 1;
-  ((struct SpriteMode12 *) (&ent->sprite->flags))->mode = 1;
-  ent->sprite->unk20 = *((u8 *) ((hit + (*((u16 *) (ai + 0x178)))) + 0x2A));
+  ent->sprite->flags.bits.mode = 1;
+  ent->sprite->animSpeed = *((u8 *) ((hit + (*((u16 *) (ai + 0x178)))) + 0x2A));
   *state_out = (u32) enemy_ready_check;
 }
 
@@ -605,8 +605,8 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     if (absDx > absDy)
     {
-        ent->sprite->unk21 = 4;
-        ((struct Flags8 *)&ent->sprite->unk11)->bit6 = (u32)dx >> 31;
+        ent->sprite->anim = 4;
+        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = (u32)dx >> 31;
     }
     else
     {
@@ -617,13 +617,13 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
         {
             anim = 5;
         }
-        s->unk21 = anim;
-        ((struct Flags8 *)&ent->sprite->unk11)->bit6 = 0;
+        s->anim = anim;
+        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 0;
     }
-    obj_load_record((struct RecObj *)ent->sprite, ent->sprite->unk21, 1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct RecObj *)ent->sprite, ent->sprite->anim, 1, (void (*)(void *, s32))0, 0);
     ((struct Mode3 *)&ent->unk214)->mode = 0;
-    body->sprite->unk21 = ent->sprite->unk21 + 3;
-    ((struct Flags8 *)&body->sprite->unk11)->bit6 = ((struct Flags8 *)&ent->sprite->unk11)->bit6;
+    body->sprite->anim = ent->sprite->anim + 3;
+    ((struct Flags8 *)&body->sprite->mirror)->bit6 = ((struct Flags8 *)&ent->sprite->mirror)->bit6;
     obj_refresh_sub_attr((struct FieldObj *)body);
     obj_set_active((struct FieldObj *)body, 1);
     obj_set_sprite_link((struct FieldObj *)body, 1);
@@ -638,7 +638,7 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     u8 hit;
     u8 i;
 
-    if ((ent->sprite->flags & 8) != 0)
+    if ((ent->sprite->flags.byte & 8) != 0)
     {
         ((struct Mode3 *)&ent->unk214)->mode = 0;
     }
@@ -701,9 +701,9 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
  * limit (unk20). Otherwise the state stays as it is. */
 void enemy_ready_check(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 {
-    if (ent->sprite->unk23 == 0)
+    if (ent->sprite->frame == 0)
     {
-        if (ent->sprite->unk2A <= (s8)ent->sprite->unk20)
+        if (ent->sprite->unk2A <= (s8)ent->sprite->animSpeed)
         {
             *state_out = (u32)enemy_chase_step;
         }
@@ -1071,13 +1071,13 @@ void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
     {
         u16 *timer = (u16 *)(ai + 0x17C);
 
-        if (*timer <= 5 && (ent->sprite->flags & 8) != 0)
+        if (*timer <= 5 && (ent->sprite->flags.byte & 8) != 0)
         {
             if (++*timer == 6)
             {
                 obj_set_cell_coord((struct FieldObj *)ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 8, 0);
                 (*timer)++;
-                ((struct SpriteMode12 *)&ent->sprite->flags)->mode = 1;
+                ent->sprite->flags.bits.mode = 1;
             }
         }
     }
@@ -1104,8 +1104,8 @@ void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
     ((struct Flags8 *)&body->unk20D)->bit5 = 0;
     ((struct Flags8 *)&body->unk20D)->bit6 = 0;
     *(u32 *)((u8 *)body + 0x20C) &= ~(7 << 15);
-    ((struct SpriteMode12 *)&body->sprite->flags)->mode = 1;
-    ((struct Flags8 *)&body->sprite->flags)->bit4 = 1;
+    body->sprite->flags.bits.mode = 1;
+    body->sprite->flags.bits.bit4 = 1;
     x = ent->posX;
     y = ent->posY;
     z = ent->unk14 + ent->unk18 + 0x400;
@@ -1231,6 +1231,6 @@ void enemy_push_by_mode(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     obj_set_cell_coord((struct FieldObj *)ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2), 0);
-    ent->sprite->unk20 = ((u16 *)params)[*(u16 *)(ai + 0x178) + 4];
+    ent->sprite->animSpeed = ((u16 *)params)[*(u16 *)(ai + 0x178) + 4];
     *state_out = (u32)enemy_wait_sense;
 }

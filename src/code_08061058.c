@@ -1,7 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-#include "struct/actor_pose.h"
-#include "struct/actor_obj.h"
+#include "struct/sprite.h"
+#include "struct/actor.h"
 #include "actor/pose_steps.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -12,7 +12,7 @@
  * paramA8) over paramA0 frames, the height follows a parabola around its middle frame. When the
  * arc is over it plays sound 0xD8, lands (action 6, effect 0x120A at the base point) and waits 18
  * frames in obj_timer_down_action7_then_idle. */
-void obj_arc_step_timer(struct ActorObj *obj)
+void obj_arc_step_timer(struct Actor *obj)
 {
     s32 hOffset = 0x1000;
     s32 fromMiddle;
@@ -22,15 +22,15 @@ void obj_arc_step_timer(struct ActorObj *obj)
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
     fromMiddle = (s16)obj->timer - obj->paramA0 / 2;
     fromMiddleSq = fromMiddle * fromMiddle;
-    obj->posH = obj->param9C * fromMiddleSq + ((s16)obj->dh * 0x100 + hOffset);
+    obj->posZ = obj->param9C * fromMiddleSq + ((s16)obj->dh * 0x100 + hOffset);
     obj->timer++;
     if ((s16)obj->timer > obj->paramA0)
     {
         set_slot_value(0xD8, -1);
         obj->timer = 18;
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        effect_spawn_at(0x120A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj->state = obj_timer_down_action7_then_idle;
+        effect_spawn_at(0x120A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->state = (void (*)(struct Actor *))obj_timer_down_action7_then_idle;
     }
 }
 
@@ -45,7 +45,7 @@ void init_anim_record(u32 rec, void *points, u16 count, s16 c);
 /* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
  * around its owner's target, offset by gAnimOffsetTable) in gUnk_03000E28, starts it on a new anim record in
  * gUnk_03000E18, and switches the object to polling that record. */
-void obj_timer_end_build_anim_record(struct ActorObj *obj)
+void obj_timer_end_build_anim_record(struct Actor *obj)
 {
     s32 i;
 
@@ -59,10 +59,10 @@ void obj_timer_end_build_anim_record(struct ActorObj *obj)
         gUnk_03000E28[0][1] = obj->baseY / 0x100;
         for (i = 1; i <= 4; i++)
         {
-            gUnk_03000E28[i][0] = obj->owner->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
-            gUnk_03000E28[i][1] = obj->owner->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
+            gUnk_03000E28[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
+            gUnk_03000E28[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
         }
         init_anim_record(gUnk_03000E18, gUnk_03000E28, 5, 0x100);
-        obj->state = obj_poll_anim_buffer;
+        obj->state = (void (*)(struct Actor *))obj_poll_anim_buffer;
     }
 }

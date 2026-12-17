@@ -93,7 +93,7 @@ void obj_motion_then_place_part(struct ActionObj *obj)
         {
             effectId += 8;
         }
-        effect_spawn_at(effectId, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(effectId, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct Actor *)obj);
         obj->state = obj_place_at_scene_offset;
         sound_stop_song(0x89);
         set_slot_value(0x41, -1);
@@ -222,7 +222,7 @@ void obj_place_at_slot_offset(struct ActionObj *obj)
         place_targets((struct Actor *)obj, 0x60 - obj->dirX / 2, 0x6C, 0, 0x100);
         set_motion_start((struct Actor *)obj, 0x300);
         sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
-        effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct Actor *)obj);
         obj->state = obj_wait_motion_then_flags;
     }
 }

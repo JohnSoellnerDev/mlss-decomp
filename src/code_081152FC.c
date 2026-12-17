@@ -256,7 +256,7 @@ void screen_helpers_obj_show_at(struct MenuObj *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 0x1B, 0, 0);
     ((struct MenuTaskBits *)obj->task)->mode = 1;
-    effect_spawn_at(0x2AAF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    effect_spawn_at(0x2AAF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     obj->callback = (void (*)(struct MenuObj *))obj_setup_world_links;
 }
 

@@ -58,7 +58,7 @@ void wait_move_then_place_base(struct ActionObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         sound_stop_song(0x112);
-        effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct Actor *)obj);
         obj->state = start_progress_30_then_wait;
     }
 }
@@ -112,7 +112,7 @@ void wait_move_then_place_base_b(struct ActionObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         sound_stop_song(0x112);
-        effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct Actor *)obj);
         obj->state = start_progress_30_then_wait_b;
     }
 }

@@ -123,11 +123,11 @@ extern s8 gScriptA[];
    Then it clears the counter and hands over to advance_and_fx_when_ready. */
 void anim4_with_effect_rate(struct Body *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         set_slot_value(0x116, -1);
         sprite_set_action((struct SpriteObj *)body, 4, 0, 0);
-        ((struct SpriteModeBits *)&body->sprite->flags)->mode = 0;
+        body->sprite->flags.bits.mode = 0;
         if (body->data->hp != 0)
         {
             body->unk7A = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x3C);
@@ -151,7 +151,7 @@ void advance_and_fx_when_ready(struct Body *body)
     {
         body->unkA8 = 0;
         effect_spawn_at(0x2622, body->posX / 0x100 + body->landX, body->posY / 0x100 + body->landY,
-                        body->posZ / 0x100 + body->landZ, (struct ActorObj *)body);
+                        body->posZ / 0x100 + body->landZ, (struct Actor *)body);
     }
     if ((body->flags & 0x20) != 0)
     {
@@ -163,11 +163,11 @@ void advance_and_fx_when_ready(struct Body *body)
         sprite_set_action((struct SpriteObj *)body, 5, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
         sprite = body->sprite;
-        flags = sprite->flags;
+        flags = sprite->flags.byte;
         bits = ~6;
         bits &= flags;
         bits |= 2;
-        sprite->flags = bits;
+        sprite->flags.byte = bits;
         body->state = (void *)spawn_effect_child;
     }
 }
@@ -178,7 +178,7 @@ void advance_and_fx_when_ready(struct Body *body)
  * action 6 in sprite mode 1 and waits in anim7_when_shown. */
 void spawn_effect_child(struct Body *body)
 {
-    if ((body->sprite->flags & 8) != 0)
+    if ((body->sprite->flags.byte & 8) != 0)
     {
         struct Body *shot;
         s32 bits;
@@ -186,7 +186,7 @@ void spawn_effect_child(struct Body *body)
         struct Sprite *sprite;
 
         effect_spawn_at(0x263A, body->posX / 0x100 + body->landX, body->posY / 0x100 + body->landY,
-                        body->posZ / 0x100 + body->landZ, (struct ActorObj *)body);
+                        body->posZ / 0x100 + body->landZ, (struct Actor *)body);
         shot = (struct Body *)obj_spawn_linked((struct PoolObj *)body, 0x4040, (struct PoolObj *)0);
         shot->posX += body->landX << 8;
         shot->posY += body->landY << 8;
@@ -196,11 +196,11 @@ void spawn_effect_child(struct Body *body)
         sprite_set_action((struct SpriteObj *)body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
         sprite = body->sprite;
-        flags = sprite->flags;
+        flags = sprite->flags.byte;
         bits = -7;
         bits &= flags;
         bits |= 2;
-        sprite->flags = bits;
+        sprite->flags.byte = bits;
         body->state = (void *)anim7_when_shown;
     }
 }
@@ -242,7 +242,7 @@ void step_and_detach_child(struct Body *body)
         set_slot_value(0xAD, minusOne);
         resolve_contact_action((struct PartnerObj *)member, (struct PartnerObj *)partner, 0, 0, (member->data->slot != minusOne) ? 0x13 : 0x12);
         partner->unkB8 = 0x193;
-        effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, (struct ActorObj *)partner);
+        effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, (struct Actor *)partner);
         obj_detach_active(body->sprite);
         body->state = (void *)remove_when_group_idle;
     }
@@ -251,7 +251,7 @@ void step_and_detach_child(struct Body *body)
 /* Releases the body once its data group has gone idle (group state 0). */
 void remove_when_group_idle(struct Body *body)
 {
-    if (((struct Sprite *)body->data->sub8.pose)->unk21 == 0)
+    if (((struct Sprite *)body->data->sub8.sprite)->anim == 0)
     {
         obj_release((struct PoolObj *)body);
     }
@@ -276,7 +276,7 @@ s32 slot_effect_then_detach(struct Body *body, struct Body *other)
 
     if (slot == 0)
     {
-        effect_spawn_at(0x2661, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct ActorObj *)body);
+        effect_spawn_at(0x2661, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
         obj_list_remove((struct SpriteObj *)body);
         body->partner = (struct Body *)((u8 *)body->data + 8);
         body->state = (void *)group_targets_then_step;
@@ -289,7 +289,7 @@ s32 slot_effect_then_detach(struct Body *body, struct Body *other)
 s32 link_partner_effect_remove(struct Body *body, struct PartnerObj *partner, u32 mode)
 {
     s32 result = partner_link_update((struct PartnerObj *)body, partner, mode);
-    effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct ActorObj *)body);
+    effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
     obj_release((struct PoolObj *)body);
     return result;
 }
@@ -299,10 +299,10 @@ s32 link_partner_effect_remove(struct Body *body, struct PartnerObj *partner, u3
  * body to state 0. */
 void anim7_when_shown(struct Body *body)
 {
-    if (body->sprite->flags & SPRITE_FLAG_ANIM_DONE)
+    if (body->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
     {
         sprite_set_action((struct SpriteObj *)body, 7, 0, 0);
-        ((struct SpriteModeBits *)&body->sprite->flags)->mode = 0;
+        body->sprite->flags.bits.mode = 0;
         body->state = 0;
     }
 }
@@ -347,10 +347,10 @@ void build_part_chain(struct Body *body)
     void **link;
     s32 i;
 
-    if ((body->sprite->flags & 8) != 0)
+    if ((body->sprite->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)body, 0x19, 0, 0);
-        ((struct SpriteModeBits *)&body->sprite->flags)->mode = 0;
+        body->sprite->flags.bits.mode = 0;
         part = (struct Body *)obj_spawn_linked((struct PoolObj *)body, 0x4032, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
@@ -680,11 +680,11 @@ void land_group_with_effect(struct Body *body)
         body = (struct Body *)((u8 *)body->data + 8);
         sprite_set_action((struct SpriteObj *)body, 0x18, 0, 0);
         sprite = body->sprite;
-        flags = sprite->flags;
+        flags = sprite->flags.byte;
         bits = ~6; /* SpriteModeBits.mode = 0 */
         bits &= flags;
-        sprite->flags = bits;
-        effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct ActorObj *)body);
+        sprite->flags.byte = bits;
+        effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
         body->state = (void *)end_anim_when_active_b;
     }
 }

@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -84,7 +84,7 @@ void hero_body_blend_to_a(struct HeroBody *body)
     }
     count = body->place + 1;
     body->place = count;
-    if ((((u8)count ^ 1) & 1) != 0 || body->sprite->unk21 > 0xA)
+    if ((((u8)count ^ 1) & 1) != 0 || body->sprite->anim > 0xA)
     {
         if (HERO_MODE_ACTIVE(body->mode))
             next = hero_start_step_eighth;
@@ -94,8 +94,8 @@ void hero_body_blend_to_a(struct HeroBody *body)
     else
     {
         ((struct HeroStepBits *)&body->unk78)->step = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(count, 3);
-        sprite_set_action((struct SpriteObj *)body, body->sprite->unk21 + 1, 0, 0);
-        ((struct HeroSpriteBits *)&body->sprite->flags)->mode = 1;
+        sprite_set_action((struct SpriteObj *)body, body->sprite->anim + 1, 0, 0);
+        body->sprite->flags.bits.mode = 1;
         next = (void (*)(struct HeroBody *))body_anim_next_then_end;
     }
     body->state = next;
@@ -150,7 +150,7 @@ void hero_a_place_targets_anim5(struct HeroBody *body)
         {
             sprite_set_action((struct SpriteObj *)heroA, 5, 0x204D, 0);
         }
-        ((struct HeroSpriteBits *)&heroA->sprite->flags)->mode = 1;
+        heroA->sprite->flags.bits.mode = 1;
     }
     ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = 1;
     body->state = hero_pair_clear_anim_mirror;
@@ -174,13 +174,13 @@ void hero_pair_clear_anim_mirror(struct HeroBody *body)
         {
             sprite_set_action((struct SpriteObj *)b, 0, -1, 0);
             ((struct HeroMirrorBits *)&b->sprite->mirror)->flip = 0;
-            ((struct HeroSpriteBits *)&b->sprite->flags)->mode = 0;
+            b->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(a->mode))
         {
             sprite_set_action((struct SpriteObj *)a, 0, -1, 0);
             ((struct HeroMirrorBits *)&a->sprite->mirror)->flip = 0;
-            ((struct HeroSpriteBits *)&a->sprite->flags)->mode = 0;
+            a->sprite->flags.bits.mode = 0;
         }
         ((struct HeroMirrorBits *)&a->sprite->mirror)->flip = 1;
         body->state = hero_a_spawn_child_counted;
@@ -225,18 +225,18 @@ void hero_a_spawn_child_counted(struct HeroBody *body)
         if ((spawned->mode & 6) == 2 || (spawned->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)spawned, 1, 0x2092, 0);
-            ((struct HeroSpriteBits *)&spawned->sprite->flags)->mode = 0;
+            spawned->sprite->flags.bits.mode = 0;
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)body_a, 2, 0x2036, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         ((struct HeroMirrorBits *)&body->sprite->mirror)->flip = 0;
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2054, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+            body_b->sprite->flags.bits.mode = 1;
         }
         {
             struct HeroBody *newest = body_a->child;
@@ -388,19 +388,19 @@ after_zero:
     set_slot_value(0x104, -1);
     sprite_set_action((struct SpriteObj *)heroA->child, 0, 0, 0);
     ((struct HeroChildFlagBits *)&heroA->child->flags)->bit0 = 1;
-    ((struct HeroSpriteBits *)&heroA->child->sprite->flags)->mode = 0;
+    heroA->child->sprite->flags.bits.mode = 0;
     heroA->child->unk75 = heroB->unk75 - 1;
     m = heroA->mode & 6;
     if (m == 2 || m == 4)
     {
         sprite_set_action((struct SpriteObj *)heroA, 4, 0x2036, 0);
-        ((struct HeroSpriteBits *)&heroA->sprite->flags)->mode = 1;
+        heroA->sprite->flags.bits.mode = 1;
     }
     m = heroB->mode & 6;
     if (m == 2 || m == 4)
     {
         sprite_set_action((struct SpriteObj *)heroB, 3, 0x2065, 0);
-        ((struct HeroSpriteBits *)&heroB->sprite->flags)->mode = 1;
+        heroB->sprite->flags.bits.mode = 1;
     }
     body->state = hero_a_child_finish_place;
 }
@@ -415,13 +415,13 @@ void hero_a_child_finish_place(struct HeroBody *body)
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
-    if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         set_slot_value(0x11F, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x204D, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+            body_b->sprite->flags.bits.mode = 0;
         }
         obj_release((struct PoolObj *)body_a->child);
         if (HERO_MODE_ACTIVE(body_a->child->mode))
@@ -454,7 +454,7 @@ void hero_a_child_wait_active(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 5, 0x2036, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
+            body_a->sprite->flags.bits.mode = 1;
         }
         if (HERO_MODE_ACTIVE(body_a->child->mode))
         {
@@ -478,7 +478,7 @@ void hero_pair_place_both_finish_a_idle(struct HeroBody *body)
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
-    if ((body_a->sprite->flags & 8) == 0)
+    if ((body_a->sprite->flags.byte & 8) == 0)
         return;
     if (body_a->child != NULL)
         return;
@@ -496,7 +496,7 @@ void hero_pair_place_both_finish_a_idle(struct HeroBody *body)
         else
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
         ((struct HeroMirrorBits *)&body_b->sprite->mirror)->flip = (span = &body_b->span.a)[0] >= span[1];
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+        body_b->sprite->flags.bits.mode = 0;
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
@@ -516,7 +516,7 @@ void hero_pair_place_both_finish_a_idle(struct HeroBody *body)
         else
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
         ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = (span = &body_a->span.a)[0] >= span[1];
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+        body_a->sprite->flags.bits.mode = 0;
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
@@ -578,7 +578,7 @@ void hero_a_child_link_partner_fx(struct HeroBody *body)
             s32 x = (partner->targetX / 256) + partner->ofsX;
             s32 y = (partner->targetY / 256) + partner->ofsY;
 
-            effect_spawn_at(0x7D, x, y, 0, (struct ActorObj *)partner);
+            effect_spawn_at(0x7D, x, y, 0, (struct Actor *)partner);
         }
         body->state = (void (*)(struct HeroBody *))hero_a_child_remove;
     }
@@ -597,7 +597,7 @@ void hero_b_anim_and_step_rate8_alt(struct HeroBody *body)
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         sprite_set_action((struct SpriteObj *)body_b, 2, 0x2054, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+        body_b->sprite->flags.bits.mode = 1;
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
@@ -794,7 +794,7 @@ after_zero:
         s32 ex = partner->targetX / 256 + partner->ofsX;
         s32 ey = partner->targetY / 256 + partner->ofsY;
 
-        effect_spawn_at(0x6A, ex, ey, 0, (struct ActorObj *)partner);
+        effect_spawn_at(0x6A, ex, ey, 0, (struct Actor *)partner);
     }
     body->state = (void (*)(struct HeroBody *))body_finish_object;
 }

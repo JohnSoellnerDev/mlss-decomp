@@ -846,7 +846,7 @@ void obj_pick_random_entry(struct Enemy *ent)
     sprite = ent->sprite;
     level = ent->unk108[(u16)pick];
     ent->unk239 = level;
-    sprite->unk20 = level;
+    sprite->animSpeed = level;
     dist += (u16)pick;
     ent->unk23E = *dist;
 }

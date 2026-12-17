@@ -1,7 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
-#include "struct/actor_pose.h"
-#include "struct/actor_obj.h"
+#include "struct/sprite.h"
+#include "struct/actor.h"
 #include "struct/flags78_bits.h"
 #include "struct/flags79_bits.h"
 #include "struct/pose_flag_bits.h"
@@ -29,49 +29,49 @@ struct PoseFacingBits
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
  * same way, as its child. The child plays action 0 and holds its last frame, with tag 0xFF;
  * await_child_pose then waits for it. */
-void spawn_child_405a(struct ActorObj *obj)
+void spawn_child_405a(struct Actor *obj)
 {
     s32 clearMask;
     struct ActorPart *part;
 
-    if (obj->pose->flags & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         set_cur_flags_both(0x40000000);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         set_slot_value(0x9D, -1);
-        ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
+        obj->sprite->flags.bits.mode = 0;
         clearMask = ~6;
         part = obj->part;
         /* bit 6 of pose->unk11: facing (mirrored) */
-        obj->child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posH / 0x100,
-                               ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        obj->child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100,
+                               ((u32)obj->sprite->mirror << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
-        obj->child->pose->flags = (obj->child->pose->flags & clearMask) | 2;
-        obj->child->byte74 = 0xFF;
-        obj->state = (void (*)(struct ActorObj *))await_child_pose;
+        (obj->child)->sprite->flags.byte = ((obj->child)->sprite->flags.byte & clearMask) | 2;
+        (obj->child)->drawGroup = 0xFF;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))await_child_pose;
     }
 }
 
 /* Once the current animation has finished: releases the child, plays sound 0x6C and moves (speed 0x200)
  * to the part's target, playing action 2 (looping) facing the default way; turn_and_arrive follows. */
-void finish_child_and_move(struct ActorObj *obj)
+void finish_child_and_move(struct Actor *obj)
 {
-    if (obj->pose->flags & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         obj_release((struct PoolObj *)obj->child);
         set_slot_value(0x6C, -1);
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
-        obj->targetH = obj->part->targetH;
+        obj->targetZ = obj->part->targetH;
         ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion((struct MotionObj *)obj);
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-        ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
-        ((struct PoseFacingBits *)&obj->pose->unk11)->mirrored = 0;
-        obj->state = (void (*)(struct ActorObj *))turn_and_arrive;
+        obj->sprite->flags.bits.mode = 0;
+        ((struct PoseFacingBits *)&obj->sprite->mirror)->mirrored = 0;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))turn_and_arrive;
     }
 }
 
@@ -82,24 +82,24 @@ void finish_child_and_move(struct ActorObj *obj)
  * 3 px per frame to the owner's part target; remove_if_no_index makes it hit
  * and vanish when it arrives.
  */
-void spawn_child_4059(struct ActorObj *obj)
+void spawn_child_4059(struct Actor *obj)
 {
-    struct ActorObj *owner;
-    struct ActorObj *shot;
+    struct Actor *owner;
+    struct Actor *shot;
     struct ActorPart *part;
 
-    if (obj->pose->flags & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         set_slot_value(0x85, -1);
-        obj->state = (void (*)(struct ActorObj *))pose_update_if_visible_g;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))pose_update_if_visible_g;
         owner = obj->owner;
         part = obj->part;
-        shot = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
-                         obj->posH / 0x100 + 50, 1, 1);
+        shot = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
+                         obj->posZ / 0x100 + 50, 1, 1);
         obj->child = shot;
-        shot->byte74 = 0xFF;
-        ((struct Flags78Bits *)&shot->dir)->kind = 1;
+        shot->drawGroup = 0xFF;
+        ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         shot->param9C = obj->param9C;
         shot->paramA0 = obj->paramA0;
         shot->paramA4 = obj->paramA4;
@@ -107,14 +107,14 @@ void spawn_child_4059(struct ActorObj *obj)
         /* fly to the owner part's target (absolute target, speed 3.0) */
         shot->targetX = owner->part->targetX;
         shot->targetY = owner->part->targetY;
-        shot->targetH = owner->part->targetH;
+        shot->targetZ = owner->part->targetH;
         ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion((struct MotionObj *)shot);
-        shot->unk6C = obj->unk6C;
+        shot->anim = (const u8 *)(s32)obj->anim;
         obj_list_push_arg((struct SpriteObj *)shot, 0);
-        shot->state = (void (*)(struct ActorObj *))remove_if_no_index;
+        shot->state = (void (*)(struct Actor *))(void (*)(struct Actor *))remove_if_no_index;
     }
 }
 
@@ -124,47 +124,47 @@ void spawn_child_4059(struct ActorObj *obj)
  * it. The child copies the actor's params, moves (speed 0x300) to the owner's
  * part target and removes itself once its index is clear.
  */
-void spawn_child_4059_b(struct ActorObj *obj)
+void spawn_child_4059_b(struct Actor *obj)
 {
-    struct ActorObj *owner;
-    struct ActorObj *child;
+    struct Actor *owner;
+    struct Actor *child;
     struct ActorPart *part;
 
-    if (obj->pose->flags & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
-        obj->state = (void (*)(struct ActorObj *))pose_update_if_visible_f;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))pose_update_if_visible_f;
         set_slot_value(0x85, -1);
         owner = obj->owner;
         part = obj->part;
-        child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
-                          obj->posH / 0x100 + 0x32, 1, 1);
+        child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
+                          obj->posZ / 0x100 + 0x32, 1, 1);
         obj->child = child;
-        child->byte74 = 0xFF;
-        ((struct Flags78Bits *)&child->dir)->kind = 1;
+        child->drawGroup = 0xFF;
+        ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
         child->paramA8 = obj->paramA8;
         child->targetX = owner->part->targetX;
         child->targetY = owner->part->targetY;
-        child->targetH = owner->part->targetH;
+        child->targetZ = owner->part->targetH;
         ((struct Flags79Bits *)&child->flags)->bit5 = 1;
         child->motionSpeed = 0x300;
         child->motionStart = 0;
         start_motion((struct MotionObj *)child);
-        child->unk6C = obj->unk6C;
+        child->anim = (const u8 *)(s32)obj->anim;
         obj_list_push_arg((struct SpriteObj *)child, 0);
-        child->state = (void (*)(struct ActorObj *))remove_if_no_index;
+        child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))remove_if_no_index;
     }
 }
 
 /* While the object's index is 0, counts its timer down; when it runs out the object leaves
  * the list and starts moving 0x3000 to the right of its base, set to action 2 and state
  * wait_for_index. */
-void release_then_move(struct ActorObj *obj)
+void release_then_move(struct Actor *obj)
 {
-    s32 index = obj->index;
+    s32 index = obj->motionLeft;
 
     if (index == 0)
     {
@@ -176,14 +176,14 @@ void release_then_move(struct ActorObj *obj)
             obj_list_remove((struct SpriteObj *)obj);
             obj->targetX = obj->baseX + 0x3000;
             obj->targetY = obj->baseY;
-            obj->targetH = obj->baseH;
+            obj->targetZ = obj->baseZ;
             ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x600;
             obj->motionStart = index;
             start_motion((struct MotionObj *)obj);
             sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-            ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
-            obj->state = (void (*)(struct ActorObj *))wait_for_index;
+            obj->sprite->flags.bits.mode = 0;
+            obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
         }
     }
 }

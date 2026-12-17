@@ -52,7 +52,7 @@ void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
     pick = roll;
     palette = route->palette[pick];
     obj->unk239 = palette;
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     obj->unk23E = route->speed[pick];
     obj->index = pick;
     route->bit3 ^= 1;
@@ -232,7 +232,7 @@ void obj_find_active_state(void *ctx, struct Enemy *obj, u32 *out)
 
 static inline void set_bit6_flag(struct Sprite *spr, u32 v)
 {
-    ((struct Bit6Byte *)&spr->unk11)->bit6 = v;
+    ((struct Bit6Byte *)&spr->mirror)->bit6 = v;
 }
 
 /* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
@@ -249,10 +249,10 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     clearBit0Mask = -2;
     clearBit1Mask = -3;
     sprite = obj->sprite;
-    bit6 = ((u32)sprite->unk11 << 25) >> 31;
+    bit6 = ((u32)sprite->mirror << 25) >> 31;
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
-    obj_set_cell_coord((struct FieldObj *)obj, sprite->unk21 + 4, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, sprite->anim + 4, 0);
     set_bit6_flag(sprite, bit6);
     obj->unk1D2 = obj->unk128[rand_below(4, mt19937_next())];
     if (obj->unk1D2 != 0)
@@ -452,7 +452,7 @@ void obj_random_pose_short(struct Owner *owner, struct Enemy *obj, u32 *out)
     sprite = obj->sprite;
     palette = obj->unk108[(u16)pick];
     obj->unk239 = palette;
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     speed += (u16)pick;
     obj->unk23E = *speed;
     obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
@@ -495,7 +495,7 @@ void obj_link_sprites(struct Owner *owner, struct Enemy *obj)
     u8 *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 
     fields58 = (u8 *)obj + 0x58;
-    if ((obj->sprite->flags & 8) != 0)
+    if ((obj->sprite->flags.byte & 8) != 0)
     {
         obj_apply_state_a((struct FieldObj *)obj);
         obj->unk198 = start_linked_state;
@@ -582,7 +582,7 @@ void obj_random_offset(struct Enemy *obj, u16 side)
     palette = route->palette[side];
     obj->unk239 = palette;
     zero = 0;
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     obj->unk23E = route->speed[side];
     moveBack->pick = side;
     moveBack->backX = x;
@@ -607,7 +607,7 @@ void obj_random_offset_step(struct Enemy *obj)
     pick = roll;
     palette = route->palette[pick];
     obj->unk239 = palette;
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     obj->unk23E = route->speed[pick];
     obj->index = pick;
     route->next = route->cur;
@@ -679,7 +679,7 @@ void obj_random_facing_target(struct Enemy *obj)
     sprite = obj->sprite;
     pick = rnd;
     palette = obj->unk108[pick];
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     obj->unk239 = palette;
     obj->unk23E = *(u16 *)((u8 *)speeds + (pick << 1));
     obj->index = pick;
@@ -806,7 +806,7 @@ void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center)
     palette = route->palette[dir];
     obj->unk239 = palette;
     zero = 0;
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     obj->unk23E = route->speed[dir];
     fields58->unk178 = dir;
     fields58->unk160 = x;
@@ -867,7 +867,7 @@ void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
     sprite = obj->sprite;
     palette = *(u16 *)((u8 *)palettes + (pick << 1));
     obj->unk239 = palette;
-    sprite->unk20 = palette;
+    sprite->animSpeed = palette;
     speed = *(s16 *)((u8 *)moveSpeeds + (pick << 1));
     obj->unk23E = speed << 4;
 }

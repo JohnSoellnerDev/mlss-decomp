@@ -196,14 +196,14 @@ void state_figure_land(struct Owner *owner)
                 fig_sprite_action_4(fig, 0x2003);
             else
                 fig_sprite_action_4(fig, 0x2050);
-            ((struct SpriteFlags12 *)&fig->link->flags)->bit4 = 0;
-            ((struct SpriteFlags12 *)&fig->link->flags)->mode = 0;
+            fig->link->flags.bits.bit4 = 0;
+            fig->link->flags.bits.mode = 0;
         }
-        ((struct SpriteFlags12 *)&fig->link->flags)->mode = 1;
+        fig->link->flags.bits.mode = 1;
         widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
         ((struct WorldView *)gWorld)->menuObj = (struct Widget *)widget;
         sprite_entry_update((struct SpriteEnt *)widget);
-        widget->unk00 = 0x78;
+        widget->x = 0x78;
         widget->y = 0x1C;
         language = ((u8 *)&gSys)[langOffset];
         if (language <= 4)
@@ -230,9 +230,9 @@ void state_figure_land(struct Owner *owner)
         widget = (struct Sprite *)spawn_obj_by_id((u16)labelId, 0, 0, 1);
         gWorld->obj36C = (struct Widget *)widget;
         sprite_entry_update((struct SpriteEnt *)widget);
-        widget->unk00 = 0x78;
+        widget->x = 0x78;
         widget->y = 0x40;
-        ((struct SpriteFlags12 *)&widget->flags)->bit4 = 1;
+        widget->flags.bits.bit4 = 1;
         {
             s32 raw = (s8)*(volatile u8 *)&fig->points;
             points = raw;
@@ -434,9 +434,9 @@ void task_draw_sprite_row(struct Owner *owner)
         return;
     }
     sprite = owner->sprite;
-    x = ((s16)sprite->unk00 - 4) & 0x1FF;
+    x = ((s16)sprite->x - 4) & 0x1FF;
     rowLen = sprite->y - owner->posY - 0x12;
-    if (sprite->unk21 == 4)
+    if (sprite->anim == 4)
         rowLen = sprite->y - owner->posY - 0xE;
     oam = gSys.oamCur;
     for (i = 0; i < 7; i++)
@@ -545,8 +545,8 @@ void state_hero_entry_timeline(struct Owner *owner)
                 fig_sprite_action_5(fig, 0x2003);
             else
                 fig_sprite_action_5(fig, 0x2050);
-            ((struct SpriteFlags12 *)&fig->link->flags)->bit4 = 0;
-            ((struct SpriteFlags12 *)&fig->link->flags)->mode = 0;
+            fig->link->flags.bits.bit4 = 0;
+            fig->link->flags.bits.mode = 0;
         }
         owner->state = state_scroll_entry_to_focus;
         set_slot_value(0x162, -1);
@@ -667,7 +667,7 @@ void state_select_pose(struct Owner *owner)
         sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
     if (gSys.keys[1].pressed & A_BUTTON)
     {
-        if (arrows->sprite8->unk21 != 0)
+        if (arrows->sprite8->anim != 0)
             sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
         sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0);
         set_slot_value(0x60, -1);
@@ -875,7 +875,7 @@ void state_show_hero_panel(struct Owner *owner)
     struct WorldView *world = (struct WorldView *)gWorld;
     struct Owner *cursor = world->obj278;
 
-    if (cursor->sprite->flags & SPRITE_FLAG_ANIM_DONE)
+    if (cursor->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
     {
         s32 heroIdx = owner->posX;
         struct Hero *hero = (struct Hero *)(gParty + heroIdx * PARTY_HERO_SIZE);
@@ -957,7 +957,7 @@ void state_digit_input_wait(struct Owner *owner)
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
         sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0xB);
-        cursor->sprite->unk20 = 0xF0;
+        cursor->sprite->animSpeed = 0xF0;
         set_slot_value(0x61, -1);
         owner->state = state_obj_anim_5_when_active;
         sound_stop_song(0x123);
@@ -979,7 +979,7 @@ void state_draw_value_step(struct Owner *owner)
     {
         sprite = (struct Sprite *)spawn_obj_by_id(0x7003, 8, 0, 1);
         sprite_entry_update((struct SpriteEnt *)sprite);
-        sprite->unk00 = 0xB8;
+        sprite->x = 0xB8;
         sprite->y = rowY + 0xA;
         sprite->unkE = 0;
         owner->sprite = sprite;
@@ -1091,10 +1091,10 @@ void state_entry_countdown(struct Owner *owner)
                 fig_sprite_action(fig, 0x2003);
             else
                 fig_sprite_action(fig, 0x2050);
-            ((struct SpriteFlags12 *)&fig->link->flags)->bit4 = 0;
-            ((struct SpriteFlags12 *)&fig->link->flags)->mode = 0;
+            fig->link->flags.bits.bit4 = 0;
+            fig->link->flags.bits.mode = 0;
         }
-        ((struct SpriteFlags12 *)&fig->link->flags)->mode = 1;
+        fig->link->flags.bits.mode = 1;
         owner->state = state_wait_obj_active;
     }
 }

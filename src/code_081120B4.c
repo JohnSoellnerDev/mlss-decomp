@@ -88,7 +88,7 @@ void obj_wave_step_a(struct ActionObj *obj)
         {
             effect -= 9;
         }
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct Actor *)obj);
         obj->motionSpeed = 4;
     }
     obj->motionSpeed--;

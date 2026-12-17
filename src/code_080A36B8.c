@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -58,7 +58,7 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
        and clears the active flag. */
     struct Hero *hero = gWorld->slots[HERO_SLOT_A];
 
-    if ((hero->body.sprite->flags & 8) != 0)
+    if ((hero->body.sprite->flags.byte & 8) != 0)
     {
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
@@ -87,7 +87,7 @@ void hero_a_begin_slow_step(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
             sprite_set_action((struct SpriteObj *)body_a, 1, 0x2024, 0);
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -156,7 +156,7 @@ after_zero:
     if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)hero_body, 3, 0x2024, 0);
-        ((struct HeroSpriteBits *)&hero_body->sprite->flags)->mode = 1;
+        hero_body->sprite->flags.bits.mode = 1;
     }
     if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
     {

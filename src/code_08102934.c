@@ -469,10 +469,10 @@ static inline void fig_world_action(struct Figure *fig, u32 mode)
             sprite_set_action((struct SpriteObj *)fig->sprite, mode, 0x2003, 0);
         else
             sprite_set_action((struct SpriteObj *)fig->sprite, mode, 0x2050, 0);
-        ((struct SpriteFlags *)fig->link)->bit4 = 0;
-        ((struct SpriteFlags *)fig->link)->mode = 0;
+        fig->link->flags.bits.bit4 = 0;
+        fig->link->flags.bits.mode = 0;
     }
-    ((struct SpriteFlags *)fig->link)->mode = 1;
+    fig->link->flags.bits.mode = 1;
 }
 
 /* For a figure in play (ctrl bits 1-2 == 2), plays art 0x2003 (party member 0, anim -1) or 0x2050
@@ -510,10 +510,10 @@ void obj_apply_world_mode(struct Figure *fig)
             sprite_set_action((struct SpriteObj *)fig->sprite, action, artMember0, 0);
         else
             sprite_set_action((struct SpriteObj *)fig->sprite, action, artMember1, 0);
-        ((struct SpriteFlags *)fig->link)->bit4 = 0;
-        ((struct SpriteFlags *)fig->link)->mode = 0;
+        fig->link->flags.bits.bit4 = 0;
+        fig->link->flags.bits.mode = 0;
     }
-    ((struct SpriteFlags *)fig->link)->mode = 1;
+    fig->link->flags.bits.mode = 1;
 }
 
 static inline u32 lang_text(u32 base)
@@ -751,7 +751,7 @@ void state_assign_figure(struct Owner *owner)
                 gWorld->entry380[j] = 0;
             }
         }
-        ((struct SpriteFlags *)fig->link)->bit4 = 0;
+        fig->link->flags.bits.bit4 = 0;
         owner->index = partyIdx;
         owner->fig = fig;
         owner->state = state_show_hero_label;
@@ -857,8 +857,8 @@ void state_figure_jump_start(struct Owner *owner)
             sprite_set_action((struct SpriteObj *)fig->sprite, 0, artMember0, 0);
         else
             sprite_set_action((struct SpriteObj *)fig->sprite, 0, artMember1, 0);
-        ((struct SpriteFlags *)fig->link)->bit4 = 0;
-        ((struct SpriteFlags *)fig->link)->mode = 0;
+        fig->link->flags.bits.bit4 = 0;
+        fig->link->flags.bits.mode = 0;
     }
     owner->state = state_figure_land;
 

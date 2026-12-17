@@ -24,7 +24,7 @@ struct ActionBit6
 struct ActorDesc
 {
     u8 filler0[0x4];
-    struct ActorPose *pose;
+    struct Sprite *pose;
     void *node;
     u8 order;
     u8 fillerD[0x3];
@@ -552,7 +552,7 @@ struct HeroLayer
 {
     struct HeroLayer *next;
     u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
 };
 
 struct HeroSpriteFlag4Bits
@@ -1219,7 +1219,7 @@ struct SpriteListItem
 {
     struct SpriteListItem *next;
     u8 filler4[0x08 - 0x04];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
 };
 
 /* What a save slot shows: its party and which members (2 = both). */

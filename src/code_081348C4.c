@@ -272,7 +272,7 @@ void obj_appear_sprite(struct AppearObj *obj)
 {
     if (obj->unk08->flags12 & 8)
     {
-        effect_spawn_at(0x2734, obj->unk38 / 0x100, obj->unk3C / 0x100 + 2, obj->unk40 / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x2734, obj->unk38 / 0x100, obj->unk3C / 0x100 + 2, obj->unk40 / 0x100, (struct Actor *)obj);
         obj->unk8C = 0x800;
         obj->unk94 = 0x80;
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);

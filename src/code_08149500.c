@@ -370,7 +370,7 @@ struct Mode2At1
 void enemy_fall_end_state(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     ((struct Mode3 *)&ent->unk214)->mode = 4;
-    ((struct Mode2At1 *)&ent->sprite->flags)->mode = 0;
+    ent->sprite->flags.bits.mode = 0;
     ent->zspeed = ent->rec->speeds[0];
     *stateOut = (u32)enemy_check_axis;
 }

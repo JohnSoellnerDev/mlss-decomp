@@ -10,7 +10,7 @@ struct Obj
     u8 flags2;
     u8 unk3;
     void *unk4;
-    struct Pose *pose;
+    struct Sprite *pose;
     s32 x;
     s32 y;
     s32 z;

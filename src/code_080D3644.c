@@ -1,6 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -49,14 +49,14 @@ void hero_b_finish_child_anim9(struct HeroBody *body)
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
-    if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         obj_release((struct PoolObj *)body_a->child);
         set_slot_value(0x38, -1);
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2009, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+            body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_pair_place_both_finish_sprite_alt;
     }
@@ -70,14 +70,14 @@ void hero_b_finish_child_anim9_alt(struct HeroBody *body)
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
-    if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
+    if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         obj_release((struct PoolObj *)body_a->child);
         set_slot_value(0x38, -1);
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2009, 0);
-            ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
+            body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_pair_place_both_finish_sprite;
     }
@@ -98,7 +98,7 @@ void hero_a_anim_reset_mirror(struct HeroBody *body)
         {
             sprite_set_action((struct SpriteObj *)body_a, 0, -1, 0);
             ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = 0;
-            ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+            body_a->sprite->flags.bits.mode = 0;
         }
         body->state = hero_a_step16_when_b_idle;
     }

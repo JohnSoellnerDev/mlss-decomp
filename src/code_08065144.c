@@ -1,6 +1,6 @@
 #include "global.h"
-#include "struct/actor_pose.h"
-#include "struct/actor_obj.h"
+#include "struct/sprite.h"
+#include "struct/actor.h"
 #include "struct/flags79_bits.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -19,36 +19,36 @@ extern s32 gUnk_03000E64;
 /* Moves the object along its spline path: while poll_spline_path has a point (gUnk_03000E60/E64), takes it as the
    object's position and offsets the camera-relative position; when the path is done, frees its record (gUnk_03000E18)
    and switches the object to its timer motion. */
-void obj_poll_buffer_or_free(struct ActorObj *obj)
+void obj_poll_buffer_or_free(struct Actor *obj)
 {
     s32 pos[3];
 
-    obj->pose->unkC += 0x1000;
+    obj->sprite->rotation += 0x1000;
     if ((u8)poll_spline_path((struct SplinePath *)gUnk_03000E18, &gUnk_03000E60, &gUnk_03000E64) == 1)
     {
         obj->posX = gUnk_03000E60;
-        obj->posH = gUnk_03000E64;
+        obj->posZ = gUnk_03000E64;
         pos[0] = obj->posX / 0x100;
         pos[1] = obj->posY / 0x100;
-        pos[2] = obj->posH / 0x100 + 0x20;
+        pos[2] = obj->posZ / 0x100 + 0x20;
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     }
     else
     {
         heap_free_b((void *)gUnk_03000E18);
         obj->timer = 0;
-        obj->state = obj_timer_start_motion;
+        obj->state = (void (*)(struct Actor *))obj_timer_start_motion;
     }
 }
 
 /* Each frame advances the pose's unkC by 0x1000 and counts obj->timer down. When it runs out, the
  * object moves to its part's target at speed 0x900 from 0, sets flags79 bit 5 and moves on to
  * obj_wait_flag_then_cull. */
-void obj_timer_start_motion(struct ActorObj *obj)
+void obj_timer_start_motion(struct Actor *obj)
 {
     s32 remaining;
 
-    obj->pose->unkC += 0x1000;
+    obj->sprite->rotation += 0x1000;
     remaining = obj->timer;
     remaining--;
     obj->timer = remaining;
@@ -56,12 +56,12 @@ void obj_timer_start_motion(struct ActorObj *obj)
     {
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
-        obj->targetH = obj->part->targetH;
+        obj->targetZ = obj->part->targetH;
         ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x900;
         obj->motionStart = 0;
         start_motion((struct MotionObj *)obj);
-        obj->state = obj_wait_flag_then_cull;
+        obj->state = (void (*)(struct Actor *))obj_wait_flag_then_cull;
     }
 }
 
@@ -73,10 +73,10 @@ void obj_timer_start_motion(struct ActorObj *obj)
  * (speed down 0x19 a frame, to -0x280 at most). Once it passes targetX, its part's unkB4 is set
  * and the object is released. (24.8 fixed point.)
  */
-void obj_wait_then_slide_and_finish(struct ActorObj *obj)
+void obj_wait_then_slide_and_finish(struct Actor *obj)
 {
-    obj->pose->unkC += 0x1000;
-    if (obj->posH <= 0x7FF && *(s16 *)&obj->timer != 0)
+    obj->sprite->rotation += 0x1000;
+    if (obj->posZ <= 0x7FF && *(s16 *)&obj->timer != 0)
     {
         obj->timer--;
     }
@@ -84,12 +84,12 @@ void obj_wait_then_slide_and_finish(struct ActorObj *obj)
     {
         obj->posX -= obj->param9C;
         obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
-        if (obj->posH > 0x800)
+        if (obj->posZ > 0x800)
         {
-            obj->posH += obj->paramA0;
+            obj->posZ += obj->paramA0;
             obj->paramA0 -= 0x2C;
         }
-        if (obj->posX - obj->owner->part->targetX <= 0x5DFF)
+        if (obj->posX - (obj->owner)->part->targetX <= 0x5DFF)
         {
             obj->param9C -= 0x19;
         }
@@ -110,22 +110,22 @@ void obj_wait_then_slide_and_finish(struct ActorObj *obj)
    8 px. Within 0x5E px of the owner's part target it brakes (speed down 0x11 a frame). At 64 px
    from the left it gets a y speed paramA0 of 0x60 towards y = 0x68 px and turns back in
    obj_move_step_d. (24.8 fixed point.) */
-void obj_move_step_c(struct ActorObj *obj)
+void obj_move_step_c(struct Actor *obj)
 {
     s32 x;
 
-    obj->pose->unkC += 0x1000;
+    obj->sprite->rotation += 0x1000;
     x = obj->posX - obj->param9C;
     obj->posX = x;
     obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
-    x -= obj->owner->part->targetX;
+    x -= (obj->owner)->part->targetX;
     if (x <= 0x5DFF)
     {
         obj->param9C -= 0x11;
     }
-    if (obj->posH > 0x800)
+    if (obj->posZ > 0x800)
     {
-        obj->posH -= 0xE6;
+        obj->posZ -= 0xE6;
     }
     if (obj->posX <= 0x3FFF)
     {
@@ -137,16 +137,16 @@ void obj_move_step_c(struct ActorObj *obj)
         {
             obj->paramA0 = 0x60;
         }
-        obj->state = obj_move_step_d;
+        obj->state = (void (*)(struct Actor *))obj_move_step_d;
     }
 }
 
 /* One frame of the glide's last leg: turns the pose's angle (unkC), moves the actor by its horizontal speed
  * (param9C, slowing by 0x11 a frame) and its vertical speed (paramA0). Once posX passes 0x4000 it sets dx/dy to
  * the per-step fraction of the path from the base to the target and hands over to obj_glide_step_finish. */
-void obj_move_step_d(struct ActorObj *obj)
+void obj_move_step_d(struct Actor *obj)
 {
-    obj->pose->unkC += 0x1000;
+    obj->sprite->rotation += 0x1000;
     obj->posX -= obj->param9C;
     obj->param9C -= 0x11;
     obj->posY += obj->paramA0;
@@ -154,7 +154,7 @@ void obj_move_step_d(struct ActorObj *obj)
     {
         obj->dx = (obj->targetX - obj->baseX) / 0x100;
         obj->dy = (obj->targetY - obj->baseY) / 0x100;
-        obj->state = obj_glide_step_finish;
+        obj->state = (void (*)(struct Actor *))obj_glide_step_finish;
     }
 }
 
@@ -162,15 +162,15 @@ void obj_move_step_d(struct ActorObj *obj)
  * left by param9C, which shrinks by 0x11 each frame, and puts its y on the line through the target
  * (slope dy/dx). It rises 0xE6 a frame while it is at or below 0xFFF. Once it is past the target's
  * x, the part is marked done (unkB4 = 1) and the object is released. */
-void obj_glide_step_finish(struct ActorObj *obj)
+void obj_glide_step_finish(struct Actor *obj)
 {
-    obj->pose->unkC += 0x1000;
+    obj->sprite->rotation += 0x1000;
     obj->posX -= obj->param9C;
     obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
     obj->param9C -= 0x11;
-    if (obj->posH <= 0xFFF)
+    if (obj->posZ <= 0xFFF)
     {
-        obj->posH += 0xE6;
+        obj->posZ += 0xE6;
     }
     if (obj->posX > obj->targetX)
     {
@@ -180,10 +180,10 @@ void obj_glide_step_finish(struct ActorObj *obj)
 }
 
 /* Advances the pose's 16-bit angle by 0x1000 each frame. The index-zero object marks its part as done (unkB4 = 1) and is released. */
-void obj_wait_flag_then_cull(struct ActorObj *obj)
+void obj_wait_flag_then_cull(struct Actor *obj)
 {
-    obj->pose->unkC += 0x1000;
-    if (obj->index == 0)
+    obj->sprite->rotation += 0x1000;
+    if (obj->motionLeft == 0)
     {
         obj->part->sub8.timer = 1;
         obj_release((struct PoolObj *)obj);
@@ -193,7 +193,7 @@ void obj_wait_flag_then_cull(struct ActorObj *obj)
 /* Counts down obj->timer while the actor waits. On the last frame (timer 1) it stops song 0x117 and
  * starts the leave action (7, or 0xB when paramA0 is set); before that it plays the waiting action (8,
  * or 0xC when paramA0 is set). Then the state moves on to parts_obj_pose_active_idle. */
-void obj_wait_then_state_5619(struct ActorObj *obj)
+void obj_wait_then_state_5619(struct Actor *obj)
 {
     s16 frames = *(s16 *)&obj->timer;
 
@@ -223,15 +223,15 @@ void obj_wait_then_state_5619(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
             }
         }
-        obj->state = parts_obj_pose_active_idle;
+        obj->state = (void (*)(struct Actor *))parts_obj_pose_active_idle;
     }
 }
 
 /* State: once the pose's animation has ended (flag 8), starts action 5, or action 9 when paramA0 is
  * set, then goes on to parts_obj_spawn_child_b. */
-void obj_pose_active_action5_or_9(struct ActorObj *obj)
+void obj_pose_active_action5_or_9(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         if (obj->paramA0 == 0)
         {
@@ -241,16 +241,16 @@ void obj_pose_active_action5_or_9(struct ActorObj *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         }
-        obj->state = parts_obj_spawn_child_b;
+        obj->state = (void (*)(struct Actor *))parts_obj_spawn_child_b;
     }
 }
 
-u32 obj_check_flag_a0_zero(struct ActorObj *obj)
+u32 obj_check_flag_a0_zero(struct Actor *obj)
 {
     /* Clear paramA0, then record whether the owner's part has no slot (-1) in
        param9C, and move the object on to parts_obj_wait_ready_action2. Returns 1. */
     obj->paramA0 = 0;
-    if (obj->owner->part->slot == -1)
+    if ((obj->owner)->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -258,16 +258,16 @@ u32 obj_check_flag_a0_zero(struct ActorObj *obj)
     {
         obj->param9C = 1;
     }
-    obj->state = parts_obj_wait_ready_action2;
+    obj->state = (void (*)(struct Actor *))parts_obj_wait_ready_action2;
     return 1;
 }
 
 /* Sets paramA0 to 1 and param9C to 0 when the owner part has no link slot (slot == -1), otherwise
  * to 1; then waits in parts_obj_wait_ready_action2. Always returns 1. */
-u32 obj_check_flag_a0_one(struct ActorObj *obj)
+u32 obj_check_flag_a0_one(struct Actor *obj)
 {
     obj->paramA0 = 1;
-    if (obj->owner->part->slot == -1)
+    if ((obj->owner)->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -275,44 +275,44 @@ u32 obj_check_flag_a0_one(struct ActorObj *obj)
     {
         obj->param9C = 1;
     }
-    obj->state = parts_obj_wait_ready_action2;
+    obj->state = (void (*)(struct Actor *))parts_obj_wait_ready_action2;
     return 1;
 }
 
 /* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. */
-void parts_obj_pose_active_idle(struct ActorObj *obj)
+void parts_obj_pose_active_idle(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
-        obj->state = (void (*)(struct ActorObj *))wait_for_index;
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
     }
 }
 
 /* Once the world is free (is_state_busy() is 0), plays sprite action 2 and moves on to obj_active_place_then_wait. */
-void parts_obj_wait_ready_action2(struct ActorObj *obj)
+void parts_obj_wait_ready_action2(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-        obj->state = obj_active_place_then_wait;
+        obj->state = (void (*)(struct Actor *))obj_active_place_then_wait;
     }
 }
 
 /* State: once obj's animation ends (pose flag 8), starts action 3, spawns effect 0xEDB where obj is
  * and effect 0xEEA 0x30 px right of its owner's part target (0x48 px above obj), sets the timer to
  * 0x4A, plays sound 0x10C and goes on to obj_timer_spawn_child_a. */
-void obj_pose_active_place_sprite_a(struct ActorObj *obj)
+void obj_pose_active_place_sprite_a(struct Actor *obj)
 {
-    if (obj->pose->flags & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        effect_spawn_at(0xEDB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        effect_spawn_at(0xEDB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0x4A;
-        effect_spawn_at(0xEEA, obj->owner->part->targetX / 0x100 + 0x30, obj->owner->part->targetY / 0x100,
-                        obj->baseH / 0x100 + 0x48, obj);
+        effect_spawn_at(0xEEA, (obj->owner)->part->targetX / 0x100 + 0x30, (obj->owner)->part->targetY / 0x100,
+                        obj->baseZ / 0x100 + 0x48, obj);
         obj->timer = 0x4A;
         set_slot_value(0x10C, -1); /* plays sound 0x10C */
-        obj->state = obj_timer_spawn_child_a;
+        obj->state = (void (*)(struct Actor *))obj_timer_spawn_child_a;
     }
 }

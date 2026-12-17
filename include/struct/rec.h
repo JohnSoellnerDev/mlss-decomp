@@ -10,7 +10,7 @@ struct Rec
     u16 h6;
     u8 unk8;
     u8 filler9[0x10 - 0x9];
-    struct Pose *pose10;
+    struct Sprite *pose10;
     u8 filler14[0x1A - 0x14];
     s8 detectBox[6];
     s32 h;

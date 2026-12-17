@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/move_obj.h"
 #include "struct/actor.h"
-#include "struct/pose.h"
+#include "struct/sprite.h"
 #include "ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -307,23 +307,23 @@ void sub_080865F8(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     peakH <<= 8;
     obj->targetX = x;
     obj->targetY = y;
-    obj->dx = (x - obj->posY) / 4;
-    obj->dy = (y - obj->posZ) / 4;
-    if (peakH < z || peakH < obj->h)
+    obj->dx = (x - obj->posX) / 4;
+    obj->dy = (y - obj->posY) / 4;
+    if (peakH < z || peakH < obj->posZ)
     {
         /* no arc: straight to the landing height */
-        obj->targetH = z;
-        obj->dh = (z - obj->h) / 4;
-        obj->speed = 0;
+        obj->targetZ = z;
+        obj->dh = (z - obj->posZ) / 4;
+        obj->dhStep = 0;
     }
     else
     {
-        obj->targetH = peakH;
+        obj->targetZ = peakH;
         obj->dh = 0;
-        arcTotal = &obj->speed;
-        arcRise = &obj->mode;
-        startZ = obj->h;
-        top = obj->targetH;
+        arcTotal = &obj->dhStep;
+        arcRise = &obj->ground;
+        startZ = obj->posZ;
+        top = obj->targetZ;
         flip = 0;
         if (top < startZ)
         {
@@ -370,7 +370,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
     s32 approach2;
     s32 face2;
 
-    if (self->pose->flags11 & POSE_FLIPPED)
+    if (self->sprite->mirror & POSE_FLIPPED)
     {
         selfLo = -selfBox[0];
         selfHi = -selfBox[1];
@@ -380,7 +380,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
         selfLo = selfBox[1];
         selfHi = selfBox[0];
     }
-    if (other->pose->flags11 & POSE_FLIPPED)
+    if (other->sprite->mirror & POSE_FLIPPED)
     {
         otherLo = -otherBox[0];
         otherHi = -otherBox[1];
@@ -393,7 +393,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
 
     /* x */
     gap = (other->baseX + (otherHi << 8)) - (self->baseX + (selfLo << 8));
-    approach = (other->baseX - self->baseX) - (other->posY - self->posY);
+    approach = (other->baseX - self->baseX) - (other->posX - self->posX);
     if (gap >= 0)
     {
         face = 1;
@@ -411,7 +411,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
 
     /* y */
     gap2 = (other->baseY + (otherBox[4] << 8)) - (self->baseY + (selfBox[5] << 8));
-    approach2 = (other->baseY - self->baseY) - (other->posZ - self->posZ);
+    approach2 = (other->baseY - self->baseY) - (other->posY - self->posY);
     if (gap2 >= 0)
     {
         face2 = 5;
@@ -438,15 +438,15 @@ s32 contact_face(struct Actor *self, struct Actor *other)
     }
 
     /* height */
-    gap2 = (other->baseH + (otherBox[2] << 8)) - (self->baseH + (selfBox[3] << 8));
-    approach2 = (other->baseH - self->baseH) - (other->h - self->h);
+    gap2 = (other->baseZ + (otherBox[2] << 8)) - (self->baseZ + (selfBox[3] << 8));
+    approach2 = (other->baseZ - self->baseZ) - (other->posZ - self->posZ);
     if (gap2 >= 0)
     {
         face2 = 3;
     }
     else
     {
-        gap2 = (self->baseH + (selfBox[2] << 8)) - (other->baseH + (otherBox[3] << 8));
+        gap2 = (self->baseZ + (selfBox[2] << 8)) - (other->baseZ + (otherBox[3] << 8));
         approach2 = -approach2;
         face2 = 0;
         if (gap2 >= 0)

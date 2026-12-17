@@ -2,7 +2,6 @@
 #define GUARD_STRUCT_ACTOR_BODY_H
 
 #include "global.h"
-#include "struct/actor_part.h"
 #include "struct/body_ground.h"
 
 struct ActorBody

@@ -4,15 +4,15 @@
 #include "global.h"
 
 struct Actor;
-struct ActorObj;
+struct Actor;
 
 /* Traveller and walker actors that walk home from their owner, the shot children they spawn, and their timed wait-and-act sequences. */
 
-void spawn_child_405a(struct ActorObj *obj);
-void finish_child_and_move(struct ActorObj *obj);
-void spawn_child_4059(struct ActorObj *obj);
-void spawn_child_4059_b(struct ActorObj *obj);
-void release_then_move(struct ActorObj *obj);
+void spawn_child_405a(struct Actor *obj);
+void finish_child_and_move(struct Actor *obj);
+void spawn_child_4059(struct Actor *obj);
+void spawn_child_4059_b(struct Actor *obj);
+void release_then_move(struct Actor *obj);
 void spawn_child_4068_sprite(struct Actor *obj);
 void spawn_child_4068_sprite_b(struct Actor *obj);
 void spawn_child_4068_sprite_c(struct Actor *obj);

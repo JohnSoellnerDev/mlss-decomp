@@ -253,7 +253,7 @@ void obj_create_sprite_c0(struct SceneObj *obj)
     value = 0xC0;
     sprite->unk04 = value;
     sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
-    sprite->unk06 = value;
+    sprite->scale = value;
 }
 
 /* Resets a scene object to the gClassE280 class: drops its sub-sprite (if it has one), then runs the common obj_reset with flags. */
@@ -317,7 +317,7 @@ void obj_update_sub_pos_e2c0(struct SceneObj *obj, struct CamPos *cam)
     if (obj->unk40 != 0)
     {
         sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
-        obj->unk40->unk00 = sprite->unk00;
+        obj->unk40->unk00 = sprite->x;
         sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
         obj->unk40->unk02 = sprite->y;
     }

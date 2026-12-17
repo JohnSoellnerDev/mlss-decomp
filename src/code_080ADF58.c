@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_span.h"
@@ -29,7 +29,7 @@ struct HeroLowFlagBits
 
 extern struct World *gWorld;
 
-struct HeroSprite *find_lowest_order_pose(struct HeroBody *body);
+struct Sprite *find_lowest_order_pose(struct HeroBody *body);
 u32 mt19937_next(void);
 s32 rand_below(s32 a, u32 b);
 
@@ -58,7 +58,7 @@ void pair_regroup(struct HeroBody *body)
     u32 place;
     s32 mode;
 
-    effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, (struct ActorObj *)body_a);
+    effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, (struct Actor *)body_a);
     body_b->posX = body_a->targetX;
     body_b->posY = body_a->targetY;
     body_b->posZ = body_a->targetZ;
@@ -119,13 +119,13 @@ void pair_regroup(struct HeroBody *body)
     if (mode == 2 || mode == 4)
     {
         sprite_set_action((struct SpriteObj *)body_a, 2, 0x2032, 0);
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+        body_a->sprite->flags.bits.mode = 0;
     }
     mode = body_b->mode & 6;
     if (mode == 2 || mode == 4)
     {
         sprite_set_action((struct SpriteObj *)body_b, 2, 0x2061, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+        body_b->sprite->flags.bits.mode = 0;
     }
     body_b->place = body_a->place;
     body_b->unkA0 = 1;
@@ -211,13 +211,13 @@ void pair_action_a_start(struct HeroBody *body)
     if (mode == 2 || mode == 4)
     {
         sprite_set_action((struct SpriteObj *)body_a, 3, 0x2032, 0);
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+        body_a->sprite->flags.bits.mode = 0;
     }
     mode = body_b->mode & 6;
     if (mode == 2 || mode == 4)
     {
         sprite_set_action((struct SpriteObj *)body_b, 3, 0x2061, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+        body_b->sprite->flags.bits.mode = 0;
     }
     body_b->unkA0 = 2;
     body_b->unkA8 = 0xF00;
@@ -293,13 +293,13 @@ void pair_action_a_hold(struct HeroBody *body)
     if (pose_kind == 2 || pose_kind == 4)
     {
         sprite_set_action((struct SpriteObj *)body_a, 4, 0x2032, 0);
-        ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
+        body_a->sprite->flags.bits.mode = 0;
     }
     pose_kind = body_b->mode & 6;
     if (pose_kind == 2 || pose_kind == 4)
     {
         sprite_set_action((struct SpriteObj *)body_b, 4, 0x2061, 0);
-        ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
+        body_b->sprite->flags.bits.mode = 0;
     }
     body_a->unk75 = body_b->unk75 - 1;
     body_b->unkA0 = 5;

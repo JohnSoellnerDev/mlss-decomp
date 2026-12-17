@@ -2,7 +2,7 @@
  * once off screen. */
 
 #include "global.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -34,7 +34,7 @@ typedef void (*BodyFunc)(struct HeroBody *);
 struct HeroBody
 {
     u8 filler0[0x08];
-    struct HeroSprite *sprite;
+    struct Sprite *sprite;
     void **parts;   // list of extra sprite parts (each node starts with its next pointer)
     s32 x;
     s32 y;
@@ -97,7 +97,7 @@ void spawn_child_pose(struct HeroBody *body)
     s32 spawnY;
     s32 spawnZ;
 
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         if ((body->unk98 & 2) == 0)
             sprite_set_action((struct SpriteObj *)body, 6, 0, 0);
@@ -106,10 +106,10 @@ void spawn_child_pose(struct HeroBody *body)
         body->state = update_pose_if_shown_b;
         if (body->unk9C < 0)
             effect_spawn_at(0xF69, body->targetX / 0x100, body->targetY / 0x100,
-                            body->targetZ / 0x100, (struct ActorObj *)body);
+                            body->targetZ / 0x100, (struct Actor *)body);
         else
             effect_spawn_at(0xF75, body->targetX / 0x100, body->targetY / 0x100,
-                            body->targetZ / 0x100, (struct ActorObj *)body);
+                            body->targetZ / 0x100, (struct Actor *)body);
         spawnX = body->targetX / 0x100 - 0x12;
         spawnY = body->targetY / 0x100 + 1;
         spawnZ = body->targetZ / 0x100 + 0x1D;
@@ -255,7 +255,7 @@ void apply_velocity_step(struct HeroBody *body)
     if (body->unk8C >= body->z)
     {
         /* the sprite's kind: unk16, plus the low 4 bits of unk1E as bits 12-15, plus 0x1000 */
-        u32 spriteKind = body->sprite->unk16 | ((((u32)body->sprite->unk1E << 28) >> 16) + 0x1000);
+        u32 spriteKind = body->sprite->key16 | ((((u32)body->sprite->b1E << 28) >> 16) + 0x1000);
 
         if (spriteKind == 0x40D7)
             set_slot_value(0x6A, -1);
@@ -298,7 +298,7 @@ u32 finish_and_remove(struct HeroBody *body)
 {
     change_item_count(body->unk9C & 0x7F, 1);
     effect_spawn_at(0xF93, body->targetX / 0x100, body->targetY / 0x100,
-                    body->targetZ / 0x100, (struct ActorObj *)body);
+                    body->targetZ / 0x100, (struct Actor *)body);
     set_slot_value(0x152, -1);
     obj_release((struct PoolObj *)body);
     return 0;
@@ -307,7 +307,7 @@ u32 finish_and_remove(struct HeroBody *body)
 /* Once the sprite's current animation has ended, the body has arrived: calls on_arrive. */
 void update_pose_if_shown_b(struct HeroBody *body)
 {
-    if (body->sprite->flags & POSE_FLAG_ANIM_END)
+    if (body->sprite->flags.byte & POSE_FLAG_ANIM_END)
         on_arrive((struct Actor *)body);
 }
 
@@ -370,7 +370,7 @@ void anim2_then_play_flag1(struct HeroBody *body)
    unk98 bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
 void play_anim_by_flag1(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         if (!(body->unk98 & 1))
             sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
@@ -385,7 +385,7 @@ void play_anim_by_flag1(struct HeroBody *body)
  * when unk98 bit 1 is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct HeroBody *body)
 {
-    if (body->sprite->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         if (!(body->unk98 & 2))
             sprite_set_action((struct SpriteObj *)body, 5, 0, 0);

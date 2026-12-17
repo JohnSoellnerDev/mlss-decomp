@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/hero_sprite.h"
+#include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
@@ -77,7 +77,7 @@ after_zero:
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
     {
         sprite_set_action((struct SpriteObj *)heroBody, 3, 0x2053, 0);
-        ((struct HeroSpriteBits *)&heroBody->sprite->flags)->mode = 1;
+        heroBody->sprite->flags.bits.mode = 1;
     }
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
     {

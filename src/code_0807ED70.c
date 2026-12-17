@@ -851,7 +851,7 @@ void obj_update_pose(struct Task *task)
         else
             sprite_set_action(obj, 0, 0x2068, 0);
         ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
-        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         task->fn = (u32)(void *)task_finish_anim;
     }
 }

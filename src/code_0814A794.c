@@ -140,11 +140,11 @@ void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateO
     rec = ent->rec;
     ent->index = rand_below(4, mt19937_next());
     obj_set_sprite_link((struct FieldObj *)ent, 1);
-    ((struct Mode2At1 *)&ent->sprite->flags)->mode = 1;
+    ent->sprite->flags.bits.mode = 1;
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     obj_load_record((struct RecObj *)ent->sprite, 1, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
-    ent->sprite->unk20 = *((u8 *)rec + ent->index);
+    ent->sprite->animSpeed = *((u8 *)rec + ent->index);
     ((struct Flags8 *)&ent->unk20C)->bit7 = 0;
     ((struct Flags8 *)&ent->unk20C)->bit6 = 0;
     ((struct Flags8 *)&ent->unk20C)->bit5 = 0;
@@ -176,7 +176,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     sensor = ent->sensor;
     if (((struct Flags8 *)&ent->unk1D6)->bit4)
     {
-        if (((struct Flags8 *)&ent->sprite->flags)->bit3)
+        if (ent->sprite->flags.bits.animDone)
         {
             if (find_active_entry((u8 *)owner, &activeIndex) != 0)
             {
@@ -201,7 +201,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
             start_move_to_3d(ent, dx, dy, dz, *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 8), (u8)1);
             obj_load_record((struct RecObj *)ent->sprite, 0, 2, (void (*)(void *, s32))0, 0);
             sprite_step_e6a0(ent->sprite);
-            ent->sprite->unk20 = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 4);
+            ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 4);
             ((struct Flags8 *)&ent->unk20C)->bit7 = 1;
             ((struct Flags8 *)&ent->unk20C)->bit6 = 1;
             ((struct Flags8 *)&ent->unk20C)->bit5 = 1;
@@ -312,6 +312,6 @@ void enemy_tile_move(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
         start_move_to_3d(ent, dx, dy, dz, frames, (u8)1);
     }
     ((struct Mode3 *)&ent->unk214)->mode = 4;
-    ent->sprite->unk20 = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x1C);
+    ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x1C);
     *stateOut = (u32)step_xyz_or_set_handler;
 }

@@ -172,7 +172,7 @@ void obj_phase_countdown(struct SceneObj *obj)
 {
     if (obj->phase == 0)
     {
-        effect_spawn_at(0x264C, obj->posX / 0x100, obj->posY / 0x100 - 1, obj->posZ / 0x100 - 1, (struct ActorObj *)obj);
+        effect_spawn_at(0x264C, obj->posX / 0x100, obj->posY / 0x100 - 1, obj->posZ / 0x100 - 1, (struct Actor *)obj);
         obj->phase = 4;
     }
     obj->phase--;
@@ -414,7 +414,7 @@ void obj_idle_anim_b_part(struct SceneObj *obj)
                 obj->phase = 1;
             }
         }
-        effect_spawn_at(0x2689, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x2689, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->state = obj_wait_world_then_flags;
     }
 }
@@ -555,7 +555,7 @@ void obj_move_toward_owner(struct SceneObj *obj)
     }
     if (obj->sprite->flags12 & 8)
     {
-        effect_spawn_at(0x2764, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x2764, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj_release((struct PoolObj *)obj);
         set_slot_value(0x88, -1);
         set_slot_value(0xA3, -1);
@@ -584,7 +584,7 @@ void obj_place_part_timer(struct SceneObj *obj)
     if (obj->sprite->flags12 & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-        effect_spawn_at(0x2700, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(0x2700, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->timer = 0;
         obj->phase = 4;
         obj->state = obj_countdown_then_place;
@@ -636,7 +636,7 @@ void obj_track_scene_part(struct SceneObj *obj)
             {
                 trailEffect = 0x2971;
             }
-            effect_spawn_at(trailEffect, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+            effect_spawn_at(trailEffect, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
             obj->phase = 10;
         }
         obj->phase--;
@@ -697,7 +697,7 @@ void obj_place_part_mode_anim7(struct SceneObj *obj)
         {
             effect += 0xE;
         }
-        effect_spawn_at(effect, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+        effect_spawn_at(effect, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         obj->state = obj_scene_move_or_stop;
         set_slot_value(0x55, -1);
     }

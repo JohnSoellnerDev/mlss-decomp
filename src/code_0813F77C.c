@@ -222,7 +222,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
         }
     }
     obj_set_cell_coord((struct FieldObj *)ent, ((u32)ent->unk24 << 29) >> 30, 0);
-    ent->sprite->unk20 = rec[hop->index + 0x38];
+    ent->sprite->animSpeed = rec[hop->index + 0x38];
     *out = (EnemyFn)enemy_hop_land_next;
 }
 
@@ -590,7 +590,7 @@ void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out)
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
     ((struct Bit3 *)&ent->unk33E)->bit3 = 1;
     sprite = ent->sprite;
-    sprite->unk20 = rec[ent->index + 0x44];
+    sprite->animSpeed = rec[ent->index + 0x44];
     pick = rand_below(4, mt19937_next());
     ent->timerB = ent->rec[pick + 0x48];
     ent->zspeed = *(u16 *)(ent->rec + 0x4C);
@@ -660,7 +660,7 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     cell = gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
-    ent->sprite->unk20 = rec[*(u16 *)(base58 + 0x178) + 0x60];
+    ent->sprite->animSpeed = rec[*(u16 *)(base58 + 0x178) + 0x60];
     *out = (EnemyFn)enemy_wait_after_step_c;
 }
 
@@ -768,7 +768,7 @@ void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out
         dir8 = -1;
     obj_set_cell_coord((struct FieldObj *)ent, (u8)divide(dir8, 2), 0);
     ent->tgtZ = ent->z + ent->dz + (*(u16 *)(rec + 0x24) << 12);
-    ent->sprite->unk20 = 0x10;
+    ent->sprite->animSpeed = 0x10;
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     *out = (EnemyFn)enemy_fall_step;
 }

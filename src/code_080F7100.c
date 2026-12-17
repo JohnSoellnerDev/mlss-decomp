@@ -1389,7 +1389,7 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     x = obj->posX / 0x100 + args[2];
     y = obj->posY / 0x100 + args[3];
     z = obj->posZ / 0x100 + args[4];
-    effect_spawn_at(effectId, x, y, z, (struct ActorObj *)obj);
+    effect_spawn_at(effectId, x, y, z, (struct Actor *)obj);
     return 1;
 }
 
