@@ -15,6 +15,7 @@
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
 #include "struct/world.h"
+#include "struct/sys.h"
 #include "struct/battle_obj.h"
 
 extern struct World *gWorld;
@@ -175,26 +176,7 @@ extern u8 gGaugeTableD[];
 void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 s32 track_run(void *voice);
 
-struct PadState
-{
-    u8 filler0[0x42];
-    u16 held;
-};
-
-struct KeyRepeat
-{
-    u8 filler0[0x45];
-    u8 rate;
-};
-
-extern u8 gSys[];
-
-
-/* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
- * cursor of the OAM queue. */
-#define SYS_OAM_BUFFER 0x80
-#define SYS_OAM_CURSOR 0x880
-#define SYS_OAM_BANK 0x888
+extern struct Sys gSys;
 
 /* Like oam_write_tiles (code_0807ED70.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
@@ -208,7 +190,7 @@ static inline void oam_write_tiles_pal11(u32 tiles, s32 x, s32 y, u32 right)
         x = number_right_edge(tiles, x);
     }
     y &= 0xFF;
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (tiles & 0xF) * 2 + 0x49;
@@ -220,7 +202,7 @@ static inline void oam_write_tiles_pal11(u32 tiles, s32 x, s32 y, u32 right)
         oam += 4;
         tiles >>= 4;
     } while (tiles != 0);
-    ((struct SysOam *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* The same with the big digit tiles (0xC0 + 2 * digit), no right alignment: what
@@ -230,7 +212,7 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
     u16 *oam;
 
     y &= 0xFF;
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (tiles & 0xF) * 2 + 0xC0;
@@ -242,7 +224,7 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
         oam += 4;
         tiles >>= 4;
     } while (tiles != 0);
-    ((struct SysOam *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* Waits for the status panel to finish sliding in. Each step updates the status slots and advances the
@@ -306,7 +288,7 @@ void state_status_release(struct Owner *owner)
             owner->state = 0;
             gWorld->statusObj = 0;
         }
-        ((struct KeyRepeat *)gSys)->rate = 4;
+        gSys.keys[1].interval = 4;
     }
 }
 
@@ -376,11 +358,11 @@ void status_slots_update(struct Owner *owner)
     gWorld->scroll316 = scroll;
     if (timer > 1)
     {
-        ((struct KeyRepeat *)gSys)->rate = 8;
+        gSys.keys[1].interval = 8;
     }
     else
     {
-        ((struct KeyRepeat *)gSys)->rate = 4;
+        gSys.keys[1].interval = 4;
     }
 
     for (i = 0; i < 4; i++)
@@ -693,7 +675,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
         {
             if (((struct ActiveObj *)gWorld->active)->action48 == 0)
             {
-                if ((((struct PadState *)gSys)->held & DPAD_LEFT) != 0 && count != 1)
+                if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
                 {
                     next = count - 1;
                     if (sel > 0)
@@ -704,7 +686,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
                     gWorld->scroll316 -= 1;
                     set_slot_value(0x78, -1);
                 }
-                if ((((struct PadState *)gSys)->held & DPAD_RIGHT) != 0 && count != 1)
+                if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
                 {
                     next = count - 1;
                     sel = (sel < next) ? sel + 1 : 0;
@@ -809,20 +791,20 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
         s32 affineSlot;
         u32 affine;
 
-        oam = ((struct SysOam *)gSys)->oamPtr;
+        oam = gSys.oamCur;
         startX = x;
         startY = y;
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.bits.affineNext;
-        affine = gSys[SYS_OAM_BANK];
+        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
         affine <<= 28;
         affine >>= 31;
         affine <<= 10;
         {
             u32 off = affineSlot << 5;
 
-            off += (u32)(gSys + SYS_OAM_BUFFER);
+            off += (u32)&gSys.oam;
             affine += off;
         }
         ((struct OamAffineParams *)affine)->pa = 0x100;
@@ -842,14 +824,14 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
             hiDigits >>= 4;
         } while (hiDigits != 0);
         affineSlot--;
-        affine = gSys[SYS_OAM_BANK];
+        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
         affine <<= 28;
         affine >>= 31;
         affine <<= 10;
         {
             u32 off = affineSlot << 5;
 
-            off += (u32)(gSys + SYS_OAM_BUFFER);
+            off += (u32)&gSys.oam;
             affine += off;
         }
         ((struct OamAffineParams *)affine)->pa = 0x100;
@@ -870,7 +852,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
             loDigits >>= 4;
         } while (loDigits != 0);
         gWorld->affine.bits.affineNext = affineSlot - 1;
-        ((struct SysOam *)gSys)->oamPtr = oam;
+        gSys.oamCur = oam;
     }
 }
 
@@ -898,20 +880,20 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
         s32 hiRest;
         s32 loRest;
 
-        oam = ((struct SysOam *)gSys)->oamPtr;
+        oam = gSys.oamCur;
         x0 = x;
         y0 = y;
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.bits.affineNext;
-        affine = gSys[SYS_OAM_BANK];
+        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
         affine <<= 28;
         affine >>= 31;
         affine <<= 10;
         {
             u32 off = affineSlot << 5;
 
-            off += (u32)(gSys + SYS_OAM_BUFFER);
+            off += (u32)&gSys.oam;
             affine += off;
         }
         ((struct OamAffineParams *)affine)->pa = 0x100;
@@ -937,14 +919,14 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
             loRest >>= 4;
         } while (hiRest != 0);
         affineSlot--;
-        affine = gSys[SYS_OAM_BANK];
+        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
         affine <<= 28;
         affine >>= 31;
         affine <<= 10;
         {
             u32 off = affineSlot << 5;
 
-            off += (u32)(gSys + SYS_OAM_BUFFER);
+            off += (u32)&gSys.oam;
             affine += off;
         }
         ((struct OamAffineParams *)affine)->pa = 0x100;
@@ -974,7 +956,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
             loDigits >>= 4;
         } while (loDigits != 0);
         gWorld->affine.bits.affineNext = affineSlot - 1;
-        ((struct SysOam *)gSys)->oamPtr = oam;
+        gSys.oamCur = oam;
     }
 }
 
@@ -998,12 +980,12 @@ void unknown_thumb_0810b238(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
         oam_write_tiles_pal11(digits, x, y, 0);
         return;
     }
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     slot = gWorld->affine.bits.affineNext--;
     invScale = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(0x10000, scale);
-    bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+    bank = gSys.oamBank;
     bank <<= 10;
-    off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+    off = (slot << 5) + (u32)&gSys.oam;
     affine = (struct OamAffineParams *)(bank + off);
     affine->pa = invScale;
     affine->pb = 0;
@@ -1024,7 +1006,7 @@ void unknown_thumb_0810b238(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
-    ((struct SysOam *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* Pic byte 0x1F: four 2-bit fields */

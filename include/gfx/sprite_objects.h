@@ -29,7 +29,7 @@ void popup_fade_step_b(struct Task *task);
 struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag);
 void popup_wave_step(struct Task *task);
 void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign);
-struct RasterNode *raster_line_add(void (*handler)(struct RasterNode *node), s32 line, void *frameFn);
+void *raster_line_add(void *handler, s32 line, void *frameFn);
 void task_frame_update(void);
 void raster_irq_vcount(void);
 void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32 z);

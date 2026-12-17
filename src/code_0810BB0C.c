@@ -10,6 +10,7 @@
 #include "battle/battle_display.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 #include "gfx/sprite_parts.h"
 #include "gfx/tile_slots.h"
 #include "struct/sys.h"
@@ -188,7 +189,6 @@ struct SpriteObj;
 void obj_release_node(struct SpriteObj *obj);
 struct TaskNode;
 struct TaskNode *list_add_task(struct TaskNode **list, void *fn);
-struct Obj *raster_line_add(void *fn, u32 kind, void *arg);
 struct TaskNode;
 struct TaskNode *task_create_list_4c(void *fn, void *obj);
 extern u16 gUnk_02000048;
@@ -636,8 +636,8 @@ void setup_status_panel(void)
     draw_slot_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
     slideOut = raster_line_add(bg_slide_out, 0, 0);
     slideOut->unk14 = 0x18;
-    raster_line_add(bg_slide_timer, 2, 0)->unk8 = (struct Child *)slideOut;
-    raster_line_add(bg_restore_while_busy, 0x18, 0)->unk8 = (struct Child *)slideOut;
+    ((struct Obj *)raster_line_add(bg_slide_timer, 2, 0))->unk8 = (struct Child *)slideOut;
+    ((struct Obj *)raster_line_add(bg_restore_while_busy, 0x18, 0))->unk8 = (struct Child *)slideOut;
 }
 
 static inline __typeof__(gWorld->timerObj) get_world_timerObj(void)
@@ -673,7 +673,7 @@ void create_status_objects(void)
                 *win = 0x3F3B;
             }
         }
-        raster_line_add(retract_window_panel, 0x88, 0)->unk14 = 0x18;
+        ((struct Obj *)raster_line_add(retract_window_panel, 0x88, 0))->unk14 = 0x18;
     }
 }
 

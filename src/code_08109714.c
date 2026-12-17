@@ -200,7 +200,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void ensure_code_entry(u32 key);
-u8 is_state_busy(void);
+u32 is_state_busy(void);
 struct TaskNode;
 struct TaskNode *task_create_list_40(void *fn);
 struct TaskNode *task_create_list_4c(void *fn, void *obj);
@@ -346,7 +346,7 @@ void state_countdown_slot(struct AnimTask *owner)
  * Luigi), plays the ready sound slot (0xF0 or 0xFE) and counts 16 frames in state_countdown_slot. */
 void state_wait_ready(struct AnimTask *owner)
 {
-    if (!is_state_busy()) {
+    if (!(u8)is_state_busy()) {
         struct AnimObj *obj = owner->obj;
         struct AnimPic *pic = &obj->pic;
         u32 action;

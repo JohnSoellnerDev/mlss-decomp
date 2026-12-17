@@ -529,7 +529,7 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
 // `handler` when the screen reaches scanline `line`. The list stays sorted by line, a new node going
 // after those with the same line. `frameFn` runs once per frame (task_frame_update) until it sets
 // node->fn to 0; without one the node gets the empty raster_irq_default and stays until removed.
-struct RasterNode *raster_line_add(void (*handler)(struct RasterNode *node), s32 line, void *frameFn)
+void *raster_line_add(void *handler, s32 line, void *frameFn)
 {
     struct RasterNode *node;
     struct RasterNode *cur;

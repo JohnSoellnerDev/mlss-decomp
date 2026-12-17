@@ -6,6 +6,7 @@
 #include "battle/partner_contact.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
@@ -246,7 +247,6 @@ struct SpriteObj;
 void obj_release_node(struct SpriteObj *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);
-struct Obj *raster_line_add(void *fn, u32 kind, u32 arg);
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
 void release_slot_objects(void)
@@ -489,7 +489,7 @@ void spawn_linked_children(void)
     struct Obj *first = raster_line_add(bg_slide_in, 0, 0);
 
     first->unk14 = 0;
-    raster_line_add(bg_restore_after_sprite, 0x18, 0)->unk8 = (struct Child *)first;
+    ((struct Obj *)raster_line_add(bg_restore_after_sprite, 0x18, 0))->unk8 = (struct Child *)first;
 }
 
 /* Clears the world's effect object if one is running: unlinks it, clears its state pointer
@@ -625,7 +625,7 @@ void start_timer_display(void)
         timerTask = (struct Obj *)task_create_list_4c((void *)(u32)scroll_text_step, (void *)0);
         gWorld->timerObj = timerTask;
         gWorld->flags0B.bits.bit6 = 1;
-        windowLine = raster_line_add(timer_window_setup, 0x86, (u32)update_voice_message);
+        windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->timerObj->unkC = windowLine;
         windowLine->unk16 = gUnk_0200001A;
         {
