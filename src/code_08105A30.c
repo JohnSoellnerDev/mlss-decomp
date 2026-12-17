@@ -144,8 +144,9 @@ struct SpriteNode;
 struct SpriteNode *sprite_node_take(void);
 struct SpriteNode;
 struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
+struct MapObj;
+s32 obj_last_x(struct MapObj *obj);
+s32 obj_last_y(struct MapObj *obj);
 
 struct Scene;
 struct WorldView
@@ -253,7 +254,8 @@ extern const u32 gLangTextA[];
 extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
 
-void obj_setup_load(void *obj, u32 a);
+struct SpriteObj;
+void obj_setup_load(struct SpriteObj *obj, u32 spriteId);
 /* gWorkBuf + WORK_WIPE_POINT: three s16 (x, y, size) a wipe is centred on */
 #define WORK_WIPE_POINT 0x8E10
 /* gWorkBuf + WORK_STATUS_ICONS: gWorld->status.bits.count u16 entries, kind << 7 | index */
@@ -261,15 +263,16 @@ void obj_setup_load(void *obj, u32 a);
 
 extern u8 gSceneTable0820218c[];
 extern u8 *gWorkBuf;
-u8 is_state_busy(void);
+u32 is_state_busy(void);
 u8 sub_obj_running(void *menu);
 struct MenuTable;
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
-struct Entry *list_add_task(void *list, void (*state)(struct Owner *));
+struct TaskNode;
+struct TaskNode *list_add_task(struct TaskNode **list, void *fn);
 void display_finish(u32 a, s32 b);
 
-void obj_detach_active(struct Sprite *sprite);
+void obj_detach_active(void *obj);
 struct SpriteObj;
 void obj_release_node(struct SpriteObj *obj);
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
@@ -299,7 +302,7 @@ void state_hero_select_confirm(struct Owner *owner)
     {
         if ((struct Obj *)owner->fig != figure)
         {
-            task = list_add_task(&gWorld->list4C, state_move_to_target);
+            task = (struct Entry *)list_add_task((struct TaskNode **)(&gWorld->list4C), state_move_to_target);
             task->target = figure;
             display_finish(1, -1);
             gWorld->menu248->unk34 = 0x20;
@@ -447,8 +450,8 @@ void state_build_hero_sprites(struct Owner *owner)
         copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
                           (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[0x25] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     }
-    x = (s16)obj_last_x((struct Obj *)gWorld->focus24C) + 0x78;
-    y = (s16)obj_last_y((struct Obj *)gWorld->focus24C) + 0xA0;
+    x = (s16)obj_last_x((struct MapObj *)(struct Obj *)gWorld->focus24C) + 0x78;
+    y = (s16)obj_last_y((struct MapObj *)(struct Obj *)gWorld->focus24C) + 0xA0;
     orbit = (struct OrbitRoot *)obj_spawn(0, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action((struct SpriteObj *)orbit, 2, 0, 0);
     flags = (s8 *)&orbit->sprite->unk1F;
@@ -478,7 +481,6 @@ void state_build_hero_sprites(struct Owner *owner)
     set_slot_value(0x3E, -1);
 }
 
-s32 obj_last_x(void *obj);
 
 /* Spreads the chain's twelve nodes on a circle around the focus object; the radius grows by 6
    per call, and at 160 the chain is released and the owner waits 0x28 frames. */
@@ -497,7 +499,7 @@ void state_orbit_sprites(struct Owner *owner)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
         scale = &chain->scale;
-        centerX = ((s32)(obj_last_x((struct Obj *)gWorld->focus24C) << 16) >> 8) + 0x7800;
+        centerX = ((s32)(obj_last_x((struct MapObj *)(struct Obj *)gWorld->focus24C) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
         node->y = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
         node = node->next;
@@ -839,7 +841,7 @@ void state_marker_show(struct Owner *owner)
     {
         owner->timer = timer - 1;
     }
-    else if (!is_state_busy())
+    else if (!(u8)is_state_busy())
     {
         struct Obj *hero = (struct Obj *)gWorld->slots[gWorld->hero33F + 6];
         /* the hero's body, at Obj + 8 */
@@ -982,19 +984,19 @@ void state_marker_text_place(struct Owner *owner)
         switch (gSys.lang)
         {
         case 0:
-            obj_setup_load(marker, 0x2088);
+            obj_setup_load((struct SpriteObj *)marker, 0x2088);
             break;
         case 1:
-            obj_setup_load(marker, 0x20A2);
+            obj_setup_load((struct SpriteObj *)marker, 0x20A2);
             break;
         case 2:
-            obj_setup_load(marker, 0x209E);
+            obj_setup_load((struct SpriteObj *)marker, 0x209E);
             break;
         case 3:
-            obj_setup_load(marker, 0x209A);
+            obj_setup_load((struct SpriteObj *)marker, 0x209A);
             break;
         case 4:
-            obj_setup_load(marker, 0x20A6);
+            obj_setup_load((struct SpriteObj *)marker, 0x20A6);
             break;
         }
         keep = -1;
@@ -1044,7 +1046,7 @@ void state_marker_gfx_place(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        obj_setup_load(marker, 0x8004);
+        obj_setup_load((struct SpriteObj *)marker, 0x8004);
         /* signedTimer is 0 here */
         obj_load_record((struct RecObj *)marker, 0, -1, (void (*)(void *, s32))0, signedTimer);
         sprite_entry_update((struct SpriteEnt *)marker);
@@ -1179,7 +1181,7 @@ void state_menu_build(struct Owner *owner)
     {
         owner->timer = timer - 1;
     }
-    else if (!is_state_busy())
+    else if (!(u8)is_state_busy())
     {
         i = 0;
         do

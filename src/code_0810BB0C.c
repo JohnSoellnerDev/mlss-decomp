@@ -152,7 +152,8 @@ extern u16 gUnk_0200001E;
 
 struct SpriteObj;
 void obj_release_node(struct SpriteObj *obj);
-struct Obj *list_add_task(void *list, void *next);
+struct TaskNode;
+struct TaskNode *list_add_task(struct TaskNode **list, void *fn);
 struct Obj *raster_line_add(void *fn, u32 kind, void *arg);
 struct TaskNode;
 struct TaskNode *task_create_list_4c(void *fn, void *obj);
@@ -701,7 +702,7 @@ struct Obj *spawn_slot_marker(u32 index)
     {
         return gWorld->marks[index];
     }
-    marker = list_add_task((u8 *)gWorld + 0x48, panel_slide_step);
+    marker = (struct Obj *)list_add_task((struct TaskNode **)((u8 *)gWorld + 0x48), panel_slide_step);
     marker->unk8 = (struct Child *)fig;
     if ((struct Fig *)gWorld->fig[1] == 0)
     {
@@ -1105,7 +1106,7 @@ void update_slot_display(u32 index)
     }
     else
     {
-        created = list_add_task((u8 *)world + 0x48, step_slot_object);
+        created = (struct Obj *)list_add_task((struct TaskNode **)((u8 *)world + 0x48), step_slot_object);
         created->unk8 = (struct Child *)slot;
         created->unk16 = 0;
         slotBase = (u8 *)gWorld + 0x284;

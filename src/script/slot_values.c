@@ -155,7 +155,7 @@ void display_finish(u32 a, s32 b);
 void display_pause(void);
 void obj_detach_active(void *obj);
 u8 sub_obj_running(void *menu);
-void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
+void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
 void task_spawn_wait_idle(void *obj);
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work

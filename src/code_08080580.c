@@ -218,7 +218,7 @@ void state_random_step(void);
 void state_set_anim_and_draw(void);
 void state_draw_pose(void);
 extern const u8 gTaskPickTable[];
-void load_table_entries(u32 code);
+void load_table_entries(u16 code);
 void destroy_map_obj(void *obj, u32 param);
 void *create_map_object(void *mem, u32 prio, const void *tag, u32 cfg, u32 a, u32 b, u32 ptr);
 extern const u8 gMapObjTag[];

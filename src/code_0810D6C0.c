@@ -200,7 +200,8 @@ extern u16 gUnk_02000048;
 #define ANIM_SECOND_HALF    0x13       /* countdown value that shows the second frame */
 
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
-struct Obj *list_add_task(void *list, void *next);
+struct TaskNode;
+struct TaskNode *list_add_task(struct TaskNode **list, void *fn);
 struct TaskNode;
 struct TaskNode *task_create_list_4c(void *fn, void *obj);
 extern u8 *gWorkBuf;
@@ -270,7 +271,7 @@ struct Obj *unknown_thumb_0810d74c(u32 index)
     {
         return slot;
     }
-    node = list_add_task((u8 *)gWorld + 0x48, step_slot_object);
+    node = (struct Obj *)list_add_task((struct TaskNode **)((u8 *)gWorld + 0x48), step_slot_object);
     node->unk8 = slot;
     node->unk16 = (u32)slot;
     gWorld->slotObjs[index] = node;
