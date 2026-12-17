@@ -1,16 +1,208 @@
+/* Effect scene: the scrolling tile ring with its ground lookups, the effect scene setup, and
+ * the drop, banner and sliding-sprite effects. */
+
 #include "global.h"
-#include "structs.h"
 #include "struct/child_obj.h"
 #include "struct/sprite_pos.h"
 #include "struct/effect_obj.h"
 #include "struct/tile_obj.h"
-#include "struct/sys_bg_dirty.h"
 #include "struct/obj_vtable.h"
+#include "struct/sys.h"
+#include "struct/vt_slot.h"
+#include "effect/effect_scene.h"
+#include "system/agb_main.h"
+#include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
-#include "system/agb_main.h"
-#include "struct/sys.h"
+
+// TileRing.cursor: where the next tile goes in the 32x32 ring
+struct RingCursor
+{
+    u8 col : 5;
+    u8 row : 5;
+    u8 rest : 6;
+    u8 filler2[2];
+};
+
+struct TileRing
+{
+    u16 ring[0x400];
+    struct RingCursor cursor;
+    u16 *mapBuf;         /* the unpacked map (obj_setup_tiles) */
+    u16 *srcMap;
+    s32 unk80C;
+    s32 unk810;
+    s32 lastX;
+    s32 lastY;
+    u16 tileCol;
+    u16 tileRow;
+    u16 mapW;
+    u16 mapH;
+};
+
+extern const u8 gTileBufferTag[];
+extern void (*gUnk_03000C84)(const void *src, void *dst);
+/* Sets up the tile ring for a packed map: unpacks the map into a heap buffer, allocates the per-column table, and fills the ring's 32x32 tiles from the map at the camera's tile position (x, y in pixels).
+ * Takes the same arguments as obj_fill_tilemap32; unk80C goes unused, as the column table is allocated here. */
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C)
+{
+    struct RingCursor cursor;
+    s32 row;
+    s32 col;
+    u16 **pMapBuf;
+    s32 *pColTable;
+
+    ring->srcMap = (u16 *)packedMap;
+    pMapBuf = &ring->mapBuf;
+    *pMapBuf = heap_alloc((s16)mapH * (s16)mapW * 2, 1, gTileBufferTag, 0);
+    pColTable = &ring->unk80C;
+    *pColTable = (s32)heap_alloc((s16)mapW * 4, 1, gTileBufferTag, 0);
+    gUnk_03000C84(packedMap, ring->mapBuf);
+    ring->srcMap = ring->mapBuf;
+    ring->unk810 = unk810;
+    ring->mapW = mapW;
+    ring->mapH = mapH;
+    ring->lastX = x;
+    ring->lastY = y;
+    ring->tileCol = x / 8;
+    ring->tileRow = y / 8;
+    ring->cursor.col = ring->tileCol;
+    ring->cursor.row = ring->tileRow;
+    obj_build_tile_table((struct TileObj *)ring);
+    cursor = ring->cursor;
+    for (row = 0; row < 32; row++)
+    {
+        for (col = 0; col < 32; col++)
+        {
+            ring->ring[cursor.row * 32 + cursor.col] = ring->srcMap[(ring->tileRow + row) * ring->mapW + (col + ring->tileCol)];
+            cursor.col++;
+        }
+        cursor.row++;
+    }
+}
+
+/* Fills the whole 32x32 tile ring from srcMap (mapW x mapH tiles, already unpacked) at the camera's
+ * tile position (x, y in pixels), and sets the ring's position and cursor to match. obj_setup_tiles
+ * does the same after unpacking. */
+void obj_fill_tilemap32(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C)
+{
+    struct RingCursor cursor;
+    s32 row;
+    s32 col;
+
+    ring->srcMap = srcMap;
+    ring->unk810 = unk810;
+    ring->unk80C = unk80C;
+    ring->mapW = mapW;
+    ring->mapH = mapH;
+    ring->lastX = x;
+    ring->lastY = y;
+    ring->tileCol = x / 8;
+    ring->tileRow = y / 8;
+    ring->cursor.col = ring->tileCol;
+    ring->cursor.row = ring->tileRow;
+    cursor = ring->cursor;
+    for (row = 0; row < 32; row++)
+    {
+        for (col = 0; col < 32; col++)
+        {
+            ring->ring[cursor.row * 32 + cursor.col] = ring->srcMap[(ring->tileRow + row) * ring->mapW + (col + ring->tileCol)];
+            cursor.col++;
+        }
+        cursor.row++;
+    }
+}
+
+/* Scrolls the tile ring to the new camera position (x, y in pixels): each tile column or row that scrolls into view is copied from the source map into the ring, wrapping around the ring's 32x32 tiles, and the ring's cursor moves with it. */
+void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y)
+{
+    struct RingCursor cursor;
+    s32 i;
+
+    if (x > obj->lastX)
+    {
+        while ((x >> 3) != obj->tileCol)
+        {
+            u16 srcCol = (obj->tileCol + 0x20) % obj->mapW;
+            u16 srcRow = obj->tileRow % obj->mapH;
+
+            cursor = obj->cursor;
+            cursor.col += 32;
+            for (i = 0; i < 32; i++)
+            {
+                obj->ring[cursor.row * 32 + cursor.col] = obj->srcMap[(s16)srcRow * obj->mapW + (s16)srcCol];
+                cursor.row++;
+                srcRow = ((s16)srcRow + 1) % obj->mapH;
+            }
+            obj->cursor.col++;
+            obj->tileCol++;
+        }
+    }
+    else if (x < obj->lastX)
+    {
+        while ((x >> 3) != obj->tileCol)
+        {
+            u16 srcCol = (obj->tileCol - 1) % obj->mapW;
+            u16 srcRow = obj->tileRow % obj->mapH;
+
+            cursor = obj->cursor;
+            cursor.col--;
+            for (i = 0; i < 32; i++)
+            {
+                obj->ring[cursor.row * 32 + cursor.col] = obj->srcMap[(s16)srcRow * obj->mapW + (s16)srcCol];
+                cursor.row++;
+                srcRow = ((s16)srcRow + 1) % obj->mapH;
+            }
+            obj->cursor.col--;
+            obj->tileCol--;
+        }
+    }
+
+    if (y > obj->lastY)
+    {
+        while ((y >> 3) != obj->tileRow)
+        {
+            u16 srcCol = obj->tileCol % obj->mapW;
+            u16 srcRow = (obj->tileRow + 0x20) % obj->mapH;
+
+            cursor = obj->cursor;
+            cursor.row += 32;
+            for (i = 0; i < 32; i++)
+            {
+                obj->ring[cursor.row * 32 + cursor.col] = obj->srcMap[(s16)srcRow * obj->mapW + (s16)srcCol];
+                cursor.col++;
+                srcCol = ((s16)srcCol + 1) % obj->mapW;
+            }
+            obj->cursor.row++;
+            obj->tileRow++;
+        }
+    }
+    else if (y < obj->lastY)
+    {
+        while ((y >> 3) != obj->tileRow)
+        {
+            u16 srcCol = obj->tileCol % obj->mapW;
+            u16 srcRow = (obj->tileRow - 1) % obj->mapH;
+
+            cursor = obj->cursor;
+            cursor.row--;
+            for (i = 0; i < 32; i++)
+            {
+                obj->ring[cursor.row * 32 + cursor.col] = obj->srcMap[(s16)srcRow * obj->mapW + (s16)srcCol];
+                cursor.col++;
+                srcCol = ((s16)srcCol + 1) % obj->mapW;
+            }
+            obj->cursor.row--;
+            obj->tileRow--;
+        }
+    }
+
+    obj->lastX = x;
+    obj->lastY = y;
+    obj->tileCol = obj->lastX / 8;
+    obj->tileRow = obj->lastY / 8;
+}
 
 extern struct Sys gSys;
 
@@ -120,11 +312,9 @@ void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gUnk_08002D2C[];
 extern const u16 gScenePaletteA[];
 extern const u8 gBgDecompBufferTag[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u8 gUnk_02000080[];
 extern u8 gUnk_0200000A[];
 extern u32 gClassE9a0[];
-extern struct EffectWorld *gUnk_03001024;
 
 struct ChildVt4
 {
@@ -168,7 +358,6 @@ static inline void *obj_src_lookup(struct EffectObj *obj)
 {
     return lookup_or_alloc_13b4(0, ((s16 *)obj)[3], -1, 1);
 }
-struct TileRing;
 void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern u32 gEffectTilesATag[];
@@ -556,8 +745,6 @@ struct TileObj *obj_clear_tile_ptrs(struct TileObj *obj)
     obj->tiles80C = NULL;
     return obj;
 }
-
-extern u32 gClassE980[];
 
 struct ObjVtableB
 {
@@ -1113,11 +1300,6 @@ struct SpriteEntry
     s32 vy;
 };
 
-struct SpriteEntries
-{
-    struct SpriteEntry entries[2];
-};
-
 /* A language-specific sprite that drops in from above the screen, bounces and rests
  * (the same layout as struct EffectObj, which effect_step_a steps). */
 struct DropInEffect
@@ -1130,9 +1312,6 @@ struct DropInEffect
     s32 timer;                     /* 0x2C */
     s32 state;                     /* 0x30 */
 };
-
-/* gSys[SYS_LANG]: the game's language, 0-4 (higher: the default records) */
-#define SYS_LANG 0x8C0
 
 /* A sprite dropped from above the screen that bounces on the floor (0x34 bytes, made by
  * effect_init_sprites, moved by effect_step_a). Same layout as SpriteEntries, whose
@@ -1523,4 +1702,51 @@ s32 effect_init_sprites_b(void *p)
         i++;
     } while (i <= 0);
     return (s32)obj;
+}
+
+
+/* Falling effect. In state 0 gravity adds 0x14 to the vertical speed (unk10) each frame and moves the
+   height (unk08). When the height passes the floor (0x4FFF) it bounces at -2/3 of its speed; once the
+   bounce is under a pixel it stops and goes to state 1 with a wait of 0x50 frames. State 1 counts that
+   wait down and returns 1 when it is over. The sprite's position is the height and x/y plus their offsets. */
+s32 effect_step_d(struct EffectObj *obj)
+{
+    s32 vel;
+    register s32 y asm("r1");
+    switch (obj->unk30)
+    {
+    case 0:
+        vel = obj->unk10 + 0x14;
+        obj->unk10 = vel;
+        y = obj->unk08 + vel;
+        obj->unk08 = y;
+        if (y > 0x4FFF)
+        {
+            obj->unk10 = (-vel * 2) / 3;
+            if ((obj->unk10 >> 8) == 0)
+                goto finish;
+        }
+        ((struct SpritePos *)obj->unk00)->x = (obj->unk04 + obj->unk14) >> 8;
+        ((struct SpritePos *)obj->unk00)->y = (obj->unk08 + obj->unk18) >> 8;
+        break;
+    case 1:
+        if (--obj->unk2C <= 0)
+            return 1;
+        break;
+    }
+    return 0;
+finish:
+    obj->unk2C = 0x50;
+    obj->unk30 = 1;
+    return 0;
+}
+
+/* Releases the sprite whose pointer is the object's first word, then frees the object when free_flag bit 0 is set. */
+void obj_release_child_free_c(void *obj, u32 free_flag)
+{
+    release_obj_131c(*(void **)obj);
+    if (free_flag & 1)
+    {
+        heap_free_b(obj);
+    }
 }

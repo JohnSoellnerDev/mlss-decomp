@@ -85,53 +85,6 @@ extern s16 gAnimLangChildC[];
 extern s16 gAnimLangChildCFlagged[];
 extern u8 gObjScript08213b74[];
 
-
-/* Falling effect. In state 0 gravity adds 0x14 to the vertical speed (unk10) each frame and moves the
-   height (unk08). When the height passes the floor (0x4FFF) it bounces at -2/3 of its speed; once the
-   bounce is under a pixel it stops and goes to state 1 with a wait of 0x50 frames. State 1 counts that
-   wait down and returns 1 when it is over. The sprite's position is the height and x/y plus their offsets. */
-s32 effect_step_d(struct EffectObj *obj)
-{
-    s32 vel;
-    register s32 y asm("r1");
-    switch (obj->unk30)
-    {
-    case 0:
-        vel = obj->unk10 + 0x14;
-        obj->unk10 = vel;
-        y = obj->unk08 + vel;
-        obj->unk08 = y;
-        if (y > 0x4FFF)
-        {
-            obj->unk10 = (-vel * 2) / 3;
-            if ((obj->unk10 >> 8) == 0)
-                goto finish;
-        }
-        ((struct SpritePos *)obj->unk00)->x = (obj->unk04 + obj->unk14) >> 8;
-        ((struct SpritePos *)obj->unk00)->y = (obj->unk08 + obj->unk18) >> 8;
-        break;
-    case 1:
-        if (--obj->unk2C <= 0)
-            return 1;
-        break;
-    }
-    return 0;
-finish:
-    obj->unk2C = 0x50;
-    obj->unk30 = 1;
-    return 0;
-}
-
-/* Releases the sprite whose pointer is the object's first word, then frees the object when free_flag bit 0 is set. */
-void obj_release_child_free_c(void *obj, u32 free_flag)
-{
-    release_obj_131c(*(void **)obj);
-    if (free_flag & 1)
-    {
-        heap_free_b(obj);
-    }
-}
-
 /* Sets up a freshly allocated BigObj (0x6C bytes): kind goes in unk0, the class and tag pointers are set,
    and the position, sprite, animation and jump fields all start at zero. Returns obj. */
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind)

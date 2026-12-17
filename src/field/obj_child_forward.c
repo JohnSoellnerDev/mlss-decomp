@@ -1,20 +1,22 @@
+/* Base object helpers (OAM, links, positions) and the forwarding of object updates to an
+ * attached child. */
+
 #include "global.h"
-#include "structs.h"
 #include "struct/lo3_bits.h"
 #include "struct/sprite_rec.h"
 #include "struct/half_bit0.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit5.h"
 #include "struct/bit0.h"
-#include "struct/bits45.h"
 #include "struct/half_bit4.h"
 #include "struct/bits33_e.h"
 #include "struct/slot_state.h"
 #include "struct/vt_entry.h"
 #include "struct/obj_vtable.h"
-#include "field/map_loader.h"
+#include "struct/vt_slot.h"
+#include "struct/child_obj.h"
+#include "struct/bit1.h"
 #include "field/obj_child_forward.h"
-#include "field/obj_collision.h"
 #include "field/obj_flags.h"
 #include "field/obj_tile_collide.h"
 #include "scene/obj_blocks.h"
@@ -22,6 +24,8 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "field/obj_motion.h"
+#include "structs.h"
+#include "field/obj_settle_on_tiles.h"
 
 struct Bits33C
 {
@@ -157,23 +161,6 @@ extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern u8 gUnk_02000001[];
 extern const u8 gFacingTable[];
-
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
-
-/* Obj.flags2: low nibble kept, high nibble = the sides (1, 2, 4, 8) obj_snap_to_tile_walls pushed it off.
- * Byte 2 of a map cell: low nibble = the cell's shape (12-15 are the slopes). */
-struct Nibbles
-{
-    u8 lo : 4;
-    u8 hi : 4;
-} __attribute__((packed));
-
-/* cell_offsets as obj_snap_to_tile_walls calls it: coordinates passed as plain ints. */
-typedef u8 *(*CellOffsetsFn)(struct Obj *obj, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC);
-/* Per facing (4 bytes each): the sides to test, -1-terminated; 4-7 are the corners. */
-extern const s8 gWallSnapCommandTable[];
 
 /* Writes the OAM entry of obj (obj->oam44) from its position: attr0 and attr1 get the screen X and Y
    (the position in 8.8 fixed point, less the camera scroll cam_x and cam_y), attrE gets the palette
@@ -524,4 +511,395 @@ void obj_refresh_child_sprite(struct Obj *obj)
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
     set_flag(gUnk_03000FC0 + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960, 1);
+}
+
+struct Mid2At1
+{
+    u8 b0 : 1;
+    u8 mode : 2;
+    u8 rest : 5;
+};
+
+
+/* state bits of an object and the link flags that update them */
+struct ObjLink33C
+{
+    u8 filler0[0x214];
+    u8 state : 3;
+    u8 rest214 : 5;
+    u8 filler215[0x33C - 0x215];
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 childState : 3;
+    u8 rest : 2;
+    u8 restore : 1;
+    u8 saved : 3;
+    u8 rest33D : 5;
+};
+
+extern const u8 gObjBaseClass[];
+extern const u8 gObjAttachedChildClass[];
+
+/* Suspends the object: deactivates it (0x20C bit 0) and puts it in link mode 2, which
+   obj_update_flags_from_child later undoes. A move still running (0x33E bits 0-1) is ended first:
+   the object lands (0x18 = 0) and the state to restore is saved. Then vtable slot 0x80 is called
+   with 1 on the object and, if one is linked to it (0x20F bit 1), on its child, deactivated too. */
+void obj_set_mode_4(u8 *obj)
+{
+    struct ChildObj *child;
+    struct VtSlot *slot;
+    u32 flag;
+    u32 savedState;
+
+    ((struct Bit0 *)(obj + 0x20C))->b0 = 0;
+    ((struct Mid2At1 *)(obj + 0x33C))->mode = 2;
+    if ((obj[0x33E] & 3) != 0)
+    {
+        ((struct Lo4Bits *)(obj + 0x33E))->lo2 = 0;
+        *(u32 *)(obj + 0x18) = 0;
+        flag = ((u32)obj[0x33E] << 29) >> 31;
+        ((struct Bits8 *)(obj + 0x20D))->b5 = flag;
+        obj[2] = obj[0x33F];
+        obj[0x23A] = 0;
+        savedState = ((u32)obj[0x33C] << 25) >> 29;
+        ((struct ObjLink33C *)obj)->saved = savedState;
+        ((struct Bits8 *)(obj + 0x33C))->b3 = 0;
+    }
+    slot = (struct VtSlot *)((u8 *)((struct ChildObj *)obj)->unk338 + 0x80);
+    ((u32 (*)())slot->fn)(obj + slot->offset, 1);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL && (((u8 *)child)[0x20F] & 2))
+    {
+        struct ChildObj *linked;
+        struct VtSlot *childSlot;
+
+        ((struct Bit0 *)((u8 *)child + 0x20C))->b0 = 0;
+        linked = ((struct ChildObj *)obj)->child;
+        childSlot = (struct VtSlot *)((u8 *)linked->unk338 + 0x80);
+        ((u32 (*)())childSlot->fn)((u8 *)linked + childSlot->offset, 1);
+    }
+}
+
+/* Ends the object's link mode (0x33C bits 1-2) unless it is busy (0x212 bits 7-8). From mode 2,
+   which obj_set_mode_4 suspends the object with, it is resumed first: it and its linked child
+   (0x20F bit 1) are reactivated (0x20C bit 0), the child takes its pending state (0x33C bit 1), the
+   object gets back the state obj_set_mode_4 saved (0x33D bit 7), and 0x33C bit 0 is set. */
+void obj_update_flags_from_child(u8 *obj)
+{
+    u8 **pChild;
+    u32 linkMode;
+
+    linkMode = obj[0x33C] & 6;
+    if (linkMode != 0)
+    {
+        if ((*(u16 *)(obj + 0x212) & 0x180) == 0)
+        {
+            if (linkMode == 4)
+            {
+                ((struct Bit0 *)(obj + 0x20C))->b0 = 1;
+                pChild = (u8 **)(obj + 0x344);
+                if (*pChild != NULL)
+                {
+                    if ((*pChild)[0x20F] & 2)
+                    {
+                        ((struct Bit0 *)((*pChild) + 0x20C))->b0 = 1;
+                        /* a linked child takes over its pending state */
+                        if (((struct ObjLink33C *)*pChild)->b1)
+                        {
+                            ((struct ObjLink33C *)*pChild)->state = ((struct ObjLink33C *)*pChild)->childState;
+                            ((struct ObjLink33C *)*pChild)->b1 = 0;
+                        }
+                    }
+                }
+                if (((struct ObjLink33C *)obj)->restore)
+                {
+                    ((struct ObjLink33C *)obj)->state = ((struct ObjLink33C *)obj)->saved;
+                    ((struct ObjLink33C *)obj)->restore = 0;
+                }
+                ((struct Bit0 *)(obj + 0x33C))->b0 = 1;
+            }
+            ((struct Mid2At1 *)(obj + 0x33C))->mode = 0;
+        }
+    }
+}
+
+/* Turns obj into an attached child object: runs obj_init on it, sets the attached-child vtable, loads the
+ * object definition defIndex into it, clears its flags 20C bit 0 and 20F bit 1, and links it to `linked`.
+ * Returns obj. */
+u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked)
+{
+    u8 d8;
+
+    d8 = defIndex;
+    obj_init((struct FieldObj *)obj, a, b);
+    ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjAttachedChildClass;
+    init_object_from_def(d8, (struct DefObj *)linked, (struct DefObj *)obj);
+    ((struct Bit0 *)(obj + 0x20C))->b0 = 0;
+    ((struct Bit1 *)(obj + 0x20F))->b1 = 0;
+    ((struct ChildObj *)obj)->child = (struct ChildObj *)linked;
+    return (u32)obj;
+}
+
+/* Updates the link position of obj, then runs the attached child's update: the child's vtable slot
+ * at 0x70 is called with the child and the same arguments (b as a byte). */
+void forward_child_70(u8 *obj, u32 a, u32 b)
+{
+    struct ChildObj *child;
+    struct VtSlot *slot;
+    u8 b8;
+
+    b8 = b;
+    obj_update_link_pos((struct FieldObj *)obj, (struct FieldObj **)a, b8);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        slot = (struct VtSlot *)((u8 *)child->unk338 + 0x70);
+        ((u32 (*)())slot->fn)((u8 *)child + slot->offset, a, b8);
+    }
+}
+
+/* Steps obj toward its goal, then calls the attached child's vtable slot at 0x68 with the child
+ * and returns that result (the step's result if there is no child). */
+u32 forward_child_68(u8 *obj)
+{
+    struct ChildObj *child;
+    struct VtSlot *slot;
+    u32 result;
+
+    result = obj_step_toward_goal((struct ContactObj *)obj);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        slot = (struct VtSlot *)((u8 *)child->unk338 + 0x68);
+        result = ((u32 (*)())slot->fn)((u8 *)child + slot->offset);
+    }
+    return result;
+}
+
+/* Resolves obj's contacts against the list of objects (obj_resolve_contacts), then passes the same
+ * call to the attached child through the child's vtable slot at 0x60. */
+void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
+{
+    struct ChildObj *child;
+    struct VtSlot *entry;
+    u8 flag8;
+
+    flag8 = flag;
+    obj_resolve_contacts((struct ContactObj *)obj, (struct ContactObj **)list, count, flag8);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x60);
+        ((u32 (*)())entry->fn)((u8 *)child + entry->offset, list, count, flag8);
+    }
+}
+
+/* Clears obj's link fields, then passes the event on to its child through the child's vtable
+ * slot at 0x58. */
+void forward_child_58(u8 *obj)
+{
+    struct ChildObj *child;
+    struct VtSlot *entry;
+
+    obj_reset_link_fields((struct FieldObj *)obj);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x58);
+        ((u32 (*)())entry->fn)((u8 *)child + entry->offset);
+    }
+}
+
+/* Runs obj's own entry step (obj_emit_entry) with a and b, then passes the same call to the attached child
+ * through the child's vtable slot at 0x50. If there is a child, its result is returned instead. */
+u32 forward_child_50(u8 *obj, u32 a, u32 b)
+{
+    struct ChildObj *child;
+    struct VtSlot *entry;
+    u32 result;
+
+    result = (u32)obj_emit_entry((struct ContactObj *)obj, (struct OamNode *)a, (struct ContactObj **)b);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x50);
+        result = ((u32 (*)())entry->fn)((u8 *)child + entry->offset, a, b);
+    }
+    return result;
+}
+
+/* Steps obj's animation sequence (obj_step_sequence), then passes the update to the attached child
+   through the child's vtable slot at 0x88. */
+void forward_child_88(u8 *obj)
+{
+    struct ChildObj *child;
+    struct VtSlot *entry;
+
+    obj_step_sequence((struct LedgeObj *)obj);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x88);
+        ((u32 (*)())entry->fn)((u8 *)child + entry->offset);
+    }
+}
+
+/* Updates obj's cell levels, then, if obj has a child, calls the child's routine in its vtable at
+   0x48 (through the slot's offset) on the child. */
+void forward_child_48(u8 *obj)
+{
+    struct ChildObj *child;
+    struct VtSlot *entry;
+
+    obj_update_cell_levels((struct ContactObj *)obj);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        entry = &child->unk338->slot48;
+        ((u32 (*)())entry->fn)((u8 *)child + entry->offset);
+    }
+}
+
+/* Moves obj to the camera position (camX, camY) and passes the same update to its attached child
+ * through the child's vtable slot at 0x40. */
+void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
+{
+    struct ChildObj *child;
+    struct VtSlot *entry;
+    s32 x;
+    s32 y;
+
+    x = (s16)camX;
+    y = (s16)camY;
+    obj_update_screen_pos((struct FieldObj *)obj, x, y, (struct FieldObj **)objs);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x40);
+        ((u32 (*)())entry->fn)((u8 *)child + entry->offset, x, y, objs);
+    }
+}
+
+// Syncs obj's sprite link, then runs the update of its attached child if the child is active.
+void forward_child_flag_20(u8 *obj, u32 unused1, u32 unused2, u32 c)
+{
+    struct ChildObj *child;
+    struct ObjVtable *vt;
+
+    obj_sync_sprite_link((struct FieldObj *)obj, unused1, unused2, c);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        if (child->activeFlags & 1)
+        {
+            vt = child->unk338;
+            vt->update((u8 *)child + vt->thisOffset);
+        }
+    }
+}
+
+/* Refreshes obj's dirty state, then calls the child's slot28 method (through the child's vtable). */
+void forward_child_28(u8 *obj)
+{
+    struct ChildObj *child;
+    struct ObjVtable *vtable;
+
+    obj_refresh_dirty((struct FieldObj *)obj);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        vtable = child->unk338;
+        ((u32 (*)())vtable->slot28.fn)((u8 *)child + vtable->slot28.offset);
+    }
+}
+
+/* Refreshes obj's motion state with force, then passes the same call on to its child through the
+ * child's vtable slot at 0x30. */
+void forward_child_30(u8 *obj, u32 force)
+{
+    struct ChildObj *child;
+    struct ObjVtable *vt;
+
+    obj_refresh_motion_state((struct FieldObj *)obj, force);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        vt = child->unk338;
+        ((u32 (*)())vt->slot30.fn)((u8 *)child + vt->slot30.offset, force);
+    }
+}
+
+/* Saves the object's sub-sprite fields, then calls the attached child's slot 0x18 method on the child. */
+void forward_child_18(u8 *obj)
+{
+    struct ChildObj *child;
+    struct ObjVtable *vt;
+
+    obj_copy_sub_fields((struct FieldObj *)obj);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        vt = child->unk338;
+        ((u32 (*)())vt->slot18.fn)((u8 *)child + vt->slot18.offset);
+    }
+}
+
+// Initialises obj with obj_create_sub, then passes the same arguments on to the child object's slot-10 method.
+void forward_child_10(u8 *obj, u32 a, u32 b, u32 d)
+{
+    struct ChildObj *child;
+    struct ObjVtable *vt;
+
+    obj_create_sub((struct FieldObj *)obj, (const u16 *)a, (const u16 *)b, (void *)d);
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        vt = child->unk338;
+        ((u32 (*)())vt->slot10.fn)((u8 *)child + vt->slot10.offset, a, b, d);
+    }
+}
+
+/* Clears the object's game flag (its unk22C_10 id, offset 0x960). When the object's 0x10 flag is set,
+   the child is marked active (bit 0 of its byte 0x20C) and the vtable's update runs on the object
+   at vtable->thisOffset. */
+void obj_update_child(struct ChildObj *obj)
+{
+    struct ObjVtable *vtable;
+
+    set_flag(gUnk_03000FC0 + 0x38C, 0, obj->unk22C_10 + 0x960, 0);
+    if (obj->flags & 0x10)
+    {
+        ((u8 *)obj->child)[0x20C] |= 1;
+        vtable = obj->unk338;
+        vtable->update((u8 *)obj + vtable->thisOffset);
+    }
+}
+
+static inline void obj_base_teardown(u8 *obj, u32 flags)
+{
+    ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjBaseClass;
+    if (flags & 1)
+    {
+        heap_free_b(obj);
+    }
+}
+
+/*
+ * Tears down an object that forwards to a child: switches it to the forward class,
+ * tears the child down through the child's slot8 hook (mode 3), then does the base
+ * teardown, which frees the object when flags bit 0 is set.
+ */
+void obj_teardown(u8 *obj, u32 flags)
+{
+    struct ChildObj *child;
+    struct ObjVtable *vt;
+
+    ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjForwardChildClass;
+    child = ((struct ChildObj *)obj)->child;
+    if (child != NULL)
+    {
+        vt = child->unk338;
+        ((u32 (*)())vt->slot8.fn)((u8 *)child + vt->slot8.offset, 3);
+    }
+    obj_base_teardown(obj, flags);
 }
