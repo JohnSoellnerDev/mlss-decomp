@@ -55,8 +55,8 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 
 struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-void sub_08117380(void *display);
-void sub_0811733C(void *display, u32 value);
+void sub_08117380(struct MenuTable *obj);
+void sub_0811733C(struct MenuTable *obj, u32 fade);
 u32 atan2_angle(s32 x, s32 y);
 
 struct Lo77
