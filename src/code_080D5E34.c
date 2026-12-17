@@ -22,6 +22,7 @@
 #include "hero/body_steps.h"
 #include "hero/hero_inline.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -42,17 +43,6 @@ extern struct World *gWorld;
 extern const u8 gRoom149Layer1[];
 
 
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-/* Bits 2-3 of the world's mode byte other than those in key are set. */
-static inline u32 world_mode_other_keys(u32 key)
-{
-    return (gWorld->mode.bits.m2 & ~key) != 0;
-}
 
 /*
  * Spawns effect 0x2F7D at the owner, puts hero B (if active) and its child into action 4, sends

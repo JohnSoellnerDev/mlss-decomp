@@ -22,6 +22,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -30,17 +31,6 @@ extern struct World *gWorld;
 
 /* HeroBody.mode bits 1-2: 2 or 4 means the body is drawn. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2_or_more(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
-
 
 void hero_pair_confirm_85ec(struct HeroBody *body)
 {
@@ -100,7 +90,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
             body_set_pose(2, b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)b);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(a, b, partner);
@@ -135,7 +125,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     b->unkAE = (b->unkAE & 0xFFF) | 0x1000;

@@ -26,6 +26,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -42,26 +43,6 @@ extern struct World *gWorld;
 extern u8 *gParty;
 
 
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2_or_more(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
 static inline s32 arc_mark(s32 dist, s32 total)
@@ -672,7 +653,7 @@ void hero_b_step_window_4008(struct HeroBody *owner)
             obj_free_parts((struct SpriteObj *)b_body);
             obj_free_parts((struct SpriteObj *)a_body);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(a_body, b_body, partner);
@@ -708,7 +689,7 @@ void hero_b_step_window_4008(struct HeroBody *owner)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x1000;
@@ -930,7 +911,7 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
             body_set_pose(1, bodyB, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)bodyB);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(bodyA, bodyB, partner);
@@ -965,7 +946,7 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     bodyB->unkAE = (bodyB->unkAE & 0xFFF) | 0x1000;

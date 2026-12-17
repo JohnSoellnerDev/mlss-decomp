@@ -11,6 +11,7 @@
 #include "actor/actor_candidates.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -88,16 +89,6 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
             p->sprite->frame = 0x10;
         p = p->next;
     }
-}
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2_or_more(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 /* Waits for hero A's current animation to finish, then starts the pair action: hero A's child
@@ -460,7 +451,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
             body_set_pose(2, body_b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)body_b);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     frames_full(body_a, body_b, partner);
@@ -495,7 +486,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
@@ -671,7 +662,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
             body_set_pose(2, body_b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)body_b);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     frames_full(body_a, body_b, partner);
@@ -706,7 +697,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;

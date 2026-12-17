@@ -17,6 +17,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -90,16 +91,6 @@ extern struct World *gWorld;
 
 
 
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct Body *a, s32 x)

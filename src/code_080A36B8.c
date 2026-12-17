@@ -16,6 +16,7 @@
 #include "system/agb_main.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -29,16 +30,6 @@ extern struct World *gWorld;
 extern u8 *gParty;
 
 
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* Step of hero A's begin state: advances its body. Once the body's flag 0x20 is set, a walking
  * or jumping mode (2 or 4) starts a progress over 8 frames (0x4000 / 8 per frame), the hero's

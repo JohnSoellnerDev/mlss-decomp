@@ -23,6 +23,7 @@
 #include "hero/body_steps.h"
 #include "hero/hero_inline.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -52,16 +53,6 @@ extern struct World *gWorld;
 extern u8 *gParty;
 
 
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 // Pair move, first step: sets the top two bits of the world's mode byte, puts hero A's byte 0x75
 // (the draw depth) 8 below hero B's, and switches both drawn heroes to action 5 (anims 0x2035 for

@@ -16,6 +16,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -23,16 +24,6 @@ extern struct World *gWorld;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* Hero B steps toward hero A: its progress advances and its scale follows its height. Inside the step
    window the A key sets the top nibble of its timer (a pending command, low 12 bits kept). A pending

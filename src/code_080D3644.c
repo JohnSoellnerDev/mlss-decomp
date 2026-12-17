@@ -25,6 +25,7 @@
 #include "hero/body_steps.h"
 #include "hero/hero_inline.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -305,16 +306,6 @@ void hero_b_spawn_child_chain(struct HeroBody *body)
         body_b->unkAE = body_b->unkAE & 0xFFF;
         body->state = hero_b_step_window_d3c38;
     }
-}
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 /* Hero B steps through the window: frame and layer values when the progress passes the first mark,

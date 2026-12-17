@@ -14,21 +14,12 @@
 #include "hero/bros_pair_meet.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
 extern struct World *gWorld;
 
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
 
 /* Hero B's step while it waits for the player: its progress advances, and inside the step window
    the keys set the top nibble of the body's timer (a pending command, low 12 bits kept). A pending

@@ -341,7 +341,7 @@ void hero_b_pair_step_1948(struct HeroBody *body)
         {
             body_set_pose(3, hero_b, 0, -0x28);
             obj_free_parts((struct SpriteObj *)hero_b);
-            world_mode_or2();
+            world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
@@ -359,7 +359,7 @@ void hero_b_pair_step_1948(struct HeroBody *body)
 
     if (step_reached(hero_b, step_end))
     {
-        world_mode_or2();
+        world_mode_set_bit5();
         hero_b->unkAE = (hero_b->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
@@ -376,7 +376,7 @@ void hero_b_pair_step_1948(struct HeroBody *body)
     if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
-    world_mode_or2();
+    world_mode_set_bit5();
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 

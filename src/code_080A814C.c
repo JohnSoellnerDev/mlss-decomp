@@ -23,6 +23,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -123,26 +124,6 @@ void hero_b_sprite_grow_a_place(struct HeroBody *body)
 }
 
 
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2_or_more(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
 
 /* step_reached with an early exit: the label in front of the second test keeps the progress
    address from being derived from the step address. */
@@ -620,7 +601,7 @@ void hero_a_step_reach_input(struct HeroBody *body)
             obj_free_parts((struct SpriteObj *)body_b);
             obj_free_parts((struct SpriteObj *)body_a);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(body_a, body_b, partner);
@@ -656,7 +637,7 @@ void hero_a_step_reach_input(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;

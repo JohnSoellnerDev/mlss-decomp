@@ -24,6 +24,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -124,27 +125,6 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
             s->sprite->frame = 0x10;
         s = s->next;
     }
-}
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2_or_more(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-/* Bits 2-3 of the world's mode byte other than those in key are set. */
-static inline u32 world_mode_other_keys(u32 key)
-{
-    return (gWorld->mode.bits.m2 & ~key) != 0;
 }
 
 /* step_reached without the clamps, for a mark already in range. */
@@ -623,7 +603,7 @@ void hero_b_step_done_6274(struct HeroBody *body)
             body_set_pose(1, b, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)b);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(a, b, partner);
@@ -658,7 +638,7 @@ void hero_b_step_done_6274(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     b->unkAE = (b->unkAE & 0xFFF) | 0x1000;
@@ -916,7 +896,7 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
             body_set_pose(2, b, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)b);
             world_mode_set_bit5();
-            if (!world_mode_bit2_or_more())
+            if (!world_mode_bit2())
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(a, b, partner);
@@ -951,7 +931,7 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
         goto after_zero;
 
     world_mode_set_bit5();
-    if (world_mode_bit2_or_more())
+    if (world_mode_bit2())
         goto after_zero;
 
     b->unkAE = (b->unkAE & 0xFFF) | 0x1000;

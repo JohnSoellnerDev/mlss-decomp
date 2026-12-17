@@ -22,6 +22,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -39,16 +40,6 @@ extern s8 gJitterRange1[];
 
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* Spawns effect 0x2FE6 at hero A and sends hero A jumping (speed 0x600, pose 0x2034) to just beside and
    below the partner's top; the jump's height is the partner's top height plus 0x90 / (h * h / 0x40 + 12).

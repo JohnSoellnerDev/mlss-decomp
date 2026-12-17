@@ -17,6 +17,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -28,16 +29,6 @@ extern struct World *gWorld;
 
 /* HeroSprite.flags bit set when the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-static inline u32 world_mode_bit2(void)
-{
-    return (gWorld->mode.bits.m2 & ~2) != 0;
-}
 
 /* Once hero B's animation has finished: sound 0xAF, an active hero B plays action 0xB (0x2063), and
    an active hero A gets a fresh step of 10 frames (rate 0x4000 / 10, progress 0). Hero A's step marks

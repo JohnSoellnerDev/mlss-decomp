@@ -22,6 +22,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -54,27 +55,6 @@ u32 rand_below(u32 range, u32 rnd);
 
 
 
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
-
-static inline void world_mode_set_bit5(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
-/* Bits 2-3 of the world's mode byte other than those in key are set. */
-static inline u32 world_mode_other_keys(u32 key)
-{
-    return (gWorld->mode.bits.m2 & ~key) != 0;
-}
 
 /* Hero A's pair step: moves hero A by its jitter, then on the A key inside the window sets pose and
    timer mode 2, the end mark sets timer mode 1, and once the timer runs out the jitter link is

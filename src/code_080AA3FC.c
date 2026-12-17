@@ -20,6 +20,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -36,16 +37,6 @@ struct WorldFlagsCBits
 #define HERO_MOTION_DONE 0x20
 
 extern struct World *gWorld;
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* step_reached written with an early fail exit. */
 static inline u32 step_reached_fail(struct HeroBody *a, s32 x)

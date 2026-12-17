@@ -354,7 +354,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
         {
             body_set_pose(1, body_a, -0x2A, 0x10);
             obj_free_parts((struct SpriteObj *)body_a);
-            world_mode_or1();
+            world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
@@ -372,7 +372,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
 
     if (step_reached(body_a, end))
     {
-        world_mode_or1();
+        world_mode_set_bit4();
         body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             body_speed_100(body_a, body_b, partner);
@@ -389,7 +389,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
     if ((((struct HeroSysKeys *)&gSys)->keys & 1) == 0 && (gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
-    world_mode_or1();
+    world_mode_set_bit4();
     if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
@@ -835,7 +835,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
         if ((gSys.keys[1].pressed & 2) != 0)
         {
             obj_free_parts((struct SpriteObj *)heroB);
-            world_mode_or2();
+            world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
@@ -853,7 +853,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
 
     if (step_reached(heroA, stepEnd))
     {
-        world_mode_or2();
+        world_mode_set_bit5();
         heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             body_speed_100(heroA, heroB, partner);
@@ -870,7 +870,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
     if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
-    world_mode_or2();
+    world_mode_set_bit5();
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 

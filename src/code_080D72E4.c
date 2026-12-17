@@ -14,21 +14,12 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
 extern struct World *gWorld;
 
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* Hero B steps through the window: frame and layer values when the progress passes the first mark,
    a body part and pose for hero A on the A key, the timer mode at the end of the step, then the

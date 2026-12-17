@@ -357,7 +357,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
     /* the window has passed without a press */
     if (step_reached(body_b, windowEnd))
     {
-        world_mode_or1();
+        world_mode_set_bit4();
         body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_MISSED);
         if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
             frames_full(body_a, body_b, partner);
@@ -376,7 +376,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
         if ((gSys.keys[1].pressed & (KEY_A | KEY_B)) == 0)
             goto judged;
 
-    world_mode_or1();
+    world_mode_set_bit4();
     if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto judged;
 

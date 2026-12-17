@@ -25,6 +25,7 @@
 #include "gfx/sprite_parts.h"
 #include "hero/body_steps.h"
 #include "battle/partner_contact.h"
+#include "hero/world_mode.h"
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -204,16 +205,6 @@ extern struct Sys gSys;
 #define KEY_A 1
 #define KEY_B 2
 
-
-static inline void world_mode_set_bit4(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
-static inline u32 world_mode_bit3(void)
-{
-    return (gWorld->mode.bits.m2 & ~1) != 0;
-}
 
 /* Hero A holds a node: moves the node with the sprite, takes the A/B press that drops it on the
    partner, and, once the link flag (0x20) is set, releases the node and hands over to
@@ -900,11 +891,6 @@ void hero_b_spawn_node_66c8(struct HeroBody *body)
     }
 }
 
-static inline void world_mode_bits_set_2(void)
-{
-    gWorld->mode.bits.f45 |= 2;
-}
-
 /*
  * Hero B holds a node: moves the node with the sprite, takes the B press (or A/B) that drops it on the
  * partner, and, once the link flag (0x20) is set, releases the node and hands over to
@@ -940,7 +926,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
         goto after_zero;
     if (step_reached(heroBody, progressEnd))
     {
-        world_mode_bits_set_2();
+        world_mode_set_bit5();
         heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
         goto after_zero;
     }
@@ -948,7 +934,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
         goto after_zero;
     if (!(gSys.keys[1].pressed & (KEY_A | KEY_B)))
         goto after_zero;
-    world_mode_bits_set_2();
+    world_mode_set_bit5();
     if ((((u32)gWorld->mode.byte << 28) >> 30 & ~2) != 0)
         goto after_zero;
     heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
@@ -1018,7 +1004,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
         goto after_zero;
     if (step_reached(heroBody, progressEnd))
     {
-        world_mode_bits_set_2();
+        world_mode_set_bit5();
         heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
         goto after_zero;
     }
@@ -1026,7 +1012,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
         goto after_zero;
     if (!(gSys.keys[1].pressed & 3))
         goto after_zero;
-    world_mode_bits_set_2();
+    world_mode_set_bit5();
     if ((((u32)gWorld->mode.byte << 28) >> 30 & ~2) != 0)
         goto after_zero;
     heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;

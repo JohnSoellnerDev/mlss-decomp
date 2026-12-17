@@ -1123,7 +1123,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   }
   if (step_reached(heroA, landing))
   {
-    world_mode_or1();
+    world_mode_set_bit4();
     heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
     if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
     {
@@ -1148,7 +1148,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
       goto judged;
     }
   }
-  world_mode_or1();
+  world_mode_set_bit4();
   if ((gWorld->mode.bits.m2 & (~1)) != 0)
   {
     goto judged;

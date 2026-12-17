@@ -15,6 +15,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "struct/sys.h"
+#include "hero/world_mode.h"
 
 extern struct Sys gSys;
 
@@ -218,11 +219,6 @@ void hero_a_place_at_child_target(struct Body *body)
     }
 }
 
-static inline void world_mode_or1(void)
-{
-    gWorld->mode.bits.f45 |= 1;
-}
-
 /* Previous progress within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct Body *a, s32 x)
 {
@@ -391,7 +387,7 @@ void hero_a_step_window_20e8(struct Body *body)
         {
             body_set_pose(2, (struct HeroBody *)heroA, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroA);
-            world_mode_or1();
+            world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
@@ -409,7 +405,7 @@ void hero_a_step_window_20e8(struct Body *body)
 
     if (step_reached(heroA, end))
     {
-        world_mode_or1();
+        world_mode_set_bit4();
         heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             speeds_normal(heroA, heroB, partner);
@@ -429,7 +425,7 @@ void hero_a_step_window_20e8(struct Body *body)
             goto after_zero;
     }
 
-    world_mode_or1();
+    world_mode_set_bit4();
     if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
