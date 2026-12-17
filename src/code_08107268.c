@@ -159,14 +159,6 @@ struct MarkerNode
     struct MarkerNode *next;
 };
 
-struct MarkerPose
-{
-    u8 filler0[6];
-    u16 unk6;
-    u8 filler8[0x34 - 0x8];
-    struct MarkerNode *ring;
-};
-
 struct MarkerLink
 {
     u16 unk0; /* the unit sprite's screen x */
@@ -206,7 +198,7 @@ struct MarkerObj
     u8 filler7F[0xE4 - 0x7F];
     struct MarkerData *data;
     u8 fillerE8[0x118 - 0xE8];
-    struct MarkerPose *poseCache;
+    struct Sprite *poseCache;
     u8 filler11C[0x11E - 0x11C];
     u16 flags11E;
     u8 filler120[0x122 - 0x120];

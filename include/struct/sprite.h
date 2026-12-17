@@ -46,7 +46,9 @@ struct Sprite
     u8 flags29;
     s16 unk2A;
     s16 unk2C;
-    u8 filler2E[0x5C - 0x2E];
+    u8 filler2E[0x34 - 0x2E];
+    struct MarkerNode *ring;
+    u8 filler38[0x5C - 0x38];
     void (*callback5C)();
     void *data60;
     u8 filler64[0xBA - 0x64];

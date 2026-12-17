@@ -736,7 +736,7 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
 
 /* Returns the pose with the lowest order (unkE) among the actor's visible children and
    those of every record in its ring; the actor's own pose is the starting candidate. */
-void *find_lowest_order_pose(struct Actor *obj)
+struct Sprite *find_lowest_order_pose(struct Actor *obj)
 {
     struct Sprite *lowest = obj->sprite;
     struct Actor *child;

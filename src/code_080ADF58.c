@@ -28,7 +28,9 @@ struct HeroLowFlagBits
 
 extern struct World *gWorld;
 
-struct Sprite *find_lowest_order_pose(struct Actor *body);
+struct Sprite;
+struct Actor;
+struct Sprite *find_lowest_order_pose(struct Actor *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 a, u32 b);
 

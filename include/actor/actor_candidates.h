@@ -27,7 +27,7 @@ void obj_place_step(struct Actor *obj);
 void obj_finish_placement(struct Actor *obj);
 u32 lookup_part(); /* callers pass different numbers of arguments */
 u32 lookup_slot(); /* callers pass different numbers of arguments */
-void *find_lowest_order_pose(struct Actor *obj);
+struct Sprite *find_lowest_order_pose(struct Actor *obj);
 void arbitrate_candidates(struct Actor *owner);
 void clear_candidate_pair(struct Actor *obj);
 void schedule_pose_task(struct Actor *obj);
