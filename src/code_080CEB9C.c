@@ -47,8 +47,8 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     s32 mid;
     u32 mode_bits;
 
-    hero_a = &gWorld->heroA->body;
-    hero_b = &gWorld->heroB->body;
+    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_motion((struct Actor *)hero_a->child);
@@ -183,7 +183,7 @@ after_zero:
    hero_b_match_partner. */
 void hero_b_follow_tracked_place(struct HeroBody *body)
 {
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
     s32 x;
     s32 y;

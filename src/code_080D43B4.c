@@ -32,9 +32,9 @@ extern struct KeyState gSys;
    target position plus its offset, and moves on to hero_b_link_partner_step16. */
 void hero_pair_anim_place_b_at_partner(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s32 x;
@@ -75,8 +75,8 @@ void hero_pair_anim_place_b_at_partner(struct HeroBody *body)
  */
 void hero_b_link_partner_step16(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     struct HeroData *data;
@@ -128,9 +128,9 @@ void hero_b_link_partner_step16(struct HeroBody *body)
  */
 void hero_pair_place_both_finish_adv(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -236,7 +236,7 @@ void hero_pair_place_both_finish_adv(struct HeroBody *body)
    if it has one, and moves on to hero_b_place_at_a_height. */
 void hero_b_child_align_finish(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     obj_release((struct PoolObj *)body_b->child->child);
@@ -262,8 +262,8 @@ void hero_b_child_align_finish(struct HeroBody *body)
  * hero_b_step_keys_d4a18. */
 void hero_b_place_at_a_height(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 fixedX;
     s32 fixedY;

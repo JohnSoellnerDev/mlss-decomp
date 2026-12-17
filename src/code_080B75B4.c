@@ -40,8 +40,8 @@ extern struct KeyState gSys;
    (song_play_at_volume would fit set_slot_value: it queues a song and sets player 0's volume.) */
 void hero_pair_settle(void)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((hero_b->sprite->flags & 8) != 0)
     {
@@ -86,8 +86,8 @@ void hero_a_place_at_b(struct HeroBody *body)
 
     mode = gWorld->modeByte;
     gWorld->modeByte = mode | 0xC0;
-    hero_a = &gWorld->heroA->body;
-    hero_b = &gWorld->heroB->body;
+    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     find_frame_entry((struct FrameObj *)hero_a, 0);
     set_slot_value(0x2B, -1);
     if (HERO_MODE_ACTIVE(hero_a->mode))
@@ -118,9 +118,9 @@ void hero_a_place_at_b(struct HeroBody *body)
    B is sent towards its target, A takes B's position and the landing effect spawns. */
 void hero_a_join_b(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *a = &hero_a->body;
-    struct HeroBody *b = &gWorld->heroB->body;
+    struct HeroBody *b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 x;
     s32 y;
     s32 z;
@@ -173,8 +173,8 @@ void hero_b_step_frames_7954(struct HeroBody *body)
     s32 lead6;
     void (*fn)(struct HeroBody *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     full = 0x4000;

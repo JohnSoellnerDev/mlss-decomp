@@ -41,7 +41,7 @@ s32 rand_below(s32 range, u32 seed);
    32 pixels above the target's height (motion offsets 0x700). Continues in hero_b_step_slot_anim. */
 void hero_b_place_at_target(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *heroB = &hero->body;
     struct HeroData *data;
     s32 homeX;
@@ -90,7 +90,7 @@ void hero_b_place_at_target(struct HeroBody *body)
  */
 void hero_b_pair_finish(void)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body = &hero->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -157,7 +157,7 @@ void hero_b_pair_finish(void)
  */
 void hero_a_pick_partner(struct HeroBody *body)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *target = body->partner;
     struct World *world;
     struct Hero *enemy;
@@ -257,9 +257,9 @@ void hero_a_approach_91e0(struct HeroBody *body)
     s32 lead12;
     s32 lead8;
 
-    hero = gWorld->heroA;
+    hero = gWorld->slots[HERO_SLOT_A];
     a = &hero->body;
-    b = &gWorld->heroB->body;
+    b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     step_motion((struct Actor *)a);

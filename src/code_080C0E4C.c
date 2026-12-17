@@ -28,7 +28,7 @@ extern struct World *gWorld;
    rebuild. */
 void hero_a_visible_place_finish(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -76,8 +76,8 @@ void hero_a_visible_place_finish(struct HeroBody *body)
    and clears its state to enter the finish rebuild. */
 void hero_b_active_place_and_finish(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     struct HeroData *data;
@@ -159,7 +159,7 @@ void hero_b_active_place_and_finish(struct HeroBody *body)
  * hero_b_shift_place_pose_next. */
 void hero_b_start_anim_f(struct HeroBody *body)
 {
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (HERO_MODE_ACTIVE(hero_b->mode))
     {
@@ -188,7 +188,7 @@ void step_end_and_partner_next(struct HeroBody *body)
  * hero moves on to hero_b_place_last_pose. */
 void hero_b_wait_visible_anim_e(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -205,7 +205,7 @@ void hero_b_wait_visible_anim_e(struct HeroBody *body)
  * pixels, and clears its state so the body has no further step. */
 void hero_b_fx_and_end(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 px;
     s32 py;
     s32 pz;
@@ -232,7 +232,7 @@ void hero_b_fx_and_end(struct HeroBody *body)
  * hero_pair_place_finish_a_sprite. */
 void hero_a_wait_visible_anim_33(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     if ((body_a->sprite->flags & 8) != 0)
     {
@@ -250,7 +250,7 @@ void hero_a_wait_visible_anim_33(struct HeroBody *body)
  * this body on to hero_b_sprite_place_mirror. */
 void hero_b_anim_c_then_clear(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0x38, -1);
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -267,7 +267,7 @@ void hero_b_anim_c_then_clear(struct HeroBody *body)
    animation 0x2024 and holds the sprite on its last frame. Then the body moves on to hero_a_sprite_place_partner. */
 void hero_a_wait_visible_anim_24(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     if ((body_a->sprite->flags & 8) != 0)
     {
@@ -285,7 +285,7 @@ void hero_a_wait_visible_anim_24(struct HeroBody *body)
  * hero_pair_place_finish_b_sprite. */
 void hero_b_active_fx(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 px;
     s32 py;
     s32 pz;

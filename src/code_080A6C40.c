@@ -42,7 +42,7 @@ extern u8 *gParty;
    hero_b_active_link_to_partner_alt. */
 void hero_b_drop_node_6c40(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *heroB = &hero->body;
 
     sound_stop_song(0x87);
@@ -71,7 +71,7 @@ void hero_b_drop_node_6c40(struct HeroBody *body)
  */
 void hero_b_sprite_step_15_6d00(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
@@ -90,7 +90,7 @@ void hero_b_sprite_step_15_6d00(struct HeroBody *body)
    hero_b_gate_place_pair_6e34. */
 void hero_b_ready_step_6d78(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero->body;
 
     state_stack_advance_progress((struct Actor *)body_b);
@@ -121,9 +121,9 @@ void hero_b_ready_step_6d78(struct HeroBody *body)
 void hero_b_gate_place_pair_6e34(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *heroA = world->heroA;
+    struct Hero *heroA = world->slots[HERO_SLOT_A];
     struct HeroBody *bodyA = &heroA->body;
-    struct HeroBody *bodyB = &world->heroB->body;
+    struct HeroBody *bodyB = &world->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     u8 *mode;
     struct HeroSprite *sprite;
@@ -225,7 +225,7 @@ void hero_b_gate_place_pair_6e34(struct HeroBody *body)
    one frame (rate 0x4000 / 1); then waits in hero_b_active_link_to_partner. */
 void hero_b_drop_node_702c(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *heroB = &hero->body;
 
     sound_stop_song(0x156);
@@ -250,7 +250,7 @@ void hero_b_drop_node_702c(struct HeroBody *body)
    and hands the body on to hero_b_ready_step_7160. */
 void hero_b_sprite_step_18_70e8(struct HeroBody *body)
 {
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
 
     if ((bodyB->sprite->flags & 8) != 0)
@@ -270,7 +270,7 @@ void hero_b_sprite_step_18_70e8(struct HeroBody *body)
    hero_pair_place_finish_on_b_active, which sends both heroes home. */
 void hero_b_ready_step_7160(struct HeroBody *body)
 {
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
 
     state_stack_advance_progress((struct Actor *)bodyB);
@@ -301,9 +301,9 @@ void hero_b_ready_step_7160(struct HeroBody *body)
 void hero_pair_place_finish_on_b_active(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *heroA = world->heroA;
+    struct Hero *heroA = world->slots[HERO_SLOT_A];
     struct HeroBody *bodyA = &heroA->body;
-    struct HeroBody *bodyB = &world->heroB->body;
+    struct HeroBody *bodyB = &world->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     u8 *mode;
     struct HeroSprite *sprite;
@@ -404,7 +404,7 @@ void hero_pair_place_finish_on_b_active(struct HeroBody *body)
    partner, counts the link and hands the body to hero_b_sprite_step_18_70e8. */
 void hero_b_active_link_to_partner(struct HeroBody *body)
 {
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner;
 
     partner = body->partner;
@@ -424,7 +424,7 @@ void hero_b_active_link_to_partner(struct HeroBody *body)
  * 0x08018005, counts the hit and moves this body on to hero_b_sprite_step_15_6d00. */
 void hero_b_active_link_to_partner_alt(struct HeroBody *body)
 {
-    struct HeroBody *hero = &gWorld->heroB->body;
+    struct HeroBody *hero = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner;
 
     partner = body->partner;
@@ -459,8 +459,8 @@ s32 pair_start_pose_then_place(struct HeroBody *body)
     record = *party - (pose * 0x3C + 0x3C);
     data->poseValue = *(u16 *)(record + 0x2A);
     world = gWorld;
-    hero_a_body = &world->heroA->body;
-    hero_b_body = &world->heroB->body;
+    hero_a_body = &world->slots[HERO_SLOT_A]->body;
+    hero_b_body = &world->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     hero_b_body->partner = partner;
     hero_a_body->partner = partner;

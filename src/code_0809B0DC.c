@@ -307,7 +307,7 @@ void seek_hero(struct HeroBody *body)
         s32 dy8;
         s32 dist;
 
-        hero = ((struct { u8 filler0[0x58]; struct Hero *slots[8]; } *)gWorld)->slots[i + 6];
+        hero = gWorld->slots[HERO_SLOT_A + i];
         heroBody = &hero->body;
         if ((heroBody->unk76 & 6) != 2)
             continue;
@@ -392,8 +392,8 @@ void seek_hero(struct HeroBody *body)
  * released, and the body switches to place_at_focus_y. */
 void fall_and_release(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
 
     body->z += (s16)body->unkB2;
@@ -570,7 +570,7 @@ void start_anim4_fx(struct HeroBody *body)
  * follow_hero_anim. */
 void start_anim_by_hero(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *partner = body->partner;
 
     if (body->unk9C != 0)
@@ -594,7 +594,7 @@ void start_anim_by_hero(struct HeroBody *body)
  * and the partner is still alive: player A's partner plays action 4, anyone else's plays action 7. */
 void start_anim_by_partner(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *partner = body->partner;
 
     if (body->sprite->flags & 8)
@@ -647,8 +647,8 @@ void fx_then_stop(struct HeroBody *body)
 void choose_hero_target(struct HeroBody *body)
 {
     u8 unused[4];
-    struct HeroBody *heroA = &gWorld->heroA->body;
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *target = body->partner;
 
     state_stack_advance_progress((struct Actor *)body);

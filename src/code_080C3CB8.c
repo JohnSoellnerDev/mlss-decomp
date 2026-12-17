@@ -44,8 +44,8 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
     u32 mode_bits;
     void (*next_state)(struct HeroBody *);
 
-    hero_a = &gWorld->heroA->body;
-    hero_b = &gWorld->heroB->body;
+    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_start = 0x4000;
@@ -167,7 +167,7 @@ after_zero:
    its home position (action 5) and go on to hero_a_active_fx_anim_ready_alt. */
 void hero_a_active_link_place_finish_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *partner = body->partner;
 
     step_motion((struct Actor *)body_a);
@@ -206,7 +206,7 @@ void hero_a_active_link_place_finish_alt(struct HeroBody *body)
    still in play (mode 2 or 4), and goes on to hero_pair_place_and_finish_alt2. */
 void hero_a_active_fx_anim_ready_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     step_motion((struct Actor *)body_a);
     if ((body_a->flags & 0x20) != 0)
@@ -228,8 +228,8 @@ void hero_a_active_fx_anim_ready_alt(struct HeroBody *body)
 // and hand over to finish_rebuild_checked.
 void hero_pair_place_and_finish_alt2(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((body_a->sprite->flags & 8) != 0)
     {

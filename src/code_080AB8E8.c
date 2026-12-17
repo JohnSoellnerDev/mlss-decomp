@@ -38,8 +38,8 @@ extern struct World *gWorld;
 void hero_a_link_to_partner_fx(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 scale;
     s32 result;
@@ -103,7 +103,7 @@ void hero_a_link_to_partner_fx(struct HeroBody *body)
    hero_a_active_fx_mirror. */
 void hero_a_active_set_targets(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
@@ -132,7 +132,7 @@ void hero_a_active_set_targets(struct HeroBody *body)
    hero_pair_place_finish_sprite. */
 void hero_a_active_fx_mirror(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
 
     step_motion((struct Actor *)body_a);
@@ -156,9 +156,9 @@ void hero_a_active_fx_mirror(struct HeroBody *body)
 void hero_pair_place_finish_sprite(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = world->heroB;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -231,9 +231,9 @@ void hero_pair_place_finish_sprite(struct HeroBody *body)
 void hero_a_on_partner(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 arcHeight;
 
@@ -279,8 +279,8 @@ void hero_a_on_partner(struct HeroBody *body)
 void hero_a_active_step_12(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     s32 scale;
 
     step_motion((struct Actor *)body_a);
@@ -313,7 +313,7 @@ void hero_a_active_step_12(struct HeroBody *body)
    its offsets, and this body goes on in hero_a_step_threshold_c16c. */
 void hero_a_active_follow_b_aux(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
 

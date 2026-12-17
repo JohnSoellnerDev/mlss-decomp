@@ -103,7 +103,7 @@ void set_motion_start(struct ActorObj *obj, u32 value);
  */
 void hero_b_partner_place_height(struct ActorObj *obj)
 {
-    struct ActorObj *body = &gWorld->heroB->body;
+    struct ActorObj *body = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorObj *owner = obj->owner;
     u32 mode;
 
@@ -148,7 +148,7 @@ void hero_b_partner_place_height(struct ActorObj *obj)
  */
 void hero_b_follow_child_pos_then_next(struct ActorObj *obj)
 {
-    struct ActorObj *heroB = &gWorld->heroB->body;
+    struct ActorObj *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorObj *owner = obj->owner;
     u32 mode;
 
@@ -196,9 +196,9 @@ void hero_pair_active_finish_both(struct ActorObj *obj)
     s32 y;
     s32 h;
 
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
-    bodyB = &gWorld->heroB->body;
+    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     if (bodyB->pose->flags & 8)
     {
         obj_release((struct PoolObj *)bodyB->child);
@@ -289,7 +289,7 @@ void hero_pair_active_finish_both(struct ActorObj *obj)
  * its target position in an arc 0x30 above it and stops in obj_stop_b. */
 void hero_b_link_a(struct ActorObj *obj)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct ActorObj *body = &hero->body;
     struct ActorObj *hitObj = obj;
     struct ActorPart *part;
@@ -344,7 +344,7 @@ void hero_b_link_a(struct ActorObj *obj)
    hero_b_active_a. */
 void hero_b_unlink_a(struct ActorObj *obj)
 {
-    struct ActorObj *heroB = &gWorld->heroB->body;
+    struct ActorObj *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorObj *owner = obj->owner;
     u32 mode;
 
@@ -379,7 +379,7 @@ void hero_b_unlink_a(struct ActorObj *obj)
  */
 void hero_b_active_a(struct ActorObj *obj)
 {
-    struct ActorObj *body = &gWorld->heroB->body;
+    struct ActorObj *body = &gWorld->slots[HERO_SLOT_B]->body;
     u32 mode;
     u16 arcHeight;
 
@@ -417,7 +417,7 @@ void hero_b_active_a(struct ActorObj *obj)
  */
 void hero_b_flagged_a(struct ActorObj *obj)
 {
-    struct ActorObj *body = &gWorld->heroB->body;
+    struct ActorObj *body = &gWorld->slots[HERO_SLOT_B]->body;
     u32 mode;
 
     step_motion(body);
@@ -461,9 +461,9 @@ void heroes_step(struct ActorObj *obj)
     s32 y;
     s32 h;
 
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
-    bodyB = &gWorld->heroB->body;
+    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     if (bodyB->pose->flags & HERO_SPRITE_ANIM_DONE)
     {
         set_slot_value(0x53, -1);
@@ -552,7 +552,7 @@ void heroes_step(struct ActorObj *obj)
    knocked back home in an arc, and obj_stop_a waits for it to land. */
 void hero_b_link_b(struct ActorObj *target)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
     struct ActorObj *body = &hero->body;
     struct ActorObj *hitObj = target;
     struct ActorPart *part;
@@ -662,7 +662,7 @@ void obj_stop_b(struct ActorObj *obj)
  * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
 void hero_b_copy_pos(struct ActorObj *actor)
 {
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct ActorObj *body = &heroB->body;
 
     step_motion_checked(body);
@@ -680,7 +680,7 @@ void hero_b_copy_pos(struct ActorObj *actor)
  * sprite mode are cleared, and obj moves on to hero_b_step16_when_a_free. */
 void hero_b_end_a(struct ActorObj *obj)
 {
-    struct ActorObj *body = &gWorld->heroB->body;
+    struct ActorObj *body = &gWorld->slots[HERO_SLOT_B]->body;
     u32 mode;
 
     step_motion(body);

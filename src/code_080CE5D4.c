@@ -42,8 +42,8 @@ extern const u8 gUnk_0800E210[];
  * 0x380), and the state moves on to hero_b_active_link_partner_anchor. */
 void hero_b_child_follow_partner(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
 
@@ -78,8 +78,8 @@ void hero_b_child_follow_partner(struct HeroBody *body)
  * hero_b_finish_child_anim9_alt. */
 void hero_b_active_link_partner_anchor(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
 
@@ -114,8 +114,8 @@ void hero_b_active_link_partner_anchor(struct HeroBody *body)
  */
 void hero_pair_place_both_finish_sprite(struct HeroBody *body)
 {
-    struct HeroBody *bodyA = &gWorld->heroA->body;
-    struct HeroBody *bodyB = &gWorld->heroB->body;
+    struct HeroBody *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((bodyB->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -189,9 +189,9 @@ void hero_pair_place_both_finish_sprite(struct HeroBody *body)
  * hero_a_child_window_eb9c. */
 void hero_a_spawn_linked_child(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     struct HeroBody *child;
     struct HeroBody *aChild;

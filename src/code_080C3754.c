@@ -36,7 +36,7 @@ extern struct World *gWorld;
    and plays its action 5 before handing over to hero_a_active_fx_anim_ready. */
 void hero_a_active_link_place_finish(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *partner = body->partner;
 
     step_motion((struct Actor *)body_a);
@@ -76,7 +76,7 @@ void hero_a_active_link_place_finish(struct HeroBody *body)
    hands over to hero_pair_place_and_finish_alt. */
 void hero_a_active_fx_anim_ready(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     step_motion((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_MOTION_DONE) != 0)
@@ -97,8 +97,8 @@ void hero_a_active_fx_anim_ready(struct HeroBody *body)
    spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
 void hero_pair_place_and_finish_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -180,8 +180,8 @@ void hero_pair_mode_and_ready_anims(struct HeroBody *body)
     mode = gWorld->modeByte;
     mode |= 0xC0;
     gWorld->modeByte = mode;
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     body_a->sprite->scale = 0x100;
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
@@ -201,8 +201,8 @@ void hero_pair_mode_and_ready_anims(struct HeroBody *body)
    low 12 bits of A's timer and hands over to hero_a_walk_to_partner_3cb8. */
 void hero_b_visible_anim_b_rate_a_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {

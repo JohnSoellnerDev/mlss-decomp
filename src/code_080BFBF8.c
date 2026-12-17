@@ -51,9 +51,9 @@ s32 rand_below(s32 n, u32 seed);
    hero B walks under it over 12 frames. Then hero_b_after_hand_over takes over. */
 void hero_a_hand_over(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
 
     state_stack_advance_progress((struct Actor *)body_a);
@@ -107,8 +107,8 @@ void hero_a_hand_over(struct HeroBody *body)
  * to face the other way, then moves on to hero_a_active_setup. */
 void hero_b_after_hand_over(struct HeroBody *body)
 {
-    struct HeroBody *heroBodyA = &gWorld->heroA->body;
-    struct HeroBody *heroBodyB = &gWorld->heroB->body;
+    struct HeroBody *heroBodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroBodyB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)heroBodyA);
     step_motion((struct Actor *)heroBodyB);
@@ -129,8 +129,8 @@ void hero_b_after_hand_over(struct HeroBody *body)
    data target, offset by (0x10, 0x18, 8), and hero_b_take_a_position takes over. */
 void hero_a_active_setup(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     s32 fixedX;
     s32 fixedY;
@@ -180,9 +180,9 @@ void hero_a_active_setup(struct HeroBody *body)
    plays action 0x11 with sprite 0x2062 and waits in hero_b_visible_place. */
 void hero_b_take_a_position(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     s32 fixedX;
     s32 fixedY;
@@ -242,7 +242,7 @@ void hero_b_take_a_position(struct HeroBody *body)
    hero_b_take_a_position. */
 void hero_b_visible_place(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     s32 fixedX;
     s32 fixedY;
@@ -288,7 +288,7 @@ void hero_b_visible_place(struct HeroBody *body)
    8-frame progress and moves on to hero_b_follow_partner. */
 void link_partner_and_hero_b(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
 
     partner->unkA8 = 1;
@@ -325,8 +325,8 @@ static inline s32 rand_span(s32 lo, s32 hi)
    partner's target and takes its pose, hero A gets its jitter, then the timer decides the next state. */
 void hero_b_follow_partner(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s16 count;
@@ -402,8 +402,8 @@ void hero_b_follow_partner(struct HeroBody *body)
    gets its step rate and the pair goes on to the timer step. */
 void hero_b_step_and_release(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     u32 wide_lo;
@@ -494,8 +494,8 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
     s32 lower;
     void (*fn)(struct HeroBody *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     markA = 0x4000;
     markB = 0x4000;

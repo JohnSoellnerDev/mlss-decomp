@@ -40,8 +40,8 @@ void hero_pair_follow_step(struct HeroBody *body)
     u32 modeBits;
     u32 modeB;
 
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_motion((struct Actor *)body_a);
 

@@ -33,7 +33,7 @@ extern struct World *gWorld;
  */
 void hero_b_place_beside_partner(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *target = body->partner;
 
@@ -78,7 +78,7 @@ void hero_b_place_beside_partner(struct HeroBody *body)
  */
 void hero_b_join_partner(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *target = body->partner;
     struct HeroData *targetData;
@@ -136,7 +136,7 @@ void hero_b_join_partner(struct HeroBody *body)
    pair_finish_and_rebuild. */
 void hero_b_fall_and_land(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 slowed;
 
@@ -170,9 +170,9 @@ void hero_b_fall_and_land(struct HeroBody *body)
 // enter_finish_rebuild.
 void pair_finish_and_rebuild(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroSprite *sprite;
     struct HeroSpan *span;

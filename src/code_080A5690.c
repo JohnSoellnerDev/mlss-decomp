@@ -56,7 +56,7 @@ void hero_a_node_step_with_input(struct HeroBody *body)
     s32 timer_action;
     void (*next_state)(struct HeroBody *);
 
-    hero = gWorld->heroA;
+    hero = gWorld->slots[HERO_SLOT_A];
     body_a = &hero->body;
     progress_end = 0x4000;
     progress_start = 0;
@@ -130,7 +130,7 @@ void hero_a_node_step_with_input_b(struct HeroBody *body)
     s32 timerMode;
     void (*fn)(struct HeroBody *);
 
-    hero = gWorld->heroA;
+    hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
     windowEnd = 0x4000;
     windowStart = 0;

@@ -62,8 +62,8 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
     u32 linkCb;
     s32 linked;
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     stepStart = 0x4000;
@@ -199,7 +199,7 @@ after_zero:
    action 0xA (art 0x2030) in sprite mode 0. The jump goes on in hero_a_step_stage_fx. */
 void hero_a_sprite_set_targets(struct HeroBody *body)
 {
-    struct Hero *heroA = gWorld->heroA;
+    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *bodyA = &heroA->body;
 
     if ((bodyA->sprite->flags & 8) != 0)
@@ -231,7 +231,7 @@ void hero_a_step_stage_fx(struct HeroBody *body)
 {
     struct HeroBody *heroA;
 
-    heroA = &gWorld->heroA->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
     step_motion((struct Actor *)heroA);
     if (step_reached(heroA, 0x1555)) /* a third of 0x4000 */
     {

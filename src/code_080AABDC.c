@@ -34,9 +34,9 @@ extern struct KeyState gSys;
    and starts B's action 4; plays sound 0x2B and does the same for hero A. */
 void hero_pair_place_action_both(void)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     s32 tx;
@@ -114,9 +114,9 @@ void hero_pair_place_action_both(void)
  */
 void hero_b_active_place_at_a_pose(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 tx;
     s32 ty;
@@ -169,8 +169,8 @@ void hero_b_active_place_at_a_pose(struct HeroBody *body)
  */
 void hero_b_active_start_step(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroSprite *sprite_a;
 
@@ -214,9 +214,9 @@ void hero_a_snap_to_b_target(struct HeroBody *body)
 
         gWorld->modeByte = mode_bits | 0xC0;
     }
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_b->targetX < body_a->targetX)
     {
         u16 *progress = &body_a->progress;
@@ -254,9 +254,9 @@ void hero_a_snap_to_b_target(struct HeroBody *body)
  */
 void hero_a_active_follow_b(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 tx;
     s32 ty;

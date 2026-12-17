@@ -37,7 +37,7 @@ extern u8 *gParty;
  * 0x08052002 with the partner, counts it, and moves this body on to hero_a_begin_step_sprite_15. */
 void hero_a_link_to_partner(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
     struct HeroBody *partner = body->partner;
 
@@ -58,7 +58,7 @@ void hero_a_link_to_partner(struct HeroBody *body)
  * hero_a_prepare_step. */
 void hero_a_begin_step_sprite_15(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
@@ -79,7 +79,7 @@ void hero_a_begin_step_sprite_15(struct HeroBody *body)
  */
 void hero_a_prepare_step(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
@@ -109,9 +109,9 @@ void hero_a_prepare_step(struct HeroBody *body)
  */
 void hero_pair_place_finish(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -216,7 +216,7 @@ void hero_pair_place_finish(struct HeroBody *body)
  */
 void hero_a_step_once(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     if (HERO_MODE_ACTIVE(hero->body.mode))
@@ -238,7 +238,7 @@ void hero_a_step_once(struct HeroBody *body)
  * against the partner, then hands the partner's body on to hero_a_step_sprite_18. */
 void hero_a_link_to_partner_b(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
     struct HeroBody *partner = body->partner;
 
@@ -261,7 +261,7 @@ void hero_a_link_to_partner_b(struct HeroBody *body)
  */
 void hero_a_step_sprite_18(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -286,7 +286,7 @@ void hero_a_step_sprite_18(struct HeroBody *body)
  * pair_meet_hero_pair_place_finish_b. */
 void hero_a_sprite_step_2(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -313,9 +313,9 @@ void hero_a_sprite_step_2(struct HeroBody *body)
    hands each one over to the finish-rebuild state. */
 void pair_meet_hero_pair_place_finish_b(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -416,7 +416,7 @@ void pair_meet_hero_pair_place_finish_b(struct HeroBody *body)
  * plays action 5 with animation 0x2024 and sprite mode 1. Then this body moves on to hero_a_sprite_step_2. */
 void hero_a_show_anim_5(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
@@ -435,7 +435,7 @@ void hero_a_show_anim_5(struct HeroBody *body)
  * animation 0x2024 held on its last frame, and this body moves on to hero_a_begin_step_sprite. */
 void hero_a_show_anim_0(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
@@ -465,8 +465,8 @@ u32 pair_meet_hero_pair_start_b(struct HeroBody *body)
     party_rec = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
     data = body->data;
     data->poseValue = *(u16 *)(party_rec + 0x2A);
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     body_b->partner = partner;
     body_a->partner = partner;
@@ -492,7 +492,7 @@ u32 pair_meet_hero_pair_start_b(struct HeroBody *body)
  * facing along the span. Next state: hero_b_begin_step. */
 void hero_b_go_to_partner(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s32 tx;
@@ -551,7 +551,7 @@ void hero_b_go_to_partner(struct HeroBody *body)
  * and progress reset and the flag cleared; then it waits in hero_b_show_anim_0. */
 void hero_b_begin_step(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
 
     step_motion((struct Actor *)(&hero->body));
     if ((hero->body.flags & 0x20) != 0)
@@ -570,7 +570,7 @@ void hero_b_begin_step(struct HeroBody *body)
  * the field, first sets its rate to 0x4000 / 4, resets its progress, and clears the active flag. */
 void hero_b_begin_step_sprite(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroB;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
@@ -589,7 +589,7 @@ void hero_b_begin_step_sprite(struct HeroBody *body)
  * timer and goes on in hero_b_step_with_input. */
 void hero_b_begin_slow_step(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     state_stack_advance_progress((struct Actor *)body_b);

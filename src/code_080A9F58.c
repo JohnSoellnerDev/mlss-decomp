@@ -33,9 +33,9 @@ extern struct World *gWorld;
    and sends hero A home in an arc 0x28 above its target, then starts A's action 4. */
 void hero_pair_finish_b_place_a_action_copy(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -124,7 +124,7 @@ void hero_pair_finish_b_place_a_action_copy(struct HeroBody *body)
    facing along its span. Then waits in hero_b_progress_end. */
 void hero_b_move_to_partner_pose(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     struct HeroSprite *sprite;
@@ -172,9 +172,9 @@ void hero_b_move_to_partner_pose(struct HeroBody *body)
  * spawns effect 0x2F90 0x17 above A and continues with hero_a_active_place_partner_anims. */
 void hero_a_active_copy_pos_fx(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)body_a);
     body_b->posX = body_a->posX;
@@ -208,9 +208,9 @@ void hero_a_active_copy_pos_fx(struct HeroBody *body)
  * hero_a_walk_to_partner_then_pair. */
 void hero_a_active_place_partner_anims(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s32 target_x;

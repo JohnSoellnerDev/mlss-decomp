@@ -53,8 +53,8 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     u32 modeBits;
     void (*fn)(struct HeroBody *);
 
-    a = &gWorld->heroA->body;
-    b = &gWorld->heroB->body;
+    a = &gWorld->slots[HERO_SLOT_A]->body;
+    b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     mark = 0x4000;
     full = 0x4000;

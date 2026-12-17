@@ -36,7 +36,7 @@ u32 rand_below(u32 range, u32 rnd);
 void hero_b_sprite_active_place_finish(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -87,7 +87,7 @@ void hero_b_sprite_active_place_finish(struct HeroBody *body)
 void hero_a_active_place_target_anim(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_MOTION_DONE) != 0)
@@ -123,7 +123,7 @@ void hero_a_active_place_target_anim(struct HeroBody *body)
 void hero_a_sprite_active_place_finish(void)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
 
     if ((body_a->sprite->flags & 8) != 0)
     {

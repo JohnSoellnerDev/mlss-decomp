@@ -74,9 +74,9 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     s32 rate;
     s32 leadStep;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     step_motion((struct Actor *)body);

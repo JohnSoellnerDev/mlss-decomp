@@ -47,8 +47,8 @@ void hero_pair_place_mirror(struct HeroBody *body)
     ((struct HeroWorldModeBits *)&gWorld->modeByte)->hi2 =
         (((struct PartyByteA *)&gParty[0xA])->high6 & 1)
         + ((((u32)*(u16 *)(gParty + 0xC) << 22) >> 26) & 1) * 2;
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);
 
     /* hero B: back to its target, standing, facing by its span, finished */
@@ -106,8 +106,8 @@ void hero_pair_place_mirror(struct HeroBody *body)
 void hero_a_rate_wait(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *bodyA = &world->heroA->body;
-    struct HeroBody *bodyB = &world->heroB->body;
+    struct HeroBody *bodyA = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *bodyB = &world->slots[HERO_SLOT_B]->body;
     u32 bStateValue = (u32)bodyB->state;
 
     if (bStateValue == 0)
@@ -129,7 +129,7 @@ void hero_a_rate_wait(struct HeroBody *body)
  */
 void hero_a_rate_anim(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *heroA = &hero->body;
 
     if ((heroA->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -162,8 +162,8 @@ void hero_a_move_ba294(struct HeroBody *body)
     s32 stepEnd;
     void (*nextState)(struct HeroBody *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepStart = 0;
     stepEnd = 0x4000;

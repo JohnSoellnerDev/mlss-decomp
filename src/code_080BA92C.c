@@ -97,8 +97,8 @@ extern struct KeyState gSys;
 void hero_pair_anim_start(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -124,7 +124,7 @@ void hero_pair_anim_start(struct HeroBody *body)
 void hero_b_sprite_fx_partner_target(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -153,7 +153,7 @@ void hero_b_sprite_fx_partner_target(struct HeroBody *body)
 void hero_b_active_link_partner(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     struct HeroData *partnerData;
     s32 fxX;
@@ -190,7 +190,7 @@ void hero_b_active_link_partner(struct HeroBody *body)
 void hero_b_sprite_place_height(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -215,8 +215,8 @@ void hero_b_sprite_place_height(struct HeroBody *body)
 void hero_pair_place_finish_b_sprite(void)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -288,8 +288,8 @@ void hero_pair_place_finish_b_sprite(void)
 void hero_pair_fx_anim_a_b(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
@@ -313,8 +313,8 @@ void hero_pair_fx_anim_a_b(struct HeroBody *body)
 void hero_a_sprite_place_partner(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
 
     /* sprite flags bit 3: the animation has finished */
@@ -506,9 +506,9 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     s32 lead_far;
     s32 lead_near;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     a_body = &hero_a->body;
-    b_body = &gWorld->heroB->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = owner->partner;
     end = 0x4000;
     full = 0x4000;
@@ -678,8 +678,8 @@ after_zero:
 void hero_a_active_fx_start_step(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_MOTION_DONE) != 0)
@@ -713,7 +713,7 @@ void hero_a_active_fx_start_step(struct HeroBody *body)
 void sprite_fx_hero_a_active_link_partner(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
     struct HeroBody *partner = body->partner;
     struct HeroData *partnerData;
 
@@ -743,7 +743,7 @@ void sprite_fx_hero_a_active_link_partner(struct HeroBody *body)
 void hero_a_sprite_place_pose5(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -772,8 +772,8 @@ void hero_a_sprite_place_pose5(struct HeroBody *body)
 void hero_pair_a_active_place_finish(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -821,7 +821,7 @@ void hero_pair_a_active_place_finish(struct HeroBody *body)
 void hero_b_sprite_place_mirror(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -851,7 +851,7 @@ void hero_b_sprite_place_mirror(struct HeroBody *body)
 void hero_b_active_place_finish(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -898,8 +898,8 @@ void hero_b_active_place_finish(struct HeroBody *body)
 void hero_a_place_jump_arc(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 top;
     s32 topSquared;
@@ -1089,8 +1089,8 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   s32 hitFrom;
   u16 windowEnd;
   u16 landing;
-  heroA = &gWorld->heroA->body;
-  heroB = &gWorld->heroB->body;
+  heroA = &gWorld->slots[HERO_SLOT_A]->body;
+  heroB = &gWorld->slots[HERO_SLOT_B]->body;
   partner = body->partner;
   promptStart = STEP_LANDING;
   windowStart = STEP_LANDING;

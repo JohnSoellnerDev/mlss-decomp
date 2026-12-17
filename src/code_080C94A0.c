@@ -29,8 +29,8 @@ void hero_b_step_c94a0(struct HeroBody *body)
     u32 mode_bits;
     void (*fn)(struct HeroBody *);
 
-    a_body = &gWorld->heroA->body;
-    b_body = &gWorld->heroB->body;
+    a_body = &gWorld->slots[HERO_SLOT_A]->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_start = 0;

@@ -50,8 +50,8 @@ static inline u32 world_mode_bit2(void)
    (timer bits 12-15) are cleared and hero_a_step_window_2fec runs the step. */
 void hero_b_visible_anim_b_rate_a(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((heroB->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -92,8 +92,8 @@ void hero_a_step_window_2fec(struct HeroBody *body)
     u32 modeBits;
     void (*fn)(struct HeroBody *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     stepMid = 0x4000;

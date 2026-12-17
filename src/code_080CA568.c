@@ -53,8 +53,8 @@ void hero_b_step_window_a568(struct HeroBody *body)
     s32 stepStart;
     s32 stepEnd;
 
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepStart = 0;
     stepEnd = 0x4000;

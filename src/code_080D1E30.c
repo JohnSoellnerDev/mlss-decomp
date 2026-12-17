@@ -111,9 +111,9 @@ extern u8 gSys[];
  * hero_a_place_at_child_target, which squashes B as A lands. */
 void hero_a_place_at_b_target(struct Body *body)
 {
-    struct Hero *heroA = gWorld->heroA;
+    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
     struct Body *bodyA = &heroA->body;
-    struct Body *bodyB = &gWorld->heroB->body;
+    struct Body *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     s32 height;
 
     set_slot_value(0x2B, -1);
@@ -168,8 +168,8 @@ void hero_a_place_at_child_target(struct Body *body)
     s32 targetZ;
     s32 t;
 
-    bodyA = &gWorld->heroA->body;
-    heroB = gWorld->heroB;
+    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = gWorld->slots[HERO_SLOT_B];
     bodyB = &heroB->body;
     step_motion((struct Actor *)bodyA);
     squashHeight = (s8)heroB->body.ofsZ - 4;
@@ -358,8 +358,8 @@ void hero_a_step_window_20e8(struct Body *body)
     u32 m;
     void (*fn)(struct Body *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_motion((struct Actor *)heroA);
 
@@ -497,7 +497,7 @@ void hero_a_place_own_target_anim11(struct Body *body)
     s32 x;
     s32 y;
 
-    heroBody = &gWorld->heroA->body;
+    heroBody = &gWorld->slots[HERO_SLOT_A]->body;
     if (heroBody->sprite->flags & SPRITE_FLAG_ANIM_DONE)
     {
         if (HERO_MODE_ACTIVE(heroBody->mode))
@@ -527,7 +527,7 @@ void hero_a_step_scaled_fx(struct Body *body)
     s32 y;
     s32 z;
 
-    heroA = &gWorld->heroA->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
     step_motion_scaled((struct Actor *)heroA);
     if (heroA->flags & BODY_FLAG_MOTION_DONE)
     {
@@ -573,8 +573,8 @@ void hero_pair_place_both_rebuild(void)
     s32 home_y;
     s32 home_z;
 
-    hero_a = &gWorld->heroA->body;
-    hero_b = &gWorld->heroB->body;
+    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (hero_a->sprite->flags & 8)
     {
         set_slot_value(0x53, -1);
@@ -817,7 +817,7 @@ void hero_a_child_next_state_anim(struct Body *body)
     struct Body *heroBody;
     struct Body *childBody;
 
-    heroBody = &gWorld->heroA->body;
+    heroBody = &gWorld->slots[HERO_SLOT_A]->body;
     set_slot_value(0x85, -1);
     childBody = heroBody->child;
     if ((childBody->mode & 6) == 2 || (childBody->mode & 6) == 4)
@@ -841,7 +841,7 @@ void hero_a_place_own_target_anim10(struct Body *body)
     s32 homeX;
     s32 homeY;
 
-    heroBody = &gWorld->heroA->body;
+    heroBody = &gWorld->slots[HERO_SLOT_A]->body;
     if (heroBody->sprite->flags & 8)
     {
         if (HERO_MODE_ACTIVE(heroBody->mode))
@@ -871,7 +871,7 @@ void hero_a_step_scaled_fx_pose(struct Body *body)
     s32 y;
     s32 z;
 
-    heroA = &gWorld->heroA->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
     step_motion_scaled((struct Actor *)heroA);
     if (heroA->flags & BODY_FLAG_MOTION_DONE)
     {
@@ -920,8 +920,8 @@ void hero_pair_place_both_rebuild_alt(void)
     s32 home_y;
     s32 home_z;
 
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_a->sprite->flags & SPRITE_FLAG_ANIM_DONE)
     {
         set_slot_value(0x53, -1);
@@ -1156,7 +1156,7 @@ void body_finish_object(struct Body *body)
 /* Releases the child object of hero A (the state hero A's step sets when its child should go). */
 void hero_a_child_remove(void)
 {
-    obj_release((struct PoolObj *)gWorld->heroA->body.child);
+    obj_release((struct PoolObj *)gWorld->slots[HERO_SLOT_A]->body.child);
 }
 
 /* Advances the body's motion. Once that motion has finished (flags bit 5), clears the body's state so
@@ -1192,7 +1192,7 @@ void body_step_if_near_hero_a(struct Body *body)
     struct Body *hbody;
     s32 ax;
 
-    hbody = &gWorld->heroA->body;
+    hbody = &gWorld->slots[HERO_SLOT_A]->body;
     ax = hbody->x;
     if (body->x < ax - 0x800
         || (hbody->z + (hbody->ofsZ << 8) < body->z && ax + 0x800 < body->x))

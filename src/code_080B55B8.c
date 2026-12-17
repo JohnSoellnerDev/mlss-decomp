@@ -219,8 +219,8 @@ static inline s32 arc_mark(s32 dist, s32 total)
 void hero_b_go_to_a_speed(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     s32 x;
     s32 y;
     s32 z;
@@ -294,9 +294,9 @@ done:
 void hero_b_step_scaled_flags(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = world->heroB;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 z;
     s32 ofs_z;
@@ -337,7 +337,7 @@ void hero_b_step_scaled_flags(struct HeroBody *body)
  */
 void hero_b_go_to_partner_height_2(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *target = body->partner;
     s32 term;
@@ -404,9 +404,9 @@ void hero_b_arrive_59a8(struct HeroBody *body)
     s32 end;
     u16 scale;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     a = &hero_a->body;
-    b = &gWorld->heroB->body;
+    b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_motion((struct Actor *)b);
 
@@ -586,8 +586,8 @@ void hero_b_step_done_6274(struct HeroBody *body)
     s32 lead7;
     s32 full;
 
-    a = &gWorld->heroA->body;
-    b = &gWorld->heroB->body;
+    a = &gWorld->slots[HERO_SLOT_A]->body;
+    b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     step_motion((struct Actor *)b);
@@ -758,8 +758,8 @@ after_zero:
 void hero_a_go_to_b_target(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     s32 x;
     s32 y;
     s32 z;
@@ -798,8 +798,8 @@ void hero_a_go_to_b_target(struct HeroBody *body)
 void hero_pair_anim_set(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     step_motion_scaled((struct Actor *)body_a);
     if ((body_a->flags & BODY_MOTION_DONE) != 0)
@@ -827,7 +827,7 @@ void hero_pair_anim_set(struct HeroBody *body)
 void hero_b_go_to_partner_aux(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *target = body->partner;
     s32 x;
     s32 y;
@@ -863,8 +863,8 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
     s32 rate;
     s32 lead10;
 
-    a = &gWorld->heroA->body;
-    hero_b = gWorld->heroB;
+    a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     b = &hero_b->body;
     partner = body->partner;
     near = 0x4000;

@@ -102,9 +102,9 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     s32 y;
     void (*next_state)(struct HeroBody *);
 
-    hero_a_hero = gWorld->heroA;
+    hero_a_hero = gWorld->slots[HERO_SLOT_A];
     hero_a = &hero_a_hero->body;
-    hero_b = &gWorld->heroB->body;
+    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_motion((struct Actor *)hero_a);
@@ -231,7 +231,7 @@ after_zero:
  * hero_a_active_step_fx_anim. */
 void hero_a_sprite_active_place_target(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroData *data;
     s32 fixedX;
@@ -280,7 +280,7 @@ void hero_a_sprite_active_place_target(struct HeroBody *body)
  * action 7 / 0x2034 with sprite mode 1, and goes on to jitter_place_a_hero_pair_place_both_finish. */
 void hero_a_active_step_fx_anim(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     s32 fixedX;
     s32 fixedY;
@@ -324,9 +324,9 @@ void hero_a_active_step_fx_anim(struct HeroBody *body)
  */
 void jitter_place_a_hero_pair_place_both_finish(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
@@ -426,7 +426,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct HeroBody *body)
 /* Hero A's link step: marks the partner as linked, jitters hero A (a fixed table for the first few frames, then random offsets within the jitter range), resolves the contact with the partner, spawns the spark effect when the partner is hit or grounded, and hands the body on to the place-or-next state. */
 void hero_a_jitter_link_partner(struct HeroBody *body)
 {
-  struct Hero *hero_a = gWorld->heroA;
+  struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
   struct HeroBody *body_a = &hero_a->body;
   struct HeroBody *partner = body->partner;
   struct HeroData *data;
@@ -515,7 +515,7 @@ void hero_a_jitter_link_partner(struct HeroBody *body)
 void hero_a_phase_place_or_next(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroData *data;
     s32 limit;
@@ -586,9 +586,9 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     s32 oldMode;
     void (*fn)(struct HeroBody *);
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     heroA = &hero_a->body;
-    heroB = &gWorld->heroB->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     step_motion((struct Actor *)heroA);
@@ -714,9 +714,9 @@ after_zero:
  * home spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
 void hero_pair_b_advance_place_finish(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -821,9 +821,9 @@ void hero_pair_b_advance_place_finish(struct HeroBody *body)
  */
 void hero_a_jitter_fx_b_step_start(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 frame;
     s32 jitterX;

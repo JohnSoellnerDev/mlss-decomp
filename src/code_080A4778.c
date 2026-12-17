@@ -48,7 +48,7 @@ void hero_b_step_with_input(struct HeroBody *body)
     s32 stepStart;
     void (*fn)(struct HeroBody *);
 
-    hero = gWorld->heroB;
+    hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     stepEnd = 0x4000;
     stepStart = 0;

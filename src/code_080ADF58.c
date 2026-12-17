@@ -44,9 +44,9 @@ static inline void copy_pose_offsets(struct HeroBody *src, struct HeroBody *dst)
  * the pair's action on hero A. */
 void pair_regroup(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     struct HeroBody *node;
@@ -145,8 +145,8 @@ void pair_regroup(struct HeroBody *body)
  */
 void pair_action_a_start(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 remaining;
     s32 next_remaining;
@@ -229,8 +229,8 @@ void pair_action_a_start(struct HeroBody *body)
    once B's counter runs out both heroes take their poses and the body moves to pair_action_pick_partner. */
 void pair_action_a_hold(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 timer;
     s32 next_timer;
@@ -313,8 +313,8 @@ void pair_action_a_hold(struct HeroBody *body)
  */
 void pair_action_pick_partner(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 remaining;
     s32 next_remaining;

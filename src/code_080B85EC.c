@@ -60,8 +60,8 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
     s32 lead8;
     s32 end;
 
-    a = &gWorld->heroA->body;
-    b = &gWorld->heroB->body;
+    a = &gWorld->slots[HERO_SLOT_A]->body;
+    b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     step_motion((struct Actor *)b);

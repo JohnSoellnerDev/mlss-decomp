@@ -74,8 +74,8 @@ void hero_pair_place_then_a_clear(struct HeroBody *body)
     mode_bits = (set0_bit + (set3_bit << 1)) << 6;
     world->modeByte = (world->modeByte & 0x3F) | mode_bits;
 
-    body_a = &gWorld->heroA->body;
-    hero_b = gWorld->heroB;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     set_slot_value(0x53, -1);
 
@@ -139,9 +139,9 @@ void hero_pair_place_then_a_clear(struct HeroBody *body)
 /* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its active flag, then hands the body to hero_a_active_anims_pair. */
 void hero_a_step_16_b_idle_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    if (gWorld->heroB->body.state == 0)
+    if (gWorld->slots[HERO_SLOT_B]->body.state == 0)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -158,9 +158,9 @@ void hero_a_step_16_b_idle_alt(struct HeroBody *body)
    mode 1) and goes on to hero_a_sprite_place_at_b. */
 void hero_a_active_anims_pair(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_PROGRESS_DONE) != 0)
@@ -193,9 +193,9 @@ void hero_a_sprite_place_at_b(struct HeroBody *body)
     s32 y;
     s32 z;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     if ((body_a->sprite->flags & 8) != 0)
     {
@@ -239,8 +239,8 @@ void hero_a_step_wait_press(struct HeroBody *body)
     s32 tmode;
     s32 ofs;
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     near = 0x4000;
     full = 0x4000;

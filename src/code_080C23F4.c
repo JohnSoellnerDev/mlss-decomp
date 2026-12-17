@@ -46,7 +46,7 @@ void hero_a_wide_step_finish(struct HeroBody *body)
     u32 lo;
     u32 hi;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
     step_motion((struct Actor *)body_a);
     lo = body_a->arcSpeed;
@@ -106,9 +106,9 @@ void hero_pair_place_and_finish(struct HeroBody *body)
     s32 y;
     s32 h;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     if ((body_a->sprite->flags & 8) != 0)
     {
@@ -204,7 +204,7 @@ void hero_b_set_step_rate_and_release(struct HeroBody *body)
     struct Hero *hero_b;
     struct HeroBody *body_b;
 
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     if (HERO_MODE_ACTIVE(hero_b->body.mode))
     {
@@ -230,9 +230,9 @@ void hero_b_active_set_a_step_rate(struct HeroBody *body)
     struct HeroBody *body_a;
     struct HeroBody *body_b;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     state_stack_advance_progress((struct Actor *)body_b);
     if ((hero_b->body.flags & HERO_FLAG_MOTION_DONE) != 0)
@@ -262,8 +262,8 @@ void hero_a_step_c2850(struct HeroBody *body)
     u32 mode_hi;
     void (*fn)(struct HeroBody *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     zero = 0;

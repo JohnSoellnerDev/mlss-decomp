@@ -61,7 +61,7 @@ static inline u32 world_mode_bit3(void)
    Clears hero A's flag bits above the repeat count, then goes on to hero_a_step_window_c491c. */
 void hero_a_place_on_partner_offset(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
     s32 height;
@@ -124,9 +124,9 @@ void hero_a_step_window_c491c(struct HeroBody *body)
     u32 cb;
     s32 link;
 
-    heroAObj = gWorld->heroA;
+    heroAObj = gWorld->slots[HERO_SLOT_A];
     heroA = &heroAObj->body;
-    heroB = &gWorld->heroB->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     full = 0x4000;
@@ -269,9 +269,9 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
     u32 linkCb;
     s32 linked;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     heroA = &hero_a->body;
-    heroB = &gWorld->heroB->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     stepStart = 0x4000;
@@ -413,7 +413,7 @@ after_zero:
  * hero_pair_place_and_finish_alt3. */
 void hero_a_active_fx_anim_ready_b(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
     s32 x;
     s32 y;
@@ -444,9 +444,9 @@ void hero_a_active_fx_anim_ready_b(struct HeroBody *body)
  */
 void hero_pair_place_and_finish_alt3(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *home;
     struct HeroSprite *sprite;
@@ -522,7 +522,7 @@ void hero_pair_place_and_finish_alt3(struct HeroBody *body)
    the partner's top and gives it pose 0x2034, then goes on to hero_a_jitter_step_5ca4. */
 void hero_a_jitter_place_near_partner(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
     s32 repeat;
@@ -587,9 +587,9 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
     s32 stepLo;
     void (*fn)(struct HeroBody *);
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     stepMid = 0x4000;

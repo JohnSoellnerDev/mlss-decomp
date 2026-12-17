@@ -258,8 +258,8 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
 void hero_a_copy_partner_pos(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     u32 high_bits;
     u32 timer2;
@@ -297,9 +297,9 @@ void hero_a_copy_partner_pos(struct HeroBody *body)
    landing actions and hero A drops onto the partner (hero_a_drop_and_land_with_b). */
 void hero_a_walk_toward_partner(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 eased_x;
     s32 eased_y;
@@ -356,8 +356,8 @@ void hero_a_walk_toward_partner(struct HeroBody *body)
 void hero_a_drop_and_land_with_b(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     s32 vel;
 
     if (body_a->link != 0)
@@ -406,9 +406,9 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
     s32 newVel;
     void (*fn)(struct HeroBody *);
 
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
-    bodyB = &gWorld->heroB->body;
+    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     end = 0x4000;
     zero = 0;
@@ -512,8 +512,8 @@ flags:
 void hero_b_bind_partner_fx(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct Hero *hero_b = world->heroB;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s32 fx_x;
@@ -577,8 +577,8 @@ void hero_b_bind_partner_fx(struct HeroBody *body)
 void hero_pair_scale_and_settle(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct Hero *hero_b = world->heroB;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     register s32 ratio asm("r2");
@@ -667,8 +667,8 @@ in_range_done:
 void pair_end_place_both_b(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct Hero *hero_b = world->heroB;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -770,7 +770,7 @@ void pair_end_place_both_b(struct HeroBody *body)
 void hero_a_key_toggle_step(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     s32 rate;
 
@@ -804,9 +804,9 @@ u32 rand_below(u32 n, u32 rnd);
    an item (a reward for the slot machine), and the attach ends with the pair arriving. */
 void hero_pair_attach_2dac(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     struct HeroDrops *drops;
     struct HeroBody *fx_obj;
@@ -934,8 +934,8 @@ void hero_pair_attach_2dac(struct HeroBody *body)
 void hero_pair_arrive(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct Hero *hero_b = world->heroB;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     register s32 ratio asm("r2");

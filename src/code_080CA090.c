@@ -37,9 +37,9 @@ extern struct World *gWorld;
    and hands each one over to the finish-rebuild state. */
 void hero_pair_finish_place_both(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     if ((body_a->sprite->flags & SPRITE_FLAG_ANIM_DONE) != 0)
@@ -108,7 +108,7 @@ void hero_pair_finish_place_both(struct HeroBody *body)
    starts a 2-frame progress timer; hero_b_active_fx_a_step_rate waits for it to run out. */
 void hero_b_anim_start_step2(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     if (HERO_MODE_ACTIVE(body_b->mode))
@@ -130,9 +130,9 @@ void hero_b_anim_start_step2(struct HeroBody *body)
    hero_a_active_place_b_anim_fx. */
 void hero_b_active_fx_a_step_rate(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     state_stack_advance_progress((struct Actor *)body_b);
@@ -155,9 +155,9 @@ void hero_b_active_fx_a_step_rate(struct HeroBody *body)
    effect is spawned at hero A and hero B's state moves on to its step window. */
 void hero_a_active_place_b_anim_fx(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     state_stack_advance_progress((struct Actor *)body_a);

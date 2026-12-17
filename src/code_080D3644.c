@@ -57,8 +57,8 @@ extern struct KeyState gSys;
  * hero_pair_place_both_finish_sprite_alt. */
 void hero_b_finish_child_anim9(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -78,8 +78,8 @@ void hero_b_finish_child_anim9(struct HeroBody *body)
  * sprite to action 0x2009 if B is drawn, and moves this body on to hero_pair_place_both_finish_sprite. */
 void hero_b_finish_child_anim9_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -100,7 +100,7 @@ void hero_b_finish_child_anim9_alt(struct HeroBody *body)
  * this body over to hero_a_step16_when_b_idle. */
 void hero_a_anim_reset_mirror(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
 
     step_motion((struct Actor *)body_a);
@@ -131,8 +131,8 @@ u32 hero_pair_start_with_pose(struct HeroBody *body)
     record = gParty - ((((body->data->poseIndex << 4) - body->data->poseIndex) << 2) + 0x3C);
     data = body->data;
     data->poseValue = *(u16 *)(record + 0x2A);
-    hero_a_body = &gWorld->heroA->body;
-    hero_b_body = &gWorld->heroB->body;
+    hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     hero_b_body->partner = partner;
     hero_a_body->partner = partner;
@@ -175,8 +175,8 @@ struct PoseByte49
 void hero_pair_place_both_tracked(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroSprite *sprite;
     struct HeroSpan *span;
 
@@ -249,8 +249,8 @@ void hero_pair_place_both_tracked(struct HeroBody *body)
    moves on to hero_b_spawn_child_chain. */
 void hero_b_step16_when_a_free(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
 
     if (hero_a->body.state == 0)
     {
@@ -275,7 +275,7 @@ void hero_b_step16_when_a_free(struct HeroBody *body)
  */
 void hero_b_spawn_child_chain(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *spawned;
 
@@ -348,8 +348,8 @@ void hero_b_step_window_d3c38(struct HeroBody *body)
     u32 modeBits;
     void (*fn)(struct HeroBody *);
 
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepMark = 0x4000;
     stepEnd = 0x4000;

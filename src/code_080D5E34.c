@@ -68,7 +68,7 @@ static inline u32 world_mode_other_keys(u32 key)
  */
 void hero_b_fx_place_tracked(struct HeroBody *owner)
 {
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
     s32 x;
     s32 y;
@@ -120,9 +120,9 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     s32 end;
     u16 scale;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     a_body = &hero_a->body;
-    b_body = &gWorld->heroB->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = owner->partner;
     step_motion((struct Actor *)b_body);
     b_body->child->posX = b_body->posX;
@@ -279,7 +279,7 @@ after_zero:
  */
 void hero_b_link_ready_objs(struct HeroBody *owner)
 {
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
     s32 i;
 
@@ -341,9 +341,9 @@ void hero_b_link_ready_objs(struct HeroBody *owner)
    hands each one over to the finish-rebuild state. */
 void hero_pair_place_both_finish_adv_alt(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     state_stack_advance_progress((struct Actor *)body_b);

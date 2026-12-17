@@ -185,9 +185,9 @@ void start_anim10(struct ActorBody *body)
  * caster's partner; then waits for the strikes to end (wait_child_idle). */
 void attach_to_heroes(struct ActorBody *body)
 {
-    struct Hero *heroA = gWorld->heroA;
+    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
     struct ActorBody *bodyA = &heroA->body;
-    struct Hero *heroB = gWorld->heroB;
+    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
     struct ActorBody *bodyB = &heroB->body;
     struct ActorBody *strike;
     void (*firstState)(struct ActorBody *body);
@@ -392,8 +392,8 @@ void wander_step(struct ActorBody *body)
     s32 delay;
     u16 rawFrames;
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     state_stack_advance_progress((struct Actor *)body);
     if (body->flags & 0x20)
     {

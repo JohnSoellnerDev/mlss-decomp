@@ -52,7 +52,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
     s32 timerMode;
     void (*nextState)(struct HeroBody *);
 
-    hero = gWorld->heroB;
+    hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     progressEnd = 0x4000;
     progressStart = 0;
@@ -130,7 +130,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
     s32 timerMode;
     void (*fn)(struct HeroBody *);
 
-    hero = gWorld->heroB;
+    hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     progressEnd = 0x4000;
     progressStart = 0;

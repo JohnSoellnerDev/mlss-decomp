@@ -32,8 +32,8 @@ extern struct World *gWorld;
    height 0xC. hero_a_child_fade_b_step30 takes over. */
 void hero_a_child_place_on_b(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     u16 height;
     struct HeroBody *child;
 
@@ -59,8 +59,8 @@ void hero_a_child_place_on_b(struct HeroBody *body)
    action 0 (sprite 0x2065) and restarts its progress over 30 frames, and hero_b_follow_tracked takes over. */
 void hero_a_child_fade_b_step30(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)body_a->child);
     if ((body_a->child->flags & HERO_FLAG_PROGRESS_DONE) != 0)
@@ -91,7 +91,7 @@ void hero_a_child_fade_b_step30(struct HeroBody *body)
    takes over. */
 void hero_b_follow_tracked(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 x;
     s32 y;

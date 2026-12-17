@@ -111,9 +111,9 @@ extern struct World *gWorld;
    moves on to hero_a_active_anims. */
 void hero_a_step_16_b_idle(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->state == 0)
     {
@@ -131,9 +131,9 @@ void hero_a_step_16_b_idle(struct HeroBody *body)
 // on action 0 (A: 0x2032, B: 0x2061) with sprite mode 1, then goes on to hero_b_place_from_a.
 void hero_a_active_anims(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
     if ((hero_a->body.flags & HERO_MOTION_DONE) != 0)
@@ -158,9 +158,9 @@ void hero_a_active_anims(struct HeroBody *body)
 // to hero_b_step_end_d354.
 void hero_b_place_from_a(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 x;
     s32 y;
@@ -312,8 +312,8 @@ void hero_b_step_end_d354(struct HeroBody *body)
     s32 windowStart;
     void (*next)(struct HeroBody *);
 
-    body_a = &gWorld->heroA->body;
-    body_b = &gWorld->heroB->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     windowEnd = STEP_LANDING;
     landing = STEP_LANDING;
@@ -422,7 +422,7 @@ judged:
    continues in hero_b_enter_side. */
 void hero_b_follow_tracked_object(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 x;
     s32 y;

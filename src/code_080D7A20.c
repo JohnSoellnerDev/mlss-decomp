@@ -36,7 +36,7 @@ extern const u8 gRoom149Layer1[];
  * point (plus the partner's offset) at speed 0x300; then the child-carrying step follows. */
 void hero_b_active_place_at_partner(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
 
     state_stack_advance_progress((struct Actor *)body_b);
@@ -70,7 +70,7 @@ void hero_b_active_place_at_partner(struct HeroBody *body)
 // The contact flags word is a ROM constant the symbols take for gRoom149Layer1 + 0x40D.
 void hero_b_link_partner_child_fx(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 x;
     s32 y;
@@ -112,7 +112,7 @@ void hero_b_link_partner_child_fx(struct HeroBody *body)
  * hero_pair_active_place_a_finish. */
 void hero_b_sprite_active_start_step16(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
 
     if ((hero_b->body.sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -131,9 +131,9 @@ void hero_b_sprite_active_start_step16(struct HeroBody *body)
    its idle action facing along its span, and clears its state to enter the finish rebuild. */
 void hero_pair_active_place_a_finish(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
 
@@ -213,8 +213,8 @@ void hero_pair_active_place_a_finish(struct HeroBody *body)
 void hero_pair_spawn_fx_anim_next(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     effect_spawn_at(0x2FE6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct ActorObj *)body);
     /* mode bits 1-2 are 2 or 4 while the body is on the field */
@@ -242,8 +242,8 @@ void hero_pair_spawn_fx_anim_next(struct HeroBody *body)
 void hero_b_sprite_idle_start_step10(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -269,7 +269,7 @@ void hero_b_sprite_idle_start_step10(struct HeroBody *body)
    hero_b_step_d8164 takes over. */
 void hero_b_active_partner_anim_place(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 x;
     s32 y;

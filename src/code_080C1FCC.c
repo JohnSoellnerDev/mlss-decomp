@@ -39,9 +39,9 @@ void hero_a_active_fx_anim_next(struct HeroBody *body)
     struct HeroBody *body_a;
     struct HeroBody *body_b;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     state_stack_advance_progress((struct Actor *)body_b);
     if ((hero_b->body.flags & 0x20) != 0)
@@ -65,7 +65,7 @@ void hero_b_slot_anim_rate_next(struct HeroBody *body)
     struct Hero *hero_b;
     struct HeroBody *body_b;
 
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     if ((body_b->sprite->flags & 8) != 0)
     {
@@ -98,9 +98,9 @@ void hero_a_follow_partner_target(struct HeroBody *body)
     struct HeroBody *body_b;
     struct HeroBody *target;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     target = body->partner;
     state_stack_advance_progress((struct Actor *)body_b);
@@ -135,7 +135,7 @@ void visible_place_hero_a_active_link_partner(struct HeroBody *body)
     s32 x;
     s32 y;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
     target = body->partner;
     step_motion((struct Actor *)body_a);
@@ -171,7 +171,7 @@ void hero_a_visible_place_on_target(struct HeroBody *body)
     struct Hero *hero_a;
     struct HeroBody *body_a;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
     if ((body_a->sprite->flags & 8) != 0)
     {

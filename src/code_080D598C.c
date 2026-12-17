@@ -33,9 +33,9 @@ extern struct World *gWorld;
 // child take action 5 and the owner goes on to hero_b_place_at_target_h.
 void hero_b_link_partner_after_a(struct HeroBody *owner)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = owner->partner;
 
@@ -99,7 +99,7 @@ void hero_b_link_partner_after_a(struct HeroBody *owner)
    moves on to hero_pair_place_both_finish_step. */
 void hero_b_place_at_target_h(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -135,9 +135,9 @@ void hero_b_place_at_target_h(struct HeroBody *body)
    along its span, and clears its state to enter the finish rebuild. */
 void hero_pair_place_both_finish_step(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     step_motion((struct Actor *)body_b);

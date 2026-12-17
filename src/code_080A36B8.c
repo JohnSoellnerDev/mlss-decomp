@@ -51,7 +51,7 @@ static inline u32 world_mode_bit3(void)
  * active bit is cleared, and the body moves on to hero_a_show_anim_0. */
 void hero_a_begin_step(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
 
     step_motion((struct Actor *)(&hero->body));
     if ((hero->body.flags & 0x20) != 0)
@@ -71,7 +71,7 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
     /* Once the sprite's animation is over (flag 8), starts the slow step. If the hero
        is active on the field, first sets its rate to 0x4000 / 4, resets its progress,
        and clears the active flag. */
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
 
     if ((hero->body.sprite->flags & 8) != 0)
     {
@@ -91,7 +91,7 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
  * of its timer and moves on to hero_a_step_with_input. */
 void hero_a_begin_slow_step(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
 
     state_stack_advance_progress((struct Actor *)body_a);
@@ -129,7 +129,7 @@ void hero_a_step_with_input(struct HeroBody *body)
     s32 timer_mode;
     void (*fn)(struct HeroBody *);
 
-    hero = gWorld->heroA;
+    hero = gWorld->slots[HERO_SLOT_A];
     hero_body = &hero->body;
     step_end = 0x4000;
     step_start = 0;

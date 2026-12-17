@@ -43,8 +43,8 @@ extern const u8 gUnk_0800E210[];
  */
 void hero_b_match_partner(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
 
@@ -82,8 +82,8 @@ void hero_b_match_partner(struct HeroBody *body)
  */
 void hero_b_partner_link_fx(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
 
@@ -116,8 +116,8 @@ void hero_b_partner_link_fx(struct HeroBody *body)
    and hands each one over to the finish-rebuild state. */
 void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if ((body_b->sprite->flags & SPRITE_FLAG_ANIM_DONE) != 0)
     {
@@ -186,7 +186,7 @@ void hero_pair_place_both_finish_sprite_alt(struct HeroBody *body)
  * hero_pair_place_partner_height. */
 void hero_b_anim_and_step_rate8(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0xAF, -1);
     if (HERO_MODE_ACTIVE(body_b->mode))
@@ -211,8 +211,8 @@ void hero_b_anim_and_step_rate8(struct HeroBody *body)
  */
 void hero_pair_place_partner_height(struct HeroBody *body)
 {
-    struct HeroBody *body_a = &gWorld->heroA->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 height;
 

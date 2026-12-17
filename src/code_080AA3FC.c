@@ -97,9 +97,9 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
     s32 lead_step_5;
     s32 lead_step_7;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     full_progress = 0x4000;
     lead_step_5 = 0x4000;

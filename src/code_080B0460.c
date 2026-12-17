@@ -101,9 +101,9 @@ static inline u32 world_mode_other_keys(u32 key)
 void hero_b_to_partner_fast(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = world->heroB;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s32 x;
@@ -170,9 +170,9 @@ void hero_b_step_threshold_b05dc(struct HeroBody *body)
     s32 y;
     s32 z;
 
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     body_a = &heroA->body;
-    heroB = gWorld->heroB;
+    heroB = gWorld->slots[HERO_SLOT_B];
     body_b = &heroB->body;
     partner = body->partner;
     end = 0x4000;
@@ -319,7 +319,7 @@ after_zero:
  * Then goes on with hero_b_wait_ratio_then_fx. */
 void hero_b_take_target_pose(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 x;
     s32 y;
@@ -361,7 +361,7 @@ void hero_b_wait_ratio_then_fx(struct HeroBody *body)
     s32 ratioLo;
     s32 ratioHi;
 
-    hero_b = gWorld->heroB;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     step_motion((struct Actor *)body_b);
     ratioLo = hero_b->body.arcSpeed;
@@ -424,9 +424,9 @@ in_range_done:
 void pair_end_place_both_a(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = world->heroB;
+    struct Hero *hero_b = world->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -499,9 +499,9 @@ void pair_end_place_both_a(struct HeroBody *body)
 void hero_pair_place_b_beside_a(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct Hero *heroA = world->heroA;
+    struct Hero *heroA = world->slots[HERO_SLOT_A];
     struct HeroBody *bodyA = &heroA->body;
-    struct Hero *heroB = world->heroB;
+    struct Hero *heroB = world->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
 
     if ((bodyB->sprite->flags & 8) != 0)
@@ -550,8 +550,8 @@ void hero_b_step_reach_13a4(struct HeroBody *body)
     s32 lead4;
     s32 window_lo2;
 
-    body_a = &gWorld->heroA->body;
-    hero_b = gWorld->heroB;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     partner = body->partner;
     window_lo = 0x4000;

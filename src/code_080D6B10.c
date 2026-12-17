@@ -35,7 +35,7 @@ extern const u8 gRoom149Layer1[];
  * child and spawns effect 0x69F at hero B's position, then waits in hero_b_start_step_14th. */
 void hero_b_remove_child_fx(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0x15E, -1); /* plays sound 0x15E */
     if (HERO_MODE_ACTIVE(body_b->mode))
@@ -57,7 +57,7 @@ void hero_b_remove_child_fx(struct HeroBody *body)
    (rate 0x4000 / 14) with progress reset, then moves on to hero_b_link_list_objs. */
 void hero_b_start_step_14th(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
 
     if ((hero_b->body.sprite->flags & 8) != 0)
     {
@@ -77,7 +77,7 @@ void hero_b_start_step_14th(struct HeroBody *body)
 // play action 9 and hero B starts a 32-step motion before hero_b_active_anim_place.
 void hero_b_link_list_objs(struct HeroBody *body)
 {
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *target;
     s32 i;
 
@@ -126,7 +126,7 @@ void hero_b_link_list_objs(struct HeroBody *body)
    2 units above its target height, at speed 0x600; then hero_pair_active_place_both takes over. */
 void hero_b_active_anim_place(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     state_stack_advance_progress((struct Actor *)body_b);
@@ -155,9 +155,9 @@ void hero_b_active_anim_place(struct HeroBody *body)
 // positions in their idle pose (facing by their span) and lets each finish its turn.
 void hero_pair_active_place_both(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
 
@@ -247,7 +247,7 @@ void hero_a_mode_place_finish(struct HeroBody *body)
     worldMode = gWorld->modeByte;
     worldMode |= 0xC0;
     gWorld->modeByte = worldMode;
-    body_a = &gWorld->heroA->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         place_targets((struct Actor *)body_a, body_a->targetX / 0x100 + body_a->ofsX - 0x1E,
@@ -290,8 +290,8 @@ void hero_a_mode_place_finish(struct HeroBody *body)
 void hero_b_start_step32_then_next(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     u32 stateA = (u32)body_a->state;
 
     if (stateA == 0)

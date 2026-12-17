@@ -32,8 +32,8 @@ extern struct World *gWorld;
  */
 void hero_b_settle_on_partner(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *target = body->partner;
     s32 height;
 
@@ -82,8 +82,8 @@ void hero_b_settle_on_partner(struct HeroBody *body)
    with sprite mode 1) and goes on with hero_pair_link_fx. */
 void hero_a_follow_b(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)heroB);
     heroA->posX = heroB->posX;
@@ -114,9 +114,9 @@ void hero_a_follow_b(struct HeroBody *body)
 void hero_pair_link_fx(struct HeroBody *self)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->heroA;
+    struct Hero *hero_a = world->slots[HERO_SLOT_A];
     struct HeroBody *a = &hero_a->body;
-    struct HeroBody *b = &world->heroB->body;
+    struct HeroBody *b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *target = self->partner;
     s32 result;
     s32 x;
@@ -182,8 +182,8 @@ void hero_pair_link_fx(struct HeroBody *self)
  */
 void hero_pair_settle_b(struct HeroBody *body)
 {
-    struct HeroBody *heroA = &gWorld->heroA->body;
-    struct HeroBody *heroB = &gWorld->heroB->body;
+    struct HeroBody *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *target = body->partner;
     s32 height;
     u8 mode;

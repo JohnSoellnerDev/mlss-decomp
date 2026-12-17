@@ -45,9 +45,9 @@ extern struct World *gWorld;
    on in hero_a_step_end_82ec. */
 void hero_b_sprite_grow_a_place(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
     u16 scale;
@@ -195,9 +195,9 @@ void hero_a_step_end_82ec(struct HeroBody *body)
     u32 contact_cb;
     s32 linked;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_full = 0x4000;
@@ -334,9 +334,9 @@ after_zero:
    data's target position in an arc 0x28 above its target height and starts action 4. */
 void hero_pair_finish_b_place_a_action(void)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroData *data;
     struct HeroSprite *sprite;
@@ -427,9 +427,9 @@ void hero_pair_finish_b_place_a_action(void)
    its target height, with action 3 (0x2030); this body goes on in hero_a_wait_reach_rate. */
 void hero_b_ready_a_place_anim(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     s32 tx;
     s32 ty;
@@ -474,7 +474,7 @@ void hero_b_ready_a_place_anim(struct HeroBody *body)
    hero_a_active_place_partner_z. */
 void hero_a_wait_reach_rate(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     u16 rate;
     u32 arcSpeed;
@@ -516,7 +516,7 @@ done:
    toward 0) in an arc 0x28 high; then this body goes on in hero_a_step_reach_input. */
 void hero_a_active_place_partner_z(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
     s32 tx;
@@ -571,9 +571,9 @@ void hero_a_step_reach_input(struct HeroBody *body)
     s32 lead10;
     s32 window_start;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &gWorld->heroB->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_motion((struct Actor *)body_a);
     step_end = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hero_a->body.unk98 << 14, hero_a->body.arcSpeed);
@@ -731,7 +731,7 @@ after_zero:
  * with aux speed 0xC0; then this body goes on in hero_a_timing_window_9804. */
 void hero_a_active_place_partner_aux(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
     s32 tx;
@@ -782,9 +782,9 @@ void hero_a_timing_window_9804(struct HeroBody *body)
     s32 lead_near;
     s32 lead_far;
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     a_body = &hero_a->body;
-    b_body = &gWorld->heroB->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_full = 0x4000;

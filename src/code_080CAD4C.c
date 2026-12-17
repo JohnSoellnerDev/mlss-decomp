@@ -56,8 +56,8 @@ static inline u32 world_mode_other_keys(u32 key)
 void hero_pair_z_step_place_partner(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *heroA = &world->heroA->body;
-    struct HeroBody *heroB = &world->heroB->body;
+    struct HeroBody *heroA = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *heroB = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     u16 scale = heroA->sprite->scale;
 
@@ -91,9 +91,9 @@ void hero_pair_z_step_place_partner(struct HeroBody *body)
    the apply step. */
 void hero_pair_follow_ae14(struct HeroBody *body)
 {
-    struct Hero *hero = gWorld->heroA;
+    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero->body;
-    struct HeroBody *body_b = &gWorld->heroB->body;
+    struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     struct HeroBody *other;
     s32 first;
@@ -242,8 +242,8 @@ void hero_pair_follow_ae14(struct HeroBody *body)
 void hero_a_jitter_apply_partner(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
 
     if ((u32)body_a->unkA0 != 0)
     {
@@ -296,8 +296,8 @@ void hero_a_jitter_apply_partner(struct HeroBody *body)
 void hero_a_jitter_dx_step_anim(struct HeroBody *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->heroA->body;
-    struct HeroBody *body_b = &world->heroB->body;
+    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
     struct HeroBody *partner = body->partner;
     s32 stopX = body_a->targetX + 0x3C00;
     s32 pull = (partner->targetX - stopX) * 25 / 0x100;
@@ -350,8 +350,8 @@ void hero_b_step_window_cb508(struct HeroBody *body)
     s32 windowEnd;
     void (*nextState)(struct HeroBody *);
 
-    body_a = &gWorld->heroA->body;
-    heroB = gWorld->heroB;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = gWorld->slots[HERO_SLOT_B];
     body_b = &heroB->body;
     partner = body->partner;
     windowStart = 0;
@@ -496,7 +496,7 @@ void hero_b_step_in_range_pose_fx(struct HeroBody *body)
     s32 whole;
     s32 part;
 
-    heroB = gWorld->heroB;
+    heroB = gWorld->slots[HERO_SLOT_B];
     bodyB = &heroB->body;
     step_motion((struct Actor *)bodyB);
     whole = heroB->body.arcSpeed;

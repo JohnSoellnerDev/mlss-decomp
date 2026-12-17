@@ -33,9 +33,9 @@ extern struct World *gWorld;
  * if A is in play, spawns effect 0 on hero A and moves on to hero_b_sprite_active_start_step. */
 void hero_b_active_fx_a_anim(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     state_stack_advance_progress((struct Actor *)body_b);
@@ -56,7 +56,7 @@ void hero_b_active_fx_a_anim(struct HeroBody *body)
  * progress run (rate 0x4000 / 35), then moves on to hero_a_active_place_partner_fx. */
 void hero_b_sprite_active_start_step(struct HeroBody *body)
 {
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
 
     if ((body_b->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)
@@ -82,9 +82,9 @@ void hero_b_sprite_active_start_step(struct HeroBody *body)
  * hero_b_step_link_partner_fx. */
 void hero_a_active_place_partner_fx(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *partner = body->partner;
 
@@ -114,7 +114,7 @@ void hero_a_active_place_partner_fx(struct HeroBody *body)
  * plays A's action 0xB (0x2034) and moves on to hero_a_sprite_active_target_or_next. */
 void hero_b_step_link_partner_fx(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *partner = body->partner;
 
@@ -146,7 +146,7 @@ void hero_b_step_link_partner_fx(struct HeroBody *body)
  * (arc height targetZ + 8) and this state moves on to hero_a_step_range_pose_fx. */
 void hero_a_sprite_active_target_or_next(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
 
     if ((body_a->sprite->flags & HERO_SPRITE_ANIM_DONE) != 0)

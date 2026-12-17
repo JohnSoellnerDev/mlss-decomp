@@ -52,9 +52,9 @@ static inline u32 world_mode_bit3(void)
  * hero_a_jitter_step_alt_7d58. */
 void hero_a_place_near_partner_if_b_active(struct HeroBody *body)
 {
-    struct Hero *hero_a = gWorld->heroA;
+    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *a_body = &hero_a->body;
-    struct Hero *hero_b = gWorld->heroB;
+    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *b_body = &hero_b->body;
     struct HeroBody *partner = body->partner;
     s32 x;
@@ -99,9 +99,9 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
     s32 step_lo;
     void (*fn)(struct HeroBody *);
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     a_body = &hero_a->body;
-    b_body = &gWorld->heroB->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_full = 0x4000;
@@ -229,9 +229,9 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
     s32 fx_y;
     void (*fn)(struct HeroBody *);
 
-    hero_a = gWorld->heroA;
+    hero_a = gWorld->slots[HERO_SLOT_A];
     a_body = &hero_a->body;
-    b_body = &gWorld->heroB->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     step_end = 0x4000;
     step_full = 0x4000;

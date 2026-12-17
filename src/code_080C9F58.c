@@ -32,7 +32,7 @@ void hero_a_step_range_pose_fx(struct HeroBody *body)
     s32 motionX;
     s32 motionY;
 
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
     step_motion((struct Actor *)bodyA);
     motionX = heroA->body.arcSpeed;

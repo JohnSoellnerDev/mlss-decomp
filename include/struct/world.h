@@ -4,6 +4,10 @@
 #include "global.h"
 #include "struct/voice.h"
 
+/* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
+#define HERO_SLOT_A 6
+#define HERO_SLOT_B 7
+
 struct World
 {
     struct Scene *scene;
@@ -38,9 +42,7 @@ struct World
     struct Task *list4C;
     struct Task *frameTasks;
     struct SpriteObj *objs;
-    struct Hero *slots[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct Hero *slots[8]; /* 0-5: party slots, HERO_SLOT_A/B: the two heroes */
     struct HeroBody *layers; /* bodies whose sprites get the draw layer */
     u8 *active;
     struct Figure *fig[2];

@@ -32,8 +32,8 @@ void hero_b_step_d8164(struct HeroBody *body)
     s32 lead;
     void (*nextState)(struct HeroBody *);
 
-    heroA = &gWorld->heroA->body;
-    heroB = &gWorld->heroB->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->partner;
     stepEnd = 0x4000;
     stepStart = 0x4000;

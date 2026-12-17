@@ -93,9 +93,9 @@ void link_actor_pair_start(struct ActorObj *obj)
     if ((s16)obj->timer <= 0)
     {
         obj->timer = 0x20;
-        heroA = gWorld->heroA;
+        heroA = gWorld->slots[HERO_SLOT_A];
         bodyA = &heroA->body;
-        heroB = gWorld->heroB;
+        heroB = gWorld->slots[HERO_SLOT_B];
         bodyB = &heroB->body;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroA)->flags)->bit7 = 0;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroB)->flags)->bit7 = 0;
@@ -237,8 +237,8 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
         muzzleA->state = (void (*)(struct ActorObj *))remove_if_no_child;
         muzzleB->state = (void (*)(struct ActorObj *))remove_if_no_child;
 
-        heroA = &gWorld->heroA->body;
-        heroB = &gWorld->heroB->body;
+        heroA = &gWorld->slots[HERO_SLOT_A]->body;
+        heroB = &gWorld->slots[HERO_SLOT_B]->body;
         // Where the lines from the muzzle to each hero cross the left edge x = -0x1000.
         originX = obj->posX - 0x1A00;
         originY = obj->posY + 0x500;

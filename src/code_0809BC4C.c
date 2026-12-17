@@ -55,7 +55,7 @@ void spawn_child_anim(struct ActorBody *body)
  * way the sprite's mode is set to 1 and the state becomes start_anim_by_partner. */
 void follow_hero_anim(struct ActorBody *body)
 {
-    struct ActorBody *hero_a = &gWorld->heroA->body;
+    struct ActorBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct ActorBody *partner = body->partner;
 
     if (body->timeLink == 0 || (body->sprite->flags & 0x8))
