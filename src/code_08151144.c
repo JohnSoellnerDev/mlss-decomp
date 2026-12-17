@@ -32,6 +32,7 @@
 #include "text/text_window.h"
 #include "actor/companion_ai.h"
 #include "struct/sys.h"
+#include "struct/obj.h"
 
 extern struct Sys gSys;
 
@@ -84,96 +85,10 @@ struct SceneState
     void *gameTask;
 };
 
-struct Obj
-{
-    void *rows;
-    s32 posX;
-    s32 posY;
-    s32 x;
-    s32 y;
-    s32 z;
-    union
-    {
-        u16 vy;
-        s32 dz;
-    } field18;
-    u16 count;
-    u8 filler1E[0x20 - 0x1E];
-    u16 unk20;
-    u8 filler22[0x24 - 0x22];
-    u8 unk24;
-    u8 filler25[0x28 - 0x25];
-    union
-    {
-        void *sub28;
-        struct
-        {
-            u8 halfW;
-            u8 halfH;
-        } half;
-    } field28;
-    u16 flags;
-    u8 filler2E[0x30 - 0x2E];
-    union
-    {
-        void *behavior;
-        s32 radius;
-    } field30;
-    s32 base;
-    s32 value;
-    s32 steps;
-    s32 unk40;
-    u8 filler44[0x100 - 0x44];
-    u16 tbl[0x18];
-    u8 filler130[0x198 - 0x130];
-    void *handlerA;
-    u8 filler19C[0x1A0 - 0x19C];
-    void *handlerB;
-    void *handlerC;
-    u8 filler1A8[0x1B0 - 0x1A8];
-    void *record;
-    u8 filler1B4[0x1BE - 0x1B4];
-    s16 kind;
-    u8 filler1C0[0x1D0 - 0x1C0];
-    u16 entryIndex; /* frames to wait before each move (record +0x18), reloads timerB */
-    u16 timerB;     /* counts the wait down (zone_timer_step) */
-    u8 filler1D4[0x1DC - 0x1D4];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDZ;
-    u8 filler1EC[0x200 - 0x1EC];
-    s32 tgtA;
-    u8 filler204[0x20D - 0x204];
-    u8 flags20D;
-    u8 filler20E[0x212 - 0x20E];
-    u16 seq;
-    u8 flags214;
-    u8 filler215;
-    u8 unk216;
-    u8 filler217[0x242 - 0x217];
-    s16 speedX;
-    s16 speedY;
-    u8 filler246[0x248 - 0x246];
-    s32 jumpCount;
-    u8 filler24C[0x283 - 0x24C];
-    u8 width283;
-    u8 filler284[0x294 - 0x284];
-    void *cell294;
-    u8 filler298[0x2B4 - 0x298];
-    u8 unk2B4;
-    u8 filler2B5[0x2C8 - 0x2B5];
-    s32 jumpInit;
-    u8 filler2CC[0x33E - 0x2CC];
-    u8 flags33E;
-    u8 filler33F[0x344 - 0x33F];
-    void *linked;
-};
-
 /* The facing direction (0-7) in unk24's low 3 bits. */
 static inline u32 obj_facing(struct Obj *obj)
 {
-    return ((u32)obj->unk24 << 29) >> 29;
+    return ((u32)obj->flags24 << 29) >> 29;
 }
 
 extern u8 gGameMode;
@@ -273,7 +188,7 @@ u32 edge_facing_ok(struct Obj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 dirX)
 void obj_random_cell(struct Obj *obj, s32 baseKind)
 {
     u8 kind;
-    u16 *table;
+    s16 *table;
     u8 *cell;
     u16 value;
     s32 idx;
@@ -281,11 +196,11 @@ void obj_random_cell(struct Obj *obj, s32 baseKind)
     kind = (u8)baseKind;
     table = obj->tbl;
     idx = rand_below(4, mt19937_next());
-    cell = (u8 *)obj->cell294;
+    cell = (u8 *)obj->cell;
     value = table[idx + 4];
     cell[0x20] = value;
-    ((struct Lo3Bits *)&obj->flags214)->lo3 = 1;
-    obj_set_cell_coord((struct FieldObj *)obj, kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8], 0);
+    ((struct Lo3Bits *)&obj->mode)->lo3 = 1;
+    obj_set_cell_coord((struct FieldObj *)obj, kind + gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) + (((u32)obj->flags24 << 29) >> 29) + 8], 0);
 }
 
 /* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out
@@ -299,7 +214,7 @@ void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot)
     }
     else if ((u8)obj_target_in_reach(obj, (struct Obj *)parent->tgtA) == 0)
     {
-        obj->timerB = obj->entryIndex;
+        obj->timer = obj->index;
         slot[0] = zone_timer_step;
         slot[3] = zone_start_move;
     }
@@ -310,7 +225,7 @@ void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot)
  * and zone_entry_handler installed as the state handler. */
 void obj_reset_home(void *parent, struct Obj *obj)
 {
-    ((struct Bit4Bits *)&obj->flags33E)->bit4 = 0;
+    ((struct Bit4Bits *)&obj->unk33E)->bit4 = 0;
     load_anim_tables_plain(obj);
     obj_set_motion_a_08046AA4((struct FieldObj *)obj, 2, 0, 0x10, 1);
     obj_advance_axes((struct FieldObj *)obj);
@@ -319,8 +234,8 @@ void obj_reset_home(void *parent, struct Obj *obj)
     obj->homeX = obj->x;
     obj->homeY = obj->y;
     obj->homeZ = obj->z;
-    obj->homeDZ = obj->field18.dz;
-    obj->entryIndex = ((u16 *)obj->record)[0x18 / 2];
+    obj->homeDZ = obj->dz;
+    obj->index = ((u16 *)obj->boxTab)[0x18 / 2];
     obj->handlerA = (void *)run_state_handler;
     obj->handlerB = (void *)zone_entry_handler;
 }
@@ -338,17 +253,17 @@ void obj_load_kind_record(s32 unused, struct Obj *obj, void **handler)
 {
     s32 kind;
 
-    kind = obj->kind;
+    kind = obj->kind_2;
     switch (kind)
     {
     case 0:
-        obj_load_record(obj->cell294, 6, -1, 0, kind);
+        obj_load_record((struct RecObj *)obj->cell, 6, -1, 0, kind);
         break;
     case 1:
-        obj_load_record(obj->cell294, 7, -1, 0, 0);
+        obj_load_record((struct RecObj *)obj->cell, 7, -1, 0, 0);
         break;
     }
-    ((struct Lo3Bits *)&obj->flags214)->lo3 = 1;
+    ((struct Lo3Bits *)&obj->mode)->lo3 = 1;
     handler[0] = follow_entry_axis;
 }
 
@@ -360,11 +275,11 @@ void obj_roll_spawn(s32 unused, struct Obj *obj, void **slot)
     struct Obj *linked = obj->linked;
     u32 rnd;
 
-    if (((struct Cell *)obj->cell294)->unk2C > 0xDF)
+    if (obj->cell->unk2C > 0xDF)
     {
-        ((struct Lo3Bits *)&obj->flags214)->lo3 = 0;
+        ((struct Lo3Bits *)&obj->mode)->lo3 = 0;
         ((struct Bit2Bits *)&obj->flags20D)->bit2 = 0;
-        ((struct Bit5Bits *)&linked->unk216)->bit5 = 0;
+        ((struct Bit5Bits *)&linked->flags216)->bit5 = 0;
         rnd = mt19937_next();
         if (rand_below(1000, rnd) > 249)
         {
@@ -402,8 +317,8 @@ void zone_timer_step(void *parent, struct Obj *obj, void **slot)
     }
     else
     {
-        obj->timerB--;
-        if (obj->timerB == 0)
+        obj->timer--;
+        if (obj->timer == 0)
         {
             slot[0] = slot[3];
         }
@@ -451,37 +366,37 @@ void zone_pick_handler(void *owner, struct Obj *obj, void **out)
    cleared, and obj_air_step becomes the next handler. */
 void obj_jump_step(s32 unused, struct Obj *obj, void **next)
 {
-    obj->field18.dz -= obj->jumpCount;
-    if (obj->field18.dz <= 0)
+    obj->dz -= obj->stepLen;
+    if (obj->dz <= 0)
     {
-        obj->field18.dz = 0;
+        obj->dz = 0;
         ((struct Bit3Bits *)&obj->flags20D)->bit3 = 0;
         next[0] = (void *)obj_air_step;
     }
     else
-        obj->jumpCount += 0x20;
+        obj->stepLen += 0x20;
 }
 
 /* Moves the object one frame by its X and Y speeds (speedX, speedY). The first argument is unused. */
 void obj_apply_speed_xy(s32 unused, struct Obj *obj)
 {
-    obj->x += obj->speedX;
-    obj->y += obj->speedY;
+    obj->x += obj->vx;
+    obj->y += obj->vy;
 }
 
 /* Airborne step: while the height dz is above 255 it restarts the jump (jumpCount = jumpInit) and hands over
    to obj_jump_step; below that it just moves the object by its X and Y speeds. */
 void obj_air_step(s32 unused, struct Obj *obj, void **next)
 {
-    if (obj->field18.dz > 255)
+    if (obj->dz > 255)
     {
-        obj->jumpCount = obj->jumpInit;
+        obj->stepLen = obj->zLimit;
         next[0] = obj_jump_step;
     }
     else
     {
-        obj->x += obj->speedX;
-        obj->y += obj->speedY;
+        obj->x += obj->vx;
+        obj->y += obj->vy;
     }
 }
 
