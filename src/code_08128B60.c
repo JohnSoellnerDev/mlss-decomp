@@ -23,7 +23,7 @@
 
 extern struct Sys gSys;
 
-struct ScreenObj
+struct MenuHost
 {
     u8 filler0[0x18];
     void *vtable;
@@ -296,7 +296,7 @@ u32 rom_table_entry(u32 idx, u32 *len_out)
 /* Constructor of the save menu: inserts obj as a task, saves the enabled keys and key repeat delay/rate
  * and switches to all keys with repeat 10/8, blanks the display, runs a frame, sets bits 5 and 6 of
  * byte 0x84C of gUnk_03000388, then creates its child task and menu object. screen_obj_free undoes it. */
-void *menu_obj_open(struct ScreenObj *obj, u32 kind, void *arg, s32 b)
+void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
 {
     u32 enabledKeys;
     u8 *sysFlags;
@@ -333,7 +333,7 @@ void *menu_obj_open(struct ScreenObj *obj, u32 kind, void *arg, s32 b)
 
 /* Frees a save menu object: resets its class and the window and blend shadows it changed, frees its
  * owner, pending callbacks, heap block (unkC8), child menu and task, then removes it from its task list. */
-void screen_obj_free(struct ScreenObj *screen, u32 taskKind)
+void screen_obj_free(struct MenuHost *screen, u32 taskKind)
 {
     screen->vtable = (void *)gSaveMenuClass;
     *(u16 *)0x02000000 = 0;
@@ -839,7 +839,7 @@ void save_menu_step(struct SaveMenu *obj)
         ((u8 *)obj->keys)[KEY_REPEAT_RATE] = obj->unkA9;
         gUnk_03000C78 = (u32)sub_0800063C;
         if (obj != NULL)
-            screen_obj_free((struct ScreenObj *)obj, 3);
+            screen_obj_free((struct MenuHost *)obj, 3);
         if (row == 1)
         {
             dma_stop_and_reset();

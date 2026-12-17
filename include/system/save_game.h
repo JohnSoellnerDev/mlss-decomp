@@ -6,6 +6,7 @@
 struct AnimObj;
 struct SaveMenu;
 struct SaveScreen;
+struct MenuHost;
 struct ScreenObj;
 struct SpriteListObj;
 struct StatusCtx;
@@ -56,8 +57,8 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
 u32 vram_tile_index(u32 addr);
 s32 unpack_to_block(const u8 *src, void *dst, u32 direct);
 u32 rom_table_entry(u32 idx, u32 *len_out);
-void *menu_obj_open(struct ScreenObj *obj, u32 kind, void *arg, s32 b);
-void screen_obj_free(struct ScreenObj *screen, u32 taskKind);
+void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b);
+void screen_obj_free(struct MenuHost *screen, u32 taskKind);
 void save_menu_step(struct SaveMenu *obj);
 u32 save_menu_update(struct SaveMenu *menu);
 void screen_setup_sprites(struct SaveMenu *obj);
