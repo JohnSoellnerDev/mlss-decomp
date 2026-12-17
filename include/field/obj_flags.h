@@ -8,8 +8,8 @@ struct UnitObj;
 
 /* Field object flag, id and move-parameter setters, sprite entry allocation, link fields and constructor defaults. */
 
-void obj_set_sprite_link(struct FieldObj *obj, s32 linked);
-void obj_set_active(struct FieldObj *obj, s32 on);
+void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
+void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_mark_dirty(struct FieldObj *obj);
 void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high);
 void obj_set_table_id(struct FieldObj *obj, u8 tableIdx);
@@ -17,7 +17,7 @@ void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx);
 void obj_set_stage(struct FieldObj *obj, u8 stage);
 void flags_obj_set_mode(struct FieldObj *obj, u8 mode);
 void obj_refresh_sub_attr(struct FieldObj *obj);
-void set_half_23e(struct FieldObj *obj, s32 speed);
+void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_clear_flags_2b6_30(struct FieldObj *obj);
 void obj_clear_flags_2b6_0c(struct FieldObj *obj);
 void obj_clear_flags_2b6_03(struct FieldObj *obj);
@@ -36,7 +36,7 @@ void obj_set_move(struct FieldObj *obj, u32 mode, u32 value);
 void obj_set_limit(struct FieldObj *obj, s32 limit);
 u8 obj_flags_2b5_07_set(struct FieldObj *obj);
 void obj_set_motion_mode(struct FieldObj *obj, u32 mode);
-u32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
+s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
 void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx);
 void obj_reset_link_fields(struct FieldObj *obj);
 void obj_entry_activate(struct FieldObj *obj);

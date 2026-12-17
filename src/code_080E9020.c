@@ -569,7 +569,7 @@ void text_window_open(void)
 
 /* Moves slot idx's sprite to its base position plus the camera offset it follows, and sets its
  * draw order: 0x7FFF - y, so lower sprites are drawn in front. */
-void update_slot_bounds(u8 **table, u32 idx)
+void update_slot_bounds(u8 **table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = *table;
@@ -591,7 +591,7 @@ void update_slot_bounds(u8 **table, u32 idx)
 /* Counts down the lifetime of slot idx in a slot table (16-byte entries). Returns 0 if the slot is not in
  * use, 1 while it is still counting down (or has no lifetime, 0 = until cleared). When the lifetime runs
  * out, releases the slot's object and marks the slot unused. */
-u32 slot_countdown(u8 **table, u8 idx, u32 unused2, u32 extra)
+u32 slot_countdown(u8 **table, u32 idx)
 {
     u32 off = (u8)idx << 4;
     struct SlotEntry *entry = (struct SlotEntry *)(*table + off);
@@ -621,7 +621,7 @@ u32 slot_countdown(u8 **table, u8 idx, u32 unused2, u32 extra)
 }
 
 /* Frees slot entry `idx` of a slot table: releases the sprite slots held by its object, then marks the entry unused. */
-void slot_obj_clear(u8 **table, u8 idx, u32 a, u32 b)
+void slot_obj_clear(u8 **table, u8 idx)
 {
     u32 offset = (u8)idx << 4;
     struct SlotEntry *entry = (struct SlotEntry *)(*table + offset);

@@ -17,16 +17,10 @@
 #include "battle/battle_display.h"
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
+#include "text/text_window.h"
 
 struct ScriptObj;
 
-u32 apply_obj_mode(void *, void *, void *);
-u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
-u32 branch_if_list_entry(void *, void *, void *, void *);
-u32 branch_if_state_bit(void *, void *, void *, void *);
-u32 bump_or_branch_record(void *, void *, void *, void *);
-u32 call_b0c0(void *, void *, void *);
-u32 clear_list_entry(void *, void *, void *, void *);
 u32 cmd_aux_entry(void *, void *, void *);
 u32 cmd_find_record(void *, void *, void *, u32);
 u32 cmd_latch_when_free(void *, void *);
@@ -42,7 +36,6 @@ u32 cmd_place_object(void *, void *, void *);
 u32 cmd_place_slot_flags(void *, void *, void *);
 u32 cmd_place_sprite(void *, void *, void *, void *);
 u32 cmd_push_handle(void *, void *, void *);
-u32 cmd_read_store(void *, void *, void *, void *);
 u32 cmd_reset_next_record(void *, void *, void *);
 u32 cmd_set_mode_1(void *, void *, void *);
 u32 cmd_set_next_flag4(void *, void *, void *);
@@ -52,51 +45,11 @@ u32 cmd_set_pos_for_current(void *, void *, void *);
 u32 cmd_set_position(void *, void *, void *);
 u32 cmd_set_slot_flag(void *, void *, void *);
 u32 cmd_set_value(void *, void *, void *, u32);
-u32 cmd_set_var_lang(void *, void *, void *, void *);
 u32 cmd_slot_field(void *, void *, void *);
 u32 cmd_slot_op(void *, void *, void *);
 u32 cmd_slot_value_by_kind(void *, void *, void *);
 u32 cmd_start_move(void *, void *, void *);
 u32 cmd_start_move_list(void *, void *, void *);
-u32 cmd_store_obj_field(void *, void *, void *, void *);
-u32 copy_if_cmp_match(void *, void *, void *);
-u32 copy_if_slot_bit(void *, void *, void *, void *);
-u32 copy_on_key_match_a(void *, void *, void *);
-u32 copy_on_key_match_b(void *, void *, void *);
-u32 counter_step_and_branch(void *, void *, void *);
-u32 cur_obj_bbf8(void *, void *, void *);
-u32 dispatch_obj_mode_call(void *, void *, void *);
-u32 draw_text_item(void *, void *, void *, void *);
-u32 draw_text_item_raw(void *, void *, void *, void *);
-u32 map_rects_cmd(void *, void *, void *, void *);
-u32 pick_random_entry(void *, void *, void *);
-u32 pop_obj_entry(void *, void *);
-u32 push_obj_entry(void *, void *, void *);
-u32 random_obj_placement(void *, void *, void *, void *);
-u32 request_if_idle(void *, void *, void *);
-u32 reset_cursor(void *, void *);
-u32 restore_obj_word0(void *, void *);
-u32 set_cur_obj_26_27(void *, void *, void *);
-u32 set_cur_obj_29(void *, void *, void *);
-u32 set_key_ignore_mask(void *, void *, void *);
-u32 set_key_mode_bits(void *, void *, void *);
-u32 set_obj_flag(void *, void *, void *);
-u32 set_obj_if_cmp(void *, void *, void *);
-u32 set_obj_word0_saved(void *, void *, void *);
-u32 set_obj_word9c_flag(void *, void *, void *);
-u32 set_obj_word_98(void *, void *, void *);
-u32 set_ramp0_if_zero(void *, void *, void *);
-u32 set_shadow_bits(void *, void *, void *);
-u32 set_slot_param(void *, void *, void *);
-u32 set_text_window_32(void *, void *, void *);
-u32 set_var_from_key_group(void *, void *, void *, void *);
-u32 set_var_from_keys(void *, void *, void *, void *);
-u32 set_var_from_text_byte(void *, void *, void *, void *);
-u32 slot_target_cmd(void *, void *, void *);
-u32 slot_value_cmd(void *, void *, void *);
-u32 store_if_text_byte(void *, void *, void *);
-u32 store_obj_byte_to_var(void *, void *, void *, void *);
-u32 update_obj_counters(void *, void *, void *);
 
 static inline u8 *rd_ctx(u8 *owner)
 {
@@ -254,15 +207,9 @@ extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
 void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
 extern u8 *gWorkBuf;
-void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
 
 void *init_text_obj(void *mem, u32 a, u32 b, u32 c);
-u32 load_u32(void *p);
-void reset_obj_params_b(void *ctx, void *obj, u32 a, u32 b, u16 s5, u8 s6);
-u32 restore_obj_word0(void *ctx, void *obj);
-void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
 extern u8 *gUnk_03000FC0;
-void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u8 *advanced);
 
 struct Flags110
 {
@@ -332,9 +279,7 @@ struct EffectMode
     u8 mode : 2;
 };
 
-u32 cmd_update_and_store(u8 *dst, u32 arg, u32 *p, u32 arg3);
 
-void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
 
 
 /* a slot object's word at 0x80: its flags (set by the slot flag commands) */
@@ -363,7 +308,6 @@ struct PartLevelFE
 struct Owner;
 struct ScriptThread;
 void owner_tick_records(struct Owner *owner);
-void tick_obj_timer(void *ctx, struct ScriptThread *thread);
 void toggle_on_motion_done(struct Owner *owner, struct ScriptThread *thread, u8 slot);
 void tick_slot_timer(struct Owner *owner, struct ScriptThread *thread, u8 slot);
 // Flags of a script thread (+0xA0). run_record runs a thread only while THREAD_ACTIVE is set;
@@ -414,8 +358,6 @@ struct ObjList
 
 u32 run_record(struct Owner *owner, struct ScriptThread *thread);
 u8 text_layer_step(u8 *owner);
-u32 slot_countdown(struct SlotTable *table, u8 idx);
-void update_slot_bounds(struct SlotTable *table, u8 idx);
 // Runs one frame of a script owner: counts its threads' waits down, runs the main thread unless it
 // is paused or waiting on a timer, then every slot thread that isn't paused or waiting (curSlot tells
 // the script whose it is), and steps the text layer. When the owner keeps its own slot objects, each
@@ -460,7 +402,7 @@ void owner_step(struct Owner *owner)
         entry = (struct SlotEntry *)((struct SlotTable *)owner->aux)->entries;
         do
         {
-            if ((u8)slot_countdown(((struct SlotTable *)owner->aux), (u8)i) != 0)
+            if ((u8)slot_countdown((u8 **)((struct SlotTable *)owner->aux), (u8)i) != 0)
             {
                 if (entry->follow != 0)
                 {
@@ -478,7 +420,7 @@ void owner_step(struct Owner *owner)
                     }
                     entry->unkA = (v >> 8) - obj->unk3D;
                 }
-                update_slot_bounds(((struct SlotTable *)owner->aux), (u8)i);
+                update_slot_bounds((u8 **)((struct SlotTable *)owner->aux), (u8)i);
             }
             i++;
             entry++;
@@ -486,7 +428,6 @@ void owner_step(struct Owner *owner)
     }
 }
 
-u32 lang_table_pair(struct TextEntry *entry, u32 arg);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
 void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
 {
@@ -577,7 +518,7 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
       attr = (u16) (attr | 0x40);
     }
   }
-  w = (lang_table_pair(((struct TextEntry *)owner->entry), arg) >> 16) & 0xFF;
+  w = (lang_table_pair((u32)((struct TextEntry *)owner->entry), (u8 **)arg) >> 16) & 0xFF;
   if (x < 0)
   {
     sx16 = 0x20;
@@ -657,7 +598,6 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
 extern u8 *gCurObj;
 extern const u8 gOwnerEntryTag[];
 extern const u8 gOwnerAuxTag[];
-void *init_slot_table(void *state);
 void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
 
 struct Bit1Byte
@@ -715,7 +655,7 @@ u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, vo
             ((struct Bit0Byte *)(slot + 0x3C))->bit0 = 1;
         }
     }
-    return load_u32(*(u8 **)(owner + 0x28));
+    return load_u32((u32 *)(*(u8 **)(owner + 0x28)));
 }
 
 /* Counts a script owner's thread waits down by one frame: the main thread's timer, then for each of
@@ -732,7 +672,7 @@ void owner_tick_records(struct Owner *owner)
     {
         if ((thread->flags & THREAD_WAIT_TIMER) != 0)
         {
-            tick_obj_timer(owner->unk1C, thread);
+            tick_obj_timer(owner->unk1C, (struct ScriptObj *)thread);
         }
         i--;
         thread++;
@@ -753,7 +693,7 @@ void owner_tick_records(struct Owner *owner)
             }
             if ((*flags & THREAD_WAIT_TIMER) != 0)
             {
-                tick_obj_timer(owner->unk1C, thread);
+                tick_obj_timer(owner->unk1C, (struct ScriptObj *)thread);
             }
         }
         i++;
@@ -911,16 +851,16 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
     switch (rec[0xA7])
     {
     case RCMD_RESET_CURSOR:
-        result = reset_cursor(rd_ctx(owner), rec);
+        result = reset_cursor(rd_ctx(owner), (struct ScriptObj *)rec);
         break;
     case RCMD_RESTORE_OBJ_WORD0:
-        result = restore_obj_word0(rd_ctx(owner), rec);
+        result = restore_obj_word0(rd_ctx(owner), (struct ScriptObj *)rec);
         break;
     case RCMD_SET_OBJ_WORD0_SAVED:
-        result = set_obj_word0_saved(rd_ctx(owner), rec, args);
+        result = set_obj_word0_saved(rd_ctx(owner), (struct ScriptObj *)rec, args);
         break;
     case RCMD_SET_OBJ_WORD9C_FLAG:
-        result = set_obj_word9c_flag(rd_ctx(owner), rec, args);
+        result = set_obj_word9c_flag(rd_ctx(owner), (struct ScriptObj *)rec, args);
         break;
     case RCMD_SET_VALUE:
         result = cmd_set_value(owner, rec, args, rd_cur(owner));
@@ -956,7 +896,7 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_set_object_flags_list(owner, rec, args);
         break;
     case RCMD_DRAW_TEXT_ITEM_RAW:
-        result = draw_text_item_raw(rd_ctx(owner), rd_entry(owner), rec, args);
+        result = draw_text_item_raw(rd_ctx(owner), rd_entry(owner), rec, (struct TextItemRec *)args);
         break;
     case RCMD_PLACE_SPRITE:
         result = cmd_place_sprite(owner, rd_entry(owner), rec, args);
@@ -965,46 +905,46 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = draw_text_item(rd_ctx(owner), rd_entry(owner), rec, args);
         break;
     case RCMD_BRANCH_IF_STATE_BIT:
-        result = branch_if_state_bit(rd_ctx(owner), rd_entry(owner), rec, args);
+        result = branch_if_state_bit(rd_ctx(owner), (struct ScriptObj *)rd_entry(owner), (struct BranchState *)rec, args);
         break;
     case RCMD_MAP_RECTS:
-        result = map_rects_cmd(rd_ctx(owner), rd_entry(owner), rec, args);
+        result = map_rects_cmd(rd_ctx(owner), (struct ScriptObj *)rd_entry(owner), rec, args);
         break;
     case RCMD_BUMP_OR_BRANCH:
-        result = bump_or_branch_record(rd_ctx(owner), rd_entry(owner), rec, args);
+        result = bump_or_branch_record(rd_ctx(owner), (u32 *)rd_entry(owner), (u32 *)rec, args);
         break;
     case RCMD_SET_TEXT_WINDOW_32:
         result = set_text_window_32(rd_ctx(owner), rd_entry(owner), args);
         break;
     case RCMD_SLOT_TARGET:
-        result = slot_target_cmd(rd_ctx(owner), rec, args);
+        result = slot_target_cmd(rd_ctx(owner), (struct BranchState *)rec, args);
         break;
     case RCMD_SET_SLOT_PARAM:
         result = set_slot_param(rd_ctx(owner), rec, args);
         break;
     case RCMD_SLOT_VALUE:
-        result = slot_value_cmd(rd_ctx(owner), rec, args);
+        result = slot_value_cmd(rd_ctx(owner), (struct BranchState *)rec, args);
         break;
     case RCMD_SET_RAMP0_IF_ZERO:
         result = set_ramp0_if_zero(rd_ctx(owner), rec, args);
         break;
     case RCMD_COPY_IF_SLOT_BIT:
-        result = copy_if_slot_bit(rd_ctx(owner), rd_entry(owner), rec, args);
+        result = copy_if_slot_bit(rd_ctx(owner), (struct ScriptObj *)rd_entry(owner), (u32 *)rec, args);
         break;
     case RCMD_STORE_IF_TEXT_BYTE:
-        result = store_if_text_byte(rd_ctx(owner), rec, args);
+        result = store_if_text_byte(rd_ctx(owner), (u32 *)rec, args);
         break;
     case RCMD_SET_VAR_FROM_TEXT_BYTE:
-        result = set_var_from_text_byte(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = set_var_from_text_byte(rd_ctx(owner), (struct ScriptObj *)rec, (s16 *)args, (u32)rd_vars(owner));
         break;
     case RCMD_CLEAR_LIST_ENTRY:
-        result = clear_list_entry(rd_ctx(owner), rd_aux(owner), rec, args);
+        result = clear_list_entry(rd_ctx(owner), (struct ListEntry **)rd_aux(owner), (u32 *)rec, args);
         break;
     case RCMD_AUX_ENTRY:
         result = cmd_aux_entry(owner, rec, args);
         break;
     case RCMD_BRANCH_IF_LIST_ENTRY:
-        result = branch_if_list_entry(rd_ctx(owner), rd_aux(owner), rec, args);
+        result = branch_if_list_entry(rd_ctx(owner), (struct ListEntry **)rd_aux(owner), (struct BranchState *)rec, args);
         break;
     case RCMD_CUR_OBJ_BBF8:
         result = cur_obj_bbf8(rd_ctx(owner), rec, args);
@@ -1016,10 +956,10 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = set_cur_obj_26_27(rd_ctx(owner), rec, args);
         break;
     case RCMD_APPLY_OBJ_MODE:
-        result = apply_obj_mode(rd_ctx(owner), rec, args);
+        result = apply_obj_mode((u32)rd_ctx(owner), (u32)rec, (s32 *)args);
         break;
     case RCMD_STORE_OBJ_BYTE_TO_VAR:
-        result = store_obj_byte_to_var(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = store_obj_byte_to_var(rd_ctx(owner), (struct ScriptObj *)rec, args, (u32)rd_vars(owner));
         break;
     case RCMD_LIST_TOGGLE:
         result = cmd_list_toggle(owner, rec, args);
@@ -1028,67 +968,67 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_latch_when_ready(owner, rec);
         break;
     case RCMD_UPDATE_OBJ_COUNTERS:
-        result = update_obj_counters(rd_ctx(owner), rec, args);
+        result = update_obj_counters((u32)rd_ctx(owner), (u32)rec, args);
         break;
     case RCMD_SET_OBJ_FLAG:
         result = set_obj_flag(rd_ctx(owner), rec, args);
         break;
     case RCMD_STORE_OBJ_FIELD:
-        result = cmd_store_obj_field(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = cmd_store_obj_field(rd_ctx(owner), (struct ScriptObj *)rec, args, (u32)rd_vars(owner));
         break;
     case RCMD_UPDATE_AND_STORE:
-        result = cmd_update_and_store(rd_ctx(owner), (u32)rec, args, (u32)rd_vars(owner));
+        result = cmd_update_and_store(rd_ctx(owner), (struct ScriptObj *)(u32)rec, (s32 *)args, (u32)rd_vars(owner));
         break;
     case RCMD_READ_STORE:
-        result = cmd_read_store(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = cmd_read_store(rd_ctx(owner), (struct ScriptObj *)rec, args, (u32)rd_vars(owner));
         break;
     case RCMD_BINARY_OP:
-        result = binary_op_and_set_var(rd_ctx(owner), rec, args, rd_vars(owner), rd_params(owner), 0);
+        result = binary_op_and_set_var(rd_ctx(owner), rec, (struct BinaryOpArgs *)args, (u32)rd_vars(owner), rd_params(owner), 0);
         break;
     case RCMD_SET_SHADOW_BITS:
         result = set_shadow_bits(rd_ctx(owner), rec, args);
         break;
     case RCMD_SET_VAR_FROM_KEY_GROUP:
-        result = set_var_from_key_group(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = set_var_from_key_group(rd_ctx(owner), (struct ScriptObj *)rec, (struct KeyGroupRecord *)args, (u32)rd_vars(owner));
         break;
     case RCMD_SET_VAR_FROM_KEYS:
-        result = set_var_from_keys(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = set_var_from_keys(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args, (u32)rd_vars(owner));
         break;
     case RCMD_COPY_ON_KEY_MATCH_B:
-        result = copy_on_key_match_b(rd_ctx(owner), rec, args);
+        result = copy_on_key_match_b(rd_ctx(owner), (u32 *)rec, (struct KeyMatchRecord *)args);
         break;
     case RCMD_COPY_ON_KEY_MATCH_A:
-        result = copy_on_key_match_a(rd_ctx(owner), rec, args);
+        result = copy_on_key_match_a(rd_ctx(owner), (u32 *)rec, (struct KeyMatchRecord *)args);
         break;
     case RCMD_SET_KEY_MODE_BITS:
-        result = set_key_mode_bits(rd_ctx(owner), rec, args);
+        result = set_key_mode_bits(rd_ctx(owner), rec, (u8 *)args);
         break;
     case RCMD_CALL_B0C0:
-        result = call_b0c0(rd_ctx(owner), rec, args);
+        result = call_b0c0(rd_ctx(owner), rec, (u16 *)args);
         break;
     case RCMD_COPY_IF_CMP_MATCH:
-        result = copy_if_cmp_match(rd_ctx(owner), rec, args);
+        result = copy_if_cmp_match(rd_ctx(owner), (u32 *)rec, (struct CmpMatchRecord *)args);
         break;
     case RCMD_RANDOM_OBJ_PLACEMENT:
-        result = random_obj_placement(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = random_obj_placement(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args, (u32)rd_vars(owner));
         break;
     case RCMD_PICK_RANDOM_ENTRY:
-        result = pick_random_entry(rd_ctx(owner), rec, args);
+        result = pick_random_entry(rd_ctx(owner), (u32 *)rec, args);
         break;
     case RCMD_PUSH_OBJ_ENTRY:
-        result = push_obj_entry(rd_ctx(owner), rec, args);
+        result = push_obj_entry(rd_ctx(owner), (struct ScriptObj *)rec, args);
         break;
     case RCMD_SET_OBJ_WORD_98:
-        result = set_obj_word_98(rd_ctx(owner), rec, args);
+        result = set_obj_word_98(rd_ctx(owner), (struct ScriptObj *)rec, args);
         break;
     case RCMD_POP_OBJ_ENTRY:
-        result = pop_obj_entry(rd_ctx(owner), rec);
+        result = pop_obj_entry(rd_ctx(owner), (struct ScriptObj *)rec);
         break;
     case RCMD_COUNTER_STEP_AND_BRANCH:
-        result = counter_step_and_branch(rd_ctx(owner), rec, args);
+        result = counter_step_and_branch(rd_ctx(owner), (struct ScriptObj *)rec, (struct CounterRec *)args);
         break;
     case RCMD_SET_OBJ_IF_CMP:
-        result = set_obj_if_cmp(rd_ctx(owner), rec, args);
+        result = set_obj_if_cmp(rd_ctx(owner), (struct ScriptObj *)rec, (struct CmpRecord *)args);
         break;
     case RCMD_DISPATCH_OBJ_MODE_CALL:
         result = dispatch_obj_mode_call(rd_ctx(owner), rec, args);
@@ -1097,7 +1037,7 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = request_if_idle(rd_ctx(owner), rec, args);
         break;
     case RCMD_SET_VAR_LANG:
-        result = cmd_set_var_lang(rd_ctx(owner), rec, args, rd_vars(owner));
+        result = cmd_set_var_lang(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args, (u32)rd_vars(owner));
         break;
     case RCMD_SLOT_VALUE_BY_KIND:
         result = cmd_slot_value_by_kind(owner, rec, args);

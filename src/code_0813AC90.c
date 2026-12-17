@@ -109,7 +109,7 @@ enum ZoneHit
  * margin. Returns -1 when neither point is inside, 0 when only point A is, 1 when only point B is,
  * and 2 when both are.
  */
-s8 zone_point_code(struct Obj *obj, struct Obj *zone, u32 margin)
+s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
 {
     s16 *p = (s16 *)zone->sensor;
     s16 box[8];

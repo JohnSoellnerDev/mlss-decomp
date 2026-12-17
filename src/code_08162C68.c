@@ -1152,7 +1152,7 @@ void obj_start_tween(struct TweenObj *obj, u32 x, u32 y, u32 frames, u32 phase2)
 
 /* Puts the tween object at (x, y), 1/256 px, with its tween start and target there too, in pixels
    (x >> 8, y >> 8), and stops any tween (state 0, idle). */
-void obj_set_pos(struct TweenObj *obj, s32 x, s32 y)
+void obj_set_pos(struct TweenObj *obj, u32 x, u32 y)
 {
     obj->unk10 = x;
     obj->unk8 = x;
@@ -1176,7 +1176,7 @@ void free_if_bit0(void *mem, u32 flags)
 
 /* Resets a tween object: stores flags in unk20 and zeroes its position, tween target and start, and
  * the tween state. Returns obj. */
-struct TweenObj *obj_clear(struct TweenObj *obj, u32 flags)
+struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags)
 {
     obj->unk20 = flags;
     obj->unk24 = 0;

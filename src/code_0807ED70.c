@@ -463,7 +463,7 @@ extern const u16 gPoseKeyRows[];
 /* Places the hero body's sprite part for pose `art` at the body's screen position, clamped to the
    camera's edges. The part is rebound to its pose key row when the key for the current pose has
    changed; for art 2 the party's pose slot is also flagged done and cleared from open. */
-void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
+void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
 {
     u8 unitByArt[8];
     u16 slotByArt[8];
@@ -941,7 +941,7 @@ void raster_irq_default(void)
 /* Writes a BCD number as OBJ sprites into the OAM buffer, one 8-pixel digit per entry, least
  * significant digit first and moving left. With rightAlign set, x first becomes the number's
  * right edge. prio is the sprite priority. */
-void oam_write_tiles(u32 digits, s32 x, s32 y, s32 prio, s32 rightAlign)
+void oam_write_tiles(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
 {
     u16 *oam;
 
@@ -1147,7 +1147,7 @@ u32 sprite_node_release(struct SpriteNode *node)
 }
 
 /* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
-struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
+struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z)
 {
     struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
 

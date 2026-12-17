@@ -172,7 +172,7 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 // Links (linked != 0) or unlinks a FieldObj's sprite. Linking queues the sprite update and marks or
 // allocates its menu entry when flags20E bit 6 is set; unlinking unmarks the entry, stores the link
 // in unk23D and takes the sprite off the list. Nothing happens if unk222 is 0xFF or the link is unchanged.
-void obj_set_sprite_link(struct FieldObj *obj, s32 linked)
+void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
 {
     if (obj->unk222 == 0xFF)
         return;

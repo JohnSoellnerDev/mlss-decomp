@@ -30,6 +30,7 @@
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
 #include "struct/sys.h"
+#include "field/obj_flags.h"
 
 extern struct Sys gSys;
 
@@ -259,8 +260,6 @@ struct RateVec
 
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
-void obj_enter_stage4_slot(struct SubPart *sub, u8 flag);
-void obj_enter_stage4_aux(struct SubPart *sub);
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct SceneObj *obj, u32 which)
@@ -277,7 +276,6 @@ static inline void pair_shift_advance(struct SceneObj *obj, u32 which)
     }
 }
 
-void obj_enter_stage4(struct SubPart *sub);
 /* Per-frame stage update for a pair object: while the pair is active and subB's frame table allows
  * it, starts the stage routine for subB's current frame (the mode in flags246 picks the entry), then
  * advances the animation frame and clears the slot when the pair's mode is 3. */
@@ -309,7 +307,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
                 if ((stageMode == 0 || stageMode == 8 || stageMode == 0xC || stageMode == 0x10) && (((u8 *)&obj->unkFA)[1] & 4))
                 {
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
-                    obj_enter_stage4(obj->subB);
+                    obj_enter_stage4((struct UnitObj *)obj->subB);
                 }
                 else
                 {
@@ -333,7 +331,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
                     if ((obj->flags246 & 0x1C) == 0xC)
                     {
-                        obj_enter_stage4_slot(obj->subB, (((u8 *)&obj->unkFA)[1] >> 2) & 1);
+                        obj_enter_stage4_slot((struct UnitObj *)obj->subB, (((u8 *)&obj->unkFA)[1] >> 2) & 1);
                         ((struct Bit6Bits *)&obj->subA->flags351)->bit6 = 1;
                     }
                     else
@@ -343,7 +341,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
                     if ((obj->flags246 & 0x1C) == 0xC)
                     {
-                        obj_enter_stage4_aux(obj->subB);
+                        obj_enter_stage4_aux((struct UnitObj *)obj->subB);
                         ((struct Bit6Bits *)&obj->subA->flags351)->bit6 = 1;
                     }
                     else
@@ -412,9 +410,6 @@ void setup_obj_rates(struct SceneObj *obj)
 }
 
 extern u8 *gUnk_03000FC0;
-u8 obj_flags_2b5_07_set(struct SubPart *sub);
-void obj_enter_stage4_slot(struct SubPart *sub, u8 flag);
-void obj_enter_stage4_aux(struct SubPart *sub);
 /* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and
    keeps its unk14 + unk18 level equal to A's. Once flags209 bit 5 is clear, B's current frame
    entry (1 or 2) and the pair's mode (flags246 bits 2-4) choose the next state; in modes 0 and 8
@@ -428,7 +423,7 @@ void dispatch_sub_state(struct SceneObj *obj)
     if ((s16)obj->subB->unk4 == SUB_MODE_FOLLOW)
     {
         advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
-        if (!obj_flags_2b5_07_set(obj->subB))
+        if (!obj_flags_2b5_07_set((struct FieldObj *)obj->subB))
             ((struct Bit5Bits *)&obj->flags209)->bit5 = 0;
         obj_advance_motion((struct FieldObj *)obj->subB);
         update_linked_pos((struct Obj *)obj->subB, (struct Obj **)obj->entries, 0, 0);
@@ -467,7 +462,7 @@ void dispatch_sub_state(struct SceneObj *obj)
         else if (pair_mode == 0x10)
             set_sub_pair_state_49((struct PairObj *)obj);
         else
-            obj_enter_stage4_slot(obj->subB, (((u8 *)&obj->unkFA)[1] >> 2) & 1);
+            obj_enter_stage4_slot((struct UnitObj *)obj->subB, (((u8 *)&obj->unkFA)[1] >> 2) & 1);
         break;
     case 2:
         pair_mode = obj->flags246 & 0x1C;
@@ -495,7 +490,7 @@ void dispatch_sub_state(struct SceneObj *obj)
         else if (pair_mode == 0x10)
             init_sub_pair((struct PairObj *)obj);
         else
-            obj_enter_stage4_aux(obj->subB);
+            obj_enter_stage4_aux((struct UnitObj *)obj->subB);
         break;
     default:
         return;
@@ -512,7 +507,6 @@ struct SubQueueBits
     u16 hi4 : 4;
 };
 
-s32 obj_compare_depth(struct SubPart *a, struct SubPart *b);
 // Returns 1 if sub is blocked: by the map tiles at its corners, or by overlapping any entity in
 // list A or in lists B1/B2 (which lie back to back in entries[]); 0 if it is free.
 u8 overlaps_entry_lists(struct SceneObj *obj, struct SubPart *sub)
@@ -719,7 +713,7 @@ void queue_sub_motion(struct SceneObj *obj)
     if (other->flags2B5 & 7)
         return;
     if ((obj->flags20B & 8) || mover->targetX != mover->curX || mover->targetY != mover->curY
-        || obj_compare_depth(mover, other) < 0)
+        || obj_compare_depth((struct FieldObj *)mover, (struct FieldObj *)other) < 0)
     {
         dx = mover->targetX - mover->curX;
         dy = mover->targetY - mover->curY;
@@ -957,7 +951,6 @@ void set_sub_pair_mode(struct SceneObj *obj, u8 a, u8 b, u8 c)
     }
 }
 
-void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
 /*
  * Swaps the pair's two parts. With mode 0 each part starts gliding to the other's target, at a speed
  * of 0x200 shifted by the pair's faBit10 bit; otherwise each part is set straight onto the other's
@@ -995,8 +988,8 @@ void swap_sub_pair(struct SceneObj *obj, s32 mode)
         s32 y = obj->subA->targetY;
         s32 z = obj->subA->unk14;
 
-        obj_set_or_add_pos(obj->subA, obj->subB->targetX, obj->subB->targetY, obj->subB->unk14, copyPos, 0);
-        obj_set_or_add_pos(obj->subB, x, y, z, copyPos, 0);
+        obj_set_or_add_pos((struct FieldObj *)obj->subA, obj->subB->targetX, obj->subB->targetY, obj->subB->unk14, copyPos, 0);
+        obj_set_or_add_pos((struct FieldObj *)obj->subB, x, y, z, copyPos, 0);
     }
     ((struct PairFlagBits32 *)obj)->f8bit7 = ((struct PairFlagBits32 *)obj)->f8bit6;
     if ((obj->flagsF8 & 0x40) && ((struct PairFlagBits32 *)obj)->faMid5 == ((struct PairFlagBits *)obj)->lead)

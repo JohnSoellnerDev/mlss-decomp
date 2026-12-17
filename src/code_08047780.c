@@ -154,7 +154,7 @@ struct FieldBits379
 };
 
 /* Sets the object's active flag (bit 0 of flags20C: it takes part in contacts) to `on`. */
-void obj_set_active(struct FieldObj *obj, s32 on)
+void obj_set_active(struct FieldObj *obj, u32 on)
 {
     ((struct FieldBit0 *)&obj->flags20C)->active = on;
 }
@@ -274,7 +274,7 @@ void obj_refresh_sub_attr(struct FieldObj *obj)
 }
 
 /* Sets the object's current move speed (unk23E, 8.8 px a frame). The target speed (unk260) is not touched. */
-void set_half_23e(struct FieldObj *obj, s32 speed)
+void set_half_23e(struct FieldObj *obj, s16 speed)
 {
     obj->unk23E = speed;
 }
@@ -460,7 +460,7 @@ void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
 
 /* Sort comparator for field objects: returns a->unk1C - b->unk1C (their sort depth), or 0
    when the depths are equal or both objects share a bit in their masks at ptr20 (bits 29-30). */
-u32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
+s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
     u32 mask;
 

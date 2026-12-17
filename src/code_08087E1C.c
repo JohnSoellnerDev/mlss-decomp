@@ -680,7 +680,7 @@ u32 step_motion_d(struct Actor *obj)
  * targetX/Y/H) to the end point (high halves) runs at `speed`: rate = speed * 0x40 / distance,
  * rounded, capped at 0x4000 (the whole path in one step; also used for a zero distance).
  * Clears the "motion done" flag. */
-void set_motion_start(struct Actor *obj, s32 speed)
+void set_motion_start(struct Actor *obj, u32 speed)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
@@ -700,7 +700,7 @@ void set_motion_start(struct Actor *obj, s32 speed)
 
 /* Clamps the height offsets with clamp_reflect_offsets and stores the new height step, then starts the
  * motion at `value` over the X/Y distance plus a height term built from the clamped offsets. */
-void set_motion_offsets(struct Actor *obj, s32 value)
+void set_motion_offsets(struct Actor *obj, u32 value)
 {
     s32 outA;
     s32 outB;

@@ -69,7 +69,7 @@ void reset_record_fields(struct Enemy *obj);
 void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 void obj_box_mirror_to_stack(s16 *out, struct Enemy *ent, u16 flags, u16 index);
 void load_box_oriented(s16 *out, struct Enemy *obj, u32 flagsArg, u32 offsetArg);
-s8 zone_point_code(struct Obj *obj, struct Obj *zone, u32 margin);
+s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, u32 margin);
 u32 box_hit_kind(struct Obj *owner, struct Obj *other, u16 boxFmt, u16 boxOffset, u16 kind);
 u8 probe_body_hit(struct Obj *ctx, struct Obj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags);

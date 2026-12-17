@@ -10,6 +10,7 @@
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "struct/sys.h"
+#include "text/text_window.h"
 
 extern struct Sys gSys;
 
@@ -192,11 +193,7 @@ extern u8 *gParty;
 void draw_text_prim(void *holder, u32 slotIndex, s32 left, s32 top, u32 width, u32 height, u32 a6, u32 flags, u32 sound, u32 langTable);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
-u32 compare_op(void *ctx, u32 op, u32 a, u32 b);
 u32 atan2_angle(s32 x, s32 y);
-void set_var(u32 a, void *b, void *c, u32 d, s32 e, u32 f);
-void slot_obj_clear(struct ListEntry **list, u8 index);
-void bump_record(void *st, u32 a1);
 void clear_slot_rect(void *obj, u32 idx);
 void clear_active_slot_rects(void *obj);
 void copy_map_rects(void *obj, u32 arg);
@@ -403,7 +400,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
 
     if (var_id >= 0)
     {
-        set_var(mid, (u8 *)obj + 0x18, 0, 0, (s16)var_id, ok);
+        set_var((u8 *)mid, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, (s16)var_id, ok);
     }
     return 1;
 }
@@ -462,7 +459,7 @@ u32 cmd_read_store(void *ctx, struct ScriptObj *obj, u32 *args, u32 mid)
             value = 0;
         }
     }
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, (s16)varIndex, value);
+    set_var((u8 *)mid, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, (s16)varIndex, value);
     return 1;
 }
 
@@ -762,7 +759,7 @@ u32 cmd_set_var_lang(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u3
     {
         lang = gSys.lang;
     }
-    set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, lang);
+    set_var((u8 *)midSlots, (u8 *)script + 0x18, (u8 *)0, (u8 *)0, cmd->index, lang);
     return 1;
 }
 
@@ -864,7 +861,7 @@ u32 random_obj_placement(void *ctx, struct ScriptObj *obj, struct VarCmd *cmd, u
     u32 rnd = mt19937_next();
     s32 pick = rand_below(range, rnd);
 
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, cmd->index, pick);
+    set_var((u8 *)mid, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, cmd->index, pick);
     return 1;
 }
 
@@ -953,7 +950,7 @@ u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
    Returns 1. */
 u32 set_var_from_keys(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u32 midSlots)
 {
-    set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, gSys.keys[0].fired);
+    set_var((u8 *)midSlots, (u8 *)script + 0x18, (u8 *)0, (u8 *)0, cmd->index, gSys.keys[0].fired);
     return 1;
 }
 
@@ -975,7 +972,7 @@ u32 set_var_from_key_group(void *ctx, struct ScriptObj *obj, struct KeyGroupReco
     {
         keys = 0;
     }
-    set_var(mid, (u8 *)obj + 0x18, 0, 0, src->index, keys);
+    set_var((u8 *)mid, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, src->index, keys);
     return 1;
 }
 
@@ -1092,7 +1089,7 @@ u32 binary_op_and_set_var(void *ctx, u8 *obj, struct BinaryOpArgs *args, u32 var
         args->value = ~args->value;
         break;
     }
-    set_var(vars, obj + 0x18, flagsA, flagsB, args->var, args->value);
+    set_var((u8 *)vars, obj + 0x18, flagsA, (u8 *)flagsB, args->var, args->value);
     return 1;
 }
 
@@ -1120,7 +1117,7 @@ u32 cmd_store_obj_field(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
         value = partyMember->unk18;
         break;
     }
-    set_var(vars, (u8 *)obj + 0x18, 0, 0, (s16)varIndex, value);
+    set_var((u8 *)vars, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, (s16)varIndex, value);
     return 1;
 }
 
@@ -1133,16 +1130,16 @@ u32 store_obj_byte_to_var(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
     switch (field)
     {
     case 0:
-        set_var(vars, (u8 *)obj + 0x18, 0, 0, *(s16 *)args, *(s8 *)(gCurObj + 0x22));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *(s16 *)args, *(s8 *)(gCurObj + 0x22));
         break;
     case 1:
-        set_var(vars, (u8 *)obj + 0x18, 0, 0, *(s16 *)args, *(s8 *)(gCurObj + 0x23));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *(s16 *)args, *(s8 *)(gCurObj + 0x23));
         break;
     case 2:
-        set_var(vars, (u8 *)obj + 0x18, 0, 0, *(s16 *)args, *(s8 *)(gCurObj + 0x25));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *(s16 *)args, *(s8 *)(gCurObj + 0x25));
         break;
     case 3:
-        set_var(vars, (u8 *)obj + 0x18, 0, 0, *(s16 *)args, *(s8 *)(gCurObj + 0x24));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *(s16 *)args, *(s8 *)(gCurObj + 0x24));
         break;
     }
     return 1;
@@ -1242,7 +1239,7 @@ u32 clear_list_entry(void *ctx, struct ListEntry **list, u32 *unused, u32 *id)
     {
         if (entry->active != 0 && entry->id == *id)
         {
-            slot_obj_clear(list, slot);
+            slot_obj_clear((u8 **)list, slot);
             break;
         }
     }
@@ -1253,7 +1250,7 @@ u32 clear_list_entry(void *ctx, struct ListEntry **list, u32 *unused, u32 *id)
  * (the cursor byte at +0x30 of gUnk_03000FB8). */
 u32 set_var_from_text_byte(void *ctx, struct ScriptObj *obj, s16 *varIndex, u32 midSlot)
 {
-    set_var(midSlot, (u8 *)obj + 0x18, 0, 0, *varIndex, gUnk_03000FB8[0x30]);
+    set_var((u8 *)midSlot, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *varIndex, gUnk_03000FB8[0x30]);
     return 1;
 }
 
@@ -1430,7 +1427,7 @@ u32 bump_or_branch_record(void *unused, u32 *st, u32 *thread, u32 *args)
     switch (sel)
     {
     case 0:
-        bump_record(st, (u16)*args);
+        bump_record((struct SlotState *)st, (u16)*args);
         break;
     case 1:
         rec = (u8 *)st[1];
@@ -1560,11 +1557,8 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj)
     return 1;
 }
 
-u32 step_effect_slot(u8 *owner, u32 index, u8 *state);
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
-void decode_stream_run(u8 *record, u32 *buf, u8 *gfx, u8 *vars, u8 *extra, u32 kind);
-u32 obj_command_dispatch(u8 *owner, u8 *obj, u8 *record, u32 *buf);
 /* Runs one frame for the objects in the owner's list (list at owner + 0x14, object count at + 0x10B,
    object pointers from + 0x28): first each object's effect stream, dispatching its commands until it
    finishes, then each object's axes and its motion, actor callback or sprite step, by its state flags. */
@@ -1592,7 +1586,7 @@ void update_owner_objects(u8 *owner)
         state = obj + 0x58;
         if (*(u16 *)(state + 0xA0) & 0x1B6)
             continue;
-        set_var((u32)(gEffectState + 0x4B0), obj + 0x70, gUnk_03000FC0 + 0x38C, 0, 0x33, i);
+        set_var((u8 *)(u32)(gEffectState + 0x4B0), obj + 0x70, gUnk_03000FC0 + 0x38C, (u8 *)0, 0x33, i);
         objPtr = *objs;
         if ((state[0xA0] ^ 1) & 1)
             continue;
@@ -1600,7 +1594,7 @@ void update_owner_objects(u8 *owner)
         while (done == 0)
         {
             decode_stream_run(state, cmdArgs, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
-            if ((u8)obj_command_dispatch(owner, objPtr, state, cmdArgs) == 0)
+            if ((u8)obj_command_dispatch(owner, objPtr, (struct ScriptThread *)state, cmdArgs) == 0)
                 break;
             done = (u8)step_effect_slot(owner, (u32)objPtr, state);
         }

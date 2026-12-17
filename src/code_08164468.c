@@ -656,7 +656,7 @@ void obj_update_sprites(struct Obj *obj)
 }
 
 /* Stores the object's position: x, y and z go to its fields at 0x18, 0x1C and 0x20. */
-void obj_set_fields_18(struct Obj *obj, u32 x, s32 y, u32 z)
+void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z)
 {
     obj->unk18 = x;
     obj->unk1C = y;
