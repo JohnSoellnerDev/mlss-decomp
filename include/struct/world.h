@@ -202,7 +202,7 @@ struct World
     u8 filler88[0x1B8 - 0x88];
     u32 unk1B8;
     u8 *target1BC;
-    u32 frames[8];
+    u16 *frames[8];
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
     struct ListEntry *list1F4;

@@ -2141,7 +2141,7 @@ u32 emit_active_parts_oam(u32 oam)
                 offset_three_words((u8 *)((s32 *)gWorld->focus24C), &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = (u16 *)gWorld->frames[obj->frame78 >> 5];
+                src = gWorld->frames[obj->frame78 >> 5];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -2165,7 +2165,7 @@ u32 emit_active_parts_oam(u32 oam)
         offset_three_words((u8 *)((s32 *)gWorld->focus24C), &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = (u16 *)gWorld->frames[obj->frame78 >> 5];
+        frame = gWorld->frames[obj->frame78 >> 5];
         quadCount = *frame++;
         if (obj->posZ == 0 || (noScale = obj->flags79 & 2) != 0)
         {
