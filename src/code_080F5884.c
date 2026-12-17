@@ -19,10 +19,11 @@
 #include "menu/result_screen.h"
 #include "scene/obj_blocks.h"
 #include "script/slot_cmds.h"
-#include "script/slot_values.h"
 #include "text/text_window.h"
 #include "gfx/sprite_objects.h"
 #include "struct/world.h"
+
+void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ);
 
 extern struct World *gWorld;
 

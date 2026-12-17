@@ -4,7 +4,6 @@
 #include "struct/flags8.h"
 #include "struct/party_member.h"
 #include "struct/task_obj.h"
-#include "struct/slot.h"
 #include "struct/bit0_bits.h"
 #include "struct/obj_flags.h"
 #include "struct/effect.h"
@@ -22,6 +21,10 @@
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "effect/particle_points.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/slot_sprite.h"
+#include "struct/world.h"
 
 struct OwnerState
 {
@@ -33,38 +36,6 @@ struct OwnerState
     u8 state179D;
 };
 
-struct SlotObj
-{
-    u8 filler0[8];
-    u8 *obj8;
-    u8 filler0C[0x10 - 0xC];
-    s32 drawX;
-    s32 drawY;
-    s32 drawZ;
-    u8 filler1C[0x28 - 0x1C];
-    struct RingBlock *ring;
-    u8 filler2C[0x38 - 0x2C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x70 - 0x44];
-    u16 savedAnimSet; /* refresh_slot_view: the sprite's animation set, for slot_apply_anim */
-    u16 savedAction;  /* refresh_slot_view: the sprite's action in that set */
-#define unk70 savedAnimSet
-#define unk72 savedAction
-    u8 filler74[0x76 - 0x74];
-    u8 state76;
-    u8 filler77[0x79 - 0x77];
-    u8 flag79;
-    s16 timer7A;
-    u16 unk7C;
-    u8 filler7E[0x84 - 0x7E];
-    s32 vecX;
-    s32 vecY;
-    s32 vecZ;
-    u8 filler90[0xC5 - 0x90];
-    u8 biasC5;
-};
 struct RingEntry
 {
     u32 unk0;
@@ -131,50 +102,6 @@ struct WorkEnemy
 
 #define WORK_ENEMY_RECS 0x33E0
 
-struct World
-{
-    u8 filler0[0x16];
-    u16 pos16;
-    u16 pos18;
-    u8 filler1A[0x1C - 0x1A];
-    u8 *ptr1C;
-    u8 filler20[0x24 - 0x20];
-    void *callback24;
-    u8 filler28[0x58 - 0x28];
-    struct Slot *slots[8];
-    u8 filler78[0x7C - 0x78];
-    struct Cam *cam;
-    u8 *bro1;
-    u8 *bro2;
-    u8 filler88[0x244 - 0x88];
-    struct Owner *cur;
-    void *ptr248;
-    void *camera;
-    u8 filler250[0x2BF - 0x250];
-    u8 flags2BF;
-    u8 filler2C0[0x2D8 - 0x2C0];
-    struct Effect *effect;
-    u8 filler2DC[0x2F0 - 0x2DC];
-    u32 word2F0;
-    u32 pending2F4;
-    u8 flag2F8;
-    u8 filler2F9[0x2FC - 0x2F9];
-    u32 table2FC[5];
-    void *ptr310;
-    u8 filler314[0x318 - 0x314];
-    u32 bits318;
-    u8 filler31C[0x32C - 0x31C];
-    u8 ownedList[0x341 - 0x32C];
-    u8 ownedCount341;
-    u8 unk342;
-    u8 unk343;
-    u8 unk344;
-    u8 unk345;
-    u8 filler346[0x350 - 0x346];
-    u8 unk350[0x3A6 - 0x350];
-    u8 count3A6;
-};
-
 struct Cam
 {
     u8 filler0[0x34];
@@ -232,32 +159,6 @@ struct SlotFlag110
     u8 bit7 : 1;
 };
 
-// The sprite of a slot's object (SlotObj.obj8)
-struct SlotSprite
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10;
-    u8 lo11 : 6;
-    u8 flip : 1;     // drawn mirrored
-    u8 bit7 : 1;
-    u8 filler12[0x16 - 0x12];
-    u16 animId;      // animation set: ((animBank << 12) + 0x1000) | animId
-    u8 filler18[0x1E - 0x18];
-    u8 animBank : 4;
-    u8 hi1E : 4;
-    u8 filler1F[0x21 - 0x1F];
-    u8 action;       // current action in the set (sprite_set_action)
-    u8 filler22[0x29 - 0x22];
-    u8 bit0_29 : 1;
-    u8 bit1_29 : 1;
-    u8 hi29 : 6;
-    u8 filler2A[0x5C - 0x2A];
-    u32 unk5C;
-    u32 unk60;
-};
-
-
 extern const u8 gRomMotionTable[];
 void run_slot_script(s32 index);
 
@@ -279,15 +180,15 @@ void task_spawn_wait_idle(void *obj);
 void refresh_slot_view(void *unused0, s16 idx)
 {
     s32 index = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     struct SlotSprite *sprite;
     if (index <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        u32 offset = index * sizeof(struct Slot *);
+        u32 offset = index * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -295,13 +196,13 @@ void refresh_slot_view(void *unused0, s16 idx)
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * index;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + WORK_SLOT_OBJS);
+        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
     }
-    sprite = (struct SlotSprite *)obj->obj8;
+    sprite = (struct SlotSprite *)obj->sprite;
     if (sprite != NULL)
     {
-        obj->savedAnimSet = ((sprite->animBank << 12) + 0x1000) | sprite->animId;
-        obj->savedAction = ((struct SlotSprite *)obj->obj8)->action;
+        obj->unk70 = ((sprite->animBank << 12) + 0x1000) | sprite->animId;
+        obj->unk72 = ((struct SlotSprite *)obj->sprite)->action;
         if (idx <= WORLD_SLOT_COUNT - 1)
             ((struct SlotState76 *)obj)->savedFlip = ((struct SlotFlag110 *)gWorld->slots[idx])->flip;
     }
@@ -312,14 +213,14 @@ void refresh_slot_view(void *unused0, s16 idx)
 void slot_apply_anim(void *unused0, s16 idx)
 {
     s32 index = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     if (index <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = index * sizeof(struct Slot *);
+        u32 offset = index * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -327,13 +228,13 @@ void slot_apply_anim(void *unused0, s16 idx)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * index;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
     if (idx <= 7)
         ((struct SlotFlag110 *)gWorld->slots[idx])->flip = ((struct SlotState76 *)obj)->savedFlip;
-    if (obj->obj8 != NULL)
+    if (obj->sprite != NULL)
     {
-        ((struct SlotSprite *)obj->obj8)->flip = ((struct SlotState76 *)obj)->savedFlip;
+        ((struct SlotSprite *)obj->sprite)->flip = ((struct SlotState76 *)obj)->savedFlip;
         sprite_set_action((struct SpriteObj *)obj, obj->unk72, obj->unk70, 0);
         obj->unk72 = 0;
         obj->unk70 = 0;
@@ -342,18 +243,21 @@ void slot_apply_anim(void *unused0, s16 idx)
 
 /* Reloads the animation record of a slot's sprite (slot 0-7 in the world's slot table, 8 and up in the object pool)
    and keeps the sprite's flip, callback and flag state across the reload. */
-void slot_reload_record(void *unused0, s16 idx, u16 record)
+void slot_reload_record(unused0, idx, record)
+    void *unused0;
+    s16 idx;
+    u16 record;
 {
     s32 slot = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     struct SlotSprite *sprite;
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct Slot *);
+        u32 offset = slot * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -361,9 +265,9 @@ void slot_reload_record(void *unused0, s16 idx, u16 record)
         u8 **pool = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*pool;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
-    sprite = (struct SlotSprite *)obj->obj8;
+    sprite = (struct SlotSprite *)obj->sprite;
     if (sprite != NULL)
     {
         u8 flip = sprite->flip;
@@ -387,14 +291,14 @@ void slot_reload_record(void *unused0, s16 idx, u16 record)
 void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
 {
     s32 slot = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct Slot *);
+        u32 offset = slot * sizeof(struct ActorPart *);
         u32 slotPtr = (u32)world->slots;
         slotPtr += offset;
-        obj = (struct SlotObj *)(*(u8 **)slotPtr + 8);
+        obj = (struct Actor *)(*(u8 **)slotPtr + 8);
     }
     else
     {
@@ -402,17 +306,17 @@ void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
         u8 **workBuf = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*workBuf;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
     if (mode != 0)
     {
         if ((value & 0x40) != 0)
-            obj->unk7C = (value & 0xF) << 4;
+            obj->motionSpeed = (value & 0xF) << 4;
         else if (value != 0)
-            obj->unk7C = value << 8;
+            obj->motionSpeed = value << 8;
         else
-            obj->unk7C = *(u16 *)((u8 *)obj + 0x90);
-        obj->timer7A = 0;
+            obj->motionSpeed = *(u16 *)((u8 *)obj + 0x90);
+        obj->motionStart = 0;
     }
     else
         slot_set_timer(idx, value);
@@ -424,45 +328,45 @@ void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
 // Unknown fields and fields of the other owner kind read -1.
 s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 {
-    s32 ownerKey = gWorld->slots[slotIdx]->keyEC;
-    struct Slot *slot = gWorld->slots[slotIdx];
+    s32 ownerKey = gWorld->slots[slotIdx]->slot;
+    struct ActorPart *slot = gWorld->slots[slotIdx];
 
     switch (field)
     {
     case 8:
-        return slot->unkF6;
+        return slot->hp;
     case 9:
-        return ownerKey < 0 ? slot->unk102 : -1;
+        return ownerKey < 0 ? slot->power : -1;
     case 10:
-        return slot->unk106;
+        return slot->speed;
     case 11:
-        return ownerKey < 0 ? slot->unkFC : -1;
+        return ownerKey < 0 ? slot->sp : -1;
     case 14:
         return -1;
     case 15:
-        return slot->unk104;
+        return slot->defense;
     case 16:
         return slot->unk108;
     case 17:
         return slot->unk11E;
     case 18:
-        return slot->unkA4;
+        return (u32)slot->body.param9C;
     case 19:
-        return slot->unkA8;
+        return (u32)slot->body.paramA0;
     case 20:
-        return slot->unkAC;
+        return (u32)slot->body.paramA4;
     case 24:
         return slot->unk10E;
     case 25:
         return ((struct SlotFlags7E *)slot)->lock;
     case 26:
-        if ((slot->flags7E & 6) == 2 || (slot->flags7E & 6) == 4)
+        if ((slot->body.mode & 6) == 2 || (slot->body.mode & 6) == 4)
             return 1;
         return 0;
     case 28:
         return ((struct SlotStatus111 *)slot)->busy;
     case 29:
-        return slot->flag110 >> 7;
+        return slot->flags110 >> 7;
     default:
         if (ownerKey < 0)
         {
@@ -528,29 +432,29 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 u32 world_frame_index(struct Owner *owner)
 {
     s32 index;
-    u32 entry;
-    if (gWorld->ptr310 == 0)
+    struct Obj *entry;
+    if (gWorld->statusObj == 0)
         return -1;
-    index = *(s16 *)((u8 *)gWorld->ptr310 + 0x10);
+    index = *(s16 *)((u8 *)gWorld->statusObj + 0x10);
     entry = gWorld->table2FC[index];
     if (entry == 0)
         return -1;
-    if (gWorld->cam->target != 0)
+    if (((struct Cam *)gWorld->active)->target != 0)
     {
         if (gWorld->callback24 != (void *)state_hero_menu_plain)
             return -1;
-        return gWorld->cam->target->ptr28[0xF4] + 0x11;
+        return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
     if (*(u32 *)((u8 *)entry + 0x9C) == 5)
         return 0x10;
-    if ((gWorld->unk343 & 0x80) == 0)
-        return gWorld->unk343 + 4;
-    if ((gWorld->unk344 & 0x80) == 0)
-        return gWorld->unk344 + 7;
+    if ((gWorld->count343 & 0x80) == 0)
+        return gWorld->count343 + 4;
+    if ((gWorld->cursor344 & 0x80) == 0)
+        return gWorld->cursor344 + 7;
     if ((gWorld->unk345 & 0x80) == 0)
         return gWorld->unk345 + 0x19;
-    if ((gWorld->unk342 & 0x80) == 0)
-        return gWorld->unk342;
+    if ((gWorld->cursor342 & 0x80) == 0)
+        return gWorld->cursor342;
     return -1;
 }
 
@@ -560,23 +464,23 @@ u32 world_frame_index(struct Owner *owner)
 u32 world_frame_index_b(struct Owner *owner)
 {
     s32 index;
-    u32 entry;
-    if (gWorld->ptr310 == 0)
+    struct Obj *entry;
+    if (gWorld->statusObj == 0)
         return -1;
-    index = *(s16 *)((u8 *)gWorld->ptr310 + 0x10);
+    index = *(s16 *)((u8 *)gWorld->statusObj + 0x10);
     entry = gWorld->table2FC[index];
     if (entry == 0)
         return -1;
-    if (gWorld->cam->target != 0)
+    if (((struct Cam *)gWorld->active)->target != 0)
     {
         if (gWorld->callback24 != (void *)state_hero_menu_plain)
             return -1;
-        return gWorld->cam->target->ptr28[0xF4] + 0x11;
+        return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
     if (*(u32 *)((u8 *)entry + 0x9C) == 5)
         return 0x10;
-    if ((gWorld->unk344 & 0x80) == 0)
-        return gWorld->flags2BF >> 6;
+    if ((gWorld->cursor344 & 0x80) == 0)
+        return gWorld->flags2BF.byte >> 6;
     return -1;
 }
 
@@ -661,15 +565,15 @@ static inline void bro_recalc(u8 *bro)
 
 static inline void bro_recalc_both(void)
 {
-    bro_recalc(gWorld->bro1);
-    bro_recalc(gWorld->bro2);
+    bro_recalc((u8 *)gWorld->fig[0]);
+    bro_recalc((u8 *)gWorld->fig[1]);
 }
 
 u32 change_item_count(u8 index, s16 amount)
 {
-  u8 *entry = gWorld->ownedList;
+  u8 *entry = gWorld->table32C;
   u8 *counters = gParty + 0x8A;
-  s16 left = gWorld->ownedCount341;
+  s16 left = gWorld->count2;
   u8 *counter;
   u8 *table;
   for (; left != 0; left--, entry++)
@@ -685,8 +589,8 @@ u32 change_item_count(u8 index, s16 amount)
     counter = counters + index;
     if (left == 0)
     {
-      left = gWorld->ownedCount341;
-      entry = gWorld->ownedList + left;
+      left = gWorld->count2;
+      entry = gWorld->table32C + left;
       for (; left != 0; left--, entry--)
       {
         if ((*entry) < index)
@@ -705,7 +609,7 @@ u32 change_item_count(u8 index, s16 amount)
         *entry = index;
       }
       *counter = 0;
-      gWorld->ownedCount341++;
+      gWorld->count2++;
     }
     if (((*counter) + ((s16) amount)) > 99)
     {
@@ -735,7 +639,7 @@ u32 change_item_count(u8 index, s16 amount)
       }
       while (left != 0);
       counters[index] = 0;
-      gWorld->ownedCount341--;
+      gWorld->count2--;
     }
     table = gItemTable;
     if ((table + (index << 4))[2] == 0)
@@ -751,17 +655,17 @@ u32 change_item_count(u8 index, s16 amount)
    h26; presumably the rewards it gives) to gWorld's totals pos16/pos18, then counts it in the work
    buffer's list of up to 4 object keys: an existing key's count goes up (to at most 0xFF), a new
    key is added with count 1 while there is room. `world` is gWorld and isn't used. */
-void record_slot_hit(struct Slot *slot, struct World *world)
+void record_slot_hit(struct ActorPart *slot, struct World *world)
 {
     s32 i;
 
-    if (slot->recF0 == NULL)
+    if (slot->info == NULL)
         return;
-    gWorld->pos16 += slot->recF0->h24;
-    gWorld->pos18 += slot->recF0->h26;
+    gWorld->expGain += ((struct HitRec *)slot->info)->h24;
+    gWorld->unk18 += ((struct HitRec *)slot->info)->h26;
     for (i = 0; i < gWorld->count3A6; i++)
     {
-        if (slot->keyEC == ((struct WorkHits *)gWorkBuf)->hitKeys[i])
+        if (slot->slot == ((struct WorkHits *)gWorkBuf)->hitKeys[i])
         {
             if (((struct WorkHits *)gWorkBuf)->hitCounts[i] < 0xFF)
                 ((struct WorkHits *)gWorkBuf)->hitCounts[i]++;
@@ -771,7 +675,7 @@ void record_slot_hit(struct Slot *slot, struct World *world)
     /* not listed yet: i is the first free entry */
     if (gWorld->count3A6 < 4)
     {
-        ((struct WorkHits *)gWorkBuf)->hitKeys[i] = slot->keyEC;
+        ((struct WorkHits *)gWorkBuf)->hitKeys[i] = slot->slot;
         ((struct WorkHits *)gWorkBuf)->hitCounts[i] = 1;
         gWorld->count3A6++;
     }
@@ -820,7 +724,7 @@ void set_world_flag0(u8 active)
         update_slot_markers();
     else
         release_slot_objects();
-    ((struct Bit0Bits *)&gWorld->flags2BF)->bit0 = active & 1;
+    ((struct Bit0Bits *)&gWorld->flags2BF.byte)->bit0 = active & 1;
 }
 
 /* Starts the motion of slot object `index`: slots 0-7 live in the world's slot table, higher indices in the work buffer
@@ -828,7 +732,7 @@ void set_world_flag0(u8 active)
    into the ring at 0xD8, 0xDC and 0xE0 and the object waits for idle. */
 void slot_start_motion(s16 index, u8 refresh_ring)
 {
-    struct SlotObj *obj;
+    struct Actor *obj;
     s32 i = index;
     if (i <= 7)
     {
@@ -836,7 +740,7 @@ void slot_start_motion(s16 index, u8 refresh_ring)
         u32 offset = i * sizeof(u8 *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -844,16 +748,16 @@ void slot_start_motion(s16 index, u8 refresh_ring)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
     start_motion((struct MotionObj *)obj);
     task_spawn_wait_idle(obj);
-    if (obj->ring != 0 && refresh_ring != 0)
+    if (obj->part != 0 && refresh_ring != 0)
     {
-        u8 *ring = (u8 *)obj->ring;
-        *(s32 *)(ring + 0xD8) = obj->vecX;
-        *(s32 *)(ring + 0xDC) = obj->vecY;
-        *(s32 *)(ring + 0xE0) = obj->vecZ;
+        struct ActorPart *part = obj->part;
+        part->targetX = obj->targetX;
+        part->targetY = obj->targetY;
+        part->targetH = obj->targetZ;
     }
 }
 
@@ -861,15 +765,15 @@ void slot_start_motion(s16 index, u8 refresh_ring)
    higher ones objects of gWorkBuf, like refresh_slot_view. */
 void slot_set_timer(s16 index, u32 timer)
 {
-    struct SlotObj *obj;
+    struct Actor *obj;
     s32 slot = index;
     if (slot <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct Slot *);
+        u32 offset = slot * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -877,10 +781,10 @@ void slot_set_timer(s16 index, u32 timer)
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * slot;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + WORK_SLOT_OBJS);
+        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
     }
-    obj->timer7A = timer;
-    obj->unk7C = 0;
+    obj->motionStart = timer;
+    obj->motionSpeed = 0;
 }
 
 struct Bit5Of79
@@ -893,7 +797,7 @@ struct Bit5Of79
 /* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
 void slot_set_vec(s16 idx, s32 x, s32 y, s32 z, u8 flag)
 {
-    struct SlotObj *obj;
+    struct Actor *obj;
     s32 i = idx;
     if (i <= 7)
     {
@@ -901,7 +805,7 @@ void slot_set_vec(s16 idx, s32 x, s32 y, s32 z, u8 flag)
         u32 offset = i * sizeof(u8 *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -909,12 +813,12 @@ void slot_set_vec(s16 idx, s32 x, s32 y, s32 z, u8 flag)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
-    obj->vecX = x << 8;
-    obj->vecY = y << 8;
-    obj->vecZ = z << 8;
-    ((struct Bit5Of79 *)&obj->flag79)->b5 = flag;
+    obj->targetX = x << 8;
+    obj->targetY = y << 8;
+    obj->targetZ = z << 8;
+    ((struct Bit5Of79 *)&obj->flags)->b5 = flag;
 }
 
 /* Adds the object's slot (unkF4) with its entry (unkE8) to the current owner's task list,
@@ -924,9 +828,9 @@ void obj_task_attach(struct TaskObj *obj)
     s32 flags;
 
     task_slot_write((u8 *)gWorld->cur, obj->unkF4, obj->unkE8);
-    flags = gWorld->flags2BF;
+    flags = gWorld->flags2BF.byte;
     flags |= 4;
-    gWorld->flags2BF = flags;
+    gWorld->flags2BF.byte = flags;
 }
 
 /* Attaches the object's part slot (index unkF4) to the current task: clears the slot's 0xA0 field, restarts it through cmd_reset_obj_part with params {1, unkE8}, then sets bit 2 (0x4) of gWorld->flags2BF. */
@@ -948,9 +852,9 @@ void obj_task_attach_idx(struct TaskObj *obj)
     args[1] = arg2;
     ((struct PartRec *)task->unk2C)[partIdx + 1].unkA0 = 0;
     cmd_reset_obj_part((struct OwnerObj *)task, (u8 *)task->unk2C, args, partIdx);
-    flags = gWorld->flags2BF;
+    flags = gWorld->flags2BF.byte;
     flags |= 4;
-    gWorld->flags2BF = flags;
+    gWorld->flags2BF.byte = flags;
 }
 /* Returns the index (0-5) of the slot in lock state 2 whose span (unkF8 - unkF6) is widest and
    above threshold, or 0xFFFFFFFF when no slot is. */
@@ -961,10 +865,10 @@ u32 slot_widest_span(void *unused0, s32 threshold)
     s16 i;
     for (i = 0; i <= 5; i++)
     {
-        struct Slot *slot = gWorld->slots[i];
-        if (slot != 0 && (slot->flags7E & 6) == 4)
+        struct ActorPart *slot = gWorld->slots[i];
+        if (slot != 0 && (slot->body.mode & 6) == 4)
         {
-            s32 span = slot->unkF8 - slot->unkF6;
+            s32 span = slot->maxHp - slot->hp;
             if (span > widest)
             {
                 widest = span;
@@ -984,10 +888,10 @@ u32 slot_find_min_key(void *unused0, s32 threshold)
     s16 i;
     for (i = 0; i <= 5; i++)
     {
-        struct Slot *slot = gWorld->slots[i];
-        if (slot != 0 && (slot->flags7E & 6) == 4)
+        struct ActorPart *slot = gWorld->slots[i];
+        if (slot != 0 && (slot->body.mode & 6) == 4)
         {
-            s32 key = slot->unkF6;
+            s32 key = slot->hp;
             if (key < bestKey)
             {
                 bestKey = key;
@@ -1007,10 +911,10 @@ u32 slot_find_max_key(void *unused0, s32 threshold)
     s16 i;
     for (i = 0; i <= 5; i++)
     {
-        struct Slot *slot = gWorld->slots[i];
-        if (slot != 0 && (slot->flags7E & 6) == 4)
+        struct ActorPart *slot = gWorld->slots[i];
+        if (slot != 0 && (slot->body.mode & 6) == 4)
         {
-            s32 key = slot->unkF6;
+            s32 key = slot->hp;
             if (key > bestKey)
             {
                 bestKey = key;
@@ -1026,14 +930,14 @@ u32 slot_find_max_key(void *unused0, s32 threshold)
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
     s32 index = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     if (index <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        u32 offset = index * sizeof(struct Slot *);
+        u32 offset = index * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -1041,11 +945,11 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * index;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + WORK_SLOT_OBJS);
+        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
     }
-    *outX = obj->drawX / 0x100;
-    *outY = obj->drawY / 0x100;
-    *outZ = obj->drawZ / 0x100;
+    *outX = obj->posX / 0x100;
+    *outY = obj->posY / 0x100;
+    *outZ = obj->posZ / 0x100;
 }
 
 /* Moves slot idx's draw position: x, y, z are pixel offsets (8.8 fixed point) added to the slot's base
@@ -1054,7 +958,7 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
     s32 slot = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     u32 addr;
     u32 addr2;
     s32 px;
@@ -1063,10 +967,10 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct Slot *);
+        u32 offset = slot * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -1074,22 +978,22 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
-    addr = (u32)obj->ring + 0xD8;
+    addr = (u32)obj->part + 0xD8;
     px = x << 8;
-    px += obj->posX;
-    obj->drawX = px;
+    px += obj->baseX;
+    obj->posX = px;
     *(s32 *)addr = px;
     addr2 = addr + 4;
     py = y << 8;
-    py += obj->posY;
-    obj->drawY = py;
+    py += obj->baseY;
+    obj->posY = py;
     *(s32 *)addr2 = py;
     addr = addr2 + 4;
     pz = z << 8;
-    pz += obj->posZ;
-    obj->drawZ = pz;
+    pz += obj->baseZ;
+    obj->posZ = pz;
     *(s32 *)addr = pz;
 }
 
@@ -1099,16 +1003,16 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
     s32 slot = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     u32 ring_addr;
     u32 ring_addr2;
     if (slot <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct Slot *);
+        u32 offset = slot * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -1116,16 +1020,16 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * slot;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + WORK_SLOT_OBJS);
+        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
     }
-    ring_addr = (u32)obj->ring + 0xD8;
-    obj->drawX = x << 8;
+    ring_addr = (u32)obj->part + 0xD8;
+    obj->posX = x << 8;
     *(u32 *)ring_addr = x << 8;
     ring_addr2 = ring_addr + 4;
-    obj->drawY = y << 8;
+    obj->posY = y << 8;
     *(u32 *)ring_addr2 = y << 8;
     ring_addr = ring_addr2 + 4;
-    obj->drawZ = z << 8;
+    obj->posZ = z << 8;
     *(u32 *)ring_addr = z << 8;
 }
 
@@ -1141,15 +1045,15 @@ void slot_set_flag6(void *unused0, s16 idx, u8 flag)
         s8 bit7 : 1;
     };
     s32 i = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     struct SprBits11 *sprite;
     if (i <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = i * sizeof(struct Slot *);
+        u32 offset = i * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -1157,9 +1061,9 @@ void slot_set_flag6(void *unused0, s16 idx, u8 flag)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
-    sprite = (struct SprBits11 *)obj->obj8;
+    sprite = (struct SprBits11 *)obj->sprite;
     if (idx <= 7)
         ((struct SlotBits110 *)gWorld->slots[idx])->bit6 = flag;
     if (sprite != NULL)
@@ -1173,14 +1077,14 @@ void slot_set_flag6(void *unused0, s16 idx, u8 flag)
 void slot_set_bias(void *unused0, s16 idx, u8 bias)
 {
     s32 slot = idx;
-    struct SlotObj *obj;
+    struct Actor *obj;
     if (slot <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct Slot *);
+        u32 offset = slot * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        obj = (struct SlotObj *)(*(u8 **)slots + 8);
+        obj = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -1188,9 +1092,9 @@ void slot_set_bias(void *unused0, s16 idx, u8 bias)
         u8 **work = &gWorkBuf;
         offset = WORK_SLOT_OBJ_SIZE * slot;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + WORK_SLOT_OBJS);
+        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
     }
-    obj->biasC5 = bias;
+    obj->ofsZ = bias;
 }
 
 /* Writes slot idx's object position, in pixels (posX/Y/Z / 0x100), to outX/outY/outZ, shifted by the
@@ -1200,14 +1104,14 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 tmp[3];
     s32 i = idx;
-    struct SlotObj *slot;
+    struct Actor *slot;
     if (i <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = i * sizeof(struct Slot *);
+        u32 offset = i * sizeof(struct ActorPart *);
         u32 slots = (u32)world->slots;
         slots += offset;
-        slot = (struct SlotObj *)(*(u8 **)slots + 8);
+        slot = (struct Actor *)(*(u8 **)slots + 8);
     }
     else
     {
@@ -1215,7 +1119,7 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * i;
         offset += (u32)*work;
-        slot = (struct SlotObj *)(offset + 0x300);
+        slot = (struct Actor *)(offset + 0x300);
     }
     if (outX == NULL)
         outX = &tmp[0];
@@ -1223,18 +1127,18 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
         outY = &tmp[1];
     if (outZ == NULL)
         outZ = &tmp[2];
-    *outX = slot->posX / 0x100;
-    *outY = slot->posY / 0x100;
-    *outZ = slot->posZ / 0x100;
-    offset_three_words(gWorld->camera, outX, outY, outZ, 0);
+    *outX = slot->baseX / 0x100;
+    *outY = slot->baseY / 0x100;
+    *outZ = slot->baseZ / 0x100;
+    offset_three_words(gWorld->focus24C, outX, outY, outZ, 0);
 }
 
 /* Looks through the slot's ring of 4 entries for an active one (flagF set) whose key matches *keyPtr,
  * where key 0x3F matches any entry. On a hit the node's unk0 takes its unk14 and it returns 0; else 1. */
-u32 ring_find_entry(struct SlotObj *slot, struct CopyNode *node, u32 *keyPtr)
+u32 ring_find_entry(struct Actor *slot, struct CopyNode *node, u32 *keyPtr)
 {
     s16 count = 0;
-    struct RingEntry *entry = slot->ring->entries;
+    struct RingEntry *entry = ((struct RingBlock *)slot->part)->entries;
     do
     {
         if (entry->flagF != 0)
@@ -1253,16 +1157,16 @@ u32 ring_find_entry(struct SlotObj *slot, struct CopyNode *node, u32 *keyPtr)
 
 /* Finds the ring entry in use with key *key among the four, detaches the object it holds and
    frees the entry. Always returns 1. */
-u32 ring_release_key(struct SlotObj *obj, void *unused1, u32 *key)
+u32 ring_release_key(struct Actor *obj, void *unused1, u32 *key)
 {
     s16 count = 0;
-    struct RingEntry *entry = obj->ring->entries;
+    struct RingEntry *entry = ((struct RingBlock *)obj->part)->entries;
     do
     {
         if (entry->flagF != 0 && entry->keyC == *key)
         {
             u32 off = (u8)count;
-            struct RingEntry *hit = obj->ring->entries + off;
+            struct RingEntry *hit = ((struct RingBlock *)obj->part)->entries + off;
             obj_detach_active((void *)hit->unk0);
             hit->flagF = 0;
             return 1;
@@ -1297,8 +1201,8 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct CopyNode *node)
 {
-    if (sub_obj_running(gWorld->ptr248) != 0 || world_entry_ready() != 0
-        || (gWorld->flags2BF & 0x20) != 0 || gWorld->word2F0 != 0)
+    if (sub_obj_running(gWorld->menu248) != 0 || world_entry_ready() != 0
+        || (gWorld->flags2BF.byte & 0x20) != 0 || gWorld->word2F0 != 0)
     {
         node->unk0 = node->unk14;
         return 0;
@@ -1364,7 +1268,7 @@ void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
 u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
 {
     s32 index = args[0];
-    struct SlotObj *obj;
+    struct Actor *obj;
     u32 effectId;
     s32 x;
     s32 y;
@@ -1372,10 +1276,10 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     if (index <= 7)
     {
         struct World *world = gWorld;
-        u32 offset = index * sizeof(struct Slot *);
+        u32 offset = index * sizeof(struct ActorPart *);
         u32 slotPtr = (u32)world->slots;
         slotPtr += offset;
-        obj = (struct SlotObj *)(*(u8 **)slotPtr + 8);
+        obj = (struct Actor *)(*(u8 **)slotPtr + 8);
     }
     else
     {
@@ -1383,13 +1287,13 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
         u8 **work = &gWorkBuf;
         offset = 0xD0 * index;
         offset += (u32)*work;
-        obj = (struct SlotObj *)(offset + 0x300);
+        obj = (struct Actor *)(offset + 0x300);
     }
     effectId = args[1];
-    x = obj->posX / 0x100 + args[2];
-    y = obj->posY / 0x100 + args[3];
-    z = obj->posZ / 0x100 + args[4];
-    effect_spawn_at(effectId, x, y, z, (struct Actor *)obj);
+    x = obj->baseX / 0x100 + args[2];
+    y = obj->baseY / 0x100 + args[3];
+    z = obj->baseZ / 0x100 + args[4];
+    effect_spawn_at(effectId, x, y, z, obj);
     return 1;
 }
 
@@ -1399,13 +1303,13 @@ void run_slot_script(s32 index);
  * for the current layout, runs the slot's script and refreshes its sprite. Returns 1. */
 u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
 {
-    struct Slot *slot = gWorld->slots[args[0]];
+    struct ActorPart *slot = gWorld->slots[args[0]];
     u8 *slotInfo;
     u8 *motion;
     u32 layout;
 
-    ((void (*)(struct Slot *))record_slot_hit)(slot);
-    slotInfo = gWorld->ptr1C;
+    ((void (*)(struct ActorPart *))record_slot_hit)(slot);
+    slotInfo = gWorld->unk1C;
     layout = slotInfo[1];
     motion = (u8 *)gRomMotionTable + (((layout << 1) + layout) << 3) + (args[0] << 2);
     place_part_in_slot(args[0], *(u16 *)((args[0] << 2) + slotInfo + 8),
@@ -1415,7 +1319,7 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
         (*(u32 *)motion << 1) >> 31,
         0);
     run_slot_script(args[0]);
-    sprite_entry_update((void *)slot->unk10);
+    sprite_entry_update((void *)(u32)slot->body.sprite);
     return 1;
 }
 
@@ -1443,7 +1347,7 @@ u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
 {
     u16 idx = *block++ - 6;
     if (*block++ == 0)
-        gWorld->unk350[idx] = *block;
+        gWorld->slot350[idx] = *block;
     return 1;
 }
 
@@ -1454,8 +1358,8 @@ u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
     u32 flag = *block++;
     if (flag == 0)
     {
-        gWorld->effect->unk8 = *block;
-        gWorld->effect->unkA = flag;
+        gWorld->oldEffect->unk8 = *block;
+        gWorld->oldEffect->unkA = flag;
     }
     return 1;
 }
@@ -1472,7 +1376,7 @@ u32 cmd_obj_flags(void *unused0, struct ObjFlags *obj, u32 *args)
         {
             u32 slotIndex = *args;
             u32 worldAddr = (u32)gWorld;
-            record_slot_hit(*(struct Slot **)((slotIndex << 2) + worldAddr + 0x58), (struct World *)worldAddr);
+            record_slot_hit(*(struct ActorPart **)((slotIndex << 2) + worldAddr + 0x58), (struct World *)worldAddr);
             break;
         }
         case 1:
@@ -1504,9 +1408,9 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
         u32 shift = (*args++ - 7) << 1;
         u32 v;
         u8 *flags;
-        gWorld->bits318 = (gWorld->bits318 & ~(3 << shift)) | ((*args - 1) << shift);
+        gWorld->levels318 = (gWorld->levels318 & ~(3 << shift)) | ((*args - 1) << shift);
         v = *args - 1;
-        flags = &gWorld->flags2BF;
+        flags = &gWorld->flags2BF.byte;
         v <<= 6;
         *flags = (*flags & 0x3F) | v;
     }
@@ -1516,7 +1420,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
 /* Script command: applies offset row args[1] (gOffsetRows) to the object in slot args[0]. Always returns 1. */
 u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 {
-    apply_offset_row((struct PartObj *)gWorld->slots[args[0]]->unk10, args[1]);
+    apply_offset_row((struct PartObj *)(u32)gWorld->slots[args[0]]->body.sprite, args[1]);
     return 1;
 }
 
@@ -1524,11 +1428,11 @@ u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
    Returns the byte after the two slot indices. */
 u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
 {
-    struct Slot *dst = gWorld->slots[*args++];
-    struct Slot *src = gWorld->slots[*args++];
-    dst->unkD8 = src->unkD8;
-    dst->unkDC = src->unkDC;
-    dst->unkE0 = src->unkE0;
+    struct ActorPart *dst = gWorld->slots[*args++];
+    struct ActorPart *src = gWorld->slots[*args++];
+    dst->targetX = (u32)src->targetX;
+    dst->targetY = (u32)src->targetY;
+    dst->targetH = (u32)src->targetH;
     return *(u8 *)args;
 }
 
@@ -1537,19 +1441,19 @@ u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
    order its original code uses. Returns 1. */
 u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
 {
-    struct Slot *slot = gWorld->slots[block[1]];
+    struct ActorPart *slot = gWorld->slots[block[1]];
     u32 mode = *block++;
     switch (mode)
     {
         case 0:
-            slot->unkD8 = block[1] << 8;
-            slot->unkDC = block[2] << 8;
-            slot->unkE0 = block[3] << 8;
+            slot->targetX = block[1] << 8;
+            slot->targetY = block[2] << 8;
+            slot->targetH = block[3] << 8;
             break;
         case 1:
-            slot->unkD8 += block[1] << 8;
-            slot->unkDC += block[3] << 8;
-            slot->unkE0 += block[2] << 8;
+            slot->targetX += block[1] << 8;
+            slot->targetY += block[3] << 8;
+            slot->targetH += block[2] << 8;
             break;
     }
     return 1;
@@ -1563,8 +1467,8 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
     if (slot > 7)
     {
         u8 *pool = gWorkBuf + (slot * 0xD0 + 0x980);
-        struct SlotObj *obj = (struct SlotObj *)(pool - 0x680);
-        if ((obj->state76 & 6) == 6)
+        struct Actor *obj = (struct Actor *)(pool - 0x680);
+        if ((obj->mode & 6) == 6)
             obj_release((struct PoolObj *)obj);
     }
     return 1;

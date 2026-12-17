@@ -56,6 +56,6 @@ u32 draw_list_item(u8 *owner, u32 unused1, u32 unused2, u32 *data);
 u32 cmd_spawn_item(u8 *owner, u32 unused, s32 *args);
 void refresh_slot_view(void *unused0, s16 idx);
 void slot_apply_anim(void *unused0, s16 idx);
-void slot_reload_record(void *unused0, s16 idx, u16 record);
+void slot_reload_record(void *unused0, s32 idx, s32 record);
 
 #endif /* GUARD_SCRIPT_SLOT_CMDS_H */

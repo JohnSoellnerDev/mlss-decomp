@@ -3,12 +3,12 @@
 
 #include "global.h"
 
+struct Actor;
+struct ActorPart;
 struct CopyNode;
 struct ObjFlags;
 struct Owner;
 struct OwnerObj;
-struct Slot;
-struct SlotObj;
 struct SubStartCmd;
 struct TaskObj;
 struct World;
@@ -21,7 +21,7 @@ u32 world_frame_index(struct Owner *owner);
 u32 world_frame_index_b(struct Owner *owner);
 u32 apply_slot_reward(u16 id, u16 amount);
 u32 change_item_count(u8 index, s16 amount);
-void record_slot_hit(struct Slot *slot, struct World *world);
+void record_slot_hit(struct ActorPart *slot, struct World *world);
 void set_cur_flags_pending(u32 bits);
 void clear_cur_flags(u32 bits);
 void set_cur_flags(u32 bits);
@@ -41,8 +41,8 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
 void slot_set_flag6(void *unused0, s16 idx, u8 flag);
 void slot_set_bias(void *unused0, s16 idx, u8 bias);
 void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ);
-u32 ring_find_entry(struct SlotObj *slot, struct CopyNode *node, u32 *keyPtr);
-u32 ring_release_key(struct SlotObj *obj, void *unused1, u32 *key);
+u32 ring_find_entry(struct Actor *slot, struct CopyNode *node, u32 *keyPtr);
+u32 ring_release_key(struct Actor *obj, void *unused1, u32 *key);
 u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd);
 u32 world_state_copy(void *unused0, struct CopyNode *node);
 u32 cmd_sub_start_ext(void *unused0, void *unused1, struct SubStartCmd *cmd);

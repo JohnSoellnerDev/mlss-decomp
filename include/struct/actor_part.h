@@ -33,7 +33,7 @@ struct ActorPart
     s16 unk108;
     u16 powScale; /* attack multiplier, 0x100 = 1.0 (status bits 2-3) */
     u16 defScale; /* defense multiplier, 0x100 = 1.0 (status bits 4-5) */
-    u8 filler10E[0x110 - 0x10E];
+    u16 unk10E;
     u8 flags110;
     u8 unk111; /* bit 1: being knocked back, bit 3: hit by hero B's first hit */
     u8 filler112;

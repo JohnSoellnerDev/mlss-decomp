@@ -152,15 +152,17 @@ void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
 u32 world_frame_index(struct Owner *owner);
 u32 world_frame_index_b(struct Owner *owner);
 
-void slot_set_value(struct Owner *owner, u32 idx, s32 value, u32 flag);
+void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_start_motion(u32 idx, u32 flag);
 void slot_set_pos_rel(struct Owner *owner, u32 idx, s32 x, s32 y, s32 z);
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
-void refresh_slot_view(struct Owner *owner, s32 idx);
+void refresh_slot_view(void *unused0, s16 idx);
 
-u32 flags_vars_set_obj_state(void *root, void *dst, struct Obj *obj, u32 state, u32 zero);
-void slot_reload_record(struct Owner *owner, s32 idx, s32 value);
+struct ScriptObj;
+struct FlagRec;
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
+void slot_reload_record(void *unused0, s32 idx, s32 record);
 void slot_set_flag6(struct Owner *owner, s32 idx, s32 flag);
 void slot_set_bias(struct Owner *owner, u32 idx, s32 value);
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
@@ -430,7 +432,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
     obj = slotEntry->obj8;
     obj->unk20 = prevShade;
     ((struct StatusBits *)&obj->status)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, obj, *(u8 *)&cmd->state, 0);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
 }
 
 /* Script command on the running script's own slot: sets the slot's sprite action, reloads its
@@ -494,7 +496,7 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
         entry = WORK_SLOT_ENTRY(idx);
     obj = entry->obj8;
     ((struct StatusBits *)&obj->status)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, script, obj, cmd->wait, 0);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, script, (struct FlagRec *)obj, cmd->wait, 0);
 }
 
 
@@ -572,7 +574,7 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
     obj = entry->obj8;
     obj->unk20 = savedShade;
     ((struct StatusBits *)&obj->status)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, obj, (u8)cmd->unk10, 0);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj, (u8)cmd->unk10, 0);
 }
 /* Script command, like cmd_slot_set_flags but on slot cmd->unk0: sets the slot's sprite action
  * (cmd->unk8, with anim cmd->unk4), reloads its record (s16 at +0xC) and sets its flag 6 (s8 at
@@ -638,7 +640,7 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
     obj = entry->obj8;
     ((struct StatusBits *)&obj->status)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, script, obj, *(u8 *)&cmd->state, 0);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
 }
 
 /* Script command on slot cmd->slot: sets the slot's sprite action, reloads its record and sets

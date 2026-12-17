@@ -809,7 +809,7 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 
         if (entry->inUse == 0)
         {
             sprite = entry->obj;
-            if ((sprite->unk16 | ((((u32)sprite->unk1E << 28) >> 16) + 0x1000)) != 0x8004)
+            if ((sprite->animId | ((sprite->animBank << 12) + 0x1000)) != 0x8004)
             {
                 obj_setup_load((struct SpriteObj *)sprite, 0x8004);
             }

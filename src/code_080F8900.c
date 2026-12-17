@@ -196,8 +196,8 @@ extern u8 *gCurObj;
 extern u8 *gWorkBuf;
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
-void refresh_slot_view(void *obj, s32 idx);
-void slot_reload_record(void *obj, s32 idx, s32 value);
+void refresh_slot_view(void *unused0, s16 idx);
+void slot_reload_record(void *unused0, s32 idx, s32 record);
 void slot_set_flag6(void *obj, s32 idx, s32 flag);
 void start_timer_display(void);
 void voice_message_step(void);
@@ -207,7 +207,7 @@ u32 slot_widest_span(void *unused0, s32 threshold);
 s32 slot_get_field(void *unused0, s16 slotIdx, s32 field);
 
 u32 change_item_count(u8 index, s16 amount);
-void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
+void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_start_motion(u32 idx, u32 flag);
 void set_mark_callbacks(void);
@@ -739,7 +739,6 @@ u32 cmd_slot_resync_pos(struct OwnerObj *obj, u32 unused, s16 *args)
     return 0;
 }
 
-void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_start_motion(u32 idx, u32 flag);
 

@@ -15,7 +15,7 @@ struct SlotSprite
     u8 b1_5_10 : 5;
     u8 b6_7_10 : 2;
     u8 lo11 : 6;
-    u8 flip : 1;
+    u8 flip : 1; /* drawn mirrored */
     u8 bit7 : 1;
     u8 b0_12 : 1;
     u8 b1_2_12 : 2;
@@ -24,13 +24,14 @@ struct SlotSprite
     u8 b5_7_12 : 3;
     u8 unk13;
     u16 palMask;
-    u16 unk16;
+    u16 animId; /* animation set: ((animBank << 12) + 0x1000) | animId */
     s32 height;
     u8 filler1C[0x1E - 0x1C];
-    u8 unk1E;
+    u8 animBank : 4;
+    u8 hi1E : 4;
     u8 flags1F;
     u8 filler20;
-    u8 action;
+    u8 action; /* current action in the set (sprite_set_action) */
     u8 filler22[0x29 - 0x22];
     u8 bit0_29 : 1;
     u8 bit1_29 : 1;

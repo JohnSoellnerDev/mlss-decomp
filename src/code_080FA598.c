@@ -57,7 +57,9 @@ struct SlotFlagBits
 
 void set_tween_anim(struct ObjList *list, u32 a, u32 b, u32 c);
 void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);
-u8 flags_vars_set_obj_state(u8 *owner1C, u32 a2, u8 *obj, u32 b, u32 c);
+struct ScriptObj;
+struct FlagRec;
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
 u32 sub_08122768(struct ObjList *list);
 void start_sub_obj(struct ObjList *list);
 void start_sub_obj_display(struct ObjList *list);
@@ -293,7 +295,7 @@ u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
     sprite = owner->list->slots[args[0]].obj;
     ((struct SprBits12 *)(sprite + 0x12))->b4 = 0;
     spr_set_b6(sprite, args[3]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, a2, sprite, (u8)args[4], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)a2, (struct FlagRec *)sprite, (u8)args[4], 0);
 }
 
 /* Script command: moves the current slot's object (cur9A0 - 1) to (data[2], data[3]) pixels, in units
