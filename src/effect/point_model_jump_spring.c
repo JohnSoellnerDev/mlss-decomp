@@ -121,7 +121,7 @@ void obj_jump_zoom_turn_points_1cb8(struct PtObj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera((u32)(&pt.x), (u32)pY, (u32)pZ, 0);
+        offset_words_camera(&pt.x, pY, pZ, 0);
         oam_place_points(pModel, oamFlags, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -235,7 +235,7 @@ void obj_rise_turn_points_1f4c(struct PtObj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -358,7 +358,7 @@ void obj_grow_spin_points_2180(struct PtObj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera((u32)(&pt.x), (u32)p1, (u32)p2, 0);
+        offset_words_camera(&pt.x, p1, p2, 0);
         oam_place_points(pslot, h, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!saved) {
             pt.model = gModelCtx->model;
@@ -479,7 +479,7 @@ void obj_grow_spin_points_2428(struct PtObj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera((u32)(&pt.x), (u32)p1, (u32)p2, 0);
+        offset_words_camera(&pt.x, p1, p2, 0);
         oam_place_points(pslot, h, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!saved) {
             pt.model = gModelCtx->model;
@@ -600,7 +600,7 @@ void obj_grow_spin_points_26d0(struct PtObj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera((u32)(&pt.x), (u32)p1, (u32)p2, 0);
+        offset_words_camera(&pt.x, p1, p2, 0);
         oam_place_points(pslot, h, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!saved) {
             pt.model = gModelCtx->model;
@@ -724,7 +724,7 @@ void obj_grow_spin_points_2980(struct PtObj *obj)
     }
     pt.y = obj->posY + (pt.y / 0x100);
     pt.z = obj->posZ + (pt.z / 0x100);
-    offset_words_camera((u32)(&pt.x), (u32)p1, (u32)p2, 0);
+    offset_words_camera(&pt.x, p1, p2, 0);
     oam_place_points(pslot, h, pt.x, pt.y, pt.z << 14, 0, 0);
     if (!saved)
     {
@@ -854,7 +854,7 @@ void obj_spring_turn_points_2c50(struct PtObj *obj)
         }
         ofs >>= 8;
         pt.z = tmp + ofs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;

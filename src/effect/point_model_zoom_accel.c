@@ -3,6 +3,9 @@
 #include "global.h"
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 // Zoom burst at 5 model points: each frame the zoom grows, the sprite shrinks and spins faster,
 // and the shrink speed accelerates.
@@ -13,7 +16,7 @@ void obj_zoom_fixed5_size100_8254(struct Point1Obj *obj)
     s32 zoom_speed;
     s32 shrink;
     s32 shrink_speed;
-    struct ObjRecord *sprite;
+    struct PartObj *sprite;
     u32 *words;
     u32 row_count;
     u32 cursor_taken;
@@ -43,7 +46,7 @@ void obj_zoom_fixed5_size100_8254(struct Point1Obj *obj)
     pt.model = sprite->model;
     row_count = block_flag_byte(sprite);
     cursor_taken = 0;
-    oam_list_rows_b(pt.model, row_count);
+    oam_list_rows_b((struct OamRow *)pt.model, row_count);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -137,7 +140,7 @@ void obj_zoom_spin5_size200_84cc(struct Point1Obj *obj)
     s32 size;
     s32 counter;
     s32 spin;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -167,7 +170,7 @@ void obj_zoom_spin5_size200_84cc(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -252,7 +255,7 @@ void obj_zoom_spin6_shrink_8754(struct Point1Obj *obj)
     s32 spriteScale;
     s32 spin;
     s32 counter;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -282,7 +285,7 @@ void obj_zoom_spin6_shrink_8754(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -372,7 +375,7 @@ void obj_zoom_spin6_shrink_89c0(struct Point1Obj *obj)
     s32 size;
     s32 spin;
     s32 counter;
-    struct ObjRecord *sprite;
+    struct PartObj *sprite;
     u32 row_count;
     u32 cursor_taken;
     s32 i;
@@ -402,7 +405,7 @@ void obj_zoom_spin6_shrink_89c0(struct Point1Obj *obj)
     pt.model = sprite->model;
     row_count = block_flag_byte(sprite);
     cursor_taken = 0;
-    oam_list_rows_b(pt.model, row_count);
+    oam_list_rows_b((struct OamRow *)pt.model, row_count);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -491,7 +494,7 @@ void obj_zoom_spin6_shrink_8c30(struct Point1Obj *obj)
     s32 size;
     s32 spin;
     s32 frame;
-    struct ObjRecord *sprite;
+    struct PartObj *sprite;
     u32 row_count;
     u32 cursor_taken;
     s32 i;
@@ -521,7 +524,7 @@ void obj_zoom_spin6_shrink_8c30(struct Point1Obj *obj)
     pt.model = sprite->model;
     row_count = block_flag_byte(sprite);
     cursor_taken = 0;
-    oam_list_rows_b(pt.model, row_count);
+    oam_list_rows_b((struct OamRow *)pt.model, row_count);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -614,7 +617,7 @@ void obj_zoom_spin6_shrink_8ea0(struct Point1Obj *obj)
     s32 spriteScale;
     s32 spin;
     s32 frames;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 i;
@@ -644,7 +647,7 @@ void obj_zoom_spin6_shrink_8ea0(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -737,7 +740,7 @@ void obj_zoom_fixed6_accel_910c(struct Point1Obj *obj)
     s32 offsetX;
     s32 fallY;
     s32 fallVel;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 oamFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -769,7 +772,7 @@ void obj_zoom_fixed6_accel_910c(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;
@@ -874,7 +877,7 @@ void obj_zoom_fixed10_accel_9304(struct Point1Obj *obj)
     s32 shrinkSpeed;
     s32 fallY;
     s32 fallVel;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *words;
     u32 oamFlags;
     u32 modelSaved;
@@ -904,7 +907,7 @@ void obj_zoom_fixed10_accel_9304(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;

@@ -381,7 +381,7 @@ void obj_screen_cull_step(struct ActorObj *obj)
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] <= -0x10)
     {
         obj_release((struct PoolObj *)obj);

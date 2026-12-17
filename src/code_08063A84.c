@@ -68,7 +68,7 @@ void obj_poll_anim(struct ActorObj *obj)
         screen[0] = x / 0x100;
         screen[1] = y / 0x100;
         screen[2] = obj->posH / 0x100;
-        offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
+        offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     }
     else
     {

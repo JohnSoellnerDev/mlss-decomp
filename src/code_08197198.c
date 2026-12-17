@@ -1,6 +1,6 @@
 #include "global.h"
 #include "struct/model_ctx.h"
-#include "struct/obj_record.h"
+#include "struct/part_obj.h"
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
 #include "effect/particle_points.h"
@@ -131,7 +131,7 @@ void obj_point1_pm20(struct Point1Obj *obj)
     u32 *data;
     u32 growth;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -147,7 +147,7 @@ void obj_point1_pm20(struct Point1Obj *obj)
     scale = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
@@ -189,7 +189,7 @@ void obj_point1_pm20(struct Point1Obj *obj)
         }
         offset >>= 8;
         pt.z = pos + offset;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, blockFlags, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -216,7 +216,7 @@ void obj_point1_mp20(struct Point1Obj *obj)
     u32 *state;
     u32 step;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -232,7 +232,7 @@ void obj_point1_mp20(struct Point1Obj *obj)
     scale = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte((struct PartObj *)rec);
+    attr = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
@@ -274,7 +274,7 @@ void obj_point1_mp20(struct Point1Obj *obj)
         }
         offset >>= 8;
         pt.z = base + offset;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -303,7 +303,7 @@ void obj_point1_half(struct Point1Obj *obj)
     u32 *data;
     u32 growth;
     s32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -319,7 +319,7 @@ void obj_point1_half(struct Point1Obj *obj)
     scale = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
@@ -361,7 +361,7 @@ void obj_point1_half(struct Point1Obj *obj)
         }
         offset >>= 8;
         pt.z = pos + offset;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, blockFlags, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -390,7 +390,7 @@ void obj_point1_turn_a(struct Point1Obj *obj)
     s32 scale;
     u32 spin;
     s32 angle;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rows;
     u32 modelSaved;
     s32 i;
@@ -407,7 +407,7 @@ void obj_point1_turn_a(struct Point1Obj *obj)
     spin = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    rows = block_flag_byte((struct PartObj *)rec);
+    rows = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, rows);
     py = &pt.y;
@@ -450,7 +450,7 @@ void obj_point1_turn_a(struct Point1Obj *obj)
         }
         whole >>= 8;
         pt.z = base + whole;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rows, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -490,7 +490,7 @@ void obj_point1_turn_b(struct Point1Obj *obj)
     s32 size;
     u32 angle;
     s32 rotation;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 pieceCount;
     u32 cursorSaved;
     s32 i;
@@ -507,7 +507,7 @@ void obj_point1_turn_b(struct Point1Obj *obj)
     angle = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
@@ -549,7 +549,7 @@ void obj_point1_turn_b(struct Point1Obj *obj)
         }
         offs >>= 8;
         pt.z = pos + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -585,7 +585,7 @@ void obj_point1_sum_a(struct Point1Obj *obj)
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -601,7 +601,7 @@ void obj_point1_sum_a(struct Point1Obj *obj)
     scale = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
@@ -644,7 +644,7 @@ void obj_point1_sum_a(struct Point1Obj *obj)
         }
         offset >>= 8;
         pt.z = pos + offset;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, blockFlags, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -671,7 +671,7 @@ void obj_point1_sum_b(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -687,7 +687,7 @@ void obj_point1_sum_b(struct Point1Obj *obj)
     scale = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    rowCount = block_flag_byte((struct PartObj *)rec);
+    rowCount = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
@@ -729,7 +729,7 @@ void obj_point1_sum_b(struct Point1Obj *obj)
         }
         ofs >>= 8;
         pt.z = base + ofs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -758,7 +758,7 @@ void obj_point1_sum_c(struct Point1Obj *obj)
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -774,7 +774,7 @@ void obj_point1_sum_c(struct Point1Obj *obj)
     scale = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
@@ -817,7 +817,7 @@ void obj_point1_sum_c(struct Point1Obj *obj)
         }
         offset >>= 8;
         pt.z = pos + offset;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, blockFlags, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -844,7 +844,7 @@ void obj_point1_diff(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -860,7 +860,7 @@ void obj_point1_diff(struct Point1Obj *obj)
     scale = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    rowCount = block_flag_byte((struct PartObj *)rec);
+    rowCount = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
@@ -902,7 +902,7 @@ void obj_point1_diff(struct Point1Obj *obj)
         }
         ofs >>= 8;
         pt.z = base + ofs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;

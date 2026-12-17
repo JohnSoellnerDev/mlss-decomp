@@ -31,7 +31,7 @@ void obj_poll_buffer_or_free(struct ActorObj *obj)
         pos[0] = obj->posX / 0x100;
         pos[1] = obj->posY / 0x100;
         pos[2] = obj->posH / 0x100 + 0x20;
-        offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
+        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     }
     else
     {

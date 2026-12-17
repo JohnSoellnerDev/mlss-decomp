@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/model_ctx.h"
-#include "struct/obj_record.h"
+#include "struct/part_obj.h"
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
 #include "struct/key_ram.h"
@@ -1085,7 +1085,7 @@ void sprite_list_draw(struct Point1Obj *self)
 {
     register struct Point1Obj *obj asm("r6") = self;
     struct Point1Local l;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleVel;
     u32 *cursor;
@@ -1108,7 +1108,7 @@ void sprite_list_draw(struct Point1Obj *self)
     scaleVel = *cursor++;
     rec = obj->rec;
     l.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     yPtr = &l.y;
@@ -1151,7 +1151,7 @@ void sprite_list_draw(struct Point1Obj *self)
         }
         l.y = obj->posY + l.y / 0x100;
         l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera((u32)(&l.x), (u32)yPtr, (u32)zPtr, 0);
+        offset_words_camera(&l.x, yPtr, zPtr, 0);
         oam_place_points(oamSlot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
         if (!modelSaved) {
             l.model = gModelCtx->model;
@@ -1176,7 +1176,7 @@ void sprite_list_draw_copy(struct Point1Obj *self)
 {
     register struct Point1Obj *obj asm("r6") = self;
     struct Point1Local l;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleVel;
     u32 *cursor;
@@ -1199,7 +1199,7 @@ void sprite_list_draw_copy(struct Point1Obj *self)
     scaleVel = *cursor++;
     rec = obj->rec;
     l.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     yPtr = &l.y;
@@ -1242,7 +1242,7 @@ void sprite_list_draw_copy(struct Point1Obj *self)
         }
         l.y = obj->posY + l.y / 0x100;
         l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera((u32)(&l.x), (u32)yPtr, (u32)zPtr, 0);
+        offset_words_camera(&l.x, yPtr, zPtr, 0);
         oam_place_points(oamSlot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
         if (!modelSaved) {
             l.model = gModelCtx->model;
@@ -1268,7 +1268,7 @@ void obj_zoom_grow2_3494(struct Point1Obj *self)
 {
     register struct Point1Obj *obj asm("r6") = self;
     struct Point1Local l;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleVel;
     u32 *cursor;
@@ -1291,7 +1291,7 @@ void obj_zoom_grow2_3494(struct Point1Obj *self)
     scaleVel = *cursor++;
     rec = obj->rec;
     l.model = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     yPtr = &l.y;
@@ -1334,7 +1334,7 @@ void obj_zoom_grow2_3494(struct Point1Obj *self)
         }
         l.y = obj->posY + l.y / 0x100;
         l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera((u32)(&l.x), (u32)yPtr, (u32)zPtr, 0);
+        offset_words_camera(&l.x, yPtr, zPtr, 0);
         oam_place_points(oamSlot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
         if (!modelSaved) {
             l.model = gModelCtx->model;

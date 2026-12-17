@@ -139,7 +139,7 @@ void slide_in_step(struct MapObj *obj)
         camX = obj->posX / 0x100;
         camY = obj->posY / 0x100;
         camH = obj->posH / 0x100;
-        offset_three_words_camera((u32)(&camX), (u32)(&camY), (u32)(&camH), 0);
+        offset_three_words_camera(&camX, &camY, &camH, 0);
     }
     else
     {
@@ -166,7 +166,7 @@ void slide_out_step(struct MapObj *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if (screenX < -0x10)
     {
         obj_release((struct PoolObj *)obj);

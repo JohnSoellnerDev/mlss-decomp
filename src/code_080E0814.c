@@ -101,7 +101,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
         pos[0] = nodes[i].unk10 / 256;
         pos[1] = nodes[i].unk14 / 256;
         pos[2] = nodes[i].z / 256;
-        offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
+        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         pos[0] -= 4;
         pos[1] -= 4;
         pal = 1;

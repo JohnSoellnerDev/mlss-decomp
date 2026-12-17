@@ -478,7 +478,7 @@ void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
     pos[0] = x;
     pos[1] = y;
     pos[2] = h;
-    offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
+    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     unknown_code_08084032(obj, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
     obj->unk8 = packedH;

@@ -255,7 +255,7 @@ u32 link_and_start_action_from_flags(struct ActionObj *link)
 {
   struct ActionObj *obj = link;
   struct ActionObj *owner = obj->owner;
-  u16 *partFlags = &owner->part->flags;
+  u16 *partFlags = &owner->part->flags11E;
   register u32 old asm("r0") = *partFlags;
   u32 mask = 0xF000;
   s32 activeBits = (mask & old) ^ 0xFFFF;

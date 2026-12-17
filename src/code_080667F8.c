@@ -298,7 +298,7 @@ void obj_fan_out_children(struct ActorObj *obj)
         t += 0xFF;
     }
     screenH = t >> 8;
-    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
 
     startX = obj->dx << 8;
     startY = obj->dy << 8;

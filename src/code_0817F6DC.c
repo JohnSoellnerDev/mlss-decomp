@@ -2,6 +2,9 @@
 #include "ram_routines.h"
 #include "effect/point_model_accel_tilt.h"
 #include "effect/point_model_glide_sink.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 // Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
 // back by a fixed angle. The zoom grows each frame while its speed decays.
@@ -11,7 +14,7 @@ void obj_zoom_tilt4_f6dc(struct Point1Obj *obj)
     s32 zoom;
     s32 zoomSpeed;
     s32 yaw;
-    struct ObjRecord *sprite;
+    struct PartObj *sprite;
     u32 *words;
     u32 rowCount;
     u32 cursorTaken;
@@ -40,7 +43,7 @@ void obj_zoom_tilt4_f6dc(struct Point1Obj *obj)
     pt.model = sprite->model;
     rowCount = block_flag_byte(sprite);
     cursorTaken = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -127,7 +130,7 @@ void obj_glide_x_f958(struct Point1Obj *obj)
     u32 *state;
     u32 glide;
     u32 speed;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -146,7 +149,7 @@ void obj_glide_x_f958(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -212,7 +215,7 @@ void obj_sink_oam_fa68(struct Point1Obj *obj)
     struct Point1Local pt;
     u32 *words;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 oamFlags;
     u32 modelSaved;
     s32 i;
@@ -230,7 +233,7 @@ void obj_sink_oam_fa68(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;
@@ -296,7 +299,7 @@ void obj_rise_oam_fb70(struct Point1Obj *obj)
     struct Point1Local pt;
     u32 *state;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -313,7 +316,7 @@ void obj_rise_oam_fb70(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -379,7 +382,7 @@ void obj_fall_accel_fc78(struct Point1Obj *obj)
     u32 *state;
     u32 fall;
     u32 fallSpeed;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -399,7 +402,7 @@ void obj_fall_accel_fc78(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;

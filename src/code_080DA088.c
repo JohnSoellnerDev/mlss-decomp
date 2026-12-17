@@ -211,7 +211,7 @@ void anim_steps_obj_move_step(struct ActorObj *obj)
         coord += 0xFF;
     }
     screenPos[2] = coord >> 8;
-    offset_three_words_camera((u32)(&screenPos[0]), (u32)(&screenPos[1]), (u32)(&screenPos[2]), 0);
+    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
     if (screenPos[0] < -16 || screenPos[1] > 272)
     {
         obj_release((struct PoolObj *)obj);

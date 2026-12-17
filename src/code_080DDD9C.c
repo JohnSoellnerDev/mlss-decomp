@@ -70,7 +70,7 @@ void obj_float_offscreen_finish(struct ActorObj *obj)
         coord += 0xFF;
     }
     pos[2] = coord >> 8;
-    offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
+    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     if (pos[0] < -16 || pos[1] > 272)
     {
         obj_release((struct PoolObj *)obj);

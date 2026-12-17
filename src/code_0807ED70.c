@@ -1202,15 +1202,15 @@ void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
 }
 
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
-void offset_words_camera(u32 x, u32 y, u32 z, u32 w)
+void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w)
 {
-    offset_words_by_camera(gWorld->camera, (s32 *)x, (s32 *)y, (s32 *)z, w);
+    offset_words_by_camera(gWorld->camera, x, y, z, w);
 }
 
 /* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera (gWorld->camera); hide is passed through. */
-void offset_three_words_camera(u32 x, u32 y, u32 z, u32 hide)
+void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 hide)
 {
-    offset_three_words(gWorld->camera, (s32 *)x, (s32 *)y, (s32 *)z, hide);
+    offset_three_words(gWorld->camera, x, y, z, hide);
 }
 
 /* Writes value as a screen entry through the world's camera (gWorld->camera). */

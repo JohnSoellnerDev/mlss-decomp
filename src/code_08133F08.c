@@ -50,7 +50,7 @@ void part_track(struct Part *obj)
     screen[0] = obj->posA / 0x100;
     screen[1] = obj->posB / 0x100;
     screen[2] = obj->height / 0x100;
-    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -0x20)
     {
         obj->posA = 0xF600;
@@ -183,7 +183,7 @@ void part_offscreen(struct Part *obj)
     screenX = obj->posA / 0x100;
     screenY = obj->posB / 0x100;
     screenZ = obj->height / 0x100;
-    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenZ), 0);
+    offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
     if (screenY > 0x110)
     {
         obj_release((struct PoolObj *)obj);

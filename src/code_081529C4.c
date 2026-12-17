@@ -104,7 +104,8 @@ struct ModeTable
     void (*fn3C)(void *);
 };
 
-struct ObjRecord
+/* An object's placement record in a map's object list; kind picks its class (obj_create). */
+struct PlacementRecord
 {
     u8 filler0[0xC];
     u8 kind;
@@ -364,7 +365,7 @@ struct SceneObj
     u8 filler0[4];
     s32 x;
     u8 filler08[0x25 - 0x08];
-    u8 kind; /* ObjRecord.kind */
+    u8 kind; /* PlacementRecord.kind */
     u8 unk26;
     u8 filler27[0x2E - 0x27];
     u8 flags2E; /* bit 0: near the screen */
@@ -745,7 +746,7 @@ void game_clamp_camera(struct GameState *game)
    kind needs (record->kind picks the class and the heap tag) and runs that class's constructor
    on it. Kinds 0 and 1 share one class and also get their class's slot-0x10 message right away;
    kind 4 sets up its sprites. Kinds 3, 10 and unknown kinds create nothing and return NULL. */
-void *obj_create(void *unused, struct ObjRecord *record)
+void *obj_create(void *unused, struct PlacementRecord *record)
 {
     void *obj;
     const void *heapTag;

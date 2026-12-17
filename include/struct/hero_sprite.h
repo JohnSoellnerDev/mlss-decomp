@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* Only the draw layer is used here; the sprite's other fields are elsewhere. */
+/* The sprite of a hero's body (HeroBody.sprite). */
 struct HeroSprite
 {
     u16 unk0;
@@ -22,7 +22,7 @@ struct HeroSprite
     u8 unk1E;
     u8 filler1F;
     u8 frame;
-    u8 unk21;
+    u8 unk21; /* current animation (set by obj_load_record) */
     u8 filler22;
     u8 unk23;
     u8 filler24[0x30 - 0x24];

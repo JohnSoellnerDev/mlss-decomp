@@ -350,7 +350,7 @@ void move_and_remove_offscreen(struct HeroBody *body)
     screen[0] = body->x / 0x100;
     screen[1] = body->y / 0x100;
     screen[2] = body->z / 0x100;
-    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[1] > 0x110)
         obj_release((struct PoolObj *)body);
     else if (screen[0] < -0x10)

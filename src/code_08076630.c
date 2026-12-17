@@ -10,7 +10,7 @@ void shrink_then_finish(struct ActorObj *obj)
 {
     struct ActorPose *pose;
 
-    if (obj->timer == 2)
+    if (obj->param9C == 2)
     {
         obj->paramA0 += -0x600;
         obj->pose->unkC = obj->paramA0;

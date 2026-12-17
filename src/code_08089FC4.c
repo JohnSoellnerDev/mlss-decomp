@@ -536,7 +536,7 @@ void fly_step_cull(struct ActorObj *obj)
         coord += 0xFF;
     }
     camPos[2] = coord >> 8;
-    offset_three_words_camera((u32)(&camPos[0]), (u32)(&camPos[1]), (u32)(&camPos[2]), 0);
+    offset_three_words_camera(&camPos[0], &camPos[1], &camPos[2], 0);
     if (camPos[1] > 0x110)
     {
         obj_release((struct PoolObj *)obj);
@@ -574,7 +574,7 @@ void slide_left_cull(struct ActorObj *obj)
         pos += 0xFF;
     }
     screen[2] = pos >> 8;
-    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
     {
         obj_release((struct PoolObj *)obj);

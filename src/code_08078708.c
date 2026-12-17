@@ -413,8 +413,8 @@ s32 update_positions_to_target(struct SpriteObj *obj)
         toY = gUnk_03000EB8[obj->mode] / 0x100;
         toH = gUnk_03000EC0[obj->mode] / 0x100;
     }
-    offset_three_words_camera((u32)(&fromX), (u32)(&fromY), (u32)(&fromH), 0);
-    offset_three_words_camera((u32)(&toX), (u32)(&toY), (u32)(&toH), 0);
+    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
+    offset_three_words_camera(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);

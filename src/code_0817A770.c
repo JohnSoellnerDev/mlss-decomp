@@ -3,6 +3,9 @@
 #include "point1_obj.h"
 #include "effect/point_model_bounce_turn.h"
 #include "effect/point_model_zoom_fall.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 /* Draws one frame of the zoom-and-slide model: the object's 8 points (its data holds the zoom, the zoom
    speed and the slide offset, each as 3 words) are scaled by zoom/0x100, turned 90 degrees, placed
@@ -15,7 +18,7 @@ void obj_model8_zoom_xslide_a770(struct Point1Obj *obj)
     s32 zoom;
     s32 zoomVel;
     s32 slide;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -42,7 +45,7 @@ void obj_model8_zoom_xslide_a770(struct Point1Obj *obj)
     l.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     pY = &l.y;
     pZ = &l.z;
     pModel = &l.model;
@@ -132,7 +135,7 @@ void obj_point_static_oam_160_a99c(struct Point1Obj *obj)
 {
     struct Point1Local pt;
     u32 *words;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -148,7 +151,7 @@ void obj_point_static_oam_160_a99c(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -210,7 +213,7 @@ void obj_model8_zoom_vel7_oam_130_aaa0(struct Point1Obj *obj)
 {
     struct Point1Local l;
     s32 xOff;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -239,7 +242,7 @@ void obj_model8_zoom_vel7_oam_130_aaa0(struct Point1Obj *obj)
     l.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     p1 = &l.y;
     p2 = &l.z;
     pslot = &l.model;
@@ -330,7 +333,7 @@ void obj_model8_zoom_vel7_oam_130_acd8(struct Point1Obj *obj)
 {
     struct Point1Local l;
     s32 xOff;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -359,7 +362,7 @@ void obj_model8_zoom_vel7_oam_130_acd8(struct Point1Obj *obj)
     l.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     p1 = &l.y;
     p2 = &l.z;
     pslot = &l.model;
@@ -457,7 +460,7 @@ void obj_model5_zoom_drop_af10(struct Point1Obj *obj)
     s32 offsetX;
     s32 offsetY;
     s32 offsetYVel;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 piecesLeft;
@@ -485,7 +488,7 @@ void obj_model5_zoom_drop_af10(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -588,7 +591,7 @@ void obj_model5_zoom_fall_oam_b0e0(struct Point1Obj *obj)
     s32 offsetX;
     s32 fallY;
     s32 fallSpeed;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 oamFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -619,7 +622,7 @@ void obj_model5_zoom_fall_oam_b0e0(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;

@@ -8,7 +8,7 @@ struct DropObj;
 struct GameState;
 struct HeroObj;
 struct Obj;
-struct ObjRecord;
+struct PlacementRecord;
 struct SceneState;
 
 /* Scene start and teardown, the iris and camera updates, scene object creation, and the hero and dropping-object message handlers. */
@@ -45,7 +45,7 @@ void scene_release_objects(struct GameState *state);
 s32 transition_scene_update(struct GameState *game);
 void game_update_camera(struct GameState *game);
 void game_clamp_camera(struct GameState *game);
-void *obj_create(void *unused, struct ObjRecord *record);
+void *obj_create(void *unused, struct PlacementRecord *record);
 void game_set_chars_active(struct GameState *game, u32 active);
 void scene_update_screen(void *node);
 u32 obj_mode_switch(struct HeroObj *hero, void *ctx, u16 speed, u32 arg3, u8 msg);

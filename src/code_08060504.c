@@ -148,7 +148,7 @@ void obj_move_and_cull(struct ActorObj *obj)
     sx = obj->posX / 0x100;
     sy = obj->posY / 0x100;
     sz = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&sx), (u32)(&sy), (u32)(&sz), 0);
+    offset_three_words_camera(&sx, &sy, &sz, 0);
     if (sy > 0x110)
     {
         obj_release((struct PoolObj *)obj);

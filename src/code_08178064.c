@@ -4,6 +4,9 @@
 #include "effect/point_model_shrink_oam.h"
 #include "effect/point_model_zoom_accel.h"
 #include "effect/point_model_zoom_grow_spin.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 
 extern const u8 gStartObjZoomGrow23678[];
@@ -51,7 +54,7 @@ void obj_point_grow_814c(struct Point1Obj *obj)
 {
     struct Point1Local pt;
     u32 *words;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 oamFlags;
     u32 modelSaved;
     s32 i;
@@ -70,7 +73,7 @@ void obj_point_grow_814c(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;

@@ -148,7 +148,7 @@ void obj_orbit_place(struct ActorObj *obj, s32 cx, s32 cy, s32 ch, s32 radius, s
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     obj->child->posX = cx;
     obj->child->posY = cy;
     obj->child->posH = 0;
@@ -179,7 +179,7 @@ void map_obj_place_from_offsets(struct ActorObj *obj)
     screenPos[0] = obj->posX / 0x100;
     screenPos[1] = obj->posY / 0x100;
     screenPos[2] = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&screenPos[0]), (u32)(&screenPos[1]), (u32)(&screenPos[2]), 0);
+    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
     if (obj->param9C != 0)
     {
         obj_release((struct PoolObj *)obj);

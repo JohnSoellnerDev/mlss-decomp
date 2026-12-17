@@ -8,30 +8,9 @@
 #include "struct/half_bit4.h"
 #include "struct/layout_node.h"
 #include "struct/layout_offsets.h"
+#include "struct/action_part.h"
 
 
-
-
-
-struct ActionPart
-{
-    u8 filler0[0x14];
-    struct LayoutOffsets offs;
-    u8 filler24[0x38 - 0x24];
-    struct LayoutNode *unk38;
-    u8 filler3C[0x7D - 0x3C];
-    u8 unk7D;
-    u8 filler7E[0xD8 - 0x7E];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 kind;
-    u8 filler0EE[0x113 - 0xEE];
-    u8 animFlag113;
-    u8 filler114[0x11E - 0x114];
-    u16 flags;
-};
 
 
 

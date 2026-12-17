@@ -385,8 +385,8 @@ s32 chain_metric(struct ActorObj *obj)
         toY = obj->part->sub8.targetY / 0x100;
         toH = obj->part->sub8.targetH / 0x100;
     }
-    offset_three_words_camera((u32)(&fromX), (u32)(&fromY), (u32)(&fromH), 0);
-    offset_three_words_camera((u32)(&toX), (u32)(&toY), (u32)(&toH), 0);
+    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
+    offset_three_words_camera(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);

@@ -1432,7 +1432,7 @@ void scene_build_state(struct SceneState *scene)
     objIndex = 0;
     while (objIndex <= 0xFF && *(u32 *)objDef != 0)
     {
-        scene->objs[objIndex] = obj_create(scene, (struct ObjRecord *)objDef);
+        scene->objs[objIndex] = obj_create(scene, (struct PlacementRecord *)objDef);
         objDef += 0x10;
         objIndex++;
     }

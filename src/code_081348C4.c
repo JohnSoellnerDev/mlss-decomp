@@ -2,7 +2,7 @@
 #include "ram_routines.h"
 #include "struct/obj_flags77.h"
 #include "struct/model_ctx.h"
-#include "struct/obj_record.h"
+#include "struct/part_obj.h"
 #include "struct/obj_list.h"
 #include "struct/vt_slot.h"
 #include "struct/mat4.h"
@@ -120,7 +120,7 @@ struct ItemObj
 struct AppearObj
 {
     u8 filler0[0x8];
-    struct ObjRecord *unk08;
+    struct PartObj *unk08;
     u8 filler0C[0x10 - 0x0C];
     s32 unk10;
     s32 unk14;
@@ -159,7 +159,7 @@ struct AnimSub
 {
     u32 unk00;
     u32 unk04;
-    struct ObjRecord *unk08;
+    struct PartObj *unk08;
     struct ItemObj *unk0C;
     u32 unk10;
     u32 unk14;
@@ -685,7 +685,7 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
 
     release_item_8(sub);
     sub->unk1C = anim;
-    sub->unk08 = (struct ObjRecord *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
+    sub->unk08 = (struct PartObj *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)sub->unk08, anim, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)sub->unk08);
     bits = (struct FxBits1FLow *)sub->unk08;
@@ -736,15 +736,15 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 {
     s32 y;
 
-    sub->unk08->unk00 = sub->unk28 / 256 - off_x;
+    sub->unk08->unk0 = sub->unk28 / 256 - off_x;
     y = sub->unk2C + sub->unk30;
-    sub->unk08->unk02 = y / 256 - off_y;
+    sub->unk08->unk2 = y / 256 - off_y;
     if (sub->unk0C != NULL)
     {
-        sub->unk0C->unk00 = sub->unk08->unk00;
-        sub->unk0C->unk02 = sub->unk08->unk02;
+        sub->unk0C->unk00 = sub->unk08->unk0;
+        sub->unk0C->unk02 = sub->unk08->unk2;
     }
-    sub->unk08->unk02 += sub->unk34 / 256;
+    sub->unk08->unk2 += sub->unk34 / 256;
     sub->unk08->unk0E = sub->unk24 - (sub->unk30 / 256 - 0x400);
 }
 

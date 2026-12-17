@@ -3,6 +3,9 @@
 #include "point1_obj.h"
 #include "effect/point_model_decay45.h"
 #include "effect/point_model_tilt45.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 /*
  * Draws the object's eight points: each is turned 45 degrees about the vertical axis, tilted 22.5
@@ -12,7 +15,7 @@
 void obj_zoom_model8_tilt22_595c(struct Point1Obj *obj)
 {
     struct Point1Local pt;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     s32 zoom;
     s32 zoom_step;
     u32 *words;
@@ -39,7 +42,7 @@ void obj_zoom_model8_tilt22_595c(struct Point1Obj *obj)
     pt.model = rec->model;
     block_flags = block_flag_byte(rec);
     model_saved = 0;
-    oam_list_rows_b(pt.model, block_flags);
+    oam_list_rows_b((struct OamRow *)pt.model, block_flags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -115,7 +118,7 @@ void obj_point1_decay_5ba4(struct Point1Obj *obj)
     u32 *data;
     s32 growth;
     s32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -133,7 +136,7 @@ void obj_point1_decay_5ba4(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -202,7 +205,7 @@ void obj_point1_zoom23_acc_5cd0(struct Point1Obj *obj)
     u32 *data;
     s32 zoomStep;
     s32 zoom;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -220,7 +223,7 @@ void obj_point1_zoom23_acc_5cd0(struct Point1Obj *obj)
     point.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(point.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)point.model, blockFlags);
     py = &point.y;
     pz = &point.z;
     pmodel = &point.model;
@@ -301,7 +304,7 @@ void obj_point1_decay45_5e00(struct Point1Obj *obj)
     u32 *state;
     s32 scaleSpeed;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -319,7 +322,7 @@ void obj_point1_decay45_5e00(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -389,7 +392,7 @@ void obj_point1_decay67_5f1c(struct Point1Obj *obj)
     u32 *state;
     s32 growSpeed;
     u32 spriteScale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
@@ -407,7 +410,7 @@ void obj_point1_decay67_5f1c(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -476,7 +479,7 @@ void obj_point1_sum_6040(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -494,7 +497,7 @@ void obj_point1_sum_6040(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -563,7 +566,7 @@ void obj_point1_sum_6150(struct Point1Obj *obj)
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -581,7 +584,7 @@ void obj_point1_sum_6150(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -651,7 +654,7 @@ void obj_point1_div3_6260(struct Point1Obj *obj)
     u32 *data;
     u32 growth;
     s32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -669,7 +672,7 @@ void obj_point1_div3_6260(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -738,7 +741,7 @@ void obj_point1_half_637c(struct Point1Obj *obj)
     u32 *data;
     u32 growth;
     s32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -756,7 +759,7 @@ void obj_point1_half_637c(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -823,7 +826,7 @@ void obj_point1_sum_6494(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -841,7 +844,7 @@ void obj_point1_sum_6494(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -908,7 +911,7 @@ void obj_point1_sum_65a4(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -926,7 +929,7 @@ void obj_point1_sum_65a4(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -996,7 +999,7 @@ void obj_point1_sum_66b4(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 partCount;
     u32 modelSaved;
     s32 piece;
@@ -1014,7 +1017,7 @@ void obj_point1_sum_66b4(struct Point1Obj *obj)
     pt.model = rec->model;
     partCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, partCount);
+    oam_list_rows_b((struct OamRow *)pt.model, partCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -1086,7 +1089,7 @@ void obj_point1_turn_p2_67c4(struct Point1Obj *obj)
     u32 zoomVel;
     u32 scale;
     s32 angle;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -1105,7 +1108,7 @@ void obj_point1_turn_p2_67c4(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -1183,7 +1186,7 @@ void obj_point1_turn_m4_6900(struct Point1Obj *obj)
     u32 scaleSpeed;
     u32 scale;
     s32 angle;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -1202,7 +1205,7 @@ void obj_point1_turn_m4_6900(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -1281,7 +1284,7 @@ void obj_zoom_model8_turn_6a40(struct Point1Obj *obj)
     s32 scale;
     s32 scaleVel;
     s32 angle;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *data;
     u32 pieceCount;
     u32 cursorSaved;
@@ -1310,7 +1313,7 @@ void obj_zoom_model8_turn_6a40(struct Point1Obj *obj)
     pt.model = rec->model;
     pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -1395,7 +1398,7 @@ void obj_zoom_model8_turn_6cbc(struct Point1Obj *obj)
     s32 scale;
     s32 scaleSpeed;
     s32 yaw;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *state;
     u32 attr;
     u32 modelSaved;
@@ -1424,7 +1427,7 @@ void obj_zoom_model8_turn_6cbc(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -1506,7 +1509,7 @@ void obj_pulse_tilt_model4(struct Point1Obj *obj)
     struct Point1Local pt;
     s32 zoom;
     s32 step;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 i;
@@ -1532,7 +1535,7 @@ void obj_pulse_tilt_model4(struct Point1Obj *obj)
     pt.model = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     oamCursor = &pt.model;

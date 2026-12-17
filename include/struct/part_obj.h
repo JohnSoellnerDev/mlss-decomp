@@ -11,7 +11,9 @@ struct PartObj
     u16 unk4;
     u16 unk6;
     u32 unk8;
-    u8 fillerC[0x11 - 0xC];
+    u16 unkC; /* sprite rotation angle, 8.8 in 1/256 turns */
+    u16 unk0E;
+    u8 filler10;
     u8 flags11;
     u8 flags12;
     u8 filler13;
@@ -20,7 +22,9 @@ struct PartObj
     const u8 *descriptor;
     u8 filler1C[0x1F - 0x1C];
     u8 unk1F;
-    u8 filler20[0x40 - 0x20];
+    u8 filler20[0x34 - 0x20];
+    u32 model; /* first OAM node of the sprite's parts */
+    u8 filler38[0x40 - 0x38];
     u8 *block;
     u8 filler44[0x4C - 0x44];
     u8 *sprite;

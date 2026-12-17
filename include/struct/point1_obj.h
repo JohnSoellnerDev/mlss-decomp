@@ -6,7 +6,7 @@
 struct Point1Obj
 {
     u8 filler0[0x8 - 0x0];
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *data;
     u8 filler10[0x12 - 0x10];
     s16 posX;

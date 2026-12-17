@@ -1,6 +1,9 @@
 #include "global.h"
 #include "point1_obj.h"
 #include "effect/point_model_tilt45.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
    flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
@@ -11,7 +14,7 @@ void obj_point1_sum_51ec(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -29,7 +32,7 @@ void obj_point1_sum_51ec(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -98,7 +101,7 @@ void obj_point1_sum_52fc(struct Point1Obj *obj)
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -116,7 +119,7 @@ void obj_point1_sum_52fc(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -184,7 +187,7 @@ void obj_point1_sum_540c(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -202,7 +205,7 @@ void obj_point1_sum_540c(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -269,7 +272,7 @@ void obj_point1_sum_551c(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -287,7 +290,7 @@ void obj_point1_sum_551c(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -356,7 +359,7 @@ void obj_point1_sum_562c(struct Point1Obj *obj)
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 i;
@@ -374,7 +377,7 @@ void obj_point1_sum_562c(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -445,7 +448,7 @@ void obj_point1_sum_573c(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 partCount;
     u32 modelSaved;
     s32 piece;
@@ -463,7 +466,7 @@ void obj_point1_sum_573c(struct Point1Obj *obj)
     pt.model = rec->model;
     partCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, partCount);
+    oam_list_rows_b((struct OamRow *)pt.model, partCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -531,7 +534,7 @@ void obj_point1_sum_584c(struct Point1Obj *obj)
     u32 *state;
     u32 scaleStep;
     u32 scale;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 rowCount;
     u32 modelSaved;
     s32 i;
@@ -549,7 +552,7 @@ void obj_point1_sum_584c(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;

@@ -326,7 +326,7 @@ void obj_fall_spawn_fx_offscreen(struct ActorObj *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if ((s16)obj->timer > 0)
     {
         obj->timer = obj->timer - 1;
@@ -444,7 +444,7 @@ void obj_child_trail_update(struct ActorObj *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posH / 0x100;
-    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if ((s16)child->timer <= 15 && screenX > 0)
     {
         left = &child->paramA8;

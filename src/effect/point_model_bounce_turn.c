@@ -3,6 +3,9 @@
 #include "global.h"
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 // Four-point object that bounces like a ball: each point is zoomed (8.8 fixed point), turned by the
 // fixed table angles 40 (around the vertical axis) and 16 (tilt), lifted by the bounce height and
@@ -23,7 +26,7 @@ void zoom_bounce_94fc(struct Point1Obj *obj)
     s32 rebound;
     s32 spin;
     s32 spinSpeed;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *words;
     u32 oamFlags;
     u32 modelSaved;
@@ -56,7 +59,7 @@ void zoom_bounce_94fc(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;
@@ -180,7 +183,7 @@ void zoom_bounce_97bc(struct Point1Obj *obj)
     s32 rebound;
     s32 spin;
     s32 spinSpeed;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *words;
     u32 oamFlags;
     u32 modelSaved;
@@ -213,7 +216,7 @@ void zoom_bounce_97bc(struct Point1Obj *obj)
     pt.model = rec->model;
     oamFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, oamFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, oamFlags);
     ptY = &pt.y;
     ptZ = &pt.z;
     ptModel = &pt.model;
@@ -324,7 +327,7 @@ void spin_scroll_9a7c(struct Point1Obj *obj)
     struct Point1Local pt;
     s16 *cosEntry;
     s16 *sinEntry;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *data;
     s32 height;
     s32 angle;
@@ -353,7 +356,7 @@ void spin_scroll_9a7c(struct Point1Obj *obj)
     pt.model = rec->model;
     rowCount = block_flag_byte(rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     yPtr = &pt.y;
     zPtr = &pt.z;
     oamPtr = &pt.model;
@@ -429,7 +432,7 @@ void spin_scroll_9c94(struct Point1Obj *obj)
     struct Point1Local pt;
     s16 *cosEntry;
     s16 *sinEntry;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *words;
     s32 height;
     s32 angle;
@@ -458,7 +461,7 @@ void spin_scroll_9c94(struct Point1Obj *obj)
     pt.model = rec->model;
     pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -530,7 +533,7 @@ void spin_offset_9ea4(struct Point1Obj *obj)
     struct Point1Local pt;
     s16 *cosEntry;
     s16 *sinEntry;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *words;
     s32 offX;
     s32 offY;
@@ -561,7 +564,7 @@ void spin_offset_9ea4(struct Point1Obj *obj)
     pt.model = rec->model;
     pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -637,7 +640,7 @@ void spin_offset_a0cc(struct Point1Obj *obj)
     struct Point1Local pt;
     s16 *cosEntry;
     s16 *sinEntry;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 *words;
     s32 offX;
     s32 offY;
@@ -668,7 +671,7 @@ void spin_offset_a0cc(struct Point1Obj *obj)
     pt.model = rec->model;
     pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -745,7 +748,7 @@ void zoom_turn_a2f8(struct Point1Obj *obj)
     s32 zoom;
     s32 zoomStep;
     s32 xOff;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -772,7 +775,7 @@ void zoom_turn_a2f8(struct Point1Obj *obj)
     pt.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)pt.model, blockFlags);
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.model;
@@ -867,7 +870,7 @@ void zoom_turn_a534(struct Point1Obj *obj)
     s32 zoom;
     s32 vel;
     s32 xOff;
-    struct ObjRecord *rec;
+    struct PartObj *rec;
     u32 blockFlags;
     u32 modelSaved;
     s32 pointsLeft;
@@ -894,7 +897,7 @@ void zoom_turn_a534(struct Point1Obj *obj)
     l.model = rec->model;
     blockFlags = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     p1 = &l.y;
     p2 = &l.z;
     pslot = &l.model;

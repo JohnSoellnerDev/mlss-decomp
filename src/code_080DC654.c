@@ -72,7 +72,7 @@ void obj_random_move_start(struct ActorObj *obj)
             v += 0xff;
         }
         screenH = v >> 8;
-        offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+        offset_three_words_camera(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         obj->targetX = obj->part->targetX + dist * 0x100;
         obj->targetY = obj->part->targetY;
@@ -121,7 +121,7 @@ void obj_random_move_b(struct ActorObj *obj)
         v += 0xff;
     }
     screenH = v >> 8;
-    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     maxDist = 0xf0 - screenX;
     obj->targetX = obj->part->targetX + rand_below(maxDist, mt19937_next()) * 0x100;
     obj->targetY = obj->part->targetY;
@@ -172,7 +172,7 @@ void obj_wait_then_move_screen(struct ActorObj *obj)
             v += 0xff;
         }
         screenH = v >> 8;
-        offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
+        offset_three_words_camera(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         obj->targetX = obj->part->targetX + dist * 0x100;
         obj->targetY = obj->part->targetY;

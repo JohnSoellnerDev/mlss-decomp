@@ -123,7 +123,7 @@ void obj_spring_turn_points_2eb8(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -252,7 +252,7 @@ void obj_spring_turn_points_3120(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -380,7 +380,7 @@ void obj_spring_turn_points_3388(struct PtObj *obj)
         }
         ofs >>= 8;
         pt.z = tmp + ofs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -507,7 +507,7 @@ void obj_spring_turn_points_35f0(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -596,7 +596,7 @@ void obj_scroll_point_3858(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -695,7 +695,7 @@ void obj_scroll_bounce_point_3978(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -830,7 +830,7 @@ void obj_grow_turn_points_3ac0(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -954,7 +954,7 @@ void obj_damped_zoom_turn_points_3d24(struct PtObj *obj)
         }
         pos >>= 8;
         pt.z = t + pos;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -1049,7 +1049,7 @@ void obj_bounce_point_3fb0(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -1150,7 +1150,7 @@ void obj_bounce_point_40dc(struct PtObj *obj)
         }
         offs >>= 8;
         pt.z = tmp + offs;
-        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
+        offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
