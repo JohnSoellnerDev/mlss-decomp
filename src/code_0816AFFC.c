@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/obj_lists.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/obj_list.h"
@@ -43,11 +44,11 @@ struct SysVars
 
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
-extern u8 *gUnk_03001030;
-extern u32 (*gUnk_03000D48)(u32, u32);
-extern u32 (*gUnk_03000D4C)(u32, u32);
+extern void *gUnk_03001030;
+extern u32 (*gUnk_03000D48)();
+extern u32 (*gUnk_03000D4C)();
 
-extern struct ObjList gUnk_0203FFB8;
+extern struct ObjLists gUnk_0203FFB8;
 
 struct ObjChildren
 {
@@ -814,16 +815,16 @@ void obj_update_children(u8 *obj)
  * routine (gUnk_03000D4C) write its sprites into the OAM buffer, and keeps its result in gSys + 0x880. */
 void child_states_obj_list_pass_store(void)
 {
-    struct ObjList *objList;
-    u32 (**emitFn)(u32, u32);
+    struct ObjLists *objList;
+    u32 (**emitFn)();
     struct Sys *sys;
     u32 listHead;
 
     obj_list_pass_0a8c();
-    gUnk_03000D48(((u32)gUnk_0203FFB8.unk3C), (u32)gUnk_0203FFB8.unk3C + 0xA14);
+    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
     objList = &gUnk_0203FFB8;
     emitFn = &gUnk_03000D4C;
-    listHead = (u32)objList->unk3C;
+    listHead = objList->root;
     sys = &gSys;
     *(u32 *)&sys->oamCur = (*emitFn)(listHead, *(u32 *)&sys->oamCur);
 }

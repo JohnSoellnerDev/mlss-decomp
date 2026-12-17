@@ -148,7 +148,8 @@ extern s16 gSineTable[];
 extern s16 gCosineTable[];
 extern const u8 gClassEbb8[];
 u32 arc_tan2(s32 x, s32 y);
-void obj_set_fields_18(void *obj, s32 x, s32 y, s32 z);
+struct Obj;
+void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z);
 extern const u8 gClassEba8[];
 extern const u8 gObjScript08217b64[];
 void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
@@ -161,7 +162,7 @@ struct ObjList;
 struct Obj;
 void list_insert(struct ObjList *list, struct Obj *obj);
 u32 obj_script_step(struct BigObj *obj);
-void obj_copy_mode_fields(void *obj);
+void obj_copy_mode_fields(struct Obj *obj);
 
 /* The screen's text window (window_obj_setup). */
 struct ScreenWindow
@@ -210,8 +211,8 @@ void obj_copy_pos_to_shadow(struct TweenObj *obj);
 extern const u8 gClassEb68[];
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
-void obj_run_children_free(void *obj, u32 flags);
-void obj_run_children3_free(void *obj, u32 flags);
+void obj_run_children_free(struct Obj *group, u32 flags);
+void obj_run_children3_free(struct Obj *group, u32 flags);
 
 extern const u8 gHeapTagProjectile[];
 extern const u8 gHeapTagCounterB[];
@@ -220,8 +221,7 @@ extern const s16 gCounterSpriteRecordByLang[];
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 struct Obj;
 void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
-void obj_copy_mode_fields(void *obj);
-void update_obj_sprite_pos(void *obj, u32 camX, u32 camY);
+void update_obj_sprite_pos(struct BigObj *obj, u32 camX, u32 camY);
 
 struct NodeAttr
 {
@@ -422,9 +422,9 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     obj->vel20.x = stepX;
     obj->vel20.y = stepY;
     obj_clamp_pos(region, &obj->pos14, &obj->vel20);
-    obj_copy_mode_fields(obj->unk0);
+    obj_copy_mode_fields((struct Obj *)obj->unk0);
     obj_script_step((struct BigObj *)obj->unk0);
-    obj_copy_mode_fields(obj->unk4);
+    obj_copy_mode_fields((struct Obj *)obj->unk4);
     obj_script_step((struct BigObj *)obj->unk4);
     obj_place_pair((struct GridGroup *)obj, moved);
 }
@@ -456,7 +456,7 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
         obj->unk6C = 1;
         obj->unk70 = (cosValue * 9) >> 3;
         obj->unk78 = (sinValue * 9) >> 3;
-        obj_set_fields_18(obj, src->x + obj->unk70, 0, src->y + obj->unk78);
+        obj_set_fields_18((struct Obj *)obj, src->x + obj->unk70, 0, src->y + obj->unk78);
     }
     else
     {
@@ -718,7 +718,7 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
     triple_set((struct Triple *)(&obj->centerX), centerX, 0, centerY);
     startX = centerX + (((gSineTable[angle & 0xFF] / 0x40) * radiusX) << 1);
     startY = (((gCosineTable[angle & 0xFF] / 0x40) * radiusY) << 1) + centerY;
-    obj_set_fields_18(obj, startX, 0, startY);
+    obj_set_fields_18((struct Obj *)obj, startX, 0, startY);
     orbitX = centerX + (gSineTable[angle & 0xFF] / 0x40) * radiusX;
     orbitY = (gCosineTable[angle & 0xFF] / 0x40) * radiusY + centerY;
     obj_setup_slot(obj, orbitX, 0, orbitY, moveTime + 60, one);
@@ -742,7 +742,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
     u8 oneFlag = 1;
 
     obj->angle = (turn + obj->baseAngle) & 0xFF;
-    obj_copy_mode_fields(obj);
+    obj_copy_mode_fields((struct Obj *)obj);
     obj_script_step((struct BigObj *)obj);
     switch (obj->state)
     {
@@ -795,12 +795,12 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             list_insert(list, (struct Obj *)proj);
             if (obj->hits > 1)
             {
-                obj_set_fields_18(proj, obj->pos.x + (proj->unk70 << 3), 0, obj->pos.y + (proj->unk78 << 3));
+                obj_set_fields_18((struct Obj *)proj, obj->pos.x + (proj->unk70 << 3), 0, obj->pos.y + (proj->unk78 << 3));
                 obj_load_record((struct RecObj *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
             }
             else
             {
-                obj_set_fields_18(proj, obj->pos.x + (proj->unk70 << 4), 0, obj->pos.y + (proj->unk78 << 4));
+                obj_set_fields_18((struct Obj *)proj, obj->pos.x + (proj->unk70 << 4), 0, obj->pos.y + (proj->unk78 << 4));
                 obj_load_record((struct RecObj *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
             }
             ((struct NodeAttr *)&obj->sprite->attr)->mode = 1;
@@ -902,7 +902,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             obj_load_record((struct RecObj *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
         ((struct NodeAttr *)&obj->sprite->attr)->bit4 = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
-        obj_set_fields_18(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
+        obj_set_fields_18((struct Obj *)obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
                           obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1));
         obj_setup_slot(obj, obj->centerX + (gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX, 0,
                        obj->centerY + (gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY, 60, oneFlag);
@@ -944,7 +944,7 @@ void obj_counter_step(struct TimeBar *bar)
     u16 *animMode;
     u16 mode;
 
-    obj_copy_mode_fields(bar->icon);
+    obj_copy_mode_fields((struct Obj *)bar->icon);
     elapsed = bar->elapsed;
     if (elapsed < bar->limit)
     {
@@ -1255,8 +1255,8 @@ void timer_set(struct Timer *timer, u32 frames);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 u8 get_flag_bit(u32 flagId);
 void *obj_init_empty(struct Obj *obj);
-void *create_obj_group_5005(void *obj);
-void *create_obj_group_500b(void *obj);
+u32 *create_obj_group_5005(u32 *table);
+struct BigObj *create_obj_group_500b(struct BigObj *obj);
 void vram_load_packed(const u8 *src, void *dst);
 struct TweenObj;
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
@@ -1276,7 +1276,7 @@ extern const u8 gGridScreenMap7800[];
 extern const u8 gUnidentifiedGlyphStrip08217acd[];
 extern const u8 gUnidentifiedGlyphStrip08217a77[];
 extern u16 gUnk_02000080[];
-extern u16 gUnk_0200000C[];
+extern u16 gUnk_0200000C;
 extern void *gUnk_03001030;
 struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, const void *tag)
 {
@@ -1343,7 +1343,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
         vram_load_packed(gUnidentifiedGlyphStrip08217acd, gUnk_02000080);
     else
         vram_load_packed(gUnidentifiedGlyphStrip08217a77, gUnk_02000080);
-    reg = gUnk_0200000C;
+    reg = &gUnk_0200000C;
     *reg = 0x2E02;
     reg++;
     *reg = 0x2F03;

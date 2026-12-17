@@ -27,9 +27,11 @@ extern u8 line_1px_4bpp[];
 
 void cpu_fast_set(const void *src, void *dst, u32 control);
 void tween_groups_set_flag_bit(u16 index, u8 value);
-void obj_run_triples_free(void *obj, u32 flags);
+struct Obj;
+void obj_run_triples_free(struct Obj *obj, u32 flags);
 void free_if_bit0(void *ptr, u32 flags);
-void obj_run_children3_free(void *obj, u32 flags);
+struct Obj;
+void obj_run_children3_free(struct Obj *group, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 extern const u8 gClassEaf8[];
 extern u16 gUnk_02000050[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
@@ -45,7 +47,7 @@ struct Obj;
 void list_insert(struct ObjList *list, struct Obj *obj);
 struct Obj;
 void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
-void obj_set_table_and_init(void *obj, const void *table);
+u32 obj_set_table_and_init(struct Obj *obj, const void *table);
 extern const u8 gClassEb28[];
 extern const u8 gHeapTagFourChild0[];
 extern const u8 gHeapTagFourChild1[];
@@ -70,7 +72,7 @@ struct FourChildObj
 void obj_release_sprites(struct Obj *obj);
 void obj_update_sprites(struct Obj *obj);
 void obj_update_frame_flags(struct BigObj *obj);
-void obj_set_anim_from_offset(void *obj);
+void obj_set_anim_from_offset(struct BigObj *obj);
 extern const u8 gFrameRecordOffsets[];
 extern const u8 gKeyRecOffsets[];
 
@@ -535,7 +537,7 @@ skip_record:
         prio |= 2;
         ((struct GridSprite *)obj->unk10)->prio1F = prio;
     }
-    obj_set_anim_from_offset(obj);
+    obj_set_anim_from_offset((struct BigObj *)obj);
 }
 
 /* Sets obj's class to gClassEb28 and gives it four 0x6C-byte children (kinds 3-6), each put in
@@ -570,14 +572,14 @@ u8 get_flag_bit(u32 flagId);
 void clear_gate_flags(void);
 void vram_load_packed(const u8 *src, void *dst);
 void *obj_init_empty(struct Obj *obj);
-void *tilemap_obj_init(void *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
-void *create_obj_group_5005(void *obj);
-void *create_obj_group_5001(void *obj);
+struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
+u32 *create_obj_group_5005(u32 *table);
+u32 *create_obj_group_5001(u32 *table);
 struct TweenObj;
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
 u32 obj_tween_step(struct TweenObj *obj);
-void obj_create_sprite_14(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e);
+void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio);
 void obj_set_frame_table(struct Obj *obj, void *table);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
@@ -587,7 +589,7 @@ extern const u8 gClassEb38[];
 extern const u8 gClassEb48[];
 extern const u8 gAnimData[];
 extern const u8 gHeapTagRaw[];
-extern u16 gUnk_0200000E[];
+extern u16 gUnk_0200000E;
 extern u16 gUnk_02000080[];
 
 // init_vt_08cdeb38 (code_08167E7C.c), inlined: a rope turner.
@@ -596,8 +598,8 @@ static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *
     obj_init_big((struct BigObj *)obj, 1);
     obj->cls = (void *)gClassEb38;
     obj_create_sprite_10((struct Obj *)obj, 4, 0x5001, 0, 0, 3);
-    obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
-    obj_set_table_and_init(obj, table);
+    obj_create_sprite_14((struct Obj *)obj, 0, 0x1000, 0, 0, 3);
+    obj_set_table_and_init((struct Obj *)obj, table);
     obj_update_anim_state(obj);
     return obj;
 }
@@ -609,8 +611,8 @@ static inline struct GridObj *rope_brother_init(struct GridObj *obj, u32 sprite,
     obj->cls = (void *)gClassEb48;
     obj_reset_flags(obj);
     obj_create_sprite_10((struct Obj *)obj, 0, sprite, 1, 0, 2);
-    obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
-    obj_set_table_and_init(obj, table);
+    obj_create_sprite_14((struct Obj *)obj, 0, 0x1000, 0, 0, 3);
+    obj_set_table_and_init((struct Obj *)obj, table);
     obj_set_frame_table((struct Obj *)obj, (void *)gFrameRecordOffsets);
     obj_refresh_flags((u8 *)obj, 0);
     return obj;
@@ -749,7 +751,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     obj->unk3C = obj_clear(heap_alloc2(0x30, 0, gHeapTagCam, 0), 8);
     obj_set_pos(obj->unk3C, 0x800, 0x2000);
     obj_tween_step(obj->unk3C);
-    reg = gUnk_0200000E;
+    reg = &gUnk_0200000E;
     *reg = 0xE03;
     reg -= 7;
     *reg = 0x1E40;
@@ -977,12 +979,12 @@ extern const u8 gObjScript08215556[];
 struct Obj;
 void obj_copy_mode_fields(struct Obj *obj);
 u32 obj_script_step(struct BigObj *obj);
-void obj_set_child_class_3a04(void *marks, u32 group, u32 slot);
+void obj_set_child_class_3a04(struct Obj *obj, u32 group, u32 slot);
 u8 obj_is_done(struct Obj *obj);
 void obj_set_table_fields(struct Obj *obj, void *table);
-void obj_list_remove_call(void *list, struct GridObj *node);
-void obj_refresh_triples(void *marks);
-void obj_wait_children_done(void *banner);
+void obj_list_remove_call(struct ObjList *list, struct Obj *node);
+void obj_refresh_triples(struct Obj *obj);
+void obj_wait_children_done(struct Obj *obj);
 
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
@@ -997,7 +999,7 @@ struct Attr12Bits
 
 extern const u8 gClassEb58[];
 void obj_init_class_38fa(struct Obj *obj, u32 offset);
-void obj_set_fields_18(void *obj, u32 a, s32 b, u32 c);
+void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z);
 
 // Like init_vt_08cdeb58: a class-Eb58 sprite object at (x, y, z).
 static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u32 x, s32 y, u32 z)
@@ -1006,7 +1008,7 @@ static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u3
     obj->cls = (void *)gClassEb58;
     obj_create_sprite_10((struct Obj *)obj, 2, 0x8004, 0, arg, 1);
     ((struct Attr12Bits *)&((struct GridSprite *)obj->unk10)->attr12)->mode = 1;
-    obj_set_fields_18(obj, x, y, z);
+    obj_set_fields_18((struct Obj *)obj, x, y, z);
     obj_init_class_38fa((struct Obj *)obj, 0x1E);
     return obj;
 }
@@ -1067,7 +1069,7 @@ static inline void rope_child_step(struct GridObj *obj, void *list)
     if (((struct GridSprite *)obj->unk10)->attr12 & 0x10)
     {
         if (obj_is_done((struct Obj *)obj))
-            obj_list_remove_call(list, obj);
+            obj_list_remove_call(list, (struct Obj *)obj);
     }
 }
 
@@ -1175,8 +1177,7 @@ extern const u8 gObjScript08215546[];
 extern const u8 gObjScript08215516[];
 extern const u8 gObjScript08215526[];
 void obj_set_table_44(struct Obj *obj, void *table);
-void obj_set_fields_18(void *obj, u32 a, s32 b, u32 c);
-void obj_start_tween_len(void *obj, u32 a, u32 b);
+void obj_start_tween_len(struct TweenObj *obj, u32 x, u32 y);
 /* Panel text sequence: each state draws one line of the panel text at its position (A or B side),
    starts the tweens and sprite fades for that line, and waits for them before the next state.
    Case 0 spawns the two panel sprites when the flag asks for them. */

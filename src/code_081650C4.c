@@ -183,7 +183,7 @@ static inline u32 child_finished(struct Obj *child)
     }
     return 1;
 }
-void cpu_fast_set(void *src, void *dst, u32 control);
+void cpu_fast_set(const void *src, void *dst, u32 control);
 
 /* point a child at a script and restart it */
 static inline void child_set_script(struct Obj *child, const u8 *script)
@@ -321,7 +321,8 @@ extern u8 iwram_overlay[];
 extern u32 gDriverParams[];
 extern const u8 gUnk_08002D2C[];
 void text_state_alloc(void);
-void text_stream_step(void);
+struct TextStream;
+void text_stream_step(struct TextStream *st, u32 advance);
 void driver_tables_init(void *block, const void *params);
 void set_03001074(void *fn);
 s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
@@ -793,7 +794,7 @@ struct DlgInput
 #define DLG_KEYS_PREVIOUS  0x60 // left, up
 #define DLG_KEYS_NEXT      0x90 // right, down
 
-extern u8 gUnk_03000374[];
+extern u16 gUnk_03000374[];
 extern const u8 *gDialogJumpTargetFlagNonzero;
 extern const u8 *gDialogJumpTargetFlagZero;
 extern void frame_9slice_tiles_routine(void);
