@@ -1644,9 +1644,3 @@ void spawn_cb_0818ead4(u32 x, u32 y, u32 z, u32 flags)
     fx_obj_spawn(x, y, z, 0x13, obj_point1_zoom_step31_ead4, 0x20A7, 2, 0,
                  1, flags, flags, (u32 *)gSpawnStartPoint1ZoomStep31Ead4, 2);
 }
-
-/* Returns word number index of the driver parameter table gDriverParams (the font code takes its font lists from entries 1 and 3). */
-u32 table_085213b8(u32 index)
-{
-    return gDriverParams[index];
-}
