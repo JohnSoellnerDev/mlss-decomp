@@ -215,14 +215,15 @@ extern u32 gMapTable[];
 extern u8 gUnk_02000440[];
 struct SpriteObj;
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-u8 is_state_busy(void);
+u32 is_state_busy(void);
 void sprite_load_active_tables(void);
-void draw_obj_pose(u8 *obj);
-void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
+void draw_obj_pose(struct SpriteObj *obj);
+struct Task;
+struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag);
 void noop_stub_080826AC(void);
-void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
-void slot_set_timer(u32 idx, u32 value);
-void slot_start_motion(u32 idx, u32 flag);
+void slot_set_vec(s32 idx, s32 x, s32 y, s32 z, s32 flag);
+void slot_set_timer(s16 index, u32 timer);
+void slot_start_motion(s16 index, u8 refresh_ring);
 
 /* Starts the active bro's turn: the turn goes on to state_ready_check when owner->unk18 is set, else to
    state_wait_menu. Status bits 8-9 (0x100, 0x200) count down in timer12; when it runs out, bit 8 is
@@ -377,7 +378,7 @@ void state_wait_menu(struct StateOwner *owner)
     {
         battler += 8;
         hero_random_offset((struct PartnerObj *)battler);
-        draw_obj_pose(battler);
+        draw_obj_pose((struct SpriteObj *)battler);
         owner->callback = (u32)state_obj_wait_then_select;
         return;
     }
@@ -498,7 +499,7 @@ void state_camera(struct StateOwner *owner)
     void (*next)(struct StateOwner *);
 
     battler = gWorld->active;
-    busy = is_state_busy();
+    busy = (u8)is_state_busy();
     if (busy != 0)
         return;
     if (((struct ObjMode7E *)battler)->mode == 2)
@@ -552,7 +553,7 @@ void state_message(struct StateOwner *owner)
     u32 msgText;
     u32 sound;
 
-    if (is_state_busy())
+    if ((u8)is_state_busy())
         return;
     if (gWorld->flags0B.byte & 4)
         return;

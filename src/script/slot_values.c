@@ -669,7 +669,12 @@ struct Bit5Of79
 };
 
 /* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
-void slot_set_vec(s16 idx, s32 x, s32 y, s32 z, u8 flag)
+void slot_set_vec(idx, x, y, z, flag)
+    s16 idx;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 flag;
 {
     struct Actor *obj;
     s32 i = idx;

@@ -223,11 +223,13 @@ static inline s32 scaled_cost(s32 cost)
 extern const u8 gAnim278[];
 extern const u8 gAnim374[];
 extern const u32 gStatusTable[];
-extern u8 gStatusRowA[];
-extern u8 gStatusRowB[];
+extern struct StatusRow gStatusRowA[];
+extern struct StatusRow gStatusRowB[];
 
-struct Node *sprite_node_take(void);
-struct Node *sprite_node_alloc(u32 a, u32 b, u32 c);
+struct SpriteNode;
+struct SpriteNode *sprite_node_take(void);
+struct SpriteNode;
+struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z);
 
 
 /* Runs one frame of the hero-select menu: moves the status cursor, shows the
@@ -622,7 +624,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
 }
 
 extern struct ItemData gItemTable[];
-extern u32 *gStatusTextTable[];
+extern u8 **gStatusTextTable[];
 
 /* The walking pose for a figure's body (actions 0 and 0xE become 1). */
 static inline void hero_actor_walk(struct HeroActor *actor)
@@ -659,7 +661,7 @@ struct WorkBufSaved
     void (*saved)(struct MenuOwner *);
 };
 
-u8 is_state_busy(void);
+u32 is_state_busy(void);
 /* Hero select, item cursor: a cancel or a repeat-key step moves the cursor over the item list,
    the item's name is shown, and the item's marks are set. When the item can be used on one of the
    two heroes, the target is picked (the active hero or a candidate) and the marker state is
@@ -725,7 +727,7 @@ void hero_select_frame(struct MenuOwner *owner)
     gWorld->item349 = gWorld->table32C[cursor];
     item = gWorld->item349;
     ((struct WorldView *)gWorld)->rowPtr2DC = (u8 *)&gItemTable[item];
-    if (!is_state_busy())
+    if (!(u8)is_state_busy())
     {
         switch (*(u8 *)gWorld->curEntry)
         {
@@ -908,9 +910,9 @@ void hero_select_frame(struct MenuOwner *owner)
         if (target != NULL)
         {
             if (gWorld->mode2BD & 0x80)
-                show_slot4_text_centered((void *)gStatusTextTable[gSys.lang][2]);
+                show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
             else if (target->unkEC < 0)
-                show_slot4_text_centered((void *)gStatusTextTable[gSys.lang][~target->unkEC]);
+                show_slot4_text_centered(gStatusTextTable[gSys.lang][~target->unkEC]);
             else
                 show_slot4_text_centered((void *)(*(*(u32 ***)target->tableF0)[gSys.lang]));
             if ((target->unk7E & 6) == 2)
@@ -1029,7 +1031,7 @@ void hero_marker_create(struct MenuOwner *owner)
     if (marker != 0)
         return;
     figSlot = ((struct WorldView *)gWorld)->list;
-    gWorld->node364 = sprite_node_take();
+    gWorld->node364 = (struct Node *)sprite_node_take();
     gWorld->node364->sprite = (struct SpriteRef *)spawn_obj_by_id(0x7001, 0x16, 1, 1);
     sprite_entry_update((struct SpriteEnt *)gWorld->node364->sprite);
     mode = gWorld->mode2BD;
@@ -1045,7 +1047,7 @@ void hero_marker_create(struct MenuOwner *owner)
             {
                 if (!(fig->flags110 & FIG_UNTARGETABLE))
                 {
-                    node = sprite_node_alloc(0x80000000, 0, 0);
+                    node = (struct Node *)sprite_node_alloc(0x80000000, 0, 0);
                     node->unk0 = (u32)gWorld->node364->next;
                     gWorld->node364->next = node;
                 }
@@ -1055,7 +1057,7 @@ void hero_marker_create(struct MenuOwner *owner)
             {
                 if (!(fig->flags110 & FIG_UNTARGETABLE))
                 {
-                    node = sprite_node_alloc(0x80000000, 0, 0);
+                    node = (struct Node *)sprite_node_alloc(0x80000000, 0, 0);
                     node->unk0 = (u32)gWorld->node364->next;
                     gWorld->node364->next = node;
                 }
@@ -1065,7 +1067,7 @@ void hero_marker_create(struct MenuOwner *owner)
     }
     else
     {
-        node = sprite_node_alloc(0x80000000, 0, 0);
+        node = (struct Node *)sprite_node_alloc(0x80000000, 0, 0);
         node->unk0 = marker;
         gWorld->node364->next = node;
     }
@@ -1096,7 +1098,7 @@ void hero_marker_create(struct MenuOwner *owner)
 }
 
 
-extern u32 **gHeroMenuTextA[];
+extern u8 **gHeroMenuTextA[];
 extern u8 *gWorkBuf;
 void state_hero_menu_plain(struct MenuOwner *owner)
 {
@@ -1114,7 +1116,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         target = fig->target34;
         if (target == NULL)
         {
-            show_slot4_text_centered((void *)((u32 *)gHeroMenuTextA[gSys.lang])[0]);
+            show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
             place_at_active((struct Obj *)0xF);
             ((struct FigFlags7F *)&((struct Fig *)gWorld->active)->flags7F)->bit3 = 0;
         }
@@ -1125,11 +1127,11 @@ void state_hero_menu_plain(struct MenuOwner *owner)
 
             if (hero < 0)
             {
-                u32 *text = gStatusTextTable[gSys.lang];
+                u8 **text = gStatusTextTable[gSys.lang];
 
                 if (hero != -1)
                     text++;
-                show_slot4_text_centered((void *)(*text));
+                show_slot4_text_centered(*text);
             }
             else
             {

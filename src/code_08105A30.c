@@ -140,8 +140,10 @@ struct OrbitRoot
     s32 scale;
 };
 
-struct OrbitLink *sprite_node_take(void);
-struct OrbitNode *sprite_node_alloc(s32 x, s32 y, s32 h);
+struct SpriteNode;
+struct SpriteNode *sprite_node_take(void);
+struct SpriteNode;
+struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z);
 s32 obj_last_x(void *obj);
 s32 obj_last_y(void *obj);
 
@@ -413,14 +415,14 @@ void state_build_hero_sprites(struct Owner *owner)
     orbit->scale = 0x30;
     orbit->head.x += (gCosineTable[0] / 0x40) * orbit->scale;
     orbit->head.y += (gSineTable[0] / 0x40) * orbit->scale;
-    orbitLink = sprite_node_take();
+    orbitLink = (struct OrbitLink *)sprite_node_take();
     orbit->link = orbitLink;
     orbitLink->sprite = orbit->sprite;
     orbitLink->slot = &orbit->head;
     for (i = 1; i < 12; i++)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
-        node = sprite_node_alloc(orbit->posX + (gCosineTable[angle & 0xFF] / 0x40) * orbit->scale, orbit->posY,
+        node = (struct OrbitNode *)sprite_node_alloc(orbit->posX + (gCosineTable[angle & 0xFF] / 0x40) * orbit->scale, orbit->posY,
                                  orbit->posH + (gSineTable[angle & 0xFF] / 0x40) * orbit->scale);
         node->next = orbit->head.next;
         orbit->head.next = node;

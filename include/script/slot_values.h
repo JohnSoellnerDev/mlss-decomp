@@ -29,7 +29,7 @@ void set_cur_flags_both(u32 bits);
 void set_world_flag0(u8 active);
 void slot_start_motion(s16 index, u8 refresh_ring);
 void slot_set_timer(s16 index, u32 timer);
-void slot_set_vec(s16 idx, s32 x, s32 y, s32 z, u8 flag);
+void slot_set_vec(s32 idx, s32 x, s32 y, s32 z, s32 flag);
 void obj_task_attach(struct TaskObj *obj);
 void obj_task_attach_idx(struct TaskObj *obj);
 u32 slot_widest_span(void *unused0, s32 threshold);
