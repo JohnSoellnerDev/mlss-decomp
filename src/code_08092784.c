@@ -74,7 +74,7 @@ extern const u8 gAnim374[];
 extern const u8 gAnim284[];
 
 u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 rnd);
+s32 rand_below(s32 n, u32 seed);
 
 
 /* Landing part of a jump arc for the hold/release family: each frame adds speed to dh and sets
