@@ -1,13 +1,8 @@
+/* Slot puzzle HUD: the bonus screen counting phase, the HUD sprite objects and slide parts, and
+ * the countdown. */
+
 #include "global.h"
-#include "structs.h"
-#include "struct/model_ctx.h"
-#include "struct/part_obj.h"
-#include "struct/point1_obj.h"
-#include "struct/point1_local.h"
-#include "effect/point_model_zoom_grow_spin.h"
-#include "gfx/model_parts.h"
-#include "gfx/sprite_list.h"
-#include "gfx/sprite_objects.h"
+#include "struct/sys.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/slot_puzzle.h"
 #include "scene/obj_blocks.h"
@@ -17,7 +12,7 @@
 #include "text/text_window.h"
 #include "minigame/jump_rope.h"
 #include "system/agb_main.h"
-#include "struct/sys.h"
+#include "stack_arg.h"
 
 extern struct Sys gSys;
 
@@ -142,7 +137,6 @@ extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
-struct Obj;
 void obj_copy_mode_fields(struct Obj *obj);
 void obj_update_frame_flags(struct BigObj *obj);
 void obj_set_table_44(struct Obj *obj, void *table);
@@ -152,9 +146,6 @@ void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag
 extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
 extern const u8 gSpriteFrameBaseByMode[];
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
-extern u8 *gModelCtx;
 
 
 // The slot HUD object (code_081702A4.c's struct SlotObj).
@@ -178,17 +169,6 @@ struct SlideHud
 };
 
 extern const u8 gText[];
-
-static inline u8 owner_has_children_inline(struct OwnerSlots *owner)
-{
-    if (owner->unkA8 != 0 || owner->unkAC != 0 || owner->unkB0 != 0 || owner->unkB4 != 0
-        || owner->unkB8 != 0 || owner->unkBC != 0 || owner->unkC0 != 0 || owner->unkC4 != 0
-        || owner->unkC8 != 0 || owner->unkCC != 0 || owner->unkD0 != 0 || owner->unkD4 != 0)
-    {
-        return 1;
-    }
-    return 0;
-}
 
 /* The same test as a loop over the twelve child slots unkA8..unkD4. */
 static inline u8 owner_any_child(struct OwnerSlots *owner)

@@ -1,15 +1,204 @@
+/* Stack minigame: stacking parts, spread and chase states, and the stage object with its
+ * counter. */
+
 #include "global.h"
-#include "structs.h"
+#include "struct/obj_list.h"
+#include "struct/sys.h"
+#include "struct/effect_obj.h"
 #include "ram_routines.h"
 #include "gfx/sprite_parts.h"
+#include "minigame/stack_game.h"
+#include "actor/tween_groups.h"
+#include "system/agb_main.h"
+#include "stack_arg.h"
 #include "math/vec3_lerp.h"
 #include "minigame/jump_rope.h"
-#include "minigame/stack_game.h"
 #include "scene/obj_blocks.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
-#include "system/agb_main.h"
-#include "struct/sys.h"
+#include "scene/scene_setup.h"
+#include "scene/sprite_nodes.h"
+
+struct DigitPanel;
+typedef u8 *(*InitBigFn)(void *, u32);
+extern const u8 gHeapTagGroupChild[];
+void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
+
+/* A two-digit counter of digit sprites (obj_update_anim_pair): the value counts down one a
+ * second, and each digit sprite rolls down to its new digit. */
+struct DigitPair
+{
+    u8 *digits[2]; /* tens and ones digit sprites */
+    s32 shown[2];  /* digit each sprite shows */
+    s32 prev[2];   /* digit it showed before */
+    s32 value;
+    s32 frames;    /* frames into the current second */
+};
+
+/* Advances the two-digit counter when tick is set (its value drops by one every 60 frames), then
+   shows the value's tens and ones: snap sets both digit sprites straight to them, otherwise each
+   sprite that is idle rolls down to its new digit and the others step their animation. */
+void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
+{
+    s32 digit[2];
+    s32 i;
+    s32 rest;
+    s32 (*divide)(s32, s32);
+
+    if (tick != 0)
+    {
+        if (++obj->frames > 59)
+        {
+            obj->frames = 0;
+            if (--obj->value < 0)
+                obj->value = 0;
+        }
+    }
+    divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    rest = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->value, 100);
+    digit[0] = divide(rest, 10);
+    digit[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->value, 10);
+
+    if (snap != 0)
+    {
+        for (i = 0; i < 2; i++)
+        {
+            obj->prev[i] = digit[i];
+            obj->shown[i] = digit[i];
+            obj_load_record(*(void **)(obj->digits[i] + 0x10), digit[i] + 0x1B, 0, 0, 0);
+            obj_set_fields_18((struct Obj *)obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x3000, 0);
+        }
+    }
+    else
+    {
+        for (i = 0; i < 2; i++)
+        {
+            if (obj_is_done((struct Obj *)obj->digits[i]))
+            {
+                if (obj->shown[i] != digit[i])
+                {
+                    obj->prev[i] = obj->shown[i];
+                    if (--obj->shown[i] < 0)
+                        obj->shown[i] = 9;
+                    obj_load_record(*(void **)(obj->digits[i] + 0x10), obj->shown[i] + 0x1B, 0, 0, 0);
+                    obj_set_fields_18((struct Obj *)obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x2000, 0);
+                    obj_setup_slot(obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x3000, 0, 6, (u8)1);
+                }
+            }
+            else
+                obj_script_step((struct BigObj *)obj->digits[i]);
+        }
+    }
+}
+
+/* One three-digit number of a DigitPanel */
+struct DigitCounter
+{
+    s32 value;
+    s32 shown[3]; /* digit each sprite shows */
+    s32 prev[3];  /* digit it showed before */
+};
+
+/* Two three-digit numbers of digit sprites (obj_create_group, obj_place_children): each digit
+ * sprite rolls up to its new digit. */
+struct DigitPanel
+{
+    u8 *digits[2][3]; /* hundreds, tens and ones digit sprites of each number */
+    struct DigitCounter counters[2];
+};
+
+struct DigitPanel *obj_create_group(struct DigitPanel *obj, void *list, u32 arg)
+{
+    s32 i;
+    u8 **row;
+    u8 **pa;
+    u8 **pb;
+
+    for (i = 0; i < 3; i++)
+    {
+        pa = &obj->digits[0][i];
+        *pa = ((InitBigFn)obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
+        list_insert(list, (struct Obj *)(*pa));
+        obj_create_sprite_10((struct Obj *)(*pa), 4, 0x5007, 0, 0x11, 3);
+        row = obj->digits[1];
+        pb = &row[i];
+        *pb = ((InitBigFn)obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
+        list_insert(list, (struct Obj *)(*pb));
+        obj_create_sprite_10((struct Obj *)(*pb), 4, 0x5007, 0, 0x11, 3);
+        *(s32 *)(obj->digits[0][i] + 0x18) = (i << 12) + 0x4000;
+        *(s32 *)(obj->digits[0][i] + 0x1C) = 0x1800;
+        *(s32 *)(obj->digits[1][i] + 0x18) = (i << 12) + 0x9000;
+        *(s32 *)(obj->digits[1][i] + 0x1C) = 0x1800;
+    }
+    obj->counters[1].value = arg;
+    obj_clear_class_flag50((struct EffectObj *)obj);
+    obj_place_children(obj, 1);
+    return obj;
+}
+
+/* Sets the two 3-digit counter panels to their values: the digits of counters[0] (digitsA) and counters[1] (digitsB),
+ * hundreds first. flag != 0 shows them at once; otherwise each digit that has finished its animation steps on to the
+ * next value (wrapping 9 to 0) and plays its change, and the rest of the digits are stepped. */
+void obj_place_children(struct DigitPanel *obj, u8 flag)
+{
+    s32 digitsA[3];
+    s32 digitsB[3];
+    s32 i;
+
+    digitsA[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[0].value, 1000), 100);
+    digitsA[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[0].value, 100), 10);
+    digitsA[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[0].value, 10);
+    digitsB[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[1].value, 1000), 100);
+    digitsB[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[1].value, 100), 10);
+    digitsB[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[1].value, 10);
+
+    if (flag != 0)
+    {
+        for (i = 0; i < 3; i++)
+        {
+            obj->counters[0].shown[i] = obj->counters[0].prev[i] = digitsA[i];
+            obj_load_record(*(void **)(obj->digits[0][i] + 0x10), digitsA[i] + 0x11, 0, 0, 0);
+            obj_set_fields_18((struct Obj *)obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x1800, 0);
+            obj->counters[1].shown[i] = obj->counters[1].prev[i] = digitsB[i];
+            obj_load_record(*(void **)(obj->digits[1][i] + 0x10), digitsB[i] + 0x11, 0, 0, 0);
+            obj_set_fields_18((struct Obj *)obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x1800, 0);
+        }
+    }
+    else
+    {
+        for (i = 0; i < 3; i++)
+        {
+            if (obj_is_done((struct Obj *)obj->digits[0][i]))
+            {
+                if (obj->counters[0].shown[i] != digitsA[i])
+                {
+                    obj->counters[0].prev[i] = obj->counters[0].shown[i];
+                    if (++obj->counters[0].shown[i] > 9)
+                        obj->counters[0].shown[i] = 0;
+                    obj_load_record(*(void **)(obj->digits[0][i] + 0x10), obj->counters[0].shown[i] + 0x11, 0, 0, 0);
+                    obj_set_fields_18((struct Obj *)obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x800, 0);
+                    obj_setup_slot(obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x1800, 0, 6, (u8)1);
+                }
+            }
+            else
+                obj_script_step((struct BigObj *)obj->digits[0][i]);
+            if (obj_is_done((struct Obj *)obj->digits[1][i]))
+            {
+                if (obj->counters[1].shown[i] != digitsB[i])
+                {
+                    obj->counters[1].prev[i] = obj->counters[1].shown[i];
+                    if (++obj->counters[1].shown[i] > 9)
+                        obj->counters[1].shown[i] = 0;
+                    obj_load_record(*(void **)(obj->digits[1][i] + 0x10), obj->counters[1].shown[i] + 0x11, 0, 0, 0);
+                    obj_set_fields_18((struct Obj *)obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x800, 0);
+                    obj_setup_slot(obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x1800, 0, 6, (u8)1);
+                }
+            }
+            else
+                obj_script_step((struct BigObj *)obj->digits[1][i]);
+        }
+    }
+}
 
 extern struct Sys gSys;
 
@@ -70,12 +259,6 @@ struct SpawnAnim
     u8 filler8[0x18 - 0x8];
     s32 unk18;
     s32 unk1C;
-};
-
-struct SpawnNode2C
-{
-    u8 filler0[0x88];
-    s32 unk88;
 };
 
 struct PuffNode
@@ -210,13 +393,11 @@ struct ChildObj
 #define SPRITE_MIRROR_FLIP 0x40
 
 extern const u8 gChaseReturnTable[];
-struct Timer;
 u8 timer_tick(struct Timer *timer);
 void palette_fill(u16 color);
 struct TweenObj;
 void obj_copy_pos_to_shadow(struct TweenObj *obj);
 u32 obj_script_step(struct BigObj *obj);
-void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 u8 obj_is_done(struct Obj *obj);
 u8 get_flag_bit(u32 flagId);
 void obj_init_class_38fa(struct Obj *obj, u32 offset);
@@ -306,11 +487,6 @@ static inline struct ChildPart *pair_part_init(struct ChildPart *part, u32 frame
     part->unk78 = 0x7800;
     return part;
 }
-
-extern const u8 gPairClass[];
-extern const u8 gPairPartClass[];
-extern const u8 gHeapTagPairPart[];
-extern const u8 gHeapTagPairPartB[];
 /* Sets up obj as a pair: its class, two parts (each added to partList), its
    sprite, and cleared state fields, then aims its children. Returns obj. */
 struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
@@ -759,11 +935,8 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
     }
     return 0;
 }
-
-struct Timer;
 void timer_init_default(struct Timer *timer);
 void *obj_init_empty(struct Obj *obj);
-struct TweenObj;
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
 u32 obj_tween_step(struct TweenObj *obj);
@@ -1247,8 +1420,6 @@ void obj_step_stage2(struct StageObj *obj)
 }
 
 extern const u8 gHeapTagPuff[];
-extern const u8 gParticleClass[];
-extern const s8 gPuffBaseTable[];
 s32 obj_list_count_value(struct ObjList *list, u32 kind);
 /* One frame of the stack minigame's spawn stage. Start leaves the stage at once. Otherwise: the
    substate machine starts the puffs and bounces the two parts, the children and animations step,
@@ -1356,9 +1527,6 @@ void obj_spawn_phase(struct StageObj *obj)
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
-
-void tween_groups_set_flag_bit(u16 index, u8 value);
-extern const u8 gHeapTagAnimTaskData[];
 /* Stage 4 of the stage object. Steps the parts and bounces, adds each chasing child's distance to
    the placed record's count (capped at 999, with its best value kept), then runs the substate
    script: slide the two parts in, play the result text (with the record flag when the count is
@@ -1539,4 +1707,399 @@ void obj_step_stage4(struct StageObj *obj)
     obj_sync_children_pos((struct ChildObj *)obj->part34);
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
+}
+extern void *gUnk_03000D48;
+extern void *gUnk_03000D4C;
+extern u8 gUnk_0203FFB8[];
+
+struct ClassA
+{
+    u8 filler0[0x10];
+    s16 thisOffset;
+    u16 filler12;
+    void (*update)(u32, u32);
+};
+
+struct ClassB
+{
+    u8 filler0[0x8];
+    s16 thisOffset;
+    u16 filler8;
+    void (*update)(u32, u32);
+};
+
+// Halves a value, rounding toward zero.
+static inline s32 div2_trunc(s32 v)
+{
+    u32 sign = (u32)v >> 31;
+    return (s32)(v + sign) >> 1;
+}
+
+/* Runs the tween sequence of obj one step at a time (obj->unk68 counts the steps): start the
+   tween, wait for it, then on Start (held & 8) set slot 0x37 to -1 and tween again; when that
+   tween is idle, copy unk58 into unk54. obj_tween_step advances the tween every frame. */
+void obj_tween_state(struct EffectObj *obj)
+{
+    u16 phase = obj->unk68;
+
+    switch (phase)
+    {
+    case 0:
+        obj_start_tween((struct TweenObj *)obj->unk40, 0, 0, 0x14, phase);
+        obj->unk68++;
+        break;
+    case 1:
+        if (obj_is_idle((struct TweenObj *)obj->unk40))
+        {
+            obj->unk68++;
+        }
+        break;
+    case 2:
+        if ((gSys.keys[0].pressed & 8) != 0)
+        {
+            set_slot_value(0x37, -1);
+            obj_start_tween((struct TweenObj *)obj->unk40, 0, 0xFFFF6000, 0x14, 0);
+            obj->unk68++;
+        }
+        break;
+    case 3:
+        if (obj_is_idle((struct TweenObj *)obj->unk40))
+        {
+            obj->unk54 = obj->unk58;
+        }
+        break;
+    }
+    obj_tween_step((struct TweenObj *)obj->unk40);
+}
+
+struct FrameList
+{
+    u8 filler0[0x3C];
+    u32 owner;
+};
+
+/* Draws the frame object list into OAM: sorts it with the copied routine gUnk_03000D48 (called with the list head
+ * and head + 0xA14), then writes its sprites with gUnk_03000D4C from the next free OAM entry, which is kept in
+ * gSys + 0x880. */
+void obj_frame_callback(void)
+{
+    struct FrameList *list;
+    void **hook;
+    struct Sys *base;
+    u32 head;
+
+    obj_list_pass_0a8c();
+    ((void (*)(u32, u32))gUnk_03000D48)((list = (struct FrameList *)gUnk_0203FFB8)->owner,
+        list->owner + 0xA14);
+    hook = &gUnk_03000D4C;
+    head = list->owner;
+    base = &gSys;
+    *(u32 *)&base->oamCur = ((u32 (*)(u32, u32))*hook)(head, *(u32 *)&base->oamCur);
+}
+
+/* Tears an effect object down: frees its two buffers, destroys its owner object and its sprite
+   (class update, mode 3), frees the tween, the window and the block at unk4C, then removes the
+   object from its task list. */
+void obj_destroy_parts(struct EffectObj *obj, u32 flags)
+{
+    struct EffectObj *owner;
+    struct EffectObj *sprite;
+    struct ClassA *cls;
+    struct ClassB *sprite_cls;
+
+    obj->unk18 = (u32)gStageClass;
+    if (obj->unk3C != 0)
+    {
+        heap_free_b((void *)obj->unk3C);
+    }
+    if (obj->unk38 != 0)
+    {
+        heap_free_b((void *)obj->unk38);
+    }
+    owner = (struct EffectObj *)obj->unk20;
+    if (owner != 0)
+    {
+        cls = (struct ClassA *)owner->unk18;
+        cls->update((u32)owner + cls->thisOffset, 3);
+    }
+    if (obj->unk40 != 0)
+    {
+        free_if_bit0((void *)obj->unk40, 3);
+    }
+    if ((u32)obj->unk28 != 0)
+    {
+        window_destroy((void *)obj->unk28, 3);
+    }
+    sprite = (struct EffectObj *)obj->unk1C;
+    if (sprite != 0)
+    {
+        sprite_cls = (struct ClassB *)sprite->unk0C;
+        sprite_cls->update((u32)sprite + sprite_cls->thisOffset, 3);
+    }
+    obj_run_callbacks();
+    set_flags_2_3((u8 *)obj->unk14);
+    free_if_bit0_b((void *)&obj->unk4C, 2);
+    task_remove((struct ListNode *)obj, flags);
+}
+
+/* Switches a particle puff to the particle class, then destroys its sprites (flags as in obj_destroy_sprites). */
+void obj_destroy_ec08(struct EffectObj *obj, u32 flags)
+{
+    obj->unk0C = (void *)(u32)gParticleClass;
+    obj_destroy_sprites((struct Obj *)obj, flags);
+}
+
+/* Sets up a falling puff piece of the given kind: its sprite is frame kind + 5, its value comes
+ * from gPuffBaseTable[kind], and its x (8.8 fixed point) and other random fields are randomised. */
+struct EffectObj *init_vt_08cdec08(struct EffectObj *puff, u32 kind)
+{
+    obj_init_big((struct BigObj *)puff, 6);
+    puff->unk0C = (void *)(u32)gParticleClass;
+    puff->unk74 = kind;
+    puff->unk78 = 0;
+    obj_create_sprite_10((struct Obj *)puff, 4, 0x5007, 0, kind + 5, 2);
+    puff->unk7C = (s32)gPuffBaseTable[puff->unk74] << 8;
+    puff->unk18 = rand_scaled(0x58, 0x98) << 8;
+    puff->unk1C = 0xFFFFF800;
+    puff->unk20 = 0;
+    puff->unk6C = rand_scaled(0xFFFFFF00, 0x100);
+    puff->unk70 = 0;
+    return puff;
+}
+
+/* Returns 1 when the object's state word (unk78) is 1, the idle state of a stack part (see the
+   inlined copy in code_0816CA84.c), else 0. */
+u32 obj_flag78_test(struct EffectObj *obj)
+{
+    if (obj->unk78 == 1)
+    {
+        return 1;
+    }
+    return 0;
+}
+
+/* Returns 1 when the object's state word (unk78) is 0, otherwise 0. */
+u32 obj_flag78_is_zero(struct EffectObj *obj)
+{
+    if (obj->unk78 == 0)
+    {
+        return 1;
+    }
+    return 0;
+}
+
+/* Gives obj the gStackClass class and destroys its sprites (flags as in obj_destroy_sprites). */
+void obj_destroy_ec18(struct EffectObj *obj, u32 flags)
+{
+    obj->unk0C = (void *)(u32)gStackClass;
+    obj_destroy_sprites((struct Obj *)obj, flags);
+}
+
+/* Undoes obj_set_flag88_slot97: when the played flag (unk88) is set, clears it and stops sound 0x97. */
+void obj_clear_flag88_slot97(struct EffectObj *obj)
+{
+    if (obj->unk88 != 0)
+    {
+        obj->unk88 = 0;
+        sound_stop_song(0x97);
+    }
+}
+
+/* One-shot: the first call sets the object's played flag (unk88) and starts sound 0x97. Later calls do nothing. */
+void obj_set_flag88_slot97(struct EffectObj *obj)
+{
+    if (obj->unk88 == 0)
+    {
+        obj->unk88 = 1;
+        set_slot_value(0x97, -1);
+    }
+}
+
+/* Switches an effect object to the pair class, then destroys its sprites (flags as in obj_destroy_sprites). */
+void obj_destroy_ec28(struct EffectObj *obj, u32 flags)
+{
+    obj->unk0C = (void *)(u32)gPairClass;
+    obj_destroy_sprites((struct Obj *)obj, flags);
+}
+
+/* Copies the position from +0x74/+0x78 to +0x18/+0x1C, offsetting the second value by 0x2000. */
+void obj_pos_copy_18_1c(struct EffectObj *obj)
+{
+    obj->unk18 = obj->unk74;
+    obj->unk1C = obj->unk78 + 0x2000;
+}
+
+/* Moves the object's height (unk78) by its vertical speed (unk70) each frame. Height is kept between
+ * 0x5800 (floor) and 0x7800 (ceiling); each time it hits one, it is clamped there and the speed is
+ * reversed and halved, so the object bounces. */
+void obj_step_bounce(struct EffectObj *obj)
+{
+    s32 pos = obj->unk78;
+    s32 vel = obj->unk70;
+
+    pos += vel;
+    obj->unk78 = pos;
+    if (pos <= 0x57FF)
+    {
+        obj->unk78 = 0x5800;
+        obj->unk70 = div2_trunc(-vel);
+    }
+    if ((s32)obj->unk78 > 0x7800)
+    {
+        obj->unk78 = 0x7800;
+        obj->unk70 = div2_trunc(-(s32)obj->unk70);
+    }
+}
+
+/* Thrust upward for one frame: the vertical speed (unk70) gains 0x20, up to a top speed of 0x100,
+ * then obj_step_bounce moves the height and bounces it off the floor and ceiling. */
+void obj_step70_add20_sub20(struct EffectObj *obj)
+{
+    obj->unk70 += 0x20;
+    if ((s32)obj->unk70 > 0x100)
+    {
+        obj->unk70 = 0x100;
+    }
+    obj_step_bounce(obj);
+}
+
+/* Gravity for one frame: the vertical speed (unk70) drops by 0x20 down to a terminal speed of -0x200,
+ * then obj_step_bounce moves the height and bounces it off the floor and ceiling. */
+void obj_step70_sub20(struct EffectObj *obj)
+{
+    obj->unk70 -= 0x20;
+    if ((s32)obj->unk70 < -0x200)
+    {
+        obj->unk70 = -0x200;
+    }
+    obj_step_bounce(obj);
+}
+
+/* Switches obj to the pair-part class (gPairPartClass), then destroys its sprites (flags as in obj_destroy_sprites). */
+void obj_destroy_ec38(struct EffectObj *obj, u32 flags)
+{
+    obj->unk0C = (void *)(u32)gPairPartClass;
+    obj_destroy_sprites((struct Obj *)obj, flags);
+}
+
+/* Sets up a pair part: its class, sprite 0x5007 showing frame, cleared unk6C/unk70, x in unk74
+ * and 0x7800 in unk78. Returns part. (pair_part_init in code_0816CA84.c is the same code.) */
+struct EffectObj *init_vt_08cdec38(struct EffectObj *part, u32 frame, u32 x)
+{
+    obj_init_big((struct BigObj *)part, 1);
+    part->unk0C = (void *)(u32)gPairPartClass;
+    obj_create_sprite_10((struct Obj *)part, 4, 0x5007, 0, frame, 2);
+    part->unk70 = 0;
+    part->unk6C = 0;
+    part->unk74 = x;
+    part->unk78 = 0x7800;
+    return part;
+}
+
+/* Zeroes the counter value at unk18 and clears the redraw flag at unk50, so the counter starts from 0. */
+void obj_clear_class_flag50(struct EffectObj *obj)
+{
+    obj->unk18 = 0;
+    obj->unk50 = 0;
+}
+
+/* Adds delta to the 0-999 value at unk18, clamping it to that range. If the value is now above the
+ * best value kept at unk34, it becomes the new best and unk50 is set so the counter is redrawn. */
+void obj_timer_clamp_18(struct EffectObj *obj, s32 delta)
+{
+    obj->unk18 += delta;
+    if ((s32)obj->unk18 < 0)
+    {
+        obj->unk18 = 0;
+    }
+    if ((s32)obj->unk18 > 0x3E7)
+    {
+        obj->unk18 = 0x3E7;
+    }
+    if ((s32)obj->unk34 < (s32)obj->unk18)
+    {
+        obj->unk34 = obj->unk18;
+        obj->unk50 = 1;
+    }
+}
+
+/* Frees obj when flags bit 0 (OBJ_FREE_SELF) is set; otherwise leaves the memory alone. */
+void obj_free_flag_e924(void *obj, u32 flags)
+{
+    if (flags & 1)
+    {
+        heap_free_b(obj);
+    }
+}
+
+/* Returns 1 when the effect's unk18 is clear and both of its child objects (unk0 and unk4) report done, else 0. */
+u32 obj_both_children_done(struct EffectObj *obj)
+{
+    if ((u32)obj->unk18 == 0)
+    {
+        if (obj_is_done((void *)obj->unk00))
+        {
+            if (obj_is_done((void *)obj->unk04))
+            {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Starts a 60-frame wait on obj (the countdown's pause between steps) and clears unk1C. */
+void obj_set_wait_60(struct EffectObj *obj)
+{
+    obj->unk18 = 0x3C;
+    obj->unk1C = 0;
+}
+
+/* Frees p when bit 0 of flags is set (the destructors' free flag). */
+void obj_free_flag_e976(void *p, u32 flags)
+{
+    if (flags & 1)
+    {
+        heap_free_b(p);
+    }
+}
+
+/* Sets up a 60-second countdown: makes its two digit sprites (big objects with a sprite each),
+   links them into list, places them side by side, then starts the countdown at 60 frames. */
+struct EffectObj *obj_init_pair_e990(struct EffectObj *countdown, void *list)
+{
+    s32 i;
+    struct EffectObj *digit;
+
+    for (i = 0; i < 2; i++)
+    {
+        (&countdown->unk00)[i] = (u32)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSceneBlock, 0), 9);
+        list_insert(list, (void *)(&countdown->unk00)[i]);
+        obj_create_sprite_10((void *)(&countdown->unk00)[i], 4, 0x5007, 0, 0x1B, 3);
+        digit = (struct EffectObj *)(&countdown->unk00)[i];
+        digit->unk18 = 0x7000 + i * 0x1000;
+        digit->unk1C = 0x3000;
+    }
+    obj_set_wait_60(countdown);
+    obj_update_anim_pair((struct DigitPair *)countdown, 1, 0);
+    return countdown;
+}
+
+/* Switches the effect's class (unk18) to gPartClass, then removes it from the task list. flags as for
+ * task_remove: bit 0 also frees the object's memory. */
+void obj_remove_ebf0(struct EffectObj *obj, u32 flags)
+{
+    obj->unk18 = (u32)gPartClass;
+    task_remove((struct ListNode *)obj, flags);
+}
+
+/* Constructor of a part object: inserts obj into the task list as `kind`, sets its class to
+ * gPartClass and clears unk1C and unk20. Returns obj. */
+struct EffectObj *init_vt_08cdebf0(struct EffectObj *obj, u8 kind, u8 *data)
+{
+    task_insert((struct ListNode *)obj, kind, data);
+    obj->unk18 = (u32)gPartClass;
+    obj->unk20 = 0;
+    obj->unk1C = 0;
+    return obj;
 }
