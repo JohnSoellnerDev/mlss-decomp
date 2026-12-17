@@ -11,7 +11,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -32,7 +31,7 @@ extern struct World *gWorld;
  */
 void hero_b_place_beside_partner(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *target = body->owner;
 
@@ -77,7 +76,7 @@ void hero_b_place_beside_partner(struct Actor *body)
  */
 void hero_b_join_partner(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *target = body->owner;
     struct ActorPart *targetData;
@@ -135,7 +134,7 @@ void hero_b_join_partner(struct Actor *body)
    pair_finish_and_rebuild. */
 void hero_b_fall_and_land(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 slowed;
 
@@ -169,9 +168,9 @@ void hero_b_fall_and_land(struct Actor *body)
 // enter_finish_rebuild.
 void pair_finish_and_rebuild(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Sprite *sprite;
     struct HeroSpan *span;

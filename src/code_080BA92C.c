@@ -24,12 +24,6 @@
 
 extern struct Sys gSys;
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -441,7 +435,7 @@ static inline void pair_frames_full(struct Actor *a, struct Actor *b, struct Act
  */
 void hero_a_partner_action_b054(struct Actor *owner)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *a_body;
     struct Actor *b_body;
     struct Actor *partner;

@@ -12,7 +12,6 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -54,7 +53,7 @@ s32 rand_below(s32 n, u32 seed);
    hero B walks under it over 12 frames. Then hero_b_after_hand_over takes over. */
 void hero_a_hand_over(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
@@ -183,7 +182,7 @@ void hero_a_active_setup(struct Actor *body)
    plays action 0x11 with sprite 0x2062 and waits in hero_b_visible_place. */
 void hero_b_take_a_position(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
@@ -329,7 +328,7 @@ static inline s32 rand_span(s32 lo, s32 hi)
 void hero_b_follow_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     s16 count;
@@ -406,7 +405,7 @@ void hero_b_follow_partner(struct Actor *body)
 void hero_b_step_and_release(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     u32 wide_lo;

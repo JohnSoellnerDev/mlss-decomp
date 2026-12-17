@@ -10,7 +10,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -94,7 +93,7 @@ struct PartyFlags44
 void hero_pair_finish(struct Actor *body)
 {
     struct Actor *bodyA;
-    struct Hero *heroB;
+    struct ActorPart *heroB;
     struct Actor *bodyB;
     struct ActorPart *data;
     s32 t;

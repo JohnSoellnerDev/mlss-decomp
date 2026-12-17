@@ -67,9 +67,9 @@ static inline void frames_soft(struct Actor *a, struct Actor *b, struct Actor *p
  * target, sound 0xA7 plays and hero B starts approaching its partner. */
 void pair_action_b_follow_a(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
     if ((body_a->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
@@ -94,7 +94,7 @@ void pair_action_b_follow_a(struct Actor *body)
  * settles; once close enough it aims at the partner itself and the pair action ends. */
 void pair_action_approach(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     s32 dx;
@@ -156,7 +156,7 @@ void pair_action_approach(struct Actor *body)
 void pair_action_settle(struct Actor *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     u32 at_peak;
     register s32 peak_step asm("r2");
@@ -214,7 +214,7 @@ void hero_b_motion_end_edac(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     struct ActorPart *motion;
@@ -330,9 +330,9 @@ done:
  * to 24 px left of / 12 px below the partner; the next state is hero_b_walk_to_partner_then_pair_af2bc. */
 void pair_action_b_follow_partner(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
 
@@ -376,7 +376,7 @@ void pair_action_b_follow_partner(struct Actor *body)
 void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
 {
     struct Actor *body_a;
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *body_b;
     struct Actor *partner;
     s32 end;
@@ -539,9 +539,9 @@ after_zero:
  * walks it to 24 px left of / 12 px below the partner; the next state is hero_b_step_threshold_fc4c. */
 void hero_b_to_partner_slow(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
 
@@ -583,9 +583,9 @@ void hero_b_to_partner_slow(struct Actor *body)
    to hero_b_set_take_target_state. */
 void hero_b_step_threshold_fc4c(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *body_b;
     struct Actor *partner;
     s32 step_end;

@@ -26,7 +26,7 @@ extern struct Sys gSys;
 
 struct Owner;
 
-struct Hero
+struct PartyHero
 {
     u8 filler0[4];
     u32 exp : 24;   /* experience points */
@@ -261,7 +261,7 @@ void state_tally_hero_stats(struct Owner *owner)
     else
     {
         s32 partyIdx = owner->posX;
-        struct Hero *hero = (struct Hero *)(gParty + partyIdx * PARTY_HERO_SIZE);
+        struct PartyHero *hero = (struct PartyHero *)(gParty + partyIdx * PARTY_HERO_SIZE);
         u8 level = hero->level;
         const struct LevelRec *levelRec = (const struct LevelRec *)(gLevelExpTable + partyIdx * 0x4A4) + level;
         const struct LevelRec *prevRec = levelRec - 1;
@@ -504,7 +504,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     else
     {
         s32 partyIdx = owner->posX;
-        struct Hero *hero = (struct Hero *)(gParty + partyIdx * PARTY_HERO_SIZE);
+        struct PartyHero *hero = (struct PartyHero *)(gParty + partyIdx * PARTY_HERO_SIZE);
         u8 *wb = gWorkBuf;
         struct Owner *arrows;
         struct Owner *cursor;
@@ -878,7 +878,7 @@ void state_show_hero_panel(struct Owner *owner)
     if (cursor->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
     {
         s32 heroIdx = owner->posX;
-        struct Hero *hero = (struct Hero *)(gParty + heroIdx * PARTY_HERO_SIZE);
+        struct PartyHero *hero = (struct PartyHero *)(gParty + heroIdx * PARTY_HERO_SIZE);
         u8 *workBuf = gWorkBuf;
         u8 *bonusDigits = workBuf + HERO_PANEL_DIGITS;
         u8 level = hero->level;
@@ -1009,7 +1009,7 @@ void state_add_points_to_hero(struct Owner *owner)
     {
         u16 bcd = owner->index;
         struct DisplayEntry *entry;
-        struct Hero *hero;
+        struct PartyHero *hero;
         u16 statValue;
         u8 *stats;
         s32 decimal;
@@ -1023,7 +1023,7 @@ void state_add_points_to_hero(struct Owner *owner)
                                      (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8,
                                      (statRow << 4) + 0x2A, 0xA8);
         ((struct WorldView *)gWorld)->entry380[statRow] = entry;
-        hero = (struct Hero *)(gParty + owner->posX * PARTY_HERO_SIZE);
+        hero = (struct PartyHero *)(gParty + owner->posX * PARTY_HERO_SIZE);
         switch (gWorld->cursor342)
         {
         case 0:

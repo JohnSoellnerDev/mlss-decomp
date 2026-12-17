@@ -18,12 +18,6 @@
 
 struct Actor;
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 extern struct World *gWorld;
 
 /* Actor.flags: set by state_stack_advance_progress once the motion has finished */
@@ -185,9 +179,9 @@ void start_anim10(struct Actor *body)
  * caster's partner; then waits for the strikes to end (wait_child_idle). */
 void attach_to_heroes(struct Actor *body)
 {
-    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
-    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
     struct Actor *strike;
     void (*firstState)(struct Actor *body);

@@ -7,7 +7,6 @@
 #include "struct/world.h"
 #include "struct/sprite_node.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "actor/companion_hero_seek.h"
 #include "actor/float_parts.h"

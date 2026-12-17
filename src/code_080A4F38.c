@@ -9,7 +9,6 @@
 #include "struct/hero_node.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -37,7 +36,7 @@ s32 rand_below(s32 range, u32 seed);
  * and hands over to hero_pair_place_b_then_a. */
 void hero_b_sprite_step_2(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
 
     if ((heroBody->sprite->flags.byte & 8) != 0)
@@ -68,7 +67,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *bodyA = &world->slots[HERO_SLOT_A]->body;
-    struct Hero *heroB = world->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = world->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
     struct ActorPart *data;
     u8 *mode;
@@ -170,7 +169,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
    hero_b_sprite_step_2. */
 void hero_b_show_anim_5(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
 
     state_stack_advance_progress(heroBody);
@@ -190,7 +189,7 @@ void hero_b_show_anim_5(struct Actor *body)
  * hero_b_begin_step_sprite. */
 void hero_b_show_anim_0(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
 
     state_stack_advance_progress(heroBody);

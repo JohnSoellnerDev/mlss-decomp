@@ -86,13 +86,7 @@ extern struct ModelCtx *gModelCtx;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 
-struct Hero;
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
+struct ActorPart;
 
 extern struct World *gWorld;
 
@@ -141,7 +135,7 @@ void trail_follow_partner(struct Actor *body)
     struct TrailNode *node;
     struct TrailNode *prev;
     struct Actor *partner;
-    struct Hero *cand;
+    struct ActorPart *cand;
     s32 *centerX;
     s32 *centerY;
     s32 radius;
@@ -192,7 +186,7 @@ void trail_follow_partner(struct Actor *body)
     {
         partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = (struct Hero *)active_candidate((struct Rec *)partner->part);
+    cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
     if (cand != 0)
     {
         partner = &cand->body;

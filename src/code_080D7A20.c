@@ -11,7 +11,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
@@ -111,7 +110,7 @@ void hero_b_link_partner_child_fx(struct Actor *body)
  * hero_pair_active_place_a_finish. */
 void hero_b_sprite_active_start_step16(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
 
     if ((hero_b->body.sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -130,9 +129,9 @@ void hero_b_sprite_active_start_step16(struct Actor *body)
    its idle action facing along its span, and clears its state to enter the finish rebuild. */
 void hero_pair_active_place_a_finish(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct ActorPart *data;
 

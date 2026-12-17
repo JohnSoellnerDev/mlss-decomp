@@ -5,7 +5,7 @@
 
 struct HeroData
 {
-    struct Hero *first;
+    struct ActorPart *first;
     u8 filler4[0xD8 - 0x4];
     s32 targetX; /* home position (where place_part_in_slot put it), 1/256 pixels */
     s32 targetY;

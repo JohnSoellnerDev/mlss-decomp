@@ -12,7 +12,6 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_child.h"
@@ -185,7 +184,7 @@ after_zero:
    hero_b_match_partner. */
 void hero_b_follow_tracked_place(struct Actor *body)
 {
-    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
     s32 x;
     s32 y;

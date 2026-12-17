@@ -52,14 +52,6 @@ struct ActorInfo
     u8 flags1D; // 0x10: can't be knocked back
 };
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-    u8 filler0D8[0x110 - 0xD8];
-    u8 unk110;
-};
-
 /* Actor mode bits 1-2: 2 or 4 means the actor is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -171,7 +163,7 @@ void hero_b_follow_child_pos_then_next(struct Actor *obj)
  */
 void hero_pair_active_finish_both(struct Actor *obj)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct ActorPart *part;
@@ -274,7 +266,7 @@ void hero_pair_active_finish_both(struct Actor *obj)
  * its target position in an arc 0x30 above it and stops in obj_stop_b. */
 void hero_b_link_a(struct Actor *obj)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body = &hero->body;
     struct Actor *hitObj = obj;
     struct ActorPart *part;
@@ -436,7 +428,7 @@ void hero_b_flagged_a(struct Actor *obj)
  */
 void heroes_step(struct Actor *obj)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct ActorPart *part;
@@ -537,7 +529,7 @@ void heroes_step(struct Actor *obj)
    knocked back home in an arc, and obj_stop_a waits for it to land. */
 void hero_b_link_b(struct Actor *target)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body = &hero->body;
     struct Actor *hitObj = target;
     struct ActorPart *part;

@@ -12,7 +12,6 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -52,7 +51,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     s32 stepLo;
     s32 stepLoAfter;
     s32 stepEnd;
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;

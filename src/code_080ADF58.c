@@ -8,7 +8,6 @@
 #include "struct/obj_flags.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
@@ -45,9 +44,9 @@ static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
  * the pair's action on hero A. */
 void pair_regroup(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     struct Actor *node;
@@ -147,7 +146,7 @@ void pair_regroup(struct Actor *body)
 void pair_action_a_start(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 remaining;
     s32 next_remaining;
@@ -231,7 +230,7 @@ void pair_action_a_start(struct Actor *body)
 void pair_action_a_hold(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 timer;
     s32 next_timer;
@@ -315,7 +314,7 @@ void pair_action_a_hold(struct Actor *body)
 void pair_action_pick_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 remaining;
     s32 next_remaining;

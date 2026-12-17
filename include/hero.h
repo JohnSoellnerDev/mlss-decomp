@@ -10,7 +10,7 @@
 #include "struct/sprite_mirror_byte.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "struct/hero.h"
+#include "struct/actor_part.h"
 #include "struct/hero_data.h"
 #include "struct/world.h"
 

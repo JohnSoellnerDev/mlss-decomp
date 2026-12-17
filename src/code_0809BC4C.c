@@ -15,12 +15,6 @@
 
 struct Actor;
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 extern struct World *gWorld;
 
 

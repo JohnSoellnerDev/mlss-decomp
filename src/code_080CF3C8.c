@@ -11,7 +11,6 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
@@ -45,7 +44,7 @@ extern const u8 gUnk_0800E210[];
 void hero_b_match_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
 
@@ -84,7 +83,7 @@ void hero_b_match_partner(struct Actor *body)
 void hero_b_partner_link_fx(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
 

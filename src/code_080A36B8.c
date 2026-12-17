@@ -9,7 +9,6 @@
 #include "struct/hero_span.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_pair_meet.h"
@@ -37,7 +36,7 @@ extern u8 *gParty;
  * active bit is cleared, and the body moves on to hero_a_show_anim_0. */
 void hero_a_begin_step(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
     step_motion((&hero->body));
     if ((hero->body.flags & 0x20) != 0)
@@ -57,7 +56,7 @@ void hero_a_begin_step_sprite(struct Actor *body)
     /* Once the sprite's animation is over (flag 8), starts the slow step. If the hero
        is active on the field, first sets its rate to 0x4000 / 4, resets its progress,
        and clears the active flag. */
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
     if ((hero->body.sprite->flags.byte & 8) != 0)
     {
@@ -77,7 +76,7 @@ void hero_a_begin_step_sprite(struct Actor *body)
  * of its timer and moves on to hero_a_step_with_input. */
 void hero_a_begin_slow_step(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
@@ -108,7 +107,7 @@ void hero_a_begin_slow_step(struct Actor *body)
 // body to hero_a_step_once; otherwise the sprite is set up and the body hands over to the partner.
 void hero_a_step_with_input(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *hero_body;
     s32 step_end;
     s32 step_start;

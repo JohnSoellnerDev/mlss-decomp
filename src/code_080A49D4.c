@@ -10,7 +10,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_objects.h"
@@ -27,7 +26,7 @@ extern struct World *gWorld;
  */
 void hero_b_link_to_partner(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
     struct Actor *partner = body->owner;
 
@@ -47,7 +46,7 @@ void hero_b_link_to_partner(struct Actor *body)
    and his active bit is cleared. Either way the state moves on to hero_b_prepare_step. */
 void hero_b_begin_step_sprite_15(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
 
     if ((hero->body.sprite->flags.byte & 8) != 0)
     {
@@ -66,7 +65,7 @@ void hero_b_begin_step_sprite_15(struct Actor *body)
    goes on with hero_pair_place_a_then_b. */
 void hero_b_prepare_step(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero->body;
 
     state_stack_advance_progress(body_b);
@@ -93,9 +92,9 @@ void hero_b_prepare_step(struct Actor *body)
    along its span, and clears its state to enter the finish rebuild. */
 void hero_pair_place_a_then_b(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct ActorPart *data;
     struct Sprite *sprite;
@@ -175,7 +174,7 @@ void hero_pair_place_a_then_b(struct Actor *body)
    progress over a single frame (rate 0x4000 / 1); the state goes on with hero_b_link_to_partner_b. */
 void hero_b_step_once(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero->body;
 
     if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
@@ -196,7 +195,7 @@ void hero_b_step_once(struct Actor *body)
    runs the partner's release action and moves the body on to hero_b_sprite_step_20. */
 void hero_b_link_to_partner_b(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
     struct Actor *partner = body->owner;
 
@@ -217,7 +216,7 @@ void hero_b_link_to_partner_b(struct Actor *body)
  * and the state goes on with hero_b_show_anim_5. */
 void hero_b_sprite_step_20(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero->body;
 
     if ((body_b->sprite->flags.byte & 8) != 0)

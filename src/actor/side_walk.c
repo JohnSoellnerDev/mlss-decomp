@@ -691,13 +691,6 @@ void obj_wave_drift(struct Actor *obj)
    (read and cleared by start_motion). */
 #define ACTOR_FLAG_ABS_TARGET 0x20
 
-/* A hero (Mario or Luigi): his actor starts 8 bytes in. */
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 /* Falls one frame (targetX is the height speed, phase the gravity). On landing: plays action 3,
    walks to x 0x8000 if either hero's part has a slot (dx 1) or else to 0x6800 (dx 0), at y 0x6C00,
    starts sound 0x81 and waits in side_walk_obj_index_zero_action4 for the walk to end. */

@@ -11,7 +11,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -53,7 +52,7 @@ extern u8 *gParty;
    hero_a_wait_visible_anim_33. */
 void hero_a_z_cross_link_fx(struct Actor *body)
 {
-    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *a = &heroA->body;
     struct Actor *target = body->owner;
     s32 hitZ;
@@ -96,8 +95,8 @@ void hero_a_z_cross_link_fx(struct Actor *body)
 // finish_rebuild_checked.
 void hero_pair_place_finish_a_sprite(void)
 {
-    struct Hero *hero_a;
-    struct Hero *hero_b;
+    struct ActorPart *hero_a;
+    struct ActorPart *hero_b;
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
@@ -227,7 +226,7 @@ void hero_b_fx_anim_reset(struct Actor *body)
    on with hero_b_fx_and_end. */
 void hero_b_active_place_action(struct Actor *body)
 {
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *body_b;
     s32 tx;
     s32 ty;
@@ -269,7 +268,7 @@ void hero_b_active_place_action(struct Actor *body)
    Afterwards the body waits in hero_pair_b_follow_partner. */
 void hero_a_ready_place_mode(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     u8 mode;
     s32 tx;
@@ -305,7 +304,7 @@ void hero_a_ready_place_mode(struct Actor *body)
    timer loses its top 4 bits, and hero_b_step_window_bcd28 takes over. */
 void hero_pair_b_follow_partner(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *target;
@@ -352,7 +351,7 @@ void hero_pair_b_follow_partner(struct Actor *body)
 void hero_b_step_window_bcd28(struct Actor *body)
 {
     struct Actor *a_body;
-    struct Hero *heroB;
+    struct ActorPart *heroB;
     struct Actor *b_body;
     struct Actor *partner;
     s32 step_end;
@@ -488,7 +487,7 @@ after_zero:
    survives gets effect 0 at its position. Next state: hero_a_sprite_place_pose6. */
 void hero_a_link_partner_fx(struct Actor *body)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *a;
     struct Actor *target;
     s32 tx;
@@ -529,7 +528,7 @@ void hero_a_link_partner_fx(struct Actor *body)
    (0x2000, or 0x204D when it has a pose index). Then hero_a_slot_pose_anim lands it. */
 void hero_a_sprite_place_pose6(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
     s32 tx;
     s32 ty;
@@ -578,7 +577,7 @@ void hero_a_sprite_place_pose6(struct Actor *body)
  */
 void hero_a_slot_pose_anim(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
 
     hero_a = gWorld->slots[HERO_SLOT_A];
@@ -606,7 +605,7 @@ void hero_a_slot_pose_anim(struct Actor *body)
  */
 void hero_a_place_pose_finish(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
     struct ActorPart *data;
     struct Sprite *sprite;
@@ -672,7 +671,7 @@ void hero_a_place_pose_finish(struct Actor *body)
 void hero_b_place_last_pose(struct Actor *owner)
 {
     struct World *world;
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *body_b;
     struct Sprite *sprite;
     struct HeroSpan *span;
@@ -724,7 +723,7 @@ void hero_b_place_last_pose(struct Actor *owner)
  */
 void hero_b_step_place_pose_finish(struct Actor *body)
 {
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *body_b;
     struct ActorPart *data;
     struct Sprite *sprite;
@@ -791,7 +790,7 @@ void hero_b_step_place_pose_finish(struct Actor *body)
    0x2033, and the next state is hero_a_place_at_partner_rate. */
 void hero_a_link_partner_anim(struct Actor *owner)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *a;
     struct Actor *target;
     s32 tx;
@@ -835,7 +834,7 @@ void hero_a_link_partner_anim(struct Actor *owner)
    (HERO_FLAG_MOTION_DONE) clear, sets its body part, and continues in hero_a_press_link_080bdbb0. */
 void hero_a_place_at_partner_rate(struct Actor *owner)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *a;
     struct Actor *partner;
     s32 tx;
@@ -880,7 +879,7 @@ void hero_a_place_at_partner_rate(struct Actor *owner)
    their targets, or hero A gets a target beside its own and moves on to the pose animation. */
 void hero_a_press_link_080bdbb0(struct Actor *body)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;

@@ -20,13 +20,6 @@
 
 extern struct Sys gSys;
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
-
 #define KEY_A 1
 #define KEY_B 2
 
@@ -60,7 +53,7 @@ extern struct World *gWorld;
    moves on to hero_a_active_anims. */
 void hero_a_step_16_b_idle(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
@@ -80,7 +73,7 @@ void hero_a_step_16_b_idle(struct Actor *body)
 // on action 0 (A: 0x2032, B: 0x2061) with sprite mode 1, then goes on to hero_b_place_from_a.
 void hero_a_active_anims(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
@@ -107,9 +100,9 @@ void hero_a_active_anims(struct Actor *body)
 // to hero_b_step_end_d354.
 void hero_b_place_from_a(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 x;
     s32 y;
@@ -371,7 +364,7 @@ judged:
    continues in hero_b_enter_side. */
 void hero_b_follow_tracked_object(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 x;
     s32 y;

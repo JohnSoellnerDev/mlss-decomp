@@ -9,7 +9,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/owner_moves.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -46,7 +45,7 @@ extern u8 *gParty;
 void hero_b_finish_child_anim9(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
     if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
@@ -67,7 +66,7 @@ void hero_b_finish_child_anim9(struct Actor *body)
 void hero_b_finish_child_anim9_alt(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
     if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
@@ -88,7 +87,7 @@ void hero_b_finish_child_anim9_alt(struct Actor *body)
  * this body over to hero_a_step16_when_b_idle. */
 void hero_a_anim_reset_mirror(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
 
     step_motion(body_a);

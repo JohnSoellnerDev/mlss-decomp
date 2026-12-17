@@ -9,7 +9,6 @@
 #include "struct/hero_span.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_pair_meet.h"
@@ -28,7 +27,7 @@ extern struct World *gWorld;
    ends, the hero links to its partner (hero_b_link_to_partner). */
 void hero_b_step_with_input(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     s32 stepEnd;
     s32 stepStart;

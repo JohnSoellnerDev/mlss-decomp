@@ -80,12 +80,6 @@ struct PairTuning
 #define MOTION_RATE(frames) \
     ((frames) != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, (frames)) : 0x4000)
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 struct MapEntry
 {
     u8 filler0[0x2];
@@ -98,10 +92,10 @@ struct WorldView
     u8 flags;
     u8 filler0D[0x58 - 0xD];
     struct Partner *partners[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     u8 filler78[0x7C - 0x78];
-    struct Hero *unk7C;
+    struct ActorPart *unk7C;
     u8 filler80[0x24C - 0x80];
     void *unk24C;
     u8 filler250[0x2DC - 0x250];
@@ -396,8 +390,8 @@ void heroes_release_anim_when_visible(struct Actor *obj)
 u32 pair_begin_setup(struct Actor *obj)
 {
     u8 *record = gParty - (obj->part->slot * 0x3C + 0x3C);
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
@@ -541,7 +535,7 @@ void pair_end_heroes(struct Actor *obj)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    struct Hero *hero7C;
+    struct ActorPart *hero7C;
     u8 mode;
 
     if (obj == heroA) {
@@ -551,7 +545,7 @@ void pair_end_heroes(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
     }
     obj->sprite->flags.bits.mode = 1;
-    hero7C = (struct Hero *)gWorld->active;
+    hero7C = (struct ActorPart *)gWorld->active;
     if (obj == &hero7C->body) {
         mode = hero7C->body.mode & 6;
         if (mode == 2 || mode == 4) {
@@ -954,8 +948,8 @@ void child_release_when_empty(struct Actor *obj)
 u32 pair_begin_setup_b(struct Actor *obj)
 {
     u8 *member = gParty - (obj->part->slot * 0x3C + 0x3C);
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
@@ -1054,7 +1048,7 @@ void follow_focus_settle(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
     }
     obj->sprite->flags.bits.mode = 1;
-    hero7C = &((struct Hero *)gWorld->active)->body;
+    hero7C = &((struct ActorPart *)gWorld->active)->body;
     if (obj == hero7C) {
         mode = hero7C->mode & 6;
         if (mode == 2 || mode == 4) {

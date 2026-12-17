@@ -17,6 +17,7 @@
 #include "system/agb_main.h"
 #include "struct/world.h"
 #include "struct/actor.h"
+#include "struct/actor_part.h"
 
 extern struct World *gWorld;
 
@@ -38,11 +39,11 @@ struct TileList
 };
 
 struct Actor;
-struct Hero;
+struct ActorPart;
 
 struct HeroData
 {
-    struct Hero *first;
+    struct ActorPart *first;
     u8 filler4[0xD8 - 0x04];
     s32 unkD8; /* drop_to_focus: the x it flies back in to and stops at */
     s32 unkDC; /* drop_to_focus: the y it flies back in at */
@@ -104,13 +105,6 @@ struct HeroFlags77Bits
     u8 unk7 : 1;
 };
 
-struct Hero
-{
-    struct Hero *next;
-    u8 filler4[0x04];
-    struct Actor body;
-};
-
 struct Part
 {
     u8 filler0[0x14];
@@ -123,8 +117,8 @@ struct WorldView
     u8 flags;
     u8 filler0D[0x58 - 0x0D];
     struct Entry *entries[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     u8 filler78[0x24C - 0x78];
     void *focus;
 };
@@ -578,7 +572,7 @@ void orbit_nodes_a(struct Actor *body)
     struct OrbitNode *node;
     struct OrbitNode *prev;
     struct Actor *partner;
-    struct Hero *cand;
+    struct ActorPart *cand;
     s32 *cx;
     s32 *cy;
     s32 radius;
@@ -642,7 +636,7 @@ void orbit_nodes_a(struct Actor *body)
     {
         partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = (struct Hero *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
+    cand = (struct ActorPart *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
     if (cand != 0)
     {
         partner = &cand->body;
@@ -740,7 +734,7 @@ void orbit_nodes_b(struct Actor *body)
     struct OrbitNode *node;
     struct OrbitNode *prev;
     struct Actor *partner;
-    struct Hero *cand;
+    struct ActorPart *cand;
     s32 *base;
     s32 *cx;
     s32 *cy;
@@ -806,7 +800,7 @@ void orbit_nodes_b(struct Actor *body)
     {
         partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = (struct Hero *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
+    cand = (struct ActorPart *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
     if (cand != 0)
     {
         partner = &cand->body;
@@ -900,7 +894,7 @@ void orbit_nodes_c(struct Actor *body)
     struct OrbitNode *node;
     struct OrbitNode *prev;
     struct Actor *partner;
-    struct Hero *cand;
+    struct ActorPart *cand;
     s32 *base;
     s32 *cx;
     s32 *cy;
@@ -966,7 +960,7 @@ void orbit_nodes_c(struct Actor *body)
     {
         partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = (struct Hero *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
+    cand = (struct ActorPart *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
     if (cand != 0)
     {
         partner = &cand->body;
@@ -1058,7 +1052,7 @@ void focus_follow_step_toward_partner(struct Actor *body)
  * and flags, then moves the lead body on to drop_to_focus. */
 void start_parts_after_32(struct Actor *body)
 {
-    struct Hero *entry;
+    struct ActorPart *entry;
     struct Actor *part;
 
     if (++HERO_WORK(body)->step > 0x1F)
@@ -1085,7 +1079,7 @@ void start_parts_after_32(struct Actor *body)
             part->handler60 = 0;
             if ((void *)entry == (void *)(struct HeroData *)body->part)
                 break;
-            entry = entry->next;
+            entry = entry->link;
         }
         HERO_WORK(body)->step = 0;
         body->state = (void (*)(struct Actor *))drop_to_focus;
@@ -1098,7 +1092,7 @@ void start_parts_after_32(struct Actor *body)
  * it is back at data->unkD8 it stops there, stops sound 0x11A and ends (state NULL). */
 void drop_to_focus(struct Actor *body)
 {
-    struct Hero *node;
+    struct ActorPart *node;
     struct Actor *part;
     u16 *counter;
     s32 stopX;
@@ -1135,7 +1129,7 @@ void drop_to_focus(struct Actor *body)
             {
                 break;
             }
-            node = node->next;
+            node = node->link;
         }
     }
     if (body->baseX >= ((struct HeroData *)body->part)->unkD8)
@@ -1221,7 +1215,7 @@ void approach_partner(struct Actor *body)
    each step. Then the body moves on to drop_to_focus_b. */
 void start_parts_after_16(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *part;
 
     if (++HERO_WORK(body)->step > 0x0F)
@@ -1248,7 +1242,7 @@ void start_parts_after_16(struct Actor *body)
             part->handler60 = 0;
             if ((void *)hero == (void *)(struct HeroData *)body->part)
                 break;
-            hero = hero->next;
+            hero = hero->link;
         }
         HERO_WORK(body)->step = 0;
         body->state = (void (*)(struct Actor *))drop_to_focus_b;
@@ -1261,7 +1255,7 @@ void start_parts_after_16(struct Actor *body)
  * back at data->unkD8 it stops there, stops sound 0x11A and ends (state NULL). */
 void drop_to_focus_b(struct Actor *body)
 {
-    struct Hero *node;
+    struct ActorPart *node;
     struct Actor *part;
     u16 *counter;
     s32 stopX;
@@ -1298,7 +1292,7 @@ void drop_to_focus_b(struct Actor *body)
             {
                 break;
             }
-            node = node->next;
+            node = node->link;
         }
     }
     if (body->baseX >= ((struct HeroData *)body->part)->unkD8)

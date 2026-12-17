@@ -10,7 +10,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -43,7 +42,7 @@ extern u8 *gParty;
    state over to hero_a_rate_anim. */
 void hero_a_active_anim_24(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
 
     hero_a = gWorld->slots[HERO_SLOT_A];
@@ -65,7 +64,7 @@ void hero_a_active_anim_24(struct Actor *body)
  * action 0 back, unflipped and in mode 0, and the body goes on to hero_a_rate_wait. */
 void hero_a_active_anim_none(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
 
     hero_a = gWorld->slots[HERO_SLOT_A];
@@ -107,8 +106,8 @@ void owner_take_link_state(struct Actor *body)
 u32 hero_pair_setup(struct Actor *body)
 {
     struct ActorPart *data;
-    struct Hero *hero_a;
-    struct Hero *hero_b;
+    struct ActorPart *hero_a;
+    struct ActorPart *hero_b;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
     struct Actor *partner;
@@ -151,8 +150,8 @@ u32 hero_pair_setup(struct Actor *body)
  * body over to hero_b_step_active_to_176c. */
 void hero_pair_place_finish_ab(struct Actor *body)
 {
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct ActorPart *data;

@@ -8,7 +8,6 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -78,7 +77,7 @@ void hero_a_visible_place_finish(struct Actor *body)
 void hero_b_active_place_and_finish(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     struct ActorPart *data;

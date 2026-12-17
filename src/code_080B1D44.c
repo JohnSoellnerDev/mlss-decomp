@@ -52,12 +52,6 @@ struct HeroTextRow
     u8 filler4[0x14 - 0x04];
 };
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 /* Actor.flags78 bits 5-7. */
 struct Hero78Bits
 {
@@ -240,7 +234,7 @@ void hero_a_copy_partner_pos(struct Actor *body)
    landing actions and hero A drops onto the partner (hero_a_drop_and_land_with_b). */
 void hero_a_walk_toward_partner(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
@@ -338,7 +332,7 @@ void hero_a_drop_and_land_with_b(struct Actor *body)
    fall either ends (timer phase 1) or switches to the key-toggle state. */
 void hero_a_fall_settle_211c(struct Actor *body)
 {
-    struct Hero *heroA;
+    struct ActorPart *heroA;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
@@ -456,7 +450,7 @@ void hero_b_bind_partner_fx(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     s32 fx_x;
@@ -521,7 +515,7 @@ void hero_pair_scale_and_settle(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     register s32 ratio asm("r2");
@@ -611,7 +605,7 @@ void pair_end_place_both_b(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct ActorPart *data;
     struct Sprite *sprite;
@@ -713,7 +707,7 @@ void pair_end_place_both_b(struct Actor *body)
 void hero_a_key_toggle_step(struct Actor *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     s32 rate;
 
@@ -747,7 +741,7 @@ u32 rand_below(u32 n, u32 rnd);
    an item (a reward for the slot machine), and the attach ends with the pair arriving. */
 void hero_pair_attach_2dac(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
@@ -878,7 +872,7 @@ void hero_pair_arrive(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     register s32 ratio asm("r2");

@@ -35,14 +35,6 @@ struct HighBitByte
     u8 high : 1;
 };
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-    u8 filler0D8[0x110 - 0xD8];
-    u8 unk110;
-};
-
 /* ActorObj.flags79 bit set once the current motion (or state-stack progress) has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
@@ -52,7 +44,7 @@ extern struct World *gWorld;
  * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
 void hero_b_copy_pos(struct Actor *actor)
 {
-    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *body = &heroB->body;
 
     step_motion_checked(body);
@@ -312,7 +304,7 @@ void obj_retarget_a(struct Actor *obj)
  * marks the part (unkB0) and releases itself. */
 void obj_handoff_b(struct Actor *obj)
 {
-    struct Hero *spawned;
+    struct ActorPart *spawned;
 
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->dx;
@@ -321,9 +313,9 @@ void obj_handoff_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        spawned = (struct Hero *)place_from_table(obj->paramA4, 0x16, 1);
+        spawned = (struct ActorPart *)place_from_table(obj->paramA4, 0x16, 1);
         obj_attach((&spawned->body), obj->owner, 0);
-        ((struct HighBitByte *)&spawned->unk110)->high = 1;
+        ((struct HighBitByte *)&spawned->flags110)->high = 1;
         sprite_set_action((struct SpriteObj *)(&spawned->body), 0, -1, 0);
         spawned->body.posX = obj->posX;
         spawned->body.posY = obj->posY;

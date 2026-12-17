@@ -9,7 +9,6 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -131,7 +130,7 @@ void hero_a_rate_wait(struct Actor *body)
  */
 void hero_a_rate_anim(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *heroA = &hero->body;
 
     if ((heroA->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)

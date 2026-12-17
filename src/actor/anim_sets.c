@@ -117,11 +117,6 @@ struct Bits77
     u8 bit7 : 1;
 };
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
 extern u8 *gMathRoutines;
 extern const s32 gAimTargetX[];
 extern const s32 gAimTargetY[];

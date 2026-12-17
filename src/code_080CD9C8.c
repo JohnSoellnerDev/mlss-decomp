@@ -11,7 +11,6 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
@@ -75,7 +74,7 @@ void hero_a_step16_when_b_idle(struct Actor *body)
  * (sprite->unkE), 14 px further on X and 16 px higher. Then waits in hero_a_child_anim_then_done. */
 void hero_a_spawn_child(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *child;
 
@@ -103,7 +102,7 @@ void hero_a_spawn_child(struct Actor *body)
  * clears unk9C/unkA0 and the timer's top 4 bits, and moves on to hero_a_press_pose_cdbd4. */
 void hero_a_child_anim_then_done(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
 
     if ((body_a->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
@@ -131,7 +130,7 @@ void hero_a_child_anim_then_done(struct Actor *body)
 
 void hero_a_press_pose_cdbd4(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *a;
     struct Actor *b;
     struct Actor *partner;

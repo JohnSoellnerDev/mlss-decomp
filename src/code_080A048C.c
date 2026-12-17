@@ -44,12 +44,6 @@ struct NodeList
     struct OrbitNode *head;
 };
 
-struct Hero
-{
-    u8 filler0[8];
-    struct Actor body;
-};
-
 extern struct World *gWorld;
 extern u8 *gParty;
 extern u8 gEllipseStepScript[];
@@ -97,7 +91,7 @@ void place_chain_nodes(struct Actor *body)
     register s32 i asm("r5");
 
     node = (struct OrbitNode *)&body->nodes;
-    owner = &((struct Hero *)body->part)->body;
+    owner = &(body->part)->body;
     other = owner->child;
     other->rate += 6;
     if ((s16)other->rate > 0x100)
@@ -641,7 +635,7 @@ void start_fx_then_part_chain(struct Actor *body)
 /* Pairs hero A and hero B with the body's partner: they share its pose value, anim and speed, get count 0, then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
 u32 pair_heroes_with_partner(struct Actor *body)
 {
-    struct Hero *heroB;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
@@ -681,7 +675,7 @@ u32 pair_heroes_with_partner(struct Actor *body)
  */
 void hero_pose_and_fx(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *bodyA;
     s16 *move_x;
 
@@ -726,7 +720,7 @@ void hero_pose_and_fx(struct Actor *body)
    The state then moves on to hero_advance_and_pose. */
 void hero_step_and_set_pose(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_A];
     step_motion(&hero->body);
@@ -748,7 +742,7 @@ void hero_step_and_set_pose(struct Actor *body)
  * the calling body on to hero_a_move_to_partner_target. */
 void hero_advance_and_pose(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
 
     hero = gWorld->slots[HERO_SLOT_A];
@@ -779,7 +773,7 @@ void hero_advance_and_pose(struct Actor *body)
  */
 void hero_a_move_to_partner_target(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroA;
     struct Actor *target;
     s32 x;
@@ -913,7 +907,7 @@ done:
 
 void hero_a_move_to_partner_step(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *a;
     struct Actor *partner;
     s32 lo;
@@ -1026,7 +1020,7 @@ after:
    moves body on to hero_a_advance_and_place. */
 void hero_a_arm_full_step(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_A];
     if (((struct SpriteEntry *)hero->body.sprite)->flags & 8)
@@ -1046,7 +1040,7 @@ void hero_a_arm_full_step(struct Actor *body)
  * its target height (speed 0x633), and hero_a_step_end_fx takes over. */
 void hero_a_advance_and_place(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroA;
     s32 x;
     s32 y;
@@ -1078,7 +1072,7 @@ void hero_a_advance_and_place(struct Actor *body)
  */
 void hero_a_step_end_fx(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroA;
     s32 passedApex;
     register s32 apex asm("r2");

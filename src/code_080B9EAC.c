@@ -8,7 +8,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"

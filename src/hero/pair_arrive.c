@@ -11,7 +11,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "struct/sys.h"
 #include "struct/hero_span.h"
 #include "ram_routines.h"
@@ -122,7 +121,7 @@ u32 pair_arrive_hero_pair_start_b(struct Actor *body)
 void hero_pair_place_offset(struct Actor *body)
 {
     struct World *world;
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
@@ -290,7 +289,7 @@ void hero_b_go_to_a_target(struct Actor *body)
  */
 void hero_b_step_window_4008(struct Actor *owner)
 {
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *a_body;
     struct Actor *b_body;
     struct Actor *partner;
@@ -574,7 +573,7 @@ void hero_b_go_to_partner_height(struct Actor *body)
 void hero_b_partner_height_4c48(struct Actor *body)
 {
     struct Actor *bodyA;
-    struct Hero *heroB;
+    struct ActorPart *heroB;
     struct Actor *bodyB;
     struct Actor *partner;
     s32 endStep;
@@ -959,9 +958,9 @@ done:
 void hero_b_step_scaled_flags(struct Actor *body)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Hero *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 z;
     s32 ofs_z;
@@ -1002,7 +1001,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
  */
 void hero_b_go_to_partner_height_2(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *target = body->owner;
     s32 term;
@@ -1058,7 +1057,7 @@ void hero_b_go_to_partner_height_2(struct Actor *body)
 
 void hero_b_arrive_59a8(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *a;
     struct Actor *b;
     struct Actor *partner;
@@ -1519,7 +1518,7 @@ void hero_b_go_to_partner_aux(struct Actor *body)
 void hero_b_step_to_partner_6da0(struct Actor *body)
 {
     struct Actor *a;
-    struct Hero *hero_b;
+    struct ActorPart *hero_b;
     struct Actor *b;
     struct Actor *partner;
     s32 end;

@@ -12,7 +12,6 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -33,7 +32,7 @@ struct HeroSlot
     u8 bits1D;
 };
 
-struct Hero;
+struct ActorPart;
 
 extern struct World *gWorld;
 
@@ -195,7 +194,7 @@ void hero_b_link_partner_fx_rate(struct Actor *body)
  * action 5, and the step continues with hero_b_ratio_release_a. */
 void hero_b_follow_partner_offset(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
 
@@ -235,7 +234,7 @@ void hero_b_follow_partner_offset(struct Actor *body)
 void hero_b_ratio_release_a(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     u32 wide_lo;
@@ -436,7 +435,7 @@ after_zero:
    hero_a_active_slot_pose_anim_2. */
 void hero_a_place_offset_speed(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
 
     if ((body_a->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE) != 0)
@@ -550,11 +549,11 @@ void hero_a_place_pose_finish_3(struct Actor *body)
  * send it back to its home position and continue with step_end_and_partner_next. */
 void hero_a_join_partner_next(struct Actor *joined)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *owner;
-    struct Hero *part;
+    struct ActorPart *part;
     s32 flags;
     void (*next)(struct Actor *);
 
@@ -580,17 +579,17 @@ void hero_a_join_partner_next(struct Actor *joined)
             effect_spawn_at(0x2E93, fx, fy, 0x16, joined);
         }
         joined->paramA8 = 0;
-        if ((struct Hero *)joined->part->link != 0)
+        if (joined->part->link != 0)
         {
             /* a multi-part object: data->first starts its list of parts */
             joined->state = 0;
-            part = (struct Hero *)joined->part;
-            if ((part->slot->bits1C & HERO_SLOT_MAIN_PART) == 0)
+            part = joined->part;
+            if ((((struct HeroSlot *)part->info)->bits1C & HERO_SLOT_MAIN_PART) == 0)
             {
                 do
                 {
-                    part = part->next;
-                } while ((part->slot->bits1C & HERO_SLOT_MAIN_PART) == 0);
+                    part = part->link;
+                } while ((((struct HeroSlot *)part->info)->bits1C & HERO_SLOT_MAIN_PART) == 0);
             }
             joined = &part->body;
             joined->motionSpeed = owner->motionSpeed;
@@ -613,7 +612,7 @@ void hero_a_join_partner_next(struct Actor *joined)
  * continues with hero_b_step_place_pose_finish. */
 void hero_b_shift_place_pose_next(struct Actor *self)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body = &hero_b->body;
     struct Sprite *sprite;
     struct HeroSpan *span;
@@ -723,7 +722,7 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void hero_a_random_jitter_rate_next(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     s16 frame;
     s32 jitterX;

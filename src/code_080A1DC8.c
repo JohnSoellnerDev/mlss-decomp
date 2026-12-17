@@ -28,12 +28,6 @@ extern struct Sys gSys;
 /* Actor.dh when a body starts its fall: -0x1B3 in 8.8 fixed point, eased back toward 0 each frame */
 #define BODY_SPEED_Z_START 0xFE4D
 
-struct Hero
-{
-    u8 filler0[8];
-    struct Actor body;
-};
-
 extern struct World *gWorld;
 
 
@@ -154,7 +148,7 @@ void hero_a_link_when_ready(struct Actor *body)
  */
 void hero_a_begin_step_rate6(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_A];
     if (((struct SpriteEntry *)hero->body.sprite)->flags & 8)
@@ -174,7 +168,7 @@ void hero_a_begin_step_rate6(struct Actor *body)
  * target point its data holds; then hero_pair_step_and_place. */
 void hero_a_place_at_data_target(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     struct ActorPart *data;
     s32 term;
@@ -224,7 +218,7 @@ void hero_a_place_at_data_target(struct Actor *body)
  */
 void hero_pair_step_and_place(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
     struct ActorPart *data;
@@ -341,7 +335,7 @@ reached_done:
    stopped and its sprite's mirror and mode bits are cleared. Then this body's state and unk74 reset. */
 void hero_a_end_anim_clear(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
 
     hero = gWorld->slots[HERO_SLOT_A];
@@ -467,7 +461,7 @@ u32 hero_pair_setup_pose(struct Actor *body)
 // hero_b_begin_step_rate2.
 void hero_b_place_with_effect(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     struct ActorPart *data;
     s32 t;
@@ -538,7 +532,7 @@ void hero_b_place_with_effect(struct Actor *body)
  * (0x4000 / 2), its progress is reset and its active bit cleared; then the body moves on to hero_b_advance_anim4. */
 void hero_b_begin_step_rate2(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_B];
     step_motion((&hero->body));
@@ -557,7 +551,7 @@ void hero_b_begin_step_rate2(struct Actor *body)
 /* Hero B's walk-in animation: once its motion ends, set the walk-in pose (pose -1 uses the plain action) and hand over to hero_b_move_to_partner_target. */
 void hero_b_advance_anim4(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *body_b;
 
     hero = gWorld->slots[HERO_SLOT_B];
@@ -588,7 +582,7 @@ void hero_b_advance_anim4(struct Actor *body)
  */
 void hero_b_move_to_partner_target(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *target = body->owner;
     s32 term;
@@ -649,7 +643,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
  */
 void hero_b_move_to_partner_step(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     struct Actor *partner;
     s32 lo;
@@ -750,7 +744,7 @@ after:
 /* Once hero B's sprite flag 8 is set: if its mode is 2 or 4, resets the step rate to 0x4000 and progress to 0 and clears the active bit; then moves the body on to hero_b_advance_and_place. Mirror of hero_a_arm_full_step. */
 void hero_b_arm_full_step(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_B];
     if (((struct SpriteEntry *)hero->body.sprite)->flags & 8)
@@ -770,7 +764,7 @@ void hero_b_arm_full_step(struct Actor *body)
  * to 0x38 pixels left of its target at ground level (z 0); then hero_b_step_end_fx. */
 void hero_b_advance_and_place(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     s32 term;
     s32 x;
@@ -812,7 +806,7 @@ void hero_b_advance_and_place(struct Actor *body)
 // and the next state places both heroes.
 void hero_b_step_end_fx(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     s32 reached;
     register s32 turnPoint asm("r2");
@@ -867,8 +861,8 @@ done:
 // (0x2002 unposed, 0x204F posed) facing along their span, and hand over to finish_rebuild_checked.
 void hero_pair_place_both_finish_t399(void)
 {
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct ActorPart *data;
@@ -1003,7 +997,7 @@ void hero_b_link_when_ready(struct Actor *body)
    and his active bit is cleared. Either way the state moves on to hero_b_place_at_data_target. */
 void hero_b_begin_step_rate6(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_B];
     if (((struct SpriteEntry *)hero->body.sprite)->flags & 8)
@@ -1023,7 +1017,7 @@ void hero_b_begin_step_rate6(struct Actor *body)
    The timer's top 4 bits are cleared and the state goes on with hero_pair_meet. */
 void hero_b_place_at_data_target(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     struct ActorPart *data;
     s32 fixed;
@@ -1068,7 +1062,7 @@ void hero_b_place_at_data_target(struct Actor *body)
    0x20 is set, an effect plays at B's tile and the body moves to hero_b_release. */
 void hero_pair_meet(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *bodyB;
     struct Actor *bodyA;
     struct ActorPart *data;
@@ -1185,7 +1179,7 @@ check:
  * the hero's animation to action 0 and clears its mirror and sprite mode. Then clears this body's state and unk74. */
 void hero_b_release(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
 
     hero = gWorld->slots[HERO_SLOT_B];
@@ -1309,7 +1303,7 @@ u32 hero_pair_start(struct Actor *body)
 // its span. Next state: hero_a_begin_step.
 void hero_a_go_to_partner(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *heroBody;
     struct Actor *partner;
     s32 t;

@@ -46,12 +46,6 @@ struct ActiveBits
     u8 hi2 : 2;
 };
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 // The item being used in battle.
 struct ActionEntry
 {
@@ -110,9 +104,9 @@ struct World
     u8 filler0[0x0C];
     u8 flags;
     u8 filler0D[0x58 - 0x0D];
-    struct Hero *list[6];
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *list[6];
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     u8 filler78[0x7C - 0x78];
     struct ActorPart *parts;
     u8 filler80[0x2C0 - 0x80];
@@ -460,7 +454,7 @@ u32 pair_begin(struct Actor *body)
  * calling body resumes with hold_roll_handle. */
 void pair_place_targets(struct Actor *body)
 {
-    struct Hero *hero_a;
+    struct ActorPart *hero_a;
     struct Actor *body_a;
     struct Actor *body_b;
     s16 *span;
@@ -833,7 +827,7 @@ void state_partner_action8(struct Actor *body)
 
     if (target->sprite->flags.byte & 8)
     {
-        user = &((struct Hero *)body->part)->body;
+        user = &(body->part)->body;
         if (((struct ActionModeBits *)&user->mode)->mode == 1 ||
             ((struct ActionModeBits *)&user->mode)->mode == 2)
         {

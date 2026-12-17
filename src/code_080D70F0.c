@@ -11,7 +11,6 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "actor/owner_moves.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"

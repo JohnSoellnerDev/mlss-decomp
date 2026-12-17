@@ -8,7 +8,6 @@
 #include "struct/hero_span.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_child.h"
 #include "system/agb_main.h"
@@ -91,7 +90,7 @@ void hero_a_child_fade_b_step30(struct Actor *body)
    takes over. */
 void hero_b_follow_tracked(struct Actor *body)
 {
-    struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 x;
     s32 y;

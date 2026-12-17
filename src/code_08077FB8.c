@@ -27,12 +27,6 @@ struct SpriteNode
     u8 hi3 : 3;
 };
 
-struct Hero
-{
-    u8 filler0[0x08];
-    struct Actor body;
-};
-
 struct LinkBlock
 {
     u8 filler0[0x7E];
@@ -79,8 +73,8 @@ static inline struct SpriteNode *alloc_node_at(struct Actor *obj)
 // to countdown_phase_then_wait.
 void link_actor_pair_start(struct Actor *obj)
 {
-    struct Hero *heroA;
-    struct Hero *heroB;
+    struct ActorPart *heroA;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *child;

@@ -7,7 +7,6 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
@@ -87,7 +86,7 @@ void hero_a_place_at_b(struct Actor *body)
    B is sent towards its target, A takes B's position and the landing effect spawns. */
 void hero_a_join_b(struct Actor *body)
 {
-    struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *a = &hero_a->body;
     struct Actor *b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 x;
@@ -351,7 +350,7 @@ void hero_a_follow_b(struct Actor *body)
 void hero_pair_link_fx(struct Actor *self)
 {
     struct World *world = gWorld;
-    struct Hero *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
     struct Actor *a = &hero_a->body;
     struct Actor *b = &world->slots[HERO_SLOT_B]->body;
     struct Actor *target = self->owner;
@@ -630,7 +629,7 @@ s32 rand_below(s32 range, u32 seed);
    32 pixels above the target's height (motion offsets 0x700). Continues in hero_b_step_slot_anim. */
 void hero_b_place_at_target(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroB = &hero->body;
     struct ActorPart *data;
     s32 homeX;
@@ -679,7 +678,7 @@ void hero_b_place_at_target(struct Actor *body)
  */
 void hero_b_pair_finish(void)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body = &hero->body;
     struct ActorPart *data;
     struct Sprite *sprite;
@@ -749,7 +748,7 @@ void hero_a_pick_partner(struct Actor *body)
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *target = body->owner;
     struct World *world;
-    struct Hero *enemy;
+    struct ActorPart *enemy;
     u8 *mode;
     s8 *ofs_z;
     u32 candidates = 0;
@@ -765,7 +764,7 @@ void hero_a_pick_partner(struct Actor *body)
     {
         enemy = gWorld->slots[index];
         if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0
-            && enemy != (struct Hero *)(body->owner)->part)
+            && enemy != (body->owner)->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
@@ -774,7 +773,7 @@ void hero_a_pick_partner(struct Actor *body)
         next = index + 1;
         enemy = gWorld->slots[next];
         if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0
-            && enemy != (struct Hero *)(body->owner)->part)
+            && enemy != (body->owner)->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
@@ -835,7 +834,7 @@ void hero_a_pick_partner(struct Actor *body)
 
 void hero_a_approach_91e0(struct Actor *body)
 {
-    struct Hero *hero;
+    struct ActorPart *hero;
     struct Actor *a;
     struct Actor *b;
     struct Actor *partner;
@@ -998,7 +997,7 @@ after_zero:
    hero_a_step_slot_anim fly the jump. */
 void hero_a_place_at_target(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *hero_a = &hero->body;
     struct ActorPart *data;
     s32 x;
@@ -1045,7 +1044,7 @@ void hero_a_place_at_target(struct Actor *body)
    makes it stand (mirrored unless spanA < spanB) and hands it to enter_finish_rebuild. */
 void hero_a_pair_finish(void)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *hero_a = &hero->body;
     struct ActorPart *data;
     struct Sprite *sprite;
@@ -1108,7 +1107,7 @@ void hero_a_pair_finish(void)
    hero_a_stop_anim_if_active. */
 void hero_a_step_slot_anim(struct Actor *body)
 {
-    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *heroBody = &heroA->body;
 
     step_motion(heroBody);
@@ -1129,7 +1128,7 @@ void hero_a_step_slot_anim(struct Actor *body)
    over to hero_b_stop_anim_if_active. */
 void hero_b_step_slot_anim(struct Actor *body)
 {
-    struct Hero *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &heroB->body;
 
     step_motion(heroBody);
@@ -1150,7 +1149,7 @@ void hero_b_step_slot_anim(struct Actor *body)
  * Then hand the body over to hero_a_go_to_b_target. */
 void hero_a_anim_by_pose(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *hero_body = &hero->body;
 
     if (HERO_MODE_ACTIVE(hero->body.mode))
@@ -1169,7 +1168,7 @@ void hero_a_anim_by_pose(struct Actor *body)
  * the last frame; then the body hands over to hero_b_anim_on_sprite. */
 void hero_b_advance_anim(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *hero_b = &hero->body;
 
     state_stack_advance_progress(hero_b);
@@ -1189,7 +1188,7 @@ void hero_b_advance_anim(struct Actor *body)
  * sprite mode are cleared, and the body moves on to hero_b_begin_step_16. */
 void hero_b_stop_anim(struct Actor *body)
 {
-    struct Hero *hero = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
 
     step_motion(heroBody);

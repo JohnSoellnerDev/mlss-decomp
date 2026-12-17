@@ -195,7 +195,7 @@ struct World
     struct Task *list4C;
     struct Task *frameTasks;
     struct SpriteObj *objs;
-    struct Hero *slots[8]; /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
+    struct ActorPart *slots[8]; /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
     struct Actor *layers; /* bodies whose sprites get the draw layer */
     u8 *active;
     struct Figure *fig[2];

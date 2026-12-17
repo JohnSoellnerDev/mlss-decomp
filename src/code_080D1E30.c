@@ -35,12 +35,6 @@ struct ActiveBit
     u8 hi : 2;
 };
 
-struct Hero
-{
-    u8 filler0[8];
-    struct Actor body;
-};
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -59,7 +53,7 @@ extern struct World *gWorld;
  * hero_a_place_at_child_target, which squashes B as A lands. */
 void hero_a_place_at_b_target(struct Actor *body)
 {
-    struct Hero *heroA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
     struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     s32 height;
@@ -105,7 +99,7 @@ void hero_a_place_at_b_target(struct Actor *body)
  * child's target (0x14 left of it), sets action 0x2036 and goes on to hero_a_step_window_20e8. */
 void hero_a_place_at_child_target(struct Actor *body)
 {
-    struct Hero *heroB;
+    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     s32 squashHeight;
