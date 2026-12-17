@@ -1,12 +1,13 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/party.h"
 #include "struct/menu_keys.h"
 #include "struct/save_file.h"
 #include "system/link_window.h"
 #include "ram_routines.h"
 #include "struct/obj_lists.h"
 #include "struct/menu_item_entry.h"
-#include "struct/menu_row_entry.h"
+#include "struct/gear_row.h"
 #include "struct/menu_sprite.h"
 #include "struct/save_ctl.h"
 #include "struct/save_screen.h"
@@ -169,7 +170,7 @@ extern const u8 gScreenTagTask[];
 extern const u8 gScreenTagMenu[];
 extern const u8 gScreenTagAnim[];
 extern u8 gUnk_03000388[];
-extern u8 *gParty;
+extern struct Party *gParty;
 extern u32 gUnk_03000D40;
 extern u8 gUnk_0203FFB8[];
 extern void *gUnk_03000D48;
@@ -324,8 +325,8 @@ extern const struct MenuStageTables gMenuStageTables;
 extern const u8 gMenuRowIds[];
 extern const u8 gMenuListCounts[];
 extern const struct MenuItemEntry gItemTable[];
-extern const struct MenuRowEntry gRowTable[];
-extern const struct MenuRowEntry gRowTableC[];
+extern const struct GearRow gRowTable[];
+extern const struct GearRow gRowTableC[];
 void sub_0800063C(void);
 void cpu_set(const void *src, void *dst, u32 mode);
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -443,7 +444,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                         if ((tables.list[obj->flagsBE][j] >> 7) == 1)
                         {
                             obj->unk44[nC] = tables.list[obj->flagsBE][j] & 0x7F;
-                            obj->unk4C[nC] = menu_item_value(obj, gRowTableC[obj->unk44[nC]].amount4, gRowTableC[obj->unk44[nC]].indexE, 3, 0);
+                            obj->unk4C[nC] = menu_item_value(obj, gRowTableC[obj->unk44[nC]].price4, gRowTableC[obj->unk44[nC]].indexE, 3, 0);
                             if (mark)
                                 obj->unk44[nC] |= 0x80;
                             nC++;
@@ -451,7 +452,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                         else
                         {
                             obj->unk48[nB] = tables.list[obj->flagsBE][j] & 0x7F;
-                            obj->unk50[nB] = menu_item_value(obj, gRowTable[obj->unk48[nB]].amount4, gRowTable[obj->unk48[nB]].indexE, gRowTable[obj->unk48[nB]].kind11, 0);
+                            obj->unk50[nB] = menu_item_value(obj, gRowTable[obj->unk48[nB]].price4, gRowTable[obj->unk48[nB]].indexE, gRowTable[obj->unk48[nB]].wearers11, 0);
                             if (mark)
                                 obj->unk48[nB] |= 0x80;
                             nB++;
@@ -681,7 +682,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 obj->hand30->flags12.bits.prio = 2;
                 obj->flagB8 = 1;
                 obj->modeBB = 2;
-                party = gParty;
+                party = (u8 *)gParty;
                 item = obj->unk40[obj->cursorC4 & 0x7F] & 0x7F;
                 party += 0x8A;
                 owned = party + item;
@@ -689,7 +690,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                     *owned = obj->amountC2;
                 else
                     *owned += obj->amountC2;
-                *(u16 *)(gParty + 0x88) -= obj->priceB2 * obj->amountC2;
+                gParty->coins -= obj->priceB2 * obj->amountC2;
                 obj->cursorC4 &= 0x7F;
                 obj->amountC2 = 1;
                 set_slot_value(0x67, -1);
@@ -730,10 +731,10 @@ void menu_screen_state_step(struct MenuObj *obj)
                 s32 k;
 
                 memcpy(counts, gMenuListCounts, 2);
-                owned[0] = gParty + 0xF2;
-                owned[1] = gParty + 0xBA;
-                slots[0] = gParty + 0x172;
-                slots[1] = gParty + 0x13A;
+                owned[0] = gParty->gearCount;
+                owned[1] = gParty->gearCCount;
+                slots[0] = (u8 *)gParty + 0x172;
+                slots[1] = (u8 *)gParty + 0x13A;
                 obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0((struct ObjNode *)obj->hand30);
                 if (obj->broBC != 0xFF)
@@ -767,7 +768,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 {
                     *p += 1;
                 }
-                *(u16 *)(gParty + 0x88) -= obj->unk58[obj->cursorC4 & 0x7F];
+                gParty->coins -= obj->unk58[obj->cursorC4 & 0x7F];
                 if (obj->broBC != 0xFF)
                 {
                     char_menu_cell(obj->unkC0 & 0x7F, obj->unk40[obj->cursorC4 & 0x7F] & 0x7F, obj->broBC, 0);
