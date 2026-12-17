@@ -2,7 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite_node.h"
-#include "struct/actor_data.h"
+#include "struct/actor_part.h"
 #include "struct/actor_flag_bits.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
@@ -40,7 +40,7 @@ void spawn_child_anim(struct ActorBody *body)
         riseAnim = rise_anim1;
         child->state = riseAnim;
         riseAnim(child);
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             body->handle = 0x4000;
             body->handleB = 0;

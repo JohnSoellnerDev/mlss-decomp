@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/model_ctx.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "struct/half_bit0.h"
 #include "struct/trail_node.h"
 #include "struct/body_flag_bits.h"
@@ -375,11 +375,11 @@ void place_at_focus_y(struct HeroBody *body)
     if (body->partner->child == NULL)
     {
         gUnk_02000052 = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[(world->flagsC.byte >> 7) * 18] + ~((struct BodyData *)body->data)->pose, 0);
+        sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[(world->flagsC.byte >> 7) * 18] + ~((struct ActorPart *)body->data)->slot, 0);
         spriteFlags = body->sprite->flags;
         body->sprite->flags = spriteFlags | 0x10;
-        body->targetZ = body->posZ = ((s32)(obj_last_y((*pworld)->focus24C) << 16) >> 8) + ((struct BodyData *)body->data)->targetY;
-        if (((struct BodyData *)body->data)->hp != 0)
+        body->targetZ = body->posZ = ((s32)(obj_last_y((*pworld)->focus24C) << 16) >> 8) + ((struct ActorPart *)body->data)->targetY;
+        if (((struct ActorPart *)body->data)->hp != 0)
         {
             place_targets((struct Actor *)body, body->targetX / 0x100, body->targetY / 0x100, 0, -1);
             set_motion_speed_aux((struct Actor *)body, 0, 0x66);
@@ -417,7 +417,7 @@ void follow_focus_then_pose(struct HeroBody *body)
     struct World *world = gWorld;
     u8 *follow = (u8 *)body->node;
 
-    if (((struct BodyData *)body->data)->hp != 0)
+    if (((struct ActorPart *)body->data)->hp != 0)
     {
         u8 offX = follow[1];
         u8 offY = follow[2];
@@ -554,7 +554,7 @@ void start_anim_by_partner(struct HeroBody *body)
             sprite_set_action((struct SpriteObj *)body, 7, 0x40BF, 0);
             ((struct ModeByte *)&body->sprite->flags)->mode = 1;
         }
-        if (((struct BodyData *)body->data)->hp != 0)
+        if (((struct ActorPart *)body->data)->hp != 0)
         {
             body->handle = PROGRESS_FULL;
             body->progress = 0;
@@ -575,7 +575,7 @@ void fx_then_stop(struct HeroBody *body)
     if (body->flags & BODY_FLAG_PROGRESS_DONE)
     {
         effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct ActorObj *)body);
-        if (((struct BodyData *)body->data)->hp != 0)
+        if (((struct ActorPart *)body->data)->hp != 0)
         {
             body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(PROGRESS_FULL, 40);
             body->progress = 0;
@@ -628,7 +628,7 @@ void rise_stop(struct HeroBody *body)
 {
     body->posY += 0x100;
     body->posZ = 0x2600;
-    if (((struct BodyData *)body->data)->hp != 0)
+    if (((struct ActorPart *)body->data)->hp != 0)
     {
         body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(PROGRESS_FULL, 24);
         body->progress = 0;

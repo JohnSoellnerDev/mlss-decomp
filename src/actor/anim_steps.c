@@ -151,7 +151,7 @@ void obj_clear_timer_action2_notify(struct ActorObj *obj)
 /* If obj's data has its unkF6 flag set (the part is active), moves obj on to obj_state_when_pose_byte_zero. */
 void obj_state_if_part_active(struct ActorObj *obj)
 {
-    if (obj->part->unkF6 != 0)
+    if (obj->part->hp != 0)
     {
         obj->state = obj_state_when_pose_byte_zero;
     }

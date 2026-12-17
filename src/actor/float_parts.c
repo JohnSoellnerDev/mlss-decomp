@@ -6,7 +6,7 @@
 #include "struct/world.h"
 #include "struct/sprite_node.h"
 #include "struct/actor_body.h"
-#include "struct/actor_data.h"
+#include "struct/actor_part.h"
 #include "struct/mode_bits.h"
 #include "struct/byte_bit7.h"
 #include "struct/sys.h"
@@ -173,7 +173,7 @@ void float_above_focus(struct ActorBody *body)
         body->unk5C = (void (*)(struct ActorBody *))approach_contact;
         body->unk60 = (void (*)(struct ActorBody *))approach_slot;
         body->vspeed = 0xFE00;
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             /* positions are 24.8 fixed point */
             focusX = (s16)obj_last_x(world_focus(gWorld));
@@ -201,7 +201,7 @@ void draw_while_group_busy(struct ActorBody *body)
     }
     if (body->flags & 0x20)
     {
-        member = body->data->members;
+        member = (struct ActorBody *)body->data->sub8.child;
         while (1)
         {
             if (member == 0)
@@ -244,7 +244,7 @@ void place_beside_partner(struct ActorBody *body)
 {
     struct ActorBody *partner = body->partner;
 
-    if (body->data->effect != 0)
+    if (body->data->hp != 0)
     {
         place_targets((struct Actor *)body, partner->targetX / 0x100 + 0x48, partner->targetY / 0x100, 0x14, -1);
         set_motion_start((struct Actor *)body, 0x200);
@@ -385,7 +385,7 @@ typedef void (*BodyFunc)(struct ActorBody *body);
 #define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)
 
 /* ActorData.poseOfs is -1 for the hero driven by the A button, else the B button */
-#define HERO_BUTTON(data) (((data)->partner == -1) ? A_BUTTON : B_BUTTON)
+#define HERO_BUTTON(data) (((data)->slot == -1) ? A_BUTTON : B_BUTTON)
 
 /* Float parts falling: the parts sit on a ring around the body's base, the ring's radius being the body's height,
  * which falls under gravity. Parts that reach the ground are released from the list; a part on screen keeps the
@@ -396,7 +396,7 @@ void orbit_parts_falling(struct ActorBody *body)
     struct PartNode *prev;
     struct ActorBody *partner;
     struct ActorBody *cand;
-    struct ActorData *cand_data;
+    struct ActorPart *cand_data;
     s32 on_screen;
     s32 part_index;
     s32 height_px;
@@ -457,7 +457,7 @@ void orbit_parts_falling(struct ActorBody *body)
     {
         partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand_data = (struct ActorData *)active_candidate((struct Rec *)partner->data);
+    cand_data = (struct ActorPart *)active_candidate((struct Rec *)partner->data);
     if (cand_data != 0)
     {
         cand = (struct ActorBody *)((u8 *)cand_data + 8);
@@ -532,7 +532,7 @@ void orbit_parts_gentle(struct ActorBody *body)
     struct PartNode *prev;
     struct ActorBody *partner;
     struct ActorBody *cand;
-    struct ActorData *candData;
+    struct ActorPart *candData;
     s32 on_screen;
     s32 part_index;
     s32 height_px;
@@ -589,14 +589,14 @@ void orbit_parts_gentle(struct ActorBody *body)
     {
         partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    candData = (struct ActorData *)active_candidate((struct Rec *)partner->data);
+    candData = (struct ActorPart *)active_candidate((struct Rec *)partner->data);
     if (candData != 0)
     {
         cand = (struct ActorBody *)((u8 *)candData + 8);
         dx = (cand->targetX - body->baseX) / 0x100;
         dy = (cand->targetY - body->baseY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
-        if (dist - 8 < height_px && height_px < dist + 8 && cand->targetZ <= 0x7FF && (candData->mode7E & 0x86) == 2)
+        if (dist - 8 < height_px && height_px < dist + 8 && cand->targetZ <= 0x7FF && (candData->sub8.mode & 0x86) == 2)
         {
             partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)cand, 0xFF);
         }
@@ -899,14 +899,14 @@ void hero_pair_link(struct ActorBody *body)
  */
 void slide_and_settle(struct ActorBody *body)
 {
-    struct ActorData *hero;
+    struct ActorPart *hero;
     u16 scale;
     s32 fullScale;
     u32 button;
 
-    body->x = body->data->x;
-    body->y = body->data->y;
-    body->z = body->data->z;
+    body->x = body->data->sub8.posX;
+    body->y = body->data->sub8.posY;
+    body->z = body->data->sub8.posH;
     body->sprite->scale += 4;
     scale = body->sprite->scale;
     if ((s16)body->sprite->scale > (fullScale = 0x100))
@@ -921,7 +921,7 @@ void slide_and_settle(struct ActorBody *body)
     {
         return;
     }
-    if ((hero->modeBits & 0x300) != 0)
+    if ((hero->unk11E & 0x300) != 0)
     {
         return;
     }
@@ -933,10 +933,10 @@ void slide_and_settle(struct ActorBody *body)
     effect_spawn_at(0xDF, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
     place_targets((struct Actor *)body, body->x / 0x100, body->y / 0x100, body->z / 0x100, fullScale);
     /* the hero hops: action 5, lifted by 2 pixels */
-    ((struct ModeBits *)&body->data->mode7E)->mode = 0;
+    ((struct ModeBits *)&body->data->sub8.mode)->mode = 0;
     sprite_set_action((struct SpriteObj *)((u8 *)body->data + 8), 5, 0, 0);
-    ((struct ModeBits *)&body->data->mode7E)->mode = 1;
-    body->data->z = (body->z += 0x200);
+    ((struct ModeBits *)&body->data->sub8.mode)->mode = 1;
+    body->data->sub8.posH = (body->z += 0x200);
     body->state = lower_height_then_slide;
 }
 /* Drops the body by 0xCC per frame, never below the ground (z 0), and keeps its data's z in step. On
@@ -945,19 +945,19 @@ void slide_and_settle(struct ActorBody *body)
 void lower_height_then_slide(struct ActorBody *body)
 {
     s32 height;
-    struct ActorData *data;
+    struct ActorPart *data;
 
     height = body->z - 0xCC;
     if (height < 0)
         height = 0;
     data = body->data;
     body->z = height;
-    data->z = height;
+    data->sub8.posH = height;
     if (height == 0)
     {
-        ((struct ModeBits *)&data->mode7E)->mode = 0;
+        ((struct ModeBits *)&data->sub8.mode)->mode = 0;
         sprite_set_action((struct SpriteObj *)((u8 *)body->data + 8), 0, 0, 0);
-        ((struct ModeBits *)&body->data->mode7E)->mode = 1;
+        ((struct ModeBits *)&body->data->sub8.mode)->mode = 1;
         body->state = slide_and_settle;
     }
 }

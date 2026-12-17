@@ -13,31 +13,36 @@ struct ActorPart
     s32 targetX;
     s32 targetY;
     s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
+    struct HeroExt *ext;
+    u8 fillerE8[0xEC - 0xE8];
     s16 slot;
     u8 fillerEE[0xF0 - 0xEE];
     struct ActorInfo *info;
     u8 counter; /* release_object_data keeps info while this is above 5 */
     u8 fillerF5;
-    s16 unkF6; /* 0 once the actor is finished (obj_stop_a stops it then) */
+    s16 hp; /* 0 once the actor is finished (obj_stop_a stops it then) */
     s16 maxHp;
     u8 fillerFA[0xFC - 0xFA];
-    s16 cursorBX;
-    s16 cursorBY;
+    s16 sp;
+    s16 maxSp;
     u8 filler100[0x102 - 0x100];
     s16 power; /* attack stat used by the contact damage formula */
     s16 defense; /* subtracted in the damage formula */
-    u8 filler106[0x10A - 0x106];
+    s16 speed; /* sets how fast its hops go */
+    s16 unk108;
     u16 powScale; /* attack multiplier, 0x100 = 1.0 (status bits 2-3) */
     u16 defScale; /* defense multiplier, 0x100 = 1.0 (status bits 4-5) */
-    u8 filler10E[0x111 - 0x10E];
+    u8 filler10E[0x110 - 0x10E];
+    u8 flags110;
     u8 unk111; /* bit 1: being knocked back, bit 3: hit by hero B's first hit */
     u8 filler112;
     u8 heldItem; /* 0x80 | id of the item stolen by obj_random_slot_link_then_next, 0xFF none */
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
     u8 filler118[0x11E - 0x118];
     u16 unk11E;
-    u8 filler120[0x130 - 0x120];
+    u8 filler120[0x122 - 0x120];
+    s16 dropState; /* bits 7-8: the drop roll is done */
+    u8 filler124[0x130 - 0x124];
 };
 
 #endif /* GUARD_STRUCT_ACTOR_PART_H */

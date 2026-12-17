@@ -476,9 +476,9 @@ void obj_rebuild_after_motion(struct ActorObj *item)
         switch (t)
         {
         case 0: /* HP */
-            cursor = menu_cursor_pos(owner->part->unkF6, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
-            popup_digit_spawn(cursor - owner->part->unkF6, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
-            owner->part->unkF6 = cursor;
+            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
+            owner->part->hp = cursor;
             break;
         case 1: /* cure: clear the status ailments */
             anim_stop_mode((struct AnimObj *)owner->part);
@@ -490,17 +490,17 @@ void obj_rebuild_after_motion(struct ActorObj *item)
             anim_clear_high_bits((struct AnimObj *)owner->part);
             break;
         case 10: /* SP */
-            cursor = menu_cursor_pos(owner->part->cursorBX, owner->part->cursorBY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
-            popup_digit_spawn(cursor - owner->part->cursorBX, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
-            owner->part->cursorBX = cursor;
+            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            popup_digit_spawn(cursor - owner->part->sp, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
+            owner->part->sp = cursor;
             break;
         case 11: /* HP and SP */
-            cursor = menu_cursor_pos(owner->part->cursorBX, owner->part->cursorBY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
-            popup_digit_spawn(cursor - owner->part->cursorBX, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4, owner->unkC5, 1);
-            owner->part->cursorBX = cursor;
-            cursor = menu_cursor_pos(owner->part->unkF6, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
-            popup_digit_spawn(cursor - owner->part->unkF6, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4, owner->unkC5, 1);
-            owner->part->unkF6 = cursor;
+            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            popup_digit_spawn(cursor - owner->part->sp, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4, owner->unkC5, 1);
+            owner->part->sp = cursor;
+            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4, owner->unkC5, 1);
+            owner->part->hp = cursor;
             break;
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posH / 0x100 - 2, owner);

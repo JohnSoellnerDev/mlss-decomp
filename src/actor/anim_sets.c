@@ -170,7 +170,7 @@ void link_actors_when_ready(struct ActorObj *obj)
     struct ActorObj *hero;
 
     hero = &gWorld->slots[HERO_SLOT_A]->body;
-    if (hero->part->unkF6 != 0 && hero->posH <= 0)
+    if (hero->part->hp != 0 && hero->posH <= 0)
     {
         if (obj->dx == 0)
         {
@@ -179,7 +179,7 @@ void link_actors_when_ready(struct ActorObj *obj)
         }
     }
     hero = &gWorld->slots[HERO_SLOT_B]->body;
-    if (hero->part->unkF6 != 0 && hero->posH <= 0)
+    if (hero->part->hp != 0 && hero->posH <= 0)
     {
         if (obj->dy == 0)
         {
@@ -634,7 +634,7 @@ void step_countdown_then_select(struct ActorObj *obj)
     obj->dx--;
     if (obj->dx <= 0)
     {
-        if (obj->part->unkF6 == 0)
+        if (obj->part->hp == 0)
         {
             obj_stop((struct Actor *)obj);
         }

@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
@@ -93,8 +93,8 @@ void owner_take_link_state(struct HeroBody *body)
     link = body->unkA8;
     if (link == 0)
     {
-        ((struct HeroFlag111Bits *)&body->data->flags111)->bit1 = 0;
-        if (body->data->unkF6 == 0)
+        ((struct HeroFlag111Bits *)&body->data->unk111)->bit1 = 0;
+        if (body->data->hp == 0)
             obj_stop((struct Actor *)body);
         else
             body->state = (void (*)(struct HeroBody *))link;
@@ -106,7 +106,7 @@ void owner_take_link_state(struct HeroBody *body)
  * scale reset, then the state moves to hero_pair_place_finish_ab. Schedules the partner's pose task. */
 u32 hero_pair_setup(struct HeroBody *body)
 {
-    struct HeroData *data;
+    struct ActorPart *data;
     struct Hero *hero_a;
     struct Hero *hero_b;
     struct HeroBody *hero_a_body;
@@ -119,9 +119,9 @@ u32 hero_pair_setup(struct HeroBody *body)
 
     party = &gParty;
     data = body->data;
-    pose = data->poseIndex;
+    pose = data->slot;
     entry = *party - ((((pose << 4) - pose) << 2) + 0x3C);
-    data->poseValue = *(u16 *)(entry + 0x2A);
+    data->damageScale = *(u16 *)(entry + 0x2A);
     hero_a = gWorld->slots[HERO_SLOT_A];
     hero_a_body = &hero_a->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
@@ -155,7 +155,7 @@ void hero_pair_place_finish_ab(struct HeroBody *body)
     struct Hero *heroB;
     struct HeroBody *bodyA;
     struct HeroBody *bodyB;
-    struct HeroData *data;
+    struct ActorPart *data;
     s32 none;
     s32 x;
     s32 y;

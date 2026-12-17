@@ -432,7 +432,7 @@ void obj_counter_release(struct ActorObj *obj)
         sub->handler68 = (void (*)(struct ActorObj *))on_arrive;
         sub->unk6C = (u32)obj->unk6C;
         obj->unk6C = 0;
-        if (sub->part->unkF6 != 0)
+        if (sub->part->hp != 0)
         {
             sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
             obj->state = obj_arc_motion_step;

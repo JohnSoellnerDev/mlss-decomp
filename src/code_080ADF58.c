@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_span.h"
 #include "struct/obj_flags.h"
 #include "struct/world.h"
@@ -94,7 +94,7 @@ void pair_regroup(struct HeroBody *body)
     spawned = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body_a, 0, (struct PoolObj *)0);
     ((struct HeroLowFlagBits *)&spawned->flags)->bit0 = 1;
     ((struct HeroLowFlagBits *)&spawned->flags)->bit2 = 1;
-    last_place = partner->data->count;
+    last_place = partner->data->counter;
     place = last_place;
     body_a->place = last_place;
     body_a->unkA0 = 0;
@@ -102,7 +102,7 @@ void pair_regroup(struct HeroBody *body)
     {
         if (++place == 6)
             place = 0;
-        if (place == partner->data->count)
+        if (place == partner->data->counter)
             break;
         slot = &gWorld->slots[place]->body;
         slot->place = -2;

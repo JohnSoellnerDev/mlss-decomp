@@ -2,7 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite_mode_bits.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "actor/actor_motion.h"
@@ -34,7 +34,7 @@ struct Body
     s32 posY;
     s32 posZ;
     u8 filler1C[0x28 - 0x1C];
-    struct BodyData *data;
+    struct ActorPart *data;
     struct Body *partner;
     struct Body *child;
     u8 filler34[0x38 - 0x34];
@@ -236,11 +236,11 @@ void step_and_detach_child(struct Body *body)
     step_motion(body);
     if ((body->flags & 0x20) != 0)
     {
-        struct Body *member = body->data->member;
+        struct Body *member = (struct Body *)body->data->sub8.owner;
         s32 minusOne = -1;
 
         set_slot_value(0xAD, minusOne);
-        resolve_contact_action((struct PartnerObj *)member, (struct PartnerObj *)partner, 0, 0, (member->data->pose != minusOne) ? 0x13 : 0x12);
+        resolve_contact_action((struct PartnerObj *)member, (struct PartnerObj *)partner, 0, 0, (member->data->slot != minusOne) ? 0x13 : 0x12);
         partner->unkB8 = 0x193;
         effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, (struct ActorObj *)partner);
         obj_detach_active(body->sprite);
@@ -251,7 +251,7 @@ void step_and_detach_child(struct Body *body)
 /* Releases the body once its data group has gone idle (group state 0). */
 void remove_when_group_idle(struct Body *body)
 {
-    if (body->data->group->unk21 == 0)
+    if (((struct Sprite *)body->data->sub8.pose)->unk21 == 0)
     {
         obj_release((struct PoolObj *)body);
     }
@@ -388,11 +388,11 @@ void build_part_chain(struct Body *body)
  * position, starts both moving there, then hands the body to settle_members_then_orbit. */
 void arrange_group_on_ellipse(struct Body *body)
 {
-    place_targets(body, body->data->posX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
-                  body->data->posY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A),
+    place_targets(body, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
+                  body->data->sub8.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A),
                   0x3C, 0x100);
-    place_targets(body->child, body->data->posX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
-                  body->data->posY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B),
+    place_targets(body->child, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
+                  body->data->sub8.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B),
                   0x3C, 0x100);
     set_motion_start(body, 0x200);
     set_motion_start(body->child, 0x200);
@@ -644,8 +644,8 @@ void orbit_parts_sway(struct Body *body)
     }
     else
     {
-        place_targets(body, body->data->posX / 0x100, body->data->posY / 0x100, 0x20, 0x100);
-        place_targets(body->child, body->data->posX / 0x100, body->data->posY / 0x100, 0x20, 0x100);
+        place_targets(body, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
+        place_targets(body->child, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
         set_motion_start(body, 0x400);
         set_motion_start(body->child, 0x400);
         body->state = (void *)land_group_with_effect;

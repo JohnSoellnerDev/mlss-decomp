@@ -685,7 +685,7 @@ u32 roll_action_chance(struct ActorObj *obj, struct ActorObj *target)
     u8 roll;
 
     roll = mt19937_next() % 100;
-    if (roll <= 50 && target->part->unkF6 != 0)
+    if (roll <= 50 && target->part->hp != 0)
     {
         anim_bit200_step((struct AnimObj *)target->part, 200);
         sprite_set_action((struct SpriteObj *)target, 0, 0, 0);

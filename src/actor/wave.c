@@ -202,11 +202,11 @@ void obj_countdown_place_and_setup(struct ActorObj *obj)
                 damage = 1;
             }
             heal = (((damage << 4) - damage) << 2) / 100; /* 60% */
-            newHp = menu_cursor_pos(part->unkF6, part->maxHp, heal);
+            newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
             popupZ = signed_byte_e4((struct PartObj *)obj->part);
-            gained = newHp - obj->part->unkF6;
+            gained = newHp - obj->part->hp;
             popup_digit_spawn(gained, arc_px(obj->baseX), arc_px(obj->baseY), popupZ, 1);
-            obj->part->unkF6 = newHp;
+            obj->part->hp = newHp;
             obj->state = (void (*)(struct ActorObj *))obj_pose_action_5;
         }
     }

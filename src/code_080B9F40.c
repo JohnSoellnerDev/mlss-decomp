@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
@@ -40,7 +40,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
 {
     struct HeroBody *heroA;
     struct HeroBody *heroB;
-    struct HeroData *data;
+    struct ActorPart *data;
     s16 *span;
 
     gWorld->unk0E = 2;
@@ -61,7 +61,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
-        if (heroB->data->poseIndex == -1)
+        if (heroB->data->slot == -1)
         {
             sprite_set_action((struct SpriteObj *)heroB, 0, 0x2002, 0);
         }
@@ -87,7 +87,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
     }
     if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
     {
-        if (heroA->data->poseIndex == -1)
+        if (heroA->data->slot == -1)
         {
             sprite_set_action((struct SpriteObj *)heroA, 0, 0x2002, 0);
         }

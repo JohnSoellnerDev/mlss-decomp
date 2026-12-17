@@ -16,7 +16,7 @@ struct Body
     u8 filler1E[0x24 - 0x1E];
     u16 count;
     u8 filler26[0x28 - 0x26];
-    struct BodyData *data;
+    struct ActorPart *data;
     struct Body *partner;
     struct Body *child;
     u8 filler34[0x38 - 0x34];

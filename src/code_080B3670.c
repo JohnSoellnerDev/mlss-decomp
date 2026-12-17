@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
@@ -95,7 +95,7 @@ void hero_pair_finish(struct HeroBody *body)
     struct HeroBody *bodyA;
     struct Hero *heroB;
     struct HeroBody *bodyB;
-    struct HeroData *data;
+    struct ActorPart *data;
     s32 t;
     s32 homeX;
     s32 homeY;
@@ -130,7 +130,7 @@ void hero_pair_finish(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            if (bodyB->data->poseIndex == -1)
+            if (bodyB->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)bodyB, 0, 0x2002, 0);
             }
@@ -168,7 +168,7 @@ void hero_pair_finish(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            if (bodyA->data->poseIndex == -1)
+            if (bodyA->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)bodyA, 0, 0x2002, 0);
             }

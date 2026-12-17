@@ -2,7 +2,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
@@ -42,7 +42,7 @@ s32 rand_below(s32 range, u32 seed);
    hands over to hero_pair_place_mirror and schedules the partner's pose task. Returns 1. */
 s32 hero_pair_start_c(struct HeroBody *body)
 {
-    struct HeroData *data;
+    struct ActorPart *data;
     struct HeroBody *heroA;
     struct HeroBody *heroB;
     struct HeroBody *partner;
@@ -53,9 +53,9 @@ s32 hero_pair_start_c(struct HeroBody *body)
     u8 **party = &gParty;
 
     data = body->data;
-    pose = data->poseIndex;
+    pose = data->slot;
     poseRecord = *party - (pose * 60 + 0x3C);
-    data->poseValue = *(u16 *)(poseRecord + 0x2A);
+    data->damageScale = *(u16 *)(poseRecord + 0x2A);
     world = gWorld;
     heroA = &world->slots[HERO_SLOT_A]->body;
     heroB = &world->slots[HERO_SLOT_B]->body;

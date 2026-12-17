@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
@@ -92,7 +92,7 @@ void hero_b_active_link_partner_anchor(struct HeroBody *body)
         body_b->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gUnk_0800E210 + 0x1E7C));
         body_b->count++;
-        if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
+        if (partner->data->hp > 0 || (partner->data->unk111 & 2) != 0)
         {
             effect_spawn_at(0x7D, partner->targetX / 0x100 + partner->ofsX,
                             partner->targetY / 0x100 + partner->ofsY, 0, (struct ActorObj *)partner);
@@ -130,7 +130,7 @@ void hero_pair_place_both_finish_sprite(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            if (bodyB->data->poseIndex == -1)
+            if (bodyB->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)bodyB, 0, HERO_ACTION_STAND, 0);
             else
                 sprite_set_action((struct SpriteObj *)bodyB, 0, HERO_ACTION_STAND_POSED, 0);
@@ -161,7 +161,7 @@ void hero_pair_place_both_finish_sprite(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            if (bodyA->data->poseIndex == -1)
+            if (bodyA->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)bodyA, 0, HERO_ACTION_STAND, 0);
             else
                 sprite_set_action((struct SpriteObj *)bodyA, 0, HERO_ACTION_STAND_POSED, 0);
@@ -197,7 +197,7 @@ void hero_a_spawn_linked_child(struct HeroBody *body)
     struct HeroBody *aChild;
     u16 height;
 
-    ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 1;
+    ((struct HeroDataFlagBits *)&partner->data->unk111)->partnerLinked = 1;
     body_a->unkA0 = body_a->unkA0 - 1;
     child = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body_a, 0, (struct PoolObj *)0);
     /* drawn right above hero A, 14 px ahead and 16 px up */

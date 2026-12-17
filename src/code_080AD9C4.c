@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
@@ -79,7 +79,7 @@ void hero_b_join_partner(struct HeroBody *body)
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *target = body->partner;
-    struct HeroData *targetData;
+    struct ActorPart *targetData;
     u32 result;
 
     step_motion((struct Actor *)body_b);
@@ -108,7 +108,7 @@ void hero_b_join_partner(struct HeroBody *body)
             else
             {
                 targetData = target->data;
-                if (targetData->unkF6 > 0 || (targetData->flags111 & 2) != 0)
+                if (targetData->hp > 0 || (targetData->unk111 & 2) != 0)
                 {
                     s32 x = target->targetX / 0x100 + target->ofsX;
                     s32 y = target->targetY / 0x100 + target->ofsY;
@@ -190,7 +190,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            if (body_b->data->poseIndex == -1)
+            if (body_b->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
@@ -219,7 +219,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            if (body_a->data->poseIndex == -1)
+            if (body_a->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);

@@ -6,7 +6,6 @@
 #include "struct/actor_flags77.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
-#include "struct/actor_data.h"
 #include "struct/actor.h"
 #include "struct/pose.h"
 #include "ram_routines.h"
@@ -355,8 +354,8 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
     if (obj->pose->flags & 8)
     {
         u8 *flagsPtr;
-        obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x3800;
-        obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+        obj->targetX = ((struct ActorPart *)obj->owner->data)->targetX + 0x3800;
+        obj->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
         flagsPtr = &obj->flags;
         *flagsPtr |= 0x20;
@@ -380,8 +379,8 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         u8 *flags;
         sound_stop_song(0x11C);
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-        obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x1600;
-        obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+        obj->targetX = ((struct ActorPart *)obj->owner->data)->targetX + 0x1600;
+        obj->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
         *flags |= 0x20; /* target is absolute, not relative to the current position */
@@ -416,8 +415,8 @@ void obj_follow_owner_step(struct Actor *obj)
 
             sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             obj->targetH = obj->param9C;
-            obj->targetX = ((struct ActorData *)obj->owner->data)->targetX;
-            obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+            obj->targetX = ((struct ActorPart *)obj->owner->data)->targetX;
+            obj->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
             obj->dx = base_to_px(obj->baseX);
             obj->dy = base_to_px(obj->baseY);
             obj->dh = base_to_px(obj->baseH);
@@ -449,8 +448,8 @@ void obj_follow_owner_step(struct Actor *obj)
             u8 *flagsPtr;
 
             rnd = mt19937_next();
-            obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x2600 + ((rnd & 0x1D) << 8);
-            obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+            obj->targetX = ((struct ActorPart *)obj->owner->data)->targetX + 0x2600 + ((rnd & 0x1D) << 8);
+            obj->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
             obj->targetH = obj->baseH;
             flagsPtr = &obj->flags;
             *flagsPtr |= 0x20;
@@ -462,11 +461,11 @@ void obj_follow_owner_step(struct Actor *obj)
     }
 }
 
-static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorData *ownerData, u32 kind, s32 sp8)
+static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart *ownerData, u32 kind, s32 sp8)
 {
-    struct ActorData *part = (struct ActorData *)obj->data;
+    struct ActorPart *part = (struct ActorPart *)obj->data;
     return (struct Actor *)obj_spawn((struct PoolObj *)part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
-                     base_to_px(ownerData->ground), ((u32)obj->pose->flags11 << 25) >> 31, sp8);
+                     base_to_px(ownerData->targetH), ((u32)obj->pose->flags11 << 25) >> 31, sp8);
 }
 
 static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
@@ -485,7 +484,7 @@ void part_arc_land_spawn(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *owner;
-    struct ActorData *ownerData;
+    struct ActorPart *ownerData;
     s32 fromApex;
     s32 apexHeight;
     s32 variant;
@@ -507,8 +506,8 @@ void part_arc_land_spawn(struct Actor *obj)
             }
             owner = obj->owner;
             owner->state = actor_landing_idle;
-            ownerData = (struct ActorData *)owner->data;
-            ownerAltMode = (ownerData->modeBits & 3) != 0;
+            ownerData = (struct ActorPart *)owner->data;
+            ownerAltMode = (ownerData->unk11E & 3) != 0;
             variant = obj->targetX;
             switch (variant)
             {
@@ -702,8 +701,8 @@ void obj_restart_follow(struct Actor *obj)
     if (index == 0)
     {
         u8 *flags;
-        obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x1600;
-        obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+        obj->targetX = ((struct ActorPart *)obj->owner->data)->targetX + 0x1600;
+        obj->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
         *flags |= 0x20;
@@ -720,7 +719,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
     obj->paramA0 = 2;
-    if (((struct ActorData *)obj->owner->data)->partner == -1)
+    if (((struct ActorPart *)obj->owner->data)->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -737,7 +736,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->paramA0 = 1;
-    if (((struct ActorData *)obj->owner->data)->partner == -1)
+    if (((struct ActorPart *)obj->owner->data)->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -754,7 +753,7 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->paramA0 = 0;
-    if (((struct ActorData *)obj->owner->data)->partner == -1)
+    if (((struct ActorPart *)obj->owner->data)->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -836,8 +835,8 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->step = 0;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
-        child->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x3600;
-        child->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+        child->targetX = ((struct ActorPart *)obj->owner->data)->targetX + 0x3600;
+        child->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
         child->targetH = child->baseH;
         child->dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
@@ -892,7 +891,7 @@ void obj_child_arc_land(struct Actor *obj)
     if (base_to_px(obj->h) <= 8)
     {
         obj->h = 8;
-        obj->posZ = ((struct ActorData *)obj->owner->data)->targetY + 2;
+        obj->posZ = ((struct ActorPart *)obj->owner->data)->targetY + 2;
         effect = 0x10A5;
         px = base_to_px(obj->baseX);
         py = base_to_px(obj->baseY);
@@ -926,8 +925,8 @@ void obj_wait_free_action5(struct Actor *obj)
     {
         u8 *flags;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-        obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x3800;
-        obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
+        obj->targetX = ((struct ActorPart *)obj->owner->data)->targetX + 0x3800;
+        obj->targetY = ((struct ActorPart *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
         flags = &obj->flags;
         *flags |= 0x20;
@@ -946,13 +945,13 @@ void obj_spawn_child_append(struct Actor *obj)
 {
     struct Actor *spawned;
     struct Actor *tail;
-    struct ActorData *data;
+    struct ActorPart *data;
 
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
-        data = (struct ActorData *)obj->data;
+        data = (struct ActorPart *)obj->data;
         spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseH / 0x100 + 4, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
@@ -1078,7 +1077,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
-    if (other != (struct Actor *)((struct ActorData *)other->data)->members)
+    if (other != (struct Actor *)(struct ActorBody *)((struct ActorPart *)other->data)->sub8.child)
     {
         result = 1;
     }

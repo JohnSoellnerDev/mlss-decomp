@@ -2,7 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite_node.h"
-#include "struct/actor_data.h"
+#include "struct/actor_part.h"
 #include "struct/actor_flag_bits.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
@@ -170,7 +170,7 @@ void start_anim10(struct ActorBody *body)
     {
         sprite_set_action((struct SpriteObj *)body, 0xA, 0x40BF, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             body->handle = 0x4000;
             body->handleB = 0;
@@ -255,7 +255,7 @@ void rise_stop_b(struct ActorBody *body)
 {
     body->y += 0x100;
     body->z = 0x2600;
-    if (body->data->effect != 0)
+    if (body->data->hp != 0)
     {
         body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x28);
         body->handleB = 0;
@@ -356,7 +356,7 @@ void start_wander_timers(struct ActorBody *body)
     if (body->sprite->flags & 0x8)
     {
         obj_detach_active(body->sprite);
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x20);
             body->handleB = 0;
@@ -471,7 +471,7 @@ void set_focus_pos_a(struct ActorBody *body)
     body->z = 0x7800;
     body->targetZ = 0x7800;
     body->unk78 = (body->unk78 & 0x1F) | 0x20;
-    if (body->data->effect != 0)
+    if (body->data->hp != 0)
     {
         destX = (s16)obj_last_x(gWorld->focus24C) + 0xE0;
         destY = (s16)obj_last_y(gWorld->focus24C) + 0x5C;

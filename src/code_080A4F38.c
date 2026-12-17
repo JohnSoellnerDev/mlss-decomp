@@ -2,7 +2,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_node.h"
@@ -69,7 +69,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
     struct HeroBody *bodyA = &world->slots[HERO_SLOT_A]->body;
     struct Hero *heroB = world->slots[HERO_SLOT_B];
     struct HeroBody *bodyB = &heroB->body;
-    struct HeroData *data;
+    struct ActorPart *data;
     u8 *mode;
     struct HeroSprite *sprite;
     s16 *span;
@@ -103,7 +103,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
         }
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {
-            if (bodyB->data->poseIndex == -1)
+            if (bodyB->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)bodyB, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)bodyB, 0, 0x204F, 0);
@@ -144,7 +144,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
         mode = &bodyA->mode;
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            if (bodyA->data->poseIndex == -1)
+            if (bodyA->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)bodyA, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)bodyA, 0, 0x204F, 0);

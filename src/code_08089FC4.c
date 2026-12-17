@@ -176,7 +176,7 @@ void height_step_finish(struct ActorObj *obj)
         partner->handler68 = (void (*)(struct ActorObj *))on_arrive;
         partner->unk6C = obj->unk6C;
         obj->unk6C = index;
-        if (partner->part->unkF6 != 0)
+        if (partner->part->hp != 0)
         {
             partner->state = wait_pose_then_index;
             sprite_set_action((struct SpriteObj *)partner, 6, 0, 0);

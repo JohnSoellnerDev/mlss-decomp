@@ -7,7 +7,7 @@
 #include "struct/sprite_node.h"
 #include "struct/body_ground.h"
 #include "struct/actor_body.h"
-#include "struct/actor_data.h"
+#include "struct/actor_part.h"
 #include "actor/companion_jump_land.h"
 #include "actor/float_parts.h"
 #include "battle/partner_contact.h"
@@ -35,7 +35,7 @@ struct PartNode
     u8 flags1B;
 };
 
-struct ActorData;
+struct ActorPart;
 struct ActorBody;
 
 typedef void (*BodyFunc)(struct ActorBody *body);
@@ -88,7 +88,7 @@ void spawn_hero_children(struct ActorBody *body)
     s32 flags;
     s32 i;
 
-    body->data->childCount = 0;
+    body->data->sub8.paramA8 = 0;
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
         hero = (struct ActorBody *)((u8 *)gWorld->slots[i] + 8);
@@ -107,7 +107,7 @@ void spawn_hero_children(struct ActorBody *body)
             child->z = 0xA000;
             child->partner = hero;
             child->state = pose_offset_place;
-            body->data->childCount++;
+            body->data->sub8.paramA8++;
         }
     }
     body->data->heldItem = 1;
@@ -125,7 +125,7 @@ void spawn_pending_child(struct ActorBody *body)
     u8 *flagsPtr;
     s32 flags;
 
-    childCount = body->data->childCount;
+    childCount = body->data->sub8.paramA8;
     if (childCount == 0)
     {
         child = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x8031, (struct PoolObj *)0);
@@ -242,7 +242,7 @@ void spawn_twelve_parts(struct ActorBody *body)
 void pose_offset_place(struct ActorBody *body)
 {
     place_targets((struct Actor *)body, body->targetX / 0x100, body->targetY / 0x100,
-                  (body->partner->data->partner == -1) ? 0x22 : 0x26, 0x100);
+                  (body->partner->data->slot == -1) ? 0x22 : 0x26, 0x100);
     set_motion_start((struct Actor *)body, 0x300);
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default((struct SpriteObj *)body);
@@ -278,7 +278,7 @@ void focus_follow_fall_step(struct ActorBody *body)
     }
     if (moving == 0)
     {
-        body->data->childCount--;
+        body->data->sub8.paramA8--;
         body->state = body_fall_and_land;
     }
 }

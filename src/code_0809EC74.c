@@ -2,7 +2,7 @@
 #include "ram_routines.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/body.h"
 #include "actor/actor_candidates.h"
@@ -26,7 +26,7 @@ void step_motion_or_remove(struct Body *body)
    leaves the body waiting in stop_anim_when_shown. */
 void anim_b_then_wait(struct Body *body)
 {
-    if (body->data->unk113 == 0)
+    if (body->data->heldItem == 0)
     {
         s32 bits;
         s32 flags;
@@ -67,39 +67,39 @@ void stop_anim_when_shown(struct Body *body)
 void move_between_poses(struct Body *body)
 {
     struct Body *partner = body->partner;
-    struct BodyData *data = partner->data;
-    struct BodyData *second;
-    struct BodyData *first;
+    struct ActorPart *data = partner->data;
+    struct ActorPart *second;
+    struct ActorPart *first;
 
-    if (data->pose == -1)
+    if (data->slot == -1)
     {
         first = data;
-        second = (struct BodyData *)((u8 *)data + 0x130);
+        second = (struct ActorPart *)((u8 *)data + 0x130);
     }
-    else if (data->pose == -2)
+    else if (data->slot == -2)
     {
-        first = (struct BodyData *)((u8 *)data - 0x130);
+        first = (struct ActorPart *)((u8 *)data - 0x130);
         second = data;
     }
-    if (first->pose != 0)
+    if (first->slot != 0)
     {
-        if (second->pose != 0)
+        if (second->slot != 0)
         {
             body->landX = (first->targetX + second->targetX) / 2 + body->unkA4 * 0x100;
             body->landY = (first->targetY + second->targetY) / 2 + 0x200;
         }
         else
         {
-            body->landX = first->posX + body->unkA4 * 0x100;
-            body->landY = first->posY + 0x200;
+            body->landX = first->sub8.baseX + body->unkA4 * 0x100;
+            body->landY = first->sub8.baseY + 0x200;
         }
     }
     else
     {
-        body->landX = second->posX + body->unkA4 * 0x100;
-        body->landY = second->posY + 0x200;
+        body->landX = second->sub8.baseX + body->unkA4 * 0x100;
+        body->landY = second->sub8.baseY + 0x200;
     }
-    body->swing = partner->data->targetZ;
+    body->swing = partner->data->targetH;
     *((u8 *)body + 0x79) |= 0x20;
     body->speed = 0x600;
     body->rate = 0;
@@ -116,7 +116,7 @@ void spawn_child_part(struct Body *body)
     struct Sprite *spr = (struct Sprite *)body->sprite;
     struct Body *child;
     struct Body *partner;
-    struct BodyData *partnerData;
+    struct ActorPart *partnerData;
     s32 pose;
     s32 minusOne;
     s32 art;
@@ -130,7 +130,7 @@ void spawn_child_part(struct Body *body)
 
     if ((spr->flags & 8) != 0)
     {
-        pose = body->partner->data->pose;
+        pose = body->partner->data->slot;
         minusOne = -1;
         art = 0x4063;
         if (pose == minusOne)
@@ -162,7 +162,7 @@ void spawn_child_part(struct Body *body)
         partnerData = partner->data;
         dx = (partnerData->targetX - child->targetX) / 4;
         dy = (partnerData->targetY - child->targetY) / 4;
-        dz = (partnerData->targetZ - child->targetZ + 0x800) / 4;
+        dz = (partnerData->targetH - child->targetZ + 0x800) / 4;
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
         child->timer = body->unk9C;
         jumpDX = (s16)child->timer;
@@ -184,7 +184,7 @@ void spawn_child_part(struct Body *body)
    plays action 0x13 and waits in set_state_when_shown, and this part is released. */
 void companion_jump_land_step_toward_partner(struct Body *body)
 {
-    struct BodyData *data = body->data;
+    struct ActorPart *data = body->data;
     struct Body *partner = body->partner;
     s16 *speed = &body->timer;
     s16 offsetX;
@@ -194,9 +194,9 @@ void companion_jump_land_step_toward_partner(struct Body *body)
 
     *speed += body->jumpDY;
     move_step(&offsetX, &offsetY, &offsetZ,
-              partner->data->targetX - data->posX,
-              partner->data->targetY - data->posY,
-              partner->data->targetZ - (data->posZ + aimHeight),
+              partner->data->targetX - data->sub8.baseX,
+              partner->data->targetY - data->sub8.baseY,
+              partner->data->targetH - (data->sub8.baseH + aimHeight),
               *speed);
     body->x = body->targetX + offsetX;
     body->y = body->targetY + offsetY;

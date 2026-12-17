@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_HERO_BODY_H
 
 #include "global.h"
+#include "struct/actor_part.h"
 #include "struct/hero_span.h"
 
 /* A hero's body object (body_set_pose): position in 1/256 pixels, and its hero data, whose byte
@@ -21,7 +22,7 @@ struct HeroBody
     u8 filler22[0x24 - 0x22];
     u16 count;
     u16 timer2;
-    struct HeroData *data;
+    struct ActorPart *data;
     struct HeroBody *partner;
     struct HeroBody *child;
     struct HeroNode *node;

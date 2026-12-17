@@ -295,7 +295,7 @@ void hero_b_link_a(struct ActorObj *obj)
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)obj, 0, 0, (u32)(gRoom149Layer0 + 0x59));
     body->unk24++;
     head = obj->part;
-    if (head->unkF6 > 0 || (head->unk111 & 2) != 0)
+    if (head->hp > 0 || (head->unk111 & 2) != 0)
     {
         s32 x = obj->baseX / 0x100 + obj->offsetC3;
         s32 y = obj->baseY / 0x100 + obj->offsetC4;
@@ -553,7 +553,7 @@ void hero_b_link_b(struct ActorObj *target)
         resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, (u32)(gText + 0x5F065));
         body->unk24++;
         head = target->part;
-        if (head->unkF6 > 0 || (head->unk111 & 2) != 0)
+        if (head->hp > 0 || (head->unk111 & 2) != 0)
         {
             s32 x = target->baseX / 0x100 + target->offsetC3;
             s32 y = target->baseY / 0x100 + target->offsetC4;
@@ -568,7 +568,7 @@ void hero_b_link_b(struct ActorObj *target)
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, (u32)(gText + 0x5F065));
     body->unk24++;
     head = target->part;
-    if (head->unkF6 > 0 || (head->unk111 & 2) != 0)
+    if (head->hp > 0 || (head->unk111 & 2) != 0)
     {
         s32 x = target->baseX / 0x100 + target->offsetC3;
         s32 y = target->baseY / 0x100 + target->offsetC4;
@@ -611,7 +611,7 @@ void obj_stop_a(struct ActorObj *obj)
         set_slot_value(0x2E, -1);
         obj->state = 0;
         ((struct PartBits *)&owner->part->unk111)->b1 = 0;
-        if (owner->part->unkF6 == 0)
+        if (owner->part->hp == 0)
         {
             obj_stop((struct Actor *)owner);
         }
@@ -635,7 +635,7 @@ void obj_stop_b(struct ActorObj *obj)
         set_slot_value(0x2E, -1);
         obj->state = 0;
         ((struct PartBits *)&owner->part->unk111)->b1 = 0;
-        if (owner->part->unkF6 == 0)
+        if (owner->part->hp == 0)
         {
             obj_stop((struct Actor *)owner);
         }

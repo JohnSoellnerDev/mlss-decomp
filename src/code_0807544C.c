@@ -376,10 +376,10 @@ void menu_cursor_place_step(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        newHp = menu_cursor_pos(obj->part->unkF6, obj->part->maxHp, 0xA);
+        newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
         popupKind = signed_byte_e4((struct PartObj *)obj->part);
-        popup_digit_spawn(newHp - obj->part->unkF6, obj->baseX / 0x100, obj->baseY / 0x100, popupKind, 1);
-        obj->part->unkF6 = newHp;
+        popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupKind, 1);
+        obj->part->hp = newHp;
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = phase_wait_idle;
         obj->dx = 0x20;
@@ -398,10 +398,10 @@ s32 kind_place_or_finish(struct ActorObj *obj, struct ActorObj *owner)
     switch (obj->param9C)
     {
     case 0:
-        newHp = menu_cursor_pos(owner->part->unkF6, owner->part->maxHp, 5);
+        newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
         popupZ = signed_byte_e4((struct PartObj *)owner->part);
-        popup_digit_spawn(newHp - owner->part->unkF6, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
-        owner->part->unkF6 = newHp;
+        popup_digit_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
+        owner->part->hp = newHp;
         effect_spawn_at(0xF93, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseH / 0x100, owner);
         obj_release((struct PoolObj *)obj);
         return 1;
@@ -571,7 +571,7 @@ void loop_targets_then_move(struct ActorObj *obj)
                 candIdx = (*candToggle + 1) & 1;
                 *candToggle = candIdx;
                 target = &((struct ActorCand *)world->actors[candIdx + 6])->obj;
-                hp = target->part->unkF6;
+                hp = target->part->hp;
                 deadCand = 1;
                 if (hp != 0)
                 {

@@ -2,7 +2,7 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite_entry.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "struct/cc_bits.h"
 #include "struct/orbit_node.h"
 #include "struct/body_flag_bits.h"
@@ -55,7 +55,7 @@ struct Body
     u8 filler1E[0x24 - 0x1E];
     u16 count;
     u8 filler26[0x28 - 0x26];
-    struct BodyData *data;
+    struct ActorPart *data;
     struct Body *partner;
     struct Body *child;
     u8 filler34[0x38 - 0x34];
@@ -550,7 +550,7 @@ void place_members_on_orbit(struct Body *body)
     s32 offsetX;
     s32 stretchedX;
 
-    leader = body->data->leader;
+    leader = (struct Body *)body->data->sub8.child;
     n = 0;
     node = (struct OrbitNode *)((u8 *)body->child + 0xC);
     while (node != NULL)
@@ -709,8 +709,8 @@ u32 pair_heroes_with_partner(struct Body *body)
     u8 *poseEntry;
     u32 anim;
 
-    poseEntry = gParty - (body->data->pose * 60 + 0x3C);
-    body->data->poseVal = ((struct PoseTable *)poseEntry)->value2A;
+    poseEntry = gParty - (body->data->slot * 60 + 0x3C);
+    body->data->damageScale = ((struct PoseTable *)poseEntry)->value2A;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = gWorld->slots[HERO_SLOT_B];
     bodyB = &heroB->body;
@@ -748,12 +748,12 @@ void hero_pose_and_fx(struct Body *body)
 
     hero = gWorld->slots[HERO_SLOT_A];
     bodyA = &hero->body;
-    if (body->data->flags & 0x400)
+    if (body->data->unk11E & 0x400)
     {
         body->speed = 0x199;
         body->sprite->frame = 0x19;
     }
-    if (body->data->flags & 0x800)
+    if (body->data->unk11E & 0x800)
     {
         body->speed = 0x66;
         body->sprite->frame = 6;
@@ -762,12 +762,12 @@ void hero_pose_and_fx(struct Body *body)
     if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
     {
         place_targets(bodyA, bodyA->data->targetX / 0x100 + 0x18, bodyA->data->targetY / 0x100,
-                      bodyA->data->targetZ / 0x100, -1);
+                      bodyA->data->targetH / 0x100, -1);
         set_motion_start(bodyA, 0x300);
     }
     if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
     {
-        if (bodyA->data->pose == -1)
+        if (bodyA->data->slot == -1)
         {
             sprite_set_action((struct SpriteObj *)bodyA, 0, 0x2002, 0);
         }
@@ -819,7 +819,7 @@ void hero_advance_and_pose(struct Body *body)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
         {
-            if (heroBody->data->pose == -1)
+            if (heroBody->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)heroBody, 4, 0x2000, 0);
             }
@@ -880,7 +880,7 @@ void hero_a_move_to_partner_target(struct Body *body)
         }
         if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
         {
-            if (heroA->data->pose == -1)
+            if (heroA->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)heroA, 5, 0x2000, 0);
             }
@@ -1048,7 +1048,7 @@ after:
         x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 14, dx);
         if (step_reached_at(a, x) && ((a->mode & 6) == 2 || (a->mode & 6) == 4))
         {
-            if (a->data->pose == -1)
+            if (a->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)a, 6, 0x2000, 0);
             else
                 sprite_set_action((struct SpriteObj *)a, 6, 0x204D, 0);
@@ -1168,7 +1168,7 @@ done:
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
         {
-            if (heroA->data->pose == -1)
+            if (heroA->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)heroA, 6, 0x2000, 0);
             }
@@ -1212,12 +1212,12 @@ void hero_pair_place_finish_t3cc(struct Body *body)
         if ((hero_a->mode & 6) == 2 || (hero_a->mode & 6) == 4)
         {
             place_targets(hero_a, hero_a->data->targetX / 0x100, hero_a->data->targetY / 0x100,
-                          hero_a->data->targetZ / 0x100, -1);
+                          hero_a->data->targetH / 0x100, -1);
             set_motion_start(hero_a, 0x3CC);
         }
         if ((hero_a->mode & 6) == 2 || (hero_a->mode & 6) == 4)
         {
-            if (hero_a->data->pose == -1)
+            if (hero_a->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)hero_a, 0, 0x2002, 0);
             }
@@ -1237,12 +1237,12 @@ void hero_pair_place_finish_t3cc(struct Body *body)
         if ((hero_b->mode & 6) == 2 || (hero_b->mode & 6) == 4)
         {
             place_targets(hero_b, hero_b->data->targetX / 0x100, hero_b->data->targetY / 0x100,
-                          hero_b->data->targetZ / 0x100, -1);
+                          hero_b->data->targetH / 0x100, -1);
             set_motion_start(hero_b, 0x3CC);
         }
         if ((hero_b->mode & 6) == 2 || (hero_b->mode & 6) == 4)
         {
-            if (hero_b->data->pose == -1)
+            if (hero_b->data->slot == -1)
             {
                 sprite_set_action((struct SpriteObj *)hero_b, 0, 0x2002, 0);
             }

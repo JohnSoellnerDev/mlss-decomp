@@ -1171,7 +1171,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
             partner = (struct ActorObj *)(entry + PARTNER_BODY_OFFSET);
             if ((entry[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_SHAKEN)
             {
-                if (partner->part->unkF6 != 0)
+                if (partner->part->hp != 0)
                 {
                     sprite_set_action((struct SpriteObj *)partner, 0, 0, 0);
                 }
@@ -1185,7 +1185,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
             partner = (struct ActorObj *)(entry + PARTNER_BODY_OFFSET);
             if ((entry[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_SHAKEN)
             {
-                if (partner->part->unkF6 != 0)
+                if (partner->part->hp != 0)
                 {
                     sprite_set_action((struct SpriteObj *)partner, 0, 0, 0);
                 }

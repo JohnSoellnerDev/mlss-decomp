@@ -1,7 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/actor_data.h"
+#include "struct/actor_part.h"
 #include "struct/actor_flag_bits.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
@@ -54,7 +54,7 @@ void release_fx_a(struct ActorBody *body)
         {
             obj_list_push_arg((struct SpriteObj *)body, 0);
         }
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             s32 fx_x = (s16)obj_last_x(world_focus(*world)) + 0x36;
             s32 fx_y = (s16)obj_last_y(world_focus(*world)) + 0x5c;
@@ -81,7 +81,7 @@ void set_focus_pos_b(struct ActorBody *body)
     body->targetX = startX;
     body->z = 0x7800;
     body->targetZ = 0x7800;
-    if (body->data->effect != 0)
+    if (body->data->hp != 0)
     {
         x = (s16)obj_last_x(gWorld->focus24C) + 0xD2;
         y = (s16)obj_last_y(gWorld->focus24C) + 0x7C;
@@ -107,7 +107,7 @@ void release_fx_b(struct ActorBody *body)
         {
             obj_list_push_arg((struct SpriteObj *)body, 0);
         }
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             s32 spotX = (s16)obj_last_x(world_focus(*world)) + 0x28;
             s32 spotY = (s16)obj_last_y(world_focus(*world)) + 0x7c;
@@ -134,7 +134,7 @@ void set_focus_pos_c(struct ActorBody *body)
     body->targetX = startX;
     body->z = 0x7800;
     body->targetZ = 0x7800;
-    if (body->data->effect != 0)
+    if (body->data->hp != 0)
     {
         x = (s16)obj_last_x(gWorld->focus24C) + 0xD9;
         y = (s16)obj_last_y(gWorld->focus24C) + 0x6C;
@@ -156,7 +156,7 @@ void fx_only_a(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             s32 x = (s16)obj_last_x(world_focus(*world)) + 0xb1;
             s32 y = (s16)obj_last_y(world_focus(*world)) + 0x6c;
@@ -189,7 +189,7 @@ void fx_only_b(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             focusX = (s16)obj_last_x(world_focus(*world)) + 0xaa;
             focusY = (s16)obj_last_y(world_focus(*world)) + 0x7c;
@@ -223,7 +223,7 @@ void fx_only_c(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             focusX = (s16)obj_last_x(world_focus(*world)) + 0xb8;
             focusY = (s16)obj_last_y(world_focus(*world)) + 0x5c;
@@ -265,7 +265,7 @@ void follow_focus_while_effect(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             spotX = (s16)obj_last_x(world_focus(*world)) + 0x89;
             spotY = (s16)obj_last_y(world_focus(*world)) + 0x6c;
@@ -287,7 +287,7 @@ void place_on_focus_a(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             x = (s16)obj_last_x(world_focus(*worldRef)) + 0x82;
             y = (s16)obj_last_y(world_focus(*worldRef)) + 0x7c;
@@ -310,7 +310,7 @@ void place_on_focus_b(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             targetX = (s16)obj_last_x(world_focus(*world)) + 0x90;
             targetY = (s16)obj_last_y(world_focus(*world)) + 0x5c;
@@ -341,7 +341,7 @@ void place_on_focus_c(struct ActorBody *body)
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        if (body->data->effect != 0)
+        if (body->data->hp != 0)
         {
             focusX = (s16)obj_last_x(world_focus(*worldPtr)) + 0x2F;
             focusY = (s16)obj_last_y(world_focus(*worldPtr)) + 0x6C;

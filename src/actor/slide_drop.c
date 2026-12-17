@@ -2,7 +2,6 @@
  * jump sequence. */
 
 #include "global.h"
-#include "struct/actor_data.h"
 #include "struct/actor.h"
 #include "struct/pose.h"
 #include "struct/actor_obj.h"
@@ -29,13 +28,13 @@
 void obj_spawn_child_412b(struct Actor *obj)
 {
     struct Actor *child;
-    struct ActorData *part;
+    struct ActorPart *part;
     u32 busy;
 
     busy = is_state_busy();
     if (busy == 0)
     {
-        part = (struct ActorData *)obj->data;
+        part = (struct ActorPart *)obj->data;
         child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 2,
                           ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
@@ -789,9 +788,9 @@ void actor_link_partners_jump(struct ActorObj *obj)
             struct ActorObj *heroA = (struct ActorObj *)((u8 *)world->cand70 + 8);
             struct ActorObj *heroB = (struct ActorObj *)((u8 *)world->cand74 + 8);
 
-            if (heroA->part->unkF6 != 0)
+            if (heroA->part->hp != 0)
                 partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroA, 0xFF);
-            if (heroB->part->unkF6 != 0)
+            if (heroB->part->hp != 0)
                 partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroB, 0xFF);
         }
         if (obj->dx == 0)

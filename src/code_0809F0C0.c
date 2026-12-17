@@ -1,5 +1,5 @@
 #include "global.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/body.h"
 #include "actor/actor_candidates.h"
@@ -23,11 +23,11 @@ s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
 
     if (contact == 0)
     {
-        struct BodyData *attackerData = attacker->data;
-        s32 damageScale = attackerData->poseVal;
-        s32 pow = attackerData->pow;
+        struct ActorPart *attackerData = attacker->data;
+        s32 damageScale = (u32)attackerData->damageScale;
+        s32 pow = attackerData->power;
         u16 powScale = attackerData->powScale;
-        struct BodyData *targetData = target->data;
+        struct ActorPart *targetData = target->data;
         s32 defense = targetData->defense;
         u16 defScale = targetData->defScale;
         s32 product;
@@ -91,11 +91,11 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
 
     if (slot == 0)
     {
-        struct BodyData *attacker = other->data;
-        s32 damageScale = attacker->poseVal;
-        s32 pow = attacker->pow;
+        struct ActorPart *attacker = other->data;
+        s32 damageScale = (u32)attacker->damageScale;
+        s32 pow = attacker->power;
         u16 powScale = attacker->powScale;
-        struct BodyData *defender = body->data;
+        struct ActorPart *defender = body->data;
         s32 defense = defender->defense;
         u16 defScale = defender->defScale;
         s32 product;
@@ -167,19 +167,19 @@ void counter_then_begin_motion(struct Body *body)
 
         if (spriteState == 0)
         {
-            struct BodyData *data = body->data;
+            struct ActorPart *data = body->data;
             s32 flags;
 
-            body->landX = data->posX - 0xA00;
-            body->landY = data->posY;
-            body->swing = data->posZ + 0xD00;
+            body->landX = data->sub8.baseX - 0xA00;
+            body->landY = data->sub8.baseY;
+            body->swing = data->sub8.baseH + 0xD00;
             flags = body->flags;
             flags |= 0x20;
             body->flags = flags;
             body->speed = 0x400;
             body->rate = spriteState;
             start_motion((struct MotionObj *)body);
-            body->jumpDY = data->posZ + 0x680;
+            body->jumpDY = data->sub8.baseH + 0x680;
             body->speedZ = spriteState;
             body->state = (u32)(void *)fall_step_then_remove;
         }
@@ -249,7 +249,7 @@ void start_timed_motion_if_free(struct Body *body)
         struct Body *partner = body->partner;
 
         body->stepLen = body->unkA0;
-        motion_timed((struct Actor *)body, 0xF - partner->data->pose, 0);
+        motion_timed((struct Actor *)body, 0xF - partner->data->slot, 0);
         body->slot50 = (u32)(void *)anim_by_partner_pose;
         set_slot_value(0x62, -1);
     }
@@ -269,11 +269,11 @@ void anim_by_partner_pose(struct Body *body)
 {
     struct Body *partner = body->partner;
 
-    if (partner->data->pose == -1)
+    if (partner->data->slot == -1)
     {
         sprite_set_action((struct SpriteObj *)body, 0x14, 0, 0);
     }
-    if (partner->data->pose == -2)
+    if (partner->data->slot == -2)
     {
         sprite_set_action((struct SpriteObj *)body, 0x15, 0, 0);
     }

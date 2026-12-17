@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/model_ctx.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "struct/half_bit0.h"
 #include "struct/trail_node.h"
 #include "struct/body_flag_bits.h"
@@ -86,7 +86,7 @@ struct HeroBody
     s16 unk1E;
     u16 unk20;
     u8 filler22[0x28 - 0x22];
-    struct BodyData *data;
+    struct ActorPart *data;
     struct HeroBody *partner;
     struct HeroBody *child;
     u8 *unk34;

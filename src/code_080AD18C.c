@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/world.h"
@@ -30,7 +30,7 @@ struct HeroBody
     u8 filler1C[0x24 - 0x1C];
     u16 count;
     u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
+    struct ActorPart *data;
     struct HeroBody *partner;
     struct HeroBody *child;
     u8 filler34[0x38 - 0x34];

@@ -6,7 +6,7 @@
 #include "struct/data.h"
 #include "struct/pose.h"
 #include "struct/hero_sprite.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_span.h"
 #include "ram_routines.h"
 #include "actor/actor_candidates.h"

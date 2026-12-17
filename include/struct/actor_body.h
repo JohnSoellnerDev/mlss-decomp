@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_ACTOR_BODY_H
 
 #include "global.h"
+#include "struct/actor_part.h"
 #include "struct/body_ground.h"
 
 struct ActorBody
@@ -17,7 +18,7 @@ struct ActorBody
     s16 timerB;
     s16 timerC;
     u8 filler22[0x28 - 0x22];
-    struct ActorData *data;
+    struct ActorPart *data;
     struct ActorBody *partner;
     struct ActorBody *child;
     u8 filler34[0x38 - 0x34];

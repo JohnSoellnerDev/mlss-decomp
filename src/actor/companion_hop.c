@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/hero_sprite.h"
-#include "struct/body_data.h"
+#include "struct/actor_part.h"
 #include "ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -43,7 +43,7 @@ struct HeroBody
     s16 unk1E;
     u16 unk20;
     u8 filler22[0x28 - 0x22];
-    struct BodyData *data;
+    struct ActorPart *data;
     struct HeroBody *partner;
     struct HeroBody *child;
     u8 *unk34;
@@ -154,7 +154,7 @@ void spawn_child_pose(struct HeroBody *body)
 void child_jump_to_pose(struct HeroBody *body)
 {
     struct HeroBody *partner = body->partner;
-    struct BodyData *partnerData = partner->data;
+    struct ActorPart *partnerData = partner->data;
     s32 dx = (partnerData->targetX - body->targetX) / 4;
     s32 dy = (partnerData->targetY - body->targetY) / 4;
     s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
@@ -201,7 +201,7 @@ void child_jump_to_pose(struct HeroBody *body)
     }
     body->startX = body->targetX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
     body->startY = body->targetY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
-    body->unk8C = partner->data->targetZ + 0x400;
+    body->unk8C = partner->data->targetH + 0x400;
     switch ((s32)body->unk98 & 3)
     {
     case 0:
@@ -317,7 +317,7 @@ u32 set_pose_mode_6_or_7(struct HeroBody *body)
 {
     body->state = anim2_then_play_flag1;
     body->spriteCallback = (BodyFunc)on_arrive;
-    if (body->partner->data->pose == -1)
+    if (body->partner->data->slot == -1)
         body->unk98 = 6;
     else
         body->unk98 = 7;
@@ -333,7 +333,7 @@ u32 set_pose_mode_0_or_1(struct HeroBody *body)
     body->state = anim2_then_play_flag1;
     body->spriteCallback = (BodyFunc)on_arrive;
     mode = 1;
-    if (body->partner->data->pose == -1)
+    if (body->partner->data->slot == -1)
         body->unk98 = 0;
     else
         body->unk98 = mode;

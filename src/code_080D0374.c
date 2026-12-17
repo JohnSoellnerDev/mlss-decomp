@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
@@ -142,7 +142,7 @@ void hero_a_place_targets_anim5(struct HeroBody *body)
     }
     if (HERO_MODE_ACTIVE(heroA->mode))
     {
-        if (heroA->data->poseIndex == -1)
+        if (heroA->data->slot == -1)
         {
             sprite_set_action((struct SpriteObj *)heroA, 5, 0x2000, 0);
         }
@@ -472,7 +472,7 @@ void hero_pair_place_both_finish_a_idle(struct HeroBody *body)
     struct Hero *hero_b;
     struct HeroBody *body_a;
     struct HeroBody *body_b;
-    struct HeroData *data;
+    struct ActorPart *data;
     s16 *span;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -491,7 +491,7 @@ void hero_pair_place_both_finish_a_idle(struct HeroBody *body)
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
-        if (body_b->data->poseIndex == -1)
+        if (body_b->data->slot == -1)
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
         else
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
@@ -511,7 +511,7 @@ void hero_pair_place_both_finish_a_idle(struct HeroBody *body)
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        if (body_a->data->poseIndex == -1)
+        if (body_a->data->slot == -1)
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
         else
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
@@ -566,13 +566,13 @@ void hero_a_child_link_partner_fx(struct HeroBody *body)
     step_motion((struct Actor *)body_a->child);
     if ((body_a->child->flags & 0x20) != 0)
     {
-        ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 0;
+        ((struct HeroDataFlagBits *)&partner->data->unk111)->partnerLinked = 0;
         set_slot_value(0x55, -1);
         ((struct HeroCcBits *)&body_a->child->cc)->low = 0x46;
         body_a->child->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_a->child, (struct PartnerObj *)partner, 0, 0, 0x0413438C);
         body_a->child->count = body_a->child->count + 1;
-        if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
+        if (partner->data->hp > 0 || (partner->data->unk111 & 2) != 0)
         {
             /* positions are 24.8 fixed point */
             s32 x = (partner->targetX / 256) + partner->ofsX;
@@ -789,7 +789,7 @@ after_zero:
     body->scale = 0x100;
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
+    if (partner->data->hp > 0 || (partner->data->unk111 & 2) != 0)
     {
         s32 ex = partner->targetX / 256 + partner->ofsX;
         s32 ey = partner->targetY / 256 + partner->ofsY;

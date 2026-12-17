@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/hold_actor.h"
 #include "struct/pose_flag_bits.h"
-#include "struct/actor_data.h"
+#include "struct/actor_part.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -375,15 +375,15 @@ struct Pose
  * animation gAnim374, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
 u32 random_jump_setup_list_slot_a(struct Actor *obj)
 {
-    struct ActorData *data;
+    struct ActorPart *data;
     u8 *luigi;
 
     obj->anim = gAnim374;
     luigi = gParty + PARTY_HERO_SIZE;
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
-    data = (struct ActorData *)obj->data;
-    data->slotValue = *(u16 *)(luigi + 0x2A);
+    data = (struct ActorPart *)obj->data;
+    data->damageScale = *(u16 *)(luigi + 0x2A);
     obj->state = random_jump_start_jump_arc_a;
     return 1;
 }
@@ -392,15 +392,15 @@ u32 random_jump_setup_list_slot_a(struct Actor *obj)
  * animation gAnim278, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
 u32 random_jump_setup_list_slot_b(struct Actor *obj)
 {
-    struct ActorData *data;
+    struct ActorPart *data;
     u8 *mario;
 
     obj->anim = gAnim278;
     mario = gParty;
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
-    data = (struct ActorData *)obj->data;
-    data->slotValue = *(u16 *)(mario + 0x2A);
+    data = (struct ActorPart *)obj->data;
+    data->damageScale = *(u16 *)(mario + 0x2A);
     obj->state = random_jump_start_jump_arc_b;
     return 1;
 }
@@ -488,10 +488,10 @@ void random_jump_arc_land_a(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= ((struct ActorData *)obj->data)->ground)
+    if (obj->h <= ((struct ActorPart *)obj->data)->targetH)
     {
         obj->phase = 0;
-        obj->h = ((struct ActorData *)obj->data)->ground;
+        obj->h = ((struct ActorPart *)obj->data)->targetH;
         sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
         obj->state = random_jump_finish_if_pose_visible_a;
     }
@@ -504,10 +504,10 @@ void random_jump_arc_land_b(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= ((struct ActorData *)obj->data)->ground)
+    if (obj->h <= ((struct ActorPart *)obj->data)->targetH)
     {
         obj->phase = 0;
-        obj->h = ((struct ActorData *)obj->data)->ground;
+        obj->h = ((struct ActorPart *)obj->data)->targetH;
         sprite_set_action((struct SpriteObj *)obj, HERO_ACTION_LAND, 0x2000, 0);
         obj->state = random_jump_finish_if_pose_visible_b;
     }
@@ -540,7 +540,7 @@ u32 dispatch_slot_begin_hold(struct Actor *obj)
 {
     s16 slot;
 
-    slot = ((struct ActorData *)obj->data)->partner;
+    slot = ((struct ActorPart *)obj->data)->slot;
     if (slot == HERO_SLOT_MARIO)
     {
         begin_hold_b(obj);
@@ -563,7 +563,7 @@ u32 begin_hold_a(struct Actor *obj)
     entry = gParty + PARTY_HERO_SIZE;
     obj->unk77_6 = 0;
     obj->unk77_5 = 0;
-    ((struct ActorData *)obj->data)->slotValue = *(u16 *)(entry + 0x2A);
+    ((struct ActorPart *)obj->data)->damageScale = *(u16 *)(entry + 0x2A);
     sprite_set_action((struct SpriteObj *)obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->pose->result = 0x60;
     obj->param9C = 1;
@@ -695,10 +695,10 @@ void random_jump_arc_land_c(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= ((struct ActorData *)obj->data)->ground)
+    if (obj->h <= ((struct ActorPart *)obj->data)->targetH)
     {
         obj->phase = 0;
-        obj->h = ((struct ActorData *)obj->data)->ground;
+        obj->h = ((struct ActorPart *)obj->data)->targetH;
         sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
         obj->state = random_jump_finish_if_pose_visible_c;
     }
@@ -712,10 +712,10 @@ void random_jump_arc_land_d(struct Actor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->h = obj->baseH + obj->dh;
-    if (obj->h <= ((struct ActorData *)obj->data)->ground)
+    if (obj->h <= ((struct ActorPart *)obj->data)->targetH)
     {
         obj->phase = 0;
-        obj->h = ((struct ActorData *)obj->data)->ground;
+        obj->h = ((struct ActorPart *)obj->data)->targetH;
         sprite_set_action((struct SpriteObj *)obj, HERO_ACTION_LAND, MARIO_ANIM_BASE, 0);
         obj->state = random_jump_finish_if_pose_visible_d;
     }

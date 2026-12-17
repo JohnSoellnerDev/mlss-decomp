@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
@@ -182,7 +182,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     body->scale = 0x100;
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2))
+    if (partner->data->hp > 0 || (partner->data->unk111 & 2))
         effect_spawn_at(0x6A, partner->targetX / 0x100 + partner->ofsX, partner->targetY / 0x100 + partner->ofsY, 0, (struct ActorObj *)partner);
     obj_release((struct PoolObj *)body);
     if (body_a->child != 0)
@@ -190,8 +190,8 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     if (body_a->unkA0 > 0)
         return;
 
-    ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 0;
-    if (partner->data->unkF6 == 0)
+    ((struct HeroDataFlagBits *)&partner->data->unk111)->partnerLinked = 0;
+    if (partner->data->hp == 0)
         obj_stop((struct Actor *)partner);
 
     if (HERO_MODE_ACTIVE(body_b->mode))
@@ -203,7 +203,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     {
         struct HeroSpan *span;
 
-        if (body_b->data->poseIndex == -1)
+        if (body_b->data->slot == -1)
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
         else
             sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
@@ -225,7 +225,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     {
         struct HeroSpan *span;
 
-        if (body_a->data->poseIndex == -1)
+        if (body_a->data->slot == -1)
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
         else
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);

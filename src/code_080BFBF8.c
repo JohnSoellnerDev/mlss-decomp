@@ -3,7 +3,7 @@
 #include "ram_routines.h"
 #include "struct/hero_sprite.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/hero_data.h"
+#include "struct/actor_part.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
@@ -65,7 +65,7 @@ void hero_a_hand_over(struct HeroBody *body)
         set_slot_value(0x30, -1);
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            if (body_a->data->poseIndex == -1)
+            if (body_a->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)body_a, 5, 0x2000, 0);
             else
                 sprite_set_action((struct SpriteObj *)body_a, 5, 0x204D, 0);
@@ -133,7 +133,7 @@ void hero_a_active_setup(struct HeroBody *body)
 {
     struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    struct HeroData *data;
+    struct ActorPart *data;
     s32 fixedX;
     s32 fixedY;
     s32 fixedH;
@@ -185,7 +185,7 @@ void hero_b_take_a_position(struct HeroBody *body)
     struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    struct HeroData *data;
+    struct ActorPart *data;
     s32 fixedX;
     s32 fixedY;
     s32 fixedH;
@@ -245,7 +245,7 @@ void hero_b_take_a_position(struct HeroBody *body)
 void hero_b_visible_place(struct HeroBody *body)
 {
     struct HeroBody *body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    struct HeroData *data;
+    struct ActorPart *data;
     s32 fixedX;
     s32 fixedY;
     s32 fixedH;
@@ -355,7 +355,7 @@ void hero_b_follow_partner(struct HeroBody *body)
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
-        if (body_b->data->poseIndex == -1)
+        if (body_b->data->slot == -1)
             sprite_set_action((struct SpriteObj *)body_b, 5, 0x2000, 0);
         else
             sprite_set_action((struct SpriteObj *)body_b, 5, 0x204D, 0);
@@ -436,11 +436,11 @@ void hero_b_step_and_release(struct HeroBody *body)
         {
             *link = 0;
             body_set_pose(6, body_b, 0x2E, 8);
-            ((struct HeroDataFlagBits *)&partner->data->flags111)->partnerLinked = 0;
+            ((struct HeroDataFlagBits *)&partner->data->unk111)->partnerLinked = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            if (body_b->data->poseIndex == -1)
+            if (body_b->data->slot == -1)
                 sprite_set_action((struct SpriteObj *)body_b, 6, 0x2000, 0);
             else
                 sprite_set_action((struct SpriteObj *)body_b, 6, 0x204D, 0);
