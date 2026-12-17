@@ -111,7 +111,7 @@ extern const u8 gTagCgdw[];
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagTextboxScene[];
 extern const u8 gHeapTagSceneCreate[];
-void cpu_set(void *src, void *dst, u32 control);
+void cpu_set(const void *src, void *dst, u32 control);
 // A BLKmode one-byte aggregate (the zero-length array keeps it out of a register), so the
 // byte is stored straight into its stack slot: slot address first, then the value.
 struct SceneByte

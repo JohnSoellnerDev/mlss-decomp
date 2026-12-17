@@ -254,7 +254,8 @@ void agb_main(void)
 }
 
 extern u8 gUnk_03000C28;
-extern void *gUnk_03000D0C;
+struct LinkState;
+extern struct LinkState *gUnk_03000D0C;
 void vblank_intr_wait(void);
 void intr_wait(u32 a, u32 b);
 /* End-of-frame work: handles the soft reset and sleep key combos, waits for vblank, counts frames,

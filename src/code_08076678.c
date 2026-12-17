@@ -28,7 +28,7 @@ struct Actor;
 #define POSE_ANIM_DONE 0x08
 
 
-s32 mt19937_next(void);
+u32 mt19937_next(void);
 
 
 /* Counts the wait down; each time it runs out, spawns effect 0x23CC at the object's base position and

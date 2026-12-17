@@ -185,7 +185,7 @@ extern void (*gUnk_03000C84)(const void *src, void *dst);   /* decompress functi
 extern u32 gUnk_03000C78;   /* unpack mode: sub_0800063C queues jobs, 0 decompresses them at once */
 extern u8 gUnk_03000D08;    /* unpack queue head: the slot the search for a free one starts at */
 extern u8 gUnk_03000C80;    /* number of jobs waiting in the unpack queue */
-extern u8 gUnk_03000D18;
+extern u8 gUnk_03000D18[];
 extern u8 gUnk_03000D30[];
 void serial_irq_handler(void);
 void serial_timeout(void);
@@ -214,7 +214,7 @@ u32 slot_bit_test(u32 i);
 void slot_reset(u32 idx);
 void set_slot_fields(u32 idx, u8 level, u8 period);
 void set_ramp0_target(u8 level, u8 period);
-u8 move_complete_records();
+u8 move_complete_records(u8 *base);
 
 /* gUnk_03000D10, the link's transfer buffer (0x54 bytes); serial_frame fills in the status bits
    at its start once a frame */
@@ -1061,7 +1061,7 @@ void serial_packet_checksum_write(void)
  * copied to base + i * 16 and its bit is set in unk3. Every record's data is then cleared, and unk3 is also
  * OR-ed into unk2. Returns unk3, the records that arrived this round.
  */
-u8 move_complete_records(u8 *base, u32 unused, u32 arg2, u32 arg3)
+u8 move_complete_records(u8 *base)
 {
     s32 recIdx;
     s32 word;
@@ -1312,7 +1312,7 @@ void anim_state_step(struct AnimObj *task)
         {
             struct Sys *sys = &gSys;
             sys->linkMode = 1;
-            ((struct LinkStateBits *)&gUnk_03000D18)->b1_3 = 0;
+            ((struct LinkStateBits *)gUnk_03000D18)->b1_3 = 0;
         }
     }
 }
@@ -1330,9 +1330,9 @@ void serial_link_enable(void)
     if (base->linkMode == 1)
     {
         serial_clear_timer();
-        ((struct LinkStateBits *)&gUnk_03000D18)->b4_5 = 0;
-        ((struct LinkStateBits *)&gUnk_03000D18)->rest = 0;
-        ((struct LinkStateBits *)&gUnk_03000D18)->b0 = 1;
+        ((struct LinkStateBits *)gUnk_03000D18)->b4_5 = 0;
+        ((struct LinkStateBits *)gUnk_03000D18)->rest = 0;
+        ((struct LinkStateBits *)gUnk_03000D18)->b0 = 1;
         // both IRQs off and acknowledged while the link is set up
         REG_IME = 0;
         REG_IE = REG_IE & (u16)~IRQ_TIMER3;
@@ -1357,7 +1357,7 @@ void serial_link_enable(void)
         REG_IME = 1;
         // external shift clock
         ((struct BitB0 *)REG_ADDR_SIOCNT)->b0 = 0;
-        ((struct LinkStateBits *)&gUnk_03000D18)->b1_3 = 1;
+        ((struct LinkStateBits *)gUnk_03000D18)->b1_3 = 1;
         zero = 0;
         cpu_set(&zero, gUnk_03000D30, 0x05000003); // fill 3 words with 0
         REG_IME = 0;
@@ -1377,9 +1377,9 @@ void serial_link_disable(void)
 
     if (base->linkMode == 1)
     {
-        ((struct LinkStateBits *)&gUnk_03000D18)->b0 = 0;
-        ((struct LinkStateBits *)&gUnk_03000D18)->b1_3 = 0;
-        ((struct LinkStateBits *)&gUnk_03000D18)->b4_5 = 0;
+        ((struct LinkStateBits *)gUnk_03000D18)->b0 = 0;
+        ((struct LinkStateBits *)gUnk_03000D18)->b1_3 = 0;
+        ((struct LinkStateBits *)gUnk_03000D18)->b4_5 = 0;
         REG_IME = 0;
         REG_IE = REG_IE & (u16)~IRQ_TIMER3;
         REG_IF = REG_IF | IRQ_TIMER3;
@@ -1405,10 +1405,10 @@ void serial_irq_handler(void)
     u32 zero;
     u16 send;
 
-    ((struct SerialLink32 *)&gUnk_03000D18)->rx = REG_SIODATA32;
+    ((struct SerialLink32 *)gUnk_03000D18)->rx = REG_SIODATA32;
     REG_TM3CNT_H = 0;
     REG_TM3CNT_L = 0x8000;
-    switch (((struct SerialLink32 *)&gUnk_03000D18)->phase)
+    switch (((struct SerialLink32 *)gUnk_03000D18)->phase)
     {
     case 1:
         other = REG_SIODATA32;
@@ -1433,9 +1433,9 @@ void serial_irq_handler(void)
                     ((struct SerialHandshake *)gUnk_03000D30)->reply = other;
                     if (other == 0x8002)
                     {
-                        ((struct SerialLink32 *)&gUnk_03000D18)->phase = 2;
-                        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
-                        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+                        ((struct SerialLink32 *)gUnk_03000D18)->phase = 2;
+                        ((struct SerialLink32 *)gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gUnk_03000D18)->phase);
+                        REG_SIODATA32 = ((struct SerialLink32 *)gUnk_03000D18)->tx;
                         ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
                         break;
                     }
@@ -1458,51 +1458,51 @@ void serial_irq_handler(void)
                       + (((struct SerialHandshake *)gUnk_03000D30)->sendB << (((struct SerialHandshake *)gUnk_03000D30)->side * 16));
         break;
     case 2:
-        if (serial_check_packet(((struct SerialLink32 *)&gUnk_03000D18)->phase))
+        if (serial_check_packet(((struct SerialLink32 *)gUnk_03000D18)->phase))
         {
             ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
             zero = 0;
             cpu_set(&zero, gUnk_03000D30, 0x05000003);
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 1;
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 1;
         }
         else
         {
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 3;
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 3;
         }
-        if (!((struct SerialLink32 *)&gUnk_03000D18)->b0)
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 5;
-        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
-        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+        if (!((struct SerialLink32 *)gUnk_03000D18)->b0)
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 5;
+        ((struct SerialLink32 *)gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gUnk_03000D18)->phase);
+        REG_SIODATA32 = ((struct SerialLink32 *)gUnk_03000D18)->tx;
         break;
     case 3:
-        if (serial_check_packet(((struct SerialLink32 *)&gUnk_03000D18)->phase))
+        if (serial_check_packet(((struct SerialLink32 *)gUnk_03000D18)->phase))
         {
             ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
             zero = 0;
             cpu_set(&zero, gUnk_03000D30, 0x05000003);
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 1;
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 1;
         }
         else
         {
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 4;
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 4;
         }
-        if (!((struct SerialLink32 *)&gUnk_03000D18)->b0)
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 5;
-        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
-        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+        if (!((struct SerialLink32 *)gUnk_03000D18)->b0)
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 5;
+        ((struct SerialLink32 *)gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gUnk_03000D18)->phase);
+        REG_SIODATA32 = ((struct SerialLink32 *)gUnk_03000D18)->tx;
         break;
     case 4:
-        if (serial_check_packet(((struct SerialLink32 *)&gUnk_03000D18)->phase))
+        if (serial_check_packet(((struct SerialLink32 *)gUnk_03000D18)->phase))
         {
             ((struct SerialHandshake *)gUnk_03000D30)->count = 0;
             zero = 0;
             cpu_set(&zero, gUnk_03000D30, 0x05000003);
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 1;
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 1;
         }
-        if (!((struct SerialLink32 *)&gUnk_03000D18)->b0)
-            ((struct SerialLink32 *)&gUnk_03000D18)->phase = 5;
-        ((struct SerialLink32 *)&gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)&gUnk_03000D18)->phase);
-        REG_SIODATA32 = ((struct SerialLink32 *)&gUnk_03000D18)->tx;
+        if (!((struct SerialLink32 *)gUnk_03000D18)->b0)
+            ((struct SerialLink32 *)gUnk_03000D18)->phase = 5;
+        ((struct SerialLink32 *)gUnk_03000D18)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gUnk_03000D18)->phase);
+        REG_SIODATA32 = ((struct SerialLink32 *)gUnk_03000D18)->tx;
         break;
     case 5:
     case 6:
@@ -1557,7 +1557,7 @@ struct LinkRam
     u32 rx2;
 };
 
-u32 serial_slot_bits(u32 index);
+u32 serial_slot_bits(u32 slot);
 
 /*
  * Builds the link cable packet for a message kind (kind - 2 selects it): a 28-bit payload word with its
@@ -1581,14 +1581,14 @@ u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet)
         packet = (acc & 0xF) | word;
         break;
     case 1:
-        word = ((((struct LinkRam *)&gUnk_03000D18)->rx2 & 0xFFFFFF) << 4) | 0x20000000;
+        word = ((((struct LinkRam *)gUnk_03000D18)->rx2 & 0xFFFFFF) << 4) | 0x20000000;
         acc = (word & 0xF0000000) >> 28;
         for (i = 6; i != 0; i--)
             acc ^= (word >> (i << 2)) & 0xF;
         packet = (acc & 0xF) | word;
         break;
     case 2:
-        if ((((struct LinkRam *)&gUnk_03000D18)->phase & 0x30) == 0)
+        if ((((struct LinkRam *)gUnk_03000D18)->phase & 0x30) == 0)
         {
             word = ((serial_slot_bits(0) & 0xFFFFFF) << 4) | 0x40000000;
             acc = (word & 0xF0000000) >> 28;
@@ -1596,7 +1596,7 @@ u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet)
                 acc ^= (word >> (i << 2)) & 0xF;
             packet = (acc & 0xF) | word;
         }
-        if ((((struct LinkRam *)&gUnk_03000D18)->phase & 0x30) == 0x10)
+        if ((((struct LinkRam *)gUnk_03000D18)->phase & 0x30) == 0x10)
         {
             word = ((serial_slot_bits(1) & 0xFFFFFF) << 4) | 0x40000000;
             acc = (word & 0xF0000000) >> 28;
@@ -1604,7 +1604,7 @@ u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet)
                 acc ^= (word >> (i << 2)) & 0xF;
             packet = (acc & 0xF) | word;
         }
-        if ((((struct LinkRam *)&gUnk_03000D18)->phase & 0x30) == 0x20)
+        if ((((struct LinkRam *)gUnk_03000D18)->phase & 0x30) == 0x20)
         {
             word = ((serial_slot_bits(2) & 0xFFFFFF) << 4) | 0x40000000;
             acc = (word & 0xF0000000) >> 28;

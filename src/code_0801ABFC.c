@@ -150,7 +150,7 @@ extern const u8 gTagCgdw[];
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagTextboxScene[];
 extern const u8 gHeapTagSceneCreate[];
-void cpu_set(void *src, void *dst, u32 control);
+void cpu_set(const void *src, void *dst, u32 control);
 // A byte argument passed in its own stack slot (a one-byte aggregate, stored with strb).
 typedef union __attribute__((packed)) { u8 value; } ByteArgX __attribute__((transparent_union));
 // A BLKmode one-byte aggregate (the zero-length array keeps it out of a register), so the
@@ -337,8 +337,10 @@ void serial_timeout(void)
 
 /* Returns serial slot `slot` placed at its bit position for the link mode in bits 6-7 of gUnk_03000D18:
  * slot << (2 * mode). The slot words of the serial packets are built from this. */
-u32 serial_slot_bits(u32 slot, u32 unused1, u32 result)
+u32 serial_slot_bits(u32 slot)
 {
+    u32 result;
+
     switch (gUnk_03000D18[0] >> 6)
     {
     case 0:

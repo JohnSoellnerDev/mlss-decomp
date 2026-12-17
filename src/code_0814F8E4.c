@@ -55,7 +55,7 @@ struct Spr
     u8 record21;
 };
 
-void cpu_set(void *src, void *dst, u32 control);
+void cpu_set(const void *src, void *dst, u32 control);
 /* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
 extern const u8 gFrameAttrTable[];
 

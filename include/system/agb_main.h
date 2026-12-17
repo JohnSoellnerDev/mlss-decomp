@@ -75,7 +75,7 @@ void serial_link_init(void);
 void serial_link_shutdown(void);
 void serial_frame(void);
 void serial_packet_checksum_write(void);
-u8 move_complete_records(u8 *base, u32 unused, u32 arg2, u32 arg3);
+u8 move_complete_records(u8 *base);
 void serial_link_update(void);
 void serial_flag6_if_active(void);
 struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data);
@@ -92,7 +92,7 @@ void serial_clear_phase(void);
 void serial_start_phase_2(void);
 void serial_clear_timer(void);
 void serial_timeout(void);
-u32 serial_slot_bits(u32 slot, u32 unused1, u32 result);
+u32 serial_slot_bits(u32 slot);
 u8 serial_rx_error(void);
 void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind);
 

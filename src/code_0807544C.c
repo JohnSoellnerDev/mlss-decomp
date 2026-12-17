@@ -27,7 +27,7 @@ extern struct World *gWorld;
 #define POSE_FLAG_ANIM_DONE 0x08
 
 
-s32 mt19937_next(void);
+u32 mt19937_next(void);
 
 
 /* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the
@@ -211,7 +211,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     s32 px;
     s32 zero = 0;
 
-    roll = (u32)mt19937_next() % 100;
+    roll = mt19937_next() % 100;
     kind = 0;
     if (roll <= 9)
     {

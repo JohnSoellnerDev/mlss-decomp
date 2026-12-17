@@ -3,6 +3,7 @@
 #include "actor.h"
 #include "actor/place_steps.h"
 #include "struct/sprite.h"
+#include "gfx/sprite_list.h"
 
 /* Shrinks the object's pose a step at a time and releases the object once its index runs out.
    At timer 2, paramA0 drops by 0x600 and the pose's +0xC field takes the new value. While paramA4 is
@@ -24,6 +25,6 @@ void shrink_then_finish(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
