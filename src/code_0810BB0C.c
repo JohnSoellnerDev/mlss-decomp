@@ -37,44 +37,64 @@ struct Unit24
 
 struct WorldView
 {
-    u8 filler0[0x0A];
+    u8 filler0[0x7 - 0x0];
+    u8 lock; /* bits 5-7: the status slot picked, plus 1 */
+    u8 filler8[0xA - 0x8];
     u8 modeByte;
     u8 flags0B;
-    u8 filler0C[0x58 - 0x0C];
-    struct Fig *actors[8];
+    u8 fillerC;
+    u8 flags0D;
+    u8 fillerE[0x1C - 0xE];
+    u8 *flagPtr1C;
+    u8 filler20[0x74 - 0x20];
+    s32 unk74;
     u8 filler78[0x7C - 0x78];
-    struct Fig *active;
-    struct Fig *figs[2];
+    struct ActiveObj *active;
+    struct AnimObj *fig80[2];
     u8 filler88[0x1B8 - 0x88];
     struct Unit24 *units;
     struct Fig *defaultTarget;
     u8 filler1C0[0x1F0 - 0x1C0];
-    void *tileBank;
-    u8 filler1F4[0x250 - 0x1F4];
+    u8 *tileBank;
+    u8 filler1F4[0x24C - 0x1F4];
+    void *unk24C;
     void *slot4Tiles;
-    u8 filler254[0x27C - 0x254];
+    u8 filler254[0x278 - 0x254];
+    struct Obj *markerObj;
     struct Obj *marks[2];
     struct Obj *slotObjs[2];
-    u8 filler28C[0x290 - 0x28C];
+    struct WorldEffect *effect;
     struct Obj *timerObj;
-    u8 filler294[0x2B0 - 0x294];
+    u8 filler294[0x29C - 0x294];
+    struct Voice voice29C;
     u32 unk2B0;
-    u8 filler2B4[0x2BF - 0x2B4];
+    u8 filler2B4[0x2BC - 0x2B4];
+    u8 uploadState;
+    u8 filler2BD[0x2BF - 0x2BD];
     u8 flags2BF;
-    u8 filler2C0[0x2C2 - 0x2C0];
-    s8 scroll[3];     /* first list entry shown, per list kind */
-    s8 cursorRow[3];  /* row of the cursor in the 5 shown, per list kind */
+    u8 figMode : 2; /* 0: no hero block drawn */
+    u8 figLead2 : 1; /* fig2 leads */
+    u8 figModeHi : 5;
+    u8 flags2C1;
+    s8 scroll[3]; /* first list entry shown, per list kind */
+    s8 cursorRow[3]; /* row of the cursor in the 5 shown, per list kind */
     u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
-    u8 filler2FA[0x318 - 0x2FA];
+    u8 filler2FA[0x2FC - 0x2FA];
+    struct Obj *slots[4];
+    struct Obj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
+    struct Obj *statusObj;
+    u16 counter314;
+    u16 scroll316;
     u32 tierBits;
     u8 filler31C[0x32C - 0x31C];
-    u8 items2[0x33F - 0x32C]; /* entries of list kind 2 */
+    u8 items2[19]; /* entries of list kind 2 */
     u8 count0;
     u8 count1;
     u8 count2;
     u8 filler342;
-    u8 sel[3];        /* selected entry (low 7 bits), per list kind */
+    u8 sel[3]; /* selected entry (low 7 bits), per list kind */
+    u8 filler346[0x348 - 0x346];
 };
 
 struct Obj

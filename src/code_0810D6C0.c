@@ -71,39 +71,64 @@ struct Flags0B
 
 struct WorldView
 {
-    u8 filler0[7];
+    u8 filler0[0x7 - 0x0];
+    u8 lock; /* bits 5-7: the status slot picked, plus 1 */
+    u8 filler8[0xA - 0x8];
     u8 modeByte;
-    u8 filler8[0x0B - 0x08];
     u8 flags0B;
-    u8 filler0C[0x0D - 0x0C];
+    u8 fillerC;
     u8 flags0D;
-    u8 filler0E[0x7C - 0x0E];
-    struct Obj *active;
-    struct Fig *fig1;
-    struct Fig *fig2;
-    u8 filler88[0x1F0 - 0x88];
+    u8 fillerE[0x1C - 0xE];
+    u8 *flagPtr1C;
+    u8 filler20[0x74 - 0x20];
+    s32 unk74;
+    u8 filler78[0x7C - 0x78];
+    struct ActiveObj *active;
+    struct AnimObj *fig80[2];
+    u8 filler88[0x1B8 - 0x88];
+    struct Unit24 *units;
+    struct Fig *defaultTarget;
+    u8 filler1C0[0x1F0 - 0x1C0];
     u8 *tileBank;
-    u8 filler1F4[0x250 - 0x1F4];
+    u8 filler1F4[0x24C - 0x1F4];
+    void *unk24C;
     void *slot4Tiles;
     u8 filler254[0x278 - 0x254];
     struct Obj *markerObj;
     struct Obj *marks[2];
     struct Obj *slotObjs[2];
-    struct Obj *effect;
+    struct WorldEffect *effect;
     struct Obj *timerObj;
-    u8 filler294[0x2BC - 0x294];
+    u8 filler294[0x29C - 0x294];
+    struct Voice voice29C;
+    u32 unk2B0;
+    u8 filler2B4[0x2BC - 0x2B4];
     u8 uploadState;
-    u8 filler2BD[0x2C0 - 0x2BD];
-    u8 figMode : 2;   /* 0: no hero block drawn */
-    u8 figLead2 : 1;  /* fig2 leads */
+    u8 filler2BD[0x2BF - 0x2BD];
+    u8 flags2BF;
+    u8 figMode : 2; /* 0: no hero block drawn */
+    u8 figLead2 : 1; /* fig2 leads */
     u8 figModeHi : 5;
-    u8 filler2C1[0x2F9 - 0x2C1];
+    u8 flags2C1;
+    s8 scroll[3]; /* first list entry shown, per list kind */
+    s8 cursorRow[3]; /* row of the cursor in the 5 shown, per list kind */
+    u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Obj *slotTable[4];
-    u32 statusValue;
+    struct Obj *slots[4];
+    struct Obj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
     struct Obj *statusObj;
     u16 counter314;
+    u16 scroll316;
+    u32 tierBits;
+    u8 filler31C[0x32C - 0x31C];
+    u8 items2[19]; /* entries of list kind 2 */
+    u8 count0;
+    u8 count1;
+    u8 count2;
+    u8 filler342;
+    u8 sel[3]; /* selected entry (low 7 bits), per list kind */
+    u8 filler346[0x348 - 0x346];
 };
 
 struct FigModeBits
@@ -859,32 +884,32 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    u32 value = ((struct WorldView *)gWorld)->statusValue;
+    struct Obj *held = ((struct WorldView *)gWorld)->held[0];
 
     gWorld->affine.byte = (gWorld->affine.byte & 0x1F) | 0xA0;
-    while (value == 0)
+    while (held == NULL)
     {
     }
-    return (u32)obj_motion_start((struct Obj *)value, ((struct Obj *)gWorld->active)->unk40, ((struct Obj *)gWorld->active)->unk44, 0x3000, 0x3800);
+    return (u32)obj_motion_start(held, ((struct Obj *)gWorld->active)->unk40, ((struct Obj *)gWorld->active)->unk44, 0x3000, 0x3800);
 }
 
-/* Takes the object out of the status slot (slotTable[statusObj->unk10]), keeps it in statusValue and
+/* Takes the object out of the status slot (slots[statusObj->unk10]), keeps it in held[0] and
    starts its jump to a point left of and above the active object (32 and 8 px in 8.8 fixed point).
    status_anim_wait then sends it on to the active object. */
 u32 status_anim_start(void)
 {
     struct WorldView *world = (struct WorldView *)gWorld;
     s32 offset = world->statusObj->unk10 * sizeof(struct Obj *);
-    struct Obj **entry = world->slotTable;
+    struct Obj **entry = world->slots;
     struct Obj *obj, *active, *empty;
     s32 targetY;
 
     entry = (struct Obj **)((u8 *)entry + offset);
     obj = *entry;
-    active = world->active;
+    active = (struct Obj *)world->active;
     targetY = active->unk44 - 0x800;
     empty = 0;
-    world->statusValue = (u32)obj;
+    world->held[0] = obj;
     *entry = empty;
     return (u32)obj_motion_start(obj, active->unk40 - 0x2000, targetY, 0, 0x3800);
 }
