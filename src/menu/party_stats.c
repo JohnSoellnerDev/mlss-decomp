@@ -1,7 +1,8 @@
 /* agbcc: -fno-builtin */
+/* Party stats screen: tweens, window waves, stat numbers, OAM sprite helpers, and opening of
+ * party menus. */
+
 #include "global.h"
-#include "ram_routines.h"
-#include "struct/party_member.h"
 #include "struct/gear_row.h"
 #include "struct/window_obj.h"
 #include "struct/spr_flags12.h"
@@ -9,6 +10,10 @@
 #include "struct/view_owner.h"
 #include "struct/sys_view.h"
 #include "struct/party_state.h"
+#include "struct/sys.h"
+#include "struct/party_member.h"
+#include "struct/tile_info.h"
+#include "ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "menu/menu_objects.h"
 #include "menu/party_overview.h"
@@ -17,12 +22,12 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
-#include "struct/sys.h"
 #include "menu/draw_sprite_inline.h"
+#include "structs.h"
+#include "menu/char_menu.h"
+#include "system/save_game.h"
 
 extern struct Sys gSys;
-
-struct SpriteObj;
 
 // A sprite a menu screen moves around (ScreenView.tweens[12], 0x40 bytes each).
 struct TweenEntry
@@ -462,8 +467,6 @@ void unknown_thumb_08121e42(struct ScreenView *screen)
 }
 
 #define SYS_VIEW ((struct SysView *)&gSys)
-
-#define SYS_FLAG_NO_DRAW 0x10 // SysView.flags888: skip drawing the screen this frame
 
 /* Draws the level of both brothers (party entries 0x3C bytes apart). */
 static inline u32 bro_levels_draw(u32 oam)
@@ -1049,8 +1052,6 @@ u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
 
   return oam;
 }
-
-extern const u8 gTimeTemplate[];
 /* Draws the two values as number boxes, the first one at the right (x 0xA0), the second 0x28 to its left.
  * With onlyFirst set, only the first is drawn. Returns the OAM pointer after the last sprite. */
 u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
@@ -1156,4 +1157,149 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     oam = draw_markers(oam, gRowTable[prevGear].stat2, gRowTable[gear].stat2);
     return oam;
+}
+extern const u8 gPartyMenuObjTag[];
+extern const u8 gMenuObjTagFlagged[];
+extern const struct RowEntry gRowTableC[];
+#define GEAR_KIND_BP_MAX 101
+#define GEAR_KIND_STAT1A 102
+
+/* Icons beside a number: the value is above, below or equal to the member's base. */
+#define ICON_ABOVE_BASE 0x6C
+#define ICON_BELOW_BASE 0x6E
+#define ICON_EQUAL_BASE 0x4D
+
+/*
+ * Draws the BP and the second stat of a party member on the stats panel, adding the gear bonuses
+ * of the member's gear row (gRowTableC) and marking the stat rows of the previous and current
+ * gear. Each value is capped at 999; a value above or below the base gets an arrow icon. Nothing
+ * is drawn when the other member wears the same gear and force is 0.
+ */
+u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
+{
+    s32 value;
+
+    if (PARTY->unkBA[row] == 1 && PARTY->members[member ^ 1].unk31 == row && !force)
+        return oam;
+
+    if (gRowTableC[row].unk6 == GEAR_KIND_BP_MAX)
+        value = PARTY->members[member].bpMaxBase + gRowTableC[row].unk8;
+    else if (gRowTableC[row].unkA == GEAR_KIND_BP_MAX)
+        value = PARTY->members[member].bpMaxBase + gRowTableC[row].unkC;
+    else
+        value = PARTY->members[member].bpMaxBase;
+    if (value > 999)
+        value = 999;
+    if (value != 0)
+    {
+        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
+        if (PARTY->members[member].bpMax < value)
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
+        else if (PARTY->members[member].bpMax > value)
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_BELOW_BASE, 2, 2, 0, 0);
+        else
+            oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
+    }
+
+    if (gRowTableC[row].unk6 == GEAR_KIND_STAT1A)
+        value = PARTY->members[member].unk1A + gRowTableC[row].unk8;
+    else if (gRowTableC[row].unkA == GEAR_KIND_STAT1A)
+        value = PARTY->members[member].unk1A + gRowTableC[row].unkC;
+    else
+        value = PARTY->members[member].unk1A;
+    if (value > 999)
+        value = 999;
+    if (value != 0)
+    {
+        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
+        if (PARTY->members[member].unk1C < value)
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
+        else if (PARTY->members[member].unk1C > value)
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_BELOW_BASE, 2, 2, 0, 0);
+        else
+            oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
+    }
+
+    if (prevRow == 0xFF)
+        oam = draw_markers(oam, 0xFF, gRowTableC[row].unkA);
+    else
+        oam = draw_markers(oam, gRowTableC[prevRow].unkA, gRowTableC[row].unkA);
+    return oam;
+}
+
+extern const struct TileInfo gTileInfoTbl[];
+/* Draws the gear markers of a stat row: the row being left (prev, 0xFF for none) gets its icon
+ * and a cursor unless it is the current row (cur); the current row gets its icon too. An
+ * index of 100 or more has no icon. */
+u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
+{
+    if (prev < 100)
+    {
+        if (prev != cur && prev != 0xFF)
+            oam = draw_sprite_inline(oam, 0x20, 0x78, 0, 0, 1, 0x148, 0, 0, 0, 0);
+        if (gTileInfoTbl[prev].unk4 != 0)
+            oam = draw_sprite_inline(oam, 8, 0x74, 0, 1, 2, gTileInfoTbl[prev].unk4 * 8 - 0x260, 2, 2, 0, 0);
+    }
+    if (cur < 100 && prev != cur && gTileInfoTbl[cur].unk4 != 0)
+        oam = draw_sprite_inline(oam, 0x70, 0x74, 0, 1, 2, gTileInfoTbl[cur].unk4 * 8 - 0x260, 2, 2, 0, 0);
+    return oam;
+}
+
+/* Unpacks the HUD tile graphics for the current language (ROM table entry lang + 7) into the
+   HUD context's tile buffer at +0x840. */
+void refresh_hud_tiles(u8 *ctx)
+{
+    void *tiles = (void *)rom_table_entry(gSys.lang + 7, 0);
+    unpack_to_block(tiles, ctx + 0x840, 0);
+}
+/* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
+   sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
+   (sprite heights, indexed by shape and size). */
+u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+{
+    u8 heights[3][4];
+    u16 attrY;
+    u16 attrX;
+    u8 flip;
+
+    memcpy(heights, gTimeTemplate, sizeof(heights));
+    if ((s16)y < 0 && (s16)y < heights[shape][size])
+        return oam;
+    attrY = y & 0xFF;
+    attrX = x & 0x1FF;
+    flip = flipV << 4 | flipH << 3;
+    oam[0] = attrY | (shape << 14 | mode << 10);
+    oam[1] = attrX | (size << 14 | flip << 9);
+    oam[2] = (palette << 12 | prio << 10) | tile;
+    oam += 4;
+    return oam;
+}
+
+/* Packs one GBA OAM entry's three attributes into oam[0..2] and returns the next entry (oam + 4,
+ * skipping the affine parameter halfword). Each field is ORed in as given, unmasked. */
+u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x, u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette)
+{
+    /* attr0: Y 0-7, affine/double-size 8-9, mode 10-11, mosaic 12, 256 colours 13, shape 14-15 */
+    oam[0] = y | (shape << 14 | is8bpp << 13 | mosaic << 12 | objMode << 10 | affineMode << 8);
+    /* attr1: X 0-8, affine matrix (or H/V flip in bits 12-13) 9-13, size 14-15 */
+    oam[1] = x | (size << 14 | matrixOrFlip << 9);
+    /* attr2: tile 0-9, priority 10-11, palette 12-15 */
+    oam[2] = tile | (palette << 12 | priority << 10);
+    return oam + 4;
+}
+
+/* Opens a menu on a new heap object: the party menu window (flag 0), or the flagged menu (flag 1).
+ * slot is the cursor's entry index, or -1 when none is selected. */
+void create_menu_object(u32 slot, u32 flag)
+{
+    if (flag == 0)
+    {
+        void *window = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
+        window_obj_init(window, 8, (u8 *)gPartyMenuObjTag, slot, -2, flag);
+    }
+    else
+    {
+        void *menu = heap_alloc2(0x128, 0, gMenuObjTagFlagged, 0);
+        menu_obj_open(menu, 8, (void *)gMenuObjTagFlagged, -2);
+    }
 }
