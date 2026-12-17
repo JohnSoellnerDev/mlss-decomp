@@ -14,6 +14,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_scan.h"
+#include "hero/body_speed.h"
 
 extern struct World *gWorld;
 extern struct KeyState gSys;
@@ -89,70 +90,6 @@ done:
     return r;
 }
 
-/* Softer frame values (0x66) for the three body chains, layer 6 for every listed sprite. */
-static inline void frames_soft(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x66;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x66;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x66;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 6;
-        p = p->next;
-    }
-}
-
-/* Full frame values for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 0x10;
-        p = p->next;
-    }
-}
-
 /* Hero B steps toward hero A: its progress advances and its scale follows its height. Inside the step
    window the A key sets the top nibble of its timer (a pending command, low 12 bits kept). A pending
    command of 2 counts a hit on hero A (unk9C) and sets hero A's pose and effects at two marks of that
@@ -184,9 +121,9 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (step_reached(body_b, 0))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_soft(body_a, body_b, partner);
+            body_speed_40(body_a, body_b, partner);
         else
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -205,9 +142,9 @@ void hero_b_step_window_a568(struct HeroBody *body)
         world_mode_set_bit4();
         body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         else
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
         goto judged;
@@ -228,9 +165,9 @@ void hero_b_step_window_a568(struct HeroBody *body)
 
     body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(body_a, body_b, partner);
+        body_speed_100(body_a, body_b, partner);
     else
-        frames_full(body_a, body_b, partner);
+        body_speed_100(body_a, body_b, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)body_a);
 
@@ -298,9 +235,9 @@ judged:
     if ((body_b->flags & 0x20) != 0)
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         else
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
         body_b->posZ = body_a->posZ - ((0x100 - (s16)body_a->sprite->scale) << 4);

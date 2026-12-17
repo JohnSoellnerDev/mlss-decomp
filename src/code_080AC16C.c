@@ -14,6 +14,7 @@
 #include "hero/bros_walk_partner.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "hero/body_speed.h"
 
 extern struct World *gWorld;
 
@@ -86,70 +87,6 @@ done:
     return r;
 }
 
-/* Window frame values for the three body chains, layer 3 for every listed sprite. */
-static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x33;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x33;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x33;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 3;
-        p = p->next;
-    }
-}
-
-/* Full frame values for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 0x10;
-        p = p->next;
-    }
-}
-
 static inline void world_mode_or1(void)
 {
     ((struct StepWorldMode *)&gWorld->modeByte)->mode |= 1;
@@ -198,9 +135,9 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
     if (step_reached(heroA, lead6))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_win(heroA, heroB, partner);
+            body_speed_20(heroA, heroB, partner);
         else
-            frames_full(heroA, heroB, partner);
+            body_speed_100(heroA, heroB, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -215,9 +152,9 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
             if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(heroA, heroB, partner);
+                    body_speed_100(heroA, heroB, partner);
                 else
-                    frames_full(heroA, heroB, partner);
+                    body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
             heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
@@ -232,9 +169,9 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
         world_mode_or1();
         heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(heroA, heroB, partner);
+            body_speed_100(heroA, heroB, partner);
         else
-            frames_full(heroA, heroB, partner);
+            body_speed_100(heroA, heroB, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)heroA);
         goto after_zero;
@@ -255,9 +192,9 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(heroA, heroB, partner);
+        body_speed_100(heroA, heroB, partner);
     else
-        frames_full(heroA, heroB, partner);
+        body_speed_100(heroA, heroB, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)heroA);
     body_set_pose(6, heroA, 0x2E, 0);

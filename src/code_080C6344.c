@@ -19,6 +19,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/jitter_place.h"
 #include "system/agb_main.h"
+#include "hero/body_speed.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -131,70 +132,6 @@ done:
     return r;
 }
 
-/* Window frame values for the three body chains, layer 3 for every listed sprite. */
-static inline void frames_win(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x33;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x33;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x33;
-        p = p->child;
-    }
-    p = (struct HeroBody *)gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 3;
-        p = p->next;
-    }
-}
-
-/* Full frame values for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = (struct HeroBody *)gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 0x10;
-        p = p->next;
-    }
-}
-
 /* Hero A's pair step: moves hero A by its jitter, then on the A key inside the window sets pose and
    timer mode 2, the end mark sets timer mode 1, and once the timer runs out the jitter link is
    taken. Otherwise it sets the link slots and, when hero A is active, spawns the contact effect
@@ -235,9 +172,9 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (step_reached(hero_a, lead10))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_win(hero_a, hero_b, partner);
+            body_speed_20(hero_a, hero_b, partner);
         else
-            frames_full(hero_a, hero_b, partner);
+            body_speed_100(hero_a, hero_b, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -252,9 +189,9 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
             if (!world_mode_bit3())
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(hero_a, hero_b, partner);
+                    body_speed_100(hero_a, hero_b, partner);
                 else
-                    frames_full(hero_a, hero_b, partner);
+                    body_speed_100(hero_a, hero_b, partner);
                 display_flush();
             }
             hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x2000;
@@ -269,9 +206,9 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
         world_mode_set_bit4();
         hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(hero_a, hero_b, partner);
+            body_speed_100(hero_a, hero_b, partner);
         else
-            frames_full(hero_a, hero_b, partner);
+            body_speed_100(hero_a, hero_b, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)hero_a);
         goto after_zero;
@@ -292,9 +229,9 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
 
     hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(hero_a, hero_b, partner);
+        body_speed_100(hero_a, hero_b, partner);
     else
-        frames_full(hero_a, hero_b, partner);
+        body_speed_100(hero_a, hero_b, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)hero_a);
     body_set_pose(6, hero_a, 0x14, -0x14);
@@ -720,9 +657,9 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (step_reached(heroA, lead20))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_win(heroA, heroB, partner);
+            body_speed_20(heroA, heroB, partner);
         else
-            frames_full(heroA, heroB, partner);
+            body_speed_100(heroA, heroB, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -737,9 +674,9 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
             if (!world_mode_other_keys(2))
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(heroA, heroB, partner);
+                    body_speed_100(heroA, heroB, partner);
                 else
-                    frames_full(heroA, heroB, partner);
+                    body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
             heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x2000;
@@ -754,9 +691,9 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
         world_mode_set_bit5();
         heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(heroA, heroB, partner);
+            body_speed_100(heroA, heroB, partner);
         else
-            frames_full(heroA, heroB, partner);
+            body_speed_100(heroA, heroB, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)heroB);
         goto after_zero;
@@ -774,9 +711,9 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(heroA, heroB, partner);
+        body_speed_100(heroA, heroB, partner);
     else
-        frames_full(heroA, heroB, partner);
+        body_speed_100(heroA, heroB, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)heroB);
     body_set_pose(6, heroB, 0, -0x28);

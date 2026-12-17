@@ -17,6 +17,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_child.h"
 #include "system/agb_main.h"
+#include "hero/body_speed.h"
 
 extern struct World *gWorld;
 
@@ -89,70 +90,6 @@ done:
     return r;
 }
 
-/* Slow speed for the three body chains, layer 8 for every listed sprite. */
-static inline void frames_slow(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x80;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x80;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x80;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 8;
-        p = p->next;
-    }
-}
-
-/* Full speed for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 0x10;
-        p = p->next;
-    }
-}
-
 /* Hero A's child steps through a window: speed and layer changes at the first mark, a body part
    and the B key for hero B inside the window, the end mark, then hero B's pose or the next state. */
 void hero_a_child_window_eb9c(struct HeroBody *body)
@@ -189,9 +126,9 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     if (step_reached(hero_a->child, lead24))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_slow(hero_a, hero_b, partner);
+            body_speed_50(hero_a, hero_b, partner);
         else
-            frames_full(hero_a, hero_b, partner);
+            body_speed_100(hero_a, hero_b, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -205,9 +142,9 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(hero_a, hero_b, partner);
+                    body_speed_100(hero_a, hero_b, partner);
                 else
-                    frames_full(hero_a, hero_b, partner);
+                    body_speed_100(hero_a, hero_b, partner);
                 display_flush();
             }
             hero_a->child->unkAE &= 0xFFF;
@@ -224,9 +161,9 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
         hero_a->child->unkAE &= 0xFFF;
         hero_a->child->unkAE |= 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(hero_a, hero_b, partner);
+            body_speed_100(hero_a, hero_b, partner);
         else
-            frames_full(hero_a, hero_b, partner);
+            body_speed_100(hero_a, hero_b, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)hero_b);
         goto after_zero;
@@ -245,9 +182,9 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     hero_a->child->unkAE &= 0xFFF;
     hero_a->child->unkAE |= 0x1000;
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(hero_a, hero_b, partner);
+        body_speed_100(hero_a, hero_b, partner);
     else
-        frames_full(hero_a, hero_b, partner);
+        body_speed_100(hero_a, hero_b, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)hero_b);
 

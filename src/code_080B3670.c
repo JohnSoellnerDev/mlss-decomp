@@ -23,6 +23,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "hero/body_speed.h"
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -140,70 +141,6 @@ static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
     r = 0;
 done:
     return r;
-}
-
-/* Dimmed frame values (0x4C) for the three body chains, layer 4 for every listed sprite. */
-static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x4C;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x4C;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x4C;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 4;
-        p = p->next;
-    }
-}
-
-/* Full frame values for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = gWorld->layers;
-    while (p != 0)
-    {
-        if (p->sprite != 0)
-            p->sprite->frame = 0x10;
-        p = p->next;
-    }
 }
 
 /* Party record flags at +0x44: five 6-bit flag sets from bit 12 of the word; the fourth one
@@ -752,9 +689,9 @@ void hero_b_step_window_4008(struct HeroBody *owner)
     if (step_reached(b_body, lead_far))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_dim(a_body, b_body, partner);
+            body_speed_30(a_body, b_body, partner);
         else
-            frames_full(a_body, b_body, partner);
+            body_speed_100(a_body, b_body, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -778,9 +715,9 @@ void hero_b_step_window_4008(struct HeroBody *owner)
             if (!world_mode_bit3())
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(a_body, b_body, partner);
+                    body_speed_100(a_body, b_body, partner);
                 else
-                    frames_full(a_body, b_body, partner);
+                    body_speed_100(a_body, b_body, partner);
                 display_flush();
             }
             b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x3000;
@@ -794,9 +731,9 @@ void hero_b_step_window_4008(struct HeroBody *owner)
             if (!world_mode_bit2_or_more())
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(a_body, b_body, partner);
+                    body_speed_100(a_body, b_body, partner);
                 else
-                    frames_full(a_body, b_body, partner);
+                    body_speed_100(a_body, b_body, partner);
                 display_flush();
             }
             b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x2000;
@@ -811,9 +748,9 @@ void hero_b_step_window_4008(struct HeroBody *owner)
         world_mode_set_bit5();
         b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(a_body, b_body, partner);
+            body_speed_100(a_body, b_body, partner);
         else
-            frames_full(a_body, b_body, partner);
+            body_speed_100(a_body, b_body, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)b_body);
         obj_free_parts((struct SpriteObj *)a_body);
@@ -833,9 +770,9 @@ void hero_b_step_window_4008(struct HeroBody *owner)
     b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x1000;
     obj_free_parts((struct SpriteObj *)a_body);
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(a_body, b_body, partner);
+        body_speed_100(a_body, b_body, partner);
     else
-        frames_full(a_body, b_body, partner);
+        body_speed_100(a_body, b_body, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)b_body);
     body_set_pose(6, b_body, 0x2E, 0);
@@ -1035,9 +972,9 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
     if (step_reached(bodyB, lead10))
     {
         if ((gWorld->flagsC & 8) != 0)
-            frames_dim(bodyA, bodyB, partner);
+            body_speed_30(bodyA, bodyB, partner);
         else
-            frames_full(bodyA, bodyB, partner);
+            body_speed_100(bodyA, bodyB, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -1052,9 +989,9 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
             if (!world_mode_bit2_or_more())
             {
                 if ((gWorld->flagsC & 8) != 0)
-                    frames_full(bodyA, bodyB, partner);
+                    body_speed_100(bodyA, bodyB, partner);
                 else
-                    frames_full(bodyA, bodyB, partner);
+                    body_speed_100(bodyA, bodyB, partner);
                 display_flush();
             }
             bodyB->unkAE = (bodyB->unkAE & 0xFFF) | 0x2000;
@@ -1069,9 +1006,9 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
         world_mode_set_bit5();
         bodyB->unkAE = (bodyB->unkAE & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
-            frames_full(bodyA, bodyB, partner);
+            body_speed_100(bodyA, bodyB, partner);
         else
-            frames_full(bodyA, bodyB, partner);
+            body_speed_100(bodyA, bodyB, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)bodyB);
         goto after_zero;
@@ -1089,9 +1026,9 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
 
     bodyB->unkAE = (bodyB->unkAE & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)
-        frames_full(bodyA, bodyB, partner);
+        body_speed_100(bodyA, bodyB, partner);
     else
-        frames_full(bodyA, bodyB, partner);
+        body_speed_100(bodyA, bodyB, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)bodyB);
     body_set_pose(6, bodyB, -0x2A, 0);
