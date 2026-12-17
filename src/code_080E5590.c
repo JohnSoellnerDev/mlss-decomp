@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/light_ctx.h"
 #include "effect/particle_points.h"
 #include "system/agb_main.h"
 #include "text/text_box.h"
@@ -16,7 +17,6 @@ extern struct Sys gSys;
 void cpu_set(const void *src, void *dst, u32 ctl);
 void driver_tables_init(u8 *block, u32 *params);
 extern const u8 gTagYwav[];
-extern u8 *gUnk_03000F90;
 extern u8 *gUnk_03000FA4;
 extern void *gUnk_03000F9C;     /* the VBlank callback start_dma_window replaced (and calls first) */
 extern void *gUnk_03000F94;     /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
@@ -66,20 +66,7 @@ struct EdgePoint
     s32 y;
 };
 
-
-/* gUnk_03000F90: the OBJ palettes (start..end-1) sub_080E5590 hands out, with the source palette
- * (0 when free) and shade each was loaded with. */
-struct PalSlots
-{
-    u8 start;
-    u8 end;
-    u8 filler2[0x10 - 0x2];
-    const u16 *src[16];
-    s8 shade[16];
-};
-
-#define PAL_SLOTS ((struct PalSlots *)gUnk_03000F90)
-
+/* Hands out an OBJ palette of the light context for pal at the given shade. */
 s32 sub_080E5590(const u16 *pal, s32 shade)
 {
     s32 slot = -1;
@@ -93,12 +80,12 @@ s32 sub_080E5590(const u16 *pal, s32 shade)
     u32 g;
     s32 n;
 
-    i = PAL_SLOTS->end;
-    while (i-- != PAL_SLOTS->start)
+    i = gUnk_03000F90->end;
+    while (i-- != gUnk_03000F90->start)
     {
-        if (PAL_SLOTS->src[i] == 0)
+        if (gUnk_03000F90->src[i] == 0)
             slot = i;
-        else if (PAL_SLOTS->src[i] == pal && PAL_SLOTS->shade[i] == shade)
+        else if (gUnk_03000F90->src[i] == pal && gUnk_03000F90->shade[i] == shade)
             return i;
     }
     if (slot < 0)
@@ -107,8 +94,8 @@ s32 sub_080E5590(const u16 *pal, s32 shade)
         register u32 offset asm("r0") = slot * 32;
         dst = (u16 *)(gUnk_02000280 + offset);
     }
-    PAL_SLOTS->src[slot] = pal;
-    PAL_SLOTS->shade[slot] = shade;
+    gUnk_03000F90->src[slot] = pal;
+    gUnk_03000F90->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
     if (shade == 0)
     {
@@ -139,7 +126,7 @@ s32 sub_080E5590(const u16 *pal, s32 shade)
     return slot;
 }
 
-/* Frees the OBJ palette slot table (gUnk_03000F90, see PAL_SLOTS) and clears the pointer. */
+/* Frees the OBJ palette slot table (gUnk_03000F90, struct LightCtx) and clears the pointer. */
 void sub_080E5728(void)
 {
     heap_free(gUnk_03000F90);
@@ -149,7 +136,7 @@ void sub_080E5728(void)
 /* Clears the 16 source-palette pointers (src) of the PalSlots table, so every OBJ palette slot is free. */
 void sub_080E5740(void)
 {
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, PAL_SLOTS->src, sizeof(PAL_SLOTS->src));
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000F90->src, sizeof(gUnk_03000F90->src));
 }
 
 /* Removes key from the list along with the nodes it owns (unk8), directly or through other owned

@@ -69,8 +69,8 @@ struct CellOamEntry
     u32 affine : 16;
 };
 
-extern const u8 gUnk_083910F0[];
-extern const u16 gDeltaTable[];
+extern const s16 gUnk_083910F0[];
+extern const s16 gDeltaTable[];
 extern const u8 gCellVtable[];
 extern u16 gUnk_02000018;
 extern u16 gUnk_0200001A;
@@ -86,9 +86,10 @@ void run_command_stream(struct StreamObj *obj);
 void display_pause(void);
 struct SpriteObj;
 void obj_release_node(struct SpriteObj *obj);
-void write_entry_offsets_camera(u16 *rec, s16 a, s16 b, s16 d, u32 e);
+void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused);
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-void effect_spawn_at(u16 cmd, s16 b, s16 c, s16 d, void *owner);
+struct Actor;
+void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 void release_or_update_rec(struct StreamObj *obj);
 
 /* One frame of a falling object: moves it by its velocity and adds gravity to its fall speed vy. Once it
@@ -153,7 +154,7 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
     }
     if (offsetTrack != 0)
     {
-        const u16 *offset = &gDeltaTable[offsetTrack];
+        const s16 *offset = &gDeltaTable[offsetTrack];
         if (rec->flags11 & 0x40)
         {
             rec->x = rec->x - offset[0];
@@ -166,7 +167,7 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
     }
     if (sizeTrack != 0)
     {
-        const u16 *size = &gDeltaTable[sizeTrack];
+        const s16 *size = &gDeltaTable[sizeTrack];
         rec->w4 = size[0];
         rec->h6 = size[1];
     }
@@ -255,7 +256,7 @@ void count_down_then_stop(struct StreamObj *obj)
  * that entry (the entry's address plus 2). */
 u32 load_table_value(s32 *value, u32 index)
 {
-    const u8 *table = gUnk_083910F0;
+    const u8 *table = (const u8 *)gUnk_083910F0;
     u32 offset = index << 1;
     *value = *(s16 *)(table + offset);
     table += 2;
@@ -334,7 +335,7 @@ void release_or_update_rec(struct StreamObj *obj)
     u32 doneFlag = rec->flags12 & 8;
     if (doneFlag == 0)
     {
-        write_entry_offsets_camera((u16 *)rec, obj->unk12, obj->unk14, obj->unk16, doneFlag);
+        write_entry_offsets_camera((u16 *)rec, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, doneFlag);
     }
     else
     {
@@ -354,7 +355,7 @@ void run_command_stream(struct StreamObj *obj)
         do
         {
             cmd = obj->stream;
-            effect_spawn_at(cmd[0], obj->unk12, obj->unk14, obj->unk16, obj->rec);
+            effect_spawn_at(cmd[0], (s16)obj->unk12, (s16)obj->unk14, obj->unk16, (struct Actor *)obj->rec);
             obj->unk10 = cmd[1];
             obj->stream = cmd + 2;
         } while (obj->unk10 == 0);

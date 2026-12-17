@@ -71,7 +71,7 @@ struct SprPool
     struct ChainSpr *freeSpr;
 };
 
-extern struct SprPool *gModelCtx;
+extern u8 *gModelCtx;
 
 void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
 {
@@ -93,7 +93,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
         }
     }
     sub_080E48C0((struct ChainLink *)nodes, count);
-    spr = gModelCtx->freeSpr;
+    spr = ((struct SprPool *)gModelCtx)->freeSpr;
     flags = 0;
     for (i = 0; i < count; i++)
     {
@@ -121,7 +121,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
             spr = spr->next;
         }
     }
-    gModelCtx->freeSpr = spr;
+    ((struct SprPool *)gModelCtx)->freeSpr = spr;
 }
 
 struct DmaCtl0

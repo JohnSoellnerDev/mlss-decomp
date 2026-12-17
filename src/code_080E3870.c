@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/light_ctx.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sys_block.h"
@@ -1053,19 +1054,7 @@ struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri
 }
 
 /* The shading setup made by sub_080E53D4 (0x60 bytes). */
-struct LightCtx
-{
-    u8 unk0;
-    u8 unk1;
-    s8 min;     /* shade for a face turned away from the light */
-    s8 max;     /* shade for a face turned toward it */
-    s32 x;      /* light position */
-    s32 y;
-    s32 z;
-    u8 rest[0x50];
-};
 
-extern struct LightCtx *gUnk_03000F90;
 extern const u8 gTagOb3l[];
 extern u8 gUnk_030003CC[];
 /* Draws a chain of meshes as affine objects. Each mesh position is moved through its chain of
@@ -1233,8 +1222,8 @@ struct LightCtx *sub_080E53D4(void)
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gUnk_03000F90, 0x60);
         gUnk_03000F90->min = -0x10;
         gUnk_03000F90->max = 0x10;
-        gUnk_03000F90->unk0 = 0;
-        gUnk_03000F90->unk1 = 0x10;
+        gUnk_03000F90->start = 0;
+        gUnk_03000F90->end = 0x10;
     }
     return gUnk_03000F90;
 }

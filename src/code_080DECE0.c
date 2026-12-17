@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/item_entry.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
 #include "struct/obj_flags77.h"
@@ -219,7 +220,7 @@ struct TaskNode;
 struct TaskNode *task_push_list_50(void *next, void *obj);
 struct FxScriptTask *task_create_list_4c(void (*fn)(void), void *obj);
 
-extern s16 gDeltaTable[];
+extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
 struct TaskNode;
 struct TaskNode *task_create_list_44(void *fn);
@@ -230,7 +231,7 @@ void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b
 
 struct SpriteObj;
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-extern u8 gItemTable[];
+extern struct ItemEntry gItemTable[];
 void sprite_load_tables(u32 index);
 void ensure_code_entry(u32 id);
 u32 is_state_busy(void);
@@ -762,7 +763,7 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
     {
         u32 indexMask = 0x7F;
         u32 *codeIdSlot = &obj->paramA8;
-        u8 *itemTable = gItemTable;
+        u8 *itemTable = (u8 *)gItemTable;
         u32 codeId = (itemTable[(indexMask & *(volatile u8 *)heldItem) * 16 + 2] & 7) + 0x4188;
 
         *codeIdSlot = codeId;
@@ -792,7 +793,7 @@ void obj_select_code_entry_world(struct Actor *obj)
     {
         itemIndex = itemIndex & 0x7F;
         gWorld->item349 = itemIndex;
-        *(u8 **)&gWorld->curEntry = gItemTable + (itemIndex << 4);
+        *(u8 **)&gWorld->curEntry = (u8 *)gItemTable + (itemIndex << 4);
         sprite_load_tables(itemIndex);
         obj->motionSpeed = 0x100;
         next = obj_action10_pose_mode;
@@ -1353,7 +1354,7 @@ void fx_tick_move_records(struct FxMove *fx)
     }
     if (offsetTrack != 0)
     {
-        s16 *key = &gDeltaTable[offsetTrack];
+        const s16 *key = &gDeltaTable[offsetTrack];
 
         if (key[2] < 0)
         {
@@ -1366,7 +1367,7 @@ void fx_tick_move_records(struct FxMove *fx)
     }
     if (sizeTrack != 0)
     {
-        s16 *key = &gDeltaTable[sizeTrack];
+        const s16 *key = &gDeltaTable[sizeTrack];
 
         if (key[2] < 0)
         {
@@ -1379,7 +1380,7 @@ void fx_tick_move_records(struct FxMove *fx)
     }
     if (actionTrack != 0)
     {
-        s16 *key = &gDeltaTable[actionTrack];
+        const s16 *key = &gDeltaTable[actionTrack];
 
         if (key[0] < timer)
         {
