@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/sprite_ref.h"
 #include "struct/sprite_flags12.h"
 #include "struct/part_template.h"
 #include "struct/state_owner.h"
@@ -71,16 +72,17 @@ struct ChainBit5
     u8 rest : 2;
 };
 
-/* the actor part of a world object, at +8 */
 struct HeroActor
 {
-    u8 filler0[0x08];
-    u8 *pose;
-    u8 filler0C[0x28 - 0x0C];
-    struct WorldObj *owner28;
+    u8 filler0[0x8 - 0x0];
+    struct SpriteRef *ref;
+    u8 fillerC[0x28 - 0xC];
+    struct Fig *owner28;
     struct HeroActor *target2C;
     u8 filler30[0x77 - 0x30];
     u8 flags77;
+    u8 filler78[0x80 - 0x78];
+    u32 marker80;
 };
 
 struct WorldView
@@ -204,18 +206,18 @@ struct WorkResults
 
 static inline void hero_actor_walk(struct HeroActor *actor)
 {
-    if (actor->pose[0x21] == 0)
+    if (actor->ref->b21 == 0)
         sprite_set_action((struct SpriteObj *)actor, 1, 0, 0);
-    if (actor->pose[0x21] == 0xE)
+    if (actor->ref->b21 == 0xE)
         sprite_set_action((struct SpriteObj *)actor, 1, 0, 0);
 }
 
 static inline void hero_actor_stand(struct HeroActor *actor)
 {
-    if (actor->pose[0x21] == 1)
+    if (actor->ref->b21 == 1)
     {
         sprite_set_action((struct SpriteObj *)actor, 0, 0, 0);
-        if (actor->pose[0x21] == 1)
+        if (actor->ref->b21 == 1)
             sprite_set_action((struct SpriteObj *)actor, 0xE, 0, 0);
     }
 }
@@ -270,14 +272,14 @@ void state_hero_menu_marker(struct StateOwner *owner)
         else
         {
             show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
-            refresh_world_object(target->owner28, 0x11);
+            refresh_world_object((struct WorldObj *)target->owner28, 0x11);
             ((struct FlagBit3 *)&((struct WorldObj *)gWorld->active)->flags7F)->b3 = 1;
             if (gWorld->marker368 != NULL)
             {
                 sprite_entry_update((struct SpriteEnt *)gWorld->marker368);
                 gWorld->marker368[0x23] = 0;
                 /* draw the marker just above the leader's sprite */
-                *(u16 *)(gWorld->marker368 + 0x2A) = *(u16 *)(((struct HeroActor *)gWorld->obj278)->pose + 0x2A) + 1;
+                *(u16 *)(gWorld->marker368 + 0x2A) = ((struct HeroActor *)gWorld->obj278)->ref->h2A + 1;
             }
         }
         hero_marker_sync();
