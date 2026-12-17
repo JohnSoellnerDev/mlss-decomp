@@ -7,6 +7,7 @@
 #include "struct/gear8_row.h"
 #include "struct/sys_bg_dirty.h"
 #include "struct/menu_table.h"
+#include "struct/table_entry.h"
 #include "gfx/sprite_parts.h"
 #include "menu/char_menu.h"
 #include "menu/item_use.h"
@@ -49,44 +50,41 @@ extern struct ItemRec gItemTable[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
-/* unk34: the menu's running counter. unk44: its saved copy while the menu is paused (menu_pause's sub_08117380). */
 struct MenuObj
 {
-    u8 filler0[0x18];
-    void *unk18;
-    u8 unk1C;
-    u8 filler1D[0x2C - 0x1D];
-    u8 *unk2C;
-    u8 filler30[2];
-    u8 unk32;
-    u16 unk34;
-    u8 filler36[0x44 - 0x36];
-    u16 unk44;
-    u8 filler46[0x48 - 0x46];
-    u8 unk48;
-    u8 filler49[0x4C - 0x49];
-    struct MenuObj *unk4C;
-    struct MenuTable *unk50;
-};
-
-struct MenuEntry
-{
-    u8 flags;
-    u8 filler1[0xB];
-    void *unkC;
-    void *unk10;
-    void *unk14;
-    u8 filler18[0x1C - 0x18];
-};
-
-struct EntryBits
-{
-    u8 mode : 2;
-    u8 unk2 : 6;
+    u8 filler0[0x8 - 0x0];
+    struct MenuTask *task;
+    u8 fillerC[0x14 - 0xC];
+    struct MenuObj *parent14;
+    const void *vtable;
+    u8 cursor1C;
+    u8 state1D;
+    u8 filler1E[0x20 - 0x1E];
+    struct MenuObj *child20;
+    void *child24;
+    struct MenuScene *scene;
+    struct MenuEntry *entry;
+    struct MenuOwner *owner;
+    u8 filler34[0x38 - 0x34];
+    s32 posX;
+    s32 posY;
+    s32 posZ;
+    u8 filler44[0x4C - 0x44];
+    void (*callback)(struct MenuObj *);
+    void (*cb50)(struct MenuObj *);
+    u8 filler54[0x76 - 0x54];
+    u8 flags76;
+    u8 filler77[0x9C - 0x77];
+    s32 unk9C;
+    s32 unkA0;
+    s32 unkA4;
+    u8 fillerA8[0xAC - 0xA8];
+    u16 timerAC;
+    u16 stepAE;
 };
 
 extern u8 gScreenObjClass[];
-extern u8 gMenuTableVtable[];
+extern const u8 gMenuTableVtable[];
 extern u8 gScreenChildClass[];
 void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 
@@ -233,7 +231,7 @@ void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level,
 
 /* Moves the menu's saved value (unk44) to unk34 and clears unk44. When `fade` is set, toggles the
  * fade: if it's running (unk32 bit 2), it ends with unk48 = 0xFF; otherwise it starts with unk48 = 1. */
-void sub_0811733C(struct MenuObj *obj, u32 fade)
+void sub_0811733C(struct MenuTable *obj, u32 fade)
 {
     obj->unk34 = obj->unk44;
     obj->unk44 = 0;
@@ -253,7 +251,7 @@ void sub_0811733C(struct MenuObj *obj, u32 fade)
 }
 
 /* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. display_pause calls this for the display's menu. */
-void sub_08117380(struct MenuObj *obj)
+void sub_08117380(struct MenuTable *obj)
 {
     u16 running = obj->unk34;
 
@@ -263,7 +261,7 @@ void sub_08117380(struct MenuObj *obj)
 
 /* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
    inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
-u32 sub_obj_running(struct MenuObj *menu)
+u32 sub_obj_running(struct MenuTable *menu)
 {
     if (menu->unk44 != 0)
     {
@@ -281,39 +279,37 @@ u32 sub_obj_running(struct MenuObj *menu)
 }
 
 /* Moves entry `index` of the menu's entry table from mode 2 to mode 1 (other modes are left alone). Entries are 0x1C bytes. */
-void menu_entry_mark_1(struct MenuObj *obj, u8 index)
+void menu_entry_mark_1(struct MenuTable *obj, u8 index)
 {
-    u8 *entries = obj->unk2C;
+    u8 *entries = obj->entries2C;
     u32 offset = index * 0x1C;
-    struct EntryBits *entry = (struct EntryBits *)(offset + (u32)entries);
+    struct TableBits0 *entry = (struct TableBits0 *)(offset + (u32)entries);
 
-    if (entry->mode == 2)
+    if (entry->lo2 == 2)
     {
-        entry->mode = 1;
+        entry->lo2 = 1;
     }
 }
 
 /* Switches menu entry `index` from state 1 to state 2 (the reverse of menu_entry_mark_1). Other states are left alone. */
-void menu_entry_mark_2(struct MenuObj *obj, u8 index)
+void menu_entry_mark_2(struct MenuTable *obj, u8 index)
 {
-    u8 *table = obj->unk2C;
+    u8 *table = obj->entries2C;
     u32 offset = index * 0x1C;
-    struct EntryBits *bits = (struct EntryBits *)(offset + (u32)table);
+    struct TableBits0 *bits = (struct TableBits0 *)(offset + (u32)table);
 
-    if (bits->mode == 1)
+    if (bits->lo2 == 1)
     {
-        bits->mode = 2;
+        bits->lo2 = 2;
     }
 }
-
-struct FlagsB { u8 lo3 : 3; u8 f : 3; u8 hi : 2; } __attribute__((packed));
 
 // Frees a menu table: the heap blocks of each entry (the second group only for entries
 // whose flags bits 4-5 are set), then the entry array and the table's two other buffers,
 // and finally removes it from the task list under the given task kind.
 void menu_obj_free(struct MenuTable *menu, u32 taskKind)
 {
-    struct MenuEntry *entry;
+    struct TableEntry *entry;
     s32 index;
     u8 entryFlags;
 
@@ -321,18 +317,18 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
     entry = menu->entries2C;
     for (index = 0; index < menu->count24; index++, entry++)
     {
-        entryFlags = entry->flags;
+        entryFlags = entry->byte0;
         if ((entryFlags & 3) != 0)
         {
-            if (((struct FlagsB *)&entry->flags)->f & 6)
+            if (ENTRY_BITS0_R(entry)->mid3 & 6)
             {
-                if (entry->unk14 != 0)
+                if (entry->buf14 != 0)
                 {
-                    heap_free_b(entry->unk14);
+                    heap_free_b(entry->buf14);
                 }
-                heap_free_b(entry->unk10);
+                heap_free_b(entry->buf10);
             }
-            heap_free_b(entry->unkC);
+            heap_free_b(entry->tiles0C);
         }
     }
     if (menu->entries2C != 0)
@@ -503,7 +499,7 @@ void run_frame_hooks(void)
 /* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
 void obj_toggle_1c(struct MenuObj *obj)
 {
-    obj->unk1C ^= 1;
+    obj->cursor1C ^= 1;
 }
 
 /* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
@@ -528,8 +524,8 @@ void screen_obj_release(struct ScreenObj *obj, u32 kind)
 struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u8 *data)
 {
     task_insert((struct ListNode *)obj, kind, data);
-    obj->unk18 = gScreenChildClass;
-    obj->unk1C = 0;
+    obj->vtable = gScreenChildClass;
+    obj->cursor1C = 0;
     return obj;
 }
 

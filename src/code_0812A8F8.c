@@ -784,7 +784,7 @@ void status_screen_update(struct StatusCtx *ctx)
  * finished, clears flag69 and returns 0. */
 u8 sub_0812B634(struct SaveScreen *obj)
 {
-    u8 running = sub_obj_running((struct MenuObj *)obj->sub20);
+    u8 running = sub_obj_running((struct MenuTable *)obj->sub20);
 
     if (running == 0)
     {

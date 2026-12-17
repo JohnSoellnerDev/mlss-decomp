@@ -283,7 +283,7 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
         menu = obj->menu20;
         if (menu->unk34 - menu->unk4A == 5)
         {
-            sub_08117380((struct MenuObj *)menu);
+            sub_08117380((struct MenuTable *)menu);
             obj->sub156 = 2;
         }
         if (obj->sub156 == 2)

@@ -22,11 +22,11 @@ void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bg
 u32 find_entry_code(u32 unused, u32 key);
 void menu_table_update(struct MenuTable *obj);
 void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
-void sub_0811733C(struct MenuObj *obj, u32 fade);
-void sub_08117380(struct MenuObj *obj);
-u32 sub_obj_running(struct MenuObj *menu);
-void menu_entry_mark_1(struct MenuObj *obj, u8 index);
-void menu_entry_mark_2(struct MenuObj *obj, u8 index);
+void sub_0811733C(struct MenuTable *obj, u32 fade);
+void sub_08117380(struct MenuTable *obj);
+u32 sub_obj_running(struct MenuTable *menu);
+void menu_entry_mark_1(struct MenuTable *obj, u8 index);
+void menu_entry_mark_2(struct MenuTable *obj, u8 index);
 void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg);
 void screen_obj_update(struct ScreenObj *screen);

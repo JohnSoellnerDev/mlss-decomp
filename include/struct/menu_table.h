@@ -22,7 +22,7 @@ struct MenuTable
     u8 filler3A[0x3C - 0x3A];
     s32 unk3C; /* extra 0xA0 colours to fade: source */
     s32 unk40; /* extra 0xA0 colours to fade: destination */
-    u16 unk44;
+    u16 unk44; /* unk34 saved while the menu is paused (sub_08117380) */
     u16 unk46; /* fade length / 16 */
     u8 unk48; /* level step per update: 1 (towards the colour) or 0xFF (away from it) */
     u8 filler49;
