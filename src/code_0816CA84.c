@@ -32,7 +32,8 @@ void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u3
 struct ObjList;
 void list_insert(struct ObjList *list, struct Obj *obj);
 void tween_groups_set_flag_bit(u16 index, u8 value);
-void timer_set(void *timer, u32 limit);
+struct Timer;
+void timer_set(struct Timer *timer, u32 frames);
 extern const u8 gHeapTagAnimTaskData[];
 
 struct ChildPart
@@ -764,7 +765,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
 
 struct Timer;
 void timer_init_default(struct Timer *timer);
-void *obj_init_empty(void *list);
+void *obj_init_empty(struct Obj *obj);
 struct TweenObj;
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
@@ -828,7 +829,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->cls = (struct StageClass *) gStageClass;
   timer_init_default((struct Timer *)(&obj->timer4C));
   obj->flags6E = 0;
-  timer_set(&obj->timer4C, 0x20);
+  timer_set((struct Timer *)(&obj->timer4C), 0x20);
   anim_task_start(heap_alloc2(0x24, 0, gHeapTagAnimTaskData, 0), 8, gHeapTagAnimTaskData, 0, 0x20);
   obj->lastCount = 200;
   tween_groups_set_flag_bit(0x1ED, 0);
@@ -1360,7 +1361,6 @@ void obj_spawn_phase(struct StageObj *obj)
 }
 
 void tween_groups_set_flag_bit(u16 index, u8 value);
-void timer_set(void *timer, u32 limit);
 extern const u8 gHeapTagAnimTaskData[];
 /* Stage 4 of the stage object. Steps the parts and bounces, adds each chasing child's distance to
    the placed record's count (capped at 999, with its best value kept), then runs the substate
@@ -1520,7 +1520,7 @@ void obj_step_stage4(struct StageObj *obj)
         if (obj_flush_anim(obj->sprite) == 0)
         {
             obj_release_and_flush(obj->sprite, 0);
-            timer_set(&obj->timer4C, 0x20);
+            timer_set((struct Timer *)(&obj->timer4C), 0x20);
             anim_task_start(heap_alloc2(0x24, 0, gHeapTagAnimTaskData, 0), 8, gHeapTagAnimTaskData, 1, 0x20);
             obj->stage = 6;
         }

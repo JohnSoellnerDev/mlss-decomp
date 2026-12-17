@@ -821,7 +821,7 @@ void hero_pair_attach_2dac(struct HeroBody *body)
     u8 phase[3];
 
     state_stack_advance_progress((struct Actor *)body_a);
-    drops = (struct HeroDrops *)(struct HeroEffectDesc *)partner->data->info;
+    drops = (struct HeroDrops *)partner->data->info;
     weight_total = drops->weight1 + drops->weight0;
     if (weight_total != 0 && (gSys.keys[1].pressed & body_a->pressMask) != 0)
     {

@@ -269,7 +269,8 @@ void display_pause(void);
 void obj_detach_active(void *obj);
 u8 sub_obj_running(void *menu);
 void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
+struct SpriteObj;
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 void task_spawn_wait_idle(void *obj);
 
 /* Saves slot idx's current animation set and action (and, for a gWorld slot, its flip flag) in its
@@ -333,7 +334,7 @@ void slot_apply_anim(void *unused0, s16 idx)
     if (obj->obj8 != NULL)
     {
         ((struct SlotSprite *)obj->obj8)->flip = ((struct SlotState76 *)obj)->savedFlip;
-        sprite_set_action(obj, obj->unk72, obj->unk70, 0);
+        sprite_set_action((struct SpriteObj *)obj, obj->unk72, obj->unk70, 0);
         obj->unk72 = 0;
         obj->unk70 = 0;
     }
@@ -1167,7 +1168,6 @@ void slot_set_flag6(void *unused0, s16 idx, u8 flag)
         sprite->bit6 = value;
     }
 }
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher
  * ones objects of gWorkBuf, as in slot_set_timer. */
 void slot_set_bias(void *unused0, s16 idx, u8 bias)

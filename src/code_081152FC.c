@@ -573,7 +573,7 @@ static inline struct TableEntry *sprite_slot(struct MenuTable *obj, u8 slot)
 #define SLOT_BITS0_R(obj, slot) ((struct TableBits0Packed *)&sprite_slot(obj, slot)->byte0)
 #define SLOT_NIB_R(obj, slot, field) ((struct TableNibPacked *)&sprite_slot(obj, slot)->field)
 
-u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr)
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
 {
   struct TableEntry *walk = obj->entries2C;
   int new_var;

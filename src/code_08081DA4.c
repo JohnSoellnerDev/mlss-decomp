@@ -275,7 +275,7 @@ static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
         kind = *(s16 *)&((struct SpriteHead *)obj->ring)->unkEC;
         scale = (kind == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
-        anim_bit100_step((struct AnimObj *)(struct SpriteHead *)slotObj->ring, ratio);
+        anim_bit100_step((struct AnimObj *)slotObj->ring, ratio);
         sprite_set_action(slotObj, 0, -1, 0);
     }
 }
@@ -452,7 +452,7 @@ void state_draw_pose(struct SpriteTask *task)
     s32 effectType;
     s32 flag;
 
-    anim_bit200_step((struct AnimObj *)(struct SpriteHead *)obj->ring, 0xC8);
+    anim_bit200_step((struct AnimObj *)obj->ring, 0xC8);
     flag = gWorld->status.byte & 1;
     effectType = 0x166;
     if (flag == 0)
@@ -1532,7 +1532,7 @@ void write_screen_entry(struct ScreenCamera *camera, struct SpriteObj *obj)
     s32 order;
     s32 base;
 
-    entry = (struct ScreenEntry *)(struct SpriteRecord *)obj->entry;
+    entry = (struct ScreenEntry *)obj->entry;
     if (entry == 0)
     {
         return;

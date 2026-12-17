@@ -87,7 +87,7 @@ u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 seed);
 extern u16 gPhaseLevelTable[];
 extern const u16 gPhaseChanceTable[];
-extern u16 gWaveSlotTable[];
+extern const u16 gWaveSlotTable[];
 
 
 /* Orbit step: moves obj along its orbit (obj_update_orbit_pos). Each full lap (orbitAngle past

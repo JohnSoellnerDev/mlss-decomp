@@ -58,7 +58,7 @@ void obj_wait_children_done(struct Obj *obj);
 void obj_run_children3_free(struct Obj *group, u32 flags);
 void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 void tween_groups_obj_destroy(struct Obj *obj, u32 flags);
-void obj_init_empty(struct Obj *obj);
+void *obj_init_empty(struct Obj *obj);
 void obj_set_class_38fa(struct Obj *obj, u32 mode, u32 offset);
 void tween_start_set_cls38fa(struct Obj *obj, u32 height, u32 length, u8 oneWay);
 void obj_init_class_38fa(struct Obj *obj, u32 offset);

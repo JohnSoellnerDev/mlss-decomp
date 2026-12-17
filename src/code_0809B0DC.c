@@ -111,7 +111,7 @@ void spawn_two_children(struct HeroBody *body)
         childInit = init_random_timer;
         child->state = (void (*))childInit;
         childInit(child);
-        child->node = (struct HeroNode *)(u8 *)gPoseTable[0];          /* hero 0's first pose record */
+        child->node = (struct HeroNode *)gPoseTable[0];          /* hero 0's first pose record */
         child->timer = 0;
 
         child = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body, childArt, (struct PoolObj *)0);
@@ -119,7 +119,7 @@ void spawn_two_children(struct HeroBody *body)
         ((struct HalfBit2 *)&child->flags)->bit2 = 1;
         child->state = (void (*))childInit;
         childInit(child);
-        child->node = (struct HeroNode *)(u8 *)gPoseTable[18];         /* hero 1's first pose record */
+        child->node = (struct HeroNode *)gPoseTable[18];         /* hero 1's first pose record */
         child->timer = 1;
 
         set_slot_value(0x15D, -1);
@@ -305,7 +305,7 @@ void seek_hero(struct HeroBody *body)
                     if (rand_below(count, rnd) == 0)
                     {
                         u32 poseOff = (*entry << 2) + (s16)body->timer * 0x48;
-                        body->node = (struct HeroNode *)(u8 *)*(u32 *)(poseOff + poseTable);
+                        body->node = (struct HeroNode *)*(u32 *)(poseOff + poseTable);
                     }
                     entry++;
                     count++;

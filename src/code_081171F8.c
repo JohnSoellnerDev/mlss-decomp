@@ -25,7 +25,8 @@ extern u8 gUnk_0203FFB8[];
 extern u8 *gParty;
 extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
-extern struct Gear8Row gRowTable8[];
+struct Gear8Row;
+extern const struct Gear8Row gRowTable8[];
 struct ItemRec
 {
     u8 unk0;
@@ -90,7 +91,7 @@ extern u8 gScreenChildClass[];
 void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 
 void cpu_set(const void *src, void *dst, u32 ctl);
-u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);

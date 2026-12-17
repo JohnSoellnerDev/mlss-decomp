@@ -598,7 +598,7 @@ void state_setup_menu(struct StateOwner *owner)
         dest_y = 0x5C;
         images = IMAGES_HERO_B;
     }
-    sprite_set_action((struct SpriteObj *)(struct FigPart *)body, 3, images, 0);
+    sprite_set_action((struct SpriteObj *)body, 3, images, 0);
     place_targets((struct Actor *)body, dest_x, dest_y, 0, 0x100);
     set_step_and_offsets((struct Actor *)body, 0x400, 0x20);
     next = (void (*)(struct StateOwner *))state_show_figs;

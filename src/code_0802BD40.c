@@ -102,8 +102,8 @@ struct Bits358
     u16 hi4 : 4;
 };
 
-extern u8 gRomTileOfsA[];
-extern u8 gRomTileOfsB[];
+extern const u8 gRomTileOfsA[];
+extern const u8 gRomTileOfsB[];
 extern u8 gRomFacingTable[];
 extern s16 gDirVectors[];
 extern u8 gNibbleDirTable[];

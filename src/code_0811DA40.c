@@ -34,7 +34,8 @@ extern struct LevelExp gLevelExpTable[2][99];
 extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
 
-extern struct Gear8Row gRowTable8[];
+struct Gear8Row;
+extern const struct Gear8Row gRowTable8[];
 
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);

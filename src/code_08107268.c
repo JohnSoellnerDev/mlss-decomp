@@ -457,7 +457,7 @@ void state_hero_anim_then_notify(struct Owner *owner)
     }
     else
     {
-        sprite_set_action((struct SpriteObj *)(struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
         owner->timer = 0x20;
         owner->state = state_marker_gfx_place;
         owner->state(owner);

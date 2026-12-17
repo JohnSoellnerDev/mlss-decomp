@@ -153,7 +153,7 @@ struct ObjSel353
 } __attribute__((packed));
 
 extern u8 *gUnk_03000FC0;
-extern u8 gObjForwardChildClass[];
+extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern u8 gUnk_02000001[];
 extern const u8 gFacingTable[];

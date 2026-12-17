@@ -37,7 +37,7 @@ extern const u8 gMapPalettesA[];
 extern const u8 gMapPalettesB[];
 extern const u8 gRomBlockTable[];
 extern const u32 gSpriteTable[];
-u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern u8 gUnk_03000DD0[];
 extern const u32 gLayer3Table[];
 extern const void *gAnimListTable[];

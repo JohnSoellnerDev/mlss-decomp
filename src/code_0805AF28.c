@@ -46,7 +46,8 @@ struct BgSlotEntry
 extern const struct BgSlotEntry gBgSlotTable[];
 
 extern const void *gAnimListTable[];
-u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
+struct MenuTable;
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern const u16 gMetatileIndexTable[][2];
 extern const u32 gLayer3Table[][2];
 extern const u16 gChunkSetTable[][2];

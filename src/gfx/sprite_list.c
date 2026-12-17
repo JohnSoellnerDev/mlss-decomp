@@ -782,7 +782,8 @@ struct SpriteFlags13
 
 extern const u8 gRomMotionTable[];
 
-u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
+struct MenuTable;
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 find_entry_code(struct SlotTable *tbl, u32 v);
 struct MenuTable;
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
@@ -1365,7 +1366,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
     while ((gWorld->recMask >> freeSlot) & 1)
         freeSlot++;
     gWorld->recMask |= 1 << freeSlot;
-    sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc((struct MenuTable *)gWorld->menu248, (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
 
@@ -1409,8 +1410,8 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
             rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
-                menu_entry_refresh((struct MenuTable *)(struct SlotTable *)gWorld->menu248, (u8)i, 0);
-                sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+                menu_entry_refresh((struct MenuTable *)gWorld->menu248, (u8)i, 0);
+                sprite_alloc((struct MenuTable *)gWorld->menu248, (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
                 task->callback = NULL;
                 return;
             }
@@ -1420,7 +1421,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
     while ((gWorld->recMask >> freeSlot) & 1)
         freeSlot++;
     gWorld->recMask |= 1 << freeSlot;
-    sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc((struct MenuTable *)gWorld->menu248, (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
 
@@ -1443,7 +1444,7 @@ void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode)
 
                 if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
                 {
-                    menu_entry_refresh((struct MenuTable *)(struct SlotTable *)gWorld->menu248, (u8)slot, (u8)mode);
+                    menu_entry_refresh((struct MenuTable *)gWorld->menu248, (u8)slot, (u8)mode);
                     break;
                 }
             }
@@ -1625,7 +1626,7 @@ void obj_bind_slots(struct PoolRecord *rec)
             {
                 if (other == NULL)
                 {
-                    menu_entry_refresh((struct MenuTable *)(struct SlotTable *)gWorld->menu248, (u8)i, 0);
+                    menu_entry_refresh((struct MenuTable *)gWorld->menu248, (u8)i, 0);
                     break;
                 }
                 if (!(other->flags12 & 0x20) && other != (struct SpriteEnt *)rec && ((other->mask14 >> firstSlot) & 1))

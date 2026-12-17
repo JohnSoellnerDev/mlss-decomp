@@ -549,7 +549,7 @@ void obj_release_entry(struct FieldObj *obj, u8 restorePalette)
     obj->spriteId = 0xFFFF;
 }
 
-u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 
 /* Allocates the object's sprite entry from its key and sets the entry flag (flags216 bit 6).
  * The first slot in the object's slot mask gives the palette bank of the entry. */

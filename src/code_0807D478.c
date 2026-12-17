@@ -1072,7 +1072,7 @@ void task_release_obj(struct Task *task)
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
     struct SpriteRecord *record;
 
-    release_object((struct SpriteEntry *)(struct SpriteRing *)obj->ring);
+    release_object((struct SpriteEntry *)obj->ring);
     obj->callback = 0;
     obj->unk68 = 0;
     if (((struct SpriteRing *)obj->ring)->kind == -1)

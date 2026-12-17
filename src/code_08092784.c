@@ -69,9 +69,9 @@ struct Obj
 };
 
 extern u8 *gParty;
-extern u8 gAnim278[];
-extern u8 gAnim374[];
-extern u8 gAnim284[];
+extern const u8 gAnim278[];
+extern const u8 gAnim374[];
+extern const u8 gAnim284[];
 
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);

@@ -204,7 +204,7 @@ void voice_message_step(void);
 u32 slot_find_max_key(void *unused0, s32 threshold);
 u32 slot_find_min_key(void *unused0, s32 threshold);
 u32 slot_widest_span(void *unused0, s32 threshold);
-s32 slot_get_field(void *obj, s32 idx, s32 field);
+s32 slot_get_field(void *unused0, s16 slotIdx, s32 field);
 
 u32 change_item_count(u8 index, s16 amount);
 void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
@@ -746,7 +746,6 @@ void slot_start_motion(u32 idx, u32 flag);
 u32 slot_find_max_key(void *unused0, s32 threshold);
 u32 slot_find_min_key(void *unused0, s32 threshold);
 u32 slot_widest_span(void *unused0, s32 threshold);
-s32 slot_get_field(void *obj, s32 idx, s32 field);
 
 /* a slot object's word at 0x80: its flags (set by the slot flag commands) */
 struct SlotObjFlags80

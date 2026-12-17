@@ -82,7 +82,7 @@ void obj_begin_chain(struct Actor *obj)
         child->paramA4 = obj->paramA4;
         child->paramA8 = obj->paramA8;
         nextLink = (struct ChainNode **)&child->nodes;
-        child->node = (struct SpriteNode *)(struct ActorDesc *)sprite_node_take();
+        child->node = (struct SpriteNode *)sprite_node_take();
         ((struct ActorDesc *)child->node)->pose = child->sprite;
         ((struct ActorDesc *)child->node)->node = nextLink;
         ((struct Lo5Bits *)&((struct ActorDesc *)child->node)->order)->lo5 = gWorld->affine.bits.affineNext--;

@@ -514,13 +514,14 @@ void tween_groups_obj_destroy(struct Obj *obj, u32 flags)
     }
 }
 
-/* Sets obj up as an empty list: both links cleared, tween-group vtable installed. */
-void obj_init_empty(struct Obj *obj)
+/* Sets obj up as an empty list: both links cleared, tween-group vtable installed. Returns obj. */
+void *obj_init_empty(struct Obj *obj)
 {
     obj->unk4 = 0;
     obj->unk0 = 0;
     obj->unk8 = 0;
     obj->unkC = gTweenGroupVtable;
+    return obj;
 }
 
 /* Clears the low two bits of unk5A, copies the position triple at unk18 to unk30, stores (a, b, c)

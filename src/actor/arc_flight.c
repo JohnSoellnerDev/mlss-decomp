@@ -1075,7 +1075,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
-    if (other != (struct Actor *)(struct ActorBody *)((struct ActorPart *)other->part)->sub8.child)
+    if (other != (struct Actor *)((struct ActorPart *)other->part)->sub8.child)
     {
         result = 1;
     }

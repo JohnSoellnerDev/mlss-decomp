@@ -565,11 +565,11 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
 
 struct Timer;
 void timer_init_default(struct Timer *timer);
-void timer_set(void *timer, u32 n);
+void timer_set(struct Timer *timer, u32 frames);
 u8 get_flag_bit(u32 flagId);
 void clear_gate_flags(void);
 void vram_load_packed(const u8 *src, void *dst);
-void *obj_init_empty(void *obj);
+void *obj_init_empty(struct Obj *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void *tilemap_obj_init(void *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
 void *create_obj_group_5005(void *obj);
@@ -577,11 +577,11 @@ void *create_obj_group_5001(void *obj);
 struct TweenObj;
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
-void obj_tween_step(void *tween);
+u32 obj_tween_step(struct TweenObj *obj);
 void obj_create_sprite_14(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e);
 void obj_set_frame_table(struct Obj *obj, void *table);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void obj_list_update_pos(void *list, u32 camX, u32 camY);
+void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 extern void path_step_main(void);
 extern const u8 gClassEb10[];
 extern const u8 gClassEb38[];
@@ -687,7 +687,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     task_insert((struct ListNode *)obj, prio, (u8 *)tag);
     obj->cls = (const struct RopeJumpClass *)gClassEaf8;
     timer_init_default((struct Timer *)(&obj->wait));
-    timer_set(&obj->wait, 0x20);
+    timer_set((struct Timer *)(&obj->wait), 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
     obj->unk54 = 0;
     obj->state = 0;
@@ -975,7 +975,6 @@ extern void path_step_loop(void);
 extern u16 gUnk_03000374[]; // [1]: the keys pressed this frame
 extern const u8 gObjScript08215556[];
 
-void obj_tween_step(void *tween);
 struct Obj;
 void obj_copy_mode_fields(struct Obj *obj);
 u32 obj_script_step(struct BigObj *obj);
@@ -985,7 +984,6 @@ void obj_set_table_fields(struct Obj *obj, void *table);
 void obj_list_remove_call(void *list, struct GridObj *node);
 void obj_refresh_triples(void *marks);
 void obj_wait_children_done(void *banner);
-void obj_list_update_pos(void *list, u32 camX, u32 camY);
 
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
@@ -999,7 +997,7 @@ struct Attr12Bits
 };
 
 extern const u8 gClassEb58[];
-void obj_init_class_38fa(void *obj, u32 n);
+void obj_init_class_38fa(struct Obj *obj, u32 offset);
 void obj_set_fields_18(void *obj, u32 a, s32 b, u32 c);
 
 // Like init_vt_08cdeb58: a class-Eb58 sprite object at (x, y, z).
@@ -1010,7 +1008,7 @@ static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u3
     obj_create_sprite_10((struct Obj *)obj, 2, 0x8004, 0, arg, 1);
     ((struct Attr12Bits *)&((struct GridSprite *)obj->unk10)->attr12)->mode = 1;
     obj_set_fields_18(obj, x, y, z);
-    obj_init_class_38fa(obj, 0x1E);
+    obj_init_class_38fa((struct Obj *)obj, 0x1E);
     return obj;
 }
 
@@ -1177,11 +1175,9 @@ extern const u8 gObjScript08215536[];
 extern const u8 gObjScript08215546[];
 extern const u8 gObjScript08215516[];
 extern const u8 gObjScript08215526[];
-void obj_init_class_38fa(void *obj, u32 n);
 void obj_set_table_44(struct Obj *obj, void *table);
 void obj_set_fields_18(void *obj, u32 a, s32 b, u32 c);
 void obj_start_tween_len(void *obj, u32 a, u32 b);
-void timer_set(void *timer, u32 n);
 /* Panel text sequence: each state draws one line of the panel text at its position (A or B side),
    starts the tweens and sprite fades for that line, and waits for them before the next state.
    Case 0 spawns the two panel sprites when the flag asks for them. */
@@ -1231,7 +1227,7 @@ void obj_panel_sequence(u8 *p)
             list2 = obj->unk1C;
             list_insert(list2, (struct Obj *)panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
                 (u32)obj->unk24->unk18, obj->unk24->unk1C - 0x2000, (u32)obj->unk24->unk20));
-            obj_init_class_38fa(obj->unk20, 0x3C);
+            obj_init_class_38fa((struct Obj *)obj->unk20, 0x3C);
             obj->state = 8;
             break;
         }
@@ -1292,8 +1288,8 @@ void obj_panel_sequence(u8 *p)
             break;
         win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
         obj_set_table_fields((struct Obj *)obj->unk2C, (void *)gObjScript0821567c);
-        obj_init_class_38fa(obj->unk20, 0x3C);
-        obj_init_class_38fa(obj->unk24, 0x3C);
+        obj_init_class_38fa((struct Obj *)obj->unk20, 0x3C);
+        obj_init_class_38fa((struct Obj *)obj->unk24, 0x3C);
         obj_set_table_44((struct Obj *)obj->unk20, (void *)gObjScript08215562);
         obj_set_table_44((struct Obj *)obj->unk24, (void *)gObjScript08215588);
         obj->state = 0xB;
@@ -1401,7 +1397,7 @@ void obj_panel_sequence(u8 *p)
     case 7:
         if (obj_is_done((struct Obj *)obj->unk20))
         {
-            timer_set(&obj->wait, 0x20);
+            timer_set((struct Timer *)(&obj->wait), 0x20);
             anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
             obj->unk54 = 6;
         }

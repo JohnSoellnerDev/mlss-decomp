@@ -1255,7 +1255,7 @@ void timer_init_default(struct Timer *timer);
 void timer_set(struct Timer *timer, u32 frames);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 u8 get_flag_bit(u32 flagId);
-void *obj_init_empty(void *obj);
+void *obj_init_empty(struct Obj *obj);
 void *create_obj_group_5005(void *obj);
 void *create_obj_group_500b(void *obj);
 void vram_load_packed(const u8 *src, void *dst);

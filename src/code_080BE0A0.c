@@ -557,7 +557,7 @@ void hero_a_join_partner_next(struct HeroBody *joined)
     s32 flags;
     void (*next)(struct HeroBody *);
 
-    if ((((struct HeroSlot *)(struct HeroEffectDesc *)joined->data->info)->bits1D & 0x10) != 0)
+    if ((((struct HeroSlot *)joined->data->info)->bits1D & 0x10) != 0)
     {
         next = 0;
     }

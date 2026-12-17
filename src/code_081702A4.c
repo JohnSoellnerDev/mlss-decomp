@@ -76,7 +76,7 @@ extern const u8 gClassEc78[];
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 extern u16 gUnk_02000050[];
-extern s16 gLanguageRowOffsets[];
+extern const s16 gLanguageRowOffsets[];
 struct Timer;
 u8 timer_tick(struct Timer *timer);
 void palette_fill(u16 color);
@@ -117,7 +117,7 @@ struct HudSprite
 #define HUD_MAP_AT(row, col) (HUD_MAP + (row) * 32 + (col))
 #define HUD_DIGITS 0x290
 
-void obj_update_frame_flags(void *obj);
+void obj_update_frame_flags(struct BigObj *obj);
 u32 obj_script_step(struct BigObj *obj);
 u8 gate_flag_set(u16 mask);
 u8 obj_is_done(struct Obj *obj);
@@ -629,7 +629,7 @@ void obj_reset_hud_tiles(struct SlotObj *obj)
    draws the column's arrow mark. While gate flag 1 is set the plain mark is drawn. */
 void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
 {
-    obj_copy_mode_fields((struct Obj *)(struct SlotObj *)cursor);
+    obj_copy_mode_fields((struct Obj *)cursor);
     obj_script_step((struct BigObj *)cursor);
     if (gate_flag_set(1))
     {
@@ -713,7 +713,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
             }
         }
     }
-    obj_update_frame_flags(cursor);
+    obj_update_frame_flags((struct BigObj *)cursor);
 }
 
 /* Frame update of the slot puzzle's row cursor. Holding UP/DOWN moves it to the row above or below
@@ -721,7 +721,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
    still moving) and draws the row's arrow mark. While gate flag 2 is set the plain mark is drawn. */
 void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
 {
-    obj_copy_mode_fields((struct Obj *)(struct SlotObj *)cursor);
+    obj_copy_mode_fields((struct Obj *)cursor);
     obj_script_step((struct BigObj *)cursor);
     if (gate_flag_set(2))
     {
@@ -805,7 +805,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
             }
         }
     }
-    obj_update_frame_flags(cursor);
+    obj_update_frame_flags((struct BigObj *)cursor);
 }
 
 // Sets obj up as the HUD's sprite pair (class gClassEc78): two child objects, each with a sprite
@@ -927,17 +927,16 @@ extern u8 gUnk_02000260[];
 struct Timer;
 void timer_init_default(struct Timer *timer);
 void clear_gate_flags(void);
-void timer_set(void *timer, u32 limit);
+void timer_set(struct Timer *timer, u32 frames);
 u8 get_flag_bit(u32 flagId);
 void tween_groups_set_flag_bit(u16 index, u8 value);
-void *obj_init_empty(void *block);
+void *obj_init_empty(struct Obj *obj);
 void vram_load_packed(const u8 *src, void *dst);
 void cpu_set(void *src, void *dst, u32 control);
 struct TweenObj;
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 void obj_set_frame_table(struct Obj *obj, void *table);
-void obj_update_frame_flags(void *obj);
 
 struct HudModeBits
 {
@@ -958,7 +957,7 @@ static inline void hud_sprite_setup(struct HudSprite *sprite, u32 id)
     obj_create_sprite_10((struct Obj *)sprite, 0, id, 1, 0, 3);
     obj_set_frame_table((struct Obj *)sprite, (void *)gSpriteFrameBaseByMode);
     sprite->unk52 = 2;
-    obj_update_frame_flags(sprite);
+    obj_update_frame_flags((struct BigObj *)sprite);
 }
 
 /* Builds a minigame scene: its task and timer, the sprite graphics it uses, the text window, the
@@ -978,7 +977,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     scene->classPtr = gClassScene;
     timer_init_default((struct Timer *)(&scene->timer40));
     clear_gate_flags();
-    timer_set(&scene->timer40, 0x20);
+    timer_set((struct Timer *)(&scene->timer40), 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 0, 0x20);
     scene->flags50 = 0;
     if (get_flag_bit(0x1F2) == 0)
@@ -1183,7 +1182,6 @@ extern const u8 gPartBScriptWindowLayout[];
 extern const u8 gPartCScriptWindowLayout[];
 extern const u8 gPartBScriptModes34[];
 extern const u8 gPartCScriptModes34[];
-void timer_set(void *timer, u32 frames);
 /*
  * Runs the slot HUD's message stages: each stage waits for the window and the scripts to finish,
  * draws one line of text (from the language table in gText) above the board, then moves on.
@@ -1362,7 +1360,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
         if (obj_flush_anim(obj->window20) != 0)
             break;
         obj_release_and_flush(obj->window20, 0);
-        timer_set(&obj->timer40, 0x20);
+        timer_set((struct Timer *)(&obj->timer40), 0x20);
         anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
         obj->state = 6;
         break;

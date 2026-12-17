@@ -189,7 +189,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     defMode = obj->defMode;
     bit4 = 0;
     flip = ((u32)part->flags11 << 25) >> 31;
-    if ((struct SpriteNode *)obj->ring == 0 || obj != (struct SpriteObj *)((u8 *)(struct SpriteNode *)obj->ring + 8)) {
+    if ((struct SpriteNode *)obj->ring == 0 || obj != (struct SpriteObj *)((u8 *)obj->ring + 8)) {
         headImage = 0;
     } else {
         headImage = ((struct SpriteNode *)obj->ring)->imgEntry->image;
@@ -212,7 +212,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
         mode = defMode;
     }
 
-    if (obj == (struct SpriteObj *)((u8 *)(struct SpriteNode *)obj->ring + 8)) {
+    if (obj == (struct SpriteObj *)((u8 *)obj->ring + 8)) {
         state = obj->flags76 & 6;
         if (state == 2) {
             s16 anim;

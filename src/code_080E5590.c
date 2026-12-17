@@ -898,16 +898,20 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
 }
 
 u32 lang_table_pair(u32 unused0, u8 **table);
-u32 free_list_alloc(void *st, u32 size);
-void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height);
-void set_obj_fields(struct TextHolder *holder, struct TextSlot *slot, u32 index, u32 width, u8 height, u16 a6, u16 flags);
+u32 free_list_alloc(struct FreeListState *st, u32 wanted);
+struct SlotState;
+void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u8 height);
+struct SpriteRec;
+void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
 s32 voice_setup_params(void *printer, u32 buf, s32 width, u8 leftMargin, u8 rightMargin, u8 lo, s8 hi, u8 table, u8 level, u8 font);
 void *voice_set_data_ptr(void *printer, u8 a1, u8 a2, void *ptr);
-void draw_obj_dma_tiles(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void upload_box_frame(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void dma_tile_upload(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void fill_rect_55(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void fill_rect_88(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
+struct ObjWithState;
+void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
+void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
+struct ObjWithState;
+void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
+void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
+void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 extern const u8 gHeightTable[];
 
 /* Draws one text box into a slot of the text holder: sizes the box (w/h are in tiles, 0 w = measure the
@@ -967,8 +971,8 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
     ((void (*)(u32, u32, u32))gMemRoutines)(0, tileBuf, size);
     sx = left;
     sy = top;
-    fill_tile_map_rect(holder, slot, sx, sy, width + 1, height + 1);
-    set_obj_fields(holder, slot, slotIndex, width, height, a6, flags);
+    fill_tile_map_rect((struct SlotState *)holder, (u8 *)slot, sx, sy, width + 1, height + 1);
+    set_obj_fields((u32)holder, (struct SpriteRec *)slot, slotIndex, width, height, a6, flags);
     text += 2;
     left = sx % 8;
     top = sy % 8;
@@ -978,16 +982,16 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
     switch (flags & 7)
     {
     case 1:
-        draw_obj_dma_tiles(holder, tileBuf, left, top, width, height);
-        fill_rect_55(holder, tileBuf, left, top, width, height);
+        draw_obj_dma_tiles((struct ObjWithState *)holder, tileBuf, left, top, width, height);
+        fill_rect_55((u32)holder, tileBuf, left, top, width, height);
         break;
     case 2:
-        upload_box_frame(holder, tileBuf, left, top, width, height);
-        fill_rect_55(holder, tileBuf, left, top, width, height);
+        upload_box_frame((struct ObjWithState *)holder, tileBuf, left, top, width, height);
+        fill_rect_55((u32)holder, tileBuf, left, top, width, height);
         break;
     case 3:
-        dma_tile_upload(holder, tileBuf, left, top, width, height);
-        fill_rect_88(holder, tileBuf, left, top, width, height);
+        dma_tile_upload((struct ObjWithState *)holder, tileBuf, left, top, width, height);
+        fill_rect_88((u32)holder, tileBuf, left, top, width, height);
         break;
     default:
         ((void (*)(u32, u32, u32))gMemRoutines)(0, tileBuf, (width + 1) * 4 * (height + 1) * 8);
@@ -1010,16 +1014,8 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
 
 struct SlotState;
 u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
-u32 free_list_alloc(void *st, u32 size);
-void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height);
-void set_obj_fields(struct TextHolder *holder, struct TextSlot *slot, u32 index, u32 width, u8 height, u16 a6, u16 flags);
 s32 voice_setup_params(void *printer, u32 buf, s32 width, u8 leftMargin, u8 rightMargin, u8 lo, s8 hi, u8 table, u8 level, u8 font);
 void *voice_set_data_ptr(void *printer, u8 a1, u8 a2, void *ptr);
-void draw_obj_dma_tiles(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void upload_box_frame(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void dma_tile_upload(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void fill_rect_55(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void fill_rect_88(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
 extern const u8 gHeightTable[];
 /*
  * Sets up text box `index` of the holder at (x, y), sized in 8x8 tiles (width, height): fills in the
@@ -1075,8 +1071,8 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     ((void (*)(u32, u32, u32))gMemRoutines)(0, tiles, byteSize);
     sx = x;
     sy = y;
-    fill_tile_map_rect(holder, slot, sx, sy, width + 1, height + 1);
-    set_obj_fields(holder, slot, index, width, height, a6, flags);
+    fill_tile_map_rect((struct SlotState *)holder, (u8 *)slot, sx, sy, width + 1, height + 1);
+    set_obj_fields((u32)holder, (struct SpriteRec *)slot, index, width, height, a6, flags);
     text += 2;
     x = sx % 8;
     y = sy % 8;
@@ -1097,16 +1093,16 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     switch (flags & 7)
     {
     case 1:
-        draw_obj_dma_tiles(holder, tiles, x, y, width, height);
-        fill_rect_55(holder, tiles, x, y, width, height);
+        draw_obj_dma_tiles((struct ObjWithState *)holder, tiles, x, y, width, height);
+        fill_rect_55((u32)holder, tiles, x, y, width, height);
         break;
     case 2:
-        upload_box_frame(holder, tiles, x, y, width, height);
-        fill_rect_55(holder, tiles, x, y, width, height);
+        upload_box_frame((struct ObjWithState *)holder, tiles, x, y, width, height);
+        fill_rect_55((u32)holder, tiles, x, y, width, height);
         break;
     case 3:
-        dma_tile_upload(holder, tiles, x, y, width, height);
-        fill_rect_88(holder, tiles, x, y, width, height);
+        dma_tile_upload((struct ObjWithState *)holder, tiles, x, y, width, height);
+        fill_rect_88((u32)holder, tiles, x, y, width, height);
         break;
     default:
         ((void (*)(u32, u32, u32))gMemRoutines)(0, tiles, (width + 1) * 4 * (height + 1) * 8);

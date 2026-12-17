@@ -223,7 +223,7 @@ void voice_set_data_ptr(void *voice, u8 a, u8 b, void *ptr);
 u32 track_run(void *track);
 struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
+u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 struct MenuObj;
 void menu_entry_mark_2(struct MenuObj *obj, u8 index);
 struct MenuObj;

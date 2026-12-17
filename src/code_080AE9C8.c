@@ -52,7 +52,7 @@ static inline void frames_soft(struct HeroBody *a, struct HeroBody *b, struct He
         p->frame = 0x66;
         p = p->child;
     }
-    p = (struct HeroBody *)(struct HeroSpriteLink *)gWorld->layers;
+    p = (struct HeroBody *)gWorld->layers;
     while (p != 0)
     {
         if (p->sprite != 0)

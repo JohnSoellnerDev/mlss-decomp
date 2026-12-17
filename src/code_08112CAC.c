@@ -73,7 +73,7 @@ u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 seed);
 extern u16 gPhaseLevelTable[];
 extern const u16 gPhaseChanceTable[];
-extern u16 gWaveSlotTable[];
+extern const u16 gWaveSlotTable[];
 
 
 /* One step of obj's motion: progress (unk7E, 0 to 0x4000) grows by stepX * stepY / 0x100 and the
