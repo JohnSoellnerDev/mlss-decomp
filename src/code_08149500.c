@@ -15,6 +15,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
+#include "struct/enemy.h"
 
 
 
@@ -32,103 +33,6 @@ struct Owner
     u8 filler38[0x200 - 0x38];
     struct Partner *unk200[2];
     u8 unk208;
-};
-
-struct Enemy
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 filler25[0x34 - 0x25];
-    s32 unk34;
-    s32 unk38;
-    u8 filler3C[0x52 - 0x3C];
-    u16 unk52;
-    u8 filler54[0x100 - 0x54];
-    u16 wanderDist[4];
-    u8 filler108[0x130 - 0x108];
-    u16 wanderSteps[2];
-    u8 filler134[0x198 - 0x134];
-    void *unk198;
-    void *unk19C;
-    EnemyFn unk1A0[2];
-    u8 filler1A8[0x1B0 - 0x1A8];
-    struct Record *rec;
-    s16 *sensor;
-    u8 filler1B8[0x1BA - 0x1B8];
-    u16 unk1BA;
-    u8 filler1BC[0x1D0 - 0x1BC];
-    u16 index;
-    u16 unk1D2;
-    u16 unk1D4;
-    u8 unk1D6;
-    u8 filler1D7[0x1D8 - 0x1D7];
-    u16 unk1D8;
-    u8 filler1DA[0x1DC - 0x1DA];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDZ;
-    u8 filler1EC[0x20C - 0x1EC];
-    u8 unk20C;
-    u8 unk20D;
-    u8 unk20E;
-    u8 unk20F;
-    u8 unk210;
-    u8 filler211[0x214 - 0x211];
-    u8 unk214;
-    u8 filler215[0x216 - 0x215];
-    u8 unk216;
-    u8 filler217[0x23B - 0x217];
-    u8 unk23B;
-    u8 filler23C[0x23E - 0x23C];
-    u16 unk23E;
-    u8 filler240[0x242 - 0x240];
-    s16 vx;
-    s16 vy;
-    u8 filler246[0x276 - 0x246];
-    u16 unk276;
-    u8 filler278[0x27A - 0x278];
-    u16 unk27A;
-    u8 filler27C[0x283 - 0x27C];
-    u8 unk283;
-    u8 filler284[0x294 - 0x284];
-    struct Sprite *sprite;
-    u8 filler298[0x2B6 - 0x298];
-    u8 unk2B6;
-    u8 filler2B7[0x2C4 - 0x2B7];
-    s32 unk2C4;
-    u8 filler2C8[0x2D4 - 0x2C8];
-    s32 unk2D4;
-    u8 filler2D8[0x2DC - 0x2D8];
-    s16 zspeed;
-    u16 runLeft;
-    u8 filler2E0[0x2E4 - 0x2E0];
-    s32 unk2E4;
-    s32 unk2E8;
-    s32 unk2EC;
-    u32 unk2F0;
-    u32 unk2F4;
-    s16 unk2F8;
-    u8 filler2FA[0x30A - 0x2FA];
-    u16 unk30A;
-    u16 unk30C;
-    s16 unk30E;
-    s16 unk310;
-    u8 filler312[0x328 - 0x312];
-    s32 unk328;
-    s32 unk32C;
-    u8 filler330[0x338 - 0x330];
-    void *unk338;
-    u8 filler33C[0x33D - 0x33C];
-    u8 unk33D;
-    u8 unk33E;
-    u8 filler33F[0x344 - 0x33F];
-    struct Enemy *body;
 };
 
 u32 mt19937_next(void);
@@ -149,8 +53,8 @@ void bump_attack_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, u32 
     u16 riseStep;
 
     body = ent->body;
-    cosScaled = gCosineTable[(body->unk32C / 0x100) & 0xFF] / 0x40;
-    sinScaled = gSineTable[(body->unk328 / 0x100) & 0xFF] / 0x40;
+    cosScaled = gCosineTable[((s32)body->unk32C / 0x100) & 0xFF] / 0x40;
+    sinScaled = gSineTable[((s32)body->unk328 / 0x100) & 0xFF] / 0x40;
     body->posX = body->unk2E4 + cosScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->unk2F4, 0x100);
     body->posY = body->unk2E8 + sinScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->unk2F0, 0x100);
     riseStep = *(u16 *)(body->index * 2 + (u32)body->rec + 0x42);
@@ -167,13 +71,13 @@ void bump_attack_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, u32 
     {
         body->unk2F0 = riseStep + 0xC00;
     }
-    body->unk32C += body->unk30E;
-    if (body->unk32C > 0xFF00)
+    body->unk32C += (s16)body->unk30E;
+    if ((s32)body->unk32C > 0xFF00)
     {
         body->unk32C = 0;
     }
-    body->unk328 += body->unk310;
-    if (body->unk328 > 0xFF00)
+    body->unk328 += (s16)body->unk310;
+    if ((s32)body->unk328 > 0xFF00)
     {
         body->unk328 = 0;
     }
@@ -205,7 +109,7 @@ void enemy_place_body_quadrant(struct Enemy *part)
     switch (quarter)
     {
     case 0:
-        obj_set_or_add_pos((struct FieldObj *)part, carrier->posX, carrier->posY - part->unk276, carrier->posZ + carrier->unk18 + 0x900, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)part, carrier->posX, carrier->posY - part->unk272[2], carrier->posZ + carrier->unk18 + 0x900, 1, 0);
         break;
     case 1:
         obj_set_or_add_pos((struct FieldObj *)part, carrier->posX + 0xA00, carrier->posY + 0x500, carrier->posZ + carrier->unk18 + 0xF00, 1, 0);
@@ -261,7 +165,7 @@ void enemy_go_dormant_b(struct Owner *owner, struct Enemy *ent)
         u8 *p = &ent->unk33D;
         *p = *p | 8;
     }
-    ent->unk198 = run_state_handler;
+    ent->unk198 = (EnemyFn)run_state_handler;
     ent->unk1A0[0] = enemy_collide_settle;
 }
 
@@ -342,7 +246,7 @@ void bump_attack_enemy_reset_idle(struct Owner *owner, struct Enemy *ent)
         ent->unk2F8 = timer;
     }
     ent->unk1D4 = 0;
-    ent->unk198 = enemy_update_landing;
+    ent->unk198 = (EnemyFn)enemy_update_landing;
     ent->unk1A0[0] = enemy_start_bump;
 }
 
@@ -369,7 +273,7 @@ void enemy_fall_end_state(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     ent->sprite->flags.bits.mode = 0;
-    ent->zspeed = ent->rec->speeds[0];
+    ent->unk2DC = ent->rec->speeds[0];
     *stateOut = (u32)enemy_check_axis;
 }
 
@@ -380,10 +284,10 @@ void enemy_fall_decay(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
     struct Enemy *body;
 
-    ent->unk18 = ent->unk18 - ent->zspeed;
+    ent->unk18 = ent->unk18 - ent->unk2DC;
     body = ent->body;
-    body->unk1BA = body->unk52;
-    ent->zspeed += ent->unk1D2;
+    body->vecY = body->unk52;
+    ent->unk2DC += ent->unk1D2;
     if (ent->unk18 <= 0)
     {
         ent->unk18 = 0;
@@ -455,7 +359,7 @@ void enemy_check_axis(struct Owner *owner, struct Enemy *enemy, u32 *nextState)
 {
     s32 offY;
 
-    enemy->unk18 = enemy->unk18 + enemy->zspeed;
+    enemy->unk18 = enemy->unk18 + enemy->unk2DC;
     offY = *(s16 *)&enemy->unk52;
     if (offY < -enemy->unk283)
     {

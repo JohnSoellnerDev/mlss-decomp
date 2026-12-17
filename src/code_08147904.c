@@ -17,102 +17,7 @@
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
 #include "enemy/enemy_motion.h"
-
-struct Enemy
-{
-    u8 filler0[0x2];
-    u8 unk2; // heading: 256-step direction it faces (0xFF: none)
-    u8 filler3[0xC - 0x3];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18; // drawn height above posZ, 1/256 pixels
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 filler25[0x34 - 0x25];
-    s32 prevX;
-    s32 prevY;
-    u8 filler3C[0x52 - 0x3C];
-    u16 unk52;
-    u8 filler54[0x100 - 0x54];
-    u16 wanderDist[4];
-    u8 filler108[0x130 - 0x108];
-    u16 wanderSteps[2];
-    u8 filler134[0x198 - 0x134];
-    void *unk198;
-    void *unk19C;
-    EnemyFn unk1A0[2];
-    u8 filler1A8[0x1B0 - 0x1A8];
-    struct Record *rec;
-    u8 filler1B4[0x1BA - 0x1B4];
-    u16 unk1BA;
-    u8 filler1BC[0x1D0 - 0x1BC];
-    u16 index;
-    u16 unk1D2;
-    u16 unk1D4;
-    u8 unk1D6;
-    u8 filler1D7[0x1D8 - 0x1D7];
-    u16 unk1D8;
-    u8 filler1DA[0x1DC - 0x1DA];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDZ;
-          u8 filler1EC[0x20C - 0x1EC];
-      u8 unk20C;
-    u8 unk20D;
-    u8 unk20E;
-    u8 unk20F;
-    u8 unk210;
-    u8 filler211[0x214 - 0x211];
-    u8 unk214;
-    u8 filler215[0x216 - 0x215];
-    u8 unk216;
-    u8 filler217[0x23E - 0x217];
-    u16 unk23E;
-    u8 filler240[0x242 - 0x240];
-    s16 vx;
-    s16 vy;
-          u8 filler246[0x248 - 0x246];
-    s32 stepLen;
-          u8 filler24C[0x276 - 0x24C];
-      u16 unk276;
-      u8 filler278[0x27A - 0x278];
-      u16 unk27A;
-          u8 filler27C[0x290 - 0x27C];
-      void *layer290;
-      struct Sprite *sprite;
-    u8 filler298[0x2B5 - 0x298];
-    u8 unk2B5;
-    u8 unk2B6;
-    u8 filler2B7[0x2D8 - 0x2B7];
-    u16 copyVX;
-    u16 copyVY;
-    u16 speed;
-    u16 runLeft;
-          u8 filler2E0[0x2E4 - 0x2E0];
-      s32 unk2E4; // swing centre x (enemy_after_step_906c)
-      s32 unk2E8; // swing centre y
-            s32 unk2EC; // swing centre z; hover z for enemy_update_landing (eases to posZ + 0x2000)
-        u32 unk2F0; // swing radius y, bounces between 0 and 22 * speed at the rate unk30C
-    u32 unk2F4;   // swing radius x, likewise at the rate unk30A; hover bob phase (0-255)
-    s16 unk2F8;   // hover bob speed, scaled by the sprite's animation speed
-          u8 filler2FA[0x30A - 0x2FA];
-      u16 unk30A; // swing radius x rate (s16)
-      u16 unk30C; // swing radius y rate (s16)
-      u16 unk30E; // swing angle x rate (s16, 0x100 = one step of 256)
-      u16 unk310; // swing angle y rate
-      u8 filler312[0x328 - 0x312];
-      u32 unk328; // swing angle y (sine), 8.8
-      u32 unk32C; // swing angle x (cosine), 8.8
-      u8 filler330[0x338 - 0x330];
-    void *unk338;
-    u8 filler33C[0x33D - 0x33C];
-    u8 unk33D;
-    u8 unk33E;
-    u8 filler33F[0x344 - 0x33F];
-    struct Enemy *body;
-};
+#include "struct/enemy.h"
 
 /* ent->rec and the sensor box pointer after it (ai + 0x158), copied as one */
 struct RecSensor
@@ -187,7 +92,7 @@ void enemy_body_step(struct Owner *owner, struct Enemy *ent, u32 *out)
     if ((body->unk20F & 2) != 0 && (body->unk216 & 0x20) == 0 && (*((u8 *)body + 0x20C) & 1) != 0)
     {
         /* method entry: s16 offset to add to the object, then the function */
-        u8 *method = (u8 *)body->unk338 + 0x68;
+        u8 *method = (u8 *)body->methods + 0x68;
         s32 thisOffset = *(s16 *)method;
 
         if (((u8 (*)(struct Enemy *))(*(u32 *)(method + 4)))((struct Enemy *)((u8 *)body + thisOffset)) == 0)
@@ -228,13 +133,13 @@ void enemy_run_return(struct Owner *owner, struct Enemy *ent, u32 *out)
         if ((ent->unk1D6 & 4) != 0)
         {
             obj_set_sprite_link((struct FieldObj *)ent, 0);
-            ent->vx = ent->speed;
+            ent->vx = (u16)ent->unk2DC;
             step = ent->vx;
         }
         else
         {
             obj_set_sprite_link((struct FieldObj *)ent, 1);
-            ent->vx = -ent->speed;
+            ent->vx = -(u16)ent->unk2DC;
             step = ent->vx;
         }
         ent->posX = ent->posX + step;
@@ -254,9 +159,9 @@ void enemy_run_return(struct Owner *owner, struct Enemy *ent, u32 *out)
         *(u16 *)(ai + 0x17C) = 0;
     }
     {
-        s32 framesLeft = ent->runLeft - 1;
+        s32 framesLeft = ent->steps - 1;
 
-        ent->runLeft = framesLeft;
+        ent->steps = framesLeft;
         if ((framesLeft << 16) == 0)
         {
             obj_set_sprite_link((struct FieldObj *)ent, 1);
@@ -301,8 +206,8 @@ void enemy_clear_body_flags(struct Enemy *ent)
 void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *nextFn)
 {
     obj_set_or_add_pos((struct FieldObj *)ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDZ, 0, 0);
-    ent->speed = 0x200;
-    ent->runLeft = 0x3C;
+    ent->unk2DC = 0x200;
+    ent->steps = 0x3C;
     nextFn[0] = (u32)enemy_run_return;
 }
 
@@ -376,7 +281,7 @@ void enemy_go_idle(struct Owner *owner, struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
-    ent->unk198 = run_state_handler;
+    ent->unk198 = (EnemyFn)run_state_handler;
     ent->unk1A0[0] = enemy_wander_to_edge;
 }
 
@@ -433,7 +338,7 @@ void enemy_release_body(struct Owner *owner, struct Enemy *ent)
     obj_set_sprite_link((struct FieldObj *)ent, 0);
     ((struct Flags8 *)&ent->unk20F)->bit2 = 0;
     ((struct Flags8 *)&ent->unk20E)->bit2 = 1;
-    ent->unk198 = run_state_handler;
+    ent->unk198 = (EnemyFn)run_state_handler;
     ent->unk1A0[0] = enemy_zone_pick;
 }
 
@@ -494,7 +399,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     ((struct Mode3 *)&ent->body->unk214)->mode = 1;
     obj_load_record((struct RecObj *)ent->body->sprite, 1, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->body->sprite);
-    ent->body->unk1BA = ent->body->unk52;
+    ent->body->vecY = ent->body->unk52;
     *(u16 *)(ai + 0x17C) = 0;
     *out = (u32)enemy_timer_expire;
 }
@@ -538,10 +443,10 @@ void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     rs.rec = *(struct Record **)(ai + 0x158);
     rs.sensor = *(void **)(ai + 0x15C);
-    ent->speed = *(u16 *)((u8 *)rs.rec + 0x30);
+    ent->unk2DC = *(u16 *)((u8 *)rs.rec + 0x30);
     wait = *(u16 *)((u8 *)rs.rec + 0x2E);
     *(u16 *)(ai + 0x17A) = wait;
-    blocked = tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk27A, 1, (u16 *)0);
+    blocked = tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk272[4], 1, (u16 *)0);
     if (blocked != 0)
     {
         out[0] = (u32)enemy_fall_end_state;
@@ -1048,7 +953,7 @@ void enemy_place_on_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
     switch (facing)
     {
     case 0:
-        obj_set_or_add_pos((struct FieldObj *)body, ent->posX, ent->posY - ent->unk276, ent->posZ + ent->unk18 + 0x800, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)body, ent->posX, ent->posY - ent->unk272[2], ent->posZ + ent->unk18 + 0x800, 1, 0);
         break;
     case 1:
         obj_set_or_add_pos((struct FieldObj *)body, ent->posX + 0xA00, ent->posY, ent->posZ + ent->unk18 + 0x800, 1, 0);
@@ -1176,12 +1081,12 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
         start_move_to_3d((struct Obj *)body, target->posX, target->posY, targetZ, speed, zero);
 
         /* move the centre along, then place the body on the ellipse around it */
-        body->copyVX = body->vx;
-        body->copyVY = body->vy;
-        body->stepLen = (s16)body->speed << 1;
-        body->unk2E4 += (s16)body->copyVX;
-        body->unk2E8 += (s16)body->copyVY;
-        body->unk2EC += body->stepLen;
+        body->unk2D8 = body->vx;
+        body->unk2DA = body->vy;
+        body->unk248 = (s16)(u16)body->unk2DC << 1;
+        body->unk2E4 += (s16)(u16)body->unk2D8;
+        body->unk2E8 += (s16)(u16)body->unk2DA;
+        body->unk2EC += body->unk248;
         {
         s32 cosX;
         s32 sinY;
@@ -1191,7 +1096,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
         body->posX = body->unk2E4 + cosX * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->unk2F4, 0x100);
         body->posY = body->unk2E8 + sinY * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->unk2F0, 0x100);
         }
-        body->unk18 += body->stepLen;
+        body->unk18 += body->unk248;
         body->unk32C = ((((s32)body->unk32C + (s16)body->unk30E) / 0x100) & 0xFF) << 8;
         body->unk328 = ((((s32)body->unk328 + (s16)body->unk310) / 0x100) & 0xFF) << 8;
         /* the radii bounce between 0 and 22 * speed */
@@ -1222,8 +1127,8 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
             next[0] = (u32)enemy_collide_settle;
         }
 
-        body->vx = body->posX - body->prevX;
-        body->vy = body->posY - body->prevY;
+        body->vx = body->posX - body->unk34;
+        body->vy = body->posY - body->unk38;
         /* when the swing timer runs out: recentre the swing, reset radii, angles and rates */
         if (--*(u16 *)(ai + 0x17A) != 0)
         {
