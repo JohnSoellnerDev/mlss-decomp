@@ -1,32 +1,272 @@
+/* Enemy random-pose and wander choices and the first enemy state handlers. */
+
 #include "global.h"
-#include "structs.h"
-#include "ram_routines.h"
-#include "struct/owner.h"
-#include "struct/bits20_d.h"
+#include "struct/bit6_byte.h"
 #include "struct/sprite.h"
+#include "struct/enemy.h"
+#include "struct/owner.h"
+#include "structs.h"
 #include "enemy/enemy_state.h"
-#include "field/obj_flags.h"
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"
-#include "text/text_window.h"
 #include "enemy/enemy_motion.h"
-#include "struct/enemy.h"
+#include "ram_routines.h"
+#include "field/obj_flags.h"
+#include "text/text_window.h"
 
-struct Enemy;
-
-struct Bits2B6
+struct Bit01Byte
 {
-    u8 low6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 rest : 6;
 };
 
-struct Bits2B5
+u32 mt19937_next(void);
+u32 rand_below(u32 n, u32 r);
+void advance_handler_slot(void);
+void move_handler_timed_callback(void);
+extern const u8 gFrameAttrTable[];
+
+/* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
+ * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
+ * or stops, as route->lo2 says) and starts a quarter-tile move to that point. The move's handler
+ * goes to out[0]. */
+void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
 {
-    u8 low3 : 3;
-    u8 bit3 : 1; /* a hop/jump is under way */
-    u8 high4 : 4;
-};
+    u8 *back;
+    struct EnemyRoute *route;
+    u32 roll;
+    u16 pick;
+    struct Sprite *sprite;
+    u16 palette;
+    s16 *backX;
+    s16 *backY;
+    s16 value;
+    s32 height;
+    u32 seed;
+
+    back = (u8 *)obj + 0x58;
+    route = (struct EnemyRoute *)obj->wanderDist;
+    roll = rand_below(4, mt19937_next());
+    sprite = obj->sprite;
+    pick = roll;
+    palette = route->palette[pick];
+    obj->unk239 = palette;
+    sprite->unk20 = palette;
+    obj->unk23E = route->speed[pick];
+    obj->index = pick;
+    route->bit3 ^= 1;
+    if ((route->bit3 == 0 && route->bit2 == 0)
+        || (route->bit2 && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
+    {
+        if (++route->next == route->count)
+        {
+            switch (route->lo2)
+            {
+            case 0:
+                route->next = 0;
+                break;
+            case 1:
+                route->bit3 = 1;
+                route->next -= 2;
+                break;
+            case 2:
+                route->next = route->count - 1;
+                break;
+            }
+        }
+    }
+    else
+    {
+        if (--route->next < 0)
+        {
+            switch (route->lo2)
+            {
+            case 0:
+                route->next = route->count - 1;
+                break;
+            case 1:
+                route->bit3 = 0;
+                route->next += 2;
+                break;
+            case 2:
+                route->next = 0;
+                route->bit2 = 0;
+                break;
+            }
+        }
+    }
+    route->cur = route->next;
+    value = route->x[route->cur];
+    backX = (s16 *)(back + 0x160);
+    *backX = value;
+    value = route->y[route->cur];
+    backY = (s16 *)(back + 0x162);
+    *backY = value;
+    height = (obj->posZ + obj->unk18) / 256;
+    *(s16 *)(back + 0x164) = height;
+    obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
+    obj_move_interp(obj);
+    out[0] = (u32)move_handler_timed_callback;
+}
+
+/*
+ * Enemy state step: moves the enemy on (advance_move_step, and the hop landing while unk2B5 bit 3
+ * is set). Once the move is over it picks one of its 4 waits (unk128) at random: a wait takes
+ * pose unk137 & 7 and counts down in tick_store; no wait goes straight on to handlers[1].
+ * handlers[0] is the enemy's next state handler.
+ */
+void obj_pick_next_state(void *ctx, struct Enemy *obj, u32 *handlers)
+{
+    u8 done;
+    u32 seed;
+    u32 pick;
+    u32 next;
+
+    done = 0;
+    if (advance_move_step(ctx, obj) == 1)
+    {
+        obj_step_toward_target_08138FDC(obj);
+    }
+    else
+    {
+        u8 stopped = 0;
+        if (obj->unk1BE == 0)
+        {
+            stopped = 1;
+        }
+        done = stopped;
+    }
+    if (obj->unk2B5 & 8)
+    {
+        obj_hop_landing_step(obj);
+    }
+    else
+    {
+        done = (done | *(u8 *)((u8 *)obj + 0x1BE)) & 0xFF;
+    }
+    if (done != 0)
+    {
+        seed = mt19937_next();
+        pick = rand_below(4, seed);
+        obj->unk1D2 = obj->unk128[pick];
+        if (obj->unk1D2 != 0)
+        {
+            obj_set_state((struct FieldObj *)obj, ((u32)obj->unk137 << 29) >> 29);
+            next = (u32)tick_store;
+        }
+        else
+        {
+            next = handlers[1];
+        }
+        handlers[0] = next;
+    }
+}
+
+/*
+ * Enemy state step: lines the enemy up with the active member of ctx's pair
+ * (find_active_entry, else ctx byte 0x208 bit 2). Along the axis its frame
+ * attribute picks (kinds 0, 2: x; others: y) it starts moving toward that
+ * member and sets the next state to obj_move_to_target (unk1D6 bit 1 = moving).
+ * Already level with it: unk1D6 bit 0 = lined up, and the state goes on to
+ * out[1].
+ */
+void obj_find_active_state(void *ctx, struct Enemy *obj, u32 *out)
+{
+    u8 member;
+    struct Enemy *target;
+    u8 *base58; /* obj + 0x58; base58 + 0x17E is obj->unk1D6 */
+    u8 axis;
+
+    base58 = (u8 *)obj + 0x58;
+    if (find_active_entry(ctx, &member) == 0)
+    {
+        member = ((u32)((u8 *)ctx)[0x208] << 29) >> 31;
+    }
+    target = (struct Enemy *)((u32 *)((u8 *)ctx + 0x28))[member];
+    axis = gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
+    switch (axis)
+    {
+    case 0:
+    case 2:
+        if (obj->posX > target->posX)
+        {
+            obj_start_move_to_target(obj, 1, 0x80000000, 0); /* left */
+        }
+        else if (obj->posX < target->posX)
+        {
+            obj_start_move_to_target(obj, 1, 0xFFFFF, 0); /* right */
+        }
+        else
+        {
+            ((struct Bit01Byte *)(base58 + 0x17E))->bit1 = 0;
+            ((struct Bit01Byte *)(base58 + 0x17E))->bit0 = 1;
+            out[0] = out[1];
+            return;
+        }
+        break;
+    case 1:
+    default:
+        if (obj->posY > target->posY)
+        {
+            obj_start_move_to_target(obj, 1, 0, 0x80000000); /* up */
+        }
+        else if (obj->posY >= target->posY)
+        {
+            ((struct Bit01Byte *)(base58 + 0x17E))->bit1 = 0;
+            ((struct Bit01Byte *)(base58 + 0x17E))->bit0 = 1;
+            out[0] = out[1];
+            return;
+        }
+        else
+        {
+            obj_start_move_to_target(obj, 1, 0, 0xFFFFF); /* down */
+        }
+        break;
+    }
+    obj_step_toward_target_08138FDC(obj);
+    out[0] = (u32)obj_move_to_target;
+    ((struct Bit01Byte *)(base58 + 0x17E))->bit1 = 1;
+    ((struct Bit01Byte *)(base58 + 0x17E))->bit0 = 0;
+}
+
+static inline void set_bit6_flag(struct Sprite *spr, u32 v)
+{
+    ((struct Bit6Byte *)&spr->unk11)->bit6 = v;
+}
+
+/* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
+   is kept. Then one of the 4 waits (unk128) is picked at random. With a wait, handlers[0] is tick_fire
+   and the handler to go on to after the wait (unk1AC) is advance_handler_slot; unk1D6 bit 1 is set.
+   With no wait, unk1D6 bit 0 is set and unkF8 bit 10 is cleared. */
+void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
+{
+    struct Sprite *sprite;
+    u32 bit6;
+    s32 clearBit0Mask;
+    s32 clearBit1Mask;
+
+    clearBit0Mask = -2;
+    clearBit1Mask = -3;
+    sprite = obj->sprite;
+    bit6 = ((u32)sprite->unk11 << 25) >> 31;
+    obj_set_state((struct FieldObj *)obj, 1);
+    obj_sync_sub_slot((struct FieldObj *)obj, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, sprite->unk21 + 4, 0);
+    set_bit6_flag(sprite, bit6);
+    obj->unk1D2 = obj->unk128[rand_below(4, mt19937_next())];
+    if (obj->unk1D2 != 0)
+    {
+        handlers[0] = (u32)tick_fire;
+        obj->unk1AC = (void (*)())(u32)advance_handler_slot;
+        obj->unk1D6 = (obj->unk1D6 | 2) & clearBit0Mask;
+    }
+    else
+    {
+        obj->unk1D6 = (obj->unk1D6 & clearBit1Mask) | 1;
+        obj->unkF8 &= 0xFBFF;
+    }
+}
 
 struct Bits1D6
 {
@@ -77,8 +317,6 @@ enum Dir8
     DIR8_LEFT,
     DIR8_UP_LEFT
 };
-
-u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 void move_step_handler(void);
 
@@ -106,8 +344,6 @@ void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
         obj->unkF8 &= 0xFBFF;
     }
 }
-
-extern const u8 gFrameAttrTable[];
 /* Move handler: steps the object toward its move target and stops it where it lines up with the
    hero it follows (the active one, else the leader) on the axis it walks along (gFrameAttrTable by
    facing: 0/2 = x, 1 = y). The stop is the hero's coordinate when it lies within one step of
@@ -781,414 +1017,3 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     flagValue = *moveFlags | 0x800;
     *moveFlags = flagValue;
 }
-
-/* Starts an approach move (stepped by obj_approach_step) from the current position towards (targetX,
-   targetY), relative to the position when mode is 1. The speed starts at unk23E and drops by a
-   deceleration (unk248, at least 1) chosen so the object comes to rest at the target: about
-   speed² / (2 * distance + speed), with the distance measured in quarter units. */
-void obj_start_hop(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY)
-{
-    u8 **routines;
-    s32 dy;
-    s32 dist;
-    s32 speed;
-    s32 denom;
-
-    obj->unk1C4 = obj->posX / 0x100;
-    obj->unk1C6 = obj->posY / 0x100;
-    obj->unk1C8 = (obj->posZ + obj->unk18) / 0x100;
-
-    if (mode == 1)
-    {
-        targetX += obj->posX;
-        targetY += obj->posY;
-    }
-    obj->unk2CC = obj->posX;
-    obj->unk2D0 = obj->posY;
-    obj->unk2BC = targetX;
-    obj->unk2C0 = targetY;
-
-    routines = &gMathRoutines;
-    targetX -= obj->posX;
-    targetX = targetX * (targetX / 4) / 4;
-    dy = targetY - obj->posY;
-    dist = ((s32 (*)(s32))*routines)(targetX + dy * (dy / 4) / 4);
-
-    obj->unk2D8 = obj->unk23E;
-    obj->vx = obj->unk23E;
-    speed = (s16)obj->unk23E;
-    denom = speed + dist * 8;
-    obj->unk248 = -((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(-speed * speed + denom / 2, denom);
-    if (obj->unk248 == 0)
-    {
-        obj->unk248 = 1;
-    }
-    obj->unk2DE = 0;
-    obj->unkF8 |= 0x800;
-}
-
-/* Like obj_start_move_to_target, but the recorded move start (unk2BC/unk2C0) is left at 0 and the move's
- * length is measured from the current position: starts a straight move at unk23E speed towards
- * (targetX, targetY) (relative to the current position when mode is 1), sets the per-axis velocity
- * (+-speed or 0), the heading (0xFF when not moving), the length and the moving flag 0x800 in unkF8. */
-void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY)
-{
-    u8 *base;
-    u8 **routines;
-    u16 *flagp;
-    u16 flagValue;
-    s32 vx;
-    s32 vy;
-    s32 dx;
-    s32 dy;
-
-    base = (u8 *)obj + 0x58;
-    obj->unk1C4 = obj->posX / 0x100;
-    obj->unk1C6 = obj->posY / 0x100;
-    obj->unk1C8 = (obj->posZ + obj->unk18) / 0x100;
-
-    if (mode == 1)
-    {
-        targetX += obj->posX;
-        targetY += obj->posY;
-    }
-    obj->unk2BC = 0;
-    obj->unk2C0 = 0;
-    obj->unk2CC = targetX;
-    obj->unk2D0 = targetY;
-
-    if (targetX > obj->posX)
-    {
-        vx = obj->unk23E;
-    }
-    else if (targetX < obj->posX)
-    {
-        vx = -obj->unk23E;
-    }
-    else
-    {
-        obj->unk2BC = 0;
-        vx = 0;
-    }
-    obj->vx = vx;
-    obj->unk2D8 = vx;
-
-    if (targetY > obj->posY)
-    {
-        vy = obj->unk23E;
-    }
-    else if (targetY < obj->posY)
-    {
-        vy = -obj->unk23E;
-    }
-    else
-    {
-        obj->unk2C0 = 0;
-        vy = 0;
-    }
-    obj->vy = vy;
-    obj->unk2DA = vy;
-    obj->unk2DE = 0;
-
-    {
-        u16 stepX;
-        u16 stepY;
-
-        stepX = *(u16 *)&obj->unk2D8;
-        stepY = *(u16 *)&obj->unk2DA;
-        if ((stepX | stepY) != 0)
-        {
-            obj->unk2 = (u32)((u16)angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
-        }
-        else
-        {
-            obj->unk2 = 0xFF;
-        }
-    }
-
-    /* unk1CC = iwram_sqrt(dx * dx + dy * dy) from the current position; unkF8 |= 0x800 */
-    routines = &gMathRoutines;
-    *(s32 *)(base + 0x174) = ((s32 (*)(s32))*routines)((obj->unk2CC - obj->posX) * (obj->unk2CC - obj->posX) + (obj->unk2D0 - obj->posY) * (obj->unk2D0 - obj->posY));
-    flagp = (u16 *)(base + 0xA0);
-    flagValue = *flagp | 0x800;
-    *flagp = flagValue;
-}
-
-/* Starts a move one step (unk23E) in the direction the object faces: sets the move step and the
-   velocity per axis, restarts the frame count and sets the moving flag 0x800 in unkF8. */
-void obj_velocity_from_facing(struct Enemy *obj)
-{
-    switch (((u32)obj->unk24 << 29) >> 29)
-    {
-    case DIR8_UP:
-        obj->unk2D8 = 0;
-        obj->unk2DA = -obj->unk23E;
-        break;
-    case DIR8_UP_RIGHT:
-        obj->unk2D8 = obj->unk23E;
-        obj->unk2DA = -obj->unk23E;
-        break;
-    case DIR8_RIGHT:
-        obj->unk2D8 = obj->unk23E;
-        obj->unk2DA = 0;
-        break;
-    case DIR8_DOWN_RIGHT:
-        obj->unk2D8 = obj->unk23E;
-        obj->unk2DA = obj->unk23E;
-        break;
-    case DIR8_DOWN:
-        obj->unk2D8 = 0;
-        obj->unk2DA = obj->unk23E;
-        break;
-    case DIR8_DOWN_LEFT:
-        obj->unk2D8 = -obj->unk23E;
-        obj->unk2DA = obj->unk23E;
-        break;
-    case DIR8_LEFT:
-        obj->unk2D8 = -obj->unk23E;
-        obj->unk2DA = 0;
-        break;
-    case DIR8_UP_LEFT:
-        obj->unk2D8 = -obj->unk23E;
-        obj->unk2DA = -obj->unk23E;
-        break;
-    }
-    obj->vx = obj->unk2D8;
-    obj->vy = obj->unk2DA;
-    obj->unk2DE = 0;
-    obj->unkF8 |= 0x800;
-}
-
-/* When no vertical motion is running (unk25C == -1): with a hop height for the picked speed
- * (unk120[unk1D0]), starts a hop that high over the current move's length (unk1CC) from the current
- * height, at the move speed, and sets the motion bit (unk2B5 bit 3); without one, sets unk2B6 bits
- * 6 and 7. */
-void obj_try_start_hop(struct Enemy *obj)
-{
-    u16 hopHeight;
-
-    hopHeight = obj->unk120[obj->index];
-    if (obj->jumpFrames == -1)
-    {
-        if (hopHeight != 0)
-        {
-            ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 0;
-            ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 0;
-            obj->unk1BE = hopHeight;
-            obj->unk1C0 = obj->unk1CC;
-            obj->unk24C = obj->posZ + obj->unk18;
-            obj->unk250 = obj->unk18;
-            obj->unk254 = (s16)obj->unk23E;
-            obj->jumpFrames = 0;
-            ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
-        }
-        else
-        {
-            ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 1;
-            ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 1;
-        }
-    }
-}
-
-/* When no hop/jump is under way (unk25C == -1): with a jump speed or gravity for the picked speed
- * (unk110[unk1D0] / unk118[unk1D0]), starts a jump from the current height with that vertical speed
- * and gravity (run by obj_jump_arc_step) and sets the jump bit (unk2B5 bit 3); with neither, sets
- * unk2B6 bits 6 and 7. */
-void obj_try_start_jump(struct Enemy *obj)
-{
-    u16 speedRaw;
-    u16 gravityRaw;
-    s32 speed;
-    s32 gravity;
-
-    speedRaw = obj->unk110[obj->index];
-    gravityRaw = obj->unk118[obj->index];
-    if (obj->jumpFrames == -1)
-    {
-        speed = (s16)speedRaw;
-        gravity = (s16)gravityRaw;
-        if ((speed | gravity) != 0)
-        {
-            ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 0;
-            ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 0;
-            obj->unk24C = obj->posZ + obj->unk18;
-            obj->unk250 = obj->unk18;
-            obj->unk254 = obj->jumpVz = speed;
-            obj->unk248 = gravity;
-            obj->jumpFrames = 0;
-            ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
-        }
-        else
-        {
-            ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 1;
-            ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 1;
-        }
-    }
-}
-
-/* Like obj_try_start_hop, for an arc spread over the current move: when no vertical motion is
- * running (unk25C == -1) and a move length (unk1CC) is set, starts one from height unk1BC whose
- * rise (unk1BE) is the current height in pixels above unk1BC, over twice the move length at half
- * the move speed, and sets the motion bit (unk2B5 bit 3); with no move, sets unk2B6 bits 6 and 7. */
-void obj_flags_2b6_update(struct Enemy *obj)
-{
-    s32 height;
-    s32 halfSpeed;
-
-    if (obj->jumpFrames == -1)
-    {
-        if (obj->unk1CC != 0)
-        {
-            ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 0;
-            ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 0;
-            height = obj->posZ + obj->unk18;
-            if (height < 0)
-            {
-                height += 0xFF;
-            }
-            height >>= 8;
-            height -= obj->unk1BC;
-            obj->unk1BE = height;
-            obj->unk1C0 = obj->unk1CC * 2;
-            obj->unk24C = (s16)obj->unk1BC << 8;
-            obj->unk250 = 0;
-            obj->unk254 = halfSpeed = (s16)obj->unk23E / 2;
-            obj->jumpFrames = obj->unk1C0 / (halfSpeed * 8);
-            ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
-        }
-        else
-        {
-            ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 1;
-            ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 1;
-        }
-    }
-}
-
-/*
- * One frame of a straight move at a constant step, skipped while bit 5 of unk216 is set: moves the
- * object by the move step (unk2D8/unk2DA) and counts the frame (unk2DE). On each axis the object
- * snaps to the target (unk2CC/unk2D0) once it is within a pixel of it in the direction it moves, or
- * when it doesn't move on that axis.
- */
-void obj_step_toward_target_08138FDC(struct Enemy *obj)
-{
-    s32 stepX;
-    s32 stepY;
-
-    if ((obj->unk216 & 0x20) == 0)
-    {
-        obj->posX += obj->unk2D8;
-        obj->posY += obj->unk2DA;
-        obj->unk2DE++;
-        stepX = obj->unk2D8;
-        if ((stepX > 0 && obj->posX + 0x100 > obj->unk2CC) || (stepX < 0 && obj->posX - 0x100 < obj->unk2CC) || stepX == 0)
-        {
-            obj->posX = obj->unk2CC;
-        }
-        stepY = obj->unk2DA;
-        if ((stepY > 0 && obj->posY + 0x100 > obj->unk2D0) || (stepY < 0 && obj->posY - 0x100 < obj->unk2D0) || stepY == 0)
-        {
-            obj->posY = obj->unk2D0;
-        }
-    }
-}
-
-/* Plays one frame of the straight move obj_start_move_quarter set up (unless unk216 bit 5 holds
-   it): counts the frame and puts obj at start + elapsed/duration of the distance (stored in
-   quarters, so the multiply stays small), or right on the target once the duration is over. */
-void obj_move_interp(struct Enemy *obj)
-{
-    u32 elapsed;
-
-    if ((obj->unk216 & 0x20) == 0)
-    {
-        elapsed = obj->unk2DE + 1;
-        obj->unk2DE = elapsed;
-        if ((u16)elapsed >= obj->unk2E0)
-        {
-            /* arrived */
-            obj->posX = obj->unk2CC;
-            obj->posY = obj->unk2D0;
-        }
-        else
-        {
-            obj->posX = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk2DE * obj->unk2D8, obj->unk2E0) << 2) + obj->unk2BC;
-            obj->posY = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk2DE * obj->unk2DA, obj->unk2E0) << 2) + obj->unk2C0;
-        }
-    }
-}
-
-void obj_approach_step(struct Enemy *obj)
-{
-    s32 dx;
-    s32 dy;
-    s32 len;
-    u8 **routines;
-
-    if ((obj->unk216 & 0x20) == 0)
-    {
-        obj->unk2DE++;
-        dx = (obj->unk2BC - obj->unk2CC) / 4;
-        dy = (obj->unk2C0 - obj->unk2D0) / 4;
-        if ((dx | dy) != 0)
-        {
-            routines = &gMathRoutines;
-            len = ((s32 (*)(s32))*routines)(dx * dx + dy * dy);
-            obj->posX += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(dx * obj->unk2D8, len);
-            obj->posY += ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(dy * obj->unk2D8, len);
-        }
-        obj->unk2D8 -= obj->unk248;
-        if (obj->unk2D8 <= 0)
-        {
-            ((struct Bits20D *)&obj->unk20D)->bit3 = 0;
-            if (-obj->unk2D8 >= (s16)obj->unk23E)
-            {
-                obj->posX = obj->unk2CC;
-                obj->posY = obj->unk2D0;
-            }
-        }
-    }
-}
-
-/*
- * One frame of an accelerating move (as started by obj_start_move_zero_anchor), skipped while
- * bit 5 of unk216 is set. Here unk2BC/unk2C0 hold the current speed: it moves the object, copies
- * it to the velocity (unk242/unk244), grows by the move step (unk2D8/unk2DA) up to 0x600 and counts
- * the frame. On each axis the object snaps to the target (unk2CC/unk2D0) once it is within a pixel
- * of it in the direction it moves, or when it doesn't move on that axis.
- */
-void obj_drift_with_cap_step(struct Enemy *obj)
-{
-    s32 speedX;
-    s32 speedY;
-
-    if ((obj->unk216 & 0x20) == 0)
-    {
-        obj->posX += obj->unk2BC;
-        obj->posY += obj->unk2C0;
-        obj->vx = obj->unk2BC;
-        obj->vy = obj->unk2C0;
-        obj->unk2BC += obj->unk2D8;
-        obj->unk2C0 += obj->unk2DA;
-        if (obj->unk2BC > 0x600)
-        {
-            obj->unk2BC = 0x600;
-        }
-        if (obj->unk2C0 > 0x600)
-        {
-            obj->unk2C0 = 0x600;
-        }
-        obj->unk2DE++;
-        speedX = obj->unk2BC;
-        if ((speedX > 0 && obj->posX + 0x100 > obj->unk2CC) || (speedX < 0 && obj->posX - 0x100 < obj->unk2CC) || speedX == 0)
-        {
-            obj->posX = obj->unk2CC;
-        }
-        speedY = obj->unk2C0;
-        if ((speedY > 0 && obj->posY + 0x100 > obj->unk2D0) || (speedY < 0 && obj->posY - 0x100 < obj->unk2D0) || speedY == 0)
-        {
-            obj->posY = obj->unk2D0;
-        }
-    }
-}
-
