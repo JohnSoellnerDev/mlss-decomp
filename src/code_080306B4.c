@@ -13,54 +13,7 @@
 #include "scene/entity_update.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
-
-struct PairSub
-{
-    u8 filler0[4];
-    u16 state4;
-    u8 filler6[0x0C - 0x06];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler18[0x24 - 0x18];
-    struct DirByte dir24;
-    u8 filler25;
-    struct
-    {
-        u8 b0 : 1;
-        u8 b1 : 1;
-        u8 rest : 6;
-    } __attribute__((packed)) bits26;
-    u8 filler27[0x20D - 0x27];
-    u8 flags20D;
-    u8 filler20E[0x212 - 0x20E];
-    u8 flags212;
-    u8 filler213;
-    u8 stateBits214;
-    u8 filler215[0x238 - 0x215];
-    u8 field238;
-    u8 field239;
-    u8 filler23A;
-    u8 field23B;
-    u8 filler23C[0x23E - 0x23C];
-    u16 move23E;
-    u16 move240;
-    u16 ofsX242;
-    u16 ofsY244;
-    u8 filler246[0x260 - 0x246];
-    u16 move260;
-    u8 filler262[0x294 - 0x262];
-    struct PairSpr *sprite;
-    u8 filler298[0x351 - 0x298];
-    u8 flags351;
-    u8 filler352[0x354 - 0x352];
-    u8 field354;
-    u8 field355;
-    u8 filler356[0x358 - 0x356];
-    u8 flags358;
-    u8 filler359;
-    u8 flags35A;
-};
+#include "struct/pair_sub.h"
 
 struct PairObj
 {
@@ -226,7 +179,7 @@ void pair_b_state_10_1c(struct PairObj *obj)
     update_linked_pos((struct Obj *)obj->subA, (struct Obj **)((u8 *)obj + 0x28), 0, 0);
     if ((u16)(obj->subB->state4 - 0x19) <= 1)
     {
-        obj->subB->bits26.b1 = obj->subA->bits26.b1;
+        obj->subB->type26.bits.b1 = obj->subA->type26.bits.b1;
         ((u8 *)obj->subB)[2] = ((u8 *)obj->subA)[2];
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
@@ -302,7 +255,7 @@ void pair_b_state_10_1c(struct PairObj *obj)
         ((u8 *)obj)[0x250] = 0;
         ((u8 *)obj->subB)[2] = ((u8 *)obj->subA)[2];
         obj->subB->dir24.dir = obj->subA->dir24.dir;
-        obj->subB->bits26.b1 = obj->subA->bits26.b1;
+        obj->subB->type26.bits.b1 = obj->subA->type26.bits.b1;
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
         break;

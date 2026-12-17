@@ -27,6 +27,7 @@
 #include "field/obj_move.h"
 #include "struct/hit_entry.h"
 #include "menu/item_use.h"
+#include "struct/pair_sub.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -34,84 +35,6 @@ struct Hi3BitsP
     u8 lo5 : 5;
     u8 hi3 : 3;
 } __attribute__((packed));
-
-struct PairSub
-{
-    u8 filler0;
-    s8 target1;   /* entry it looks at, -1: none */
-    u8 dir2;      /* bits 5-7: facing */
-    u8 filler3;
-    u16 state4;
-    u8 filler6[0x0C - 0x06];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 posZB;
-    u8 filler1C[0x24 - 0x1C];
-    u8 cell24;
-    u8 filler25;
-    u8 type26;
-    u8 filler27[0x34 - 0x27];
-    s32 moveX34;
-    s32 moveY38;
-    s32 moveZ3C;
-    u8 filler40[0x54 - 0x40];
-    u8 group54;
-    u8 filler55[0x20C - 0x55];
-    u8 flags20C;
-    u8 flags20D;
-    u8 state20E;
-    u8 filler20F;
-    u8 flags210;
-    u8 filler211;
-    u8 seqFlags212;
-    u8 filler213;
-    u8 stateBits214;
-    u8 filler215[0x217 - 0x215];
-    u8 flags217;
-    u8 filler218[0x230 - 0x218];
-    u32 link230;
-    u32 link234;
-    u8 layer238;
-    u8 filler239[0x23E - 0x239];
-    u16 jump23E;
-    u8 filler240[0x242 - 0x240];
-    s16 velX242;
-    s16 velY244;
-    u8 filler246[0x24C - 0x246];
-    s32 baseZ24C;
-    s32 baseZB250;
-    u8 filler254[0x258 - 0x254];
-    s32 moveLeft258;
-    s32 path25C;
-    u8 filler260[0x274 - 0x260];
-    u16 shadow274;
-    u8 filler276[0x27A - 0x276];
-    u16 shadow27A;
-    u8 filler27C[0x294 - 0x27C];
-    struct PairSpr *sprite;
-    u8 filler298[0x2DE - 0x298];
-    u16 frames2DE;
-    u8 filler2E0[0x338 - 0x2E0];
-    struct PairVtbl *vtbl;
-    u8 slot33C;
-    u8 filler33D;
-    s8 entryIndex33E;
-    u8 filler33F[0x351 - 0x33F];
-    u8 flags351;
-    u8 mode352;
-    u8 flags353;
-    u8 layer354;
-    u8 filler355[0x358 - 0x355];
-    u8 flags358;
-    u8 filler359;
-    u8 flags35A;
-    u8 flags35B;
-    u8 filler35C[0x368 - 0x35C];
-    u8 *frames;
-    u8 filler36C[0x388 - 0x36C];
-    struct PairSub *partner;
-};
 
 struct PairObj
 {
@@ -303,8 +226,8 @@ void pair_start_state_1d(struct PairObj *obj)
     if (obj->subA->posZ + obj->subA->posZB > obj->subB->posZ + obj->subB->posZB)
     {
         /* type26 bits 4-5: the layers the object stands on */
-        u8 layersA = obj->subA->type26;
-        u8 layersB = obj->subB->type26;
+        u8 layersA = obj->subA->type26.byte;
+        u8 layersB = obj->subB->type26.byte;
         if ((((u32)(layersA & layersB)) << 26) >> 30)
             maxHeight = obj->subA->posZ - obj->subB->posZ + 0x24;
     }

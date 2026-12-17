@@ -25,6 +25,7 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "struct/sys.h"
+#include "struct/pair_sub.h"
 
 extern struct Sys gSys;
 
@@ -47,59 +48,6 @@ struct PairRoutineSlot
     s16 thisOffset;
     u16 filler2;
     void (*fn)(void *self, void *entry, s32 count, s32 zero);
-};
-
-struct PairSub
-{
-    u8 filler0[1];
-    s8 unk01;
-    u8 filler02[2];
-    u16 state04;
-    u8 filler06[0x0C - 0x06];
-    s32 posX;
-    s32 posY;
-    s32 unk14;      // height (posZ, 8.8 fixed point)
-    s32 unk18;      // height above that (posZB: jump/offset)
-    u8 filler1C[0x24 - 0x1C];
-    struct DirByte dir24; // bits 0-2: facing (0-7)
-    u8 filler25;
-    u8 type26;      // bits 4-5: collision layers
-    u8 filler27[0x34 - 0x27];
-    s32 unk34;      // saved X
-    s32 unk38;      // saved Y
-    s32 unk3C;
-    s32 unk40;
-    u8 filler44[0x4E - 0x44];
-    u8 flags4E;
-    u8 filler4F[0x54 - 0x4F];
-    u8 byte54;
-    u8 filler55[0x20C - 0x55];
-    u8 flags20C;
-    u8 flags20D;
-    u8 filler20E[0x20F - 0x20E];
-    u8 flags20F;
-    u8 filler210[0x214 - 0x210];
-    u8 byte214;
-    u8 filler215[0x23E - 0x215];
-    u16 unk23E;
-    u8 filler240[0x260 - 0x240];
-    u16 unk260;
-    u8 filler262[0x2B5 - 0x262];
-    u8 flags2B5;
-    u8 filler2B6[0x338 - 0x2B6];
-    u8 *routines;
-    u8 filler33C[0x351 - 0x33C];
-    u8 flags351;
-    u8 mode352;
-    u8 flags353;
-    u8 filler354[0x358 - 0x354];
-    u8 flags358;
-    u8 filler359[0x35B - 0x359];
-    u8 flags35B;
-    u8 filler35C[0x368 - 0x35C];
-    u8 *frames;
-    u8 filler36C[0x388 - 0x36C];
-    u32 ptr388;
 };
 
 struct Sub20DBits
@@ -320,14 +268,14 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
         *pairFlags |= 2;
         pair->subA->flags351 |= 0x40;
         { u8 *subFlags = &pair->subB->flags351; *subFlags |= 0x40; }
-        if ((s16)pair->subB->state04 > 100)
+        if ((s16)pair->subB->state4 > 100)
             return;
         if (snapStuck != 0 && overlaps_entry_lists((struct SceneObj *)pair, (struct SubPart *)pair->subB))
         {
             pair->subB->posX = pair->subA->posX;
             pair->subB->posY = pair->subA->posY;
-            pair->subB->unk14 = pair->subA->unk14;
-            pair->subB->unk18 = pair->subA->unk18;
+            pair->subB->posZ = pair->subA->posZ;
+            pair->subB->posZB = pair->subA->posZB;
             pair->subB->unk34 = pair->subA->unk34;
             pair->subB->unk38 = pair->subA->unk38;
             pair->subB->unk3C = pair->subA->unk3C;
@@ -358,8 +306,8 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
         {
             pair->subB->posX = pair->subA->posX;
             pair->subB->posY = pair->subA->posY;
-            pair->subB->unk14 = pair->subA->unk14;
-            pair->subB->unk18 = pair->subA->unk18;
+            pair->subB->posZ = pair->subA->posZ;
+            pair->subB->posZB = pair->subA->posZB;
             pair->subB->unk34 = pair->subA->unk34;
             pair->subB->unk38 = pair->subA->unk38;
             pair->subB->unk3C = pair->subA->unk3C;
@@ -367,13 +315,13 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
         }
         {
             struct PairSub *second = (struct PairSub *)pair->entries[1];
-            u16 state = second->state04;
+            u16 state = second->state4;
             if (!((u16)(state - 0x40) <= 5 || (u16)(state - 0x3B) <= 2))
                 sub_08033BAC(pair, second);
         }
         if ((((struct PairSub *)pair->entries[0])->flags20C & 1) != 0)
         {
-            u16 firstState = ((struct PairSub *)pair->entries[0])->state04;
+            u16 firstState = ((struct PairSub *)pair->entries[0])->state4;
             if ((u16)(firstState - 5) <= 4)
                 obj_start_state((void *)pair->entries[0]);
             else if ((u16)(firstState - 0xA) <= 2)
@@ -381,7 +329,7 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
         }
         break;
     case 4:
-        if ((u16)(pair->subA->state04 - 0x49) > 2)
+        if ((u16)(pair->subA->state4 - 0x49) > 2)
         {
             if (*pair->subA->frames == 0xA)
                 sub_08034FFC(pair);
@@ -438,10 +386,10 @@ void update_sub_pair_layers(struct PairObj *obj)
        from the relative position, direction and the tiles under the first object's probes. */
     if (obj->subA->flags358 & 8)
         return;
-    if (obj_compare_depth((struct FieldObj *)obj->subA, (struct FieldObj *)obj->subB) != 0 || (obj->subA->type26 & 0xC) || (obj->subB->type26 & 0xC))
+    if (obj_compare_depth((struct FieldObj *)obj->subA, (struct FieldObj *)obj->subB) != 0 || (obj->subA->type26.byte & 0xC) || (obj->subB->type26.byte & 0xC))
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
     if (obj_compare_depth((struct FieldObj *)obj->subA, (struct FieldObj *)obj->subB) != 0
-        && obj->subA->unk14 + obj->subA->unk18 != obj->subB->unk14 + obj->subB->unk18)
+        && obj->subA->posZ + obj->subA->posZB != obj->subB->posZ + obj->subB->posZB)
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x10;
     if (obj->subA->byte54 == 1 && obj->subA->unk01 != -1)
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
@@ -506,7 +454,7 @@ void update_sub_pair_layers(struct PairObj *obj)
         tile = (struct PairTile *)tile_query(obj->world304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
                           obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1], &probeLevelA, &probeLevelB, &probeLevelC,
                           (u8)0, (u8)((obj->subA->flags20D >> 3) & 1));
-        if (obj->subA->unk14 == probeLevelA)
+        if (obj->subA->posZ == probeLevelA)
         {
             if (tile->kindA > 3u)
                 ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
@@ -514,7 +462,7 @@ void update_sub_pair_layers(struct PairObj *obj)
                 && tile->kindA == 1 && tile->kind == 1)
                 ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
         }
-        else if (obj->subA->unk14 == probeLevelC)
+        else if (obj->subA->posZ == probeLevelC)
         {
             if (tile->slope >= 4 && tile->slope <= 6)
                 ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
@@ -648,8 +596,8 @@ void pair_start_state_10(struct PairObj *obj)
     }
     {
         struct PairSub *subB = obj->subB;
-        obj->subA->state04 = 0x10;
-        subB->state04 = 0x10;
+        obj->subA->state4 = 0x10;
+        subB->state4 = 0x10;
     }
     {
         struct PairSub *subB = obj->subB;
@@ -664,14 +612,14 @@ void pair_start_state_10(struct PairObj *obj)
 
     /* The jump is 0x20 high, more when A stands higher on a shared layer. */
     maxHeight = 0x20;
-    if (obj->subA->unk14 > obj->subB->unk14)
+    if (obj->subA->posZ > obj->subB->posZ)
     {
-        u8 layersA = obj->subA->type26;
-        u8 layersB = obj->subB->type26;
+        u8 layersA = obj->subA->type26.byte;
+        u8 layersB = obj->subB->type26.byte;
         if ((((u32)(layersA & layersB)) << 26) >> 30)
-            maxHeight = obj->subA->unk14 - obj->subB->unk14 + 0x20;
+            maxHeight = obj->subA->posZ - obj->subB->posZ + 0x20;
     }
-    jumpHeight = ((obj->subA->unk14 + obj->subA->unk18) - (obj->subB->unk14 + obj->subB->unk18)) / 0x100 + 0x20;
+    jumpHeight = ((obj->subA->posZ + obj->subA->posZB) - (obj->subB->posZ + obj->subB->posZB)) / 0x100 + 0x20;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
