@@ -11,14 +11,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
-void wait_for_index(struct ActorObj *obj);
-u32 lookup_link_slot();
-s32 query_contact();
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 /* The effect object most recently started by effect_from_table_obj (kept by the pose and jump states). */
-extern u32 gUnk_03000E3C;
-void on_arrive(struct ActorObj *obj);
 
 /* Pose-active step: once the pose's flag bit 8 is set, switches the sprite to action 0xC, starts an
    8-frame timer and hands the object over to pose_steps_obj_pose_active_timer_action_d. */
@@ -85,7 +80,7 @@ void obj_timer_down_then_idle(struct ActorObj *obj)
     obj->timer = frames;
     if ((s16)frames <= 0)
     {
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -174,7 +169,7 @@ void obj_pose_active_timer_action_a(struct ActorObj *obj)
 }
 
 /* While the pose's active flag (bit 3) is set, counts the object's timer down; when it runs out,
- * plays action 7, starts effect 0x1428 (kept in gUnk_03000E3C), waits on the link slot, clears
+ * plays action 7, starts effect 0x1428 (kept in gEffectFollower), waits on the link slot, clears
  * slot 0x83 and moves on to obj_pose_active_action2. */
 void obj_pose_active_timer_action7_effect(struct ActorObj *obj)
 {
@@ -187,7 +182,7 @@ void obj_pose_active_timer_action7_effect(struct ActorObj *obj)
         if ((s16)timer < 0)
         {
             sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-            gUnk_03000E3C = effect_from_table_obj(obj, 0x1428);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x1428);
             obj->handler60 = (void (*))obj_query_link_slot_wait;
             set_slot_value(0x83, -1);
             obj->state = obj_pose_active_action2;

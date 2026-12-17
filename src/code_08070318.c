@@ -13,6 +13,7 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -23,13 +24,10 @@ struct ModeBits
     u8 rest : 2;
 };
 
-extern u32 gUnk_03000E3C;
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
 
-void wait_for_index(struct ActorObj *obj);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 mt19937_next(void);
 
 /*
@@ -68,7 +66,7 @@ void obj_move_by_path(struct ActorObj *obj)
 
 /* State: at the end of each loop of the pose's animation, counts timer down. When it runs out,
  * plays action 0x1E and sound 0xAF, spawns effect 0x200A at the base position (in pixels), starts
- * table effect 0x17D2 (kept in gUnk_03000E3C), hooks obj_notify_and_show and obj_lookup_part_move
+ * table effect 0x17D2 (kept in gEffectFollower), hooks obj_notify_and_show and obj_lookup_part_move
  * and goes on to obj_count_down_exit. */
 void wave_obj_timer_spawn_effect(struct ActorObj *obj)
 {
@@ -80,7 +78,7 @@ void wave_obj_timer_spawn_effect(struct ActorObj *obj)
             sprite_set_action((struct SpriteObj *)obj, 0x1E, 0, 0);
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x200A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-            gUnk_03000E3C = effect_from_table_obj(obj, 0x17D2);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x17D2);
             obj->handler58 = (void (*)(struct ActorObj *))obj_notify_and_show;
             obj->handler60 = (void (*)(struct ActorObj *))obj_lookup_part_move;
             obj->state = obj_count_down_exit;
@@ -99,7 +97,7 @@ void obj_count_down_exit(struct ActorObj *obj)
         if (obj->param9C <= 0)
         {
             sprite_set_action((struct SpriteObj *)obj, 0x20, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = (void (*)(struct ActorObj *))wait_for_index;
         }
         else
         {
@@ -116,7 +114,6 @@ void obj_count_down_exit(struct ActorObj *obj)
     }
 }
 
-void on_arrive(struct ActorObj *obj);
 /* One step of a random launch: when the pose has flag 8, plays the launch action, rolls one of six
  * kinds (weighted 10/60/5/10/5/10 percent), spawns the matching child at the actor's position, aims it
  * at a partner on a random side (sides 0-1 for kinds 0-3, 2-3 for kinds 4-5), and sets its arc from
@@ -251,7 +248,7 @@ void random_launch_step(struct ActorObj *obj)
         launched->targetH = kind;
         launched->state = (void (*)(struct ActorObj *))obj_move_by_velocity_b;
         launched->unk6C = obj->unk6C;
-        launched->handler68 = on_arrive;
+        launched->handler68 = (void (*)(struct ActorObj *))on_arrive;
         ((struct PoseBits *)&launched->flags77)->bit6 = 1;
         ((struct ModeBits *)&launched->flags77)->bit5 = 0;
         obj_list_push_default((struct SpriteObj *)launched);

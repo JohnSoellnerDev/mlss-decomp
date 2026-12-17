@@ -9,6 +9,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
 #define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
 
@@ -19,11 +20,7 @@
 // (read and cleared by start_motion).
 #define ACTOR_FLAG_ABS_TARGET 0x20
 
-s32 query_contact();
-void wait_for_index(struct ActorObj *obj);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 /* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */
-extern u32 gUnk_03000E3C;
 
 /* Once the object has no child left, plays sprite action 0 (idle) and moves it to wait_for_index. */
 void obj_no_sprite_idle_b(struct ActorObj *obj)
@@ -31,7 +28,7 @@ void obj_no_sprite_idle_b(struct ActorObj *obj)
     if (obj->child == NULL)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -62,14 +59,14 @@ s32 obj_query_part_action3(struct ActorObj *obj, s32 a, s32 b)
 }
 
 /* Once the pose reports flag 8, switches to sprite action 3, starts effect 0x151D (kept in
-   gUnk_03000E3C), makes the contact query the object's handler and moves on to
+   gEffectFollower), makes the contact query the object's handler and moves on to
    obj_pose_active_finish. */
 void obj_pose_active_effect_c(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        gUnk_03000E3C = effect_from_table_obj(obj, 0x151D);
+        gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x151D);
         obj->handler5C = (void (*))obj_query_contact;
         obj->state = obj_pose_active_finish;
     }

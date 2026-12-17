@@ -24,7 +24,6 @@
 #define CHILD_SEQ_STEP_SPAWN 0x00 /* obj_respawn_child_6 */
 #define CHILD_SEQ_STEP_MOVE 0x10  /* obj_respawn_child_7_move */
 
-extern u32 gUnk_03000E3C;
 
 /* After the actor lost its link in the child sequence (obj_link_lookup_action1 waits 8 frames):
  * the first time in a step it restarts that step (action 5 for obj_respawn_child_6, action 6 for

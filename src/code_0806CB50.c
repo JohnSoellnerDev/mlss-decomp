@@ -17,6 +17,7 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -26,12 +27,7 @@ struct PartnerObj;
 #define POSE_ANIM_DONE 8
 
 
-u32 lookup_slot();
-void on_arrive(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 query_contact();
-extern u32 gUnk_03000E3C;
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
 
 /* Counts the timer down once per finished animation. When it runs out: stops the sound started in
@@ -106,7 +102,7 @@ void actor_spawn_effect_set_cmd(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
                 effectId = 0x16BC;
             }
-            gUnk_03000E3C = effect_from_table_obj(obj, effectId);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, effectId);
             ((struct Flags77Bits *)&obj->flags77)->bit6 = 1;
             obj->handler58 = (void (*)(struct ActorObj *))actor_set_speed_link;
             obj->handler5C = (void (*)(struct ActorObj *))actor_link_contact_partner;
@@ -164,7 +160,7 @@ void actor_spawn_lift_child(struct ActorObj *obj)
             ((struct Flags78Bits *)&shot->dir)->kind = 2;
             ((struct ObjFlags77 *)shot)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
             ((struct ObjFlags77 *)shot)->bit5 = 0;
-            shot->handler68 = on_arrive;
+            shot->handler68 = (void (*)(struct ActorObj *))on_arrive;
             shot->unk6C = obj->unk6C;
             shot->owner = obj->owner;
             shot->byte74 = obj->byte74;
@@ -368,7 +364,7 @@ u32 actor_set_speed_link(struct ActorObj *obj, struct PartnerObj *other)
 
 // Starts the effect for the object's side (paramA8): side 0 plays action 0xC with effect
 // 0x1660, the other side plays action 0x12 with effect 0x16E2. The effect's object is kept
-// in gUnk_03000E3C; the object then uses the speed and contact handlers and waits to stop.
+// in gEffectFollower; the object then uses the speed and contact handlers and waits to stop.
 void obj_start_effect_by_side(struct ActorObj *obj)
 {
     u32 effectId;
@@ -386,7 +382,7 @@ void obj_start_effect_by_side(struct ActorObj *obj)
             sprite_set_action((struct SpriteObj *)obj, 0x12, 0, 0);
             effectId = 0x16E2;
         }
-        gUnk_03000E3C = effect_from_table_obj(obj, effectId);
+        gEffectFollower = effect_from_table_obj((struct Actor *)obj, effectId);
         obj->handler58 = (void (*)(struct ActorObj *))actor_set_speed_link;
         obj->handler5C = (void (*)(struct ActorObj *))actor_link_contact_partner;
         obj->state = obj_stop_clear_state;

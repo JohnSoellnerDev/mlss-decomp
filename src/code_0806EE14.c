@@ -18,7 +18,6 @@
 struct Actor;
 
 extern struct ActorWorld *gWorld;
-extern u32 gUnk_03000E3C;
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];

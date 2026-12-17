@@ -116,7 +116,6 @@ extern struct ActorHeroWorld *gWorld;
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
 
-extern u32 gUnk_03000E3C;
 
 /* Spawns the trailing pair for an object whose pose has flag 8: a child (sprite 0x4092, or 0x4093
  * when param9C is set) that is linked into the owner's chain, and a tail (0x4094) that follows the

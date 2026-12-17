@@ -15,6 +15,7 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -22,19 +23,13 @@ extern struct World *gWorld;
 #define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
 
 
-u32 lookup_slot();
-void obj_stop(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 query_contact();
-extern u32 gUnk_03000E3C;
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
 
 /* Actor state: once the animation has finished and the timer runs out, flags this as the last
    round (targetX = 1, read by actor_link_partner_then_step), clears slot 0x119, plays the finishing
    action on the actor and its child (0xB, or 0x13 for the paramA8 variant), starts the matching
-   effect (kept in gUnk_03000E3C) and moves on to actor_countdown_release_child, with
+   effect (kept in gEffectFollower) and moves on to actor_countdown_release_child, with
    actor_link_partner_then_step as the partner-contact handler. */
 void actor_finish_child_effect_b(struct ActorObj *obj)
 {
@@ -62,7 +57,7 @@ void actor_finish_child_effect_b(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)obj->child, 0x13, 0, 0);
                 effectId = 0x15D3;
             }
-            gUnk_03000E3C = effect_from_table_obj(obj, effectId);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, effectId);
             obj->handler58 = (void (*)(struct ActorObj *))actor_link_partner_then_step;
             obj->state = actor_countdown_release_child;
         }
@@ -289,7 +284,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
                 }
                 else
                 {
-                    obj_stop(partner);
+                    obj_stop((struct Actor *)partner);
                 }
             }
             odd = i + 1;
@@ -303,7 +298,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
                 }
                 else
                 {
-                    obj_stop(partner);
+                    obj_stop((struct Actor *)partner);
                 }
             }
         }

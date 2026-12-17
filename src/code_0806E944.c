@@ -12,13 +12,10 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
-void on_arrive(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
-/* the last effect object spawned by effect_from_table_obj (game symbol gUnk_03000E3C) */
-extern u32 gUnk_03000E3C;
+/* the last effect object spawned by effect_from_table_obj (game symbol gEffectFollower) */
 
 /* One frame of the jump set up by obj_arc_start: x and y move linearly from the start over
  * paramA0 frames, the height follows a parabola peaking 0x28 px above the start at half time.
@@ -44,7 +41,7 @@ void obj_arc_step(struct ActorObj *obj)
     {
         if (obj->posH <= 0)
         {
-            obj->state = wait_for_index;
+            obj->state = (void (*)(struct ActorObj *))wait_for_index;
         }
     }
 }
@@ -190,10 +187,10 @@ void obj_wait_then_spawn_child(struct ActorObj *obj)
         companion->state = obj_finish_if_active;
         ((struct ObjFlags77 *)companion)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)companion)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-        companion->handler68 = on_arrive;
+        companion->handler68 = (void (*)(struct ActorObj *))on_arrive;
         companion->unk6C = obj->unk6C;
         companion->owner = obj->owner;
-        gUnk_03000E3C = effect_from_table_obj(companion, 0x173E);
+        gEffectFollower = effect_from_table_obj((struct Actor *)companion, 0x173E);
         companion->handler60 = 0;
 
         /* walk to 0x40 pixels right of the owner's part */

@@ -11,12 +11,9 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
-void wait_for_index(struct ActorObj *obj);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_part();
 u32 mt19937_next(void);
-extern u32 gUnk_03000E3C;
 
 /* Drifts the actor 2 pixels right (posX is 8.8 fixed point) and releases it once its pixel x goes past 0xFF. */
 void part_drift_right(struct ActorObj *obj)
@@ -263,7 +260,7 @@ u32 actor_lookup_part_then_idle(struct ActorObj *obj, struct Actor *partner, u32
 
 /* Slides the actor left by its speed (paramA0) each frame until it reaches the stop point, 0x1600
    right of its owner part's target X. There it snaps to the stop point, plays action 0xA, starts
-   effect 0x1608 (kept in gUnk_03000E3C), clears slot 0xAF and goes to actor_action_b_idle. */
+   effect 0x1608 (kept in gEffectFollower), clears slot 0xAF and goes to actor_action_b_idle. */
 void actor_slide_left_to_part_x(struct ActorObj *obj)
 {
     s32 stopX;
@@ -274,7 +271,7 @@ void actor_slide_left_to_part_x(struct ActorObj *obj)
     {
         obj->posX = stopX;
         sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
-        gUnk_03000E3C = effect_from_table_obj(obj, 0x1608);
+        gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x1608);
         set_slot_value(0xAF, -1);
         obj->state = actor_action_b_idle;
     }
@@ -284,7 +281,7 @@ void actor_slide_left_to_part_x(struct ActorObj *obj)
 void actor_fire_event_idle(struct ActorObj *obj)
 {
     sound_stop_song(0x11A);
-    obj->state = wait_for_index;
+    obj->state = (void (*)(struct ActorObj *))wait_for_index;
 }
 
 /* Once the pose's animation has played out (pose flag 8), plays action 0xB and goes back to
@@ -294,6 +291,6 @@ void actor_action_b_idle(struct ActorObj *obj)
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }

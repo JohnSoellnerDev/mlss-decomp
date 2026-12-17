@@ -19,19 +19,14 @@
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */
 
-u32 lookup_part();
-u32 lookup_link_slot();
-void on_arrive(struct ActorObj *obj);
-u32 lookup_slot();
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 s32 mt19937_next(void);
 
 
@@ -271,7 +266,7 @@ void place_steps_spawn_random_child(struct ActorObj *obj)
     child->child = obj->child;
     obj->child = child;
     copy_flags77_bits(obj, child);
-    child->handler68 = on_arrive;
+    child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
@@ -480,7 +475,7 @@ void effect_timer_step(struct ActorObj *obj)
             sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x2470, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-            gUnk_03000E3C = effect_from_table_obj(obj, 0x183E);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x183E);
             obj->handler58 = (void (*))unlink_then_step_64c8;
             obj->handler60 = (void (*))lookup_part_b_then_prep;
             obj->state = pose_action7_place_then_move;

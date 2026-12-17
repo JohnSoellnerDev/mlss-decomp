@@ -22,7 +22,6 @@ struct PartnerObj;
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
-extern u32 gUnk_03000E3C;
 
 /* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
    list and starts an absolute motion to its stored target (param9C/paramA0) at speed 0x300,

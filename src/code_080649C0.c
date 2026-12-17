@@ -17,7 +17,6 @@
 /* ActorPose.flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-extern u32 gUnk_03000E3C;
 
 
 /* State of the shot thrown at the owner's part (set up in code_08064310.c): spins its sprite (pose

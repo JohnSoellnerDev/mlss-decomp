@@ -12,6 +12,7 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -24,11 +25,7 @@ struct PartnerObj;
    (read and cleared by start_motion). */
 #define ACTOR_FLAG_ABS_TARGET 0x20
 
-void on_arrive(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
 u32 mt19937_next(void);
-extern u32 gUnk_03000E3C;
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
 /* A hero (Mario or Luigi): his actor starts 8 bytes in. */
 struct Hero
@@ -291,7 +288,7 @@ void obj_timer_clear_slot_action6(struct ActorObj *obj)
     {
         sound_stop_song(0xD2);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -304,7 +301,7 @@ void obj_timer_clear_slot_action6_alt(struct ActorObj *obj)
     {
         sound_stop_song(0xD2);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -366,7 +363,7 @@ void obj_timer_action5_setup(struct ActorObj *obj)
         {
             set_slot_value(0xD2, -1); /* plays sound 0xD2 */
             sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-            obj->handler68 = on_arrive;
+            obj->handler68 = (void (*)(struct ActorObj *))on_arrive;
             ((struct ActorModeBits *)&obj->flags77)->bit6 = 0;
             ((struct ActorModeBits *)&obj->flags77)->bit5 = 0;
             obj_list_push_default((struct SpriteObj *)obj);
@@ -420,14 +417,14 @@ u32 obj_lookup_part_pick_state(struct ActorObj *obj, struct PartnerObj *part)
     return 0;
 }
 
-/* Starts the pair's motion: clears the effect slot gUnk_03000E3C, copies byte74 from the owner to the object
+/* Starts the pair's motion: clears the effect slot gEffectFollower, copies byte74 from the owner to the object
    and its kind sprite, sets both to action 3, aims the object 0x1000 to the right of its base point, starts
    the motion at speed 0x100, and hands over to obj_wait_30_when_index_zero. */
 void obj_init_pair_motion(struct ActorObj *obj)
 {
     u8 *flags;
 
-    gUnk_03000E3C = 0;
+    gEffectFollower = 0;
     obj->byte74 = obj->owner->byte74;
     obj->child->byte74 = obj->owner->byte74;
     sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
@@ -469,7 +466,7 @@ void obj_timer_follow_owner(struct ActorObj *obj)
 }
 
 /* State: once the current animation has finished, counts the timer down; at zero both sprites take
-   action 7, arriving calls on_arrive, effect 0x178E is spawned (gUnk_03000E3C), and obj walks with
+   action 7, arriving calls on_arrive, effect 0x178E is spawned (gEffectFollower), and obj walks with
    actor_side_walk_steps to 0x18 pixels right of the owner's part's target at speed 0x199, then keeps
    the effect on itself (obj_effect_sync_bytes). */
 void side_walk_obj_timer_spawn_effect(struct ActorObj *obj)
@@ -487,8 +484,8 @@ void side_walk_obj_timer_spawn_effect(struct ActorObj *obj)
             mode = &obj->flags77;
             *mode |= 0x40;
             *mode |= 0x20;
-            obj->handler68 = on_arrive;
-            gUnk_03000E3C = effect_from_table_obj(obj, 0x178E);
+            obj->handler68 = (void (*)(struct ActorObj *))on_arrive;
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x178E);
             obj->handler58 = (void (*)(struct ActorObj *))actor_side_walk_steps;
             obj->paramA8 = 0;
             obj->targetX = obj->owner->part->targetX + 0x1800;
@@ -504,12 +501,12 @@ void side_walk_obj_timer_spawn_effect(struct ActorObj *obj)
     }
 }
 
-/* Copies obj's position onto the effect object in gUnk_03000E3C, sets obj's byte75 to its owner's minus
+/* Copies obj's position onto the effect object in gEffectFollower, sets obj's byte75 to its owner's minus
  * 1 and its kind's byte75 to the owner's plus 5. For index 0 it resets both to the owner's value (kind:
  * plus 1) and switches to obj_setup_partner_pose. */
 void obj_effect_sync_bytes(struct ActorObj *obj)
 {
-    struct ActorObj *effect = (struct ActorObj *)gUnk_03000E3C;
+    struct ActorObj *effect = (struct ActorObj *)gEffectFollower;
 
     effect->posX = obj->posX;
     effect->posY = obj->posY;

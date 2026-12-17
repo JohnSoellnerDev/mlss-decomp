@@ -27,7 +27,6 @@ extern u8 gUnk_03000E7D;
 u32 mt19937_next(void);
 
 extern const u8 gStepSequenceTable[];
-extern u32 gUnk_03000E3C;
 
 /* Queues the wave object's next step, obj_motion_start_23 (its motion start), and returns 1 (step done). */
 u32 unknown_part_steps_08070fbc(struct WaveObj *obj)

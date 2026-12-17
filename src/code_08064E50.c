@@ -14,7 +14,6 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 
-extern u32 gUnk_03000E3C;
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;

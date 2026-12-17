@@ -11,17 +11,10 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_objects.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
-extern u32 gUnk_03000E3C;
 
 u32 mt19937_next(void);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot();
-u32 lookup_part();
-u32 lookup_link_slot();
-u32 query_contact();
-void wait_for_index(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
 
 /* Knocked out of a hop (its child was hit): drifts right 0x133 a frame while the height follows
    the vertical speed (param9C) and the gravity (paramA0) slows it. On the ground: plays the
@@ -64,7 +57,7 @@ void obj_land_pose_link(struct ActorObj *obj)
         resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posH / 0x100,
                                owner->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action((struct SpriteObj *)obj, 6, 0x4071, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -88,7 +81,7 @@ void jump_obj_pose_active_idle(struct ActorObj *obj)
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0x4071, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -102,7 +95,7 @@ u32 obj_query_part_then_idle(struct ActorObj *obj, u32 other, u32 kind)
     {
         return result;
     }
-    obj->state = wait_for_index;
+    obj->state = (void (*)(struct ActorObj *))wait_for_index;
     return 0;
 }
 
@@ -121,7 +114,7 @@ void obj_index_zero_idle(struct ActorObj *obj)
     if (obj->index == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -184,7 +177,7 @@ u32 obj_init_random_steps(struct ActorObj *obj)
 }
 
 /* Counts the object's timer down one frame. When it runs out: sets action 5, spawns effect 0x1810
- * (kept in gUnk_03000E3C), moves on to actor_move_countdown_next and queues sound 0xAF. */
+ * (kept in gEffectFollower), moves on to actor_move_countdown_next and queues sound 0xAF. */
 void obj_timer_effect_then_state(struct ActorObj *obj)
 {
     s32 timer = obj->timer;
@@ -194,7 +187,7 @@ void obj_timer_effect_then_state(struct ActorObj *obj)
     if ((timer << 16) <= 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-        gUnk_03000E3C = effect_from_table_obj(obj, 0x1810);
+        gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x1810);
         obj->state = actor_move_countdown_next;
         set_slot_value(0xAF, -1);
     }
@@ -390,7 +383,7 @@ void obj_fall_to_idle(struct ActorObj *obj)
     if (obj->posH <= 0)
     {
         obj->posH = 0;
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -425,7 +418,7 @@ u32 obj_link_other_then_idle(struct ActorObj *obj, struct ActorObj *partner)
 {
     sound_stop_song(0x81);
     partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
-    obj->state = wait_for_index;
+    obj->state = (void (*)(struct ActorObj *))wait_for_index;
     return 0;
 }
 
@@ -489,7 +482,7 @@ void obj_timer_action6_idle(struct ActorObj *obj)
     if ((timer << 16) <= 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 

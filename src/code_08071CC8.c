@@ -29,7 +29,6 @@ struct Bits7F
 u32 mt19937_next(void);
 
 extern const u8 gStepSequenceTable[];
-extern u32 gUnk_03000E3C;
 
 /* When obj's pose has flag 8 set, launches the slot sprite: the link sprite and obj switch to their
    hit poses, the song stops, and the first world slot's child (shot) is set up to fly from obj

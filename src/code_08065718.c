@@ -11,15 +11,10 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
-
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot();
-void wait_for_index(struct ActorObj *obj);
-extern u32 gUnk_03000E3C;
-u32 query_contact();
+#include "actor/actor_candidates.h"
 
 
-void on_arrive(struct ActorObj *obj);
+
 
 /* Counts the timer down; when it runs out, switches to action 4 and throws a child sprite (kind 0x40DC)
    from 0x30 px right of the owner's target point, 0x48 px above this object. The child takes over the
@@ -36,7 +31,7 @@ void obj_timer_spawn_child_a(struct ActorObj *obj)
                       obj->baseH / 256 + 0x48, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
-    child->handler68 = on_arrive;
+    child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
@@ -63,7 +58,7 @@ void obj_timer_spawn_child_b(struct ActorObj *obj)
                       obj->baseH / 256, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
-    child->handler68 = on_arrive;
+    child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
@@ -85,7 +80,7 @@ void obj_timer_spawn_effect_place(struct ActorObj *obj)
         if ((timer << 16) <= 0)
         {
             sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
-            gUnk_03000E3C = effect_from_table_obj(obj, 0x14F2);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x14F2);
             obj->handler5C = (void (*)(struct ActorObj *))obj_lookup_place_cull;
             effect_spawn_at(0xF16, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             obj->state = obj_pose_active_effect_b;
@@ -118,13 +113,13 @@ void obj_pose_active_finish(struct ActorObj *obj)
 }
 
 /* When the object's pose has flag 8 set, plays action 2, spawns effect 0x1509 (kept in
-   gUnk_03000E3C) and switches to the state that waits on that effect (obj_pose_active_effect_c). */
+   gEffectFollower) and switches to the state that waits on that effect (obj_pose_active_effect_c). */
 void obj_pose_active_effect_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
-        gUnk_03000E3C = effect_from_table_obj(obj, 0x1509);
+        gEffectFollower = effect_from_table_obj((struct Actor *)obj, 0x1509);
         obj->handler5C = (void (*)(struct ActorObj *))obj_query_part_action3;
         obj->state = obj_pose_active_effect_c;
     }
@@ -177,6 +172,6 @@ void obj_no_sprite_idle(struct ActorObj *obj)
     if (obj->child == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }

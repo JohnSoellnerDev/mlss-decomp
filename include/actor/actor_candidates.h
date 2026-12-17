@@ -8,6 +8,8 @@ struct ActorObj;
 struct PartnerObj;
 struct Rec;
 
+extern struct Actor *gEffectFollower; /* the follower effect_from_table_obj last spawned (the attack hitbox) */
+
 /* Actor link candidates and their pose tasks: attaching actors to record slots, arbitrating candidate pairs, and the motion and state-stack steps they run. */
 
 void obj_step_velocity(struct Actor *obj);

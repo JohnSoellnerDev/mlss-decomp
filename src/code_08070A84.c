@@ -16,7 +16,6 @@
 
 extern struct World *gWorld;
 
-extern u32 gUnk_03000E3C;
 
 u32 mt19937_next(void);
 
@@ -173,7 +172,7 @@ void obj_setup_motion_slot(struct WaveObj *obj)
 }
 
 /* Once the pose has flag 8 set, picks at random which of world slots 6 and 7 (obj->select) this wave
- * object will go to: plays action 0x1B, clears gUnk_03000E3C, sets the callbacks and hands over to
+ * object will go to: plays action 0x1B, clears gEffectFollower, sets the callbacks and hands over to
  * obj_setup_motion_slot. */
 void obj_random_pick_start(struct WaveObj *obj)
 {
@@ -181,7 +180,7 @@ void obj_random_pick_start(struct WaveObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x1B, 0, 0);
         obj->select = mt19937_next() & 1;
-        gUnk_03000E3C = 0;
+        gEffectFollower = 0;
         obj_list_push_default((struct SpriteObj *)obj);
         obj->cb60 = (void (*)(struct WaveObj *))obj_lookup_part_move;
         obj->state = obj_setup_motion_slot;

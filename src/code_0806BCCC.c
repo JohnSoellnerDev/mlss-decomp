@@ -19,20 +19,15 @@
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
-extern u32 gUnk_03000E3C;
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
 
-u32 lookup_slot();
-void obj_stop(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 query_contact();
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
 
 /* Part step: hands the object over to actor_action2_then_move_high and reports 1 (done). */
@@ -177,7 +172,7 @@ void actor_spawn_motion_child(struct ActorObj *obj)
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 6;
         copy_flags77_bits(obj, child);
-        child->handler68 = on_arrive;
+        child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
@@ -381,7 +376,7 @@ void actor_spawn_counted_child(struct ActorObj *obj)
             obj->child = child;
             ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;
             copy_flags77_bits(obj, child);
-            child->handler68 = on_arrive;
+            child->handler68 = (void (*)(struct ActorObj *))on_arrive;
             child->unk6C = obj->unk6C;
             child->owner = obj->owner;
             child->byte75 = obj->byte75 + 1;
@@ -392,7 +387,7 @@ void actor_spawn_counted_child(struct ActorObj *obj)
 
 /* State: each time the animation ends, counts the timer down; at 0 clears flags77 bit 5 and
  * targetX, plays sound 0x119, puts this object and its child on action 9 (0x11 in the paramA8
- * variant), starts effect 0x1534 (0x159E) into gUnk_03000E3C, and goes on to
+ * variant), starts effect 0x1534 (0x159E) into gEffectFollower, and goes on to
  * actor_action_a_or_12_child with actor_link_partner_then_step as its contact handler. */
 void actor_finish_with_child_effect(struct ActorObj *obj)
 {
@@ -423,7 +418,7 @@ void actor_finish_with_child_effect(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)obj->child, 0x11, 0, 0);
                 effectId = 0x159E;
             }
-            gUnk_03000E3C = effect_from_table_obj(obj, effectId);
+            gEffectFollower = effect_from_table_obj((struct Actor *)obj, effectId);
             obj->handler58 = (void (*)(struct ActorObj *))actor_link_partner_then_step;
             obj->state = actor_action_a_or_12_child;
         }

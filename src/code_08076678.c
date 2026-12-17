@@ -27,7 +27,6 @@ struct Actor;
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
-extern u32 gUnk_03000E3C;
 
 s32 mt19937_next(void);
 
