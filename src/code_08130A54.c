@@ -155,7 +155,7 @@ extern u16 *gItemPalettePtrs[];
 extern u16 *gItemPalettePtrsAlt[];
 extern u8 *gTrackDataPtrs[];
 extern const u8 gSlotBankTable[];
-extern u8 status_hblank_scroll_irq[];
+void status_hblank_scroll_irq(void);
 
 u32 rand_below(u32 range, u32 seed);
 u32 mt19937_next(void);
