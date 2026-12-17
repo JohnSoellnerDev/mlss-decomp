@@ -2469,7 +2469,16 @@ s8 wander_diag(struct Obj *obj, u16 dist, s32 speed)
    along the hit side (a random axis when both axes are hit) and returns the move's direction;
    otherwise it moves through wander_to_edge. Either way it updates the facing and the
    8-way sector from the velocity. */
-s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
+s8 collide_react(unused, obj, other, dist, speed, chanceX, chanceY, boxFlags, boxIndex)
+    u32 unused;
+    struct Obj *obj;
+    struct Obj *other;
+    u16 dist;
+    u16 speed;
+    s8 chanceX;
+    s8 chanceY;
+    u16 boxFlags;
+    u16 boxIndex;
 {
     u8 code;
 

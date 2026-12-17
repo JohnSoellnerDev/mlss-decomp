@@ -130,7 +130,7 @@ extern u8 *gMathRoutines;
 s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-void collide_react(struct Owner *owner, struct Enemy *ent, void *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
+s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
 
 /*
  * Enemy state: lunges at a bro. Picks a random entry (0-3) of the enemy's parameter table at +0x100
@@ -168,7 +168,7 @@ void enemy_move_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
-    collide_react(owner, ent, bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->runLeft, 0);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
     ((struct Mode3 *)&ent->unk214)->mode = 1;

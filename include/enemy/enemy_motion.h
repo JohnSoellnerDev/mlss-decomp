@@ -79,7 +79,8 @@ void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relativ
 void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
 s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 s8 wander_diag(struct Obj *obj, u16 dist, s32 speed);
-s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
+/* Old-style definition: callers pass the arguments as full words. */
+s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
 s8 collide_wander_diag(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
 u8 z_approach(struct Obj *obj);
 u8 collide_boxes(struct Obj *obj, struct Obj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);

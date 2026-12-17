@@ -92,7 +92,7 @@ u8 step_pos_xyz(struct Obj *obj);
 struct Owner;
 void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 u8 step_pos_xy_c(struct Obj *obj);
-void collide_react(struct Owner *owner, struct Enemy *ent, struct Enemy *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
+s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
 void enemy_run_move(void);
 void load_record_fields(struct Enemy *obj, s16 index);
 void load_hit_box_words(struct Enemy *obj, s16 index);
@@ -273,7 +273,7 @@ void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
         partnerIdx = (u32)(owner->flags208 << 30) >> 31; // flags208 bit 1
     }
     partner = ((struct Enemy **)owner)[partnerIdx + 10]; // owner->entries[partnerIdx]
-    collide_react(owner, ent, partner, kick, speed, (s8)offX, (s8)offY, 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, kick, speed, (s8)offX, (s8)offY, 0x22, 0);
     // facing (Facing3.dir at 0x24) / 2
     cell = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->unk24 << 29) >> 29, 2);
     obj_set_cell_coord((struct FieldObj *)ent, cell + (s8)cellOffset, 0);
