@@ -6,14 +6,14 @@
 struct GameState
 {
     u8 filler0[0x1C - 0x0];
-    u8 tileBufs[3][2084];
-    s32 bg1OffsetX;
+    u8 tileBufs[3][2084]; /* each freed with obj_free_tile_bufs */
+    s32 bg1OffsetX; /* layer offsets added to the camera scroll, 24.8 fixed point */
     s32 bg1OffsetY;
     s32 bg3OffsetX;
     s32 bg3OffsetY;
-    void *objects[256];
-    struct Char *charA;
-    struct Char *charB;
+    void *objects[256]; /* struct ReleaseObj: the scene's objects, NULL where free */
+    struct CharObj *charA;
+    struct CharObj *charB;
     void *unk1CA0;
     void *unk1CA4;
     void *window;
@@ -25,13 +25,13 @@ struct GameState
     u8 filler1CC0[0x1CC4 - 0x1CC0];
     u16 flags;
     u8 filler1CC6[0x1CC8 - 0x1CC6];
-    s16 waveAmp;
+    s16 waveAmp; /* heat-wave strength, 0 = off */
     u8 filler1CCA[0x1F12 - 0x1CCA];
-    s16 speed;
+    s16 speed; /* passed to every object's update */
     u8 filler1F14[0x1F1C - 0x1F14];
-    u16 unk1F1C; /* initial jump speed of the walker (StateObj), 500 */
+    u16 jumpSpeed; /* initial jump speed of the walker (StateObj), 500 */
     u8 filler1F1E[0x1F20 - 0x1F1E];
-    u8 unk1F20;
+    u8 sceneState;
     u8 filler1F21[0x1F24 - 0x1F21];
 };
 

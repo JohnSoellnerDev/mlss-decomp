@@ -27,7 +27,7 @@ extern struct Sys gSys;
 
 struct InitRecord;
 
-struct Char {
+struct CharObj {
     u8 filler0[4];
     u32 unk04;
     s32 unk08;
@@ -454,8 +454,8 @@ void irq_hblank_line(void);
 s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
 {
     struct Sys *sys;
-    struct Char *heroA;
-    struct Char *heroB;
+    struct CharObj *heroA;
+    struct CharObj *heroB;
     const struct StepVt *cls;
     struct CharXY ref;
     struct CharXY pos;
@@ -497,7 +497,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
         cls = step->klass;
         cls->release((u8 *)step + cls->off8, 3);
     }
-    if (scene->unk1F20 == 0) {
+    if (scene->sceneState == 0) {
         mode = scene->flags & 2;
         if (mode != 0) {
             register vu16 *p asm("r1");

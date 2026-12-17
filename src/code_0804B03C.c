@@ -49,7 +49,7 @@ struct BoxObj
 
 /* BoxObj.unk350: the side obj touches the other box on and the kind of contact. Declared with
  * u16 bit fields: with u8 ones GCC ties the masked value to the 0xF constant instead of a copy. */
-struct PushBits
+struct HitKind350
 {
     u16 dir : 4;
     u16 kind : 2;
@@ -195,8 +195,8 @@ u8 obj_push_out(struct BoxObj *obj, struct BoxObj *other)
                     }
 
                     obj->group33C = other->unk54;
-                    ((struct PushBits *)&obj->unk350)->dir = bits;
-                    ((struct PushBits *)&obj->unk350)->kind = kind;
+                    ((struct HitKind350 *)&obj->unk350)->dir = bits;
+                    ((struct HitKind350 *)&obj->unk350)->kind = kind;
                     return bits | (kind << 4);
                 }
             }

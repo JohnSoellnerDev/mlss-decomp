@@ -1,31 +1,11 @@
 #include "global.h"
 #include "struct/oam_node.h"
+#include "struct/rec_obj.h"
 #include "gfx/sprite_parts.h"
 
 extern const u8 gOamSizeTable[];
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
-
-struct RecObj {
-    s16 x;                          // 0x00
-    s16 y;                          // 0x02
-    s16 scaleX;                     // 0x04
-    s16 scaleY;                     // 0x06
-    s16 pa;                         // 0x08
-    s16 pd;                         // 0x0A
-    s16 angleS;                     // 0x0C (also read as u16)
-    u16 group;                      // 0x0E
-    u8 ctrlLo;                      // 0x10 (ctrl is the halfword 0x10-0x11)
-    u8 flip;                        // 0x11
-    u8 filler12[2];
-    u16 palMask;                    // 0x14
-    u8 filler16[9];
-    u8 priority;                    // 0x1F
-    u8 filler20[9];
-    u8 flags29;                     // 0x29
-    u8 filler2A[4];
-    u16 tileBase;                   // 0x2E
-};
 
 struct OamPart {
     s8 dx;

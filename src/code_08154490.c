@@ -25,7 +25,7 @@
 
 struct InitRecord;
 
-struct Char {
+struct CharObj {
     u8 filler0[4];
     u32 unk04;
     s32 unk08;

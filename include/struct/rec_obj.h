@@ -11,8 +11,8 @@ struct RecObj
     s16 y;
     s16 scaleX;
     s16 scaleY;
-    u16 unk08;
-    u8 fillerA[0xC - 0xA];
+    s16 pa; /* x and y scale applied to the part offsets (0x100 = 1) */
+    s16 pd;
     s16 angleS;
     u16 group;
     u8 ctrlLo;

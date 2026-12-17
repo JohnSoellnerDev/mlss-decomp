@@ -17,7 +17,7 @@
 struct InitRecord;
 struct TileObj;
 
-struct Char {
+struct CharObj {
     u8 filler0[4];
     u32 unk04;
     s32 unk08;
@@ -285,11 +285,11 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     }
     obj->overlay = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     /* gGamePtr->unk1F20: the scene state */
-    if ((u8)(gGamePtr->unk1F20 - 1) <= 4) {
-        if (gGamePtr->unk1F20 == 5)
+    if ((u8)(gGamePtr->sceneState - 1) <= 4) {
+        if (gGamePtr->sceneState == 5)
             obj_load_record((struct RecObj *)obj->overlay, 0xA, -1, (void (*)(void *, s32))0, 0);
         else
-            obj_load_record((struct RecObj *)obj->overlay, gGamePtr->unk1F20 + 0x2F, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct RecObj *)obj->overlay, gGamePtr->sceneState + 0x2F, -1, (void (*)(void *, s32))0, 0);
     } else {
         obj_load_record((struct RecObj *)obj->overlay, 0x30, -1, (void (*)(void *, s32))0, 0);
     }

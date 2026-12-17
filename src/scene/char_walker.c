@@ -7,7 +7,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/char_walker.h"
 
-struct Char {
+struct CharObj {
     u8 filler0[4];
     u32 unk04;
     s32 unk08;
@@ -86,7 +86,7 @@ void obj_state_load_step(struct StateObj *obj)
         break;
     case WALKER_WALK:
         if (obj->x >= WALKER_JUMP_X) {
-            obj->vy = -gGamePtr->unk1F1C;
+            obj->vy = -gGamePtr->jumpSpeed;
             obj_load_record(obj->sprite, WALKER_ANIM_JUMP_START, 0, 0, 0);
             obj->timer = 10;
             obj->state = WALKER_JUMP_START;
@@ -141,7 +141,7 @@ check_stopped:
    enough behind it goes to state 2, which resets the speed and waits again. */
 void obj_track_char_a(struct TrackObj *obj)
 {
-    struct Char *hero;
+    struct CharObj *hero;
     u16 heroSpeed;
     s16 speedNow;
 

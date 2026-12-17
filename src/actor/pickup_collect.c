@@ -13,7 +13,7 @@
 
 struct TileObj;
 
-struct Char {
+struct CharObj {
     u8 filler0[4];
     u32 unk04;
     s32 unk08;
@@ -71,7 +71,7 @@ enum {
    speed step, `ctx` gives the ground height (view_coord). */
 u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
 {
-    struct Char *hero;
+    struct CharObj *hero;
     struct GameState *game;
 
     switch (msg) {
