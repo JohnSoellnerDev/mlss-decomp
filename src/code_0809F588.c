@@ -45,7 +45,7 @@ extern void on_arrive(void);
 extern s32 step_motion(struct Actor *body);
 extern void obj_stop(struct Actor *body);
 extern void motion_timed(struct Actor *body, s32 frames, s32 zero);
-s32 lookup_slot();
+u32 lookup_slot();
 s32 query_contact();
 struct Actor;
 void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
