@@ -118,11 +118,10 @@ struct PairObj
     u8 filler12B[0x200 - 0x12B];
     struct PairPart *subA;
     struct PairPart *subB;
-    union
-    {
-        u32 word;
-        u8 bytes[4]; /* [0]: flags, [2]: bit 1 draws at double size, [3]: bit 7 selected */
-    } flags208;
+    u8 flags208;
+    u8 flags209;
+    u8 flags20A; /* bit 1: draws at double size */
+    u8 select20B; /* bit 7: selected */
     u8 filler20C[0x246 - 0x20C];
     u8 state246;
     u8 filler247[0x248 - 0x247];
@@ -216,7 +215,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208.bytes[0] << 27) >> 31), 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -603,7 +602,7 @@ void sub_08034710(struct PairObj *obj, struct PairPart *sub)
     sub->frames368->byte0 = 9;
     sub->state4 = 0x46;
     sub->flags351 |= 0x40;
-    if ((obj->flags208.bytes[0] & 0x10) != 0)
+    if ((obj->flags208 & 0x10) != 0)
     {
         sub->partner388->frames368->byte0 = 9;
         sub->partner388->flags351 |= 0x40;
@@ -633,7 +632,7 @@ void sub_08034884(struct PairObj *pair, struct PairPart *part)
     update_pair_facing((struct FollowObj *)pair, 1, 1);
     part->state4 = 0x48;
     ((struct BitsLo6 *)&part->flags351)->bit6 = 1;
-    if ((pair->flags208.bytes[0] & 0x10) != 0)
+    if ((pair->flags208 & 0x10) != 0)
     {
         if ((part->mode352 & 0x80) != 0)
         {
@@ -932,7 +931,7 @@ void sub_08034FFC(struct PairObj *obj)
     subA = *slotA;
     subA->state4 = 0x56;
     subB->state4 = 0x56;
-    obj->flags208.word &= 0xFFFE7FFF;
+    *(u32 *)&obj->flags208 &= 0xFFFE7FFF;
     ((u8 *)obj)[0x20B] |= 0x80;
     set_slot_value(0x2B, -1);
 }
@@ -1193,7 +1192,7 @@ void pair_b_state_step(struct PairObj *obj)
             (*slotB2)->unk18 = obj->subA->unk18 + 0x1700;
             ((u8 *)obj)[0x20B] &= 0x7F;
             ((struct Bits3 *)&(*slotB2)->flags20F)->b2 = 0;
-            obj->flags208.word = (obj->flags208.word & 0xFFFE7FFF) | 0x10000;
+            *(u32 *)&obj->flags208 = (*(u32 *)&obj->flags208 & 0xFFFE7FFF) | 0x10000;
             part = *slotB2;
             subA = obj->subA;
             subA->state4 = 0x55;

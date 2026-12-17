@@ -50,11 +50,10 @@ struct PairObj
     u8 filler1F4[0x200 - 0x1F4];
     struct PairSub *subA;
     struct PairSub *subB;
-    union
-    {
-        u32 word;
-        u8 bytes[4]; /* [0]: flags, [2]: bit 1 draws at double size, [3]: bit 7 selected */
-    } flags208;
+    u8 flags208;
+    u8 flags209;
+    u8 flags20A; /* bit 1: draws at double size */
+    u8 select20B; /* bit 7: selected */
     u8 filler20C[0x246 - 0x20C];
     u8 state246;
     u8 filler247;
@@ -174,7 +173,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208.bytes[0] << 27) >> 31), 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -206,7 +205,7 @@ void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
     ((struct Bit2Bits *)&sub->flags210)->bit2 = 1;
     sub->state4 = 0x3E;
     ((struct Bit6Bits *)&sub->flags351)->bit6 = 1;
-    if (obj->flags208.bytes[0] & 0x10)
+    if (obj->flags208 & 0x10)
     {
         if (sub->mode352 & 0x80)
             pair_shift_advance(obj, 2);
@@ -216,10 +215,10 @@ void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
     ((struct StateLo3 *)&sub->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)sub, 0x1044);
     ((struct ModeBits *)&sub->sprite->flags12)->mode = 1;
-    sub->sprite->value20 = (obj->flagFB >> 3) << (((u32)obj->flags208.bytes[2] << 30) >> 31);
-    ((struct Bit7Bits *)&obj->flags208.bytes[3])->bit7 = 1;
+    sub->sprite->value20 = (obj->flagFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
+    ((struct Bit7Bits *)&obj->select20B)->bit7 = 1;
     set_slot_value(0x38, -1);
-    if (obj->flags208.bytes[2] & 2)
+    if (obj->flags20A & 2)
         return;
 
     /* -1: no block; bit 7 set: near a block but not right under it */
