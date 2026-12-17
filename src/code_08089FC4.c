@@ -125,14 +125,14 @@ s32 part_step_start_drift(struct Actor *obj)
 }
 
 /* Stops song 0x6C, then returns the object's link slot (lookup_link_slot). Used as an object callback. */
-u32 find_link_slot_6c(struct Actor *obj, u32 a, u32 b)
+u32 find_link_slot_6c(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x6C);
-    return lookup_link_slot(obj, a, b);
+    return ((u32 (*)(struct Actor *, struct Actor *, u32))lookup_link_slot)(obj, a, b);
 }
 
 /* Stops song 0x6C, then returns the part that lookup_part finds for obj with the given a and b. */
-u32 find_part_6c(struct Actor *obj, u32 a, u32 b)
+u32 find_part_6c(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x6C);
     return lookup_part(obj, a, b);
@@ -247,7 +247,7 @@ s32 part_step_start_move_2800(struct Actor *obj)
 /* Looks up other's slot for obj. If nothing was found (0), obj starts flying: its horizontal
  * speed is halved, dy and dh are cleared, it plays action 1 and moves to fly_step_cull.
  * Returns the lookup result. */
-u32 approach_slot(struct Actor *obj, u32 other)
+u32 approach_slot(struct Actor *obj, struct Actor *other)
 {
     u32 found = lookup_slot(obj, other);
 
@@ -264,7 +264,7 @@ u32 approach_slot(struct Actor *obj, u32 other)
 
 /* Contact handler: returns query_contact's result. When there is no contact (0), the object switches to
    fly_step_cull, halves its dx, stops its dy and dh, and plays sprite action 1. */
-u32 approach_contact(struct Actor *obj, u32 other, u32 kind)
+u32 approach_contact(struct Actor *obj, struct Actor *other, u32 kind)
 {
     u32 contact = query_contact(obj, other, kind);
 
@@ -609,14 +609,14 @@ void arm_callbacks_then_countdown(struct Actor *obj)
 }
 
 /* Stops song 0x81, then looks up the link slot for obj with lookup_link_slot. */
-u32 find_link_slot_81(struct Actor *obj, u32 a, u32 b)
+u32 find_link_slot_81(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x81);
-    return lookup_link_slot(obj, a, b);
+    return ((u32 (*)(struct Actor *, struct Actor *, u32))lookup_link_slot)(obj, a, b);
 }
 
 /* Stops song 0x81, then looks up obj's part for a and b through lookup_part. */
-u32 find_part_81(struct Actor *obj, u32 a, u32 b)
+u32 find_part_81(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x81);
     return lookup_part(obj, a, b);
