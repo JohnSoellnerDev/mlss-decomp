@@ -388,7 +388,7 @@ void hero_b_follow_partner(struct HeroBody *body)
         body_a->jitterY = jitterY;
     }
     body_a->unkAE++;
-    limit = gHandOverLimitTable[gWorld->flags2BF >> 6];
+    limit = gHandOverLimitTable[gWorld->flags2BF.byte >> 6];
     if (limit != 0 && limit <= (body_a->unkAE & 0xFFF))
     {
         if (HERO_MODE_ACTIVE(body->mode))
@@ -518,7 +518,7 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
 
     if (step_reached(heroA, lower))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_25(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -535,7 +535,7 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
                 else
                     body_speed_100(heroA, heroB, partner);
@@ -552,7 +552,7 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
     {
         world_mode_set_bit4();
         heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -575,7 +575,7 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
         body_speed_100(heroA, heroB, partner);

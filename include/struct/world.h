@@ -23,20 +23,134 @@ union WorldModeByte
     struct WorldModeBits bits;
 } __attribute__((packed));
 
+/* World.flagsC as bits */
+struct WorldFlagsCBits
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 : 1;
+} __attribute__((packed));
+
+union WorldFlagsCByte
+{
+    u8 byte;
+    struct WorldFlagsCBits bits;
+} __attribute__((packed));
+
+/* World.flags0B as bits */
+struct WorldFlags0BBits
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 unpackBusy : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 : 1;
+} __attribute__((packed));
+
+union WorldFlags0BByte
+{
+    u8 byte;
+    struct WorldFlags0BBits bits;
+} __attribute__((packed));
+
+/* World.flags as bits */
+struct WorldFlagsBits
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 : 6;
+} __attribute__((packed));
+
+union WorldFlagsByte
+{
+    u8 byte;
+    struct WorldFlagsBits bits;
+} __attribute__((packed));
+
+/* World.flags2BF as bits */
+struct WorldFlags2BFBits
+{
+    u8 bit0 : 1;
+    u8 : 2;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 level : 2;
+} __attribute__((packed));
+
+union WorldFlags2BFByte
+{
+    u8 byte;
+    struct WorldFlags2BFBits bits;
+} __attribute__((packed));
+
+/* World.figMode2C0 as bits */
+struct WorldFigMode2C0Bits
+{
+    u8 mode : 2;
+    u8 figLead2 : 1;
+    u8 bit3 : 1;
+    u8 spawned : 1;
+    u8 : 1;
+    u8 bro2Pose : 2;
+} __attribute__((packed));
+
+union WorldFigMode2C0Byte
+{
+    u8 byte;
+    struct WorldFigMode2C0Bits bits;
+} __attribute__((packed));
+
+/* World.flags2C1 as bits */
+struct WorldFlags2C1Bits
+{
+    u8 : 1;
+    u8 stage : 1;
+    u8 running : 1;
+    u8 : 5;
+} __attribute__((packed));
+
+union WorldFlags2C1Byte
+{
+    u8 byte;
+    struct WorldFlags2C1Bits bits;
+} __attribute__((packed));
+
+/* World.affine as bits: affineNext counts the OAM affine parameter slots (32) handed out downwards */
+struct WorldAffineFlags
+{
+    u8 affineNext : 5;
+    u8 hi3 : 3;
+} __attribute__((packed));
+
+union WorldAffineByte
+{
+    u8 byte;
+    struct WorldAffineFlags bits;
+} __attribute__((packed));
+
 struct World
 {
     struct Scene *scene;
     u8 unk4;
     u8 unk5;
     u8 filler6;
-    u8 lock;
+    union WorldAffineByte affine;
     u8 phase8 : 4;
     u8 phase8Hi : 4;
     u8 unk9;
     union WorldModeByte mode;
-    u8 flags0B;
-    u8 flagsC; /* bit 3 picks the slow frame setup */
-    u8 flags;
+    union WorldFlags0BByte flags0B;
+    union WorldFlagsCByte flagsC; /* bit 3 picks the slow frame setup */
+    union WorldFlagsByte flags;
     u8 unk0E;
     u8 fillerF[0x12 - 0xF];
     u16 flags12;
@@ -57,7 +171,7 @@ struct World
     struct Task *list4C;
     struct Task *frameTasks;
     struct SpriteObj *objs;
-    struct Hero *slots[8]; /* 0-5: party slots, HERO_SLOT_A/B: the two heroes */
+    struct Hero *slots[8]; /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
     struct HeroBody *layers; /* bodies whose sprites get the draw layer */
     u8 *active;
     struct Figure *fig[2];
@@ -97,9 +211,9 @@ struct World
     u8 unk2BE_0 : 3;
     u8 statusCount : 3;
     u8 unk2BE_6 : 2;
-    u8 flags2BF; /* bits 6-7: press-count tier */
-    u8 figMode2C0;
-    u8 flags2C1;
+    union WorldFlags2BFByte flags2BF; /* bits 6-7: press-count tier */
+    union WorldFigMode2C0Byte figMode2C0;
+    union WorldFlags2C1Byte flags2C1;
     u8 cmd2C2[2][3];
     u8 cmdA2C8[2][3];
     u8 cmdB2CE[2][3];

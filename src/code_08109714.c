@@ -531,14 +531,14 @@ void figure_select_action(s32 slot)
 
     if (hero == NULL)
     {
-        if ((gWorld->flags2C1 & 8) == 0)
+        if ((gWorld->flags2C1.byte & 8) == 0)
             set_slot_value(0x15F, -1);
         return;
     }
     /* control mode (bits 1-2) must be 1 */
     if ((hero->ctrl & 6) != 2)
     {
-        if ((gWorld->flags2C1 & 8) == 0)
+        if ((gWorld->flags2C1.byte & 8) == 0)
             set_slot_value(0x15F, -1);
         return;
     }
@@ -548,7 +548,7 @@ void figure_select_action(s32 slot)
         && ((heroIndex = hero->index) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE)
         && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(pose) == LUIGI_ANIM_BASE))
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+        gWorld->flags0B.bits.bit2 = 1;
         task_create_list_4c(state_figure_wait, (u8 *)hero + 8);
     }
 }
@@ -563,7 +563,7 @@ void state_figure_wait(struct AnimTask *owner)
     u8 kind;
     s16 heroIndex;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    gWorld->flags0B.bits.bit2 = 1;
     sprite = obj->pic.sprite;
     kind = sprite->kind21;
     if (!((kind == 0 || kind == 0xE || kind == 1)
@@ -572,7 +572,7 @@ void state_figure_wait(struct AnimTask *owner)
           && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->state = 0;
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        gWorld->flags0B.bits.bit2 = 0;
     }
     else
     {
@@ -590,10 +590,10 @@ void state_figure_begin(struct AnimTask *owner)
     struct AnimObj *obj = owner->obj;
     u32 (*isqrt)(u32);
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    gWorld->flags0B.bits.bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        gWorld->flags0B.bits.bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -619,10 +619,10 @@ void state_figure_move(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    gWorld->flags0B.bits.bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        gWorld->flags0B.bits.bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -649,10 +649,10 @@ void state_figure_limit(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    gWorld->flags0B.bits.bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        gWorld->flags0B.bits.bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -680,10 +680,10 @@ void state_figure_end(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    gWorld->flags0B.bits.bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        gWorld->flags0B.bits.bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -703,7 +703,7 @@ void state_figure_end(struct AnimTask *owner)
         }
         sprite_set_action(obj, 0, 0, 0);
     }
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+    gWorld->flags0B.bits.bit2 = 0;
     owner->state = 0;
 }
 
@@ -724,10 +724,10 @@ void status_slots_setup(struct StatusTask *task)
     count = task->count;
     kindBase = task->base;
     kinds = task->kinds;
-    if (gWorld->lock & 0xE0)
+    if (gWorld->affine.byte & 0xE0)
     {
         /* lock slots 1-4 are slots[0-3], 5 is held[0] */
-        picked = ((struct WorldView *)gWorld)->held[(gWorld->lock >> 5) - 5];
+        picked = ((struct WorldView *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
         for (i = 0;; i++)
         {
             if (kinds != NULL)
@@ -744,8 +744,8 @@ void status_slots_setup(struct StatusTask *task)
         if ((struct StatusSlot *)gWorld->table2FC[i] != NULL)
             obj_release((struct PoolObj *)((struct StatusSlot *)gWorld->table2FC[i]));
         ((struct WorldView *)gWorld)->slots[i] = picked;
-        ((struct WorldView *)gWorld)->held[(gWorld->lock >> 5) - 5] = NULL;
-        ((struct Flags78Hi3 *)&gWorld->lock)->hi3 = i + 1;
+        ((struct WorldView *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
+        gWorld->affine.bits.hi3 = i + 1;
     }
     for (i = 0; i < count; i++)
     {

@@ -259,7 +259,7 @@ struct Obj *unknown_thumb_0810d74c(u32 index)
     struct Obj *slot;
     struct Obj *node;
 
-    if (gWorld->flags0B & 8)
+    if (gWorld->flags0B.byte & 8)
     {
         return 0;
     }
@@ -564,7 +564,7 @@ void voice_message_step(struct Obj *obj)
  * is 0, it slides the window's offset (unk12) by 0x40 a frame. */
 void scroll_text_step(struct Obj *obj)
 {
-    if (gWorld->flags0B & 0x40)
+    if (gWorld->flags0B.byte & 0x40)
     {
         voice_message_step(obj);
     }
@@ -594,7 +594,7 @@ void start_timer_display(void)
     {
         timerTask = task_create_list_4c((u32)scroll_text_step, 0);
         gWorld->timerObj = timerTask;
-        ((struct Flags0B *)&gWorld->flags0B)->bit6 = 1;
+        gWorld->flags0B.bits.bit6 = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, (u32)update_voice_message);
         gWorld->timerObj->unkC = windowLine;
         windowLine->unk16 = gUnk_0200001A;
@@ -858,7 +858,7 @@ u32 status_anim_wait(void)
 {
     u32 value = ((struct WorldView *)gWorld)->statusValue;
 
-    gWorld->lock = (gWorld->lock & 0x1F) | 0xA0;
+    gWorld->affine.byte = (gWorld->affine.byte & 0x1F) | 0xA0;
     while (value == 0)
     {
     }
@@ -903,7 +903,7 @@ void status_wait_slot(struct Obj *owner)
     statusSlot = gWorld->table2FC[((struct Obj *)gWorld->statusObj)->unk10];
     if (statusSlot->unk4C == 0)
     {
-        gWorld->lock &= 0x1F;
+        gWorld->affine.byte &= 0x1F;
         owner->unk4 = status_slots_update;
     }
 }
@@ -1100,7 +1100,7 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
 
     aPart = actor->unk28;
     tPart = target->unk28;
-    ((struct WorldContact *)gWorld)->running = 0;
+    gWorld->flags2C1.bits.running = 0;
     if ((tPart->unk7E & 6) != 2 && (tPart->unk7E & 6) != 4)
     {
         return -1;
@@ -1109,7 +1109,7 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     {
         target = (struct PartnerObj *)((u8 *)target->unk28 + 8);
     }
-    ((struct WorldContact *)gWorld)->stage = ((u32)flags >> 19) & 1;
+    gWorld->flags2C1.bits.stage = ((u32)flags >> 19) & 1;
     power = -1;
     scale = 0x100;
     effect = 0;
@@ -1197,13 +1197,13 @@ l_e62a:
 l_e68a:
     if (code == 2)
     {
-        ((struct WorldContact *)gWorld)->running = 1;
+        gWorld->flags2C1.bits.running = 1;
         power = 1;
         code = 0;
     }
     if (code > 0)
     {
-        ((struct WorldContact *)gWorld)->running = 0;
+        gWorld->flags2C1.bits.running = 0;
         return (code == 1) ? 1 : 2;
     }
 
@@ -1535,7 +1535,7 @@ u32 hero_random_offset(struct PartnerObj *obj)
         amount = rand_below(5, mt19937_next()) + 2;
     else
         amount = rand_below(9, mt19937_next()) + 4;
-    if (gWorld->flags & 1)
+    if (gWorld->flags.byte & 1)
         amount *= 2;
     if (state->unkF6 - amount < 0)
         state->unkF6 = 0;
@@ -1560,8 +1560,8 @@ u32 hero_random_offset(struct PartnerObj *obj)
         obj->unkB8 = 0x2020;
         if (state->unkF6 == 0)
         {
-            ((struct WorldView *)gWorld)->figMode = 1;
-            ((struct WorldView *)gWorld)->figLead2 = ~state->unkEC;
+            gWorld->figMode2C0.bits.mode = 1;
+            gWorld->figMode2C0.bits.figLead2 = ~state->unkEC;
         }
         set_slot_value(state->unkEC == -1 ? 0xE7 : 0x14D, -1);
     }
@@ -1605,16 +1605,16 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
 
     if (target->unk28 == NULL)
     {
-        ((struct ContactBits *)&gWorld->flags2C1)->running = 0;
+        gWorld->flags2C1.bits.running = 0;
         return;
     }
     if (target->unk28->unkEC < 0)
     {
-        ((struct ContactBits *)&gWorld->flags2C1)->running = 0;
+        gWorld->flags2C1.bits.running = 0;
         attach_marker_to_part((struct ActionObj *)attacker, (struct ActionObj *)target, amount, code_idx, pos_x, pos_z, 0);
         return;
     }
-    if (!((struct ContactBits *)&gWorld->flags2C1)->running)
+    if (!gWorld->flags2C1.bits.running)
     {
         attacker_stats = attacker->unk28;
         if (attacker_stats->unk124 != 0)
@@ -1625,8 +1625,8 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
         if (attacker->unk28->unk12B == 9)
             amount = (amount > 0) ? party_gear_apply(amount, 0) : party_gear_apply(amount, 1);
     }
-    ((struct ContactBits *)&gWorld->flags2C1)->running = 0;
-    if (gWorld->flags & 1)
+    gWorld->flags2C1.bits.running = 0;
+    if (gWorld->flags.byte & 1)
         amount *= 2;
     ((struct Flags0B *)&target->unk76)->high = 1;
     if (!(target->unk77 & 0x80))

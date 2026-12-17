@@ -84,7 +84,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
 
         if (step_reached(body_a, leadStep))
         {
-            if ((gWorld->flagsC & 8) != 0)
+            if ((gWorld->flagsC.byte & 8) != 0)
                 body_speed_30(body_a, body_b, partner);
             else
                 body_speed_100(body_a, body_b, partner);
@@ -101,7 +101,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
                 world_mode_set_bit4();
                 if (!world_mode_bit3())
                 {
-                    if ((gWorld->flagsC & 8) != 0)
+                    if ((gWorld->flagsC.byte & 8) != 0)
                         body_speed_100(body_a, body_b, partner);
                     else
                         body_speed_100(body_a, body_b, partner);
@@ -118,7 +118,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
         {
             world_mode_set_bit4();
             body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
-            if ((gWorld->flagsC & 8) != 0)
+            if ((gWorld->flagsC.byte & 8) != 0)
                 body_speed_100(body_a, body_b, partner);
             else
                 body_speed_100(body_a, body_b, partner);
@@ -141,7 +141,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
             goto after_zero;
 
         body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);

@@ -263,9 +263,9 @@ void refresh_sprite_state(void)
     u8 *table;
     u8 *entry;
 
-    if (gWorld->flagsC & 1)
+    if (gWorld->flagsC.byte & 1)
     {
-        ((struct Bits0 *)&gWorld->flagsC)->bit0 = 0;
+        gWorld->flagsC.bits.bit0 = 0;
         i = 13;
         while (gModelCtx->palSlots[i] != 0xFFFF)
         {

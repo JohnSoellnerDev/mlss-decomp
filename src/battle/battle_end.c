@@ -296,7 +296,7 @@ void world_mode_step(struct StateOwner *owner)
 
     if ((u8)is_state_busy() != 0)
         return;
-    if (gWorld->flags0B & 4)
+    if (gWorld->flags0B.byte & 4)
         return;
     curObj = (struct WorldObj *)gWorld->active;
     actor = (u8 *)curObj + 8;
@@ -310,7 +310,7 @@ void world_mode_step(struct StateOwner *owner)
         world->phase8 = steps | (steps << 2);
         part = *(struct WorldPart **)(actor + 0x28);
         fc = part->fc;
-        if ((gWorld->flags2BF >> 6) <= 1)
+        if ((gWorld->flags2BF.byte >> 6) <= 1)
             step = ((struct WorldView *)gWorld)->table1B8[gWorld->heroSel * 24 + 0x10];
         else
             step = ((struct WorldView *)gWorld)->table1B8[gWorld->heroSel * 24 + 0x11];
@@ -339,15 +339,15 @@ void state_update_hero_markers(struct StateOwner *owner)
     modes = process_object_chain();
     if (!(modes & 2))
         gWorld->heroSel = 0xFF;
-    if ((gWorld->flags2BF & 1) && (modes & 4) && gWorld->heroSel == 0xFF)
+    if ((gWorld->flags2BF.byte & 1) && (modes & 4) && gWorld->heroSel == 0xFF)
     {
-        if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & (KEY_R | KEY_L)))
+        if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & (KEY_R | KEY_L)))
             set_slot_value(SE_KEY_BLOCKED, -1);
 
         hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_A];
         if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
         {
-            if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & KEY_A))
+            if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_A))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
@@ -379,7 +379,7 @@ void state_update_hero_markers(struct StateOwner *owner)
         hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_B];
         if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
         {
-            if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & KEY_B))
+            if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_B))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
@@ -410,7 +410,7 @@ void state_update_hero_markers(struct StateOwner *owner)
     }
     if (modes == 0)
     {
-        ((struct ChooseBit0 *)&gWorld->flags2BF)->b0 = 0;
+        gWorld->flags2BF.bits.bit0 = 0;
         if (gWorld->timer2D6 != 0)
             state_hero_anim_begin(owner);
         else
@@ -757,7 +757,7 @@ void state_play_result_effects(struct StateOwner *owner)
 
     if (item1 == 0x1A || item2 == 0x1A)
         gWorld->unk18 *= 2;
-    if (!(gWorld->flags2C1 & 1) && (item1 == 0x1B || item2 == 0x1B))
+    if (!(gWorld->flags2C1.byte & 1) && (item1 == 0x1B || item2 == 0x1B))
         gWorld->expGain *= 2;
     owner->callback = (u32)state_setup_status_display;
 }

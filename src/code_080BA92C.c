@@ -520,7 +520,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
 
     if (pair_step_reached(a_body, lead_far))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             pair_frames_soft(a_body, b_body, partner);
         else
             pair_frames_full(a_body, b_body, partner);
@@ -546,7 +546,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
             pair_mode_set(1);
             if (!pair_mode_other(1))
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     pair_frames_full(a_body, b_body, partner);
                 else
                     pair_frames_full(a_body, b_body, partner);
@@ -562,7 +562,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
             pair_mode_set(2);
             if (!pair_mode_other(2))
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     pair_frames_full(a_body, b_body, partner);
                 else
                     pair_frames_full(a_body, b_body, partner);
@@ -579,7 +579,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     {
         pair_mode_set(2);
         a_body->timer = (a_body->timer & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             pair_frames_full(a_body, b_body, partner);
         else
             pair_frames_full(a_body, b_body, partner);
@@ -601,7 +601,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
 
     a_body->timer = (a_body->timer & 0xFFF) | 0x1000;
     obj_free_parts((struct SpriteObj *)a_body);
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         pair_frames_full(a_body, b_body, partner);
     else
         pair_frames_full(a_body, b_body, partner);
@@ -1065,7 +1065,7 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
 /* frames_slow or frames_full, by the world's slow-timing flag. */
 static inline void frames_by_speed(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
 {
-    if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
         frames_slow(a, b, partner);
     else
         frames_full(a, b, partner);
@@ -1125,7 +1125,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   {
     world_mode_set_bit4();
     heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
-    if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
     {
       frames_full(heroA, heroB, partner);
     }
@@ -1154,7 +1154,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
     goto judged;
   }
   heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
-  if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
+  if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
   {
     frames_full(heroA, heroB, partner);
   }

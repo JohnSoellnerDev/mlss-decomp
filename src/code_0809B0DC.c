@@ -401,7 +401,7 @@ void fall_and_release(struct HeroBody *body)
     if (body->sprite->unk2 >= partner->sprite->unk2 + 0x20)
     {
         obj_detach_active(body->sprite);
-        if (gWorld->flagsC & 0x80)
+        if (gWorld->flagsC.byte & 0x80)
         {
             struct HeroBody *otherHero = heroB;
 
@@ -430,7 +430,7 @@ void place_at_focus_y(struct HeroBody *body)
     if (body->partner->child == NULL)
     {
         gUnk_02000052 = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[(world->flagsC >> 7) * 18] + ~body->data->pose, 0);
+        sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[(world->flagsC.byte >> 7) * 18] + ~body->data->pose, 0);
         spriteFlags = body->sprite->flags;
         body->sprite->flags = spriteFlags | 0x10;
         body->targetZ = body->z = ((s32)(obj_last_y((*pworld)->focus24C) << 16) >> 8) + body->data->targetY;

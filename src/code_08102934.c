@@ -117,14 +117,6 @@ struct WorldView
     struct ListNode *entry380[6];
 };
 
-struct WorldDigitBits
-{
-    u8 filler0[0x7];
-    u8 digitCtr : 5;
-    u8 digitHi : 3;
-};
-
-
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue (a u8 * to the next free entry). */
 #define SYS_OAM_BUFFER 0x80
@@ -925,7 +917,7 @@ void task_countdown_digits(struct Owner *obj)
         obj->timer--;
         if ((s16)obj->timer != 0)
         {
-            affineIndex = ((struct WorldDigitBits *)gWorld)->digitCtr--;
+            affineIndex = gWorld->affine.bits.affineNext--;
             bank = gSys.oamBank;
             bank <<= 10;
             off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
@@ -992,7 +984,7 @@ void state_digits_slide(struct Owner *obj)
     }
     else
     {
-        affineIndex = ((struct WorldDigitBits *)gWorld)->digitCtr--;
+        affineIndex = gWorld->affine.bits.affineNext--;
         bank = gSys.oamBank;
         bank <<= 10;
         off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);

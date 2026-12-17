@@ -180,7 +180,7 @@ void hero_a_move_ba294(struct HeroBody *body)
 
     if (step_reached(heroA, stepStart))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_20(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -197,7 +197,7 @@ void hero_a_move_ba294(struct HeroBody *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
                 else
                     body_speed_100(heroA, heroB, partner);
@@ -214,7 +214,7 @@ void hero_a_move_ba294(struct HeroBody *body)
     {
         world_mode_set_bit4();
         heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -235,7 +235,7 @@ void hero_a_move_ba294(struct HeroBody *body)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
         body_speed_100(heroA, heroB, partner);

@@ -585,8 +585,8 @@ void set_world_mode_byte(u8 mode)
     s32 flags;
 
     gWorld->unk3A5 = mode;
-    flags = gWorld->flags0B;
-    gWorld->flags0B = flags | 0x40;
+    flags = gWorld->flags0B.byte;
+    gWorld->flags0B.byte = flags | 0x40;
 }
 
 /* Counts the owner's timer down; once it runs out, parks the owner's sprite at screen (0x78, 0x40),
@@ -871,7 +871,7 @@ void state_obj_release_when_free(struct Owner *owner)
 {
     if (!is_state_busy())
     {
-        if ((gWorld->flags0B & 4) == 0)
+        if ((gWorld->flags0B.byte & 4) == 0)
         {
             pair_begin((struct HeroBody *)(gWorld->active + 8));
             change_item_count(gWorld->item349, -1);
@@ -927,8 +927,8 @@ void state_menu_open_active(struct Owner *owner)
         set_cur_flags_both(0x100);
         reset_entry_part((struct OwnerObj *)((struct WorldView *)gWorld)->unk244, gWorld->active[0xF4],
                          *(u32 *)(gWorld->active + 0xE8));
-        flags = gWorld->flags2BF;
-        gWorld->flags2BF = flags | 4;
+        flags = gWorld->flags2BF.byte;
+        gWorld->flags2BF.byte = flags | 4;
     }
 }
 
@@ -946,7 +946,7 @@ void state_show_figs(struct Owner *owner)
     if (step_motion((struct Actor *)moving) == 0)
     {
         struct Owner *selected;
-        u32 figMode = gWorld->figMode2C0;
+        u32 figMode = gWorld->figMode2C0.byte;
         s32 selOffset = 4;
         u8 *figs;
 
@@ -1139,7 +1139,7 @@ void state_cursor_anim_step(struct Owner *owner)
  * candidate_dispatch and moves the owner to state_fig_flags_reset. */
 void state_wait_free_then_2199(struct Owner *owner)
 {
-    if ((gWorld->flags0B & 4) == 0)
+    if ((gWorld->flags0B.byte & 4) == 0)
     {
         if (!is_state_busy())
         {

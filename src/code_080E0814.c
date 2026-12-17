@@ -130,20 +130,6 @@ struct DmaCtl0
     u16 cnt_h;
 };
 
-struct WorldBit1
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 hi6 : 6;
-};
-
-struct WorldBit5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 /*
  * Turns the iris (circle window) effect on, unless it already is (saved260 holds the replaced IRQ
  * callback while it's on): saves the BLDCNT (gUnk_02000050) and WINOUT (gUnk_0200004A) shadows
@@ -181,7 +167,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
         gUnk_0200025C = irisMode;
         sys->bgPalDirty |= 0x4000;
-        ((struct WorldBit5 *)&gWorld->flags0B)->bit5 = 0;
+        gWorld->flags0B.bits.bit5 = 0;
     }
 }
 
@@ -231,7 +217,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     if (gWorld->saved260 != 0)
     {
         offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
-        out = (u32 *)(gWorkBuf + ((((((u32)gWorld->flags0B << 26) >> 31) * 5) << 7) + 0x3EF0));
+        out = (u32 *)(gWorkBuf + ((((((u32)gWorld->flags0B.byte << 26) >> 31) * 5) << 7) + 0x3EF0));
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
         {
@@ -441,8 +427,8 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
 
     if (gWorld->saved260 == 0)
         return;
-    ((struct WorldFlags0B *)gWorld)->bit5 ^= 1;
-    rows = gWorkBuf + ((((((u32)gWorld->flags0B << 26) >> 31) * 5) << 7) + 0x3EF0);
+    gWorld->flags0B.bits.bit5 ^= 1;
+    rows = gWorkBuf + ((((((u32)gWorld->flags0B.byte << 26) >> 31) * 5) << 7) + 0x3EF0);
     pts = (struct RecXYZ *)(gWorkBuf + 0x52F0);
     n = gWorld->count270;
     ((void (*)(s32, u8 *, u32))gMemRoutines)(-1, rows, 0x280);
@@ -560,7 +546,7 @@ void advance_path(struct StreamObj *obj)
     if ((s16)obj->unk10 < 0)
     {
         add_obj_target_offset(gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
-        ((struct WorldBit1 *)&gWorld->flags)->bit1 = 0;
+        gWorld->flags.bits.bit1 = 0;
         obj->state = 0;
     }
     else
@@ -748,7 +734,7 @@ void unknown_thumb_080e16b8(void)
             return;
         if (pd < -0x7FFF)
             return;
-        slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
+        slot = gWorld->affine.bits.affineNext--;
         bank = gSys.oamBank;
         bank <<= 10;
         off = (slot << 5) + (u32)&gSys.oam;

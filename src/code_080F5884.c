@@ -184,32 +184,12 @@ struct SlotBits7F
     u8 hi4 : 4;
 };
 
-struct WorldBits2C0
-{
-    u8 filler0[0x2C0];
-    u8 ko : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 spawned : 1;
-    u8 hi3 : 3;
-};
-
 struct SlotBits7E
 {
     u8 filler0[0x7E];
     u8 bit0 : 1;
     u8 side : 2; /* SLOT_LOCK_MASK bits; cmd_slot_spawn_b picks a slot by them */
     u8 hi5 : 5;
-};
-
-struct WorldBits2BF
-{
-    u8 filler0[0x2BF];
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
 };
 
 /* Inline copy of owner_set_flags_1788 (code_080F8900.c): sets `mask` in the owner state's word at 0x1788. */
@@ -503,14 +483,14 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
-    if (cmd[6] != 0 && (gWorld->figMode2C0 & 0x10) == 0 && (koState = gWorld->figMode2C0 & 3) != 0
-        && (gWorld->flagsC & 0x80) == 0
+    if (cmd[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 && (koState = gWorld->figMode2C0.byte & 3) != 0
+        && (gWorld->flagsC.byte & 0x80) == 0
         && ((((struct SlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct SlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
     {
         if (koState != 3)
         {
             task_create_list_4c(state_setup_menu, 0);
-            ((struct WorldBits2C0 *)gWorld)->ko = 3;
+            gWorld->figMode2C0.bits.mode = 3;
         }
         thread->start = (u8 *)thread->cmdStart;
         return 0;
@@ -537,7 +517,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
             i++;
         } while (i < 8);
     }
-    ((struct WorldBits2C0 *)gWorld)->spawned = 1;
+    gWorld->figMode2C0.bits.spawned = 1;
     if (cmd[2] & 2)
         obj_attach_entry((struct Actor *)attachObj, (struct Actor *)(((u8 *)gWorld->slots[cmd[0]]) + 8), cmd[1]);
     else
@@ -590,14 +570,14 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
-    if (args[6] != 0 && (gWorld->figMode2C0 & 0x10) == 0 && (koState = gWorld->figMode2C0 & 3) != 0
-        && (gWorld->flagsC & 0x80) == 0
+    if (args[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 && (koState = gWorld->figMode2C0.byte & 3) != 0
+        && (gWorld->flagsC.byte & 0x80) == 0
         && ((((struct SlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct SlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
     {
         if (koState != 3)
         {
             task_create_list_4c(state_setup_menu, 0);
-            ((struct WorldBits2C0 *)gWorld)->ko = 3;
+            gWorld->figMode2C0.bits.mode = 3;
         }
         thread->start = (u8 *)thread->cmdStart;
         return 0;
@@ -624,7 +604,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
             i++;
         } while (i < 8);
     }
-    ((struct WorldBits2C0 *)gWorld)->spawned = 1;
+    gWorld->figMode2C0.bits.spawned = 1;
     if (args[2] & 2)
         obj_attach_entry((struct Actor *)obj, (struct Actor *)(((u8 *)gWorld->slots[args[0]]) + 8), args[1]);
     else
@@ -1221,7 +1201,7 @@ u32 cmd_flags_show(u32 unused0, u32 unused1, u32 *cmd)
         if ((flags & 4) != 0 || gWorld->unk4 != 0)
         {
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000080, gWorkBuf + 0x3AF0, 0x400);
-            ((struct WorldBits2BF *)gWorld)->bit3 = 1;
+            gWorld->flags2BF.bits.bit3 = 1;
             fader = (u8 *)gWorld->menu248;
             if ((*cmd & 2) != 0)
             {
@@ -1240,7 +1220,7 @@ u32 cmd_flags_show(u32 unused0, u32 unused1, u32 *cmd)
     }
     else
     {
-        ((struct WorldBits2BF *)gWorld)->bit5 = 1;
+        gWorld->flags2BF.bits.bit5 = 1;
     }
     return 1;
 }

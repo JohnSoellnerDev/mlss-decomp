@@ -168,7 +168,7 @@ u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *rec, u32 *p, u32 flag)
         break;
     }
     case 2:
-        flag = ((struct WorldFlagsB *)gWorld)->bit0;
+        flag = gWorld->flags0B.bits.bit0;
         break;
     }
     if (flag != 0)

@@ -317,7 +317,7 @@ void obj_begin_chain(struct ActorObj *obj)
         child->desc = (struct ActorDesc *)sprite_node_take();
         child->desc->pose = child->pose;
         child->desc->node = nextLink;
-        ((struct Lo5Bits *)&child->desc->order)->lo5 = ((struct Lo5Bits *)&gWorld->lock)->lo5--;
+        ((struct Lo5Bits *)&child->desc->order)->lo5 = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 11; i++)
         {
             node = (struct ChainNode *)sprite_node_alloc(child->posX, child->posY, child->posH);

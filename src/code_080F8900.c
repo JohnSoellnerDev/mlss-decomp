@@ -455,21 +455,6 @@ struct SlotIdxLo4
     u8 lo4 : 4;
 };
 
-struct WorldBit3
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
-
-struct WorldBit4
-{
-    u8 filler0[0x2BF];
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
 /* World-mode script command: the first word is the sub-op and the word after it the value. Sub-op 0
    spawns the slot markers (or only sets their callbacks when the value is 0), 1 sets the world flag,
    2 stores (value == 0) in gWorld bit 3 and updates or releases the slot objects, 3 starts or
@@ -492,7 +477,7 @@ u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *args)
         set_world_flag0((u8)args[0]);
         break;
     case 2:
-        ((struct WorldBit3 *)&gWorld->flags0B)->bit3 = (args[0] == 0);
+        gWorld->flags0B.bits.bit3 = (args[0] == 0);
         if (args[0] != 0)
         {
             update_slot_markers();
@@ -513,7 +498,7 @@ u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *args)
         }
         break;
     case 4:
-        ((struct WorldBit4 *)gWorld)->bit4 = args[0];
+        gWorld->flags2BF.bits.bit4 = args[0];
         break;
     }
     return 1;

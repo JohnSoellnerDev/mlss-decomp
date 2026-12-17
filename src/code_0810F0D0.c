@@ -31,22 +31,6 @@ struct ActionHero
     u32 unk34;
 };
 
-struct MarkerWorld
-{
-    u8 filler0[0xC];
-    u8 unkC;            /* bit 7: two heroes */
-    u8 unkD;            /* bit 0: double damage */
-    u8 fillerE[0x70 - 0xE];
-    struct ActionHero *hero70;
-    struct ActionHero *hero74;
-    u8 filler78[0x2BF - 0x78];
-    u8 level2BF;        /* bits 6-7: difficulty */
-    u8 koMode : 2;
-    u8 koHero : 1;
-    u8 filler2C0 : 5;
-    u8 unk2C1;
-};
-
 extern const u16 gActionCodes[][18];
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C */
 
@@ -80,20 +64,20 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
         damage = damage * obj_part->damageScale / 0x100;
         obj_part->damageScale = 0;
     }
-    if (gWorld->flags & 1)
+    if (gWorld->flags.byte & 1)
         damage *= 2;
     if (part->hp <= damage)
     {
         part->hp = 0;
-        ((struct MarkerWorld *)gWorld)->koMode = 1;
-        ((struct MarkerWorld *)gWorld)->koHero = ~part->kind;
+        gWorld->figMode2C0.bits.mode = 1;
+        gWorld->figMode2C0.bits.figLead2 = ~part->kind;
     }
     else
     {
         part->hp -= damage;
     }
     codes = obj->codes;
-    marker->actionCode = codes != NULL ? gActionCodes[gWorld->flagsC >> 7][**codes * 3 + column] : 0;
+    marker->actionCode = codes != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][**codes * 3 + column] : 0;
     if (codes != NULL && **codes != 0)
     {
         if (kind == -1)
@@ -135,7 +119,7 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
     marker->unkBC = arg5;
     marker->unkBE = marker->posY / 0x100;
     marker->unkC0 = arg6;
-    gWorld->flags2C1 |= 1;
+    gWorld->flags2C1.byte |= 1;
     set_cur_flags_both(0x10000);
 }
 
@@ -188,7 +172,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -258,7 +242,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -328,7 +312,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xCC;
@@ -407,7 +391,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xCC;
@@ -468,7 +452,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xCC;
@@ -545,7 +529,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -618,7 +602,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -673,7 +657,7 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch ((gWorld->flags2BF >> 6) + 1)
+            switch ((gWorld->flags2BF.byte >> 6) + 1)
             {
             case 1:
                 factor = 0xCC;

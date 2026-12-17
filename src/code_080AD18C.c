@@ -334,7 +334,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
 
     if (step_reached(body_b, promptStart))
     {
-        if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
+        if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
             frames_slow(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -359,7 +359,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
     {
         world_mode_set_bit4();
         body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_MISSED);
-        if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
+        if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -381,7 +381,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
         goto judged;
 
     body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_MISSED);
-    if ((gWorld->flagsC & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
         frames_full(body_a, body_b, partner);
     else
         frames_full(body_a, body_b, partner);

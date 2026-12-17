@@ -525,7 +525,7 @@ void state_apply_hero_stats(struct Owner *owner)
     owner->state = state_menu_open_wait;
 }
 
-// Waits out owner->timer, then for flag 2 of gWorld->flags2BF with the menu no longer running. Then
+// Waits out owner->timer, then for flag 2 of gWorld->flags2BF.byte with the menu no longer running. Then
 // it either opens the menu (gWorld->unk4 is 0 and figMode2C0 bit 0x20 is clear) or, unless flag 0x20
 // is set, copies each hero figure's HP and BP back into its gParty record (an HP of 0 becomes 1),
 // turns the serial link off and ends the task. The counterpart of state_apply_hero_stats.
@@ -538,14 +538,14 @@ void state_menu_open_wait(struct Owner *owner)
     {
         owner->timer--;
     }
-    else if ((gWorld->flags2BF & 2) != 0 && sub_obj_running(gWorld->menu248) == 0)
+    else if ((gWorld->flags2BF.byte & 2) != 0 && sub_obj_running(gWorld->menu248) == 0)
     {
-        if (gWorld->unk4 == 0 && (gWorld->figMode2C0 & 0x20) == 0)
+        if (gWorld->unk4 == 0 && (gWorld->figMode2C0.byte & 0x20) == 0)
         {
             menu_open_setup();
             return;
         }
-        if ((gWorld->flags2BF & 0x20) == 0)
+        if ((gWorld->flags2BF.byte & 0x20) == 0)
         {
             slot_reset(1);
             partyIndex = ~((struct CurObj *)((struct Obj *)gWorld->fig[0]))->notPartyIndex;
@@ -650,12 +650,12 @@ u8 world_list_idle(void)
     {
         return 0;
     }
-    flags = gWorld->flags0B;
+    flags = gWorld->flags0B.byte;
     if (flags & 2)
     {
         mask = ~2;
         mask &= flags;
-        gWorld->flags0B = mask;
+        gWorld->flags0B.byte = mask;
         return 0;
     }
     /* the slot table, four slots per pass */
@@ -1095,10 +1095,10 @@ void state_heroes_anim_stop(struct Owner *owner)
 
         sprite_set_action((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8, -1, -1, 0);
         sprite_set_action((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8, -1, -1, 0);
-        flags = gWorld->flags0B;
+        flags = gWorld->flags0B.byte;
         mask = ~1;
         mask &= flags;
-        gWorld->flags0B = mask;
+        gWorld->flags0B.byte = mask;
         owner->state = (void (*)(struct Owner *))state_check_slots;
     }
 }

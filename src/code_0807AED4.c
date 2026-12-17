@@ -341,7 +341,7 @@ void sprite_frame_update(void)
         }
     }
 
-    if (gWorld->flagsC & 0x80)
+    if (gWorld->flagsC.byte & 0x80)
     {
         struct FrameHero *leadHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_A];
         struct FrameActor *src;

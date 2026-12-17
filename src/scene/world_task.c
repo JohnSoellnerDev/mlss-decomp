@@ -348,7 +348,7 @@ void world_main_frame(void)
     WORLD_SYS->busy79 = 1;
     if (gSys.keys[0].pressed & gWorld->unk2B4)
         set_slot_value(SE_KEY_BLOCKED, -1);
-    if ((gWorld->flags2C1 & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
+    if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
         set_slot_value(SE_KEY_BLOCKED, -1);
     ((u8 *)gWorld)[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
     if (gSys.palMask != 0 && WORLD->holdTimer != 0)

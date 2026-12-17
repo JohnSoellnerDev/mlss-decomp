@@ -173,13 +173,6 @@ struct Bf8_0_1
     u8 hi : 7;
 };
 
-struct WorldPool
-{
-    u8 filler0[7];
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
 // Takes a sprite node from the pool for `child` and gives it the next pool index.
 static inline void attach_sprite(struct ActorObj *child, struct SpriteNode **list)
 {
@@ -188,7 +181,7 @@ static inline void attach_sprite(struct ActorObj *child, struct SpriteNode **lis
     child->node = sprite;
     sprite->unk4 = child->pose;
     sprite->unk8 = list;
-    sprite->lo5 = ((struct WorldPool *)gWorld)->lo5--;
+    sprite->lo5 = gWorld->affine.bits.affineNext--;
 }
 
 // Counts down to the attack (sound 0x54 every 10 frames). Then fires two linked shots,

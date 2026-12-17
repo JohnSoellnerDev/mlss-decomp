@@ -112,7 +112,7 @@ struct ActiveObj
     s16 speed; /* vertical speed, positive going up */
 };
 
-/* gWorld->lock bits that freeze the battle's command blocks */
+/* gWorld->affine.byte bits that freeze the battle's command blocks */
 #define WORLD_LOCK_INPUT 0xE0
 
 /* Obj.state of a command block (set by status_slots_update) */
@@ -432,7 +432,7 @@ void status_slots_update(struct Owner *owner)
             break;
         }
         slot->state = state;
-        if (i == (gWorld->lock >> 5) - 1)
+        if (i == (gWorld->affine.byte >> 5) - 1)
         {
             continue;
         }
@@ -692,7 +692,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
     s32 next;
 
     sel = cursor & 0x7F;
-    if ((gWorld->lock & 0xE0) == 0)
+    if ((gWorld->affine.byte & 0xE0) == 0)
     {
         if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->owner == 0)
         {
@@ -819,7 +819,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
         startY = y;
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
-        affineSlot = ((struct WorldAffineBits *)gWorld)->affineNext;
+        affineSlot = gWorld->affine.bits.affineNext;
         affine = gSys[SYS_OAM_BANK];
         affine <<= 28;
         affine >>= 31;
@@ -874,7 +874,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
             oam += 4;
             loDigits >>= 4;
         } while (loDigits != 0);
-        ((struct WorldAffineBits *)gWorld)->affineNext = affineSlot - 1;
+        gWorld->affine.bits.affineNext = affineSlot - 1;
         ((struct SysOam *)gSys)->oamPtr = oam;
     }
 }
@@ -908,7 +908,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
         y0 = y;
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
-        affineSlot = ((struct WorldAffineBits *)gWorld)->affineNext;
+        affineSlot = gWorld->affine.bits.affineNext;
         affine = gSys[SYS_OAM_BANK];
         affine <<= 28;
         affine >>= 31;
@@ -978,7 +978,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
             hiDigits >>= 4;
             loDigits >>= 4;
         } while (loDigits != 0);
-        ((struct WorldAffineBits *)gWorld)->affineNext = affineSlot - 1;
+        gWorld->affine.bits.affineNext = affineSlot - 1;
         ((struct SysOam *)gSys)->oamPtr = oam;
     }
 }
@@ -1004,7 +1004,7 @@ void unknown_thumb_0810b238(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
         return;
     }
     oam = ((struct SysOam *)gSys)->oamPtr;
-    slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
+    slot = gWorld->affine.bits.affineNext--;
     invScale = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(0x10000, scale);
     bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
     bank <<= 10;
@@ -1314,7 +1314,7 @@ void start_voice_message(struct Owner *owner)
             break;
         more = track_run(voice);
     } while (more != 0);
-    *(s8 *)&gWorld->flags0B &= ~0x40;
+    gWorld->flags0B.bits.bit6 = 0;
     owner->state = (void (*)(struct Owner *))scroll_text_step;
     owner->timer = 90;
 }

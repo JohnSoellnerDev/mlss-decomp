@@ -295,7 +295,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
 
     if (step_reached(heroA->child, lead24))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_50(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -312,7 +312,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
             world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
                 else
                     body_speed_100(heroA, heroB, partner);
@@ -331,7 +331,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
         world_mode_set_bit5();
         heroA->child->unkAE &= 0xFFF;
         heroA->child->unkAE |= 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -352,7 +352,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
 
     heroA->child->unkAE &= 0xFFF;
     heroA->child->unkAE |= 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
         body_speed_100(heroA, heroB, partner);
@@ -695,7 +695,7 @@ void body_step_window_d16c0(struct HeroBody *body)
 
     if (step_reached(hero_a, lead_mark))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_30(hero_a, hero_b, partner);
         else
             body_speed_100(hero_a, hero_b, partner);
@@ -712,7 +712,7 @@ void body_step_window_d16c0(struct HeroBody *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(hero_a, hero_b, partner);
                 else
                     body_speed_100(hero_a, hero_b, partner);
@@ -729,7 +729,7 @@ void body_step_window_d16c0(struct HeroBody *body)
     {
         world_mode_set_bit4();
         hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
         else
             body_speed_100(hero_a, hero_b, partner);
@@ -752,7 +752,7 @@ void body_step_window_d16c0(struct HeroBody *body)
         goto after_zero;
 
     hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(hero_a, hero_b, partner);
     else
         body_speed_100(hero_a, hero_b, partner);

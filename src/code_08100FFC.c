@@ -177,12 +177,6 @@ struct FlagBits56
     u8 rest : 1;
 };
 
-struct WorldPart
-{
-    u8 filler0[0xFC];
-    s16 fc;
-};
-
 extern u8 *gWorkBuf;
 
 extern const struct PartTemplate gPartTemplates[];
@@ -310,7 +304,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             owner->callback = (u32)state_free_saved_list;
             for (i = 0; i < 8; i++)
                 ((struct FlagBits56 *)&((struct WorldObj *)gWorld->slots[i])->flags122)->b6 = 0;
-            ((struct FlagBit3 *)&gWorld->figMode2C0)->b3 = 1;
+            gWorld->figMode2C0.bits.bit3 = 1;
             state_status_release(gWorld->statusObj);
             release_marker_object();
             spawn_linked_children();
@@ -322,7 +316,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
     {
         hero_select_input();
         blockResult = slot_marker_step(0);
-        locked = gWorld->flags2BF & 0x10;
+        locked = gWorld->flags2BF.byte & 0x10;
         if (locked == 0 && (blockResult < 0 || (gSys.keys[1].pressed & (KEY_R | KEY_L))))
         {
             /* back out to the command blocks */

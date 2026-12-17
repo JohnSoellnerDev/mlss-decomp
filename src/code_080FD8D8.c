@@ -124,15 +124,6 @@ struct ObjMode7E
     u8 hi : 5;
 };
 
-struct FigFlags2C0
-{
-    u8 filler0[0x2C0];
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
 struct ObjFlags7F
 {
     u8 filler0[0x7F];
@@ -519,7 +510,7 @@ void state_camera(struct StateOwner *owner)
                 *(u32 *)(bro1 + 0x74) = busy; /* 0 */
             if (bro2 != 0 && ((struct ObjMode7E *)bro2)->mode == 1)
                 *(u32 *)(bro2 + 0x74) = 0;
-            ((struct FigFlags2C0 *)gWorld)->bit4 = 0;
+            gWorld->figMode2C0.bits.spawned = 0;
             noop_stub_080826AC();
             /* the saved state, run by state_call_saved_if_flag and the like */
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_menu_open_active;
@@ -534,7 +525,7 @@ void state_camera(struct StateOwner *owner)
             *((u8 *)gWorld->slots[5] + off) &= mask;
             *((u8 *)gWorld->slots[HERO_SLOT_A] + off) &= mask;
             *((u8 *)gWorld->slots[HERO_SLOT_B] + off) &= mask;
-            ((struct FigFlags2C0 *)gWorld)->bit3 = 1;
+            gWorld->figMode2C0.bits.bit3 = 1;
         }
         else
         {
@@ -562,15 +553,15 @@ void state_message(struct StateOwner *owner)
 
     if (is_state_busy())
         return;
-    if (gWorld->flags0B & 4)
+    if (gWorld->flags0B.byte & 4)
         return;
-    sound = (gWorld->figMode2C0 & 4) ? 3 : 0x15;
+    sound = (gWorld->figMode2C0.byte & 4) ? 3 : 0x15;
     set_slot_value(sound, -1);
     world = (struct FigWorld *)gWorld;
     figPart = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     msgText = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
     sprite_set_action(figPart, 2, msgText, 0);
-    ((struct FigBits *)&gWorld->figMode2C0)->mode = 2;
+    gWorld->figMode2C0.bits.mode = 2;
     owner->callback = (u32)state_fig_active_call;
 }
 
@@ -588,7 +579,7 @@ void state_setup_menu(struct StateOwner *owner)
     u32 images;
     void (*next)(struct StateOwner *);
 
-    if (gWorld->flags0B & 4)
+    if (gWorld->flags0B.byte & 4)
         return;
     release_slot_objects();
     world = (struct FigWorld *)gWorld;
@@ -648,16 +639,16 @@ void figure_sync_step(struct FigObj *obj)
     if (part_other->unk8[0x12] & 8)
     {
         {
-            s32 flags = gWorld->flagsC;
+            s32 flags = gWorld->flagsC.byte;
             flags |= 0x80;
-            gWorld->flagsC = flags;
+            gWorld->flagsC.byte = flags;
         }
-        second_bro = gWorld->figMode2C0 & 4;
+        second_bro = gWorld->figMode2C0.byte & 4;
         anim = 0x2069;
         if (second_bro)
             anim -= 0x2F;
         sprite_set_action(part_other, 0, anim, 0);
-        second_bro = gWorld->figMode2C0 & 4;
+        second_bro = gWorld->figMode2C0.byte & 4;
         anim = 0x203B;
         if (second_bro)
             anim += 0x2F;
@@ -690,12 +681,12 @@ void figure_pair_begin(struct StateOwner *owner)
     part_other = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     part_active = (struct FigPart *)(world->fig[((struct FigBits *)&world->flags2C0)->bit2] + 8);
     world->flags0C &= 0x7F;
-    hero_b_active = gWorld->figMode2C0 & 4;
+    hero_b_active = gWorld->figMode2C0.byte & 4;
     image = 0x2068;
     if (hero_b_active)
         image -= 0x2F;
     sprite_set_action(part_other, 5, image, 0);
-    hero_b_active = gWorld->figMode2C0 & 4;
+    hero_b_active = gWorld->figMode2C0.byte & 4;
     image = 0x2039;
     if (hero_b_active)
         image += 0x2F;
@@ -729,7 +720,7 @@ void figure_pair_place(struct StateOwner *owner)
         part_active = (struct FigPart *)(world->fig[((struct FigBits *)&world->flags2C0)->bit2] + 8);
         sprite_set_action(part_other, 6, 0, 0);
         sprite_set_action(part_active, 1, 0, 0);
-        hero_b_active = gWorld->figMode2C0 & 4;
+        hero_b_active = gWorld->figMode2C0.byte & 4;
         dest_x = 0x28;
         if (hero_b_active != 0)
             dest_x = 0x36;
@@ -774,7 +765,7 @@ void figure_pair_step(struct FigObj *obj)
         *(u32 *)dstY = part->unk14;
         dstH = dstY + 4;
         *(u32 *)dstH = part->unk18;
-        ((struct FigBits *)&gWorld->figMode2C0)->mode = 2;
+        gWorld->figMode2C0.bits.mode = 2;
         obj->unk4 = *(u32 *)(gWorkBuf + 0x8E58);
         obj->unk10 = 0xA;
     }
@@ -839,7 +830,7 @@ void state_select_targets(struct FigObj *obj)
                 has_hero_a = 1;
         }
     }
-    ((struct FigFlags2C0 *)gWorld)->bit3 = 0;
+    gWorld->figMode2C0.bits.bit3 = 0;
     i = 0;
     gWorld->table31C[i++] = 0;
     if ((u8 *)gWorld->fig[0] != 0 && (u8 *)gWorld->fig[1] != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))

@@ -1353,14 +1353,6 @@ struct WavePose
     u8 flags;
 };
 
-struct WaveWorld
-{
-    u8 filler0[0x18];
-    u16 unk18;
-    u8 filler1A[0x58 - 0x1A];
-    struct WaveObj *slots[8];
-};
-
 /* What shows in a window: one byte of WININ / WINOUT in the buffered I/O copy (gBgRequestPtr) */
 struct WinLayerBits
 {
@@ -1396,33 +1388,11 @@ struct WorldAffineBits
     u8 hi3 : 3;
 };
 
-struct WorldFlags
-{
-    u8 low2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
-
-/* World.flags0B as bits, laid out at its offset (byte reads) */
-struct WorldFlags0B
-{
-    u8 filler0[0xB];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 struct WorldLink
 {
     struct WorldLink *next;
     u32 unk4;
     void *obj;
-};
-
-struct WorldMode
-{
-    u8 filler0[0x9];
-    u8 mode;
 };
 
 #endif // GUARD_STRUCTS_H

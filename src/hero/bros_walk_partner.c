@@ -127,12 +127,6 @@ void hero_a_active_place_partner_anims(struct HeroBody *body)
 
 extern struct Sys gSys;
 
-struct WorldFlagsCBits
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
 /* HeroBody.flags: set by state_stack_advance_progress once progress passes 0x3FFF */
 #define HERO_MOTION_DONE 0x20
 
@@ -186,7 +180,7 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
     full_progress = 0x4000;
     lead_step_5 = 0x4000;
     step_motion_scaled((struct Actor *)body_a);
-    ((struct WorldFlagsCBits *)&gWorld->flagsC)->bit6 = 1;
+    gWorld->flagsC.bits.bit6 = 1;
     rate = (s16)body_a->handle;
     lead_step_7 = lead_step_5 + rate * -7;
     lead_step_5 += rate * -5;
@@ -200,7 +194,7 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
 
     if (step_reached(body_a, lead_step_7))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_50(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -217,7 +211,7 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
             world_mode_set_bit4();
             if (!world_mode_bit3())
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(body_a, body_b, partner);
                 else
                     body_speed_100(body_a, body_b, partner);
@@ -234,7 +228,7 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
     {
         world_mode_set_bit4();
         body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -257,7 +251,7 @@ void hero_a_walk_to_partner_then_pair(struct HeroBody *body)
         goto after_zero;
 
     body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(body_a, body_b, partner);
     else
         body_speed_100(body_a, body_b, partner);
@@ -304,7 +298,7 @@ after_zero:
     body_b->posX = body_a->posX;
     body_b->posY = body_a->posY;
     body_b->posZ = body_a->posZ;
-    ((struct WorldFlagsCBits *)&gWorld->flagsC)->bit6 = 0;
+    gWorld->flagsC.bits.bit6 = 0;
 
     if (step_reached_fail(body_a, lead_step_5))
         set_cur_flags_both(0x40000000);
@@ -653,7 +647,7 @@ void hero_pair_follow_step(struct HeroBody *body)
 
     if (step_reached(body_a, leadStep))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_20(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -670,7 +664,7 @@ void hero_pair_follow_step(struct HeroBody *body)
             world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(body_a, body_b, partner);
                 else
                     body_speed_100(body_a, body_b, partner);
@@ -687,7 +681,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     {
         world_mode_set_bit5();
         body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -707,7 +701,7 @@ void hero_pair_follow_step(struct HeroBody *body)
         goto after_zero;
 
     body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(body_a, body_b, partner);
     else
         body_speed_100(body_a, body_b, partner);
@@ -1133,7 +1127,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
 
     if (step_reached(heroA, lead6))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_20(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -1150,7 +1144,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
                 else
                     body_speed_100(heroA, heroB, partner);
@@ -1167,7 +1161,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
     {
         world_mode_set_bit4();
         heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -1190,7 +1184,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(heroA, heroB, partner);
     else
         body_speed_100(heroA, heroB, partner);

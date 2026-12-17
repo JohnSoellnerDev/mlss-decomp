@@ -75,7 +75,7 @@ void obj_wave_step_a(struct ActionObj *obj)
             obj->level = 0;
             obj->counter = 0;
             obj->accum = (obj->scale * 2 - 1) * 0x300;
-            ((struct ActionFlagBits *)&gWorld->flags2BF)->bit0 = 0;
+            gWorld->flags2BF.bits.bit0 = 0;
             obj->state = (void (*)(struct ActionObj *))obj_wave_step_b;
             set_slot_value(0x116, -1);
         }

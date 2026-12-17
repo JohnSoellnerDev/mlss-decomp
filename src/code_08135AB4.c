@@ -49,13 +49,6 @@ extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 extern u8 *gWorld;
 
-/* gWorld's part table: the 6 enemy parts, then the two heroes ([6] and [7]) */
-struct WorldParts
-{
-    u8 filler0[0x58];
-    u8 *parts[8];
-};
-
 struct ListOwner
 {
     u8 filler0[0x3C];

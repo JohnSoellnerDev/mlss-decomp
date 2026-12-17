@@ -373,7 +373,7 @@ void hero_a_step_window_20e8(struct Body *body)
 
     if (step_reached(heroA, start))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             speeds_slow(heroA, heroB, partner);
         else
             speeds_normal(heroA, heroB, partner);
@@ -390,7 +390,7 @@ void hero_a_step_window_20e8(struct Body *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     speeds_normal(heroA, heroB, partner);
                 else
                     speeds_normal(heroA, heroB, partner);
@@ -407,7 +407,7 @@ void hero_a_step_window_20e8(struct Body *body)
     {
         world_mode_set_bit4();
         heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             speeds_normal(heroA, heroB, partner);
         else
             speeds_normal(heroA, heroB, partner);
@@ -430,7 +430,7 @@ void hero_a_step_window_20e8(struct Body *body)
         goto after_zero;
 
     heroA->timer = (heroA->timer & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         speeds_normal(heroA, heroB, partner);
     else
         speeds_normal(heroA, heroB, partner);

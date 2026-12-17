@@ -171,7 +171,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     reached:
         if (r)
         {
-            if ((gWorld->flagsC & 8) != 0)
+            if ((gWorld->flagsC.byte & 8) != 0)
                 body_speed_50(a, b, partner);
             else
                 body_speed_100(a, b, partner);
@@ -193,7 +193,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     {
         world_mode_set_bit4();
         a->unkAE = (a->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(a, b, partner);
         else
             body_speed_100(a, b, partner);
@@ -216,7 +216,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
         goto after_zero;
 
     a->unkAE = (a->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(a, b, partner);
     else
         body_speed_100(a, b, partner);
@@ -230,9 +230,9 @@ after_zero:
         {
             s32 n = a->place++;
             s32 limit;
-            if ((gWorld->flags2BF & 0xC0) == 0)
+            if ((gWorld->flags2BF.byte & 0xC0) == 0)
                 limit = 8 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x70, n + 0xF);
-            else if ((gWorld->flags2BF & 0xC0) == 0x40)
+            else if ((gWorld->flags2BF.byte & 0xC0) == 0x40)
                 limit = 0x14 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, n + 0x15);
             else
                 limit = 0x1E - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(900, n + 0x1F);
@@ -247,7 +247,7 @@ after_zero:
 
     if ((a->flags & 0x20) != 0)
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(a, b, partner);
         else
             body_speed_100(a, b, partner);

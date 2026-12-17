@@ -69,7 +69,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
 
     if (step_reached(hero_a->child, lead24))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_50(hero_a, hero_b, partner);
         else
             body_speed_100(hero_a, hero_b, partner);
@@ -85,7 +85,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
             world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     body_speed_100(hero_a, hero_b, partner);
                 else
                     body_speed_100(hero_a, hero_b, partner);
@@ -104,7 +104,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
         world_mode_set_bit5();
         hero_a->child->unkAE &= 0xFFF;
         hero_a->child->unkAE |= 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             body_speed_100(hero_a, hero_b, partner);
         else
             body_speed_100(hero_a, hero_b, partner);
@@ -125,7 +125,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
 
     hero_a->child->unkAE &= 0xFFF;
     hero_a->child->unkAE |= 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         body_speed_100(hero_a, hero_b, partner);
     else
         body_speed_100(hero_a, hero_b, partner);

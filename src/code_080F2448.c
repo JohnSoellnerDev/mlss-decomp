@@ -923,7 +923,7 @@ u32 node_step(u8 *task, u8 *node)
             }
             node += 0x100;
         }
-        ((struct { u8 lo : 2; u8 bit2 : 1; } *)&gWorld->flags2BF)->bit2 = 0;
+        ((struct { u8 lo : 2; u8 bit2 : 1; } *)&gWorld->flags2BF.byte)->bit2 = 0;
     }
 busy:
     return 1;

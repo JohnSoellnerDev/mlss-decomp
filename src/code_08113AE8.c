@@ -999,12 +999,12 @@ u32 obj_claim_partner(struct Obj *obj, struct Obj *partner)
     partner->owner = (struct Owner *)obj;
     partner->callback = obj_place_target_b;
     obj->scene->mode = 1;
-    if ((gWorld->flagsC & 0x80) != 0)
+    if ((gWorld->flagsC.byte & 0x80) != 0)
     {
         entry = (struct WorldEntry *)((struct WorldView *)gWorld)->entries[(s16)partner->scene->slot + 2];
         entry->level7D = partner->level + 1;
         entry->cb54 = obj_place_target_a;
-        gWorld->flagsC = gWorld->flagsC & 0x7F;
+        gWorld->flagsC.byte = gWorld->flagsC.byte & 0x7F;
     }
     set_slot_value(0x85, -1);
     return -1;

@@ -63,7 +63,7 @@ void pair_regroup(struct HeroBody *body)
     body_b->posY = body_a->targetY;
     body_b->posZ = body_a->targetZ;
     body_b->unk75 = body_a->unk75 - 1;
-    if (gWorld->flagsC & 8)
+    if (gWorld->flagsC.byte & 8)
     {
         for (node = body_a; node != NULL; node = node->child)
             node->frame = 0x100;
@@ -133,7 +133,7 @@ void pair_regroup(struct HeroBody *body)
     body_b->unkA8 = 0x1400;
     body_a->partner = &gWorld->slots[body_b->place]->body;
     copy_pose_offsets(body_a->partner, body_a->child);
-    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
     body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
     body->state = pair_action_a_start;
 }
@@ -175,7 +175,7 @@ void pair_action_a_start(struct HeroBody *body)
 
     cursor_timer = &hero_b->body.unkA8;
     remaining = *cursor_timer;
-    next_remaining = (gWorld->flagsC & 8) ? remaining - 0xCC : remaining - 0x100;
+    next_remaining = (gWorld->flagsC.byte & 8) ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
     if (body_b->unkA8 > 0)
         return;
@@ -185,14 +185,14 @@ void pair_action_a_start(struct HeroBody *body)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0x1E00;
-        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
     body_b->unkA4 = 1;
     body_b->unkA8 = 0x1400;
-    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
     body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {
@@ -260,7 +260,7 @@ void pair_action_a_hold(struct HeroBody *body)
 
     cursor_timer = &hero_b->body.unkA8;
     timer = *cursor_timer;
-    next_timer = (gWorld->flagsC & 8) ? timer - 0xCC : timer - 0x100;
+    next_timer = (gWorld->flagsC.byte & 8) ? timer - 0xCC : timer - 0x100;
     *cursor_timer = next_timer;
     if (body_b->unkA8 > 0)
         return;
@@ -269,13 +269,13 @@ void pair_action_a_hold(struct HeroBody *body)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0x1400;
-        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     body_b->unkA4 = 1;
     body_b->unkA8 = 0xF00;
-    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
     body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {
@@ -345,7 +345,7 @@ void pair_action_pick_partner(struct HeroBody *body)
 
     cursor_timer = &hero_b->body.unkA8;
     remaining = *cursor_timer;
-    next_remaining = (gWorld->flagsC & 8) ? remaining - 0xCC : remaining - 0x100;
+    next_remaining = (gWorld->flagsC.byte & 8) ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
     if (body_b->unkA8 > 0)
         return;
@@ -355,14 +355,14 @@ void pair_action_pick_partner(struct HeroBody *body)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0xA00;
-        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
     body_b->unkA4 = 1;
     body_b->unkA8 = 0x700;
-    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
     body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {

@@ -43,13 +43,6 @@ struct Template
     const u8 *anim;
 };
 
-struct Counter
-{
-    u8 filler0[0x7];
-    u8 cnt : 5;
-    u8 unk7_5 : 3;
-};
-
 // The sprite node an actor draws with (sprite_node_take).
 struct Oam
 {
@@ -464,7 +457,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler->paramA4 = obj->paramA4;
         traveler->buttons = obj->buttons;
         sprite_node_take_link((struct NodeDesc *)traveler);
-        ((struct Oam *)traveler->routine4)->index = ((struct Counter *)gWorld)->cnt--;
+        ((struct Oam *)traveler->routine4)->index = gWorld->affine.bits.affineNext--;
 
         timer = &obj->step;
         targetX = &obj->targetX;
@@ -608,7 +601,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->routine4 = (void (*))head;
         head->pose = walker->pose;
         head->link = link;
-        head->index = ((struct Counter *)gWorld)->cnt--;
+        head->index = gWorld->affine.bits.affineNext--;
 
         link = (void **)&walker->posX;
         for (i = 0; i < 11; i++)

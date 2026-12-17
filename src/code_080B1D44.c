@@ -436,7 +436,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
 
     if (step_reached(bodyB, 0))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_win(bodyA, bodyB, partner);
         else
             frames_full(bodyA, bodyB, partner);
@@ -457,7 +457,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
     {
         gWorld->mode.bits.f45 |= 3;
         bodyB->timer = (bodyB->timer & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_full(bodyA, bodyB, partner);
         else
             frames_full(bodyA, bodyB, partner);
@@ -474,7 +474,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
     if ((gWorld->mode.bits.f45 & ~3) != 0)
         goto after_zero;
     bodyB->timer = (bodyB->timer & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         frames_full(bodyA, bodyB, partner);
     else
         frames_full(bodyA, bodyB, partner);
@@ -829,10 +829,10 @@ void hero_pair_attach_2dac(struct HeroBody *body)
         body_a->pressMask ^= A_BUTTON | B_BUTTON;
         memcpy(phase, gAttachPhaseTable, 3);
         if ((partner->data->dropState & 0x180) == 0
-            && MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->flags2BF >> 6] * 8, weight_total + 4) < (s32)body_a->pressCount)
+            && MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->flags2BF.byte >> 6] * 8, weight_total + 4) < (s32)body_a->pressCount)
         {
             body_a->pressMask = 0;
-            if ((gWorld->flagsC & 8) != 0)
+            if ((gWorld->flagsC.byte & 8) != 0)
                 frames_full(body_a, body_b, partner);
             else
                 frames_full(body_a, body_b, partner);
@@ -882,7 +882,7 @@ void hero_pair_attach_2dac(struct HeroBody *body)
     if ((body_a->flags & 0x20) != 0)
     {
         set_slot_value(0x55, -1);
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);

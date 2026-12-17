@@ -247,12 +247,6 @@ struct HeapOwner
     void *block;
 };
 
-struct WorldSlotTable
-{
-    u8 filler0[0x58];
-    u8 *slots[8];
-};
-
 extern u8 *gWorld;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
@@ -330,28 +324,6 @@ struct SlotIdxLo4
 {
     u8 filler0[0xFD];
     u8 lo4 : 4;
-};
-
-struct WorldFlagsB
-{
-    u8 filler0[0xB];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-};
-
-struct WorldBit3
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
-
-struct WorldBit4
-{
-    u8 filler0[0x2BF];
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
 };
 
 struct EffectMode

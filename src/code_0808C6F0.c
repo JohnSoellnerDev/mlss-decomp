@@ -852,9 +852,9 @@ void wait_then_act5_b(struct Actor *obj)
  */
 s32 dispatch_slot_by_flags(struct Actor *hero)
 {
-    if ((gWorld->flagsC & 0x80) != 0)
+    if ((gWorld->flagsC.byte & 0x80) != 0)
     {
-        if ((gWorld->flagsC & 0x10) != 0)
+        if ((gWorld->flagsC.byte & 0x10) != 0)
         {
             if ((hero->data->unk11E & 0x400) != 0)
                 return dispatch_slot_random_jump_b(hero);
@@ -868,7 +868,7 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
             return hold_decay_dispatch_slot_pause_jump(hero);
         return random_jump_dispatch_slot_random_jump(hero);
     }
-    if ((gWorld->flagsC & 0x10) != 0)
+    if ((gWorld->flagsC.byte & 0x10) != 0)
     {
         if ((hero->data->unk11E & 0x400) != 0)
             return dispatch_slot_list((struct HoldActor *)hero);
@@ -958,7 +958,7 @@ void slot_wait_then_resume(struct Actor *hero)
  */
 s32 setup_slot_by_flags(struct Actor *hero)
 {
-    if ((gWorld->flagsC & 0x80) != 0)
+    if ((gWorld->flagsC.byte & 0x80) != 0)
     {
         if ((hero->data->unk11E & 0x400) != 0)
             return charge_release_setup_slot_state((struct Obj *)hero);

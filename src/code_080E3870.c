@@ -116,7 +116,7 @@ struct SpinTask *sub_080E3870(s32 n)
         *slot = *(void **)&sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
-    ((struct FlagsB *)&gWorld->flags0B)->bit5 = 0;
+    gWorld->flags0B.bits.bit5 = 0;
     task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, 0);
     task->unk12 = (n > 0) ? 0 : 0x4000;
     task->unk14 = n;
@@ -136,7 +136,7 @@ struct SpinTask *sub_080E3870(s32 n)
 // Byte offset of the half of the scanline scroll table that flagsB bit 5 selects (0 or 0xA00).
 static inline u32 scroll_bank_offset(void)
 {
-    u32 bank = ((u32)gWorld->flags0B << 26) >> 31;
+    u32 bank = ((u32)gWorld->flags0B.byte << 26) >> 31;
     return ((bank << 2) + bank) << 9;
 }
 
@@ -224,7 +224,7 @@ void zoom_spin_task(struct SpinTask *task)
     u16 mode;
     u16 *mat;
 
-    ((struct WorldFlags0B *)gWorld)->bit5 ^= 1;
+    gWorld->flags0B.bits.bit5 ^= 1;
     flags = (s16)task->unk16;
     flags2 = (s16)task->unk16 >> 4;
     speed = task->unk14;

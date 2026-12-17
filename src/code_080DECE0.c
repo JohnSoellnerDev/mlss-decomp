@@ -169,14 +169,6 @@ struct DataFlags111
     u8 hi7 : 7;
 };
 
-struct WorldFlagsC
-{
-    u8 filler0[0xC];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 hi6 : 6;
-};
-
 struct FxScriptTask
 {
     u8 filler0[0xC];
@@ -1151,17 +1143,17 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         case FX_OP_TIMED_SPRITE:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DISPLAY_FINISH */
-            if (!(gWorld->flagsC & 2))
+            if (!(gWorld->flagsC.byte & 2))
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
                 task_create_list_40((void (*)(void))count_down_then_stop)->delay10 = args[2];
-                gWorld->flagsC |= 2;
+                gWorld->flagsC.byte |= 2;
             }
             args += 3;
             break;
         case FX_OP_DISPLAY_FINISH:
             display_finish(1, -1);
-            ((struct WorldFlagsC *)gWorld)->bit1 = 0;
+            gWorld->flagsC.bits.bit1 = 0;
             break;
         case FX_OP_SPECIAL_MODE_ENTER:
             enter_special_mode(args[0]);

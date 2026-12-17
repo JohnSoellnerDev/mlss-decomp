@@ -177,12 +177,6 @@ struct FlagBits56
     u8 rest : 1;
 };
 
-struct WorldPart
-{
-    u8 filler0[0xFC];
-    s16 fc;
-};
-
 extern u8 *gWorkBuf;
 
 extern const struct PartTemplate gPartTemplates[];

@@ -718,7 +718,7 @@ void spawn_child_4030_with_nodes(struct SpriteObj *obj)
         child->desc = (struct SpriteDesc *)node;
         node->unk4 = child->entry;
         node->unk8 = slot;
-        ((struct Lo5Bits *)&node->unkC)->lo5 = ((struct Lo5Bits *)&gWorld->lock)->lo5--;
+        ((struct Lo5Bits *)&node->unkC)->lo5 = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 3; i++)
         {
             *slot = (struct ScrollNode *)sprite_node_alloc(child->unk10, child->unk14, child->unk18);

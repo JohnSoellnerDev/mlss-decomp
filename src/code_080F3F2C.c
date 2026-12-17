@@ -1251,7 +1251,7 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         value = *((u8 *)gWorld->active + 0x113);
         break;
     case 9: /* bit 1 of gWorld's contact flags at +0x2C1 */
-        value = ((u32)gWorld->flags2C1 << 30) >> 31;
+        value = ((u32)gWorld->flags2C1.byte << 30) >> 31;
         break;
     }
     set_var(frame, thread + 0x18, (u8 *)owner->unk2C + 0x1794, thread + 0xA8, *(s16 *)cmd, value);

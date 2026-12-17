@@ -264,7 +264,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
                 }
             }
 
-            if (gWorld->flagsC & 0x80) {
+            if (gWorld->flagsC.byte & 0x80) {
                 switch (image) {
                 case 0x2000: image = 0x203A; break;
                 case 0x204D: image = 0x2069; break;

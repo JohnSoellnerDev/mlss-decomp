@@ -133,7 +133,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 
     if ((obj->flags76 & 6) != 4)
         return;
-    *((u8 *)&gWorld->flags2BF) |= 1; /* gWorld->unk2BF */
+    *((u8 *)&gWorld->flags2BF.byte) |= 1; /* gWorld->unk2BF */
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
@@ -211,7 +211,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 
     if ((obj->flags76 & 6) != 4)
         return;
-    *((u8 *)&gWorld->flags2BF) |= 1; /* gWorld->unk2BF */
+    *((u8 *)&gWorld->flags2BF.byte) |= 1; /* gWorld->unk2BF */
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
@@ -422,7 +422,7 @@ void obj_slot_update(struct Actor *obj)
         {
             if (first->unk48 <= 0)
                 obj_track_target((struct Actor *)((u8 *)first + 8));
-            else if (gWorld->flagsC & 0x40)
+            else if (gWorld->flagsC.byte & 0x40)
                 ((struct Actor *)((u8 *)first + 8))->state = start_placement;
         }
     }
@@ -432,11 +432,11 @@ void obj_slot_update(struct Actor *obj)
         {
             if (second->unk48 <= 0)
                 obj_track_target((struct Actor *)((u8 *)second + 8));
-            else if (gWorld->flagsC & 0x40)
+            else if (gWorld->flagsC.byte & 0x40)
                 ((struct Actor *)((u8 *)second + 8))->state = start_placement;
         }
     }
-    ((struct PoseFlags11 *)&gWorld->flagsC)->bit6 = 0;
+    gWorld->flagsC.bits.bit6 = 0;
     obj->state = obj_place_start;
 }
 

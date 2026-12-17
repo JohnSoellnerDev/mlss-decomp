@@ -176,7 +176,7 @@ static inline __typeof__((void *)gWorld->menu248) get_world_display(void)
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
-    if (gWorld->flagsC & 4)
+    if (gWorld->flagsC.byte & 4)
     {
         if (sub_obj_running((void *)gWorld->menu248) == 1)
         {
@@ -202,7 +202,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                            ((struct DispObj *)((void *)gWorld->menu248))->unk36, ((struct DispObj *)((void *)gWorld->menu248))->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)((void *)gWorld->menu248))->unk36;
         sub_08117380((void *)gWorld->menu248);
-        ((struct Bits0C *)&gWorld->flagsC)->bit1 = 1;
+        gWorld->flagsC.bits.bit1 = 1;
     }
 }
 
@@ -284,7 +284,7 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         side_part->y = body->record->y;
         ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(body)] = side_part;
     }
-    if ((gWorld->flagsC & 0x10) == 0)
+    if ((gWorld->flagsC.byte & 0x10) == 0)
         return;
     pose_part = ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
@@ -514,7 +514,7 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
-        ((struct Bits0C *)&gWorld->flags0B)->bit0 = 1;
+        gWorld->flags0B.bits.bit0 = 1;
         if ((gWorld->mode.byte & 0xC0) == 0xC0)
         {
             switch (gWorld->unk0E)
@@ -577,7 +577,7 @@ u32 hero_select_index(void)
     u8 thresholds[8];
     u8 indices[8];
 
-    if (!(gWorld->flags0B & 1))
+    if (!(gWorld->flags0B.byte & 1))
         return 0;
     memcpy(counterIds, gHeroCounterTable, 8);
     memcpy(thresholds, gHeroThresholdTable, 8);
@@ -759,10 +759,10 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
    (flags0C bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
-    if (gWorld->flagsC & 2)
+    if (gWorld->flagsC.byte & 2)
     {
         sub_0811733C((void *)gWorld->menu248, 1);
-        ((struct Bits0C *)&gWorld->flagsC)->bit1 = 0;
+        gWorld->flagsC.bits.bit1 = 0;
     }
 }
 
@@ -973,10 +973,10 @@ void task_anim_countdown(struct Task *task)
     struct TaskData *data = (struct TaskData *)task->node;
 
     {
-        int flags = gWorld->flags0B;
+        int flags = gWorld->flags0B.byte;
 
         flags |= 2;
-        gWorld->flags0B = flags;
+        gWorld->flags0B.byte = flags;
     }
     {
         s32 framesLeft = data->count - 1;
@@ -999,10 +999,10 @@ void task_draw_step_a(struct Task *task)
 
     oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        int flags = gWorld->flags0B;
+        int flags = gWorld->flags0B.byte;
 
         flags |= 2;
-        gWorld->flags0B = flags;
+        gWorld->flags0B.byte = flags;
     }
     {
         s32 framesLeft = data->count - 1;
@@ -1026,10 +1026,10 @@ void task_draw_step_b(struct Task *task)
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        int flags = gWorld->flags0B;
+        int flags = gWorld->flags0B.byte;
 
         flags |= 2;
-        gWorld->flags0B = flags;
+        gWorld->flags0B.byte = flags;
     }
     {
         s32 framesLeft = data->count - 1;

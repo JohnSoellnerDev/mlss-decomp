@@ -436,7 +436,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
 
     if (step_reached(body_b, lead_step_10))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_soft(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -453,7 +453,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
             world_mode_set_bit5();
             if (!world_mode_bit2())
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     frames_full(body_a, body_b, partner);
                 else
                     frames_full(body_a, body_b, partner);
@@ -470,7 +470,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
     {
         world_mode_set_bit5();
         body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -490,7 +490,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
         goto after_zero;
 
     body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         frames_full(body_a, body_b, partner);
     else
         frames_full(body_a, body_b, partner);
@@ -647,7 +647,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
 
     if (step_reached(body_b, lead_step))
     {
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_soft(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -664,7 +664,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
             world_mode_set_bit5();
             if (!world_mode_bit2())
             {
-                if ((gWorld->flagsC & 8) != 0)
+                if ((gWorld->flagsC.byte & 8) != 0)
                     frames_full(body_a, body_b, partner);
                 else
                     frames_full(body_a, body_b, partner);
@@ -681,7 +681,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
     {
         world_mode_set_bit5();
         body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
-        if ((gWorld->flagsC & 8) != 0)
+        if ((gWorld->flagsC.byte & 8) != 0)
             frames_full(body_a, body_b, partner);
         else
             frames_full(body_a, body_b, partner);
@@ -701,7 +701,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
         goto after_zero;
 
     body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;
-    if ((gWorld->flagsC & 8) != 0)
+    if ((gWorld->flagsC.byte & 8) != 0)
         frames_full(body_a, body_b, partner);
     else
         frames_full(body_a, body_b, partner);

@@ -623,9 +623,9 @@ void create_status_objects(void)
         {
             timerTask = task_create_list_4c(scroll_text_step, 0);
             gWorld->timerObj = timerTask;
-            flags = gWorld->flags0B;
+            flags = gWorld->flags0B.byte;
             flags |= 0x40;
-            gWorld->flags0B = flags;
+            gWorld->flags0B.byte = flags;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->timerObj->unkC = windowLine;
             windowLine->unk16 = gUnk_0200001A;
@@ -785,7 +785,7 @@ void draw_panel_values(struct Obj *obj)
         pal = 12;
     x = (s16)obj->unk12;
     y = (s16)obj->unk14;
-    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B & 0x80))
+    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B.byte & 0x80))
         return;
     {
         s16 *cur = (s16 *)&fig->unkFA;
@@ -850,7 +850,7 @@ void draw_panel_values(struct Obj *obj)
     {
         obj->unk10 = 0x3A;
     }
-    if (gWorld->flags0B & 0x80)
+    if (gWorld->flags0B.byte & 0x80)
         return;
     oam = gSys.oamCur;
     bits = fig->h11E & 0xFC;
@@ -926,7 +926,7 @@ void draw_counter_display(struct Obj *obj)
         pal = 12;
     x = (s16)obj->unk12;
     y = (s16)obj->unk14;
-    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B & 0x80))
+    if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B.byte & 0x80))
         return;
     if ((s16)obj->unk16 == 1)
     {
@@ -992,7 +992,7 @@ void draw_counter_display(struct Obj *obj)
         gSys.oamCur = (u16 *)oam;
     }
 
-    if (!(gWorld->flags0B & 0x80))
+    if (!(gWorld->flags0B.byte & 0x80))
     {
         oam[0] = (y & 0xFF) | 0x4000;
         oam[1] = (x & 0x1FF) | 0xC000;
@@ -1197,7 +1197,7 @@ void clear_slot_entry(struct Obj *obj)
     s32 slotIdx;
 
     slot = obj->unk16 & 1;
-    if ((gWorld->flags0B & 0x80) != 0)
+    if ((gWorld->flags0B.byte & 0x80) != 0)
     {
         marker = gWorld->slotObjs[slot];
         if (marker != 0)
@@ -1215,7 +1215,7 @@ void clear_slot_entry(struct Obj *obj)
         }
         fig = (struct Fig *)gWorld->fig[slot];
         sprite = (struct SlotChild *)obj->unk8;
-        if ((gWorld->flags2BF & 1) == 0 || (fig->h11E & 0x300) != 0)
+        if ((gWorld->flags2BF.byte & 1) == 0 || (fig->h11E & 0x300) != 0)
         {
             translucent = 1;
         }
@@ -1249,7 +1249,7 @@ void step_slot_object(struct Obj *obj)
     s32 slot;
     s32 scale;
 
-    if (gWorld->flags0B & 0x80)
+    if (gWorld->flags0B.byte & 0x80)
     {
         slot = obj->unk16 & 1;
         slotObj = gWorld->slotObjs[slot];

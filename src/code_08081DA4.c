@@ -115,13 +115,6 @@ struct SpriteLo2Bits
     u8 lo2 : 2;
 };
 
-/* gWorld->unkB as bits */
-struct WorldUnpackBits
-{
-    u8 unk0 : 4;
-    u8 unpackBusy : 1; /* gUnk_03000C88 still holds decompression jobs */
-};
-
 struct SpriteBit2Bits
 {
     u8 lo2 : 2;
@@ -267,7 +260,7 @@ void move_slots_toward(struct SpriteObj *obj)
                 damage *= 2;
             if (obj->head->unk12B == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
-            if (gWorld->flags & 1)
+            if (gWorld->flags.byte & 1)
                 damage *= 2;
             if (target->head->timerF6 <= damage)
             {
@@ -364,7 +357,7 @@ void state_random_step(struct SpriteTask *task)
 
     sprite_sum_parts(obj);
     damage = rand_below(3, mt19937_next()) + 1;
-    if (gWorld->flags & 1)
+    if (gWorld->flags.byte & 1)
     {
         damage <<= 1;
     }
@@ -452,7 +445,7 @@ void state_wait_arrival(struct SpriteTask *task)
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = hp;
-        ((struct SpriteLo2Bits *)&gWorld->figMode2C0)->lo2 = 1;
+        gWorld->figMode2C0.bits.mode = 1;
         world = (struct SpriteState *)gWorld;
         notOdd = ~obj->head->unkEC & 1;
         ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
@@ -815,9 +808,9 @@ void state_wait_idle(struct SpriteTask *task)
    and moves the task on to state_wait_idle, which runs at once. */
 void state_clear_mode_bit(struct SpriteTask *task)
 {
-    if (gWorld->flags2BF & 0x20)
+    if (gWorld->flags2BF.byte & 0x20)
     {
-        ((struct SpriteModeBits *)&gWorld->flags2BF)->bit5 = 0;
+        gWorld->flags2BF.bits.bit5 = 0;
         set_flag_2_2((void *)gWorld->cur);
         task->next = state_wait_idle;
         task->next(task);
@@ -1041,9 +1034,9 @@ void state_wait_mode_bit1(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    else if (gWorld->flags0B & 2)
+    else if (gWorld->flags0B.byte & 2)
     {
-        ((struct SpriteStateBits *)&gWorld->flags0B)->bit1 = 0;
+        gWorld->flags0B.bits.bit1 = 0;
     }
     else
     {
@@ -1163,12 +1156,12 @@ void refresh_sprite_display(void)
             }
         }
     }
-    ((struct WorldUnpackBits *)&gWorld->flags0B)->unpackBusy = 0;
+    gWorld->flags0B.bits.unpackBusy = 0;
     for (i = 0; i < 0x20; i++)
     {
         if (gUnk_03000C88[i] != 0)
         {
-            ((struct WorldUnpackBits *)&gWorld->flags0B)->unpackBusy = 1;
+            gWorld->flags0B.bits.unpackBusy = 1;
             break;
         }
     }
@@ -1444,7 +1437,7 @@ s32 set_free_list_head(void)
 {
     struct ListEntry *freeEntry;
 
-    if (gWorld->flags0B & 0x10)
+    if (gWorld->flags0B.byte & 0x10)
     {
         return 1;
     }

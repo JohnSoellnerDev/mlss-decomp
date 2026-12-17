@@ -267,7 +267,7 @@ void world_begin_scene(u32 *task)
             anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
         if (hero[0x12C] == 0x16)
             anim_set_motion_b((struct AnimObj *)hero, 0x180, 200);
-        WORLD->bro2Pose = hero[0x12C] == 0xC ? 1 : hero[0x12C] == 0xD ? 2 : 0;
+        gWorld->figMode2C0.bits.bro2Pose = hero[0x12C] == 0xC ? 1 : hero[0x12C] == 0xD ? 2 : 0;
     }
     hero = (u8 *)gWorld->fig[0];
     if (hero[0x12B] == 8)
@@ -394,7 +394,7 @@ void state_select_target(u32 *task)
     bestScore = 0;
     ties = 0;
     luigiBlocked = 0;
-    if (WORLD->bro2Pose != 0)
+    if (gWorld->figMode2C0.bits.bro2Pose != 0)
     {
         cand = (u8 *)gWorld->fig[0];
         luigiBlocked = 0;
@@ -450,7 +450,7 @@ void state_select_target(u32 *task)
         bro = (u8 *)gWorld->fig[1];
         if ((bro[0x7E] & 6) == 2)
         {
-            switch (WORLD->bro2Pose)
+            switch (gWorld->figMode2C0.bits.bro2Pose)
             {
             case 1:
                 if (((u8 *)gWorld->fig[0])[0x110] & 0x80)

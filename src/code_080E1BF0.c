@@ -39,13 +39,13 @@ void stream_next_halfword(struct StreamObj *obj)
     struct World *world = gWorld;
     u16 *stream;
 
-    if (world->flags & 2)
+    if (world->flags.byte & 2)
     {
         obj->state = 0;
     }
     else
     {
-        world->flags |= 2;
+        world->flags.byte |= 2;
         stream = obj->stream;
         obj->unk12 = 0;
         obj->unk14 = 0;
