@@ -6,80 +6,7 @@
 #include "enemy/enemy_fall_landing.h"
 #include "enemy/enemy_motion.h"
 #include "scene/zone_hits.h"
-
-struct Enemy
-{
-    u8 filler0[0x2 - 0x0];
-    u8 unk2;
-    u8 filler3[0xC - 0x3];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 dz;
-    u8 filler1C[0x24 - 0x1C];
-    u32 unk24;
-    struct Enemy *unk28[16];
-    u8 filler68[0x100 - 0x68];
-    s16 unk100[4];
-    u16 unk108[4];
-    struct Cell *unk110;
-    u8 filler114[0x130 - 0x114];
-    u16 unk130[2];
-    u8 filler134[0x198 - 0x134];
-    u32 unk198;
-    u8 filler19C[0x1A0 - 0x19C];
-    u32 unk1A0;
-    u32 unk1A4;
-    u8 filler1A8[0x1B0 - 0x1A8];
-    u8 *unk1B0;
-    u8 filler1B4[0x1D4 - 0x1B4];
-    u16 unk1D4;
-    u8 unk1D6;
-    u8 filler1D7;
-    u8 unk1D8;
-    u8 filler1D9[0x1DC - 0x1D9];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDZ;
-    u8 filler1EC[0x200 - 0x1EC];
-    struct Enemy *unk200;
-    struct Enemy *unk204;
-    u8 unk208;
-    u8 filler209[0x20C - 0x209];
-    u8 unk20C_0;
-    u8 unk20D;
-    u8 unk20E;
-    u8 unk20F;
-    u8 filler210[0x212 - 0x210];
-    u16 unk212;
-    u8 unk214;
-    u8 filler215;
-    u8 unk216;
-    u8 filler217[0x242 - 0x217];
-    s16 vx; /* added to posX each frame */
-    s16 vy;
-    u8 filler246[0x248 - 0x246];
-    s32 unk248; /* ai_hop_fall: fall speed, taken from dz each frame */
-    u8 filler24C[0x272 - 0x24C];
-    u16 unk272[6];
-    u8 filler27E[0x282 - 0x27E];
-    u8 unk282;
-    u8 filler283[0x294 - 0x283];
-    struct Cell *cell;
-    u8 filler298[0x2C4 - 0x298];
-    s32 unk2C4;
-    u8 filler2C8[0x2D4 - 0x2C8];
-    s32 unk2D4;
-    u8 filler2D8[0x2DC - 0x2D8];
-    s16 unk2DC;
-    u8 filler2DE[0x338 - 0x2DE];
-    void *unk338;
-    u8 filler33C[0x33E - 0x33C];
-    u8 unk33E;
-    u8 filler33F[0x344 - 0x33F];
-    struct Enemy *unk344;
-};
+#include "struct/enemy.h"
 
 struct Bits1D8
 {
@@ -97,17 +24,17 @@ void entity_mode_36(struct Enemy *parent, struct Enemy *obj)
     obj->homeX = obj->posX;
     obj->homeY = obj->posY;
     obj->homeZ = obj->posZ;
-    obj->homeDZ = obj->dz;
-    obj->unk198 = (u32)run_state_handler;
-    obj->unk1A0 = (u32)reset_to_home;
-    obj->unk1A4 = 0;
+    obj->homeDZ = obj->unk18;
+    obj->unk198 = (EnemyFn)run_state_handler;
+    obj->unk1A0[0] = reset_to_home;
+    obj->unk1A0[1] = 0;
 }
 
 /* One move step, then one z step. On a cell of type 2 the enemy's mode is set to 5 first. When the
    z step is finished, clears the 1D8 flag and hands the enemy to start_fall_to_target. */
 void advance_and_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
 {
-    if (obj->cell->unk23 == 2)
+    if (((struct Cell *)obj->sprite)->unk23 == 2)
     {
         ((struct BitsMode *)&obj->unk214)->low = 5;
     }
@@ -124,17 +51,17 @@ void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
 {
     s32 unused[4];
 
-    if (obj->cell->unk12 & 8)
+    if (((struct Cell *)obj->sprite)->unk12 & 8)
         ((struct BitsMode *)&obj->unk214)->low = 0;
-    obj->dz -= obj->unk2DC;
-    if (obj->unk24 & 0x18000)
+    obj->unk18 -= obj->unk2DC;
+    if (*(u32 *)&obj->unk24 & 0x18000)
     {
         if (entry_box_check((struct Owner *)parent, obj))
             *handlerSlot = (u32)enemy_seek_partner_axis_alt;
         else
             *handlerSlot = (u32)start_axis_wander;
     }
-    else if (obj->posZ + obj->dz <= obj->unk2D4)
+    else if (obj->posZ + obj->unk18 <= obj->unk2D4)
         *handlerSlot = (u32)fall_landing_state;
 }
 
@@ -142,9 +69,9 @@ void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
  * enemy's mode goes to 5. When the z step is finished, the handler switches to enemy_start_fall_alt. */
 void walk_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
 {
-    if (obj->cell->unk23 == 2)
+    if (((struct Cell *)obj->sprite)->unk23 == 2)
     {
-        if (obj->cell->unk2A <= obj->cell->unk20)
+        if (((struct Cell *)obj->sprite)->unk2A <= ((struct Cell *)obj->sprite)->unk20)
         {
             ((struct BitsMode *)&obj->unk214)->low = 5;
         }
@@ -196,7 +123,7 @@ void setup_idle_handlers(struct Enemy *parent, struct Enemy *obj)
  * to start_fall_to_target_alt. */
 void advance_and_step_z_alt(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
 {
-    if (obj->cell->unk23 == 2)
+    if (((struct Cell *)obj->sprite)->unk23 == 2)
     {
         ((struct BitsMode *)&obj->unk214)->low = 5;
     }
@@ -221,13 +148,13 @@ void fall_landing_active(struct Enemy *parent, struct Enemy *obj, u32 *handlerSl
     } local;
     s32 height;
 
-    if (obj->cell->unk12 & 8)
+    if (((struct Cell *)obj->sprite)->unk12 & 8)
     {
         ((struct BitsMode *)&obj->unk214)->low = 0;
     }
-    height = obj->dz - obj->unk2DC;
-    obj->dz = height;
-    if (obj->unk24 & 0x18000)
+    height = obj->unk18 - obj->unk2DC;
+    obj->unk18 = height;
+    if (*(u32 *)&obj->unk24 & 0x18000)
     {
         if ((obj->unk1D8 << 31) != 0 && (s32)(obj->unk1D8 << 30) < 0
             && (find_active_entry((u8 *)parent, &local.idx) << 24))
@@ -249,7 +176,7 @@ void fall_landing_active(struct Enemy *parent, struct Enemy *obj, u32 *handlerSl
  * is finished, the handler switches to enemy_start_fall. Like walk_step_z, without the counter check. */
 void walk_step_z_plain(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
 {
-    if (obj->cell->unk23 == 2)
+    if (((struct Cell *)obj->sprite)->unk23 == 2)
     {
         ((struct BitsMode *)&obj->unk214)->low = 5;
     }

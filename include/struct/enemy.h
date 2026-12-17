@@ -65,7 +65,8 @@ struct Enemy
     u16 unk1D4;
     u8 unk1D6;
     u8 filler1D7;
-    u16 unk1D8;
+    u8 unk1D8; /* bit 0: a party member is in reach, bit 1: seek along an axis, bit 2: z step running */
+    u8 unk1D9;
     u8 filler1DA[0x1DC - 0x1DA];
     s32 homeX;
     s32 homeY;

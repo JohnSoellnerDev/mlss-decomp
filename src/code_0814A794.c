@@ -96,7 +96,7 @@ u8 entry_box_check(struct Owner *owner, struct Enemy *ent)
     s16 y;
 
     sensor = ent->sensor;
-    if ((((u32)*(u8 *)&ent->unk1D8) << 31) == 0) /* bit 0 clear */
+    if ((((u32)ent->unk1D8) << 31) == 0) /* bit 0 clear */
     {
         return 0;
     }
@@ -104,7 +104,7 @@ u8 entry_box_check(struct Owner *owner, struct Enemy *ent)
     {
         return 0;
     }
-    if ((s32)(((u32)*(u8 *)&ent->unk1D8) << 30) >= 0) /* bit 1 clear */
+    if ((s32)(((u32)ent->unk1D8) << 30) >= 0) /* bit 1 clear */
     {
         return 0;
     }

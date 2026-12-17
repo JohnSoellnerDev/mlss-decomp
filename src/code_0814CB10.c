@@ -23,7 +23,8 @@ struct Enemy
     s32 posZ;
     s32 dz;
     u8 filler1C[0x24 - 0x1C];
-    u32 unk24;
+    u8 unk24;
+    u8 filler25[0x28 - 0x25];
     struct Enemy *unk28[16];
     u8 filler68[0x100 - 0x68];
     s16 unk100[4];
@@ -212,7 +213,7 @@ void fall_landing_check_1d8(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     }
     dz = obj->dz - obj->unk2DC;
     obj->dz = dz;
-    if (!(obj->unk24 & 0x18000) && obj->posZ + dz > obj->unk2D4)
+    if (!(*(u32 *)&obj->unk24 & 0x18000) && obj->posZ + dz > obj->unk2D4)
     {
         return;
     }
@@ -243,7 +244,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
     struct Enemy *hero;
 
     obj->dz = obj->dz - obj->unk2DC;
-    if (obj->unk24 & 0x18000)
+    if (*(u32 *)&obj->unk24 & 0x18000)
     {
         if ((u8)entry_box_check((struct Owner *)owner, obj))
         {
@@ -289,7 +290,7 @@ void fall_landing_check_1d8_alt(struct Enemy *parent, struct Enemy *ent, u32 *st
     }
     dz = ent->dz - ent->unk2DC;
     ent->dz = dz;
-    if (!(ent->unk24 & 0x18000) && ent->posZ + dz > ent->unk2D4)
+    if (!(*(u32 *)&ent->unk24 & 0x18000) && ent->posZ + dz > ent->unk2D4)
     {
         return;
     }
@@ -353,7 +354,7 @@ void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     }
     obj->cell->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     /* facing (low 3 bits of unk24) and bits 2-3 of unk216 pick the frame */
-    frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)*(u8 *)&obj->unk24 << 29) >> 29) + 8];
+    frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
     ((struct BitsMode *)&obj->unk214)->low = 3;
     vx = &obj->vx;
@@ -488,7 +489,7 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     ((struct Flags8 *)(motion + 0x17E))->bit3 = 0;
     start_move_to((struct Obj *)obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
     obj->cell->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
-    frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)*(u8 *)&obj->unk24 << 29) >> 29) + 8];
+    frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
     ((struct BitsMode *)&obj->unk214)->low = 3;
     vx = (u16 *)&obj->vx;
@@ -692,7 +693,7 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
             *(u16 *)(ai + 0x17A) = wait;
             *(u16 *)(ai + 0x178) = wait;
         }
-        obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*(u8 *)&obj->unk24 << 29) >> 29, 2) + 8, 0);
+        obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 8, 0);
         obj->cell->unk20 = (*(u8 **)(ai + 0x158) + 0x2E)[rand_below(2, mt19937_next())];
         *(u16 *)(ai + 0x17C) = 8;
     }
@@ -708,7 +709,7 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
             }
             else
             {
-                obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*(u8 *)&obj->unk24 << 29) >> 29, 2) + 0xC, 0);
+                obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 0xC, 0);
                 *(u16 *)(ai + 0x17C) = 0xC;
             }
         }
@@ -740,7 +741,7 @@ void ai_start_dash(struct Enemy *unused, struct Enemy *obj, u32 *slot)
 
     child = obj->unk344;
     /* facing (low 3 bits of unk24) to one of four directions: 0 up, 1 right, 2 down, 3 left */
-    dir = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)*(u8 *)&obj->unk24 << 29) >> 29) + 8];
+    dir = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     pick = rand_below(2, mt19937_next());
     speed = ((u16 *)(obj->unk1B0 + 0x30))[pick];
     ((struct Flags8 *)&obj->unk20D)->bit2 = 0;
@@ -821,7 +822,7 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot)
         method = (struct VtblEntry *)((u8 *)shot->unk338 + 0x68);
         hit = ((u8 (*)(void *))method->fn)((u8 *)shot + method->off);
         /* 0x20C: the layers it is on */
-        if (!hit && !(shot->unk24 & 0x18000) && (*(u32 *)((u8 *)shot + 0x20C) & (u32)gUnk_02000001) == (u32)gUnk_02000001)
+        if (!hit && !(*(u32 *)&shot->unk24 & 0x18000) && (*(u32 *)((u8 *)shot + 0x20C) & (u32)gUnk_02000001) == (u32)gUnk_02000001)
         {
             return;
         }
