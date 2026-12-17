@@ -36,7 +36,7 @@ struct SlotGroup
 
 void *memcpy(void *dst, const void *src, unsigned long n);
 extern u16 gUnk_02000040[];
-extern u16 gUnk_0200000C[];
+extern u16 gUnk_0200000C;
 
 u32 obj_sprite_state_step(u8 *obj)
 {
@@ -111,7 +111,7 @@ u32 obj_sprite_state_step(u8 *obj)
         obj_load_record(*((void **) (obj + 0x3C)), (*form) + 1, -1, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
         {
-          register u16 *reg asm("r3") = gUnk_0200000C;
+          register u16 *reg asm("r3") = &gUnk_0200000C;
           *reg = ((((struct 
           {
             u8 filler0[0x1C8];

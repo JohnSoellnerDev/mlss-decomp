@@ -361,7 +361,7 @@ void cpu_fast_set(const void *src, void *dst, u32 control);
    set), B returns 2, and the last check returns menu_cancel's result. */
 u8 menu_cursor_state0(struct WindowObj *obj)
 {
-    struct MenuKeys *menuKeys = (struct MenuKeys *)(u8 *)obj->keys180;
+    struct MenuKeys *menuKeys = obj->keys180;
 
     if (menuKeys->repeatKeys6 & 0x40)
     {
