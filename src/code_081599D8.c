@@ -12,6 +12,7 @@
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/cam_obj.h"
 
 extern struct Sys gSys;
 
@@ -61,22 +62,22 @@ struct Pair
 
 struct GameVars
 {
-    u8 filler0[0x1898];
-    void *unk1898[0x100];
-    struct SceneObj *unk1C98;   /* the lead character the camera follows */
+    u8 filler0[0x1898 - 0x0];
+    void *objects[256];
+    struct SceneObj *unk1C98; /* the lead character the camera follows */
     u8 filler1C9C[0x1CAC - 0x1C9C];
-    void *unk1CAC;              /* transition scene object, stored by store_at_1cac */
-    u8 filler1CB0[4];
-    void *unk1CB4;              /* camera object, placed by sub_0815A054 */
-    s32 unk1CB8;                /* camera scroll X, 8.8 fixed point */
-    s32 unk1CBC;                /* camera scroll Y */
-    u8 filler1CC0[4];
+    void *unk1CAC; /* transition scene object, stored by store_at_1cac */
+    u8 filler1CB0[0x1CB4 - 0x1CB0];
+    void *unk1CB4; /* camera object, placed by sub_0815A054 */
+    s32 unk1CB8; /* camera scroll X, 8.8 fixed point */
+    s32 unk1CBC; /* camera scroll Y */
+    u8 filler1CC0[0x1CC4 - 0x1CC0];
     u16 unk1CC4;
     u8 filler1CC6[0x1F20 - 0x1CC6];
     u8 unk1F20;
-    u8 filler1F21[7];
-    s16 unk1F28;   /* sound id last started by game_set_1f28; 0 once its cooldown ends */
-    u16 unk1F2A;   /* frames left on that sound's cooldown (game_set_1f28 sets 0x5A) */
+    u8 filler1F21[0x1F28 - 0x1F21];
+    s16 unk1F28; /* sound id last started by game_set_1f28; 0 once its cooldown ends */
+    u16 unk1F2A; /* frames left on that sound's cooldown (game_set_1f28 sets 0x5A) */
 };
 
 /* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
@@ -145,33 +146,6 @@ struct ClassObj
     u8 filler0C[8];
     s32 unk14;
     const void *unk18;
-};
-
-struct CamObj
-{
-    u8 filler0[0x500];
-    s32 unk500; /* scroll X: -(target X + offset X), 8.8 fixed point */
-    s32 unk504; /* scroll Y */
-    s32 unk508; /* offset X from the followed point, 8.8 (the keys pan it) */
-    s32 unk50C; /* offset Y */
-    s16 unk510; /* wobble: added to offset X every wobble frame */
-    u8 filler512[2];
-    u16 unk514; /* wobble: offset Y step this frame (3/64 of the cosine) */
-    u8 filler516[2];
-    u16 unk518; /* wobble phase, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
-    u8 filler51A[2];
-    s16 unk51C; /* copy of the wobble step */
-    u8 filler51E[2];
-    u16 unk520;
-    u8 filler522[2];
-    void *unk524;
-    s16 unk528; /* bit 0: the hblank handlers take BG2's scroll (and the blend) per line from gUnk_0300101C */
-    u8 filler52A[2];
-    s32 unk52C; /* zoom factor, set by cam_set_factor */
-    s32 unk530; /* window radius, scaled by the factor for the range test and the line table */
-    s32 unk534; /* radius the window grows to when bit 2 (unk528) is set */
-    s32 unk538; /* radius step per frame while growing */
-    s32 unk53C;
 };
 
 extern const u8 gClassE400[];
@@ -621,13 +595,13 @@ void store_at_1cac(struct GameVars *game, void *value)
 }
 
 /*
- * Returns the first object in the game's object pool (GameVars.unk1898, 0x100 entries, empty ones are
+ * Returns the first object in the game's object pool (GameVars.objects, 0x100 entries, empty ones are
  * null) whose kind byte (unk25) is `kind` and whose sub byte (unk26) is `sub`. Returns 0 if none is.
  */
 struct SceneObj *pool_find_kind2(struct GameVars *game, s32 kind, s32 sub)
 {
     s32 i = 0;
-    void **entry = game->unk1898;
+    void **entry = game->objects;
     struct SceneObj *obj;
 
     do
@@ -646,11 +620,11 @@ struct SceneObj *pool_find_kind2(struct GameVars *game, s32 kind, s32 sub)
     return 0;
 }
 
-/* Returns the first object in the game's pool (256 slots at unk1898) whose kind (unk25) is kind, or 0. */
+/* Returns the first object in the game's pool (256 slots at objects) whose kind (unk25) is kind, or 0. */
 struct SceneObj *sub_08159F18(struct GameVars *game, s32 kind)
 {
     s32 i = 0;
-    void **slot = game->unk1898;
+    void **slot = game->objects;
     struct SceneObj *obj;
 
     for (; i <= 0xFF; i++)
@@ -662,7 +636,7 @@ struct SceneObj *sub_08159F18(struct GameVars *game, s32 kind)
     return 0;
 }
 
-/* Creates an object from record in the first free slot of the game's object pool (unk1898, 0x100
+/* Creates an object from record in the first free slot of the game's object pool (objects, 0x100
    entries), stores it there and returns it. */
 void *sub_08159F78(struct GameVars *game, void *record)
 {
@@ -671,7 +645,7 @@ void *sub_08159F78(struct GameVars *game, void *record)
 
     for (i = 0; i < 0x100; i++)
     {
-        if (game->unk1898[i] == 0)
+        if (game->objects[i] == 0)
         {
             slot = i;
             goto found;
@@ -679,10 +653,10 @@ void *sub_08159F78(struct GameVars *game, void *record)
     }
     slot = -1;
 found:
-    return game->unk1898[slot] = obj_create(game, record);
+    return game->objects[slot] = obj_create(game, record);
 }
 
-/* Returns the index of the first empty entry in the game's object pool (GameVars.unk1898,
+/* Returns the index of the first empty entry in the game's object pool (GameVars.objects,
    0x100 entries), or -1 if the pool is full. */
 s32 pool_first_free_slot(struct GameVars *game)
 {
@@ -690,7 +664,7 @@ s32 pool_first_free_slot(struct GameVars *game)
     s32 slot;
 
     slot = 0;
-    entry = game->unk1898;
+    entry = game->objects;
     for (; slot <= 0xFF; slot++)
     {
         if (entry[0] == 0)
@@ -1522,7 +1496,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(IRQ_SLOT_HBLANK, 0);
-    scene_free_objects((struct GameVars *)scene);
+    scene_free_objects((struct TransScene *)scene);
     child = scene->unk1CB8;
     if (child != 0)
     {

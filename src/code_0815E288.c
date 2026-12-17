@@ -11,6 +11,7 @@
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/cam_obj.h"
 
 extern struct Sys gSys;
 
@@ -139,34 +140,41 @@ struct TransIrisStep
     s32 bg2Priority;    /* BG2CNT priority before the iris */
 };
 
-/* The scene's hblank circle (code_081599D8 CamObj): centred on a point plus this offset. */
-struct TransIris
-{
-    u8 filler0[0x508];
-    s32 offsetX;
-    s32 offsetY;
-};
-
 struct TransScene
 {
-    u8 filler0[0x1C98];
-    struct TransChar *heroA;
-    struct TransChar *heroB;
-    s16 speed;
+    u8 filler0[0x1C - 0x0];
+    u8 tileBufs[3][2084]; /* tile buffer sets (code_081612F0 TileObj) */
+    s32 bg1OffsetX; /* BG1 offset added to the camera scroll, 24.8 fixed point */
+    s32 bg1OffsetY;
+    s32 bg3OffsetX; /* BG3 offset; BG0 scrolls at a quarter of it */
+    s32 bg3OffsetY;
+    void *objects[256];
+    struct TransChar *heroA; /* the lead character (code_0815CA80 LEAD_CHAR) */
+    struct TransChar *heroB; /* the second character */
+    s16 unk1CA0; /* speed passed to every object's update */
     u8 filler1CA2[0x1CA4 - 0x1CA2];
-    s32 camX;
-    s32 camY;
-    u8 filler1CAC[0x1CB4 - 0x1CAC];
+    s32 scrollX; /* BG1 scroll (camera), 24.8 fixed point */
+    s32 scrollY;
+    u8 filler1CAC[0x1CB0 - 0x1CAC];
+    u16 unk1CB0;
+    u8 filler1CB2[0x1CB4 - 0x1CB2];
     u16 flags;
-    u8 filler1CB6[0x1CBC - 0x1CB6];
-    struct TransIris *iris;
-    u8 filler1CC0[0x1E88 - 0x1CC0];
-    struct Anim *banner;        /* the five-part banner obj_anim_e620 moves */
-    struct Obj9 *group9;        /* nine more sprites (released by obj_release_children_9) */
-    u8 filler1E90[0x1E94 - 0x1E90];
-    void *step;                 /* the transition step running now */
-    u8 filler1E98[0x1EA2 - 0x1E98];
-    u8 sceneIndex;
+    u8 filler1CB6[0x1CB8 - 0x1CB6];
+    void *spriteObj1CB8; /* obj_update_sprites_e130 */
+    struct CamObj *cam; /* the camera object (cam_start_wobble, cam_follow_target) */
+    u8 filler1CC0[0x1CC2 - 0x1CC0];
+    u16 unk1CC2;
+    u8 filler1CC4[0x1E88 - 0x1CC4];
+    void *banner; /* five-part banner (obj_release_children_5) */
+    void *group9; /* nine more sprites (obj_release_children_9) */
+    void *window; /* text window (window_destroy) */
+    void *step; /* the transition step running now */
+    u8 filler1E98[0x1E9C - 0x1E98];
+    u16 unk1E9C;
+    u16 jumpSpeed; /* upward speed a jumping object starts with */
+    u8 filler1EA0[0x1EA2 - 0x1EA0];
+    u8 level; /* index into gSceneLayerSetupTable */
+    u8 filler1EA3;
 };
 
 #define BG2CNT_SHADOW (*(vu16 *)&gUnk_0200000C)
@@ -516,7 +524,7 @@ s32 transition_setup(struct Obj *prevStep, struct TransScene *scene)
     struct TransPos pos;
     struct TransPos *rel;
 
-    scene_init_objects((struct GameVars *)scene);
+    scene_init_objects(scene);
     sys = &gSys;
     sys->palMask = -1;
     heroA = scene->heroA;
@@ -529,11 +537,11 @@ s32 transition_setup(struct Obj *prevStep, struct TransScene *scene)
     ref.y = scene->heroB->posY;
     /* "*&pos": pos has to be addressable before it is used (it lives on the stack from here on) */
     *&pos = *(struct TransPos *)&scene->heroA->posX;
-    pos.x -= scene->camX;
+    pos.x -= scene->scrollX;
     rel = &pos;
-    rel->y -= scene->camY;
-    cam_setup_relative((struct CamObj *)scene->iris, (struct Pair *)(&ref), (struct Pair *)rel, 0x7E);
-    cam_enable_scroll((struct CamObj *)scene->iris);
+    rel->y -= scene->scrollY;
+    cam_setup_relative(scene->cam, (struct Pair *)(&ref), (struct Pair *)rel, 0x7E);
+    cam_enable_scroll(scene->cam);
     set_slot_target(0, 1, -1);
     REG_IME = 0;
     gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
@@ -568,7 +576,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
     const struct ClassVt *cls;
     struct Obj *next;
 
-    transition_scene_step((struct GameVars *)scene);
+    transition_scene_step(scene);
     switch (step->state)
     {
     case 0:
@@ -605,14 +613,14 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         if (--step->timer > 0)
         {
             scene->flags |= 1;
-            cam_set_factor((struct CamObj *)scene->iris, step->radius >> 8);
-            cam_build_line_table((struct CamObj *)scene->iris, (struct Pair *)(&scene->heroA->posX));
-            scene->iris->offsetX += step->stepX;
-            scene->iris->offsetY += step->stepY;
+            cam_set_factor(scene->cam, step->radius >> 8);
+            cam_build_line_table(scene->cam, (struct Pair *)(&scene->heroA->posX));
+            scene->cam->unk508 += step->stepX;
+            scene->cam->unk50C += step->stepY;
             step->radius -= step->shrink;
             if (step->radius <= 0x3200)
                 step->radius = 0x3200;
-            offsetX = scene->iris->offsetX >> 8;
+            offsetX = scene->cam->unk508 >> 8;
             if (offsetX > 10)
                 obj_set_sprite_kind((struct TransObj *)scene->heroA, 0);
             else if (offsetX > 4)
@@ -650,7 +658,7 @@ s32 transition_spawn_child(struct Obj *obj, u8 *game)
 
     if (obj->unk00 == 0)
     {
-        stepResult = transition_scene_step((struct GameVars *)game);
+        stepResult = transition_scene_step((struct TransScene *)game);
         if (stepResult == 1)
         {
             klass = obj->klass04;
@@ -773,7 +781,7 @@ static inline void trans_sync_cam(struct TransChar *obj, struct TransScene *scen
 {
     const struct TransClass *k = obj->klass;
 
-    k->fn1C((u8 *)obj + k->thisOffset18, &scene->camX);
+    k->fn1C((u8 *)obj + k->thisOffset18, &scene->scrollX);
 }
 
 static inline void trans_fade_step_call(struct TransFadeStep *step)
@@ -819,30 +827,30 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
         scene->flags &= ~1;
         if (obj_timer_e7c8((struct Group9 *)scene->group9) != 2)
             break;
-        scene->heroA->klass->fn14((u8 *)scene->heroA + scene->heroA->klass->thisOffset10, (u8 *)scene + 0x1C, scene->speed, &scene->camX, 0xC);
-        scene->heroB->klass->fn14((u8 *)scene->heroB + scene->heroB->klass->thisOffset10, (u8 *)scene + 0x840, scene->speed, &scene->camX, 0xC);
-        step->objA->klass->fn14((u8 *)step->objA + step->objA->klass->thisOffset10, (u8 *)scene + 0x1C, scene->speed, &scene->camX, 0xC);
-        step->objB->klass->fn14((u8 *)step->objB + step->objB->klass->thisOffset10, (u8 *)scene + 0x1C, scene->speed, &scene->camX, 0xC);
+        scene->heroA->klass->fn14((u8 *)scene->heroA + scene->heroA->klass->thisOffset10, (u8 *)scene + 0x1C, scene->unk1CA0, &scene->scrollX, 0xC);
+        scene->heroB->klass->fn14((u8 *)scene->heroB + scene->heroB->klass->thisOffset10, (u8 *)scene + 0x840, scene->unk1CA0, &scene->scrollX, 0xC);
+        step->objA->klass->fn14((u8 *)step->objA + step->objA->klass->thisOffset10, (u8 *)scene + 0x1C, scene->unk1CA0, &scene->scrollX, 0xC);
+        step->objB->klass->fn14((u8 *)step->objB + step->objB->klass->thisOffset10, (u8 *)scene + 0x1C, scene->unk1CA0, &scene->scrollX, 0xC);
         step->timer = 65;
         step->state++;
         break;
     case 1:
         {
-            s32 speed = scene->speed;
+            s32 speed = scene->unk1CA0;
 
             obj_move_by_speed((struct TransObj *)scene->heroA, speed);
         }
         {
-            s32 speed = scene->speed;
+            s32 speed = scene->unk1CA0;
 
             obj_move_by_speed((struct TransObj *)scene->heroB, speed);
         }
         trans_track_view(scene->heroA, (u8 *)scene + 0x1C);
         trans_track_view(scene->heroB, (u8 *)scene + 0x840);
-        scene->heroA->klass->fn1C((u8 *)scene->heroA + scene->heroA->klass->thisOffset18, &scene->camX);
-        scene->heroB->klass->fn1C((u8 *)scene->heroB + scene->heroB->klass->thisOffset18, &scene->camX);
-        step->objA->klass->fn14((u8 *)step->objA + step->objA->klass->thisOffset10, (u8 *)scene + 0x1C, scene->speed, &scene->camX, 0);
-        step->objB->klass->fn14((u8 *)step->objB + step->objB->klass->thisOffset10, (u8 *)scene + 0x1C, scene->speed, &scene->camX, 0);
+        scene->heroA->klass->fn1C((u8 *)scene->heroA + scene->heroA->klass->thisOffset18, &scene->scrollX);
+        scene->heroB->klass->fn1C((u8 *)scene->heroB + scene->heroB->klass->thisOffset18, &scene->scrollX);
+        step->objA->klass->fn14((u8 *)step->objA + step->objA->klass->thisOffset10, (u8 *)scene + 0x1C, scene->unk1CA0, &scene->scrollX, 0);
+        step->objB->klass->fn14((u8 *)step->objB + step->objB->klass->thisOffset10, (u8 *)scene + 0x1C, scene->unk1CA0, &scene->scrollX, 0);
         if (--step->timer > 0)
             break;
         bldReg = &gUnk_02000050;
@@ -869,9 +877,9 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
         step->fade += 0x200;
         if (step->fade <= 0x5000)
             break;
-        scene_free_objects((struct GameVars *)scene);
+        scene_free_objects(scene);
         slot_reset(0);
-        if (++scene->sceneIndex > 4)
+        if (++scene->level > 4)
         {
             bldReg = &gUnk_02000054;
             *bldReg = 0;
@@ -898,7 +906,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
     switch (step->state)
     {
     case 0:
-        if (scene->sceneIndex > 3)
+        if (scene->level > 3)
         {
             ((struct TransCharSprite *)scene->heroA->sprite)->unk0C = 0;
             ((struct TransCharSprite *)scene->heroB->sprite)->unk0C = 0;
@@ -907,21 +915,21 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             break;
         }
         {
-            s32 speed = scene->speed;
+            s32 speed = scene->unk1CA0;
 
             obj_move_by_speed((struct TransObj *)scene->heroA, speed);
         }
         {
-            s32 speed = scene->speed;
+            s32 speed = scene->unk1CA0;
 
             obj_move_by_speed((struct TransObj *)scene->heroB, speed);
         }
         trans_track_view(scene->heroA, (u8 *)scene + 0x1C);
         trans_track_view(scene->heroB, (u8 *)scene + 0x840);
-        scene->heroA->klass->fn1C((u8 *)scene->heroA + scene->heroA->klass->thisOffset18, &scene->camX);
-        scene->heroB->klass->fn1C((u8 *)scene->heroB + scene->heroB->klass->thisOffset18, &scene->camX);
-        distA = scene->heroA->posX - scene->camX;
-        distB = scene->heroB->posX - scene->camX;
+        scene->heroA->klass->fn1C((u8 *)scene->heroA + scene->heroA->klass->thisOffset18, &scene->scrollX);
+        scene->heroB->klass->fn1C((u8 *)scene->heroB + scene->heroB->klass->thisOffset18, &scene->scrollX);
+        distA = scene->heroA->posX - scene->scrollX;
+        distB = scene->heroB->posX - scene->scrollX;
         if (distA <= 0x103FF || distB <= 0x103FF)
             break;
         reg = &gUnk_02000050;
@@ -981,7 +989,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         cls->fn0C((u8 *)step + cls->thisOffset, 3);
         return 0;
     case 3:
-        transition_scene_step((struct GameVars *)scene);
+        transition_scene_step(scene);
         if (obj_timer_ea04(step->group) == 0)
             break;
         reg = &gUnk_02000050;
@@ -1004,7 +1012,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         step->state++;
         break;
     case 4:
-        transition_scene_step((struct GameVars *)scene);
+        transition_scene_step(scene);
         ((struct LineScroll *)gUnk_0300101C)->x = step->fade >> 8;
         step->fade += 0x400;
         if (step->fade > 0x5000)

@@ -212,8 +212,8 @@ void trail_follow_partner(struct Actor *body)
 void begin_tile_update(struct Actor *body)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000460, gWorkBuf + 0x3CD0, 0x20);
-    gModelCtx->unk28 = gModelCtx->unk2A;
-    gModelCtx->unk2A |= 0xFFFF;
+    gModelCtx->cells[14] = gModelCtx->cells[15];
+    gModelCtx->cells[15] |= 0xFFFF;
     task_create_list_48(update_layer_tiles, body);
     body->state = (void (*)(struct Actor *))update_pose_if_shown;
 }

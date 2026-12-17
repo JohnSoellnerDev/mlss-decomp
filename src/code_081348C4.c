@@ -200,8 +200,8 @@ void enter_wait_index_state(struct AppearObj *obj)
 void part_setup_render(struct AppearObj *obj)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000460, gWorkBuf + 0x3CD0, 0x20);
-    gModelCtx->unk28 = gModelCtx->unk2A;
-    gModelCtx->unk2A |= 0xFFFF;
+    gModelCtx->cells[14] = gModelCtx->cells[15];
+    gModelCtx->cells[15] |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);
     obj->unk4C = (void (*)(struct AppearObj *))part_spawn_timed;
 }

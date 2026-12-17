@@ -154,6 +154,7 @@ extern u32 gUnk_03001028;
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
+typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 static inline void obj_run_behavior(struct Obj *child)
 {
@@ -526,7 +527,7 @@ void *obj_init_empty(struct Obj *obj)
 
 /* Clears the low two bits of unk5A, copies the position triple at unk18 to unk30, stores (a, b, c)
    as the home triple at unk24, and sets bit 0 of unk5A when flag is non-zero. */
-void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, ByteArg flag)
+void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
 {
     u32 flagValue = flag.value;
     struct Triple *saved;
@@ -575,7 +576,7 @@ void obj_setup_move(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, 
 /* Puts the object in a board slot: sets its home position (homeX, homeY, homeZ, with homeFlag), then switches it to class mode 3 with offset. */
 void obj_setup_slot(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 offset, ByteArg homeFlag)
 {
-    obj_set_home_params(obj, homeX, homeY, homeZ, homeFlag);
+    obj_set_home_params(obj, homeX, homeY, homeZ, homeFlag.value);
     obj_set_class_38fa(obj, 3, offset);
 }
 

@@ -28,6 +28,8 @@ void thunk_set_r0_91_jump(void);
 #include "struct/menu_row_entry.h"
 #include "struct/party_data.h"
 #include "struct/sys.h"
+#include "struct/status_group.h"
+#include "struct/status_obj.h"
 
 extern struct Sys gSys;
 
@@ -119,60 +121,6 @@ extern const u8 gScreenTagOpen[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-
-/* The status screen task (status_obj_init). */
-struct StatusObj
-{
-    u8 filler0[0x18];
-    const u8 *classData;
-    u16 flag0 : 1;
-    u16 flag1 : 1;
-    u16 flag2 : 1;
-    u16 flag3 : 1;
-    u16 flag4 : 1;
-    u16 flag5 : 1;
-    u16 field6 : 6;
-    u16 rest12 : 4;
-    u16 mapLayout;
-    u8 filler20[0x22 - 0x20];
-    u8 unk22;
-    u8 unk23;
-    u16 unk24;
-    u8 filler26[0x2A - 0x26];
-    u16 objBusy[0x38];
-    s32 objX[0x38];
-    s32 objY[0x38];
-    u32 unk25C;
-    u8 filler260[0x264 - 0x260];
-    u16 unk264;
-    u16 unk266;
-    u16 packedSize;
-    u8 *packed;
-    u8 *bank0;
-    u8 *bank1;
-    u8 *bank2;
-    u8 *bank3;
-    u16 *langTiles;
-    void *driver;
-    u8 *gfx;
-    u32 gfxAligned;
-    void *small;
-    u8 filler294[0x296 - 0x294];
-    u16 unk296;
-    u16 unk298;
-    u16 unk29A;
-    u16 unk29C;
-    u8 filler29E[0x2A8 - 0x29E];
-    struct SplinePath animRecord;
-    void *menu;
-    void *map;
-    void *child;
-    u8 filler2C4[0x304 - 0x2C4];
-    u16 unk304;
-    const void *curRec;
-    u8 cleared[0xC0];
-    struct StatusSprite *objs[0x38];
-};
 
 /* One of the status screen's 0x38 sprites: its graphics, record and priority. */
 struct StatusObjRec
@@ -832,14 +780,14 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     sys->unk88A_5 = 1;
     slot_reset(0);
     frame_update();
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->cleared, 0xC0);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
     gUnk_03001008 = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
     *gUnk_03001008 |= 1;
     SET_FIELD(obj->driver, heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
     driver_tables_init(obj->driver, gDriverParams);
     SET_FIELD(obj->small, heap_alloc2(0x14, 0, gTagSmall, 1));
     SET_FIELD(obj->gfx, heap_alloc(0xF1F, 0, gTagGfx288, 1));
-    obj->gfxAligned = ((u32)obj->gfx + 0x1F) & ~0x1F;
+    obj->gfxAligned = (u8 *)(((u32)obj->gfx + 0x1F) & ~0x1F);
 
     tilemap = heap_alloc(0x800, 1, gTagTilemap, 1);
     p = tilemap;
@@ -861,15 +809,15 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     SET_FIELD(obj->packed, heap_alloc(obj->packedSize, 1, gTagUnpack, 1));
     gUnk_03000C84(gLangPackedPtrs[gSysLang], obj->packed);
 
-    SET_FIELD(obj->bank0, heap_alloc(0xA000, 1, gTagBanks, 1));
-    SET_FIELD(obj->bank1, obj->bank0 + 0x2000);
-    SET_FIELD(obj->bank2, obj->bank1 + 0x2000);
-    SET_FIELD(obj->bank3, obj->bank2 + 0x2000);
-    SET_FIELD(obj->langTiles, obj->bank3 + 0x2000);
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank0, obj->bank0, 0x400);
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank1, obj->bank1, 0x1000);
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank2, obj->bank2, 0xD80);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x10001, obj->bank3, 0x800);
+    SET_FIELD(obj->banks[0], heap_alloc(0xA000, 1, gTagBanks, 1));
+    SET_FIELD(obj->banks[1], obj->banks[0] + 0x2000);
+    SET_FIELD(obj->banks[2], obj->banks[1] + 0x2000);
+    SET_FIELD(obj->banks[3], obj->banks[2] + 0x2000);
+    SET_FIELD(obj->langTiles, obj->banks[3] + 0x2000);
+    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank0, obj->banks[0], 0x400);
+    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank1, obj->banks[1], 0x1000);
+    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank2, obj->banks[2], 0xD80);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x10001, obj->banks[3], 0x800);
     MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gLangTilePtrs[gSysLang], obj->langTiles, gLangTileBytes[gSysLang]);
     for (t = 0; t < (u32)(gLangTileBytes[gSysLang] >> 1); t++)
     {
@@ -901,7 +849,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     }
     gUnk_03000C78 = (u32)sub_0800063C;
 
-    slot = &obj->child;
+    slot = &obj->ptr2C0;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);
     task_insert((struct ListNode *)child, 8, (u8 *)gTagChild);
     *(const u8 **)(child + 0x18) = gClassStatusChild;
@@ -923,21 +871,21 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     obj->flag4 = 0;
     obj->flag2 = 0;
     obj->flag5 = 0;
-    obj->field6 = 0;
+    obj->group6 = 0;
     obj->mapLayout = 0x207;
     obj->unk22 = 0;
-    obj->unk23 = 0;
-    obj->unk24 = 0;
+    obj->mode23 = 0;
+    obj->timer24 = 0;
     gUnk_0300100C = 0;
-    obj->unk264 = 0;
-    obj->unk266 = 0;
-    obj->unk304 = 0;
-    obj->curRec = gRomObjCurRec;
+    obj->trackIdx = 0;
+    obj->trackWait = 0;
+    obj->tick = 0;
+    obj->curRec = (struct StatusRec *)gRomObjCurRec;
     obj->unk25C = 0;
-    obj->unk298 = 0;
-    obj->unk296 = 0;
-    obj->unk29C = 0;
-    obj->unk29A = 0;
+    obj->palCount[1] = 0;
+    obj->palCount[0] = 0;
+    obj->palLen[1] = 0;
+    obj->palLen[0] = 0;
     gUnk_02000008 = 0x1F08;
     return obj;
 }

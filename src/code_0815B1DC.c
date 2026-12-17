@@ -13,6 +13,7 @@
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/cam_obj.h"
 
 extern struct Sys gSys;
 
@@ -72,40 +73,41 @@ struct PoolEntry
     struct ClassVt *table;
 };
 
-/* The transition scene (code_081599D8 HblankFxState, code_0815E288 TransScene). */
-struct GameVars
+struct TransScene
 {
-    u8 filler0[0x1C];
-    u8 tileBufs[3][0x824];      /* tile buffer sets (code_081612F0 TileObj) */
-    s32 bg1OffsetX;             /* BG1 offset added to the camera scroll, 24.8 fixed point */
+    u8 filler0[0x1C - 0x0];
+    u8 tileBufs[3][2084]; /* tile buffer sets (code_081612F0 TileObj) */
+    s32 bg1OffsetX; /* BG1 offset added to the camera scroll, 24.8 fixed point */
     s32 bg1OffsetY;
-    s32 bg3OffsetX;             /* BG3 offset; BG0 scrolls at a quarter of it */
+    s32 bg3OffsetX; /* BG3 offset; BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
-    struct PoolEntry *objects[0x100];
-    struct CamChar *heroA;      /* the lead character (code_0815CA80 LEAD_CHAR) */
-    struct CamChar *heroB;      /* the second character */
-    s16 unk1CA0;                /* speed passed to every object's update */
+    void *objects[256];
+    struct TransChar *heroA; /* the lead character (code_0815CA80 LEAD_CHAR) */
+    struct TransChar *heroB; /* the second character */
+    s16 unk1CA0; /* speed passed to every object's update */
     u8 filler1CA2[0x1CA4 - 0x1CA2];
-    s32 scrollX;                /* BG1 scroll (camera), 24.8 fixed point */
+    s32 scrollX; /* BG1 scroll (camera), 24.8 fixed point */
     s32 scrollY;
     u8 filler1CAC[0x1CB0 - 0x1CAC];
     u16 unk1CB0;
     u8 filler1CB2[0x1CB4 - 0x1CB2];
-    u16 flags1CB4;              /* bit 0: the camera follows the lead character */
+    u16 flags;
     u8 filler1CB6[0x1CB8 - 0x1CB6];
-    void *spriteObj1CB8;        /* obj_update_sprites_e130 */
-    void *cam1CBC;              /* the camera object (cam_start_wobble, cam_follow_target) */
+    void *spriteObj1CB8; /* obj_update_sprites_e130 */
+    struct CamObj *cam; /* the camera object (cam_start_wobble, cam_follow_target) */
     u8 filler1CC0[0x1CC2 - 0x1CC0];
     u16 unk1CC2;
     u8 filler1CC4[0x1E88 - 0x1CC4];
-    void *banner;               /* five-part banner (obj_release_children_5) */
-    void *group9;               /* nine more sprites (obj_release_children_9) */
-    void *window;               /* text window (window_destroy) */
-    u8 filler1E94[0x1E9C - 0x1E94];
+    void *banner; /* five-part banner (obj_release_children_5) */
+    void *group9; /* nine more sprites (obj_release_children_9) */
+    void *window; /* text window (window_destroy) */
+    void *step; /* the transition step running now */
+    u8 filler1E98[0x1E9C - 0x1E98];
     u16 unk1E9C;
-    u16 jumpSpeed;              /* upward speed a jumping object starts with */
+    u16 jumpSpeed; /* upward speed a jumping object starts with */
     u8 filler1EA0[0x1EA2 - 0x1EA0];
-    u8 level;                   /* index into gSceneLayerSetupTable */
+    u8 level; /* index into gSceneLayerSetupTable */
+    u8 filler1EA3;
 };
 
 extern u8 gClassE7a0[];
@@ -180,7 +182,7 @@ extern u8 gGameMode;
    record of the level's setup (up to 256; the list ends at a record whose first word is 0) and
    clears the rest, uploads the three background maps into their tile buffers, creates the banner
    and group objects, and clears the window. Levels above 3 clear the game-mode bit 5. */
-void scene_init_objects(struct GameVars *scene)
+void scene_init_objects(struct TransScene *scene)
 {
     u8 *objRecord;
     void **groupSlot;
@@ -205,8 +207,8 @@ void scene_init_objects(struct GameVars *scene)
     for (; i < 0x100; i++)
         scene->objects[i] = 0;
 
-    scene->heroA = (struct CamChar *)scene->objects[0];
-    scene->heroB = (struct CamChar *)scene->objects[1];
+    scene->heroA = scene->objects[0];
+    scene->heroB = scene->objects[1];
 
     obj_setup_tiles(scene->tileBufs[0], gSceneLayerSetupTable[scene->level].bg1Map,
                     (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, (void *)0x0600A000,
@@ -276,7 +278,7 @@ struct GameModeBit6
 /* Frees everything the transition scene owns: each pooled object through its class's
    destructor, then the banner, the nine-sprite group, the text window and the three tile
    buffer sets' tiles. */
-void scene_free_objects(struct GameVars *scene)
+void scene_free_objects(struct TransScene *scene)
 {
     struct PoolEntry *obj;
     struct ClassVt *table;
@@ -317,7 +319,7 @@ void scene_free_objects(struct GameVars *scene)
     obj_free_tile_bufs((struct TileObj *)scene->tileBufs[2]);
 }
 
-s32 transition_scene_step(struct GameVars *game)
+s32 transition_scene_step(struct TransScene *game)
 {
     s32 result;
     struct StepPos cam;
@@ -348,15 +350,15 @@ s32 transition_scene_step(struct GameVars *game)
         u32 follow;
 
         (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0);
-        mode = game->flags1CB4;
+        mode = game->flags;
         follow = 1;
         follow &= mode;
         if (follow)
         {
-            cam_scroll_anim(game->cam1CBC, ((struct GameModeBit6 *)&gGameMode)->bit6);
+            cam_scroll_anim(game->cam, ((struct GameModeBit6 *)&gGameMode)->bit6);
             if (((*hero)->flags ^ 1) & 1)
             {
-                s32 v = *(s32 *)((u8 *)game->cam1CBC + 0x508) >> 8;
+                s32 v = game->cam->unk508 >> 8;
 
                 if (v > 10)
                     obj_set_sprite_kind((struct TransObj *)(*hero), 0);
@@ -370,7 +372,7 @@ s32 transition_scene_step(struct GameVars *game)
             *(struct StepPos *)pos = *(struct StepPos *)&((struct StepChar *)game->heroA)->x;
             pos[0] -= game->scrollX;
             pos[1] -= game->scrollY;
-            cam_follow_target(game->cam1CBC, (struct Pair *)pos);
+            cam_follow_target(game->cam, (struct Pair *)pos);
         }
         obj_update_y_limit((struct TransObj *)game->heroA, (struct TileObj *)game->tileBufs[0]);
     }
@@ -477,7 +479,7 @@ s32 transition_scene_step(struct GameVars *game)
             }
             break;
         case 9:
-            if (cam_target_within_range(game->cam1CBC, (struct Pair *)(&obj->x), (struct Pair *)(&((struct StepChar *)game->heroA)->x)))
+            if (cam_target_within_range(game->cam, (struct Pair *)(&obj->x), (struct Pair *)(&((struct StepChar *)game->heroA)->x)))
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 7);
             if (obj_overlap_box((struct SceneObj *)game->objects[i], (struct SceneObj *)game->heroA))
             {
@@ -564,7 +566,7 @@ s32 transition_scene_step(struct GameVars *game)
                 struct StepObj *dead;
 
                 set_slot_value(0x51, -1);
-                cam_start_scroll_to(game->cam1CBC, 0x10000);
+                cam_start_scroll_to(game->cam, 0x10000);
                 dead = (struct StepObj *)game->objects[i];
                 if (dead != NULL)
                     dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -600,7 +602,7 @@ s32 transition_scene_step(struct GameVars *game)
 /* Centres the scene's camera (BG1 scroll) between the two characters: 120 px left of and 140 px
    above their midpoint, kept within 0..(level width - 1) * 256 px horizontally (the level's
    gSceneLayerSetupTable entry gives its width in 256 px units) and 0..96 px vertically. */
-void camera_follow_chars(struct GameVars *scene)
+void camera_follow_chars(struct TransScene *scene)
 {
     /* the character slots are read as words, so they are read again after the scroll store */
     u32 *heroA = (u32 *)&scene->heroA;
@@ -730,7 +732,7 @@ void *obj_spawn_by_kind(void *game, u8 *record)
    three tile rings from the camera scroll, and writes the BG0/BG1/BG3 scroll and BLDCNT shadows. */
 void update_bg_scroll_shadows(void *node)
 {
-    struct GameVars *game = *(struct GameVars **)((u8 *)node + 0x14);
+    struct TransScene *game = *(struct TransScene **)((u8 *)node + 0x14);
     struct Sys *sys;
     u32 *oamCurSlot;
     struct ListHeadX *list;
@@ -864,7 +866,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         if (obj->timer & 0x100)
         {
             set_slot_value(0x2F, -1);
-            obj->vy = -((struct GameVars *)gUnk_03001020)->jumpSpeed;
+            obj->vy = -((struct TransScene *)gUnk_03001020)->jumpSpeed;
             obj->state = 3;
         }
         else if (obj->posY >= obj->floorY)
@@ -883,7 +885,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
 
             obj->timer &= ~0x100;
             if (obj->kind == 0)
-                cam_start_wobble(((struct GameVars *)gUnk_03001020)->cam1CBC, (s16)obj->vy);
+                cam_start_wobble(((struct TransScene *)gUnk_03001020)->cam, (s16)obj->vy);
             slope = view_angle((void *)view, (s32)obj->unk04 - 0x800, (s32)obj->unk04 + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {

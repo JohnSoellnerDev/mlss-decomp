@@ -19,6 +19,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
+#include "struct/model_ctx.h"
 
 extern struct Sys gSys;
 
@@ -130,12 +131,6 @@ struct WorldView
     struct MapEntry *curEntry;
 };
 
-struct LayerCtx
-{
-    u8 filler0[0x0C];
-    u16 cells[16];          /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
-};
-
 /* The task begin_tile_update starts for update_layer_tiles. */
 struct LayerTileTask
 {
@@ -144,7 +139,7 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-extern struct LayerCtx *gModelCtx;
+extern struct ModelCtx *gModelCtx;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 extern u8 gUnk_02000280[];         /* OBJ palette shadow: 16 palettes of 0x20 bytes */

@@ -10,6 +10,7 @@
 #include "text/text_window.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/status_obj.h"
 
 extern struct Sys gSys;
 
@@ -103,57 +104,6 @@ struct StatusRec
     u16 a;
     u16 b;
     u16 c;
-};
-
-/* The status screen task (status_obj_init). */
-struct StatusObj
-{
-    u8 state0;
-    u8 filler1[0x1C - 0x1];
-    u16 flag0 : 1; /* scrolls the screen */
-    u16 flag1 : 1; /* plays the text track */
-    u16 flag2 : 1; /* the path of sprite 1 is done */
-    u16 flag3 : 1; /* window 0 follows sprite 1 */
-    u16 flag4 : 1; /* the windows follow sprite 1 vertically */
-    u16 flag5 : 1; /* the sprite of the menu is allocated */
-    u16 group6 : 6;
-    u16 rest12 : 4;
-    u16 mapLayout;
-    u8 filler20[0x22 - 0x20];
-    u8 unk22;
-    u8 mode23;
-    s16 timer24;
-    u16 timerLen26;
-    u16 unk28;
-    u16 objBusy[0x38];
-    s32 objX[0x38];
-    s32 objY[0x38];
-    s32 unk25C;
-    s32 unk260;
-    u16 trackIdx;
-    u16 trackWait;
-    u16 packedSize;
-    u8 *packed;
-    u8 *banks[4];
-    u16 *langTiles;
-    void *driver;
-    u8 *gfx;
-    u8 *gfxAligned;
-    void *small;
-    u8 palSlot[2];
-    u16 palCount[2];
-    u16 palLen[2];
-    u8 filler29E[0x2A0 - 0x29E];
-    u16 *palSrc[2];
-    struct SplinePath animRecord;
-    void *menu;
-    void *map;
-    void *child;
-    u16 palCur[2][16];
-    u16 tick;
-    struct StatusRec *curRec;
-    struct StatusGroup groups[48];
-    struct StatusSprite *objs[0x38];
 };
 
 /* The flag byte of struct StatusScroll on its own, read and written as a byte. */

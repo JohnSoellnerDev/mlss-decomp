@@ -12,6 +12,7 @@
 #include "gfx/sprite_list.h"
 #include "struct/sys.h"
 #include "actor/actor_candidates.h"
+#include "struct/model_ctx.h"
 
 extern struct Sys gSys;
 
@@ -23,15 +24,9 @@ struct PartTileTask
     struct Part *part;
 };
 
-struct TileMap
-{
-    u8 filler0[0xC];
-    u16 cells[16];          /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
-};
-
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
-extern struct TileMap *gModelCtx;
+extern struct ModelCtx *gModelCtx;
 
 
 

@@ -88,9 +88,13 @@ extern void *const gEntityModeDataTable[];
 
 struct ObjList
 {
-    u8 filler0[0x28];
-    struct Entity *entries[(0x208 - 0x28) / 4];
+    u8 filler0[0x28 - 0x0];
+    struct Entity *entries[120];
     u8 unk208;
+    u8 filler209[0x25C - 0x209];
+    u32 unk25C;
+    u8 filler260[0x304 - 0x260];
+    void *table304;
 };
 
 struct SubFlags

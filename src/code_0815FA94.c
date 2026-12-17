@@ -39,22 +39,22 @@ struct TileRing
 
 struct GameVars
 {
-    u8 filler0[0x1898];
-    void *unk1898[0x100];
-    struct SceneObj *unk1C98;
+    u8 filler0[0x1898 - 0x0];
+    void *objects[256];
+    struct SceneObj *unk1C98; /* the lead character the camera follows */
     u8 filler1C9C[0x1CAC - 0x1C9C];
-    void *unk1CAC;
-    u8 filler1CB0[4];
-    void *unk1CB4;
-    s32 unk1CB8;
-    s32 unk1CBC;
-    u8 filler1CC0[4];
+    void *unk1CAC; /* transition scene object, stored by store_at_1cac */
+    u8 filler1CB0[0x1CB4 - 0x1CB0];
+    void *unk1CB4; /* camera object, placed by sub_0815A054 */
+    s32 unk1CB8; /* camera scroll X, 8.8 fixed point */
+    s32 unk1CBC; /* camera scroll Y */
+    u8 filler1CC0[0x1CC4 - 0x1CC0];
     u16 unk1CC4;
     u8 filler1CC6[0x1F20 - 0x1CC6];
     u8 unk1F20;
-    u8 filler1F21[7];
-    s16 unk1F28;
-    u16 unk1F2A;
+    u8 filler1F21[0x1F28 - 0x1F21];
+    s16 unk1F28; /* sound id last started by game_set_1f28; 0 once its cooldown ends */
+    u16 unk1F2A; /* frames left on that sound's cooldown (game_set_1f28 sets 0x5A) */
 };
 
 struct Attr1F
@@ -981,10 +981,10 @@ void store_at_1e94(u8 *game, void *child)
 struct SceneObj *pool_find_kind1_2(struct GameVars *game, s32 kind)
 {
     s32 i = 0;
-    void **slot = game->unk1898;
+    void **slot = game->objects;
     struct SceneObj *obj;
 
-    /* Returns the first object in the game's object pool (unk1898, 0x100 slots) whose kind (unk25)
+    /* Returns the first object in the game's object pool (objects, 0x100 slots) whose kind (unk25)
        is kind, or 0 if there is none. */
     for (; i <= 0xFF; i++)
     {
@@ -996,7 +996,7 @@ struct SceneObj *pool_find_kind1_2(struct GameVars *game, s32 kind)
 }
 
 /* Spawns an object of the kind described by spec in the first free slot of the game's object pool
-   (unk1898, 0x100 entries), stores it there and returns it. */
+   (objects, 0x100 entries), stores it there and returns it. */
 void *sub_081604EC(struct GameVars *game, u8 *spec)
 {
     s32 i;
@@ -1004,7 +1004,7 @@ void *sub_081604EC(struct GameVars *game, u8 *spec)
 
     for (i = 0; i < 0x100; i++)
     {
-        if (game->unk1898[i] == 0)
+        if (game->objects[i] == 0)
         {
             slot = i;
             goto found;
@@ -1012,17 +1012,17 @@ void *sub_081604EC(struct GameVars *game, u8 *spec)
     }
     slot = -1;
 found:
-    return game->unk1898[slot] = obj_spawn_by_kind(game, spec);
+    return game->objects[slot] = obj_spawn_by_kind(game, spec);
 }
 
-/* Index of the first empty slot in the game's object pool (GameVars.unk1898, 0x100 entries), or -1 if the pool is full. */
+/* Index of the first empty slot in the game's object pool (GameVars.objects, 0x100 entries), or -1 if the pool is full. */
 s32 pool_first_free_slot_3(struct GameVars *game)
 {
     s32 slot;
 
     for (slot = 0; slot < 0x100; slot++)
     {
-        if (game->unk1898[slot] == 0)
+        if (game->objects[slot] == 0)
             return slot;
     }
     return -1;

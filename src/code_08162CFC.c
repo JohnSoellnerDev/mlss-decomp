@@ -254,7 +254,7 @@ static inline void triple_add(struct Triple *a, struct Triple *b)
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 extern s16 gUnk_0300102C;
-void obj_set_home_params(struct BigObj *obj, u32 x, u32 y, u32 z, SlotFlagArg flag);
+void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag);
 
 /* Eased (cubic) from `from` to `to` over n frames, at frame t: from + (to - from) * (3s^2 - 2s^3)
  * with s = t / n. Each of the two terms fetches the divide routine into its own pointer. */
@@ -368,7 +368,7 @@ u32 obj_script_step(struct BigObj *obj)
             case 0x15:
                 obj->unk56 = 1;
                 if (cmd == 0x15)
-                    obj_set_home_params(obj, obj->unk18 + (((s16 *)obj->unk44)[obj->unk48] << 8),
+                    obj_set_home_params((struct Obj *)obj, obj->unk18 + (((s16 *)obj->unk44)[obj->unk48] << 8),
                                         obj->unk1C + (((s16 *)obj->unk44)[obj->unk48 + 1] << 8),
                                         obj->unk20 + (((s16 *)obj->unk44)[obj->unk48 + 2] << 8), (u8)1);
                 else
@@ -378,7 +378,7 @@ u32 obj_script_step(struct BigObj *obj)
                     s32 z = ((s16 *)obj->unk44)[obj->unk48 + 2] << 8;
                     u8 four = cmd == 4;
 
-                    obj_set_home_params(obj, x, y, z, four);
+                    obj_set_home_params((struct Obj *)obj, x, y, z, four);
                 }
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48 + 3];
                 obj->unk48 += 4;
@@ -386,14 +386,14 @@ u32 obj_script_step(struct BigObj *obj)
                 goto set_state;
             case 0x14:
                 obj->unk56 = 1;
-                obj_set_home_params(obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C, obj->unk20, (u8)1);
+                obj_set_home_params((struct Obj *)obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C, obj->unk20, (u8)1);
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48 + 1];
                 obj->unk48 += 2;
                 next = 3;
                 goto set_state;
             case 5:
             case 0x18:
-                obj_set_home_params(obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C,
+                obj_set_home_params((struct Obj *)obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C,
                                     ((s16 *)obj->unk44)[obj->unk48 + 1] << 8, (u8)0);
                 tween_groups_obj_start_move(obj, ((s16 *)obj->unk44)[obj->unk48 + 2],
                                             ((s16 *)obj->unk44)[obj->unk48 + 3], cmd == 0x18);
