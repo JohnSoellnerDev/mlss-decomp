@@ -14,37 +14,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
 #include "struct/pair_sub.h"
-
-struct PairObj
-{
-    u8 filler0[0x28];
-    struct PairSub *entries[0x20];
-    void *slots[8];
-    u8 filler0C8[0xFB - 0xC8];
-    u8 flagsFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x200 - 0x102];
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 select20B;
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;
-    u8 filler247[0x248 - 0x247];
-    s16 pixX;
-    s16 pixY;
-    u8 filler24C[0x250 - 0x24C];
-    s8 step250;
-    u8 filler251[0x26B - 0x251];
-    u8 flags26B;
-    u8 filler26C[0x26E - 0x26C];
-    s16 field26E;
-    u8 filler270[0x272 - 0x270];
-    u16 timer272;
-};
+#include "struct/pair_obj.h"
 
 struct Bit1Clear
 {

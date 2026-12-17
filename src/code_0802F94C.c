@@ -26,6 +26,7 @@
 #include "field/obj_move.h"
 #include "struct/sys.h"
 #include "struct/pair_sub.h"
+#include "struct/pair_obj.h"
 
 extern struct Sys gSys;
 
@@ -116,62 +117,6 @@ struct PairAnim
 {
     u8 filler0[0x10];
     struct PairAnimSrc *src10;
-};
-
-struct PairObj
-{
-    u8 filler0[0x1C];
-    struct PairAnim *anim;
-    u8 filler20[0x28 - 0x20];
-    struct PairSub *entries[32];
-    u8 filler0A8[0xE0 - 0xA8];
-    u32 e0;
-    u32 e4;
-    u8 filler0E8[0xF9 - 0xE8];
-    u8 flagF9;
-    u8 filler0FA;
-    u8 flagFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x10B - 0x102];
-    u8 entryCount;
-    u8 filler10C[2];
-    u8 idx10E;
-    u8 filler10F;
-    u8 idx110;
-    u8 idx111;
-    u8 filler112[2];
-    u8 idx114;
-    u8 idx115;
-    u8 idx116;
-    u8 idx117;
-    u8 filler118[2];
-    u8 idx11A;
-    u8 filler11B[0x12A - 0x11B];
-    u8 byte12A;
-    u8 filler12B[0x200 - 0x12B];
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;        // bits 2-4: the pair's current action (0-6, see pair_kind8_step)
-    u8 filler247[0x248 - 0x247];
-    u16 pixX;
-    u16 pixY;
-    u8 filler24C[0x264 - 0x24C];
-    u32 unk264;
-    u8 filler268[0x26E - 0x268];
-    u16 half26E;
-    u8 filler270[0x286 - 0x270];
-    u16 mapWidth;       // pixels
-    u16 mapHeight;
-    u8 filler28A[0x2B8 - 0x28A];
-    u8 flags2B8;
-    u8 filler2B9[0x304 - 0x2B9];
-    u8 *world304;       // the map tile_query reads
 };
 
 void obj_enter_stage3_unlink(void *sub);
@@ -624,9 +569,9 @@ void pair_start_state_10(struct PairObj *obj)
         jumpHeight = maxHeight;
 
     /* flagFB bit 2 halves the gravity and stretches the jump from 8 to 14 frames. */
-    motion_obj_set_move_target((struct FieldObj *)obj->subB, jumpHeight, 0xEE >> (((u32)obj->flagFB << 29) >> 31), obj->move100);
+    motion_obj_set_move_target((struct FieldObj *)obj->subB, jumpHeight, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
-        (obj->flagFB & 4) ? 0xE : 8);
-    ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
+        (obj->flagsFB & 4) ? 0xE : 8);
+    ((struct Bit7Bits *)&obj->select20B)->bit7 = 1;
     set_slot_value(0x2B, -1);
 }

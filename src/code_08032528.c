@@ -28,6 +28,7 @@
 #include "struct/hit_entry.h"
 #include "menu/item_use.h"
 #include "struct/pair_sub.h"
+#include "struct/pair_obj.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -35,46 +36,6 @@ struct Hi3BitsP
     u8 lo5 : 5;
     u8 hi3 : 3;
 } __attribute__((packed));
-
-struct PairObj
-{
-    u8 filler0[0x28];
-    struct PairSub *entries[32];
-    u8 filler0A8[0xD0 - 0xA8];
-    u16 *keysD0;  /* bits 4-7: the d-pad */
-    u8 filler0D4[0xFB - 0xD4];
-    u8 flagFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x134 - 0x102];
-    struct HitEntry hits[16];
-    u8 filler1F4[0x200 - 0x1F4];
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u8 flags208;
-    u8 filler209;
-    u8 flags20A;
-    u8 select20B;
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;
-    u8 filler247;
-    s16 pixX;
-    s16 pixY;
-    u8 filler24C[0x251 - 0x24C];
-    u8 count251;
-    u8 field252;
-    u8 filler253;
-    s32 field254;
-    u16 field258;
-    s16 speed25A;
-    u8 field25C;
-    u8 filler25D[0x26E - 0x25D];
-    u16 timer26E;
-    u8 filler270[0x272 - 0x270];
-    u16 field272;
-    u8 filler274[0x304 - 0x274];
-    void *map304;
-};
 
 /* bits 5-7 of the pair object byte +0x246 (state246) */
 struct PairState246Bits
@@ -235,10 +196,10 @@ void pair_start_state_1d(struct PairObj *obj)
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
-    motion_obj_set_move_target((struct FieldObj *)obj->subB, jumpHeight, PAIR_JUMP_GRAVITY >> (((u32)obj->flagFB << 29) >> 31),
+    motion_obj_set_move_target((struct FieldObj *)obj->subB, jumpHeight, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
         obj->move100);
     contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
-        (obj->flagFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+        (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
     ((struct Bit7Bits *)&obj->select20B)->bit7 = 1;
     set_slot_value(0x2B, -1);
 }
