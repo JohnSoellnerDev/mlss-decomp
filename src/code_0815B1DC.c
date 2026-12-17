@@ -5,6 +5,7 @@
 #include "struct/class_vt.h"
 #include "struct/class_obj.h"
 #include "struct/sprite_obj.h"
+#include "effect/effect_scene.h"
 #include "struct/step_vt.h"
 #include "struct/game_mode_flags.h"
 #include "gfx/sprite_parts.h"
@@ -101,7 +102,6 @@ u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 struct TileObj;
 void obj_free_tile_bufs(struct TileObj *obj);
-u32 view_coord(u32 a, s32 b);
 extern const u8 gHeapTagSpawnE8e0A[];
 extern const u8 gHeapTagSpawnE8e0B[];
 extern const u8 gHeapTagSpawnE8a0[];
@@ -804,7 +804,6 @@ u32 obj_command(struct ClassObj *obj, u32 view, u16 speed, u32 cmd_arg, u8 cmd)
     return 0;
 }
 
-s32 view_angle(void *view, s32 x, s32 y);
 /* Steps a jumping object by its state: idle (0, 9), ready on the ground (2: the jump button sets
    timer bit 8, a press jumps and the sprite tilts to the slope under it), in the air (3: lands, wobbles
    the camera for kind 0 and either goes back to ready or slides (4) on a steep slope), slides until
@@ -843,9 +842,9 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         else if (obj->posY >= obj->floorY)
         {
             if (obj->kind == 0)
-                angle = -view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
+                angle = -view_angle((struct TileObj *)view, obj->posX - 0x800, obj->posX + 0x800);
             else if (obj->kind == 1)
-                angle = -view_angle((void *)view, obj->posX - 0x400, obj->posX + 0x400);
+                angle = -view_angle((struct TileObj *)view, obj->posX - 0x400, obj->posX + 0x400);
             obj_get_sprite((struct TransObj *)obj)->unk0C = angle << 8;
         }
         break;
@@ -857,7 +856,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
             obj->timer &= ~0x100;
             if (obj->kind == 0)
                 cam_start_wobble(((struct TransScene *)gUnk_03001020)->cam, (s16)obj->vy);
-            slope = view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
+            slope = view_angle((struct TileObj *)view, obj->posX - 0x800, obj->posX + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
                 obj->state = 2;
@@ -1004,7 +1003,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
         break;
     default:
         /* obj->angle holds the ground height under the object here (24.8 fixed point) */
-        obj->angle = ((s16)view_coord(ground, obj->posX) << 8);
+        obj->angle = (view_coord((struct TileObj *)ground, obj->posX) << 8);
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
