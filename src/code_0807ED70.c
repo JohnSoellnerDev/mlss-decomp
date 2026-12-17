@@ -25,6 +25,7 @@
 #include "struct/world.h"
 #include "struct/sprite_obj.h"
 #include "struct/actor_part.h"
+#include "struct/sprite_node.h"
 
 extern struct World *gWorld;
 
@@ -41,18 +42,6 @@ struct OamRow
     u16 hw6;
     u8 filler8[8];
     struct OamRow *next;
-};
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    u32 unk4;
-    u32 unk8;
-    union
-    {
-        u8 flags0C;
-        u32 unkC;
-    } u0C;
 };
 
 /* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: the s16 hero index at
@@ -1063,10 +1052,10 @@ struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc)
     state->nodeFree = node->next;
     node->next = state->nodeUsed;
     state->nodeUsed = node;
-    ((struct Lo5 *)&node->u0C.flags0C)->lo5 = 0;
+    ((struct Lo5 *)&node->z)->lo5 = 0;
     desc->node = node;
-    node->unk4 = desc->value;
-    node->unk8 = (u32)&desc->unkC;
+    node->callback = (void (*)(void *))desc->value;
+    node->unk8 = (struct SpriteNode **)(u32)&desc->unkC;
     return node;
 }
 
@@ -1079,7 +1068,7 @@ struct SpriteNode *sprite_node_take(void)
     state->nodeFree = node->next;
     node->next = state->nodeUsed;
     state->nodeUsed = node;
-    ((struct Lo5 *)&node->u0C.flags0C)->lo5 = 0;
+    ((struct Lo5 *)&node->z)->lo5 = 0;
     return node;
 }
 
@@ -1113,9 +1102,9 @@ struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z)
 
     ((struct SpriteState *)gWorld)->nodePool = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
-    node->unk4 = x;
-    node->unk8 = y;
-    node->u0C.unkC = z;
+    node->callback = (void (*)(void *))x;
+    node->unk8 = (struct SpriteNode **)y;
+    node->z = z;
     return node;
 }
 
