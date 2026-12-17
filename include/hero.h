@@ -2,6 +2,12 @@
 #define GUARD_HERO_H
 
 #include "global.h"
+#include "struct/cc_bits.h"
+#include "struct/hero_data_flag_bits.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_span.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/sprite_mirror_byte.h"
 
 struct HeroSprite
 {
@@ -15,12 +21,6 @@ struct HeroSprite
     u8 unk21; /* current animation (set by obj_load_record) */
 };
 
-struct HeroSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
 
 struct HeroData
 {
@@ -36,38 +36,10 @@ struct HeroData
     u8 flags111;
 };
 
-struct SpriteMirrorByte
-{
-    u8 lo6 : 6;
-    u8 mirror : 1;
-    u8 hi : 1;
-};
 
-struct HeroDataFlagBits
-{
-    u8 unk0 : 1;
-    u8 partnerLinked : 1;
-    u8 unk2 : 6;
-};
 
-struct HeroFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-};
 
-struct CcBits
-{
-    u8 lo7 : 7;
-    u8 top : 1;
-};
 
-struct HeroSpan
-{
-    s16 a;
-    s16 b;
-};
 
 struct HeroBody
 {

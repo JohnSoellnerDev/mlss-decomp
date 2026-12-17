@@ -2,35 +2,16 @@
 #define ACTION_OBJ_H
 
 #include "global.h"
+#include "struct/action_flag_bits.h"
+#include "struct/action_record.h"
+#include "struct/half_bit0.h"
+#include "struct/half_bit4.h"
+#include "struct/layout_node.h"
+#include "struct/layout_offsets.h"
 
-struct HalfBit4
-{
-    u16 lo : 4;
-    u16 bit4 : 1;
-    u16 hi : 11;
-};
 
-struct HalfBit0
-{
-    u16 bit0 : 1;
-    u16 hi : 15;
-};
 
-struct LayoutNode
-{
-    struct LayoutNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-};
 
-struct LayoutOffsets
-{
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-};
 
 struct ActionPart
 {
@@ -52,29 +33,7 @@ struct ActionPart
     u16 flags;
 };
 
-struct ActionRecord
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x16 - 0x13];
-    u16 unk16;
-    u8 filler18[0x1E - 0x18];
-    u8 unk1E;
-    u8 filler1F;
-    u8 display;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-};
 
-struct ActionFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 high : 4;
-};
 
 struct SpriteTake
 {
