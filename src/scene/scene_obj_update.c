@@ -431,7 +431,7 @@ void scene_obj_update(struct SceneObj *obj)
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08034884((struct PairObj *)obj, (struct PairPart *)obj->sub204);
+                sub_08034884((struct PairObj *)obj, (struct PairSub *)obj->sub204);
                 MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 1;
             }
             break;

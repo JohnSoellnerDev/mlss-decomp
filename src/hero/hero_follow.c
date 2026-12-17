@@ -1027,13 +1027,13 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
     case 8:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
         if (sub->unk33E != -1 && (obj->subs[sub->unk33E]->unk20E & 0x38) == 0x20)
-            sub_08034710((struct PairObj *)obj, (struct PairPart *)sub);
+            sub_08034710((struct PairObj *)obj, (struct PairSub *)sub);
         else
             sub_08033BAC((struct PairObj *)obj, (struct PairSub *)sub);
         break;
     case 10:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-        sub_08034884((struct PairObj *)obj, (struct PairPart *)sub);
+        sub_08034884((struct PairObj *)obj, (struct PairSub *)sub);
         break;
     case 13:
         reset_slot_50((struct SceneObj *)obj);
