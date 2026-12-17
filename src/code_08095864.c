@@ -19,6 +19,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "struct/actor.h"
+#include "struct/world.h"
 
 struct PartnerObj;
 
@@ -99,24 +100,6 @@ struct WorldInputBits
     u8 hi6 : 6;
 };
 
-struct World
-{
-    u8 filler0[0x0C];
-    u8 flags;
-    u8 filler0D[0x58 - 0x0D];
-    struct ActorPart *list[6];
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
-    u8 filler78[0x7C - 0x78];
-    struct ActorPart *parts;
-    u8 filler80[0x2C0 - 0x80];
-    u8 input;
-    u8 filler2C1[0x2DC - 0x2C1];
-    struct ActionEntry *curEntry;
-    u8 filler2E0[0x34E - 0x2E0];
-    u8 heroEffect[2]; // per hero (~HeroData.slot): index into gEffectCodeTable
-};
-
 extern struct World *gWorld;
 extern u8 *gParty;
 extern const u16 gEffectCodeTable[];
@@ -139,7 +122,7 @@ u32 actor_init_linked(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
 
-    ((struct WorldFlagBits *)&gWorld->flags)->moving = 1;
+    ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 1;
     body->paramA8 = 0;
     partner = body->owner;
     anim = body->anim;
@@ -189,7 +172,7 @@ void pick_random_partner(struct Actor *body)
     /* two list slots per pass */
     for (slot = 0; slot < 6; slot += 2)
     {
-        candidate = &gWorld->list[slot]->body;
+        candidate = &gWorld->slots[slot]->body;
         if ((candidate->mode & 6) == 4 && candidate != body)
         {
             if (candidate->posZ < ((s32)body->unk47 << 8))
@@ -203,7 +186,7 @@ void pick_random_partner(struct Actor *body)
             }
         }
         next = slot + 1;
-        candidate = &gWorld->list[next]->body;
+        candidate = &gWorld->slots[next]->body;
         if ((candidate->mode & 6) == 4 && candidate != body)
         {
             if (candidate->posZ < ((s32)body->unk47 << 8))
@@ -251,8 +234,8 @@ void partner_move_a(struct Actor *body)
     s32 screenY;
     u16 savedC8;
 
-    heroA = &world->heroA->body;
-    heroB = &world->heroB->body;
+    heroA = &world->slots[6]->body;
+    heroB = &world->slots[7]->body;
     partner = body->owner;
 
     step_motion_d(body);
@@ -265,7 +248,7 @@ void partner_move_a(struct Actor *body)
     if (screenY + (s8)body->unk45 <= 0 || screenY + (s8)body->unk44 > 0xEF)
     {
         body->state = 0;
-        ((struct WorldFlagBits *)&gWorld->flags)->moving = 0;
+        ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
         return;
     }
     if (search_frame_pairs(body, partner) == 0)
@@ -327,7 +310,7 @@ void move_until_offscreen(struct Actor *body)
     if (screenY + (s8)body->unk45 <= 0 || screenY + (s8)body->unk44 > 0xEF)
     {
         body->state = 0;
-        ((struct WorldFlagBits *)&gWorld->flags)->moving = 0;
+        ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
     }
 }
 
@@ -429,8 +412,8 @@ u32 pair_begin(struct Actor *body)
 
     entry = *party - (data->slot * 0x3C + 0x3C);
     data->damageScale = *(u16 *)(entry + 0x2A);
-    hero_a_body = &gWorld->heroA->body;
-    hero_b_body = &gWorld->heroB->body;
+    hero_a_body = &gWorld->slots[6]->body;
+    hero_b_body = &gWorld->slots[7]->body;
     partner = body->owner;
     hero_b_body->owner = partner;
     hero_a_body->owner = partner;
@@ -466,9 +449,9 @@ void pair_place_targets(struct Actor *body)
      * do-while(0) block; hero A is skipped unless its mode bits 1-2 are 2. */
     do
     {
-        hero_a = gWorld->heroA;
+        hero_a = gWorld->slots[6];
         body_a = &hero_a->body;
-        body_b = &gWorld->heroB->body;
+        body_b = &gWorld->slots[7]->body;
         mode_a = &hero_a->body.mode;
         if ((*mode_a & 6) != 2)
             goto hero_b;
@@ -538,7 +521,7 @@ void hold_roll_handle(struct Actor *body)
  * on-field pose (brother B's animation set, brother A's own one for hero A) before pair_choose_partner. */
 void move_progress_check(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     struct ActionEntry *item;
     s32 action;
 
@@ -576,8 +559,8 @@ void move_progress_check(struct Actor *body)
    the matching hero actions and sets the body's chase state. */
 void pair_choose_partner(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
-    struct Actor *hero_b = &gWorld->heroB->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_b = &gWorld->slots[7]->body;
     struct Actor *partner = body->owner;
     struct Actor *child;
     u8 *modePtr;
@@ -781,7 +764,7 @@ void partner_step_wait(struct Actor *body)
     s32 action;
     s32 kind;
 
-    hero_a = &(*world)->heroA->body;
+    hero_a = &(*world)->slots[6]->body;
     target = body->owner;
     step_motion(body);
     if (body->flags & 0x20)
@@ -817,7 +800,7 @@ void partner_step_wait(struct Actor *body)
    SP restored with the points popping up, ailments cured, or a stat raised for 200 frames. */
 void state_partner_action8(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     struct Actor *target = body->owner;
     struct Actor *user;
     s32 action;
@@ -894,7 +877,7 @@ void state_partner_action8(struct Actor *body)
         }
 
         effects = gEffectCodeTable;
-        index = ~gWorld->parts->slot;
+        index = ~((struct ActorPart *)gWorld->active)->slot;
         table = (u8 *)gWorld + 0x34E;
         effect = effects[table[index]];
         effect_spawn_at(effect, target->posX / 0x100, target->posY / 0x100 + 2,
@@ -962,7 +945,7 @@ void state_partner_action8(struct Actor *body)
    plays the jump sound 0x2B and waits for the landing in step_motion_arrive. */
 void hero_start_move(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     struct Actor *partner = body->owner;
     s32 action;
 
@@ -988,7 +971,7 @@ void hero_start_move(struct Actor *body)
    landing pose, snaps onto the partner, sets the 0x18-frame countdown and plays sound 0xAE. */
 void step_motion_arrive(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     struct Actor *partner = body->owner;
     s32 action;
 
@@ -1020,7 +1003,7 @@ void step_motion_arrive(struct Actor *body)
    pose_switch. */
 void child_visible_check(struct Actor *user)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     s32 action;
 
     if ((user->child)->sprite->flags.byte & HERO_SPRITE_ANIM_DONE)
@@ -1051,7 +1034,7 @@ void child_visible_check(struct Actor *user)
    hero the other way round. Then it waits for the move to end (wait_motion_end). */
 void pose_switch(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     s32 action;
 
     if (body->sprite->flags.byte & 8)
@@ -1083,7 +1066,7 @@ void pose_switch(struct Actor *body)
 void child_launch(struct Actor *item)
 {
     struct World *world = gWorld;
-    struct Actor *hero_a = &world->heroA->body;
+    struct Actor *hero_a = &world->slots[6]->body;
     struct Actor *target = item->owner;
     s32 action;
     s32 heroIndex;
@@ -1094,8 +1077,8 @@ void child_launch(struct Actor *item)
     if (item->sprite->flags.byte & 8)
     {
         effects = gEffectCodeTable;
-        heroIndex = ~world->parts->slot;
-        heroEffect = world->heroEffect;
+        heroIndex = ~((struct ActorPart *)world->active)->slot;
+        heroEffect = world->pick34A[2];
         effect = effects[heroEffect[heroIndex]];
         effect_spawn_at(effect, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
@@ -1127,7 +1110,7 @@ void menu_cursor_follow(struct Actor *body)
     s32 placeX;
     s32 placeY;
 
-    hero_a = &gWorld->heroA->body;
+    hero_a = &gWorld->slots[6]->body;
     if (HERO_WORK(body)->step > 0)
     {
         HERO_WORK(body)->step--;
@@ -1159,7 +1142,7 @@ void menu_cursor_follow(struct Actor *body)
     data->targetH = homeH;
     ((struct PartBitsFlags *)&data->flags110)->bit7 = savedBit7;
 
-    ((struct WorldInputBits *)&gWorld->input)->lo2 = 0;
+    ((struct WorldInputBits *)&gWorld->figMode2C0.byte)->lo2 = 0;
     set_slot_value(0x2B, -1);
     sprite_set_action((struct SpriteObj *)body, 5, -1, 0);
     body->sprite->flags.bits.mode = 1;
@@ -1176,8 +1159,8 @@ void menu_cursor_follow(struct Actor *body)
 // and ends the pair state.
 void pair_partner_swap(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->heroA->body;
-    struct Actor *hero_b = &gWorld->heroB->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_b = &gWorld->slots[7]->body;
     struct Actor *partner = body->owner;
     struct Actor *child;
     struct Actor *tail;
