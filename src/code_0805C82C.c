@@ -3,6 +3,8 @@
 #include "struct/metatile_map_obj.h"
 #include "struct/map_anim_slot.h"
 #include "struct/map_loader_obj.h"
+#include "struct/bg_slot_entry.h"
+#include "struct/layer3_info.h"
 #include "field/map_loader.h"
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
@@ -15,7 +17,7 @@ void cpu_fast_set(const void *src, void *dst, u32 control);
 typedef u32 MetatileId;
 void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg);
 extern u16 *gUnk_03000E04;
-extern void *gUnk_03000E00;
+extern u16 *gUnk_03000E00;
 extern void *gUnk_03000E08;
 extern void *gUnk_03000E0C;
 extern u16 gUnk_02000008;
@@ -30,7 +32,7 @@ struct BgViewEntry
 };
 extern const struct BgViewEntry gBgViewTable[];
 extern const u8 gMapBg3ScrollClass[];
-extern const u8 gBgSlotTable[];
+extern const struct BgSlotEntry gBgSlotTable[];
 extern const u8 gColumnTable[];
 extern u8 gUnk_02000080[];
 extern const u8 gMapPalettesA[];
@@ -39,7 +41,7 @@ extern const u8 gRomBlockTable[];
 extern const u32 gSpriteTable[];
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern u8 gUnk_03000DD0[];
-extern const u32 gLayer3Table[];
+extern const struct Layer3Info gLayer3Table[];
 extern const void *gAnimListTable[];
 extern const u8 gHeapTagBgViewSmall[];
 extern const u8 gHeapTagBgViewLarge[];
@@ -254,7 +256,7 @@ void bg3_line_scroll_frame(void)
 void line_scroll_frame_slot(void)
 {
     u32 index = gUnk_03000DD0[0xB] & 0x1F;
-    u32 bgOffset = ((u32)gBgSlotTable[index << 2] << 30) >> 28;
+    u32 bgOffset = gBgSlotTable[index].index << 2;
     vu16 *bgHofs = (vu16 *)(0x04000014 + bgOffset);
     void **slot = &gUnk_03000E0C;
     u16 *lineTab = *slot;
@@ -385,7 +387,7 @@ void layer3_entries_by_group(u8 *obj, u16 group)
 
     if (variant != 0)
     {
-        const u8 *list = (const u8 *)gLayer3Table[variant * 2];
+        const u8 *list = (const u8 *)gLayer3Table[variant].list;
         u16 index = 0;
         u16 cur;
 
@@ -408,7 +410,7 @@ void layer3_entries_by_attr(u8 *obj, u16 attr)
 
     if (variant != 0)
     {
-        const u8 *entries = (const u8 *)gLayer3Table[variant * 2];
+        const u8 *entries = (const u8 *)gLayer3Table[variant].list;
         u16 i = 0;
         u16 entryIndex;
 

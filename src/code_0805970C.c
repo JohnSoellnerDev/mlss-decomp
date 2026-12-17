@@ -4,6 +4,10 @@
 #include "struct/metatile_map_obj.h"
 #include "struct/scroll_obj.h"
 #include "struct/map_loader_obj.h"
+#include "struct/map_layers.h"
+#include "struct/track_obj.h"
+#include "struct/map_obj.h"
+#include "field/map_loader.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
 
@@ -36,21 +40,11 @@ extern const u8 gHeapTagObjBuf70[];
 extern const u8 gHeapTagObjBuf78[];
 extern u8 gUnk_03000DE8[];
 
-void free_block_if_bit0(void *ptr, u32 flags);
-void clear_byte_0a(void *p);
-void load_map_layout(u8 *obj);
-void load_map_tilemap_layers(u8 *obj, u32 mode);
-void calc_obj_scaled_pos(u8 *obj);
-void redraw_map_columns(u8 *obj);
-void write_scroll_shadows(u8 *obj);
-void copy_map_layers_12(u8 *obj, u32 unused);
-void obj_setup_track_layouts(u8 *obj);
-void redraw_track_tiles(u8 *obj);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-void draw_metatile_2x2(u8 *obj, u32 layer, s32 col, s32 row, u16 tile);
 
-/* The map object's layer sizes as redraw_map_column reads them (struct TrackObj in code_0805799C.c). */
-struct MapLayers
+/* The track map object (redraw_track_tiles, obj_setup_track_layouts, obj_rebuild_map_tiles): it starts like
+   struct MapLayers, and 0x6C and 0x74 hold its buffers. */
+struct TrackMapLayers
 {
     u8 filler0[0x1E];
     u16 selector;
@@ -69,8 +63,6 @@ struct MapLayers
     u16 *trackMap;  /* 3 layers of 0x800 entries, cleared by obj_rebuild_map_tiles */
     u8 filler70[4];
     void *unk74;    /* 0x2800-byte buffer, cleared by obj_rebuild_map_tiles */
-    u8 filler78[0x98 - 0x78];
-    u16 *metatileMap;
 };
 
 extern const struct SelRecord gSelTable[];
@@ -78,10 +70,6 @@ extern const u8 gObjectPalettesA[];
 extern const u8 gObjectPalettesB[];
 extern const u8 gPalIndexTable[];
 extern u16 gUnk_02000010[];
-void map_load_chunks(u8 *obj);
-void map_load_metatiles(u8 *obj);
-void map_blit_chunks(u8 *obj);
-void map_obj_draw(u8 *obj);
 
 /* Redraws the part of one metatile layer's row that is on screen into the BG buffer: the 16-tile
  * block for column col (left or right half of the 32-tile map), two tile rows at row. Sets
@@ -212,7 +200,7 @@ void redraw_map_row(struct MapLayers *obj, u16 slot, u16 col, u16 row, u16 dstCo
     const u8 *cols;
     u16 y;
 
-    ((u8 *)obj)[0x579] = 1;
+    obj->redrawn579 = 1;
     cols = gColumnTable;
     if (*(u16 *)(cols + (((2 - slot) << 1) + (obj->selector << 3))) == 0xFFFF)
         return;
@@ -240,11 +228,11 @@ void redraw_map_row(struct MapLayers *obj, u16 slot, u16 col, u16 row, u16 dstCo
         s32 dy = dstRow << 16;
         s32 off = stride * (s16)y;
         s16 x = (s16)(i + col) % obj->mapCols[slot];
-        draw_metatile_2x2((u8 *)obj, slot, (s16)(i + dstCol), dy >> 16, obj->metatileMap[(slot << 11) + off + x]);
+        /* This call passes the screen position as full words. */
+        ((void (*)(struct MetatileMapObj *, u32, s32, s32, u16))draw_metatile_2x2)((struct MetatileMapObj *)obj, slot, (s16)(i + dstCol), dy >> 16, obj->tilemap[(slot << 11) + off + x]);
     }
 }
 
-void draw_metatile_2x2(u8 *obj, u32 layer, s32 col, s32 row, u16 tile);
 /* Redraws one 2-tile-wide column of a scrolling layer's metatile map, 13 metatiles tall, at screen column dstCol
    from map column col (both wrapped around the layer's size), starting at map row row (the screen row is dstRow).
    Columns the column table marks 0xFFFF are not drawn. Also sets the map's redraw flag. */
@@ -257,7 +245,7 @@ void redraw_map_column(struct MapLayers *map, u16 layer, s16 col, s16 row, s16 d
     s16 mapRow;
     s16 mapCol;
 
-    ((u8 *)map)[0x579] = 1;
+    map->redrawn579 = 1;
     columnTable = (u8 *)gColumnTable;
     if (*(u16 *)(columnTable + (((2 - layer) << 1) + (map->selector << 3))) == 0xFFFF)
         return;
@@ -280,8 +268,8 @@ void redraw_map_column(struct MapLayers *map, u16 layer, s16 col, s16 row, s16 d
     for (i = 0; i < 13; i++)
     {
         mapRow = (s16)(i + row) % map->mapRows[layer];
-        draw_metatile_2x2((u8 *)map, layer, (s16)dstCol, (s16)(i + dstRow),
-            map->metatileMap[(layer << 11) + mapRow * layerStride + mapCol]);
+        draw_metatile_2x2((struct MetatileMapObj *)map, layer, (s16)dstCol, (s16)(i + dstRow),
+            map->tilemap[(layer << 11) + mapRow * layerStride + mapCol]);
     }
 }
 
@@ -401,7 +389,7 @@ void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y)
     *q = *(u8 *)&obj->scrollY[1];
     q += 2;
     *q = *(u8 *)&obj->scrollY[2];
-    redraw_map_columns((u8 *)obj);
+    redraw_map_columns((struct MapLayers *)obj);
     obj->bgDirty = 1;
 }
 
@@ -454,8 +442,6 @@ u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u8 *arg, u16 areaIndex, u16 extr
     return obj;
 }
 
-void obj_copy_rom_block(u8 *obj);
-void obj_rebuild_map_tiles(u8 *obj);
 /* gTbase: a block of graphics, headed by a table of u32 offsets into it.
  * gLoadList: per tileset (gUnk_03000DE8[3], the area entry's byte 3), 4 indices into gTbase's
  * table, 0xFF for none. */
@@ -557,13 +543,12 @@ void obj_load_step(u8 *obj)
     }
 }
 
-void draw_metatile_pal(u8 *obj, u16 row, s32 col, s32 sub, u16 tile);
 /* Redraws the on-screen tiles of each track layer: the 17x13 metatile window around the layer's
  * scroll position, trimmed at the top, left, right and bottom edges of the map, through
  * draw_metatile_pal. Layers without a layout are skipped. */
 void redraw_track_tiles(u8 *obj)
 {
-    struct MapLayers *map = (struct MapLayers *)obj;
+    struct TrackMapLayers *map = (struct TrackMapLayers *)obj;
     u16 layer;
     u16 stride;
     int rows;
@@ -650,7 +635,7 @@ extern const u8 gLayouts[];
  * groups of four. A layer with no layout copies the sizes of layer 2. */
 void obj_setup_track_layouts(u8 *obj)
 {
-    struct MapLayers *m = (struct MapLayers *)obj;
+    struct TrackMapLayers *m = (struct TrackMapLayers *)obj;
     const u8 *layouts = gLayouts;
     u16 y;
     u16 layer;
@@ -774,7 +759,7 @@ copy:
  * track layouts, copies the map layers and redraws the track tiles, then frees the two buffers again. */
 void obj_rebuild_map_tiles(u8 *obj)
 {
-    struct MapLayers *map = (struct MapLayers *)obj;
+    struct TrackMapLayers *map = (struct TrackMapLayers *)obj;
     u32 zero;
 
     map->trackMap = heap_alloc(0x3000, 1, gHeapTagObjBuf6c, 0);
@@ -836,7 +821,7 @@ u8 area_table_lookup_0805A6EC(u32 unused, u16 idx)
 
 /* Loads the current area: copies the 24-byte gAreaEntryTable entry areaIdx (the map's index, flag bit
  * cleared) into the IWRAM copy gUnk_03000DD0, which the map code reads for the area's settings. */
-void map_obj_draw_load_map_state(u32 unused, u16 areaIdx)
+void map_obj_draw_load_map_state(struct MapLayers *obj, u16 areaIdx)
 {
     *(struct Block24 *)gUnk_03000DD0 = *(struct Block24 *)&gAreaEntryTable[areaIdx];
 }
@@ -890,7 +875,7 @@ static inline struct SysWords *sys_words(void)
 /* Copies the current area's palette block into the shadow palette: the B palette set while the
    busy bits (gSys+0x888, bits 1-2) say so, otherwise A. The block is found through the ROM block
    table by the area's byte 5. Then SysWords.unk2 (gSys+2) is set to 0x7FFF. */
-void copy_rom_block_fixed_dst(void)
+void copy_rom_block_fixed_dst(struct MapLoaderObj *obj)
 {
     register const u8 *palettes asm("r2");
     if (gSys.linkMode != 1)
@@ -910,9 +895,9 @@ void obj_reload_map(u8 *obj)
 {
     write_scroll_shadows(obj);
     load_map_layout(obj);
-    load_map_tilemap_layers(obj, 0);
-    calc_obj_scaled_pos(obj);
-    redraw_map_columns(obj);
+    load_map_tilemap_layers((struct MapObj *)obj, 0);
+    calc_obj_scaled_pos((struct TrackObj *)obj);
+    redraw_map_columns((struct MapLayers *)obj);
 }
 
 /* Copies the collision grid chosen by obj's column entry (index at +0x1E) into obj's tile buffer (+0x9C),
@@ -1056,7 +1041,7 @@ extern const u8 gHeapTagMapObjBuf3c[];
 extern const u8 gHeapTagMapObjBuf44[];
 extern const u8 gHeapTagMapObjBuf40[];
 extern const u16 gBgShadowBits[];
-extern u16 gUnk_02000008[];
+extern u16 gUnk_02000008;
 
 /* Sets up a map object from its selector's gSelTable entry: its tilemap, chunk, metatile and graphics
  * buffers (allocated and cleared), its base position, and its scale and wave step (waveFlags bits
@@ -1131,7 +1116,7 @@ struct MapLoaderObj *obj_setup_map_object(obj, kind, data, selector, x, y, sprit
     bgIndex0 = gSelTable[obj->selector].bgBits >> 4;
     bgIndex1 = gSelTable[obj->selector].bgBits & 0xF;
     {
-        register vu16 *bgCnt asm("r4") = gUnk_02000008;
+        register vu16 *bgCnt asm("r4") = &gUnk_02000008;
 
         *bgCnt++ = gBgShadowBits[bgIndex0] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
         *bgCnt = gBgShadowBits[bgIndex1] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
@@ -1150,10 +1135,6 @@ struct AnimGfxParts
 extern const struct AnimGfxParts gTblAnim[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
-void map_loader_map_obj_setup_sprites(struct MapLoaderObj *obj);
-void map_anim_init(struct MapLoaderObj *obj);
-void map_anim_update(struct MapLoaderObj *obj);
-void map_obj_write_scroll(struct MapLoaderObj *obj);
 /* Map loader object, one step per frame. The first phases DMA the object's graphics into VRAM
  * through the request block gUnk_03000DC0 (part0 of the animation's graphics, then part1), wait
  * for each transfer to finish, and set up its sprites and animation (phase -1). After that it
@@ -1251,9 +1232,9 @@ void map_obj_draw(u8 *obj)
     bg0Scroll += 1;
     *bg0Scroll = 0xFF & *(u16 *)(obj + 0x34);
     *(vu16 *)gUnk_02000016 = 0xFF & *(u16 *)(obj + 0x36);
-    map_load_chunks(obj);
-    map_load_metatiles(obj);
-    map_blit_chunks(obj);
+    map_load_chunks((struct MapLoaderObj *)obj);
+    map_load_metatiles((struct MapLoaderObj *)obj);
+    map_blit_chunks((struct MapLoaderObj *)obj);
     dma_copy_or_queue(*(void **)(obj + 0x38), (void *)0x0600D000, 0x2000, 0x20, 0);
     if (gSys.linkMode != 1)
         goto use_b;

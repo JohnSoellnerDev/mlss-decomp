@@ -4,6 +4,8 @@
 #include "struct/area_entry.h"
 #include "struct/map_anim_slot.h"
 #include "struct/map_loader_obj.h"
+#include "struct/bg_slot_entry.h"
+#include "struct/layer3_info.h"
 #include "field/map_loader.h"
 #include "scene/scene_obj_state.h"
 #include "text/text_window.h"
@@ -16,9 +18,9 @@ struct MapLayerStrides
     u16 stride[3];
 };
 
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000014;
-extern u16 gUnk_02000016;
+extern u16 gUnk_02000010[];
+extern u16 gUnk_02000014[];
+extern u16 gUnk_02000016[];
 extern u16 gUnk_02000050;
 extern u16 gUnk_02000052;
 extern const u32 gObjectTilesets[];
@@ -31,25 +33,13 @@ extern void *gUnk_03000E0C;
 extern const u8 gHeapTagDisplayBufA[];
 extern const u8 gHeapTagDisplayBufB[];
 
-/* gBgSlotTable[gUnk_03000DD0[0xB] & 0x1F]: the line-scroll display setup of a map (line_scroll_init). */
-struct BgSlotEntry
-{
-    u16 index : 2;   /* -> displayIndex585 */
-    u16 flag : 1;    /* -> display597 */
-    u16 val588 : 4;  /* -> display588 */
-    u16 val58C : 4;  /* -> display58C */
-    u16 val58A : 5;  /* -> display58A */
-    u8 val586;
-    u8 val587;
-} __attribute__((packed, aligned(2)));
-
 extern const struct BgSlotEntry gBgSlotTable[];
 
 extern const void *gAnimListTable[];
 struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern const u16 gMetatileIndexTable[][2];
-extern const u32 gLayer3Table[][2];
+extern const struct Layer3Info gLayer3Table[];
 extern const u16 gChunkSetTable[][2];
 extern u8 *gUnk_03000FC0;
 
@@ -306,13 +296,13 @@ void map_obj_set_impulse(struct MapLoaderObj *obj, s32 x, s32 y)
  * 0-255), BG1 x and y from accX and accY. */
 void map_obj_write_scroll(struct MapLoaderObj *obj)
 {
-    vu16 *p = &gUnk_02000010;
+    vu16 *p = gUnk_02000010;
 
     *p = obj->posX & 0x1FF;
-    gUnk_02000014 = obj->accX & 0x1FF;
+    gUnk_02000014[0] = obj->accX & 0x1FF;
     p++;
     *p = obj->posY & 0xFF;
-    gUnk_02000016 = obj->accY & 0xFF;
+    gUnk_02000016[0] = obj->accY & 0xFF;
 }
 
 /* Tears down a map object: detaches its descriptor, cancels its pending VRAM DMA, frees its
@@ -830,7 +820,7 @@ void map_check_layer3(struct MapLoaderObj *obj)
     variant = gUnk_03000DD0[0xA];
     if (variant != 0)
     {
-        list = (struct Layer3Entry *)gLayer3Table[variant][0];
+        list = (struct Layer3Entry *)gLayer3Table[variant].list;
         i = 0;
         noFlag = LAYER3_NO_FLAG;
         do
@@ -866,7 +856,7 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
     variant = gUnk_03000DD0[0xA];
     if (variant != 0)
     {
-        list = (struct Layer3Entry *)gLayer3Table[variant][0];
+        list = (struct Layer3Entry *)gLayer3Table[variant].list;
         entry = (struct Layer3Entry *)((u32)entryIndex * sizeof(struct Layer3Entry) + (u32)list);
         if (entry->rect0 != NULL)
             map_put_rect(obj, 0, entry->rect0);

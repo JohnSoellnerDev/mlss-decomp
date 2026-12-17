@@ -5,6 +5,9 @@
 #include "struct/metatile_map_obj.h"
 #include "struct/map_loader_obj.h"
 #include "struct/track_obj.h"
+#include "struct/map_layers.h"
+#include "struct/layer3_info.h"
+#include "field/map_loader.h"
 #include "struct/map_obj.h"
 #include "scene/scene_obj.h"
 #include "scene/scene_overlay.h"
@@ -86,7 +89,6 @@ extern u8 gObjDigitsClass[];
 extern u8 gMapObjClass[];
 extern void *gUnk_03000DA0;
 extern u16 gUnk_02000080;
-void obj_stop_line_scroll(u8 *obj);
 extern u8 gSceneStepClass[];
 extern struct ObjLists gUnk_0203FFB8;
 struct Actor;
@@ -96,77 +98,20 @@ extern u8 gUnk_0203FFF8[];
 extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
-void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b);
-void redraw_metatile_column(struct TrackObj *obj, u16 slot, s16 col, s16 row);
-void redraw_metatile_row(struct TrackObj *obj, u16 slot, s16 col, s16 row);
-void redraw_map_row(struct TrackObj *obj, u16 slot, s16 col, s16 row, s16 dstCol, s16 dstRow);
-void redraw_map_column(struct TrackObj *obj, u16 slot, s16 col, s16 row, s16 dstCol, s16 dstRow);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagObjBgLayers[];
 extern u8 gUnk_0200000A[];
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const u32 gLayer3Sets[];
-/* gLayer3Table, per map variant: its change list and the index into gLayer3Sets of its layer 3 */
-struct Layer3Info
-{
-    const void *list;
-    u16 set;
-};
 extern const struct Layer3Info gLayer3Table[];
 extern const u8 gLayouts[];
-
-/* The map object's layer sizes as load_map_layout fills them (struct MetatileMapObj below). */
-struct MapLayers
-{
-    u8 filler0[0x18];
-    const u8 *desc;  /* gMapObjClass */
-    u16 phase;
-    u16 selector;
-    u8 filler20[0x22 - 0x20];
-    u16 startX;      /* camera position given to map_obj_start */
-    u16 startY;
-    u16 lastMapCols; /* mapCols of the last layer load_map_layout loaded */
-    u16 lastMapRows;
-    u16 stride[3];  /* metatiles per map row of each layer (mapCols rounded up to 4) */
-    u16 rows[3];    /* mapRows, cut to 8 bits */
-    u16 pixelW[3];  /* mapCols * 16 */
-    u16 pixelH[3];  /* mapRows * 16 */
-    u16 mapCols[3]; /* map width in metatiles */
-    u16 mapRows[3]; /* map height in metatiles */
-    s16 scrollX[3]; /* each layer's camera position in pixels */
-    s16 scrollY[3];
-    s16 targetX[3];
-    s16 targetY[3];
-    s16 stepX[3];
-    s16 stepY[3];
-    u16 baseX[3];    /* layer offset: scrollX = (targetX[2] * scaleX >> 2) + baseX */
-    u16 baseY[3];
-    s16 scaleX[3];   /* parallax factor, 4 = 1:1 */
-    s16 scaleY[3];
-    u8 layerFlags[3]; /* bit 7: follows the camera directly, bit 6: the layer wraps around */
-    u8 filler8D[0x90 - 0x8D];
-    u8 rate[3];
-    u8 filler93;
-    void *buf94;
-    u16 *tilemap;
-    void *buf9C;
-    void *bufA0;
-    void *bufA4;
-    void *bufA8;
-    u8 fillerAC[0x578 - 0xAC];
-    u8 flag578;
-    u8 redrawn579;
-    u8 filler57A[0x57C - 0x57A];
-    void *extra57C;
-};
 
 extern const u8 gMapObjBuf94Tag[];
 extern const u8 gMapObjBuf98Tag[];
 extern const u8 gMapObjBufA8Tag[];
 extern const u8 gMapObjBuf9cTag[];
 extern const u8 gMapObjBufA0Tag[];
-void map_obj_draw_load_map_state(void *obj, u16 cfg);
 struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
     struct MapLayers *obj;
     u8 kind;
@@ -548,20 +493,6 @@ u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y)
 extern const u8 gTbase[];
 extern const u8 gLoadList[];
 extern u32 gUnk_03000DC0[];
-void copy_rom_block_fixed_dst();
-void obj_reload_map(u8 *obj);
-void map_anim2_init();
-void map_refresh_entry();
-void obj_load_rom_block_a0(u8 *obj);
-void obj_blit_tile_rows(u8 *obj);
-void map_obj_setup_state_sprites();
-void map_check_layer3();
-void obj_slots_update(struct TrackObj *obj);
-void obj_slots_motion(struct TrackObj *obj);
-void map_anim2_update();
-void map_entry_step();
-void write_scroll_shadows(u8 *obj);
-void update_scanline_offsets();
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the
  * current tileset (one per DMA slot at 0x06004000, 0x06006000, 0x06008000), phase 4 sets up the
  * map's sprites, layer and scroll state, and later phases run the per-frame map updates.
@@ -685,7 +616,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
       write_scroll_shadows((u8 *) obj);
       if (obj->displayFlag584 != 0)
     {
-      update_scanline_offsets(obj);
+      update_scanline_offsets((u8 *)obj);
     }
       break;
 
@@ -909,7 +840,6 @@ void load_map_layout(u8 *obj)
 }
 
 struct MetatileMapObj;
-void draw_metatile_2x2(struct MetatileMapObj *map, u16 layer, s16 col, s16 row, u32 tileArg);
 
 void redraw_map_columns(struct MapLayers *obj)
 {
@@ -1124,7 +1054,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
       {
         if (i < (obj->mapCols[slot] - 16))
         {
-          redraw_metatile_column(obj, slot, i + 16, newRow - 1);
+          ((void (*)(struct MetatileMapObj *, u16, s16, s16))redraw_metatile_column)((struct MetatileMapObj *)obj, slot, i + 16, newRow - 1);
         }
       }
 
@@ -1136,7 +1066,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
       {
         if (i > 0)
         {
-          redraw_metatile_column(obj, slot, i - 1, newRow - 1);
+          ((void (*)(struct MetatileMapObj *, u16, s16, s16))redraw_metatile_column)((struct MetatileMapObj *)obj, slot, i - 1, newRow - 1);
         }
       }
 
@@ -1147,7 +1077,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
       {
         if (i < (obj->mapRows[slot] - 11))
         {
-          redraw_metatile_row(obj, slot, newCol - 1, i + 11);
+          redraw_metatile_row((struct MetatileMapObj *)obj, slot, newCol - 1, i + 11);
         }
       }
 
@@ -1159,7 +1089,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
       {
         if (i > 0)
         {
-          redraw_metatile_row(obj, slot, newCol - 1, i - 1);
+          redraw_metatile_row((struct MetatileMapObj *)obj, slot, newCol - 1, i - 1);
         }
       }
 
@@ -1203,7 +1133,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
     {
       for (i = 0; i < ((a / 16) + 1); i++)
       {
-        redraw_map_column(obj, slot, ((oldCol + 16) + i) % obj->mapCols[slot], newRow - 1, (oldDstCol + 16) + i, newDstRow - 1);
+        redraw_map_column((struct MapLayers *)obj, slot, ((oldCol + 16) + i) % obj->mapCols[slot], newRow - 1, (oldDstCol + 16) + i, newDstRow - 1);
       }
 
     }
@@ -1213,7 +1143,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
       a = -a;
       for (i = 0; i < ((a / 16) + 1); i++)
       {
-        redraw_map_column(obj, slot, ((oldCol - 1) - i) % obj->mapCols[slot], newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
+        redraw_map_column((struct MapLayers *)obj, slot, ((oldCol - 1) - i) % obj->mapCols[slot], newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
       }
 
     }
@@ -1221,7 +1151,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
     {
       for (i = 0; i < ((b / 16) + 1); i++)
       {
-        redraw_map_row(obj, slot, newCol - 1, ((oldRow + 11) + i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow + i) + 11);
+        ((void (*)(struct MapLayers *, u16, s16, s16, s16, s16))redraw_map_row)((struct MapLayers *)obj, slot, newCol - 1, ((oldRow + 11) + i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow + i) + 11);
       }
 
     }
@@ -1231,7 +1161,7 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
       b = -b;
       for (i = 0; i < ((b / 16) + 1); i++)
       {
-        redraw_map_row(obj, slot, newCol - 1, ((oldRow - 1) - i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow - i) - 1);
+        ((void (*)(struct MapLayers *, u16, s16, s16, s16, s16))redraw_map_row)((struct MapLayers *)obj, slot, newCol - 1, ((oldRow - 1) - i) % obj->mapRows[slot], newDstCol - 1, (oldDstRow - i) - 1);
       }
 
     }
