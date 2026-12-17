@@ -82,9 +82,9 @@ struct PartyHero
 
 extern u8 gItemTable[];
 extern u8 *gParty;
-extern void *gUnk_03000FB8;
+extern u8 *gUnk_03000FB8;
 extern void *gUnk_03000FBC;
-extern void *gUnk_03000FC0;
+extern u8 *gUnk_03000FC0;
 extern void *gUnk_03000FC4;
 extern void (*gUnk_03000F8C)(u32, u32, u32, u32, u32, u32, u32);
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
@@ -538,7 +538,7 @@ struct WindowData
  * VRAM at 0x06010000. */
 void text_window_open(void)
 {
-    void **boxSlot;
+    u8 **boxSlot;
     void *box;
     struct WindowData *windowData;
     u8 *gfxRecord;
@@ -1539,7 +1539,7 @@ void free_flag_block(void)
 /* Allocates the 0x570-byte save block that holds the game flags and variables (gUnk_03000FC0) and clears it. */
 void alloc_flag_block(void)
 {
-    void **dst = &gUnk_03000FC0;
+    u8 **dst = &gUnk_03000FC0;
     u32 size = 0x570;
     void *block = heap_alloc_raw(1, size, gFlagBlockTag);
 

@@ -906,7 +906,9 @@ static inline void set_flags2a8_bit5(u8 *flags, u32 v)
 /* Stores the setup of the next battle in the scene object: the id and two bytes at 0x2AC (the block
  * obj_start_battle hands to the battle), and the bit fields of flags2A8/2A9 (obj_start_battle copies
  * flags2A9's 3-bit field to 0x2B0). Then sets flags2A8 bit 6. */
-void obj_set_draw_attrs(struct SceneObj *obj, u16 id, u8 index, u8 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9)
+void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bit1, bit0, bit5Of2A9)
+    struct SceneObj *obj; u16 id; u8 index; u8 bit5;
+    u32 field2; u32 byte2AE; u32 byte2AF; u32 bit7; u32 bit1; u32 bit0; u32 bit5Of2A9;
 {
     obj->half2AC = id;
     obj->byte2AE = byte2AE;

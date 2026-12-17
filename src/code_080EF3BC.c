@@ -818,7 +818,7 @@ void update_object_effects(u8 **obj)
     }
 }
 
-extern u8 gTextWidthTable[];
+extern u16 gTextWidthTable[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
 
@@ -829,7 +829,7 @@ void cpu_fast_set(const void *src, void *dst, u32 control);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
-    u16 lines = *(u16 *)gTextWidthTable;
+    u16 lines = gTextWidthTable[0];
     s32 x;
     const u8 *pal;
 

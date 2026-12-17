@@ -153,7 +153,7 @@ u32 effect_flag_55f_set();
 u32 effect_idle_copy_word();
 u32 set_flag_from_row();
 u32 obj_set_bit2_f9();
-u32 obj_set_draw_attrs();
+void obj_set_draw_attrs(struct SceneObj *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
 u32 obj_12c_command();
 u32 scene_mode_command();
 u32 obj_status_check_copy();
@@ -504,7 +504,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
             index = args[1];
         else
             index = gEffectState[0x52C];
-        obj_set_draw_attrs(scene, id, index, 0, args[2], args[3], args[4], args[5] & 1, ((s32)args[5] >> 1) & 1,
+        obj_set_draw_attrs((struct SceneObj *)scene, id, index, 0, args[2], args[3], args[4], args[5] & 1, ((s32)args[5] >> 1) & 1,
             ((s32)args[5] >> 2) & 1, args[6]);
         return 0;
     }
