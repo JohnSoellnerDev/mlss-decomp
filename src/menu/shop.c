@@ -1,20 +1,704 @@
 /* agbcc: -fno-builtin */
+/* Shop screen: sell and buy lists, amount choice, gear shop cursor, sprites and item panel. */
+
 #include "global.h"
-#include "struct/menu_sprite.h"
-#include "ram_routines.h"
-#include "struct/obj_lists.h"
-#include "struct/gear_row.h"
-#include "struct/menu_obj.h"
-#include "struct/menu_keys.h"
 #include "struct/party.h"
+#include "struct/menu_keys.h"
 #include "struct/menu_item_entry.h"
+#include "struct/gear_row.h"
+#include "struct/sub_obj.h"
+#include "struct/sys.h"
+#include "struct/menu_obj.h"
+#include "struct/menu_sprite.h"
+#include "struct/obj_lists.h"
+#include "struct/bro_stats.h"
+#include "system/link_window.h"
+#include "ram_routines.h"
 #include "gfx/sprite_parts.h"
-#include "menu/menu_screen.h"
+#include "menu/char_menu.h"
+#include "menu/menu_objects.h"
 #include "menu/shop.h"
 #include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/script_owner.h"
 #include "scene/sprite_nodes.h"
+#include "system/save_game.h"
+#include "text/text_window.h"
+#include "menu/menu_screen.h"
 #include "system/agb_main.h"
-#include "system/link_window.h"
+
+extern struct Sys gSys;
+
+#define KEYS_ALL 0x3FF /* all 10 GBA buttons */
+
+/* gMenuStageTables: per stage, the list of its entries (an entry < 0 marks a stage). */
+struct MenuStageTables
+{
+    const s16 *list[4];
+};
+
+/* Bits 0-9 of the halfword at gSys + 0x78: the enabled keys. */
+struct SysKeyMask
+{
+    u16 keys : 10;
+    u16 rest : 6;
+};
+extern const u8 gScreenCallbacks[];
+extern const u8 gSubCallbacks[];
+extern const u8 gScreenTagTask[];
+extern const u8 gScreenTagMenu[];
+extern const u8 gScreenTagAnim[];
+extern u8 gUnk_03000388[];
+extern struct Party *gParty;
+
+/* Constructor of a menu screen task: inserts it, blanks the display, saves the key input settings
+ * (enabled keys, repeat delay and rate) and switches to all keys with repeat 10/8, stores the two
+ * flag bytes, and creates its sub-task, menu object and animation record (both children point
+ * back at the screen). menu_screen_destroy is its destructor. */
+struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag, u32 flagsBD, u32 flagsBE, s32 neg)
+{
+    struct SubObj *subTask;
+    struct SubObj *menuBlock;
+    struct MenuKeys *keys;
+    u16 enabledKeys;
+
+    task_insert((struct ListNode *)obj, prio, (u8 *)tag);
+    obj->vtable = gScreenCallbacks;
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_BLDCNT = 0;
+    keys = (struct MenuKeys *)gUnk_03000388;
+    obj->keys3C = keys;
+    enabledKeys = keys->enableMask3C;
+    obj->keyMask8E = ((u32)enabledKeys << 22) >> 22;
+    keys->enableMask3C = enabledKeys | KEYS_ALL;
+    obj->repeatDelay90 = obj->keys3C->repeatDelay8;
+    obj->repeatRate91 = obj->keys3C->repeatRate9;
+    obj->keys3C->repeatDelay8 = 10;
+    obj->keys3C->repeatRate9 = 8;
+    obj->flagsBD = flagsBD;
+    obj->flagsBE = flagsBE;
+    subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
+    task_insert((struct ListNode *)subTask, 8, (u8 *)gScreenTagTask);
+    subTask->h = (s32)gSubCallbacks;
+    obj->sub1C = subTask;
+    menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
+    obj->sub20 = (struct SubObj *)menu_obj_init((struct MenuTable *)menuBlock, 8, gScreenTagMenu, 8);
+    obj->anim28 = clear_anim_record(heap_alloc2(0x10, 0, gScreenTagAnim, 1));
+    obj->sub1C->owner14 = obj;
+    obj->sub20->owner14 = obj;
+    return obj;
+}
+
+/* Tears down a screen made by menu_screen_init: clears the display, window and blend shadow
+   registers (EWRAM 0x02000000 mirrors the I/O registers), cancels the DMA to 0x0600D000, runs the
+   pending object callbacks, destroys the owner and frees the screen's buffers (which ones depends
+   on flagsBD and flagsBE bit 0), its anim record, menu object and sub-task, then removes the
+   screen task itself with `mode`. */
+void menu_screen_destroy(struct MenuObj *obj, u32 mode)
+{
+    void *last;
+
+    obj->vtable = gScreenCallbacks;
+    *(u16 *)0x02000000 = 0; /* DISPCNT */
+    *(u16 *)0x02000048 = 0; /* WININ */
+    *(u16 *)0x0200004A = 0; /* WINOUT */
+    *(u16 *)0x02000050 = 0; /* BLDCNT */
+    dma_cancel_request(0x0600D000);
+    run_pending_obj_callbacks();
+    if (obj->owner24 != 0)
+    {
+        owner_destroy(obj->owner24, 3);
+    }
+    if (obj->block38 != 0)
+    {
+        heap_free_a(obj->block38);
+    }
+    if (obj->flagsBD == 0)
+    {
+        if (obj->unk58 != 0)
+        {
+            heap_free_a(obj->unk58);
+        }
+        if (obj->unk54 != 0)
+        {
+            heap_free_a(obj->unk54);
+        }
+        last = obj->unk40;
+        if (last != 0)
+        {
+            heap_free_a(last);
+        }
+    }
+    else if (obj->flagsBE & 1)
+    {
+        if (obj->unk50 != 0)
+        {
+            heap_free_a(obj->unk50);
+        }
+        if (obj->unk4C != 0)
+        {
+            heap_free_a(obj->unk4C);
+        }
+        if (obj->unk48 != 0)
+        {
+            heap_free_a(obj->unk48);
+        }
+        last = obj->unk44;
+        if (last != 0)
+        {
+            heap_free_a(last);
+        }
+    }
+    else
+    {
+        if (obj->unk58 != 0)
+        {
+            heap_free_a(obj->unk58);
+        }
+        last = obj->unk40;
+        if (last != 0)
+        {
+            heap_free_a(last);
+        }
+    }
+    heap_free_b(obj->anim28);
+    obj->anim28 = 0;
+    if (obj->sub20 != 0)
+    {
+        menu_obj_free((struct MenuTable *)obj->sub20, 3);
+    }
+    obj->sub20 = 0;
+    if (obj->sub1C != 0)
+    {
+        task_remove((struct ListNode *)obj->sub1C, 3);
+    }
+    obj->sub1C = 0;
+    task_remove((struct ListNode *)obj, mode);
+}
+
+extern u8 *gUnk_03000FC0;
+extern void (*gUnk_03000C78)(void);
+extern u8 gUnk_03000C80;
+extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern const u8 gMenuListBlockATag[];
+extern const u8 gMenuListBlockBTag[];
+extern const u8 gMenuListBlockCTag[];
+extern const u8 gMenuListAFlagsTag[];
+extern const u8 gMenuListAValuesTag[];
+extern const u8 gMenuListBFlagsTag[];
+extern const u8 gMenuListCFlagsTag[];
+extern const u8 gMenuListBValuesTag[];
+extern const u8 gMenuListCValuesTag[];
+extern const u8 gMenuTilesTag[];
+extern const u8 gTagRawBlock[];
+extern const u8 gMenuOwnerTag[];
+extern const struct MenuStageTables gMenuStageTables;
+extern const u8 gMenuRowIds[];
+extern const u8 gMenuListCounts[];
+extern const struct MenuItemEntry gItemTable[];
+extern const struct GearRow gRowTable[];
+extern const struct GearRow gRowTableC[];
+void sub_0800063C(void);
+void cpu_set(const void *src, void *dst, u32 mode);
+void *memcpy(void *dst, const void *src, unsigned long n);
+
+extern u16 gUnk_02000080;
+extern u16 gUnk_02000008;
+extern u16 gUnk_0200000A;
+extern u16 gUnk_0200000C;
+extern vu16 gUnk_02000012;
+extern vu16 gUnk_02000014;
+extern vu16 gUnk_02000018;
+extern vu16 gUnk_0200001C;
+extern vu16 gUnk_0200001E;
+void menu_screen_state_step(struct MenuObj *obj)
+{
+    switch (obj->state0)
+    {
+    case 0:
+    {
+        s32 stop;
+        s32 last;
+        s32 k;
+        s32 j;
+        struct MenuStageTables tables;
+        u8 *sys;
+
+        sys = (u8 *)&gSys;
+        *(u32 *)(sys + 0x884) = 0;
+        obj->flagB8 = 0;
+        obj->stepB9 = 0;
+        if (obj->flagsBD == 0)
+            obj->unkBA = 0;
+        else
+            obj->unkBA = 1;
+        obj->unkC0 = 0;
+        obj->unkC1 = 0;
+        obj->countA8 = 0;
+        obj->countAC = 0;
+        obj->countAE = 0;
+        obj->cursorC4 = 0;
+        obj->rowC5 = 0;
+        obj->priceB2 = 0;
+        obj->amountC2 = 1;
+        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x237 + obj->flagsBE))
+        {
+            obj->newBF = 1;
+            set_flag(gUnk_03000FC0 + 0x38C, 0, 0x237 + obj->flagsBE, 0);
+        }
+        else
+        {
+            obj->newBF = 0;
+        }
+        obj->indexB4 = 0;
+        obj->kindB6 = 3;
+        obj->valueB0 = 0;
+        if (obj->flagsBD == 0)
+        {
+            obj->unk40 = heap_alloc(0x100, 1, gMenuListBlockATag, 1);
+            obj->unk54 = heap_alloc(0x200, 1, gMenuListBlockBTag, 1);
+            obj->unk58 = heap_alloc(0x200, 1, gMenuListBlockCTag, 1);
+            menu_list_build((struct MenuList *)obj);
+            menu_cursor_update((struct MenuList *)obj);
+        }
+        else
+        {
+            stop = -1;
+            last = stop;
+            tables = gMenuStageTables;
+            for (k = 5; k > 0; k--)
+            {
+                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x227 + k))
+                {
+                    if (k == 5)
+                        stop = -100;
+                    else
+                        stop = -(k + 1);
+                    break;
+                }
+            }
+            for (j = 0; tables.list[obj->flagsBE][j] != stop;)
+            {
+                if (tables.list[obj->flagsBE][j] > -1)
+                {
+                    obj->countA8++;
+                    if (obj->flagsBE & 1)
+                    {
+                        if ((tables.list[obj->flagsBE][j] >> 7) == 1)
+                            obj->countAC++;
+                        else
+                            obj->countAE++;
+                    }
+                }
+                else
+                {
+                    last = tables.list[obj->flagsBE][j];
+                }
+                j++;
+                if (tables.list[obj->flagsBE][j] < stop)
+                    break;
+            }
+            if (obj->flagsBE & 1)
+            {
+                s32 nC = 0;
+                s32 nB = 0;
+                s32 mark = 0;
+
+                obj->unk44 = heap_alloc(obj->countA8, 1, gMenuListBFlagsTag, 1);
+                obj->unk48 = heap_alloc(obj->countA8, 1, gMenuListCFlagsTag, 1);
+                obj->unk4C = heap_alloc(obj->countA8 * 2, 1, gMenuListBValuesTag, 1);
+                obj->unk50 = heap_alloc(obj->countA8 * 2, 1, gMenuListCValuesTag, 1);
+                for (j = 0; tables.list[obj->flagsBE][j] != stop; j++)
+                {
+                    if (tables.list[obj->flagsBE][j] > -1)
+                    {
+                        if ((tables.list[obj->flagsBE][j] >> 7) == 1)
+                        {
+                            obj->unk44[nC] = tables.list[obj->flagsBE][j] & 0x7F;
+                            obj->unk4C[nC] = menu_item_value(obj, gRowTableC[obj->unk44[nC]].price4, gRowTableC[obj->unk44[nC]].indexE, 3, 0);
+                            if (mark)
+                                obj->unk44[nC] |= 0x80;
+                            nC++;
+                        }
+                        else
+                        {
+                            obj->unk48[nB] = tables.list[obj->flagsBE][j] & 0x7F;
+                            obj->unk50[nB] = menu_item_value(obj, gRowTable[obj->unk48[nB]].price4, gRowTable[obj->unk48[nB]].indexE, gRowTable[obj->unk48[nB]].wearers11, 0);
+                            if (mark)
+                                obj->unk48[nB] |= 0x80;
+                            nB++;
+                        }
+                    }
+                    else
+                    {
+                        if (tables.list[obj->flagsBE][j] < stop)
+                            break;
+                        if (stop != -1 && tables.list[obj->flagsBE][j] == last && obj->newBF)
+                            mark = 1;
+                    }
+                }
+            }
+            else
+            {
+                s32 n = 0;
+                s32 mark = 0;
+
+                obj->unk40 = heap_alloc(obj->countA8, 1, gMenuListAFlagsTag, 1);
+                obj->unk58 = heap_alloc(obj->countA8 * 2, 1, gMenuListAValuesTag, 1);
+                for (j = 0; tables.list[obj->flagsBE][j] != stop; j++)
+                {
+                    if (tables.list[obj->flagsBE][j] > -1)
+                    {
+                        obj->unk40[n] = tables.list[obj->flagsBE][j] & 0x7F;
+                        obj->unk58[n] = menu_item_value(obj, gItemTable[obj->unk40[n]].amountA, gItemTable[obj->unk40[n]].index3, 3, 0);
+                        if (mark)
+                            obj->unk40[n] |= 0x80;
+                        n++;
+                    }
+                    else
+                    {
+                        if (tables.list[obj->flagsBE][j] < stop)
+                            break;
+                        if (stop != -1 && tables.list[obj->flagsBE][j] == last && obj->newBF)
+                            mark = 1;
+                    }
+                }
+                obj->valueB0 = menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
+            }
+        }
+        obj->unkC6 = 0;
+        obj->block38 = heap_alloc(0x800, 1, gMenuTilesTag, 1);
+        dma_copy_or_queue(obj->block38, (void *)0x0600D000, 0x800, 0x20, 1);
+        obj->state0 = 1;
+        break;
+    }
+    case 1:
+    {
+        u8 *sys;
+
+        gUnk_03000C78 = 0;
+        sys = (u8 *)&gSys;
+        *(u32 *)(sys + 0x884) = 0;
+        obj->data98 = (const void *)rom_table_entry(0, 0);
+        obj->size94 = read_varlen_plus1((u8 *)obj->data98);
+        obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
+        gUnk_03000C84(obj->data98, obj->buf9C);
+        obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, 0);
+        unpack_to_block(obj->data98, obj->buf9C + 0x1400, 0);
+        obj->state0 = 2;
+        break;
+    }
+    case 2:
+        cpu_set(obj->buf9C, (void *)0x06010400, (obj->size94 / 4 & 0x1FFFFF) | 0x04000000);
+        heap_free(obj->buf9C);
+        obj->state0 = 3;
+        break;
+    case 3:
+        init_obj_09a8(obj->size94 + 0x400, 0, 0, 0);
+        obj->state0 = 4;
+        break;
+    case 4:
+        menu_sprites_init(obj);
+        obj->state0 = 5;
+        break;
+    case 5:
+        obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
+        ((struct SubObj *)obj->owner24)->owner14 = obj;
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
+        obj->entry34 = owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);
+        obj->flagB8 = 3;
+        menu_redraw_step((struct ViewFrame *)obj);
+        obj->state0 = 6;
+        break;
+    case 6:
+        obj->vramA4 = 0;
+        obj->data98 = (const void *)rom_table_entry(0x31, 0);
+        obj->sizeA0 = read_varlen_plus1((u8 *)obj->data98);
+        obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
+        gUnk_03000C84(obj->data98, obj->buf9C);
+        obj->state0 = 7;
+        break;
+    case 7:
+        cpu_set(obj->buf9C, (void *)(obj->vramA4 + 0x06000000), (obj->sizeA0 / 4 & 0x1FFFFF) | 0x04000000);
+        heap_free(obj->buf9C);
+        obj->vramA4 += obj->sizeA0;
+        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramA4, 0x800) != 0)
+            obj->vramA4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
+        obj->state0 = 8;
+        break;
+    case 8:
+    {
+        s32 i;
+
+        {
+            u8 ids[9];
+
+            memcpy(ids, gMenuRowIds + 1, 9);
+            for (i = 0; i < 9; i++)
+            {
+                obj->data98 = (const void *)rom_table_entry(ids[i], 0);
+                obj->vram7C[i] = obj->vramA4;
+                ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramA4 + 0x06000000), 0x800);
+                obj->sizeA0 = unpack_to_block(obj->data98, (void *)(obj->vramA4 + 0x06000000), 0);
+                obj->vramA4 += obj->sizeA0;
+                if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramA4, 0x800) != 0)
+                    obj->vramA4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
+            }
+            obj->state0 = 9;
+        }
+        break;
+    }
+    case 9:
+    {
+        s32 len;
+        vu16 *bg;
+
+        {
+            u8 *sys = (u8 *)&gSys;
+
+            if ((sys[0x888] & 6) == 0)
+                obj->data98 = (const void *)rom_table_entry(0x32, &len);
+            else
+                obj->data98 = (const void *)rom_table_entry(0x33, &len);
+        }
+        cpu_set(obj->data98, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
+        {
+            u8 *sys = (u8 *)&gSys;
+            s32 all = 0xFFFF;
+
+            *(u16 *)(sys + 2) = all;
+        }
+        {
+            register vu16 *ofs asm("r2") = &gUnk_02000012;
+
+            *ofs = gUnk_02000014 = 0;
+            ofs += 2;
+            *ofs = gUnk_02000018 = 0;
+            ofs += 2;
+            *ofs = gUnk_0200001C = 0;
+            gUnk_0200001E = gUnk_0200001E = 0;
+        }
+        bg = &gUnk_02000008;
+        *bg = 0x1A08;
+        bg += 3;
+        *bg = ((obj->vram7C[0] >> 11) & 0x1F) << 8 | 2;
+        if (obj->flagsBD == 0)
+        {
+            bg -= 1;
+            *bg = ((obj->vram7C[8] >> 11) & 0x1F) << 8 | 2;
+            obj->dispcntA6 = 0x1D40;
+        }
+        else if (obj->flagsBE & 1)
+        {
+            bg = &gUnk_0200000C;
+            *bg = ((obj->vram7C[2] >> 11) & 0x1F) << 8 | 2;
+            bg -= 1;
+            *bg = ((obj->vram7C[6] >> 11) & 0x1F) << 8 | 2;
+            obj->dispcntA6 = 0x1F40;
+        }
+        else
+        {
+            gUnk_0200000C = ((obj->vram7C[1] >> 11) & 0x1F) << 8 | 2;
+            obj->dispcntA6 = 0x1D40;
+        }
+        REG_BUF_DISPCNT = obj->dispcntA6;
+        obj->state0 = 10;
+        break;
+    }
+    case 10:
+        if (gUnk_03000C80 != 0)
+            break;
+        gUnk_03000C78 = sub_0800063C;
+        obj->flagB8 = 1;
+        obj->state0 = 11;
+        break;
+    case 11:
+        sub_081302FC((struct MenuSub *)obj);
+        obj->state0 = 12;
+        break;
+    case 12:
+        if (sub_081302BC((struct MenuSub *)obj) != 0)
+            break;
+        if (obj->flagsBD == 0)
+            obj->state0 = 13;
+        else if (obj->flagsBE & 1)
+            obj->state0 = 15;
+        else
+            obj->state0 = 14;
+        break;
+    case 13:
+    {
+        u8 result = menu_list_input(obj);
+
+        if (result == 1)
+            break;
+        if (result == 2)
+            obj->state0 = 0x10;
+        break;
+    }
+    case 14:
+    {
+        u8 result = 0;
+
+        if (obj->modeBB == 1)
+        {
+            if (poll_spline_path(obj->anim28, &obj->path68, &obj->path6C) == 0)
+            {
+                u8 *party;
+                u8 item;
+                u8 *owned;
+
+                obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+                sprite_update_cd0((struct ObjNode *)obj->hand30);
+                obj->hand30->flags12.bits.prio = 2;
+                obj->flagB8 = 1;
+                obj->modeBB = 2;
+                party = (u8 *)gParty;
+                item = obj->unk40[obj->cursorC4 & 0x7F] & 0x7F;
+                party += 0x8A;
+                owned = party + item;
+                if (*owned == 0xFF)
+                    *owned = obj->amountC2;
+                else
+                    *owned += obj->amountC2;
+                gParty->coins -= obj->priceB2 * obj->amountC2;
+                obj->cursorC4 &= 0x7F;
+                obj->amountC2 = 1;
+                set_slot_value(0x67, -1);
+            }
+        }
+        else if (obj->modeBB == 2)
+        {
+            if (obj->hand30->flags12.byte & 8)
+            {
+                obj->modeBB = 0;
+                sprite_update_cd0((struct ObjNode *)obj->cursor2C);
+                obj->cursor2C->x = 0x24;
+                obj->cursor2C->y = obj->rowC5 * 11 + 0x1C;
+            }
+        }
+        else
+        {
+            result = menu_amount_input(obj);
+        }
+        if (result == 1)
+            break;
+        if (result == 2)
+            obj->state0 = 0x10;
+        break;
+    }
+    case 15:
+    {
+        u8 result = 0;
+
+        if (obj->modeBB == 1)
+        {
+            if (poll_spline_path(obj->anim28, &obj->path68, &obj->path6C) == 0)
+            {
+                u8 counts[2];
+                u8 *owned[2];
+                u8 *slots[2];
+                u8 *p;
+                s32 k;
+
+                memcpy(counts, gMenuListCounts, 2);
+                owned[0] = gParty->gearCount;
+                owned[1] = gParty->gearCCount;
+                slots[0] = (u8 *)gParty + 0x172;
+                slots[1] = (u8 *)gParty + 0x13A;
+                obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+                sprite_update_cd0((struct ObjNode *)obj->hand30);
+                if (obj->broBC != 0xFF)
+                {
+                    obj->hand30->x = 0x14;
+                    obj->hand30->y = 0x4C;
+                }
+                else
+                {
+                    obj->hand30->x = 0xC0;
+                    obj->hand30->y = 0x2C;
+                }
+                obj->hand30->flags12.bits.prio = 2;
+                obj->flagB8 = 1;
+                obj->stepB9 = 1;
+                obj->modeBB = 2;
+                p = owned[obj->unkC0 & 0x7F] + (obj->unk40[obj->cursorC4 & 0x7F] & 0x7F);
+                if (*p == 0xFF)
+                {
+                    *p = 1;
+                    for (k = 0; k < counts[obj->unkC0 & 0x7F]; k++)
+                    {
+                        if (slots[obj->unkC0 & 0x7F][k] == 0xFF)
+                        {
+                            slots[obj->unkC0 & 0x7F][k] = obj->unk40[obj->cursorC4 & 0x7F] & 0x7F;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    *p += 1;
+                }
+                gParty->coins -= obj->unk58[obj->cursorC4 & 0x7F];
+                if (obj->broBC != 0xFF)
+                {
+                    char_menu_cell(obj->unkC0 & 0x7F, obj->unk40[obj->cursorC4 & 0x7F] & 0x7F, obj->broBC, 0);
+                    obj->unk40[obj->cursorC4 & 0x7F] &= 0x7F;
+                }
+                set_slot_value(0x67, -1);
+            }
+        }
+        else if (obj->modeBB == 2)
+        {
+            if (obj->hand30->flags12.byte & 8)
+            {
+                obj->unkC6 = 0;
+                obj->cursorC4 &= 0x7F;
+                gUnk_0200000A = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
+                obj->modeBB = 0;
+                sprite_update_cd0((struct ObjNode *)obj->cursor2C);
+                obj->cursor2C->x = 0x24;
+                obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
+                obj->flagB8 = 1;
+                obj->stepB9 = 1;
+            }
+        }
+        else
+        {
+            result = menu_entry_cursor_step_0812D0FC(obj);
+        }
+        if (result == 1)
+            break;
+        if (result == 2)
+            obj->state0 = 0x10;
+        break;
+    }
+    case 0x10:
+        sub_081302D4((struct MenuSub *)obj);
+        obj->state0 = 0x11;
+        break;
+    case 0x11:
+    {
+        u8 busy = sub_081302BC((struct MenuSub *)obj);
+
+        if (busy == 0)
+        {
+            u8 *sys;
+
+            gUnk_02000080 = busy;
+            sys = (u8 *)&gSys;
+            *(u16 *)(sys + 2) = 1;
+            ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;
+            obj->keys3C->repeatDelay8 = obj->repeatDelay90;
+            obj->keys3C->repeatRate9 = obj->repeatRate91;
+            if (obj != 0)
+                menu_screen_destroy(obj, 3);
+            set_flags_2_3(obj->parent14);
+        }
+        break;
+    }
+    }
+}
 
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
@@ -27,19 +711,10 @@ struct MenuParent
     u8 flags208; /* bit 2: the bro in front (0 Mario, 1 Luigi); bits 4 and 6: a bro is missing */
 };
 
-extern struct Party *gParty;
-
-extern const struct GearRow gRowTable[];
-extern const struct GearRow gRowTableC[];
-extern u16 gUnk_0200000A; /* BG1CNT shadow */
-extern u16 gUnk_0200000C; /* BG2CNT shadow */
-extern const struct MenuItemEntry gItemTable[];
-
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV);
 u32 draw_decimal_sprites(u8 flags, u32 value, u32 oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* The shop's sell list: items, then gRowTable rows, then gRowTableC rows. Without the amount
  * cursor (bit 7 of cursorC4), A starts it with the amount carried as the most (worn gear left

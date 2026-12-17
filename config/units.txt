@@ -155,8 +155,7 @@
 081218F0 081239A0 menu/party_stats
 081239A0 08124084 script/party_rewards
 08124084 0812B74C system/save_game
-0812B74C 0812C74C code_0812B74C
-0812C74C 0812EE7C code_0812C74C
+0812B74C 0812EE7C menu/shop
 0812EE7C 08133324 menu/menu_screen
 08133324 08134BC8 actor/part_flight
 08134BC8 08135AB4 actor/obj_appear_motion
