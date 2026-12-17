@@ -102,8 +102,9 @@ struct EnemyMoveTable
 };
 
 void setup_random_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-u8 find_active_entry(struct Owner *owner, u8 *idx);
-u8 point_in_box(s16 *bounds, struct Partner *partner, s32 zMax, s32 zMin);
+u8 find_active_entry(u8 *pair, u8 *chosen);
+struct SceneObj;
+u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *out);
 void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out);
 void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
@@ -265,7 +266,7 @@ void seek_partner(void *ctx, struct Enemy *obj)
         bounds[3] = zone[5] * 0x10 + 8;
         bounds[1] = zone[6] * 0x10 + 8;
         bounds[2] = zone[7] * 0x10 + 8;
-        if (point_in_box(bounds, partner, 0x7FFF, 0) == 0)
+        if (point_in_box(bounds, (struct SceneObj *)partner, 0x7FFF, 0) == 0)
         {
             return;
         }
@@ -308,7 +309,7 @@ void probe_contact_move(struct Owner *owner, struct Enemy *ent)
     owner_entry(owner, 0xFF);
     if (probe_body_hit((struct Obj *)owner, (struct Obj *)body, body->posX, body->posY, body->posZ + body->unk18, 1, (u16 *)0) == 0)
     {
-        if (find_active_entry(owner, &loc.idx) != 0)
+        if (find_active_entry((u8 *)owner, &loc.idx) != 0)
         {
             partner = *(struct Partner **)((u8 *)owner + 0x28 + (loc.idx << 2)); /* owner->party[loc.idx] */
             /* the zone: tile coordinates to pixel centres */
@@ -318,7 +319,7 @@ void probe_contact_move(struct Owner *owner, struct Enemy *ent)
             bounds[3] = zone[5] * 0x10 + 8;
             bounds[1] = zone[6] * 0x10 + 8;
             bounds[2] = zone[7] * 0x10 + 8;
-            if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
+            if (point_in_box(bounds, (struct SceneObj *)partner, 0x7FFF, 0) != 0)
             {
                 /* the record's hit box, 6 signed bytes in tiles; [4] and [5] are its z extent */
                 rec = ent->rec;
@@ -572,7 +573,7 @@ void enemy_check_entry_in_box(void *ctx, struct Enemy *obj, EnemyFn *out)
         box[3] = obj->posY - 0x2000; /* top */
         box[1] = obj->posX + 0x2000; /* right */
         box[2] = obj->posY + 0x2000; /* bottom */
-        if (point_in_box(box, partner, 0x7FFF, 0) != 0)
+        if (point_in_box(box, (struct SceneObj *)partner, 0x7FFF, 0) != 0)
         {
             goto found;
         }
@@ -606,7 +607,7 @@ void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out)
         cells++;
         bounds[1] = *cells * 0x10 + 8;
         bounds[2] = cells[1] * 0x10 + 8;
-        if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
+        if (point_in_box(bounds, (struct SceneObj *)partner, 0x7FFF, 0) != 0)
         {
             *out = tile_step_probe;
             ((struct Flags1D6 *)&obj->unk1D6)->bit0 = 0;
@@ -968,7 +969,7 @@ void random_collide(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     speed = (moves->words + pick)[MOVE_SPEED];
     distPick = rand_below(2, mt19937_next());
     dist = (moves->words + distPick)[MOVE_DIST];
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
         index = activeIdx;
     }
@@ -1001,7 +1002,7 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out)
                 return;
             }
             obj_box_to_stack(box, ent, 0x12, 10);
-            if (point_in_box(box, partner, 0x7FFF, 0)) {
+            if (point_in_box(box, (struct SceneObj *)partner, 0x7FFF, 0)) {
                 out[0] = load_record_state;
                 return;
             }
@@ -1220,7 +1221,7 @@ void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     ent->sprite->flags.bits.mode = 0;
     ((struct Flags214 *)&ent->unk214)->low3 = 4;
     obj_set_cell_coord((struct FieldObj *)ent, gFrameAttrTable[(((u32)ent->unk216 << 28) >> 30) * 0x10 + (((u32)ent->unk24 << 29) >> 29) + 8], 0);
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
         index = activeIdx;
     }
@@ -1301,7 +1302,7 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     u8 cell;
     u16 speed;
 
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
         partnerIdx = activeIdx;
     }

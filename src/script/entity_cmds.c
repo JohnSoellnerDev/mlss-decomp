@@ -95,7 +95,8 @@ struct SpriteBits10
 };
 
 extern u8 *const gRecordPtrTable[];
-void obj_set_active(u8 *obj, s32 value);
+struct FieldObj;
+void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
 /* Starts an effect slot from args: args[0] is the slot kind, args[1] the value its object takes.
@@ -240,7 +241,7 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
     switch (*args++)
     {
     case 1: /* set active, then the sprite link */
-        obj_set_active(obj, *args);
+        obj_set_active((struct FieldObj *)obj, *args);
     case 0: /* set the sprite link */
         obj_set_sprite_link((struct FieldObj *)obj, *args);
         break;
@@ -319,7 +320,7 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
         ((struct ObjCmdBits *)obj)->b20E_2 = *args;
         break;
     case 11:
-        obj_set_active(obj, *args);
+        obj_set_active((struct FieldObj *)obj, *args);
         break;
     case 12: /* the sprite's priority */
         ((struct SpriteBits10 *)*(u8 **)(obj + 0x294))->prio = *args;

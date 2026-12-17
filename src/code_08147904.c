@@ -135,7 +135,7 @@ void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *out);
 u8 boxes_overlap(s16 *box, struct Enemy *ent, struct Partner *other, s32 zAbove, s32 zBelow);
-u8 find_active_entry(struct Owner *owner, u8 *idx);
+u8 find_active_entry(u8 *pair, u8 *chosen);
 void clear_obj_flags(void *obj);
 void enemy_zone_pick(void);
 extern const u8 gFrameAttrTable[];
@@ -316,7 +316,7 @@ void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     u16 speed;
     u8 zero = 0;
 
-    if (find_active_entry(owner, &idx) != 0)
+    if (find_active_entry((u8 *)owner, &idx) != 0)
     {
         partner = ((struct Partner **)((u8 *)owner + 0x28))[idx];
     }
@@ -458,7 +458,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     u8 solid;
 
     slot = &idx;
-    if (find_active_entry(owner, slot) == 0)
+    if (find_active_entry((u8 *)owner, slot) == 0)
         index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
     else
         index = idx;
@@ -513,7 +513,7 @@ void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
     u8 blocked;
 
     slot = &idx;
-    if (find_active_entry(owner, slot) == 0)
+    if (find_active_entry((u8 *)owner, slot) == 0)
     {
         index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
     }
@@ -624,7 +624,7 @@ void enemy_start_bump(struct Owner *owner, struct Enemy *ent, u32 *out)
 
     wanderDist = (u8 *)ent + 0x100;
     pick = rand_below(4, mt19937_next());
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
         partner = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
     else
         partner = *(struct Partner **)((u8 *)owner + (((u32)*(u8 *)&owner->flags208 << 30) >> 31) * 4 + 0x28);
@@ -651,7 +651,7 @@ void enemy_bump_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
 
     if (ent->unk1D4 == 0)
     {
-        if (find_active_entry(owner, &activeIdx) != 0)
+        if (find_active_entry((u8 *)owner, &activeIdx) != 0)
         {
             brother = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
             obj_box_mirror_to_stack(box, ent, 0x14, 0x22);
@@ -705,7 +705,7 @@ void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
 
     ai = (u8 *)ent + 0x58;
     rec = ent->rec;
-    if (find_active_entry(owner, &activeIdx) != 0) {
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0) {
         index = activeIdx;
     } else {
         index = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
@@ -743,7 +743,7 @@ void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 
     arg = (u8 *)&probe;
     arg += 16;
-    if (find_active_entry(owner, arg) != 0)
+    if (find_active_entry((u8 *)owner, arg) != 0)
     {
         u8 *ip = &probe.idx;
 
@@ -783,7 +783,7 @@ void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out)
     s32 (*divFn)(s32, s32);
     s32 dir8;
 
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
         index = activeIdx;
     }
@@ -862,7 +862,7 @@ void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out)
 
     table = (u8 *)ent + 0x100;
     pick = rand_below(4, mt19937_next());
-    if (find_active_entry(owner, &partyIdx) != 0)
+    if (find_active_entry((u8 *)owner, &partyIdx) != 0)
         partner = *(struct Partner **)((u8 *)owner + partyIdx * 4 + 0x28);
     else
         partner = *(struct Partner **)((u8 *)owner + (((u32)*(u8 *)&owner->flags208 << 30) >> 31) * 4 + 0x28);
@@ -988,7 +988,7 @@ void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     else if (--ent->unk1D2 == 0)
     {
-        if (find_active_entry(owner, &activeIndex) != 0)
+        if (find_active_entry((u8 *)owner, &activeIndex) != 0)
             targetIndex = activeIndex;
         else
             targetIndex = ((u32)*(u8 *)&owner->flags208 << 30) >> 31;
@@ -1109,7 +1109,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
     s32 distY;
 
     /* no active brother: wait, then settle */
-    if (find_active_entry(owner, &targetIdx) == 0)
+    if (find_active_entry((u8 *)owner, &targetIdx) == 0)
     {
         ent->unk1D2 = table[ent->index + 0x14];
         next[0] = (u32)tick_store;

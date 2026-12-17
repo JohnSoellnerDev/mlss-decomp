@@ -172,7 +172,7 @@ void tick_store(void);
 void obj_roll_spawn(void);
 u32 cpu_set(void *src, void *dst, u32 control);
 void tick_store(void);
-u8 find_active_entry(struct CompanionObj *owner, u8 *idx);
+u8 find_active_entry(u8 *pair, u8 *chosen);
 void obj_roll_spawn(void);
 void obj_load_kind_record(void);
 
@@ -209,7 +209,7 @@ void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *s
     u8 *speedPtr;
     u16 speed;
 
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
         /* owner's entries start at word 10 (+0x28) */
         partner = (struct CompanionObj *)((u32 *)owner)[activeIdx + 10];
@@ -419,7 +419,7 @@ void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32
     ai_set_facing_from_velocity(owner, obj);
     animTable = (u16 *)obj->tbl;
     targetIdxp = &targetIdx;
-    if (find_active_entry(owner, targetIdxp) == 0)
+    if (find_active_entry((u8 *)owner, targetIdxp) == 0)
         pick = ((u32)owner->flags208 << 30) >> 31;
     else
         pick = targetIdx;
@@ -612,7 +612,7 @@ void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj
 
     params = obj->tbl;
     targetIdxp = &targetIdx;
-    if (find_active_entry(owner, targetIdxp) == 0)
+    if (find_active_entry((u8 *)owner, targetIdxp) == 0)
         pick = ((u32)owner->flags208 << 30) >> 31;
     else
         pick = targetIdx;
@@ -887,7 +887,7 @@ void entry_switch_handler(struct CompanionObj *owner, struct CompanionObj *obj, 
     struct CompanionObj *bro;
 
     idxp = &broIdx;
-    if (find_active_entry(owner, idxp) != 0)
+    if (find_active_entry((u8 *)owner, idxp) != 0)
     {
         bro = (struct CompanionObj *)((u32 *)owner)[*idxp + 10]; /* owner->entries[broIdx] */
         if ((u8)entry_within_reach(obj, bro) != 0)
@@ -955,7 +955,7 @@ void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32
     behavior = (struct Behavior *)((u8 *)obj + 0x58);
     speeds = (u16 *)obj->tbl;
     idxp = &partnerIdx;
-    if (find_active_entry(owner, idxp) == 0)
+    if (find_active_entry((u8 *)owner, idxp) == 0)
     {
         *handler = (u32)entry_switch_handler;
         return;

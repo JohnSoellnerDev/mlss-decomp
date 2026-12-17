@@ -67,10 +67,12 @@ void setup_random_offset_state(void);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
-u8 find_active_entry(struct Owner *owner, u8 *idx);
-u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
+u8 find_active_entry(u8 *pair, u8 *chosen);
+struct SceneObj;
+u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 void link_to_owner_entry(void);
-void obj_set_stage(struct Enemy *obj, u8 stage);
+struct FieldObj;
+void obj_set_stage(struct FieldObj *obj, u8 stage);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
 /* Runs one frame of a z move: adds zSpeed to dz while the move has frames left, and counts one frame off. Returns 1 while the move is still running, 0 once it is over. */
@@ -464,7 +466,7 @@ void active_hit_state(struct Owner *owner, struct Enemy *ent, void **nextState)
     s8 *rect;
     void *partner;
 
-    if (find_active_entry(owner, activeIdx) == 0)
+    if (find_active_entry((u8 *)owner, activeIdx) == 0)
     {
         *nextState = (void *)setup_random_offset_state;
     }
@@ -511,7 +513,7 @@ void pick_active_target(struct Owner *owner, struct Enemy *obj, void **out)
     s32 stepX;
     u8 roll;
 
-    if (find_active_entry(owner, activeIdx) == 0)
+    if (find_active_entry((u8 *)owner, activeIdx) == 0)
     {
         *out = (void *)setup_random_offset_state;
         return;
@@ -792,7 +794,7 @@ void box_hit_state_d4a5(struct Owner *owner, struct Enemy *obj)
     if ((obj->unk1D6 & 1) != 0)
     {
         sensor = (struct SensorBox *)((u8 *)obj + 0x100);
-        if (find_active_entry(owner, &activeIdx) != 0)
+        if (find_active_entry((u8 *)owner, &activeIdx) != 0)
         {
             entry = *(void **)((u8 *)owner + 0x28 + (activeIdx << 2));
             bounds[0] = sensor->minX;
@@ -822,7 +824,7 @@ void box_hit_state_d4ed(struct Owner *owner, struct Enemy *obj)
     ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, obj, handler);
     if ((obj->unk1D6 & 1) != 0)
     {
-        if (find_active_entry(owner, &broIdx) != 0)
+        if (find_active_entry((u8 *)owner, &broIdx) != 0)
         {
             tile = obj->sensor;
             bro = *(void **)((u8 *)owner + 0x28 + (broIdx << 2)); /* owner->entries[broIdx] */
@@ -959,7 +961,7 @@ void timer_overlap_state(struct Owner *owner, struct Enemy *obj)
     timer = obj->unk1D4;
     if (timer == 0)
     {
-        if (find_active_entry(owner, activeIdx) != 0)
+        if (find_active_entry((u8 *)owner, activeIdx) != 0)
         {
             rect = (s8 *)obj->rec;
             /* owner->entries[activeIdx[0]] */
@@ -1001,7 +1003,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
     void **handler;
 
     sub = (struct AimSub *)((u8 *)ent + 0x58);
-    if (find_active_entry(owner, activeIdx) == 0)
+    if (find_active_entry((u8 *)owner, activeIdx) == 0)
     {
         activeIdx[0] = ((u32)(*(u8 *)((u8 *)owner + 0x208)) << 29) >> 31;
     }
@@ -1018,7 +1020,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
         heading = 0xFFFF;
     }
     if (heading != (((u32)*((u8 *)ent + 0x24) << 29) >> 29))
-        obj_set_stage(ent, heading);
+        obj_set_stage((struct FieldObj *)ent, heading);
 
     handler = (void **)&sub->handler;
     ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, ent, handler);
@@ -1075,7 +1077,7 @@ void timer_overlap_state_b(struct Owner *owner, struct Enemy *obj)
     timer = obj->unk1D4;
     if (timer == 0)
     {
-        if (find_active_entry(owner, activeIdx) != 0)
+        if (find_active_entry((u8 *)owner, activeIdx) != 0)
         {
             zone = obj->sensor;
             target = *(void **)((u8 *)owner + 0x28 + (activeIdx[0] << 2));
@@ -1133,7 +1135,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
     void **handler;
 
     sub = (struct AimSub *)((u8 *)ent + 0x58);
-    if (find_active_entry(owner, entryIdx) == 0)
+    if (find_active_entry((u8 *)owner, entryIdx) == 0)
     {
         entryIdx[0] = ((u32)(*(u8 *)((u8 *)owner + 0x208)) << 29) >> 31;
     }
@@ -1149,7 +1151,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
         heading = 0xFFFF;
     }
     if (heading != (((u32)*((u8 *)ent + 0x24) << 29) >> 29))
-        obj_set_stage(ent, heading);
+        obj_set_stage((struct FieldObj *)ent, heading);
 
     handler = (void **)&sub->handler;
     ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, ent, handler);
@@ -1167,7 +1169,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
         v = sensor[7];
         boxPtr[2] = (v << 4) + 8;
         ((struct ModeBits *)&ent->unk214)->low3 = 3;
-        if (point_in_box(box, target, 0x7FFF, 0) != 0)
+        if (point_in_box(box, (struct SceneObj *)target, 0x7FFF, 0) != 0)
         {
             rect = sub->rect;
             box[0] = rect[0x30] << 4;
@@ -1207,7 +1209,7 @@ void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
     timer = obj->unk1D4;
     if (timer == 0)
     {
-        if (find_active_entry(owner, activeIdx) != 0)
+        if (find_active_entry((u8 *)owner, activeIdx) != 0)
         {
             /* owner->entries[activeIdx[0]] */
             target = *(void **)((u8 *)owner + 0x28 + (activeIdx[0] << 2));
@@ -1238,7 +1240,7 @@ void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
 void flags_obj_set_mode(void *obj, s32 mode);
 struct FieldObj;
 void set_half_23e(struct FieldObj *obj, s16 speed);
-void obj_set_active(void *obj, u32 on);
+void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
 void tick_body_timer(void);
@@ -1261,7 +1263,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     obj_set_cell_coord((struct FieldObj *)child, 8, ((u32)ent->flags24 << 29) >> 30);
     flags_obj_set_mode(child, (s8)child->unk108[pick]);
     set_half_23e((struct FieldObj *)child, params->speeds[pick]);
-    obj_set_active(child, 1);
+    obj_set_active((struct FieldObj *)child, 1);
     obj_set_sprite_link((struct FieldObj *)child, 1);
     ((struct ModeBits *)&child->unk214)->low3 = 1;
     ((struct FlagBits *)&child->unk210)->bit3 = 0;

@@ -50,18 +50,19 @@ void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg zero);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 extern const u8 gFrameAttrTable[];
 
-u8 find_active_entry(struct Owner *owner, u8 *idx);
+u8 find_active_entry(u8 *pair, u8 *chosen);
 
 /* The party member an enemy goes for: the active one, or the one flags208 bit 1 selects. */
 static inline struct Enemy *enemy_target_partner(struct Owner *owner)
 {
     u8 found;
 
-    if (find_active_entry(owner, &found) != 0)
+    if (find_active_entry((u8 *)owner, &found) != 0)
         return *(struct Enemy **)((u8 *)owner + found * 4 + 0x28);
     return *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
 }
-u8 point_in_box(s16 *bounds, struct Enemy *obj, s32 zMaxIn, s32 zMinIn);
+struct SceneObj;
+u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
@@ -608,7 +609,7 @@ u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
     s16 sensorBox[8];
     struct Enemy *partner;
 
-    if (find_active_entry(owner, &partnerIndex) == 0)
+    if (find_active_entry((u8 *)owner, &partnerIndex) == 0)
     {
         return 0;
     }
@@ -616,7 +617,7 @@ u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
     if (((u16 *)ent->sensor)[4] != 0)
     {
         obj_box_to_stack(sensorBox, ent, 0x12, 0);
-        if (point_in_box(sensorBox, partner, 0x7FFF, 0) != 0)
+        if (point_in_box(sensorBox, (struct SceneObj *)partner, 0x7FFF, 0) != 0)
         {
             return 0;
         }
@@ -688,7 +689,7 @@ void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out
     s32 dir8;
 
     // The party slots are indexed by byte offset, as the original does.
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
         partner = *(struct Enemy **)((u8 *)owner + activeIdx * 4 + 0x28);
     else
         partner = *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
@@ -857,7 +858,7 @@ void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out
         return;
     }
     ((struct Mode3 *)&ent->unk214)->mode = 4;
-    if (find_active_entry(owner, &partyIdx) != 0)
+    if (find_active_entry((u8 *)owner, &partyIdx) != 0)
         partner = *(struct Enemy **)((u8 *)owner + partyIdx * 4 + 0x28);
     else
         partner = *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
@@ -972,7 +973,7 @@ void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     speed = *(u16 *)(entry + 0x2A);
     z = ent->posZ + ent->unk18 + *(u16 *)(entry + 0x22);
     start_z_move((struct Obj *)ent, z, speed, 0, 0);
-    if (find_active_entry(owner, &found) != 0)
+    if (find_active_entry((u8 *)owner, &found) != 0)
     {
         partnerIdx = found;
     }
