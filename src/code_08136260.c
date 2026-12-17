@@ -48,12 +48,13 @@ extern const u8 gHeapTagT3dc[];
 extern const u8 gHeapTagT3dl[];
 extern const u8 gHeapTagT3df[];
 
-void mat4_mul(struct Mat4 *out, struct Mat4 *a, struct Mat4 *b);
+struct Mat4;
+struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs);
 void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z);
 void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_zxy(struct Mat4 *m, s32 x, s32 y, s32 z);
+void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ);
 void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_set_identity(struct Mat4 *m);
+void mat4_set_identity(struct Mat4 *mat);
 void vec3_zero(struct Vec3 *v);
 void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
 void tree_walk_children(struct T3dNode *node);
@@ -61,33 +62,21 @@ void t3d_node_free(struct T3dNode *node, u32 flags);
 struct T3dF *t3d_f_init(struct T3dF *f);
 void t3d_node_update(struct T3dNode *node, struct Mat4 *m);
 
-static inline void mat4_copy_words(struct Mat4 *d, struct Mat4 *s)
+static inline void mat4_copy_temp(struct Mat4 *m, struct Mat4 *p)
 {
-    d->m[0] = s->m[0];
-    d->m[1] = s->m[1];
-    d->m[2] = s->m[2];
-    d->m[3] = s->m[3];
-    d->m[4] = s->m[4];
-    d->m[5] = s->m[5];
-    d->m[6] = s->m[6];
-    d->m[7] = s->m[7];
-    d->m[8] = s->m[8];
-    d->m[9] = s->m[9];
-    d->m[10] = s->m[10];
-    d->m[11] = s->m[11];
-    d->m[12] = s->m[12];
-    d->m[13] = s->m[13];
-    d->m[14] = s->m[14];
-    d->m[15] = s->m[15];
-    s->cb40 = gAppearCallback40Class;
+    m->m[0] = p->m[0]; m->m[1] = p->m[1]; m->m[2] = p->m[2]; m->m[3] = p->m[3];
+    m->m[4] = p->m[4]; m->m[5] = p->m[5]; m->m[6] = p->m[6]; m->m[7] = p->m[7];
+    m->m[8] = p->m[8]; m->m[9] = p->m[9]; m->m[10] = p->m[10]; m->m[11] = p->m[11];
+    m->m[12] = p->m[12]; m->m[13] = p->m[13]; m->m[14] = p->m[14]; m->m[15] = p->m[15];
+    p->cb40 = gAppearCallback40Class;
 }
 
 // m = m * b, through a temporary on the stack.
-static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *b)
+static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *sc)
 {
     struct Mat4 out;
-    mat4_mul(&out, m, b);
-    mat4_copy_words(m, &out);
+    mat4_mul(&out, m, sc);
+    mat4_copy_temp(m, &out);
 }
 
 // d = a * b, through a temporary on the stack.
@@ -95,7 +84,7 @@ static inline void mat4_mul_store(struct Mat4 *d, struct Mat4 *a, struct Mat4 *b
 {
     struct Mat4 out;
     mat4_mul(&out, a, b);
-    mat4_copy_words(d, &out);
+    mat4_copy_temp(d, &out);
 }
 
 // The node's world matrix: its local matrix times the parent's, through a temporary.
@@ -105,7 +94,7 @@ static inline void t3d_f_set_world(struct T3dF *f, struct Mat4 *parent)
     struct Mat4 *tmp = &out;
 
     mat4_mul(tmp, &f->unk48, parent);
-    mat4_copy_words(&f->unk8C, tmp);
+    mat4_copy_temp(&f->unk8C, tmp);
 }
 
 static inline void t3d_node_set_world(struct T3dNode *node, struct Mat4 *parent)
@@ -113,7 +102,7 @@ static inline void t3d_node_set_world(struct T3dNode *node, struct Mat4 *parent)
     struct Mat4 out;
 
     mat4_mul(&out, &node->local, parent);
-    mat4_copy_words(&node->world, &out);
+    mat4_copy_temp(&node->world, &out);
 }
 
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -148,7 +137,7 @@ static inline struct Vec3 *vec3_xform_copy(struct Vec3 *dst, struct Vec3 *v, str
 }
 
 // Vec3 constructor and destructor parts (C++ in the original).
-static inline void vec3_init(struct Vec3 *v)
+static inline void vec3_construct(struct Vec3 *v)
 {
     v->cb10 = gAppearCallback10Class;
     vec3_zero(v);
@@ -169,7 +158,7 @@ static inline void vec3_set_xform(struct Vec3 *dst, struct Vec3 *v, struct Mat4 
 // dst is constructed as v * m.
 static inline void vec3_init_xform(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
 {
-    vec3_init(dst);
+    vec3_construct(dst);
     vec3_set_xform(dst, v, m);
 }
 
@@ -457,7 +446,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     v = &node->pos;
     mat4_apply_translate(local, v->x, v->y, v->z);
     mat4_mul(&t.world, local, m);
-    mat4_copy_words(&node->world, &t.world);
+    mat4_copy_temp(&node->world, &t.world);
     for (i = 0; i < node->vertexCount; i++) {
         s32 scale;
 
