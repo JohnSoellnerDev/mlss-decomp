@@ -82,11 +82,11 @@ static inline struct Bits29 *bits29(void *p)
 
 extern const struct Quad gSetupTable;
 extern const struct Quad gSetupTableB;
-extern u32 gUnk_03000FFC;
+extern u8 *gUnk_03000FFC;
 extern const u8 gSaveScreenChildClass[];
 extern u8 gUnk_0203FFB8[];
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
+extern void *gUnk_03000D48;
+extern void *gUnk_03000D4C;
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
@@ -611,10 +611,10 @@ struct RedrawObj
 };
 
 extern void *gLangTracksA[];
-extern void *gLangTracksB[];
+extern u8 **gLangTracksB[];
 
 void voice_setup_params(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-void *voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
+void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
 u32 track_run(void *track);
 
 static inline s32 track_more(const u8 *p)
@@ -657,7 +657,7 @@ void obj_redraw_box(struct SaveScreen *self)
         }
         else if (obj->unkE8 == 0xFFFF)
         {
-            void **tblB = gLangTracksB[gSys.lang];
+            u8 **tblB = gLangTracksB[gSys.lang];
             u32 i;
 
             voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
@@ -717,7 +717,7 @@ void obj_redraw_box(struct SaveScreen *self)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
         if (((struct SaveScreen *)obj)->entries[obj->unkFA].unk12 == 0xFFFF)
         {
-            void **tblB = gLangTracksB[gSys.lang];
+            u8 **tblB = gLangTracksB[gSys.lang];
 
             voice_setup_params((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
             voice_set_data_ptr((u8 *)obj + 0xB4, 0, 8, tblB[10]);
@@ -893,7 +893,7 @@ u32 draw_slot_two_values(struct SaveScreen *obj, void *oam)
    to 99:59), the slot's bit 0 as a field, and a status code. */
 void save_slot_info(void *info, u8 slotIndex)
 {
-    u8 *base = (u8 *)gUnk_03000FFC;
+    u8 *base = gUnk_03000FFC;
     u32 off = slotIndex * 0x6F8;
     u8 *saved = base + off;
     u32 t;

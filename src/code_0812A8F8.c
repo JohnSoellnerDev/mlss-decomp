@@ -220,10 +220,10 @@ static inline u16 save_area_entry(u8 *image)
     return file->slots[bits >> 30].data.fields.areas[file->slots[bits >> 30].data.fields.area].entry;
 }
 
-extern void *gLangTracksB[];
+extern u8 **gLangTracksB[];
 
 void voice_setup_params(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-void voice_set_data_ptr(void *voice, u32 a, u8 b, void *ptr);
+void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
 u32 track_run(void *track);
 
 /* A text track goes on while its byte isn't 0 or follows an 0xFF escape. */
@@ -308,7 +308,7 @@ void status_view_redraw(struct StatusView *view)
     if (mode == 1)
     {
         void *area = 0;
-        void **tbl = gLangTracksB[gSys.lang];
+        u8 **tbl = gLangTracksB[gSys.lang];
 
         if (view->unk68 != 2)
         {

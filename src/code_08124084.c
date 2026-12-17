@@ -47,7 +47,7 @@ struct SaveBadFlags
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
 extern struct PartySpriteRec *gUnk_03000FF8;
-extern u32 gUnk_03000FFC;
+extern u8 *gUnk_03000FFC;
 extern const u8 gPartyStateTag[];
 extern const u8 gPartyMenuObjTag[];
 extern const u8 gMenuObjTagFlagged[];
@@ -145,11 +145,11 @@ u8 save_data_verify(void)
   {
     return 0;
   }
-  gUnk_03000FFC = (u32) heap_alloc(0x2000, 1, gSaveHeapTag, 1);
+  gUnk_03000FFC = (u8 *) heap_alloc(0x2000, 1, gSaveHeapTag, 1);
   savedIe = REG_IE;
   REG_IME = 0;
   REG_IE = 0;
-  p = (u8 *) gUnk_03000FFC;
+  p = gUnk_03000FFC;
   for (i = 0; i < gUnk_03001BD0->blocks; i++)
   {
     for (tries = 0; tries < 5; tries++)
@@ -340,11 +340,11 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
     while (attempt < 5)
     {
         res = 0;
-        for (ptr = (u8 *)gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
+        for (ptr = gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
         {
-            for (ptr = (u8 *)gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+            for (ptr = gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
                 ptr += 8;
             if (res == 0)
                 break;
@@ -467,7 +467,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     REG_KEYCNT &= 0xBFFF;
     REG_JOYCNT &= 0xFFBF;
     REG_IF = savedIe;
-    src = (u8 *)gUnk_03000FFC + firstBlock * 8;
+    src = gUnk_03000FFC + firstBlock * 8;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
     {
         for (tries = 0; tries < 5; tries++)
@@ -489,7 +489,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     {
         s32 vblk;
 
-        src = (u8 *)gUnk_03000FFC + firstBlock * 8;
+        src = gUnk_03000FFC + firstBlock * 8;
         for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
         {
             for (tries = 0; tries < 5; tries++)

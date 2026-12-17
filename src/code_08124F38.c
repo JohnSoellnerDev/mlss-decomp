@@ -130,7 +130,7 @@ struct ScreenObj
 };
 
 /* gUnk_03000D40: save/session state bits (its low halfword; slot is the selected save file). */
-extern u32 gUnk_03000FFC;
+extern u8 *gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern const u8 gSaveScreenClass[];
 extern const u8 gOpenScreenTaskTag[];
@@ -184,7 +184,7 @@ void init_save_buffer(void)
     struct DmaChannel *dma1;
     struct DmaChannel *dma2;
 
-    save = (u8 *)gUnk_03000FFC;
+    save = gUnk_03000FFC;
     zero = 0;
     cpu_fast_set(&zero, save, 0x01000800); /* fill 0x800 words */
     save[0] = 'M';
@@ -253,7 +253,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
     REG_KEYCNT &= 0xBFFF;
     REG_JOYCNT &= 0xFFBF;
     err = 0;
-    src = (u8 *)gUnk_03000FFC + firstBlock * 8;
+    src = gUnk_03000FFC + firstBlock * 8;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
     {
         for (tries = 0; tries < 5; tries++)
@@ -270,7 +270,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
     }
     if (tries == 5)
     {
-        src = (u8 *)gUnk_03000FFC + firstBlock * 8;
+        src = gUnk_03000FFC + firstBlock * 8;
         for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
         {
             for (tries = 0; tries < 5; tries++)
@@ -320,7 +320,7 @@ u32 save_to_eeprom(void)
     s32 tries;
     s32 checksum;
 
-    saveBuf = (u8 *)gUnk_03000FFC;
+    saveBuf = gUnk_03000FFC;
     checksum = stop_sound_slots(soundSlots);
     savedIe = REG_IE;
     savedDispstat = REG_DISPSTAT;
@@ -343,7 +343,7 @@ u32 save_to_eeprom(void)
         checksum += saveBuf[i];
     saveBuf[0xF] = checksum;
     firstBlock = 1;
-    block = (u8 *)gUnk_03000FFC + 8;
+    block = gUnk_03000FFC + 8;
     for (i = 0; i < 1; i++)
     {
         for (tries = 0; tries < 5; tries++)
@@ -357,7 +357,7 @@ u32 save_to_eeprom(void)
     }
     if (tries == 5)
     {
-        block = (u8 *)gUnk_03000FFC + 8;
+        block = gUnk_03000FFC + 8;
         for (i = 0; i < 1; i++)
         {
             for (tries = 0; tries < 5; tries++)
@@ -779,14 +779,14 @@ u32 eeprom_write_slots_setup(u8 *buf)
 /* Returns the save image's 8-byte trailer, the last block of the EEPROM save buffer at gUnk_03000FFC (+0x1FF8). */
 u8 *ptr_03000ffc_plus_1ff8(void)
 {
-    return (u8 *)gUnk_03000FFC + 0x1FF8;
+    return gUnk_03000FFC + 0x1FF8;
 }
 
 /* Returns 1 when the selected save slot (gUnk_03000D40 bits 2-3) has its bit set in byte 6 of the
    save image (gUnk_03000FFC), one bit per slot; 0 otherwise. */
 u8 save_slot_in_use(void)
 {
-    s32 flags = ((u8 *)gUnk_03000FFC)[6];
+    s32 flags = (gUnk_03000FFC)[6];
     if (((flags >> ((gUnk_03000D40 << 0x1C) >> 0x1E)) & 1) != 0)
         return 1;
     return 0;
@@ -933,7 +933,7 @@ void save_screen_task(struct ScreenObj *obj)
     switch (obj->state)
     {
     case 0:
-        obj->save48 = (u8 *)gUnk_03000FFC;
+        obj->save48 = gUnk_03000FFC;
         obj->unkF9 = 0;
         obj->slotFA = 0;
         obj->unkFB = 0;

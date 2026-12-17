@@ -1211,7 +1211,7 @@ struct Quint
 extern const struct Quint gRomTmplA;
 extern const struct Quint gRomTmplB;
 extern u8 gUnk_0203FFB8[];
-extern u32 gUnk_03000D48;
+extern void *gUnk_03000D48;
 
 
 extern struct PartySpriteRec *gSaveMenuSprites;
