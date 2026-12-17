@@ -74,7 +74,7 @@ struct Enemy
     u8 filler25[0x198 - 0x25];
     void *unk198;       /* AI state run each frame */
     void *unk19C;       /* state enemy_enter_queued_state switches to */
-    void *unk1A0[2];    /* movement handler, called by the state with &unk1A0 */
+    EnemyFn unk1A0[2];    /* movement handler, called by the state with &unk1A0 */
     u8 filler1A8[0x1B0 - 0x1A8];
     struct RecBox *rec;
     struct SensorBox *sensor;

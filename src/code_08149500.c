@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/enemy_fn.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/flags8.h"
@@ -54,7 +55,7 @@ struct Enemy
     u8 filler134[0x198 - 0x134];
     void *unk198;
     void *unk19C;
-    void *unk1A0[2];
+    EnemyFn unk1A0[2];
     u8 filler1A8[0x1B0 - 0x1A8];
     struct Record *rec;
     s16 *sensor;

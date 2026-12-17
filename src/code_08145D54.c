@@ -409,7 +409,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
    remembers where it started (ai unk184/unk188) and goes on with enemy_approach_z. */
 void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
 {
-    struct Ai *ai = (struct Ai *)&ent->filler58; /* ai->unk178 is ent->unk1D0 */
+    struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58); /* ai->unk178 is ent->unk1D0 */
     u8 *rec = ent->unk1B0;
     u8 activeIndex;
     u32 memberIndex;
@@ -459,7 +459,7 @@ void enemy_start_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *s
     struct Ai *ai;
     s32 quadrant;
 
-    ai = (struct Ai *)&ent->filler58;
+    ai = (struct Ai *)((u8 *)ent + 0x58);
     ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 0; /* not mirrored */
     quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2);
     switch (quadrant)
@@ -568,7 +568,7 @@ void enemy_start_move_3d(struct Enemy *enemy, s32 x, s32 y, s32 z, u32 arg4, str
 {
     struct Ai *ai;
 
-    ai = (struct Ai *)&enemy->filler58;
+    ai = (struct Ai *)((u8 *)enemy + 0x58);
     start_move_to_3d(enemy, x, y, z, arg4, arg5);
     if ((enemy->unk242 | enemy->unk244) != 0)
     {

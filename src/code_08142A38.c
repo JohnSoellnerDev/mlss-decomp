@@ -79,7 +79,8 @@ struct Enemy
     s32 posZ;
     s32 dz;
     u8 filler1C[0x100 - 0x1C];
-    u16 table[0x20];
+    u16 wanderDist[4];
+    u8 filler108[0x140 - 0x108];
     u8 filler140[0x198 - 0x140];
     void *state;
     void *stateNext;
@@ -298,7 +299,7 @@ static inline u8 touching_partner(struct Owner *owner, struct Enemy *ent, struct
  * flags208 bit 1 picks), turns its cell to its facing and goes on to enemy_idle_handler. */
 void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
 {
-    u16 *table = ent->table;
+    u16 *table = ent->wanderDist;
     u8 *rec = (u8 *)ent->rec;
     u8 activeIdx;
     u32 partnerIdx;
@@ -353,7 +354,7 @@ void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
 void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
-    u16 *table = ent->table;
+    u16 *table = ent->wanderDist;
     u8 *rec = (u8 *)ent->rec;
     struct Enemy *hero;
     u32 cell;
@@ -746,7 +747,7 @@ void enemy_wander_random_edge(void *owner, struct Enemy *ent, void **out)
 {
     /* Starts a wander to a random edge of the box: picks a speed and a step count from the enemy's
        table at random, walks to the edge with them, then moves on to enemy_wait_then_wander. */
-    u16 *table = ent->table;
+    u16 *table = ent->wanderDist;
     s32 distIdx = rand_below(4, mt19937_next());
     u16 speed = table[distIdx];
     s32 stepsIdx = rand_below(2, mt19937_next());

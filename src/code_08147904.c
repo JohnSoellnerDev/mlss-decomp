@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/enemy_fn.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/owner.h"
@@ -40,7 +41,7 @@ struct Enemy
     u8 filler134[0x198 - 0x134];
     void *unk198;
     void *unk19C;
-    void *unk1A0[2];
+    EnemyFn unk1A0[2];
     u8 filler1A8[0x1B0 - 0x1A8];
     struct Record *rec;
     u8 filler1B4[0x1BA - 0x1B4];
@@ -563,8 +564,8 @@ void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
    32 pixels (0x2000) above posZ. */
 void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
 {
-    void **handler = &ent->unk1A0[0];
-    void *next;
+    EnemyFn *handler = &ent->unk1A0[0];
+    EnemyFn next;
     s32 *hoverZ;
     s32 hoverHeight;
     s32 bob;
@@ -574,7 +575,7 @@ void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
     register s32 target asm("r2");
     s32 z;
 
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, ent, handler);
+    (*handler)(owner, ent, handler);
     next = *handler;
     if (next == enemy_hop_start || next == enemy_fall_pos)
         return;
