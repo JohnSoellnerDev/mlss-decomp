@@ -150,7 +150,6 @@ void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
     }
 }
 
-void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 /* Starts the move back to the enemy's home position: a step of stepLen along the direction to home
  * (in the record's speed for its index), rising or sinking to the home height with a hover offset,
  * then queues the next two steps. */
@@ -299,7 +298,6 @@ void enemy_hop_phase(struct Obj *parent, struct Obj *obj, u32 *slot)
     }
 }
 
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 /*
  * Walks the enemy toward the active brother. Gives up (state 0) when there is no
  * active brother or neither brother is in the enemy's zone; goes to state 2 when the

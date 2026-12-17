@@ -331,7 +331,6 @@ void snap_to_linked(struct Enemy *ent)
 }
 
 extern const u8 gFrameAttrTable[];
-void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg flag);
 /* Enemy AI step: starts a random walk. wander_to_edge picks a direction that keeps the enemy inside its
    bounds, with a walk distance from the two at 0x130 and a speed from the four at 0x100; cell->unk20 gets
    one of the four values at 0x108. The sprite frame follows the facing (gFrameAttrTable), unk2 becomes
@@ -487,7 +486,7 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     }
     ((struct Flags8 *)(motion + 0x17E))->bit2 = 0;
     ((struct Flags8 *)(motion + 0x17E))->bit3 = 0;
-    start_move_to(obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
+    start_move_to((struct Obj *)obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
     obj->cell->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)*(u8 *)&obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);

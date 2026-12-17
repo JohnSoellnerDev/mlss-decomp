@@ -52,7 +52,6 @@ enum BoxHitKind
     BOX_HIT_EITHER = 3, /* tgtA or tgtB */
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 extern u8 gFrameAttrTable[];
@@ -928,7 +927,6 @@ void tick_store(void *ctx, struct State *state, u32 *out)
     }
 }
 
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 /* Behaviour step: turns the actor towards its owner's target, starts it moving there at its own speed
  * and remembers where it set out from; the move is then run by step_move_set_state_8 (mode 3). */
 void box_contacts_aim_at_target(struct Obj *owner, struct Obj *actor, u32 *next)

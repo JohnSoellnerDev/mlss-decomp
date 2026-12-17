@@ -112,7 +112,6 @@ void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out);
 void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u32 speed, ByteArg flag);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
 void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void finish_state(void *ctx, struct Enemy *obj, EnemyFn *out);
@@ -1051,7 +1050,6 @@ void load_record_state_b(u8 *owner, struct Enemy *ent, EnemyFn *out)
     out[3] = enemy_dash_to_owner_target;
 }
 
-void start_move_to(struct Enemy *obj, s32 x, s32 y, s32 speed, SlotFlagArg flag);
 
 // Heads back to where the current move started (ai->homeX/homeY): sets the 256-step heading
 // and the 4-way facing cell toward it, the animation speed (record byte table at +0x36) and
@@ -1104,7 +1102,7 @@ void aim_and_start_move(void *ctx, struct Enemy *obj, EnemyFn *out)
     cell = divFn(dir8, 2);
     obj_set_cell_coord((struct FieldObj *)obj, cell, 0);
     speed = ((u16 *)(rec + 0x3A))[ai->index];
-    start_move_to(obj, ai->homeX, ai->homeY, speed, zero);
+    start_move_to((struct Obj *)obj, ai->homeX, ai->homeY, speed, zero);
     *out = enemy_box_point_then_collide;
 }
 
@@ -1325,7 +1323,7 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 
     variant2 = ai->index;
     speed = *(u16 *)((u8 *)ai->anim158 + (variant2 * 2) + 0x2C);
-    start_move_to_3d(ent, 0, 0, jumpDz, speed, one);
+    start_move_to_3d((struct Obj *)ent, 0, 0, jumpDz, speed, one);
 
     dx = partner->posX - ent->posX;
     absDx = dx;

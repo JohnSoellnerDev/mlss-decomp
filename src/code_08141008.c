@@ -93,11 +93,9 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u8 boxes_overlap(s16 *bounds, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
-void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
-void start_move_to_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 speed, ByteArg zero);
 
 /* Enemy AI step: turn toward the active hero and walk to it at the variant's speed (or, if its
  * sensor already sees the hero, wait a random time and kick); once the walk ends, wait the
@@ -164,13 +162,13 @@ void enemy_approach_partner(struct Owner *owner, struct Enemy *ent, void **out)
             }
             ent->sprite->animSpeed = ((u8 *)rec)[ai->index + 0x32];
             speed = ((u16 *)((u8 *)rec + ai->index * 2))[0x1B];
-            start_move_to(ent, partner->posX, partner->posY, speed, (u8)hit);
+            start_move_to((struct Obj *)ent, partner->posX, partner->posY, speed, (u8)hit);
         }
         else
         {
             ent->sprite->animSpeed = ((u8 *)rec)[ai->index + 0x32];
             speed = ((u16 *)((u8 *)rec + ai->index * 2))[0x1B];
-            start_move_to(ent, partner->posX, partner->posY, speed, (u8)hit);
+            start_move_to((struct Obj *)ent, partner->posX, partner->posY, speed, (u8)hit);
         }
         /* ai->flags, written as a plain byte for the match */
         *((u8 *)ai + 0x17E) |= ENEMY_AI_MOVING;
@@ -525,7 +523,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
         {
             s32 speed = 0x180;
 
-            start_move_to(cand, target->posX + dx, target->posY + dy, speed, (u8)0);
+            start_move_to((struct Obj *)cand, target->posX + dx, target->posY + dy, speed, (u8)0);
         }
         ((struct Byte56 *)&cand->unk20C)->bit5 = 1;
         ((struct Byte56 *)&cand->unk20C)->bit7 = 1;
@@ -639,7 +637,7 @@ void enemy_prepare_move_to_partner(struct Owner *owner, struct Enemy *ent, void 
     }
     zero = 0;
     ent->unk2 = facing;
-    start_move_to(ent, partner->posX, partner->posY, ent->unk2D8, zero);
+    start_move_to((struct Obj *)ent, partner->posX, partner->posY, ent->unk2D8, zero);
     step_pos_xy_plain((struct Obj *)ent);
 }
 
@@ -837,7 +835,7 @@ void enemy_move_to_partner_3d(struct Owner *owner, struct Enemy *ent, void **out
             ai->timerB = left;
             if ((u16)left == 0)
             {
-                start_move_to_3d(ent, partner->posX + (partner->vx << 4), partner->posY + (partner->vy << 4),
+                start_move_to_3d((struct Obj *)ent, partner->posX + (partner->vx << 4), partner->posY + (partner->vy << 4),
                                  partner->posZ + partner->unk18, ((u16 *)((u8 *)rec + ai->index * 2))[0x18], (u8)0);
                 ai->homeX = ent->posX;
                 ai->homeY = ent->posY;
@@ -1037,7 +1035,7 @@ void enemy_start_partner_walk(struct Owner *owner, struct Enemy *ent, void **out
     obj_load_record((struct RecObj *)ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
     speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[0x1D];
-    start_move_to(ent, ((struct Enemy *)owner)->posX, ((struct Enemy *)owner)->posY, speed, (u8)0);
+    start_move_to((struct Obj *)ent, ((struct Enemy *)owner)->posX, ((struct Enemy *)owner)->posY, speed, (u8)0);
     *(s32 *)(ai + 0x184) = ent->posX;
     *(s32 *)(ai + 0x188) = ent->posY;
     *(s32 *)(ai + 0x18C) = ent->posZ;
@@ -1160,7 +1158,7 @@ void enemy_partner_walk_step(struct Owner *owner, struct Enemy *ent, void **out)
         }
         relative = 0;
         ent->unk2 = facing;
-        start_move_to(ent, partner->posX + (partner->vx << 4), partner->posY + (partner->vy << 4), speed, relative);
+        start_move_to((struct Obj *)ent, partner->posX + (partner->vx << 4), partner->posY + (partner->vy << 4), speed, relative);
         ((struct BehaviorFlags *)ai)->bit4 = !((struct BehaviorFlags *)ai)->bit4;
         ((struct Behavior *)ai)->timerB = ((u8 *)rec)[((struct Behavior *)ai)->index + 0x2E];
     }

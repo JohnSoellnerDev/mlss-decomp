@@ -118,7 +118,6 @@ struct Enemy
 
 extern u8 gUnk_02000001[];
 void move_step_handler(void);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg zero);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 extern const u8 gFrameAttrTable[];
 u32 mt19937_next(void);
@@ -593,7 +592,7 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     speed = *(u16 *)(rec + (*(u16 *)(aiState + 0x178) << 1) + 0x2E);
     dx = mirrorX - ent->posX;
     dy = mirrorY - ent->posY;
-    start_move_to_3d(body, mirrorX, mirrorY, zTarget, speed, zero);
+    start_move_to_3d((struct Obj *)body, mirrorX, mirrorY, zTarget, speed, zero);
     absDx = dx;
     if (absDx < 0)
     {

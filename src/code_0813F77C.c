@@ -46,8 +46,6 @@ u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, SlotFlagArg zero);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 extern const u8 gFrameAttrTable[];
 
 u8 find_active_entry(u8 *pair, u8 *chosen);
@@ -132,7 +130,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
         s32 adx;
         s32 ady;
 
-        start_move_to(ent, tx, ty, speed, flag);
+        start_move_to((struct Obj *)ent, tx, ty, speed, flag);
         ent->vx /= 2;
         ent->vy /= 2;
         start_z_move((struct Obj *)ent, partner->posZ + partner->unk18, speed, 0, hop->hopStartZ + hop->hopStartDz);
@@ -552,7 +550,7 @@ void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out
     }
     pick = rand_below(4, mt19937_next());
     speed = ((u16 *)((u8 *)ent->rec + 0x58))[pick];
-    start_move_to_3d(ent, ent->posX, ent->posY, floorH + 0x3000, speed, zero);
+    start_move_to_3d((struct Obj *)ent, ent->posX, ent->posY, floorH + 0x3000, speed, zero);
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     cell = gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
@@ -590,7 +588,7 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
     ent->unk2 = facing;
     pick = rand_below(4, mt19937_next());
     speed = ((u16 *)(*(u8 **)(base58 + 0x158) + 0x64))[pick];
-    start_move_to(ent, *(s32 *)(base58 + 0x184), *(s32 *)(base58 + 0x188), speed, zero);
+    start_move_to((struct Obj *)ent, *(s32 *)(base58 + 0x184), *(s32 *)(base58 + 0x188), speed, zero);
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     cell = gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);

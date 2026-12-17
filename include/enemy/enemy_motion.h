@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/enemy_fn.h"
+#include "stack_arg.h"
 
 struct Enemy;
 struct Box6;
@@ -74,6 +75,8 @@ s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, u32 margin);
 u32 box_hit_kind(struct Obj *owner, struct Obj *other, u16 boxFmt, u16 boxOffset, u16 kind);
 u8 probe_body_hit(struct Obj *ctx, struct Obj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
 u32 box_overlap_xy(struct Obj *a, struct Obj *b);
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relative);
+void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
 s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 s8 wander_diag(struct Obj *obj, u16 dist, s32 speed);
 s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);

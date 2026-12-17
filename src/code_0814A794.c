@@ -36,7 +36,6 @@ struct Owner
 
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
 extern u8 *gMathRoutines;
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 extern const u8 gFrameAttrTable[];
@@ -196,7 +195,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
             speed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x10);
             dx = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
             dy = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
-            start_move_to_3d(ent, dx, dy, dz, *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 8), (u8)1);
+            start_move_to_3d((struct Obj *)ent, dx, dy, dz, *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 8), (u8)1);
             obj_load_record((struct RecObj *)ent->sprite, 0, 2, (void (*)(void *, s32))0, 0);
             sprite_step_e6a0(ent->sprite);
             ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 4);
@@ -303,11 +302,11 @@ void enemy_tile_move(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     frames = *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 0x20);
     if (*tile_query(*(u8 **)((u8 *)owner + 0x304), ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1) & 0x80)
     {
-        start_move_to_3d(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
+        start_move_to_3d((struct Obj *)ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
     }
     else
     {
-        start_move_to_3d(ent, dx, dy, dz, frames, (u8)1);
+        start_move_to_3d((struct Obj *)ent, dx, dy, dz, frames, (u8)1);
     }
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x1C);

@@ -123,8 +123,6 @@ struct RecSensor
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out);
-void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, SlotFlagArg zero);
-void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 void enemy_z_fall_step(void);
 void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_wander_to_edge(struct Owner *owner, struct Enemy *ent, u32 *out);
@@ -326,7 +324,7 @@ void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     pick = rand_below(4, mt19937_next());
     speed = *(u16 *)((u8 *)rec + pick * 2 + 0x2E);
-    start_move_to(ent, partner->posX, partner->posY, speed, zero);
+    start_move_to((struct Obj *)ent, partner->posX, partner->posY, speed, zero);
     *(s32 *)(ai + 0x184) = ent->posX;
     *(s32 *)(ai + 0x188) = ent->posY;
     *out = (u32)enemy_step_wait;
@@ -397,7 +395,7 @@ void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out)
     struct Record *rec = ent->rec;
     s32 pick = rand_below(4, mt19937_next());
     u16 speed = *(u16 *)((u8 *)rec + pick * 2 + 0x36);
-    start_move_to(ent, ent->homeX, ent->homeY, speed, (u8)0);
+    start_move_to((struct Obj *)ent, ent->homeX, ent->homeY, speed, (u8)0);
     *out = (u32)enemy_home_step;
 }
 
@@ -721,7 +719,7 @@ void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
     ent->unk2 = heading;
     ent->sprite->animSpeed = ((u8 *)rec)[*(u16 *)(ai + 0x178) + 0x2A];
     speed = (&rec->unk2E)[*(u16 *)(ai + 0x178)];
-    start_move_to(ent, brother->posX, brother->posY, speed, zero = 0);
+    start_move_to((struct Obj *)ent, brother->posX, brother->posY, speed, zero = 0);
     chaseTime = ((u8 *)rec)[*(u16 *)(ai + 0x178) + 0x36];
     *(u16 *)(ai + 0x17A) = chaseTime;
     *out = (u32)enemy_move_to_target;
@@ -793,7 +791,7 @@ void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     partner = ((struct Partner **)((u8 *)owner + 0x28))[index];
     speed = *(u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2 + 0x3E);
-    start_move_to(ent, partner->posX, partner->posY, speed, zero);
+    start_move_to((struct Obj *)ent, partner->posX, partner->posY, speed, zero);
     kind = *(u8 *)((u8 *)rec + *(u16 *)(ai + 0x178) + 0x3A);
     start_z_move((struct Obj *)ent, ent->posZ + ent->unk18 + (kind << 8), speed, 0, 0);
     divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -842,7 +840,7 @@ void enemy_hop_3d(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     ent->unk2 = heading;
     speed = *(u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2 + 0x4A);
-    start_move_to_3d(ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188),
+    start_move_to_3d((struct Obj *)ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188),
                      *(s32 *)(ai + 0x18C) + *(s32 *)(ai + 0x190), speed, zero = 0);
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     ent->sprite->animSpeed = rec->unk46;
@@ -1173,7 +1171,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
             body->unk30E = 0xC0;
             body->unk310 = 0x140;
         }
-        start_move_to_3d(body, target->posX, target->posY, targetZ, speed, zero);
+        start_move_to_3d((struct Obj *)body, target->posX, target->posY, targetZ, speed, zero);
 
         /* move the centre along, then place the body on the ellipse around it */
         body->copyVX = body->vx;

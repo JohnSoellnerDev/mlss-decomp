@@ -166,7 +166,7 @@ void load_record_fields(struct Enemy *ent, u32 mode);
 void load_hit_box_words(struct Enemy *ent, u32 mode);
 void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
 void aim_and_start_move(void);
-void start_move_to_3d(struct Enemy *ent, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
+void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
 void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
 void load_record_fields_scaled(struct Enemy *ent, u32 mode);
 void obj_state_run_advance(void);
@@ -737,7 +737,7 @@ void enemy_move_home_3d(void *owner, struct Enemy *ent, void **next)
     ent->sprite->animSpeed = rec[ent->index + 0x38];
     speed = *(u16 *)(rec + ent->index * 2 + 0x3C);
     relative = 0;
-    start_move_to_3d(ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDz, speed, relative);
+    start_move_to_3d((struct Obj *)ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDz, speed, relative);
     next[0] = enemy_z_step_done_wait;
 }
 
