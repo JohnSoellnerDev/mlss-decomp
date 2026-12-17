@@ -74,7 +74,7 @@ void obj_wait_ready_action3(struct ActorObj *obj)
  * (0), the object switches to the 3-frame countdown state that then runs obj_countdown_then_action1. */
 u32 obj_query_effect(struct ActorObj *obj, struct Actor *partner, u32 kind)
 {
-    u32 result = lookup_part((struct Actor *)obj, partner, kind);
+    u32 result = lookup_part(obj, partner, kind);
 
     if (result == 0)
     {

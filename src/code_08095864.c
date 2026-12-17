@@ -411,7 +411,7 @@ s32 contact_check(struct HeroBody *body, struct HeroBody *other, u32 kind)
     s16 rate;
     s32 speed;
 
-    result = query_contact((struct Actor *)body, (struct Actor *)other, kind);
+    result = query_contact(body, other, kind);
     if (result != 0)
     {
         return result;

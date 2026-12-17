@@ -11,6 +11,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/sys.h"
+#include "actor/actor_candidates.h"
 
 extern struct Sys gSys;
 
@@ -32,8 +33,6 @@ extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 extern struct TileMap *gModelCtx;
 
-u32 query_contact();
-void wait_for_index(struct Part *obj);
 
 
 /* State of the shot part_launch_c fires: each frame it moves velA left and takes the y on the line
@@ -136,7 +135,7 @@ void part_owner_idle(struct Part *owner)
     if (owner->sprite->flags12 & 8)
     {
         sprite_set_action((struct SpriteObj *)owner, 0xD, 0, 0);
-        owner->state = wait_for_index;
+        owner->state = (void (*)(struct Part *))wait_for_index;
     }
 }
 
@@ -203,7 +202,7 @@ void part_unlinked_idle(struct Part *obj)
     if (obj->next == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct Part *))wait_for_index;
     }
 }
 
@@ -398,12 +397,11 @@ void part_spawn_timed(struct Part *obj)
         else
         {
             sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = (void (*)(struct Part *))wait_for_index;
         }
     }
 }
 
-struct Part *active_candidate(struct Part *owner);
 /* One frame of a chain's orbit: its radius (flag9C, 8.8) grows by its speed (velA, +0x14 a frame),
    and the trail nodes are laid out on an ellipse around the orbit centre, trimmed where a node's y
    reaches 0x4000. The orbit links the object to its partner (or the partner's active candidate) when
@@ -468,7 +466,7 @@ void part_update_nodes(struct Part *obj)
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
         obj->limA0 = 1;
     }
-    cand = active_candidate(partner->owner);
+    cand = (struct Part *)active_candidate((struct Rec *)partner->owner);
     if (cand != 0)
     {
         partner = (struct Part *)((u8 *)cand + 8);

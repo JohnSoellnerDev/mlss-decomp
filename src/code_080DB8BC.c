@@ -10,6 +10,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
 struct PartnerObj;
 
@@ -20,12 +21,6 @@ struct PartnerObj;
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-void move_step(s16 *x, s16 *y, s16 *h, s32 dX, s32 dY, s32 dH, s32 tempo);
-void on_arrive(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
-u32 lookup_part();
-u32 lookup_link_slot();
-void release_object_data(struct ActorPart *data);
 
 
 /* For the first object of a link pair: starts its move 0x2800 to the right of the owner's
@@ -284,7 +279,7 @@ void obj_settle_step_land_arrive(struct ActorObj *obj)
     obj->posH = obj->baseH + obj->dh;
     if (obj->dh <= 0 && obj->posH <= obj->ground)
     {
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 
@@ -579,7 +574,7 @@ void obj_wait_index_release_11a(struct ActorObj *obj)
     if (obj->index == 0)
     {
         sound_stop_song(0x11A);
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 
@@ -646,7 +641,7 @@ void obj_wait_index_pose_toggle(struct ActorObj *obj)
         newFlags = ~POSE_MIRROR & flags;
         newFlags = newFlags | mirrorBit;
         pose->unk11 = newFlags;
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 

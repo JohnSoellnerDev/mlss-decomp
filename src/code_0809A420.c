@@ -286,7 +286,7 @@ u32 lookup_part_or_wait(struct HeroBody *body, struct Actor *arg1, u32 arg2)
     u32 found;
 
     body->subState = body->state;
-    found = lookup_part((struct Actor *)body, arg1, arg2);
+    found = lookup_part(body, arg1, arg2);
     if (found == 0)
         body->state = run_sub_state;
     return found;

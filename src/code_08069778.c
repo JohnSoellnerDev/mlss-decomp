@@ -206,7 +206,7 @@ void actor_fall_place_sprite(struct ActorObj *obj)
  * switches to actor_wait_index_action6 at index 0. Returns the slot found, or 0. */
 u32 actor_lookup_slot_wait(struct ActorObj *obj, struct Actor *partner)
 {
-    u32 found = lookup_slot((struct Actor *)obj, partner);
+    u32 found = lookup_slot(obj, partner);
 
     if (found == 0)
     {

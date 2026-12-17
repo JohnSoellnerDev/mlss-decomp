@@ -13,6 +13,7 @@
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -23,15 +24,10 @@ extern struct World *gWorld;
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 
-void wait_for_index(struct WaveObj *obj);
-u32 query_contact();
-u32 lookup_link_slot();
 u32 mt19937_next(void);
 
 extern const u8 gStepSequenceTable[];
 extern u32 gUnk_03000E3C;
-u32 lookup_slot();
-void on_arrive(struct WaveObj *obj);
 
 /* Queues the wave object's next step, obj_motion_start_23 (its motion start), and returns 1 (step done). */
 u32 unknown_part_steps_08070fbc(struct WaveObj *obj)
@@ -437,7 +433,7 @@ void obj_pose_action_6_finish(struct WaveObj *obj)
         effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
         sprite_entry_update((struct SpriteEnt *)obj->owner->pose);
-        obj->owner->state = wait_for_index;
+        obj->owner->state = (void (*)(struct WaveObj *))wait_for_index;
         obj->state = anim7_then_idle;
     }
 }
@@ -584,7 +580,7 @@ void anim7_then_idle(struct WaveObj *obj)
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct WaveObj *))wait_for_index;
         obj->owner->state = 0;
     }
 }
@@ -647,7 +643,7 @@ u32 obj_cb_link_or_wait(struct WaveObj *obj, struct Actor *b)
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->targetX = 0x3C;
         obj->state = timer_then_anim7;
-        obj->owner->state = wait_for_index;
+        obj->owner->state = (void (*)(struct WaveObj *))wait_for_index;
         return 0;
     }
     return slot;
@@ -675,7 +671,7 @@ void timer_then_anim7(struct WaveObj *obj)
     if (obj->timer <= 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct WaveObj *))wait_for_index;
     }
 }
 

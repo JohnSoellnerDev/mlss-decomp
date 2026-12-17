@@ -68,7 +68,7 @@ void place_then_wait_slide_a(struct ActorObj *obj)
  * is spawned at its base position (in whole units, /0x100), song 0x8C stops, and the object is released. */
 u32 lookup_slot_place_finish(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot((struct Actor *)obj, slot);
+    u32 found = lookup_slot(obj, slot);
 
     if (found != 0)
     {

@@ -13,83 +13,11 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
 struct PartnerObj;
 
-u32 lookup_link_slot();
-u32 lookup_part();
-void motion_timed(struct ActorObj *obj, u32 kind, u32 value);
-void on_arrive(struct ActorObj *obj);
-void spawn_pose_child(struct ActorObj *obj);
-void setup_motion_from_owner(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
-void begin_countdown(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
-void start_jump(struct ActorObj *obj);
-void approach_target(struct ActorObj *obj);
-s32 move_step(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-u32 lookup_slot();
-u32 query_contact();
-void fly_step_cull(struct ActorObj *obj);
 
-void timed_move_3800(struct ActorObj *obj);
-void set_target_from_records(struct ActorObj *obj);
-void spawn_child_with_offsets(struct ActorObj *obj);
-void offset_and_move_child(struct ActorObj *obj);
-void contact_step_79e4(struct ActorObj *obj);
-void contact_step_75bc(struct ActorObj *obj);
-void tick_timer_then_move(struct ActorObj *obj);
-void setup_motion_with_callbacks(struct ActorObj *obj);
-void timed_move_3400(struct ActorObj *obj);
-void drift_step(struct ActorObj *obj);
-void wait_then_spawn_part(struct ActorObj *obj);
-void drift_settle(struct ActorObj *obj);
-void wait_then_spawn_part_short(struct ActorObj *obj);
-void drift_settle_short(struct ActorObj *obj);
-void count_down_then_idle(struct ActorObj *obj);
-void bounce_step(struct ActorObj *obj);
-s32 part_step_start_drift(struct ActorObj *obj);
-u32 find_link_slot_6c(struct ActorObj *obj, u32 a, u32 b);
-u32 find_part_6c(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_6c(struct ActorObj *obj, struct PartnerObj *a, u32 b);
-s32 enter_start_move_3400(struct ActorObj *obj);
-void height_step_finish(struct ActorObj *obj);
-void hit_react(struct ActorObj *obj);
-void wait_pose_then_index(struct ActorObj *obj);
-void start_motion_by_owner_slot(struct ActorObj *obj);
-s32 part_step_set_target(struct ActorObj *obj);
-s32 part_step_start_move_3800(struct ActorObj *obj);
-s32 part_step_start_move_2800(struct ActorObj *obj);
-u32 approach_slot(struct ActorObj *obj, u32 other);
-u32 approach_contact(struct ActorObj *obj, u32 other, u32 kind);
-void slide_x_timed(struct ActorObj *obj);
-void on_arrive_if_posed(struct ActorObj *obj);
-s32 arm_spawn_after_motion(struct ActorObj *obj);
-s32 part_step_start_move_3000(struct ActorObj *obj);
-s32 part_step_move_toward_owner(struct ActorObj *obj);
-s32 part_step_clear_state(struct ActorObj *obj);
-s32 part_step_noop(struct ActorObj *obj);
-s32 part_step_prep_idle(struct ActorObj *obj);
-void start_drift(struct ActorObj *obj);
-void start_move_3400(struct ActorObj *obj);
-void owner_slot_actions(struct ActorObj *obj);
-void start_move_3800(struct ActorObj *obj);
-void start_move_2800(struct ActorObj *obj);
-void slide_left_cull(struct ActorObj *obj);
-void start_move_3000(struct ActorObj *obj);
-void move_toward_owner(struct ActorObj *obj);
-void state_clear_0808a8c8(struct ActorObj *obj);
-void noop_state_b(struct ActorObj *obj);
-void prep_idle(struct ActorObj *obj);
-void arm_timed_motion_art3(struct ActorObj *obj);
-void arm_callbacks_then_jump(struct ActorObj *obj);
-void arm_callbacks_then_countdown(struct ActorObj *obj);
-u32 find_link_slot_81(struct ActorObj *obj, u32 a, u32 b);
-u32 find_part_81(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_81(struct ActorObj *obj, struct PartnerObj *a, u32 b);
-void arm_timed_motion_art6(struct ActorObj *obj);
-void noop_state(struct ActorObj *obj);
-void prepare_jump(struct ActorObj *obj);
 
 /* Flight step for a drifting part: adds its vertical speed (dh, which gravity acc94 changes each frame) and
    moves it by its X and Y speeds. Once it reaches the target height it snaps onto the target, takes action 4,
@@ -168,7 +96,7 @@ void count_down_then_idle(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -245,7 +173,7 @@ void height_step_finish(struct ActorObj *obj)
     {
         struct ActorObj *partner = (struct ActorObj *)((u8 *)obj->part + 8);
 
-        partner->handler68 = on_arrive;
+        partner->handler68 = (void (*)(struct ActorObj *))on_arrive;
         partner->unk6C = obj->unk6C;
         obj->unk6C = index;
         if (partner->part->unkF6 != 0)
@@ -255,7 +183,7 @@ void height_step_finish(struct ActorObj *obj)
         }
         else
         {
-            obj_stop(partner);
+            obj_stop((struct Actor *)partner);
         }
         obj_release((struct PoolObj *)obj);
     }
@@ -275,7 +203,7 @@ void wait_pose_then_index(struct ActorObj *obj)
     struct ActorPose *pose = obj->pose;
     if (pose->flags & 8)
     {
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -288,7 +216,7 @@ void start_motion_by_owner_slot(struct ActorObj *obj)
         struct ActorObj *owner = obj->owner;
 
         obj->timer = obj->paramA0;
-        motion_timed(obj, 2 - owner->part->slot, 0);
+        motion_timed((struct Actor *)obj, 2 - owner->part->slot, 0);
         obj->savedState = owner_slot_actions;
         set_slot_value(0x62, -1);
     }
@@ -370,7 +298,7 @@ void on_arrive_if_posed(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 
@@ -379,8 +307,8 @@ void on_arrive_if_posed(struct ActorObj *obj)
 s32 arm_spawn_after_motion(struct ActorObj *obj)
 {
     obj->timer = 0x10;
-    motion_timed(obj, 2, 0);
-    obj->savedState = spawn_pose_child;
+    motion_timed((struct Actor *)obj, 2, 0);
+    obj->savedState = (void (*)(struct ActorObj *))spawn_pose_child;
     return 1;
 }
 
@@ -614,7 +542,7 @@ void move_toward_owner(struct ActorObj *obj)
               owner->posH - obj->baseH, 0x300);
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj_list_push_default((struct SpriteObj *)obj);
-    obj->state = approach_target;
+    obj->state = (void (*)(struct ActorObj *))approach_target;
 }
 
 /* Clears the object's state for good: with no state set, the object's per-frame step does nothing. */
@@ -641,7 +569,7 @@ void arm_timed_motion_art3(struct ActorObj *obj)
     if (obj->index == 0)
     {
         obj->timer = 0x1E;
-        motion_timed(obj, 3, 0);
+        motion_timed((struct Actor *)obj, 3, 0);
         obj->savedState = setup_motion_with_callbacks;
     }
 }
@@ -658,7 +586,7 @@ void arm_callbacks_then_jump(struct ActorObj *obj)
         obj->handler5C = (void (*)(struct ActorObj *))find_part_81;
         obj->handler60 = (void (*)(struct ActorObj *))find_link_slot_81;
         obj->timer = obj->param9C;
-        motion_timed(obj, 3, 0);
+        motion_timed((struct Actor *)obj, 3, 0);
         obj->savedState = prepare_jump;
     }
 }
@@ -675,8 +603,8 @@ void arm_callbacks_then_countdown(struct ActorObj *obj)
         obj->handler5C = (void (*)(struct ActorObj *))find_part_81;
         obj->handler60 = (void (*)(struct ActorObj *))find_link_slot_81;
         obj->timer = obj->param9C;
-        motion_timed(obj, 3, 0);
-        obj->savedState = begin_countdown;
+        motion_timed((struct Actor *)obj, 3, 0);
+        obj->savedState = (void (*)(struct ActorObj *))begin_countdown;
     }
 }
 
@@ -708,8 +636,8 @@ void arm_timed_motion_art6(struct ActorObj *obj)
     if (obj->index == 0)
     {
         obj->timer = 0x18;
-        motion_timed(obj, 6, 0);
-        obj->savedState = setup_motion_from_owner;
+        motion_timed((struct Actor *)obj, 6, 0);
+        obj->savedState = (void (*)(struct ActorObj *))setup_motion_from_owner;
     }
 }
 
@@ -725,7 +653,7 @@ void prepare_jump(struct ActorObj *obj)
 {
     struct ActorObj *owner = obj->owner;
 
-    obj->state = start_jump;
+    obj->state = (void (*)(struct ActorObj *))start_jump;
     obj->targetX = owner->part->targetX + 0x3400;
     obj->targetY = owner->part->targetY;
     obj->targetH = obj->baseH;
@@ -735,5 +663,5 @@ void prepare_jump(struct ActorObj *obj)
     start_motion((struct MotionObj *)obj);
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
-    obj->state = start_jump;
+    obj->state = (void (*)(struct ActorObj *))start_jump;
 }

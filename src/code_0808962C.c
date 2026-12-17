@@ -227,7 +227,7 @@ void offset_and_move_child(struct ActorObj *obj)
    1.0, at least 1. Then body reacts to the hit for 8 frames. Returns query_contact's result. */
 s32 contact_step_79e4(struct ActorObj *body, struct ActorObj *other, s32 kind)
 {
-    s32 contact = query_contact((struct Actor *)body, (struct Actor *)other, kind);
+    s32 contact = query_contact(body, other, kind);
 
     if (contact == 0)
     {
@@ -296,7 +296,7 @@ s32 contact_step_79e4(struct ActorObj *body, struct ActorObj *other, s32 kind)
    and its timer is set to 8. Returns lookup_slot's result. */
 u32 contact_step_75bc(struct ActorObj *obj, struct ActorObj *other)
 {
-    s32 contact = lookup_slot((struct Actor *)obj, (struct Actor *)other);
+    s32 contact = lookup_slot(obj, other);
 
     if (contact == 0)
     {

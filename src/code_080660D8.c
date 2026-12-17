@@ -9,6 +9,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
 #define ACTOR_POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
@@ -23,11 +24,7 @@
 #define CHILD_SEQ_STEP_SPAWN 0x00 /* obj_respawn_child_6 */
 #define CHILD_SEQ_STEP_MOVE 0x10  /* obj_respawn_child_7_move */
 
-u32 lookup_slot();
-u32 lookup_link_slot();
-void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
-void on_arrive(struct ActorObj *obj);
 
 /* After the actor lost its link in the child sequence (obj_link_lookup_action1 waits 8 frames):
  * the first time in a step it restarts that step (action 5 for obj_respawn_child_6, action 6 for
@@ -53,7 +50,7 @@ void obj_timer_next_action(struct ActorObj *obj)
             else
             {
                 sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
-                obj->state = wait_for_index;
+                obj->state = (void (*)(struct ActorObj *))wait_for_index;
             }
             break;
         case CHILD_SEQ_STEP_MOVE:
@@ -66,13 +63,13 @@ void obj_timer_next_action(struct ActorObj *obj)
             else
             {
                 sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
-                obj->state = wait_for_index;
+                obj->state = (void (*)(struct ActorObj *))wait_for_index;
             }
             break;
         default:
             sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
             obj->pose->mode = 0x10;
-            obj->state = wait_for_index;
+            obj->state = (void (*)(struct ActorObj *))wait_for_index;
             break;
         }
     }
@@ -394,7 +391,7 @@ void obj_timer_remove_action_f(struct ActorObj *obj)
     {
         obj_list_remove((struct SpriteObj *)obj);
         sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -414,7 +411,7 @@ void obj_no_child_action_c(struct ActorObj *obj)
     if (childCount == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 

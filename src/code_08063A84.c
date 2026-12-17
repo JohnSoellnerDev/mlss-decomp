@@ -16,6 +16,7 @@
 #include "struct/actor_obj.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_candidates.h"
 
 /* Sets flag 0x20 of flags79: start_motion's target is an absolute position, not an offset from the actor. */
 static inline void set_motion_absolute(struct ActorObj *obj)
@@ -32,14 +33,9 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
 }
 
-void wait_for_index(struct ActorObj *obj);
-u32 query_contact();
 extern s32 gUnk_03000E40;
 extern s32 gUnk_03000E44;
-void obj_stop(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
 extern u32 gUnk_03000E18;
-u32 lookup_slot();
 u32 mt19937_next(void);
 
 void obj_poll_anim(struct ActorObj *obj)
@@ -102,7 +98,7 @@ void obj_idle_action8(struct ActorObj *obj)
     {
         set_slot_value(0xD8, -1);
         sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -263,7 +259,7 @@ void chain_obj_spawn_child_launch(struct ActorObj *obj)
                               ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             obj->child = child;
             obj_child_flags(obj, child, 0x20);
-            child->handler68 = on_arrive;
+            child->handler68 = (void (*)(struct ActorObj *))on_arrive;
             child->unk6C = (u32)obj->unk6C;
             child->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)child);
@@ -433,7 +429,7 @@ void obj_counter_release(struct ActorObj *obj)
     {
         struct ActorObj *sub = &obj->part->sub8;
 
-        sub->handler68 = on_arrive;
+        sub->handler68 = (void (*)(struct ActorObj *))on_arrive;
         sub->unk6C = (u32)obj->unk6C;
         obj->unk6C = 0;
         if (sub->part->unkF6 != 0)
@@ -443,7 +439,7 @@ void obj_counter_release(struct ActorObj *obj)
         }
         else
         {
-            obj_stop(sub);
+            obj_stop((struct Actor *)sub);
             obj_release((struct PoolObj *)obj);
         }
     }

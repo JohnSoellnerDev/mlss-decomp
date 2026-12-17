@@ -18,6 +18,7 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -26,9 +27,7 @@ extern u16 gUnk_03000E98[];
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
-u32 lookup_slot();
 u32 mt19937_next(void);
-void on_arrive();
 
 void spawn_orbit_chain(struct ActorObj *obj)
 {

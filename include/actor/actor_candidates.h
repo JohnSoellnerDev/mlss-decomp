@@ -22,15 +22,15 @@ void effect_follow(struct Actor *obj);
 void obj_place_start(struct Actor *obj);
 void obj_place_step(struct Actor *obj);
 void obj_finish_placement(struct Actor *obj);
-u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind);
-u32 lookup_slot(struct Actor *obj, struct Actor *partner);
+u32 lookup_part(); /* callers pass different numbers of arguments */
+u32 lookup_slot(); /* callers pass different numbers of arguments */
 void *find_lowest_order_pose(struct Actor *obj);
 void arbitrate_candidates(struct Actor *owner);
 void clear_candidate_pair(struct Actor *obj);
 void schedule_pose_task(struct Actor *obj);
 s32 state_clear_08087958(struct Actor *obj);
-u32 lookup_link_slot(struct Actor *a, struct Actor *b);
-u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind);
+u32 lookup_link_slot(); /* callers pass different numbers of arguments */
+u32 query_contact(); /* callers pass different numbers of arguments */
 void start_placement(struct Actor *obj);
 void timed_wait_step(struct Actor *obj);
 void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets);

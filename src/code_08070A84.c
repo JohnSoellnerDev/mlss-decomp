@@ -12,12 +12,12 @@
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
 extern u32 gUnk_03000E3C;
 
-u32 lookup_link_slot();
 u32 mt19937_next(void);
 
 /*

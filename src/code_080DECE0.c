@@ -18,6 +18,7 @@
 #include "gfx/sprite_list.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -223,11 +224,7 @@ extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_02000460[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 
-void wait_for_index(struct ActorObj *obj);
-u32 lookup_part();
-u32 lookup_link_slot();
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void on_arrive(struct ActorObj *obj);
 extern u8 gItemTable[];
 void sprite_load_tables(u32 index);
 void ensure_code_entry(u32 id);
@@ -311,7 +308,7 @@ void obj_state_spawn_child(struct ActorObj *obj)
             item->dir = item->dir & 0x1F;
             copy_child_flags(obj, item);
             item->state = obj_begin_jump_to_data;
-            item->handler68 = on_arrive;
+            item->handler68 = (void (*)(struct ActorObj *))on_arrive;
             item->unk6C = obj->unk6C;
             item->owner = obj->owner;
             obj_list_push_default(item);
@@ -533,7 +530,7 @@ void obj_state_idle_if_unlinked(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -600,7 +597,7 @@ void obj_pose_active_arrive(struct ActorObj *obj)
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 
@@ -637,7 +634,7 @@ void obj_arrive_toggle_pose(struct ActorObj *obj)
         cleared = -0x41 & flags;
         cleared = cleared | bit;
         pose->unk11 = cleared;
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 
@@ -885,7 +882,7 @@ void obj_pose_active_arrive_idle(struct ActorObj *obj)
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        on_arrive((struct Actor *)obj);
     }
 }
 

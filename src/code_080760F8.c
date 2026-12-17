@@ -13,6 +13,7 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -22,9 +23,6 @@ struct PartnerObj;
 #define POSE_FLAG_ANIM_DONE 0x08
 
 
-u32 lookup_part();
-u32 lookup_link_slot();
-void on_arrive(struct ActorObj *obj);
 
 /* State: once obj's animation ends (pose flag 8), lifts it 12 px (posH += 0xC00), starts action 0xB
  * and sound 0x8C (stopped again in drift_then_wait_index), and starts a move at speed 0x380 to its
@@ -259,7 +257,7 @@ void pose_action5_prep_then_effect(struct ActorObj *obj)
         obj->timer = 4;
         ((struct ActorFlags77 *)&obj->flags77)->bit6 = 0;
         ((struct ActorFlags77 *)&obj->flags77)->bit5 = 0;
-        obj->handler68 = on_arrive;
+        obj->handler68 = (void (*)(struct ActorObj *))on_arrive;
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler60 = (void (*))lookup_part_b_then_prep;
         obj->state = effect_timer_step;

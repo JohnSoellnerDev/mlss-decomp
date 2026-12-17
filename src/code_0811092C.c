@@ -7,9 +7,8 @@
 #include "struct/action_part.h"
 #include "battle/action_part_states.h"
 #include "gfx/sprite_objects.h"
+#include "actor/actor_candidates.h"
 
-u32 lookup_link_slot();
-void set_motion_start(struct ActionObj *obj, s32 speed);
 
 /* Action handler that ignores its object and returns -1 (no result). start_part_offset_effect installs it while the object's offset effect runs. */
 u32 action_handler_return_minus1(void)
@@ -24,7 +23,7 @@ s32 link_to_slot(struct ActionObj *obj)
     register s32 slot asm("r4") = lookup_link_slot(obj);
     if (slot != 0)
         return slot;
-    set_motion_start(obj, 0x300);
+    set_motion_start((struct Actor *)obj, 0x300);
     sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->link = slot;
     return 0;

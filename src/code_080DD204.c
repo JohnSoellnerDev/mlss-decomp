@@ -19,6 +19,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
 // ActorPose.byte11
 struct PoseMirrorBits
@@ -37,14 +38,10 @@ struct TrailFlagBits
 };
 
 
-void on_arrive(struct ActorObj *obj);
 extern u8 *gWorld;
-void place_targets(struct ActorObj *obj, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct ActorObj *obj, u32 offsets);
 extern u8 *gParty;
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-u32 lookup_slot();
 
 static inline void pose_set_mode_one(struct ActorObj *obj)
 {
@@ -91,7 +88,7 @@ void obj_timed_spawn_child(struct ActorObj *obj)
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
         child->state = obj_begin_fall_to_owner_alt;
-        child->handler68 = on_arrive;
+        child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         child->param9C = obj->param9C;
@@ -196,7 +193,7 @@ void obj_drop_land_spawn_child(struct ActorObj *obj)
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
     child->state = obj_begin_fall_to_owner;
-    child->handler68 = on_arrive;
+    child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
@@ -251,7 +248,7 @@ void obj_settle_step_land_slot69(struct ActorObj *obj)
     obj->posH = obj->part->targetH;
     set_slot_value(0x69, -1);
     sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
-    on_arrive(obj);
+    on_arrive((struct Actor *)obj);
 }
 
 /* Falling state set by obj_begin_fall_to_owner: adds dhStep to the height offset and places obj at

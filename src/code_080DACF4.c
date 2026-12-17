@@ -220,7 +220,7 @@ void obj_pose_update_if_active_c(struct ActorObj *obj)
  * Returns the lookup result. */
 u32 obj_start_move_if_zero_b(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 result = lookup_slot((struct Actor *)obj, slot);
+    u32 result = lookup_slot(obj, slot);
 
     if (result == 0)
     {

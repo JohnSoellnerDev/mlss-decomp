@@ -148,7 +148,7 @@ void obj_wait_then_effect(struct ActorObj *obj)
 u32 obj_lookup_part_then_check(struct ActorObj *obj, struct Actor *a, u32 b)
 {
     struct ActorObj *link = (struct ActorObj *)((u8 *)obj->part + 0x08);
-    u32 found = lookup_part((struct Actor *)link, a, b);
+    u32 found = lookup_part(link, a, b);
 
     if (found == 0)
     {
@@ -425,7 +425,7 @@ void obj_anim5_if_active_then_state(struct ActorObj *obj)
 u32 obj_lookup_part_b(struct ActorObj *obj, struct Actor *slot)
 {
     struct ActorObj *link = (struct ActorObj *)((u8 *)obj->part + 0x08);
-    u32 result = lookup_link_slot((struct Actor *)link, slot);
+    u32 result = lookup_link_slot(link, slot);
 
     if (result == 0)
     {

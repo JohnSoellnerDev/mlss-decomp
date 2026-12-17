@@ -27,6 +27,8 @@
 #include "scene/entity_update.h"
 #include "scene/scene_sprites.h"
 #include "struct/sys.h"
+#include "scene/scene_modes.h"
+#include "system/link_window.h"
 
 extern struct Sys gSys;
 
@@ -419,7 +421,6 @@ extern const u16 gSlotValueTable[]; /* rows of 6 */
 extern u8 gUnk_02000080[];
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
-void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
 void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
@@ -472,8 +473,6 @@ struct SubLo3
     u8 rest : 5;
 };
 
-u8 object_mode_check(void *obj);
-void apply_anim_state(void *actor, void *obj, void *src);
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 extern u8 *gParty;

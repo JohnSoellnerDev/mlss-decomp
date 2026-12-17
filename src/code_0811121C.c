@@ -9,6 +9,7 @@
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "actor/actor_candidates.h"
 
 /* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
 #define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
@@ -19,14 +20,6 @@
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
-u8 step_motion(struct ActionObj *obj);
-void wait_for_index(struct ActionObj *obj);
-void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct ActionObj *obj, s32 speed);
-void set_motion_from_value(struct ActionObj *obj, s32 value);
-u8 candidates_advance_progress(struct ActionObj *obj);
-u32 lookup_part();
-u32 lookup_link_slot();
 
 /*
  * One frame of the object's throw: it flies along a parabola from (unk1C, unk1E), speeding up
@@ -71,7 +64,7 @@ void timed_effect_then_step(struct ActionObj *obj)
             trail->record->unk23 = obj->record->unk23;
             ((struct HalfBit4 *)&trail->record->flags)->bit4 = 1;
             trail->state = wait_progress_then_return_or_destroy;
-            set_motion_from_value(trail, 0xC);
+            set_motion_from_value((struct Actor *)trail, 0xC);
             obj->effectCount = FLYER_TRAIL_INTERVAL;
             obj->effectTimer--;
         }
@@ -210,7 +203,7 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
     u32 sprite;
     s32 anim;
 
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
         flyer = (struct ActionObj *)((u8 *)obj->part + 8);
         if (obj->level == 0 && flyer->posX < flyer->part->targetX)
@@ -239,7 +232,7 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
             obj->record->unk23 = flyer->record->unk23;
             recFlags = obj->record->flags;
             obj->record->flags = recFlags | 0x10;
-            set_motion_from_value(obj, 0xC);
+            set_motion_from_value((struct Actor *)obj, 0xC);
         }
         else
         {
@@ -356,7 +349,7 @@ void countdown_anim_18(struct ActionObj *obj)
     if (remaining <= 0)
     {
         obj->posZ = 0;
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActionObj *))wait_for_index;
     }
 }
 
@@ -377,7 +370,7 @@ void hero_marker_arrive(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
     {
-        set_motion_from_value(obj, 0x20);
+        set_motion_from_value((struct Actor *)obj, 0x20);
         obj->posX = obj->owner->part->targetX + 0x2000;
         obj->baseX = obj->posX;
         obj->posY = obj->owner->part->targetY;
@@ -395,7 +388,7 @@ void hero_marker_arrive(struct ActionObj *obj)
  * its handler to obj_lookup_link_or_move, clears slot 0xD5 and moves on to obj_start_anim11_if_active. */
 void obj_wait_motion_spawn_part(struct ActionObj *obj)
 {
-    u8 busy = candidates_advance_progress(obj);
+    u8 busy = candidates_advance_progress((struct Actor *)obj);
 
     if (busy == 0)
     {
@@ -417,7 +410,7 @@ u32 obj_lookup_link_or_move(struct ActionObj *obj, struct Actor *b)
     register u32 slot asm("r4") = lookup_link_slot(obj, b);
     if (slot != 0)
         return slot;
-    set_motion_start(obj, 0x300);
+    set_motion_start((struct Actor *)obj, 0x300);
     sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->link = slot;
     return 0;
@@ -430,7 +423,7 @@ void obj_start_anim11_if_active(struct ActionObj *obj)
     if (obj->record->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x11, 0, 0);
-        set_motion_from_value(obj, 0x10);
+        set_motion_from_value((struct Actor *)obj, 0x10);
         obj->timer = obj->owner->timer + 1;
         sound_stop_song(0xD5);
         obj->state = obj_slide_in_from_left;
@@ -442,10 +435,10 @@ void obj_start_anim11_if_active(struct ActionObj *obj)
  * clear slot 0x83, and hand over to obj_fly_to_scene_target. */
 void obj_slide_in_from_left(struct ActionObj *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
-        place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-        set_motion_start(obj, 0x200);
+        place_targets((struct Actor *)obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        set_motion_start((struct Actor *)obj, 0x200);
         sprite_set_action((struct SpriteObj *)obj, 0x12, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         set_slot_value(0x83, -1);
@@ -464,7 +457,7 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
     s32 targetY;
     s32 targetZ;
 
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         obj_list_remove((struct SpriteObj *)obj);
         part = obj->part;
@@ -477,8 +470,8 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        place_targets(obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
-        set_motion_start(obj, 0x300);
+        place_targets((struct Actor *)obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
+        set_motion_start((struct Actor *)obj, 0x300);
         sound_stop_song(0x83);
         obj->state = obj_finish_when_idle;
     }
@@ -488,7 +481,7 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
  * it has stopped, the object drops its action (-1) and its state handler is cleared. */
 void obj_finish_when_idle(struct ActionObj *obj)
 {
-    u8 moving = step_motion(obj);
+    u8 moving = step_motion((struct Actor *)obj);
 
     if (moving == 0)
     {

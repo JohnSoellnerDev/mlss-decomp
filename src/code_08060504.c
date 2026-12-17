@@ -16,17 +16,13 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_candidates.h"
 
 struct PartnerObj;
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
-void wait_for_index(struct ActorObj *obj);
-u32 lookup_link_slot();
-s32 query_contact();
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 extern u32 gUnk_03000E3C;
-void on_arrive(struct ActorObj *obj);
 
 /* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
    list and starts an absolute motion to its stored target (param9C/paramA0) at speed 0x300,
@@ -264,7 +260,7 @@ void obj_pose_active_spawn_child_b(struct ActorObj *obj)
         ((struct Flags79Bit0 *)&shot->flags)->bit0 = 1;
         copy_flags77_bits(obj, shot);
         shot->state = obj_pose_active_action1_timer8;
-        shot->handler68 = on_arrive;
+        shot->handler68 = (void (*)(struct ActorObj *))on_arrive;
         shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)shot);

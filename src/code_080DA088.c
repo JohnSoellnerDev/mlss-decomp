@@ -101,7 +101,7 @@ void obj_pose_update_if_active(struct ActorObj *obj)
  * the sprite action. Returns the lookup result. */
 u32 obj_start_move_if_zero(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 result = lookup_slot((struct Actor *)obj, slot);
+    u32 result = lookup_slot(obj, slot);
 
     if (result == 0)
     {

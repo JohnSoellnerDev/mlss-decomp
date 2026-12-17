@@ -17,6 +17,7 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
@@ -26,9 +27,7 @@ struct PartnerObj;
 extern u16 gUnk_03000E80[];
 extern u16 gUnk_03000E98[];
 
-u32 lookup_link_slot();
 u32 mt19937_next(void);
-void wait_for_index(struct ActorObj *obj);
 
 
 /* Binds the object to a part with partner_link_update, then makes scroll_obj_out_and_free its next state. */
@@ -160,7 +159,7 @@ void remove_child_and_move(struct ActorObj *obj)
         obj->flags = flags;
         obj->motionStart = 0;
         start_motion((struct MotionObj *)obj);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 

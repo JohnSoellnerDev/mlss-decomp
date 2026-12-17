@@ -82,7 +82,7 @@ void obj_float_offscreen_finish(struct ActorObj *obj)
  * 8-frame timer, and it switches to obj_float_offscreen_finish. Returns the lookup result. */
 u32 obj_slot_found_recoil_kids(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot((struct Actor *)obj, slot);
+    u32 found = lookup_slot(obj, slot);
 
     if (found == 0)
     {

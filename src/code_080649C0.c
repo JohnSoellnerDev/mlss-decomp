@@ -12,16 +12,12 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "struct/actor_part.h"
+#include "actor/actor_candidates.h"
 
 /* ActorPose.flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot();
-u32 lookup_part();
-void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
-u32 query_contact();
 
 
 /* State of the shot thrown at the owner's part (set up in code_08064310.c): spins its sprite (pose
