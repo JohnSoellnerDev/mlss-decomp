@@ -16,6 +16,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
+#include "struct/obj.h"
 
 extern struct World *gWorld;
 
@@ -85,59 +86,6 @@ struct WorldView
     u32 entries[32];
 };
 
-struct Obj
-{
-    u8 filler0[0x04];
-    void *nodeTake4;
-    struct Sprite *sprite;
-    u8 filler0C[0x04];
-    s32 dispX;
-    s32 dispY;
-    s32 dispZ;
-    s16 pixX;
-    s16 pixY;
-    s16 pixZ;
-    u8 filler22[0x06];
-    struct Scene *scene;
-    struct Owner *owner;
-    struct Obj *chain;
-    u8 filler34[0x04];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x08];
-    void (*callback)(struct Obj *);
-    void (*cb50)(struct Obj *);
-    void (*cb54)(struct Obj *);
-    void (*cb58)(struct Obj *);
-    void (*cb5C)(struct Obj *);
-    void (*cb60)(struct Obj *);
-    u8 filler64[0x11];
-    u8 level;
-    u8 filler76[0x02];
-    u8 kind;
-    u8 filler79[0x03];
-    s16 stepY;
-    u8 filler7E[0x06];
-    s32 keyX;
-    s32 keyY;
-    s32 keyZ;
-    u8 filler90[0x02];
-    u16 speedZ; /* vertical speed of a flight, 1/0x100 px a frame (read as s16) */
-    u8 filler94[0x04];
-    s32 unk98;
-    s32 unk9C;
-    s32 unkA0;
-    s32 unkA4;
-    u32 phase;
-    s16 timer;
-    s16 slot;  /* also a flight's whole-pixel dx */
-    s16 flightDy;     /* a flight's whole-pixel dy */
-    s16 flightFrames; /* how many frames a flight takes */
-    u8 fillerB4[0x04];
-    u16 timerLong;
-};
-
 struct SpreadPos
 {
     struct ChainNode *head;
@@ -192,7 +140,7 @@ void obj_setup_world_links(struct Obj *obj)
     struct Owner *owner;
     u32 zero;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->pose->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x1C, 0, 0);
         link = (struct Obj *)((u8 *)gWorld->slots[2] + 8);
@@ -200,9 +148,9 @@ void obj_setup_world_links(struct Obj *obj)
         zero = 0;
         link->owner = obj->owner;
         link->unk9C = obj->unk9C;
-        link->unkA0 = obj->unkA0;
-        link->unkA4 = obj->unkA4;
-        if (((struct SpriteBits *)&link->filler76)->mode == 2)
+        link->unkA0 = (s32)obj->unkA0;
+        link->velocity = obj->velocity;
+        if (((struct SpriteBits *)&link->action)->mode == 2)
         {
             world_link_a_setup(link, obj->scene->mode & 1);
         }
@@ -211,13 +159,13 @@ void obj_setup_world_links(struct Obj *obj)
         owner = obj->owner;
         link->owner = owner;
         link->unk9C = obj->unk9C;
-        link->unkA0 = obj->unkA0;
-        link->unkA4 = obj->unkA4;
+        link->unkA0 = (s32)obj->unkA0;
+        link->velocity = obj->velocity;
         if (obj->scene->mode == 3)
         {
             link->owner = (struct Owner *)(((struct WorldView *)gWorld)->entries[(s16)owner->entry->slot + 2] + 8);
         }
-        if (((struct SpriteBits *)&link->filler76)->mode == 2)
+        if (((struct SpriteBits *)&link->action)->mode == 2)
         {
             world_link_b_setup(link, (obj->scene->mode >> 1) & 1);
         }
@@ -235,10 +183,10 @@ void obj_timer_release_hold(struct Obj *obj)
     u16 timer;
 
     obj->scene->mode = 1;
-    timer = obj->timer;
-    if (obj->timer != 0)
+    timer = obj->step;
+    if (obj->step != 0)
     {
-        obj->timer = timer - 1;
+        obj->step = timer - 1;
     }
     else
     {
@@ -247,7 +195,7 @@ void obj_timer_release_hold(struct Obj *obj)
         owner = obj->owner;
         obj->level = owner->level - 1;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->pose->flags.bits.mode = 1;
         effect_spawn_at(0x2ABF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         effect_from_table_obj((struct Actor *)obj, 0x18CE);
         obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
@@ -269,9 +217,9 @@ void obj_spread_chain_to_hold(struct Obj *obj)
     s32 step;
 
     /* the position block of the object heads its node chain */
-    node = (struct ChainNode *)&obj->filler0C;
+    node = (struct ChainNode *)&obj->x;
     hold = obj->chain;
-    holdPos = (struct SpreadPos *)&hold->filler0C;
+    holdPos = (struct SpreadPos *)&hold->x;
     hold->level = obj->level - 12;
     originX = node->x;
     originY = node->y;
@@ -311,32 +259,32 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     link->pixY = obj->posY / 0x100 - 8;
     link->pixZ = obj->posZ / 0x100 + 0x20;
     link->posX = obj->posX - 0x1400;
-    link->dispX = link->posX;
+    link->y = link->posX;
     link->posY = obj->posY - 0x800;
-    link->dispY = link->posY;
+    link->z = link->posY;
     link->posZ = obj->posZ + 0x2000;
-    link->dispZ = link->posZ;
+    link->dz = link->posZ;
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, ((struct SpriteFlags11 *)obj->sprite)->mirror, 1);
+    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, ((struct SpriteFlags11 *)obj->pose)->mirror, 1);
     sprite_set_action((struct SpriteObj *)chainObj, 1, 0, 0);
-    chainObj->filler79[0] |= 1;
+    chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
     chainObj->chain = obj->chain;
     obj->chain = chainObj;
     /* the position block of the chain object heads a list of four sprite nodes */
-    tail = (struct ChainNode *)&chainObj->filler0C;
+    tail = (struct ChainNode *)&chainObj->x;
     ((struct SpreadPos *)tail)->px = 8;
     ((struct SpreadPos *)tail)->py = -2;
     ((struct SpreadPos *)tail)->pz = 0;
     spriteNode = sprite_node_take();
-    chainObj->nodeTake4 = spriteNode;
-    spriteNode->callback = (void (*))chainObj->sprite;
+    chainObj->unk4 = spriteNode;
+    spriteNode->callback = (void (*))chainObj->pose;
     spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
     for (i = 0; i < 4; i++)
     {
-        node = (struct ChainNode *)sprite_node_alloc(chainObj->dispX, chainObj->dispY, chainObj->dispZ);
+        node = (struct ChainNode *)sprite_node_alloc(chainObj->y, chainObj->z, chainObj->dz);
         tail->next = node;
         tail = node;
     }
@@ -374,32 +322,32 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     link->pixY = obj->posY / 0x100 + 8;
     link->pixZ = obj->posZ / 0x100 + 0x20;
     link->posX = obj->posX + 0x1800;
-    link->dispX = link->posX;
+    link->y = link->posX;
     link->posY = obj->posY + 0x800;
-    link->dispY = link->posY;
+    link->z = link->posY;
     link->posZ = obj->posZ + 0x2000;
-    link->dispZ = link->posZ;
+    link->dz = link->posZ;
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, ((struct SpriteFlags11 *)obj->sprite)->mirror, 1);
+    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, ((struct SpriteFlags11 *)obj->pose)->mirror, 1);
     sprite_set_action((struct SpriteObj *)chainObj, 1, 0, 0);
-    chainObj->filler79[0] |= 1;
+    chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
     chainObj->chain = obj->chain;
     obj->chain = chainObj;
     /* the position block of the chain object heads a list of four sprite nodes */
-    tail = (struct ChainNode *)&chainObj->filler0C;
+    tail = (struct ChainNode *)&chainObj->x;
     ((struct SpreadPos *)tail)->px = 8;
     ((struct SpreadPos *)tail)->py = -2;
     ((struct SpreadPos *)tail)->pz = 0;
     spriteNode = sprite_node_take();
-    chainObj->nodeTake4 = spriteNode;
-    spriteNode->callback = (void (*))chainObj->sprite;
+    chainObj->unk4 = spriteNode;
+    spriteNode->callback = (void (*))chainObj->pose;
     spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
     for (i = 0; i < 4; i++)
     {
-        node = (struct ChainNode *)sprite_node_alloc(chainObj->dispX, chainObj->dispY, chainObj->dispZ);
+        node = (struct ChainNode *)sprite_node_alloc(chainObj->y, chainObj->z, chainObj->dz);
         tail->next = node;
         tail = node;
     }
@@ -424,7 +372,7 @@ void obj_begin_effect(struct Obj *obj)
     s32 mode;
 
     sprite_set_action((struct SpriteObj *)obj, 0x1E, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->pose->flags.bits.mode = 1;
     obj->slot = 0;
     scene = obj->scene;
     mode = 0;
@@ -447,14 +395,14 @@ void obj_spawn_effect_part(struct Obj *obj)
     struct Obj *piece;
     u8 *sceneMode;
 
-    if ((obj->sprite->flags.byte & 8) != 0)
+    if ((obj->pose->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x1F, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->pose->flags.bits.mode = 1;
         piece = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x4036, (struct PoolObj *)0);
-        piece->dispX = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
-        piece->dispY = piece->posY = gModeStartY[*sceneMode] << 8;
-        piece->dispZ = piece->posZ = gUnk_08202218[*sceneMode] << 8;
+        piece->y = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
+        piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
+        piece->dz = piece->posZ = gUnk_08202218[*sceneMode] << 8;
         piece->callback = obj_start_anim1_timer;
         effect_spawn_at(0x2AED, piece->posX / 0x100, piece->posY / 0x100, piece->posZ / 0x100, (struct Actor *)piece);
         obj->callback = obj_stop_anim;
@@ -481,9 +429,9 @@ void obj_circle_step(struct Obj *obj)
     s32 next;
     s32 mask;
 
-    if ((obj->sprite->flags.byte & 6) == 2)
+    if ((obj->pose->flags.byte & 6) == 2)
     {
-        if ((obj->sprite->flags.byte & 8) != 0)
+        if ((obj->pose->flags.byte & 8) != 0)
         {
             obj_release((struct PoolObj *)obj);
             sound_stop_song(0x10C);
@@ -499,9 +447,9 @@ void obj_circle_step(struct Obj *obj)
     index = angle >> 8;
     mask = 0xFF;
     cosv = gCosineTable[index & mask];
-    obj->dispX = (cosv / 0x40) * 0x18 + 0x5000;
+    obj->y = (cosv / 0x40) * 0x18 + 0x5000;
     sinv = gSineTable[index & mask];
-    obj->dispY = (sinv / 0x40) * 0x10 + 0x6C00;
+    obj->z = (sinv / 0x40) * 0x10 + 0x6C00;
     angleOut = &obj->unk98;
     cur = *angleIn;
     if (obj->scene->mode != 0)
@@ -537,7 +485,7 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     {
         return -1;
     }
-    if (obj->posX < obj->dispX)
+    if (obj->posX < obj->y)
     {
         return -1;
     }
@@ -549,7 +497,7 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     if (obj->slot >= obj->unk9C)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->pose->flags.bits.mode = 1;
     }
     effect_spawn_at(0x2AFB, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
     set_slot_value(0x119, -1);
@@ -565,9 +513,9 @@ void obj_finish_motion(struct Obj *obj)
     s32 sceneMode;
     u32 startAngle;
 
-    if ((obj->sprite->flags.byte & 6) == 2)
+    if ((obj->pose->flags.byte & 6) == 2)
     {
-        if ((obj->sprite->flags.byte & 8) != 0)
+        if ((obj->pose->flags.byte & 8) != 0)
         {
             obj_release((struct PoolObj *)obj);
             sound_stop_song(0x10C);
@@ -602,10 +550,10 @@ void obj_release_when_motion_done(struct Obj *obj)
    out, obj_timer_show places the object. Does nothing otherwise. */
 void obj_start_anim1_timer(struct Obj *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->pose->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
-        obj->timer = 0x28;
+        obj->step = 0x28;
         obj->callback = obj_timer_show;
     }
 }
@@ -614,7 +562,7 @@ void obj_start_anim1_timer(struct Obj *obj)
  * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
 void obj_stop_anim(struct Obj *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_MODE_ANIM_DONE)
+    if (obj->pose->flags.byte & SPRITE_MODE_ANIM_DONE)
     {
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->callback = NULL;

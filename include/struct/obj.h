@@ -15,8 +15,10 @@ struct Obj
     s32 y;
     s32 z;
     s32 dz; /* height above z, in the vertical move's fixed-point units */
-    s32 unk1C;
-    u32 unk20;
+    s16 pixX; /* screen position in pixels */
+    s16 pixY;
+    s16 pixZ;
+    u8 filler22[0x24 - 0x22];
     u8 flags24;
     u8 filler25[0x28 - 0x25];
     struct Scene *scene;
@@ -32,9 +34,7 @@ struct Obj
     u16 unk4A;
     void (*callback)(struct Obj *);
     void (*cb50)(struct Obj *);
-    u8 unk54;
-    u8 filler55;
-    u16 unk56;
+    void (*cb54)(struct Obj *);
     void (*cb58)(struct Obj *);
     void (*cb5C)(struct Obj *);
     void (*cb60)(struct Obj *);

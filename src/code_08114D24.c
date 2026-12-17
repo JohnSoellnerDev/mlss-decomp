@@ -8,6 +8,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
+#include "struct/obj.h"
 
 extern struct World *gWorld;
 
@@ -28,57 +29,6 @@ struct WorldView
     u8 *linkB;
     u8 filler68[0x80 - 0x68];
     u32 entries[32];
-};
-
-struct Obj
-{
-    u8 filler0[0x08];
-    struct Sprite *sprite;
-    u8 filler0C[0x04];
-    s32 dispX;
-    s32 dispY;
-    s32 dispZ;
-    s16 pixX;
-    s16 pixY;
-    s16 pixZ;
-    u8 filler22[0x06];
-    struct Scene *scene;
-    struct Owner *owner;
-    struct Obj *chain;
-    u8 filler34[0x04];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x08];
-    void (*callback)(struct Obj *);
-    void (*cb50)(struct Obj *);
-    void (*cb54)(struct Obj *);
-    void (*cb58)(struct Obj *);
-    void (*cb5C)(struct Obj *);
-    void (*cb60)(struct Obj *);
-    u8 filler64[0x11];
-    u8 level;
-    u8 filler76[0x02];
-    u8 kind;
-    u8 filler79[0x03];
-    s16 stepY;
-    u8 filler7E[0x06];
-    s32 keyX;
-    s32 keyY;
-    u8 filler8C[0x06];
-    u16 unk92;
-    u8 filler94[0x04];
-    s32 unk98;
-    s32 unk9C;
-    s32 unkA0;
-    s32 unkA4;
-    u32 phase;
-    s16 timer;
-    s16 slot;
-    s16 unkB0;
-    s16 unkB2;
-    u8 fillerB4[0x04];
-    u16 timerLong;
 };
 
 extern const u32 gSlotMotion[];
@@ -126,7 +76,7 @@ void obj_place_target_a(struct Obj *obj)
         flags -= 0x4D;
     }
     sprite_set_action((struct SpriteObj *)obj, 0xC, flags, 0);
-    obj->sprite->animSpeed = 0xF0;
+    obj->pose->animSpeed = 0xF0;
     scene = obj->scene;
     place_targets((struct Actor *)obj, scene->x / 0x100 - 0xC, scene->y / 0x100, scene->z / 0x100, 0x100);
     set_step_and_offsets((struct Actor *)obj, 0x800, 0x50);
@@ -150,7 +100,7 @@ void obj_place_target_b(struct Obj *obj)
         actionFlags -= 0x4D;
     }
     sprite_set_action((struct SpriteObj *)obj, 0xC, actionFlags, 0);
-    obj->sprite->animSpeed = 0xF0;
+    obj->pose->animSpeed = 0xF0;
     scene = obj->scene;
     place_targets((struct Actor *)obj, scene->x / 0x100, scene->y / 0x100, scene->z / 0x100, 0x100);
     set_step_and_offsets((struct Actor *)obj, 0x800, 0x50);
@@ -177,10 +127,10 @@ void obj_wait_target_anim6(struct Obj *obj)
 {
     struct Obj *target = obj->chain->chain;
 
-    if (target->sprite->flags.byte & 8)
+    if (target->pose->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)target, 6, 0, 0);
-        target->sprite->flags.bits.mode = 1;
+        target->pose->flags.bits.mode = 1;
         obj->callback = obj_wait_then_callback;
     }
 }
@@ -271,8 +221,8 @@ u32 obj_attach_to_scene(struct Obj *obj)
     scene->mode = 2;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
-    scene->copyA8 = obj->unkA0;
-    scene->copyAC = obj->unkA4;
+    scene->copyA8 = (s32)obj->unkA0;
+    scene->copyAC = obj->velocity;
     scene->cb54 = screen_helpers_obj_show_at;
     return 1;
 }
@@ -297,8 +247,8 @@ u32 scene_attach_mode1(struct Obj *obj)
     scene->mode = 1;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
-    scene->copyA8 = obj->unkA0;
-    scene->copyAC = obj->unkA4;
+    scene->copyA8 = (s32)obj->unkA0;
+    scene->copyAC = obj->velocity;
     scene->cb54 = screen_helpers_obj_show_at;
     return 1;
 }
@@ -328,8 +278,8 @@ u32 scene_attach_mode3(struct Obj *obj)
     scene->mode = 3;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
-    scene->copyA8 = obj->unkA0;
-    scene->copyAC = obj->unkA4;
+    scene->copyA8 = (s32)obj->unkA0;
+    scene->copyAC = obj->velocity;
     scene->cb54 = screen_helpers_obj_show_at;
     return 1;
 }
@@ -342,9 +292,9 @@ void obj_timer_show(struct Obj *obj)
     u16 timer;
     s32 remaining;
 
-    timer = obj->timer;
+    timer = obj->step;
     remaining = timer - 1;
-    obj->timer = remaining;
+    obj->step = remaining;
     if ((u16)remaining == 0)
     {
         place_targets((struct Actor *)obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
@@ -367,7 +317,7 @@ void obj_close_if_free(struct Obj *obj)
     {
         ((u8 *)gWorld)[0xC] |= 0x80;
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
-        obj->sprite->animSpeed = 0x10;
+        obj->pose->animSpeed = 0x10;
         obj->callback = NULL;
     }
 }
@@ -385,7 +335,7 @@ void obj_begin_when_free(struct Obj *obj)
     {
         owner = obj->owner;
         obj->callback = obj_clear_when_unflagged;
-        obj->sprite->animSpeed = 0x10;
+        obj->pose->animSpeed = 0x10;
         partner_link_update((struct PartnerObj *)owner, (struct PartnerObj *)obj, 0xFF);
         if (obj->scene->unkF6 == 0)
         {
@@ -416,9 +366,9 @@ void obj_wait_then_callback(struct Obj *obj)
 {
     struct Obj *target = obj->chain->chain;
 
-    if (target->sprite->flags.byte & 8)
+    if (target->pose->flags.byte & 8)
     {
         obj->unkA0 -= 1;
-        obj->callback = (obj->unkA0 != 0) ? obj_begin_wait : obj_remove_target;
+        obj->callback = ((s32)obj->unkA0 != 0) ? obj_begin_wait : obj_remove_target;
     }
 }
