@@ -17,21 +17,9 @@
 #include "enemy/enemy_motion.h"
 #include "text/text_window.h"
 #include "struct/enemy.h"
+#include "struct/record.h"
 
 
-
-struct Record
-{
-    u8 filler0[0x1A];
-                  u16 unk1A; /* frames of a wait: the reload value of a countdown, and the look interval */
-      u8 filler1C[0x22 - 0x1C];
-    u8 unk22;  /* hover enemies: bob amplitude */
-    u8 unk23;  /* hover enemies: bob speed */
-    u16 unk24; /* hover enemies: hover height above the ground, 16 px units */
-    u16 unk26; /* hover enemies: how fast the hover height is reached (24.8 per frame) */
-    u8 filler28[0x36 - 0x28];
-    s16 unk36;
-};
 
 struct OwnerBits
 {
@@ -475,7 +463,7 @@ void random_branch_state(void *ctx, struct Enemy *obj)
     {
         s32 roll = rand_below(0x64, mt19937_next());
 
-        if ((u32)roll < (u32)obj->rec->unk36)
+        if ((u32)roll < (u32)(s16)obj->rec->speeds[0])
         {
             load_record_words_128(obj, 0x1C);
             stateSlot[0] = obj_begin_glide;

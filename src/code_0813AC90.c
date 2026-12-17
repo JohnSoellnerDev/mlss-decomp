@@ -54,7 +54,7 @@ enum BoxHitKind
 };
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-extern u8 gFrameAttrTable[];
+extern const u8 gFrameAttrTable[];
 
 /* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (unk272 wide, centred
  * on x), y (unk276 deep, towards -y) and z (unk274 tall, from z + dz up). Ends count as overlap. */

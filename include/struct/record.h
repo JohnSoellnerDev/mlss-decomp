@@ -7,18 +7,18 @@ struct Record
 {
     u8 filler0[0x14 - 0x0];
     u16 unk14[3];
-    u16 unk1A;
+    u16 unk1A; /* frames of a wait: the reload value of a countdown, and the look interval */
     u8 filler1C[0x22 - 0x1C];
-    u8 unk22;
-    u8 unk23;
-    u16 unk24;
-    u16 unk26;
+    u8 unk22;  /* hover enemies: bob amplitude */
+    u8 unk23;  /* hover enemies: bob speed */
+    u16 unk24; /* hover enemies: hover height above the ground, 16 px units */
+    u16 unk26; /* hover enemies: how fast the hover height is reached (24.8 per frame) */
     u8 filler28[0x2E - 0x28];
     u16 unk2E;
     u16 unk30;
     u16 unk32;
     u16 unk34;
-    u16 speeds[4];
+    u16 speeds[4]; /* glide enemies: [0] is the chance (0-99, signed) of starting a glide */
     u8 unk3E;
     u8 filler3F[0x46 - 0x3F];
     u8 unk46;
