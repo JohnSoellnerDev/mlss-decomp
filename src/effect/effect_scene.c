@@ -45,7 +45,8 @@ extern const u8 gTileBufferTag[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 /* Sets up the tile ring for a packed map: unpacks the map into a heap buffer, allocates the per-column table, and fills the ring's 32x32 tiles from the map at the camera's tile position (x, y in pixels).
  * Takes the same arguments as obj_fill_tilemap32; unk80C goes unused, as the column table is allocated here. */
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C)
+void obj_setup_tiles(ring, packedMap, mapW, mapH, x, y, unk810, unk80C)
+    struct TileRing *ring; const void *packedMap; u16 mapW; u16 mapH; s32 x; s32 y; s32 unk810; s32 unk80C;
 {
     struct RingCursor cursor;
     s32 row;
@@ -358,7 +359,6 @@ static inline void *obj_src_lookup(struct EffectObj *obj)
 {
     return lookup_or_alloc_13b4(0, ((s16 *)obj)[3], -1, 1);
 }
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern u32 gEffectTilesATag[];
 extern u32 gEffectTilesBTag[];

@@ -1087,9 +1087,15 @@ struct SceneSpriteBits
 
 struct SceneStateEntry
 {
-    u8 filler0[0x14];
-    const void *tilemap;
-    u8 filler18[0x4];
+    const void *tilesA;  /* BG tiles for 0x0600B800 */
+    u32 extraA;
+    const void *tilesB;  /* BG tiles for 0x0600E800 */
+    u32 extraB;
+    u8 *objs;            /* 16-byte object records, ended by a zero word */
+    const void *tilemap; /* BG tiles for 0x0600E000 */
+    u16 unk18;
+    u8 unk1A;
+    u8 unk1B;
     u16 unk1C;
     u8 filler1E[0x2];
 };

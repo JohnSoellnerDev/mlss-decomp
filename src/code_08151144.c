@@ -1,6 +1,7 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "struct/game_state.h"
 #include "struct/lo3_bits.h"
 #include "struct/bit5_bits.h"
 #include "struct/cell.h"
@@ -942,11 +943,11 @@ void obj_destroy_iris(struct Obj *obj, u32 freeFlags)
     }
 }
 
-extern u8 *gGamePtr;
+extern struct GameState *gGamePtr;
 /* Saves the minigame's results in script vars: the level reached in 0x1CD9 (6 in modes above 5)
- * and the score (the digits object at +0x1CB0) in 0x1CDA. A level or score above the records
- * read at setup (+0x1F24 / +0x1F26) becomes the new record in 0x1CDF / 0x1CE0. Game var 0x1C
- * gets the current level (+0x1F20). */
+ * and the score (the digits object mainObj) in 0x1CDA. A level or score above the records
+ * read at setup (levelRecord / scoreRecord) becomes the new record in 0x1CDF / 0x1CE0. Game var
+ * 0x1C gets the current level (sceneState). */
 void sync_script_vars(void)
 {
     u16 level;
@@ -957,19 +958,19 @@ void sync_script_vars(void)
     }
     else
     {
-        write_var(0x1CD9, gGamePtr[0x1F20]);
+        write_var(0x1CD9, gGamePtr->sceneState);
     }
     level = read_var(0x1CD9);
-    if (level > *(s16 *)(gGamePtr + 0x1F24))
+    if (level > gGamePtr->levelRecord)
     {
         write_var(0x1CDF, level);
     }
-    write_var(0x1CDA, obj_get_value(*(void **)(gGamePtr + 0x1CB0)));
-    if ((s16)obj_get_value(*(void **)(gGamePtr + 0x1CB0)) > *(s16 *)(gGamePtr + 0x1F26))
+    write_var(0x1CDA, obj_get_value(gGamePtr->mainObj));
+    if ((s16)obj_get_value(gGamePtr->mainObj) > gGamePtr->scoreRecord)
     {
-        write_var(0x1CE0, obj_get_value(*(void **)(gGamePtr + 0x1CB0)));
+        write_var(0x1CE0, obj_get_value(gGamePtr->mainObj));
     }
-    game_var_write(0x1C, gGamePtr[0x1F20]);
+    game_var_write(0x1C, gGamePtr->sceneState);
 }
 
 /* One entry per screen line of the iris window, in the HBlank buffer (gUnk_03001014) that
@@ -1016,7 +1017,7 @@ void hblank_iris_window(void)
         REG_BLDCNT = BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND | BLDCNT_TGT1_BG2;
         REG_WIN0H = buf->win0h[line];
     }
-    if ((*(u16 *)(gGamePtr + 0x1CC4) & 4) == 0)
+    if ((gGamePtr->flags & 4) == 0)
     {
         *(u16 *)BG_PLTT = ((struct IrisBuf *)gUnk_03001014)->color[line];
     }
@@ -1055,23 +1056,8 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
     return 1;
 }
 
-/* One 32-byte record of gSceneStateTable_083CCAC0, picked by the scene's stateIndex. */
-struct SceneStateRec
-{
-    const void *tilesA;     /* BG tiles for 0x0600B800 */
-    u32 extraA;
-    const void *tilesB;     /* BG tiles for 0x0600E800 */
-    u32 extraB;
-    u8 *objs;               /* 16-byte object records, ended by a zero word */
-    const void *tilesC;     /* BG tiles for 0x0600E000 */
-    u16 unk18;
-    u8 unk1A;
-    u8 unk1B;
-    u16 unk1C;
-    u8 filler1E[2];
-};
 
-extern struct SceneStateRec gSceneStateTable_083CCAC0[];
+extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 static inline u8 *state_rec_for(u8 *game)
 {
     return (u8 *)gSceneStateTable_083CCAC0 + (game[0x1F20] << 5);
@@ -1158,7 +1144,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         *slot = task;
         *(void **)((u8 *)task + 0x14) = scene;
     }
-    gGamePtr = (u8 *)scene;
+    gGamePtr = (struct GameState *)scene;
     {
         vu16 *reg;
         register vu16 *shadow asm("r2");
@@ -1335,7 +1321,8 @@ extern const u8 gHeapTagTimer[];
 extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
 extern const u8 gHeapTagWindowObj[];
-void obj_setup_tiles(void *obj, const void *src, u32 w, u32 h, u32 x, u32 y, void *vram, u32 extra);
+struct TileRing;
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 struct EffectB;
 struct EffectB *obj_clear_bounds(struct EffectB *obj);
 
@@ -1388,12 +1375,12 @@ void scene_build_state(struct SceneState *scene)
     scene->unk1F14 = 0;
 
     scene->unk1CC8 = gSceneStateTable_083CCAC0[scene->stateIndex].unk1B;
-    obj_setup_tiles(bg0Tiles, gSceneStateTable_083CCAC0[scene->stateIndex].tilesA,
+    obj_setup_tiles((struct TileRing *)bg0Tiles, gSceneStateTable_083CCAC0[scene->stateIndex].tilesA,
                     ((s32)((u32)gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
-                    0x20, 0, 0, (void *)0x0600B800, gSceneStateTable_083CCAC0[scene->stateIndex].extraA);
-    obj_setup_tiles(scene->bg1, gSceneStateTable_083CCAC0[scene->stateIndex].tilesB,
+                    0x20, 0, 0, 0x0600B800, gSceneStateTable_083CCAC0[scene->stateIndex].extraA);
+    obj_setup_tiles((struct TileRing *)scene->bg1, gSceneStateTable_083CCAC0[scene->stateIndex].tilesB,
                     ((s32)((u32)gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
-                    0x20, 0, 0, (void *)0x0600E800, gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
+                    0x20, 0, 0, 0x0600E800, gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
 
     dst = (void **)&scene->timer;
     *dst = obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0));
@@ -1414,8 +1401,8 @@ void scene_build_state(struct SceneState *scene)
     else
     {
         gUnk_02000008 = 0x1C03;
-        obj_setup_tiles(scene->bg2, gSceneStateTable_083CCAC0[scene->stateIndex].tilesC,
-                        0x60, 0x20, 0, 0, (void *)0x0600E000, 0);
+        obj_setup_tiles((struct TileRing *)scene->bg2, gSceneStateTable_083CCAC0[scene->stateIndex].tilemap,
+                        0x60, 0x20, 0, 0, 0x0600E000, 0);
     }
 
     if (gGameMode & 0x20)

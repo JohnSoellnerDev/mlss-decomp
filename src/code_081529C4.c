@@ -38,14 +38,6 @@ struct ListHead
     u32 head3C;
 };
 
-struct SceneStateRow
-{
-    u8 filler0[0x18];
-    u16 unk18;
-    u8 unk1A;
-    u8 filler1B[5];
-};
-
 /* a position in 24.8 fixed point */
 struct Vec2
 {
@@ -271,7 +263,7 @@ struct BobSprite
 };
 
 
-extern const struct SceneStateRow gSceneStateTable_083CCAC0[];
+extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 extern struct GameState *gGamePtr;
 
 
@@ -809,7 +801,9 @@ extern u16 gUnk_02000010;
 extern u16 gUnk_02000012;
 extern u16 gUnk_02000014;
 extern u16 gUnk_02000018;
-extern struct WaveRows *gUnk_03001014;
+extern u8 *gUnk_03001014;
+/* the heat-wave view of the scanline buffer */
+#define WAVE_ROWS ((struct WaveRows *)gUnk_03001014)
 extern u8 *gMemRoutines;
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
@@ -869,13 +863,13 @@ void scene_update_screen(void *node)
     scroll_x = game->camX >> 8;
     if (wave_amp != 0)
     {
-        gUnk_03001014->phase += 4;
-        phase = gUnk_03001014->phase;
-        gUnk_03001014->start = ((gSineTable[(phase >> 1) & 0xFF] / 0x40) * 2 + (wave_amp << 8)) >> 8;
-        ((void (*)(u32, s32, u32))gMemRoutines)(0, gUnk_03001014->start, 0x1C8);
-        for (row = gUnk_03001014->start; row < 0xA0; row++)
+        WAVE_ROWS->phase += 4;
+        phase = WAVE_ROWS->phase;
+        WAVE_ROWS->start = ((gSineTable[(phase >> 1) & 0xFF] / 0x40) * 2 + (wave_amp << 8)) >> 8;
+        ((void (*)(u32, s32, u32))gMemRoutines)(0, WAVE_ROWS->start, 0x1C8);
+        for (row = WAVE_ROWS->start; row < 0xA0; row++)
         {
-            gUnk_03001014->rows[row] = scroll_x + (gCosineTable[phase & 0xFF] / 0x40 >> 7);
+            WAVE_ROWS->rows[row] = scroll_x + (gCosineTable[phase & 0xFF] / 0x40 >> 7);
             phase += 4;
         }
     }

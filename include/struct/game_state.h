@@ -33,6 +33,8 @@ struct GameState
     u8 filler1F1E[0x1F20 - 0x1F1E];
     u8 sceneState;
     u8 filler1F21[0x1F24 - 0x1F21];
+    s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
+    s16 scoreRecord;
 };
 
 #endif // GUARD_STRUCT_GAME_STATE_H

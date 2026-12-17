@@ -174,7 +174,7 @@ struct KlassUpdate
     void (*fn1C)(void *self, u32 arg);
 };
 
-void obj_setup_tiles(void *obj, const void *src, u32 w, u32 h, u32 x, u32 y, void *vram, u32 extra);
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 extern const u8 gHeapTagGroupA[];
 extern const u8 gHeapTagGroupB[];
 extern u8 gGameMode;
@@ -210,14 +210,14 @@ void scene_init_objects(struct TransScene *scene)
     scene->heroA = scene->objects[0];
     scene->heroB = scene->objects[1];
 
-    obj_setup_tiles(scene->tileBufs[0], gSceneLayerSetupTable[scene->level].bg1Map,
-                    (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, (void *)0x0600A000,
+    obj_setup_tiles((struct TileRing *)scene->tileBufs[0], gSceneLayerSetupTable[scene->level].bg1Map,
+                    (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, 0x0600A000,
                     gSceneLayerSetupTable[scene->level].bg1Extra);
-    obj_setup_tiles(scene->tileBufs[1], gSceneLayerSetupTable[scene->level].bg3Map,
-                    (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, (void *)0x06008800,
+    obj_setup_tiles((struct TileRing *)scene->tileBufs[1], gSceneLayerSetupTable[scene->level].bg3Map,
+                    (s16)(gSceneLayerSetupTable[scene->level].unk18 << 5), 0x20, 0, 0, 0x06008800,
                     gSceneLayerSetupTable[scene->level].bg3Extra);
-    obj_setup_tiles(scene->tileBufs[2], gSceneLayerSetupTable[scene->level].bg0Map, 0x60, 0x20, 0, 0,
-                    (void *)0x0600F000, 0);
+    obj_setup_tiles((struct TileRing *)scene->tileBufs[2], gSceneLayerSetupTable[scene->level].bg0Map, 0x60, 0x20, 0, 0,
+                    0x0600F000, 0);
 
     groupSlot = &scene->banner;
     *groupSlot = obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0));

@@ -183,7 +183,7 @@ void sync_script_vars(void);
 struct TileObj;
 void obj_free_tile_bufs(struct TileObj *obj);
 struct TileRing;
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 struct TileObj;
 u32 dma3_copy_tilemap(struct TileObj *obj);
 void hblank_iris_window(void);
