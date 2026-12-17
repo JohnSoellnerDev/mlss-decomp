@@ -56,30 +56,69 @@ struct SubTable80
 
 struct PairSub
 {
-    u8 filler0[4];
+    u8 filler0[0x2 - 0x0];
+    u8 byte2;
+    u8 filler3;
     u16 state;
-    u8 filler6[0x54 - 0x6];
+    u8 filler6[0xC - 0x6];
+    s32 posX0C;
+    s32 posY10;
+    s32 unk14;
+    s32 unk18;
+    u8 filler1C[0x24 - 0x1C];
+    u8 lo3_24 : 3;
+    u8 hi24 : 5;
+    u8 filler25;
+    u8 b0_26 : 1;
+    u8 b1_26 : 1;
+    u8 hi26 : 6;
+    u8 filler27[0x40 - 0x27];
+    s32 unk40;
+    u8 filler44[0x54 - 0x44];
     u8 group54;
-    u8 filler55[0x214 - 0x55];
+    u8 filler55[0x20D - 0x55];
+    u8 lo3_20D : 3;
+    u8 b3_20D : 1;
+    u8 b4_20D : 1;
+    u8 b5_20D : 1;
+    u8 b6_20D : 1;
+    u8 b7_20D : 1;
+    u8 filler20E[0x210 - 0x20E];
+    u8 flags210;
+    u8 filler211[0x214 - 0x211];
     u8 stateWord214;
     u8 filler215[0x218 - 0x215];
     u16 half218;
-    u8 filler21A[0x239 - 0x21A];
+    u8 filler21A[0x230 - 0x21A];
+    s32 unk230;
+    s32 unk234;
+    s8 field238;
     u8 field239;
     u8 filler23A;
     u8 field23B;
-    u8 filler23C[0x294 - 0x23C];
+    u8 filler23C[0x258 - 0x23C];
+    s32 unk258;
+    s32 unk25C;
+    u8 filler260[0x283 - 0x260];
+    u8 byte283;
+    u8 filler284[0x294 - 0x284];
     struct PairSprite *sprite;
-    u8 filler298[0x338 - 0x298];
+    u8 filler298[0x2B4 - 0x298];
+    s8 field2B4;
+    u8 filler2B5[0x338 - 0x2B5];
     struct SubTable338 *table338;
     u8 filler33C[0x351 - 0x33C];
     u8 flags351;
-    u8 filler352[0x355 - 0x352];
-    u8 field355;
+    u8 mode352;
+    u8 filler353[0x355 - 0x353];
+    s8 field355;
     u8 filler356[0x358 - 0x356];
     u8 ringFlags358;
-    u8 status359;
-    u8 filler35A[0x36C - 0x35A];
+    u8 field359;
+    u8 filler35A;
+    u8 flags35B;
+    u8 filler35C[0x368 - 0x35C];
+    struct PairFrames *frames;
     struct PairCtl *ctl36C;
     u8 filler370[0x388 - 0x370];
     struct PairSub *part388;
@@ -93,36 +132,49 @@ struct GfxTask
 
 struct PairObj
 {
-    u8 filler0[0x28];
+    u8 filler0[0x28 - 0x0];
     void *entries[32];
     void *oamBlocks[8];
-    u8 filler0C8[0xF8 - 0xC8];
+    u8 fillerC8[0xD0 - 0xC8];
+    u16 *keysD0;
+    u8 fillerD4[0xF8 - 0xD4];
     u8 flagsF8; /* bit 0: object callbacks pending */
-    u8 filler0F9;
+    u8 fillerF9;
     u8 maskFA;
     u8 fieldFB;
-    u8 filler0FC[0x100 - 0xFC];
+    u8 fillerFC[0x100 - 0xFC];
     s16 speed100;
-    u8 filler102[0x1FC - 0x102];
+    u8 filler102[0x10B - 0x102];
+    u8 field10B;
+    u8 filler10C[0x12A - 0x10C];
+    u8 byte12A;
+    u8 filler12B[0x1FC - 0x12B];
     void *block1FC;
     struct PairSub *subA;
     struct PairSub *subB;
     u32 word208;
-    u8 filler20C[0x290 - 0x20C];
-    s8 gfxState; /* step of update_obj_gfx_state */
+    u8 filler20C[0x246 - 0x20C];
+    u8 byte246;
+    u8 filler247[0x28D - 0x247];
+    u8 byte28D;
+    u8 filler28E;
+    u8 byte28F;
+    u8 byte290;
     u8 flags291;
-    u8 filler292[0x2A9 - 0x292];
-    u8 field2A9;
+    u16 half292;
+    u8 filler294[0x2A8 - 0x294];
+    u8 flags2a8;
+    u8 flags2a9;
     u8 filler2AA[0x2B6 - 0x2AA];
     u16 half2B6;
     u8 filler2B8[0x304 - 0x2B8];
-    void *parts304;
+    void *map304;
     u8 filler308[0x30C - 0x308];
     void *task30C;
     struct GfxTask *task310;
     void *menu314;
     u8 filler318[0x31C - 0x318];
-    void **effect31C;
+    void **slotRef31C;
 };
 
 /* Low byte of PairObj.word208. */
@@ -226,7 +278,7 @@ void set_unit_table_flags(struct PairObj *obj, struct PairSub *unit)
     {
         if (gUnitStatusIdTable[i] == unit->half218)
         {
-            unit->status359 = (i << UNIT_STATUS_INDEX_SHIFT) | (unit->status359 & UNIT_STATUS_LOW_MASK);
+            unit->field359 = (i << UNIT_STATUS_INDEX_SHIFT) | (unit->field359 & UNIT_STATUS_LOW_MASK);
             break;
         }
     }

@@ -17,10 +17,37 @@ extern struct Sys gSys;
 
 struct SceneObj
 {
-    u8 filler0[0x18];
-    u8 *unk18;             /* class pointer, gSceneStepClass once freed (scene_step_free) */
-    u8 filler1C[0x3C - 0x1C];
-    void *unk3C;           /* child task, removed with kind 3 before the object itself */
+    u8 flags0;
+    u8 filler1[0x18 - 0x1];
+    void *vtable;
+    s8 unk1C;
+    u8 flags1D;
+    u8 filler1E[0x20 - 0x1E];
+    s32 unk20;
+    s32 unk24;
+    s32 unk28;
+    s32 unk2C;
+    s32 unk30;
+    s32 unk34;
+    s32 unk38;
+    void *child3C;
+    struct SpriteObj *sprite40;
+    struct SpriteObj *sprite44;
+    struct SpriteObj *sprite48;
+    u8 filler4C[0x80 - 0x4C];
+    u8 flags80;
+    u8 filler81[0xBC - 0x81];
+    s8 unkBC;
+    u8 fillerBD[0xC0 - 0xBD];
+    void *unkC0;
+    struct SpriteObj *unkC4;
+    struct SpriteObj *unkC8;
+    struct SpriteObj *unkCC;
+    struct SpriteObj *unkD0;
+    struct SpriteObj *unkD4;
+    void *unkD8;
+    struct SpriteObj *unkDC;
+    struct SpriteObj *unkE0;
 };
 
 /* Task holding a number as decimal digits (set_obj_digits), most significant digit first. */
@@ -259,11 +286,11 @@ void flip_oam_buffer(void)
  * callbacks, removes the child task if it has one, then removes the object's own task. */
 void scene_step_free(struct SceneObj *scene, u32 kind)
 {
-    scene->unk18 = gSceneStepClass;
+    scene->vtable = gSceneStepClass;
     run_pending_obj_callbacks();
-    if (scene->unk3C != NULL)
+    if (scene->child3C != NULL)
     {
-        task_remove(scene->unk3C, 3);
+        task_remove(scene->child3C, 3);
     }
     task_remove((struct ListNode *)scene, kind);
 }
@@ -272,7 +299,7 @@ void scene_step_free(struct SceneObj *scene, u32 kind)
 struct SceneObj *scene_child_init(struct SceneObj *obj, u8 prio, u8 *data)
 {
     task_insert((struct ListNode *)obj, prio, data);
-    obj->unk18 = gSceneChildClass;
+    obj->vtable = gSceneChildClass;
     return obj;
 }
 

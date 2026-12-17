@@ -145,8 +145,9 @@ struct PosFrac
 
 struct ModeBits
 {
-    u8 unk0 : 1;
+    u8 bit0 : 1;
     u8 mode : 2;
+    u8 rest : 5;
 };
 
 struct BitsLo6

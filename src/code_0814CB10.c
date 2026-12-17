@@ -15,16 +15,16 @@
 
 struct Enemy
 {
-    u8 filler0[2];
+    u8 filler0[0x2 - 0x0];
     u8 unk2;
-    u8 filler3[0xC - 3];
+    u8 filler3[0xC - 0x3];
     s32 posX;
     s32 posY;
     s32 posZ;
     s32 dz;
     u8 filler1C[0x24 - 0x1C];
     u32 unk24;
-    struct Enemy *unk28[0x10];
+    struct Enemy *unk28[16];
     u8 filler68[0x100 - 0x68];
     s16 unk100[4];
     u16 unk108[4];

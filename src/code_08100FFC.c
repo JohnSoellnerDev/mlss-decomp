@@ -85,67 +85,77 @@ struct HeroActor
 
 struct WorldView
 {
-    u8 filler0[4];
+    u8 filler0[0x4 - 0x0];
     u8 unk4;
     u8 unk5;
-    u8 filler6[2];
+    u8 filler6[0x8 - 0x6];
     u8 phase8 : 4;
     u8 phase8Hi : 4;
     u8 unk9;
-    u8 filler0A;
+    u8 fillerA;
     u8 flags0B;
-    u8 flags0C;
-    u8 filler0D[0x16 - 0x0D];
+    u8 flagsC;
+    u8 fillerD[0x16 - 0xD];
     u16 unk16;
     u16 unk18;
-    u8 filler1A[0x58 - 0x1A];
-    struct WorldObj *list58[8];
+    u8 filler1A[0x24 - 0x1A];
+    void (*fn24)(struct MenuOwner *);
+    u8 filler28[0x58 - 0x28];
+    struct Fig *list[8];
     struct WorldObj *chain;
-    struct WorldObj *curObj;
-    struct WorldObj *fig1;
-    struct WorldObj *fig2;
+    struct Fig *active;
+    struct Fig *heroes80[2];
     u8 filler88[0x1B8 - 0x88];
-    u8 *table1B8;
-    u8 filler1BC[0x244 - 0x1BC];
+    u32 unk1B8;
+    u8 *target1BC;
+    u8 filler1C0[0x244 - 0x1C0];
     void *unk244;
     u8 filler248[0x24C - 0x248];
     void *focus24C;
     void *slot4;
     u8 filler254[0x278 - 0x254];
-    struct HeroActor *leader278;
+    struct HeroRef *hero278;
     u8 filler27C[0x2BD - 0x27C];
     u8 mode2BD;
-    u8 flags2BE;
-    u8 level2BF;
-    u8 figMode;
+    u8 b2BE; /* bit 6: the command was confirmed */
+    u8 b2BF; /* bits 6-7: the level picked for sel348 (struct LevelBits) */
+    u8 b2C0;
     u8 flags2C1;
-    u8 filler2C2[0x2C4 - 0x2C2];
-    u8 slot2C4[2][3];
+    u8 cmd2C2[2][3]; /* the command being chosen, per mode346 column */
+    u8 filler2C8[0x2CA - 0x2C8];
     u8 slot2CA[2][3];
     u8 slot2D0[2][3];
     s16 timer2D6;
-    u8 filler2D8[0x2F9 - 0x2D8];
+    u8 filler2D8[0x2DC - 0x2D8];
+    u8 *rowPtr2DC;
+    u8 filler2E0[0x2F9 - 0x2E0];
     u8 unk2F9;
     u8 filler2FA[0x310 - 0x2FA];
-    void *status310;
-    u8 filler314[0x31C - 0x314];
-    u8 entry31C[0x33E - 0x31C];
-    u8 entry33E;
-    u8 heroSel33F;
-    u8 heroSel340;
-    u8 filler341;
-    u8 flags342;
-    u8 filler343[0x345 - 0x343];
-    u8 entry345;
-    u8 menuMode;
-    u8 counter347;
-    u8 heroSel;
-    u8 order349[5];
-    u8 order34E[2];
-    u8 filler350[0x368 - 0x350];
-    u8 *marker368;
+    struct Panel *panel310;
+    u8 filler314[0x318 - 0x314];
+    u32 levels318; /* 2 bits per entry of table323: its level (0-2) */
+    u8 entry31C[34];
+    u8 cursorB33E;
+    u8 unk33F;
+    u8 count340; /* entries in table323 */
+    u8 count341; /* entries in table32C */
+    u8 cursor342;
+    u8 count343;
+    u8 cursor344; /* the same for table323 (hero_select_pick_step) */
+    u8 unk345;
+    u8 mode346;
+    u8 sel347;
+    u8 sel348;
+    u8 item349;
+    u8 pick34A[3][2]; /* sel347 / sel348 / item349 chosen for each bro, by mode346 */
+    u8 slot350[2];
+    s8 cursor352;
+    u8 filler353[0x364 - 0x353];
+    struct Node *node364;
+    struct SpriteRef *marker368;
     u8 filler36C[0x3A6 - 0x36C];
     u8 unk3A6;
+    u8 filler3A7;
 };
 
 struct FigInner

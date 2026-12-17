@@ -86,19 +86,35 @@ struct Panel
 
 struct WorldView
 {
-    u8 filler0[0xC];
+    u8 filler0[0x4 - 0x0];
+    u8 unk4;
+    u8 unk5;
+    u8 filler6[0x8 - 0x6];
+    u8 phase8 : 4;
+    u8 phase8Hi : 4;
+    u8 unk9;
+    u8 fillerA;
+    u8 flags0B;
     u8 flagsC;
-    u8 filler0D[0x24 - 0xD];
+    u8 fillerD[0x16 - 0xD];
+    u16 unk16;
+    u16 unk18;
+    u8 filler1A[0x24 - 0x1A];
     void (*fn24)(struct MenuOwner *);
     u8 filler28[0x58 - 0x28];
     struct Fig *list[8];
-    u8 filler78[0x7C - 0x78];
+    struct WorldObj *chain;
     struct Fig *active;
     struct Fig *heroes80[2];
     u8 filler88[0x1B8 - 0x88];
     u32 unk1B8;
     u8 *target1BC;
-    u8 filler1C0[0x278 - 0x1C0];
+    u8 filler1C0[0x244 - 0x1C0];
+    void *unk244;
+    u8 filler248[0x24C - 0x248];
+    void *focus24C;
+    void *slot4;
+    u8 filler254[0x278 - 0x254];
     struct HeroRef *hero278;
     u8 filler27C[0x2BD - 0x27C];
     u8 mode2BD;
@@ -107,25 +123,25 @@ struct WorldView
     u8 b2C0;
     u8 flags2C1;
     u8 cmd2C2[2][3]; /* the command being chosen, per mode346 column */
-    u8 cmdA2C8[2][3]; /* the commands chosen for each bro */
-    u8 cmdB2CE[2][3];
-    u8 filler2D4[0x2DC - 0x2D4];
+    u8 filler2C8[0x2CA - 0x2C8];
+    u8 slot2CA[2][3];
+    u8 slot2D0[2][3];
+    s16 timer2D6;
+    u8 filler2D8[0x2DC - 0x2D8];
     u8 *rowPtr2DC;
-    u8 filler2E0[0x310 - 0x2E0];
+    u8 filler2E0[0x2F9 - 0x2E0];
+    u8 unk2F9;
+    u8 filler2FA[0x310 - 0x2FA];
     struct Panel *panel310;
     u8 filler314[0x318 - 0x314];
     u32 levels318; /* 2 bits per entry of table323: its level (0-2) */
-    u8 table31C[4];
-    u8 table320[3];
-    u8 table323[0x32C - 0x323];
-    u8 table32C[0x33E - 0x32C]; /* the items hero_select_frame offers */
+    u8 entry31C[34];
     u8 cursorB33E;
     u8 unk33F;
     u8 count340; /* entries in table323 */
     u8 count341; /* entries in table32C */
     u8 cursor342;
-    u8 count343; /* the hero cursor (bits 0-6, an index into table320 below unk33F), bit 7 set
-                    while the command cursor (cursor342) is being moved */
+    u8 count343;
     u8 cursor344; /* the same for table323 (hero_select_pick_step) */
     u8 unk345;
     u8 mode346;
@@ -138,6 +154,9 @@ struct WorldView
     u8 filler353[0x364 - 0x353];
     struct Node *node364;
     struct SpriteRef *marker368;
+    u8 filler36C[0x3A6 - 0x36C];
+    u8 unk3A6;
+    u8 filler3A7;
 };
 
 /* Fig.ctrl7E bits 1-2: the side a figure is on (hero_select_target picks from side 2). */

@@ -113,14 +113,18 @@ struct Part
 
 struct WorldView
 {
-    u8 filler0[0x0C];
+    u8 filler0[0xC - 0x0];
     u8 flags;
-    u8 filler0D[0x58 - 0x0D];
-    struct Entry *entries[6];
+    u8 fillerD[0x58 - 0xD];
+    struct Partner *partners[6];
     struct ActorPart *heroA;
     struct ActorPart *heroB;
-    u8 filler78[0x24C - 0x78];
-    void *focus;
+    u8 filler78[0x7C - 0x78];
+    struct ActorPart *unk7C;
+    u8 filler80[0x24C - 0x80];
+    void *unk24C;
+    u8 filler250[0x2DC - 0x250];
+    struct MapEntry *curEntry;
 };
 
 struct LayerCtx

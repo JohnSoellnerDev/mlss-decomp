@@ -15,15 +15,19 @@ struct Obj;
 
 struct WorldView
 {
-    u8 filler0[0x0C];
+    u8 filler0[0x5 - 0x0];
+    u8 unk5;
+    u8 filler6[0xC - 0x6];
     u8 flags;
-    u8 filler0D[0x4B];
+    u8 fillerD[0x1C - 0xD];
+    u8 *unk1C;
+    u8 filler20[0x58 - 0x20];
     struct Scene *scene;
-    u8 filler5C[0x04];
+    u8 filler5C[0x60 - 0x5C];
     u8 *linkA;
     u8 *linkB;
-    u8 filler68[0x18];
-    u32 entries[0x20];
+    u8 filler68[0x80 - 0x68];
+    u32 entries[32];
 };
 
 struct Obj

@@ -88,9 +88,9 @@ struct MapEntry
 
 struct WorldView
 {
-    u8 filler0[0xC];
+    u8 filler0[0xC - 0x0];
     u8 flags;
-    u8 filler0D[0x58 - 0xD];
+    u8 fillerD[0x58 - 0xD];
     struct Partner *partners[6];
     struct ActorPart *heroA;
     struct ActorPart *heroB;

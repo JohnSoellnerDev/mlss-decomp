@@ -30,69 +30,126 @@ typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((trans
 
 struct Enemy
 {
-    u8 filler0[2];
-    u8 angle;
-    u8 filler3[0xC - 3];
+    u8 filler0[0x2 - 0x0];
+    u8 heading; // 256-step direction it moves in (0xFF: none)
+    u8 filler3[0xC - 0x3];
     s32 x;
     s32 y;
-    s32 z;
+    s32 posZ;
     s32 dz;
     u8 filler1C[0x24 - 0x1C];
     u8 unk24;
-    u8 filler25[0x54 - 0x25];
-    u8 unk54;           // its own index in Owner.party
-    u8 filler55[0x198 - 0x55];
-    EnemyFn state;
+    u8 unk25;
+    u8 filler26[0x34 - 0x26];
+    s32 prevX;
+    s32 prevY;
+    u8 filler3C[0x54 - 0x3C];
+    u8 unk54; // its own index in Owner.party
+    u8 filler55[0xF8 - 0x55];
+    u16 unkF8;
+    u8 fillerFA[0x100 - 0xFA];
+    u16 wanderDist[4];
+    u16 unk108[4];
+    u16 unk110[4];
+    u16 unk118[4];
+    u8 filler120[0x128 - 0x120];
+    u16 unk128[4]; /* wait times, one picked at random */
+    u16 wanderSteps[2];
+    u16 linkIndex;
+    u8 filler136[0x138 - 0x136];
+    s16 hitBottom;
+    s16 hitTop;
+    s16 hitLeft;
+    s16 hitRight;
+    u8 unk140;
+    u8 unk141;
+    u8 filler142[0x198 - 0x142];
+    EnemyFn unk198;
     EnemyFn unk19C;
-    EnemyFn handler;
-    EnemyFn nextHandler;
-    u8 filler1A8[0x1B0 - 0x1A8];
-    u8 *rec;
-    u16 *sensor;
-    u8 filler1B8[0x1D0 - 0x1B8];
+    EnemyFn unk1A0[2];
+    u8 filler1A8[0x1AC - 0x1A8];
+    EnemyFn unk1AC;
+    struct Record *rec;
+    s16 *box;
+    s16 vecX;
+    s16 vecY;
+    u8 filler1BC[0x1BE - 0x1BC];
+    s16 hopValue;
+    u32 hopDist;
+    u8 filler1C4[0x1D0 - 0x1C4];
     u16 index;
-    u16 timerB;
-    u16 timer;
+    u16 unk1D2;
+    u16 unk1D4; /* countdown in frames: a wait, a hold or a seek (Behavior.holdTimer) */
     u8 unk1D6;
-    u8 filler1D7[0x1D8 - 0x1D7];
+    u8 filler1D7;
     u16 unk1D8;
     u8 filler1DA[0x1DC - 0x1DA];
     s32 homeX;
     s32 homeY;
-    u8 filler1E4[0x20C - 0x1E4];
-    u8 unk20C;          // bit 0: active (obj_set_active)
+    s32 homeZ;
+    s32 homeDZ;
+    u8 filler1EC[0x20C - 0x1EC];
+    u8 unk20C; // bit 0: active (obj_set_active)
     u8 unk20D;
     u8 unk20E;
-    u8 unk20F;          // bit 1: sprite linked (obj_set_sprite_link)
-    u8 filler210[0x214 - 0x210];
+    u8 unk20F; // bit 1: sprite linked (obj_set_sprite_link)
+    u8 unk210;
+    u8 filler211[0x213 - 0x211];
+    u8 unk213;
     u8 unk214;
-    u8 filler215[0x216 - 0x215];
+    u8 filler215;
     u8 unk216;
-    u8 filler217[0x242 - 0x217];
+    u8 filler217[0x239 - 0x217];
+    u8 unk239;
+    u8 filler23A[0x23E - 0x23A];
+    u16 unk23E;
+    u8 filler240[0x242 - 0x240];
     s16 vx;
     s16 vy;
     u8 filler246[0x248 - 0x246];
     s32 accel;
-    u8 filler24C[0x272 - 0x24C];
-    u16 width;
+    u32 hopZ0;
+    u8 filler250[0x254 - 0x250];
+    u32 hopSpeed0;
+    s32 jumpVz;
+    s32 jumpFrames;
+    u8 filler260[0x272 - 0x260];
+    u16 width; /* 8.8 fixed point */
     u16 unk274;
-    u16 height;
-    u8 filler278[0x290 - 0x278];
+    u16 height; /* 8.8 fixed point */
+    u16 width_2;
+    u8 filler27A[0x27C - 0x27A];
+    u16 height_2;
+    u8 filler27E[0x290 - 0x27E];
     u8 *map;
     struct Sprite *sprite;
-    u8 filler298[0x2D4 - 0x298];
+    u8 filler298[0x2B5 - 0x298];
+    u8 unk2B5;
+    u8 unk2B6;
+    u8 filler2B7[0x2BC - 0x2B7];
+    s32 orbitCenX;
+    s32 orbitCenY;
+    u8 filler2C4[0x2C8 - 0x2C4];
+    s32 orbitCenZ;
+    s32 orbitRadX;
+    s32 orbitRadY;
     u32 tgtZ;
-    u8 filler2D8[0x2DC - 0x2D8];
+    u16 unk2D8;
+    u16 unk2DA;
     u16 zspeed;
-    u16 frames;
+    u16 unk2DE;
     u8 filler2E0[0x2EC - 0x2E0];
-    s32 unk2EC;
+    s32 unk2EC; /* hover: z the bob centres on (24.8), drifts towards posZ + Record.unk24 * 16 px */
     u8 filler2F0[0x2F4 - 0x2F0];
-    u32 unk2F4;
-    u8 filler2F8[0x338 - 0x2F8];
-    u8 *methods;        // +0x68: s16 this offset, +0x6C: u32 (*)(void *) tile test
-    u8 filler33C[0x33E - 0x33C];
+    u32 unk2F4; /* phase angle (0-0xFF) of the orbit / bobbing (gSineTable index) */
+    s16 unk2F8; /* phase step: how far unk2F4 turns per frame */
+    u8 filler2FA[0x338 - 0x2FA];
+    u8 *methods; // +0x68: s16 this offset, +0x6C: u32 (*)(void *) tile test
+    u8 filler33C;
+    u8 unk33D;
     u8 unk33E;
+    u8 filler33F[0x344 - 0x33F];
+    struct Enemy *body;
 };
 
 /* Enemy's timers seen from ent + 0x58, as some of the original's functions address them. */
@@ -142,7 +199,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Enemy58 *hop = (struct Enemy58 *)((u8 *)ent + 0x58);
-    u8 *rec = ent->rec;
+    u8 *rec = (u8 *)ent->rec;
     struct Enemy *partner;
     s32 (*div)(s32, s32);
     u16 speed;
@@ -150,9 +207,9 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 
     flag = 0;
     partner = enemy_target_partner(owner);
-    hop->hopStartZ = ent->z;
+    hop->hopStartZ = ent->posZ;
     hop->hopStartDz = ent->dz;
-    if (ent->z + ent->dz <= partner->z + partner->dz)
+    if (ent->posZ + ent->dz <= partner->posZ + partner->dz)
     {
         *out = (EnemyFn)enemy_hop_fall_to_tile;
         return;
@@ -201,7 +258,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
         start_move_to(ent, tx, ty, speed, flag);
         ent->vx /= 2;
         ent->vy /= 2;
-        start_z_move((struct Obj *)ent, partner->z + partner->dz, speed, 0, hop->hopStartZ + hop->hopStartDz);
+        start_z_move((struct Obj *)ent, partner->posZ + partner->dz, speed, 0, hop->hopStartZ + hop->hopStartDz);
         dx = tx - ent->x;
         adx = dx < 0 ? -dx : dx;
         dy = ty - ent->y;
@@ -238,7 +295,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     if (z_approach((struct Obj *)ent) == 0)
     {
         ent->unk2F4 = 0;
-        ent->unk2EC = ent->z + ent->dz;
+        ent->unk2EC = ent->posZ + ent->dz;
         *out = (EnemyFn)enemy_hop_fall_to_tile;
         return;
     }
@@ -278,11 +335,11 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->x <= 0x8000)
                 break;
-            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->z + ent->dz <= 0x2000)
+            if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->posZ + ent->dz <= 0x2000)
                 break;
-            if (ent->y > 0x26BFF && ent->z + ent->dz <= 0x2000)
+            if (ent->y > 0x26BFF && ent->posZ + ent->dz <= 0x2000)
                 break;
-            if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+            if (ent->x > 0x19BFF && ent->posZ + ent->dz <= 0x3000)
                 break;
         }
         else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
@@ -353,7 +410,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
         }
         if (owner->unk124 == 0x83)
         {
-            if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+            if (ent->x > 0x19BFF && ent->posZ + ent->dz <= 0x3000)
                 break;
         }
         else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
@@ -423,9 +480,9 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
         {
             if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
                 return;
-            if (ent->y > 0x26BFF && ent->z + ent->dz <= 0x2000)
+            if (ent->y > 0x26BFF && ent->posZ + ent->dz <= 0x2000)
                 break;
-            if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+            if (ent->x > 0x19BFF && ent->posZ + ent->dz <= 0x3000)
                 break;
         }
         else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
@@ -522,9 +579,9 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             {
                 if (ent->x <= 0x5000)
                     break;
-                if (ent->y > 0x26BFF && ent->z + ent->dz <= 0x2000)
+                if (ent->y > 0x26BFF && ent->posZ + ent->dz <= 0x2000)
                     break;
-                if (ent->x > 0x19BFF && ent->z + ent->dz <= 0x3000)
+                if (ent->x > 0x19BFF && ent->posZ + ent->dz <= 0x3000)
                     break;
             }
         }
@@ -584,7 +641,7 @@ void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out)
     u32 cell;
     s32 pick;
 
-    rec = ent->rec;
+    rec = (u8 *)ent->rec;
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     cell = gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 4;
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
@@ -592,9 +649,9 @@ void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out)
     sprite = ent->sprite;
     sprite->animSpeed = rec[ent->index + 0x44];
     pick = rand_below(4, mt19937_next());
-    ent->timerB = ent->rec[pick + 0x48];
-    ent->zspeed = *(u16 *)(ent->rec + 0x4C);
-    ent->accel = ent->rec[0x54];
+    ent->unk1D2 = ((u8 *)ent->rec)[pick + 0x48];
+    ent->zspeed = *(u16 *)((u8 *)ent->rec + 0x4C);
+    ent->accel = ((u8 *)ent->rec)[0x54];
     *out = (EnemyFn)enemy_hop_fall_then_next;
 }
 
@@ -617,7 +674,7 @@ void enemy_hop_fall_to_tile(u32 r0, struct Enemy *ent, EnemyFn *out)
         floorH = upperFloorH;
     }
     pick = rand_below(4, mt19937_next());
-    speed = ((u16 *)(ent->rec + 0x58))[pick];
+    speed = ((u16 *)((u8 *)ent->rec + 0x58))[pick];
     start_move_to_3d(ent, ent->x, ent->y, floorH + 0x3000, speed, zero);
     ((struct Mode3 *)&ent->unk214)->mode = 4;
     cell = gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8];
@@ -641,7 +698,7 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
     u8 zero;
     u32 cell;
 
-    rec = ent->rec;
+    rec = (u8 *)ent->rec;
     dx = ent->homeX - ent->x;
     dy = ent->homeY - ent->y;
     if ((dx | dy) != 0)
@@ -653,7 +710,7 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
         facing = 0xFF;
     }
     zero = 0;
-    ent->angle = facing;
+    ent->heading = facing;
     pick = rand_below(4, mt19937_next());
     speed = ((u16 *)(*(u8 **)(base58 + 0x158) + 0x64))[pick];
     start_move_to(ent, *(s32 *)(base58 + 0x184), *(s32 *)(base58 + 0x188), speed, zero);
@@ -680,7 +737,7 @@ u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
         return 0;
     }
     partner = *(struct Enemy **)((u8 *)owner + partnerIndex * 4 + 0x28);
-    if (ent->sensor[4] != 0)
+    if (((u16 *)ent->box)[4] != 0)
     {
         obj_box_to_stack(sensorBox, ent, 0x12, 0);
         if (point_in_box(sensorBox, partner, 0x7FFF, 0) != 0)
@@ -746,7 +803,7 @@ check_floor:
 // height, and hands over to enemy_fall_step with movement mode 1.
 void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
-    u8 *rec = ent->rec;
+    u8 *rec = (u8 *)ent->rec;
     u8 activeIdx;
     struct Enemy *partner;
     s32 (*divide)(s32, s32);
@@ -767,7 +824,7 @@ void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out
     else
         dir8 = -1;
     obj_set_cell_coord((struct FieldObj *)ent, (u8)divide(dir8, 2), 0);
-    ent->tgtZ = ent->z + ent->dz + (*(u16 *)(rec + 0x24) << 12);
+    ent->tgtZ = ent->posZ + ent->dz + (*(u16 *)(rec + 0x24) << 12);
     ent->sprite->animSpeed = 0x10;
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     *out = (EnemyFn)enemy_fall_step;
@@ -785,7 +842,7 @@ void enemy_group_sibling_setup(struct Owner *owner, struct Enemy *ent)
     s32 siblingOffset;
 
     ((struct Bit4 *)&ent->unk33E)->bit4 = 0;
-    sensor = ent->sensor;
+    sensor = (u16 *)ent->box;
     selfIdx = ent->unk54;
     siblingOffset = (s8)((u8 *)sensor)[0xA];
     // owner->party[selfIdx + siblingOffset]
@@ -800,8 +857,8 @@ void enemy_group_sibling_setup(struct Owner *owner, struct Enemy *ent)
         ((struct Bit2 *)&ent->unk20F)->bit2 = 1;
         obj_set_sprite_link((struct FieldObj *)ent, 0);
         ((struct Bit2 *)&ent->unk20D)->bit2 = 0;
-        ent->state = enemy_sibling_noop_state;
-        ent->nextHandler = (EnemyFn)enemy_run_move;
+        ent->unk198 = enemy_sibling_noop_state;
+        ent->unk1A0[1] = (EnemyFn)enemy_run_move;
     }
 }
 
@@ -832,10 +889,10 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     u8 stillMoving;
     u16 vxBits;
 
-    sensor = ent->sensor;
+    sensor = (u16 *)ent->box;
     nextX = ent->x + ent->vx;
     nextY = ent->y + ent->vy;
-    if (ent->frames != 0)
+    if (ent->unk2DE != 0)
     {
         // Box k: [0] left, [1] right, [2] bottom, [3] top, in whole units.
         for (k = 0; k < ((u8 *)sensor)[0xB]; k++)
@@ -847,7 +904,7 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
                 {
                     ent->x -= ent->vx;
                     ent->y -= ent->vy;
-                    ent->frames = 0;
+                    ent->unk2DE = 0;
                 }
             }
         }
@@ -947,8 +1004,8 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
 {
     struct Enemy58 *wait = (struct Enemy58 *)((u8 *)ent + 0x58);
     u8 *timer_table = (u8 *)ent + 0x100;
-    u8 *rec = ent->rec;
-    u16 *sensor = ent->sensor;
+    u8 *rec = (u8 *)ent->rec;
+    u16 *sensor = (u16 *)ent->box;
     s16 box[8];
     u8 probe;
     s32 nextX;
@@ -1033,11 +1090,11 @@ void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     ((struct Bit2 *)&ent->unk20F)->bit2 = 1;
     ent->index = rand_below(4, mt19937_next());
     choice = ent->index;
-    rec = ent->rec;
+    rec = (u8 *)ent->rec;
     // rec + 0x22: u16 rise heights[4], rec + 0x2A: u16 rise speeds[4].
     entry = (u8 *)((u32)(choice * 2) + (u32)rec);
     speed = *(u16 *)(entry + 0x2A);
-    z = ent->z + ent->dz + *(u16 *)(entry + 0x22);
+    z = ent->posZ + ent->dz + *(u16 *)(entry + 0x22);
     start_z_move((struct Obj *)ent, z, speed, 0, 0);
     if (find_active_entry(owner, &found) != 0)
     {

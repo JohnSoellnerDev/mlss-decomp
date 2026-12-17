@@ -9,27 +9,30 @@
 
 struct Enemy
 {
-    u8 filler0[2];
+    u8 filler0[0x2 - 0x0];
     u8 unk2;
-    u8 filler3[0xC - 3];
+    u8 filler3[0xC - 0x3];
     s32 posX;
     s32 posY;
     s32 posZ;
     s32 dz;
     u8 filler1C[0x24 - 0x1C];
     u32 unk24;
-    struct Enemy *unk28[0x10];
+    struct Enemy *unk28[16];
     u8 filler68[0x100 - 0x68];
     s16 unk100[4];
     u16 unk108[4];
-    u8 filler110[0x130 - 0x110];
+    struct Cell *unk110;
+    u8 filler114[0x130 - 0x114];
     u16 unk130[2];
     u8 filler134[0x198 - 0x134];
     u32 unk198;
     u8 filler19C[0x1A0 - 0x19C];
     u32 unk1A0;
     u32 unk1A4;
-    u8 filler1A8[0x1D4 - 0x1A8];
+    u8 filler1A8[0x1B0 - 0x1A8];
+    u8 *unk1B0;
+    u8 filler1B4[0x1D4 - 0x1B4];
     u16 unk1D4;
     u8 unk1D6;
     u8 filler1D7;
@@ -41,7 +44,9 @@ struct Enemy
     s32 homeDZ;
     u8 filler1EC[0x200 - 0x1EC];
     struct Enemy *unk200;
-    u8 filler204[0x20C - 0x204];
+    struct Enemy *unk204;
+    u8 unk208;
+    u8 filler209[0x20C - 0x209];
     u8 unk20C_0;
     u8 unk20D;
     u8 unk20E;
@@ -52,11 +57,15 @@ struct Enemy
     u8 filler215;
     u8 unk216;
     u8 filler217[0x242 - 0x217];
-    s16 unk242;
-    s16 unk244;
+    s16 vx; /* added to posX each frame */
+    s16 vy;
     u8 filler246[0x248 - 0x246];
-    s32 unk248;
-    u8 filler24C[0x294 - 0x24C];
+    s32 unk248; /* ai_hop_fall: fall speed, taken from dz each frame */
+    u8 filler24C[0x272 - 0x24C];
+    u16 unk272[6];
+    u8 filler27E[0x282 - 0x27E];
+    u8 unk282;
+    u8 filler283[0x294 - 0x283];
     struct Cell *cell;
     u8 filler298[0x2C4 - 0x298];
     s32 unk2C4;

@@ -40,13 +40,16 @@ struct Owner
     u32 unk0;
     void (*state)(struct Owner *);
     struct Sprite *sprite;
-    struct Obj *target;
+    struct Figure *fig;
     s16 timer;
     s16 posX;
     s16 posY;
     s16 index;
     s16 scrollStep;
-    u8 filler1A[0x6C - 0x1A];
+    u8 filler1A[0x38 - 0x1A];
+    s32 baseX;
+    s32 baseY;
+    u8 filler40[0x6C - 0x40];
     struct ModeBlock *block;
 };
 
@@ -612,7 +615,7 @@ void state_sprite_park(struct Owner *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct Owner *owner)
 {
-    if (((struct Sprite *)owner->target->y)->flags.byte & 8)
+    if (((struct Sprite *)((struct Obj *)owner->fig)->y)->flags.byte & 8)
     {
         owner->state = state_hero_select_confirm;
     }
@@ -707,7 +710,7 @@ void state_spawn_list_entry(struct Owner *owner)
         s32 posX = owner->posX;
 
         entry->unk12 = posX;
-        entry->unkC = owner->target;
+        entry->unkC = (struct Obj *)owner->fig;
         owner->state = state_figure_jump_start;
     }
 }
@@ -715,7 +718,7 @@ void state_spawn_list_entry(struct Owner *owner)
 /* Draws the owner's target value as hex digits at its position. Bit 12 of the timer (set) right-aligns the digits to the number's right edge. */
 void draw_entry_flags(struct Owner *owner)
 {
-    void *value = owner->target;
+    void *value = (struct Obj *)owner->fig;
     s32 x = owner->posX;
     s32 y = owner->posY;
     u16 timer = owner->timer;
@@ -1095,7 +1098,7 @@ void state_wait_result_then_close(struct Owner *owner)
 {
     if (sub_obj_running(gWorld->menu248) != 1)
     {
-        struct Obj *target = owner->target;
+        struct Obj *target = (struct Obj *)owner->fig;
         struct Cand *cand;
 
         set_mark_callbacks();

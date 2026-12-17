@@ -70,11 +70,11 @@ struct HblankScroll
 struct SceneObj
 {
     u8 flags0;
-    u8 filler1[0x18 - 1];
+    u8 filler1[0x18 - 0x1];
     void *vtable;
     s8 unk1C;
     u8 flags1D;
-    u8 filler1E[2];
+    u8 filler1E[0x20 - 0x1E];
     s32 unk20;
     s32 unk24;
     s32 unk28;
@@ -90,7 +90,7 @@ struct SceneObj
     u8 flags80;
     u8 filler81[0xBC - 0x81];
     s8 unkBC;
-    u8 fillerBD[3];
+    u8 fillerBD[0xC0 - 0xBD];
     void *unkC0;
     struct SpriteObj *unkC4;
     struct SpriteObj *unkC8;

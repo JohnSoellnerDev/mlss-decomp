@@ -54,11 +54,11 @@ struct PairVtbl
 
 struct PairSub
 {
-    u8 filler0[2];
+    u8 filler0[0x2 - 0x0];
     u8 byte2;
     u8 filler3;
     u16 state;
-    u8 filler6[0x0C - 0x06];
+    u8 filler6[0xC - 0x6];
     s32 posX0C;
     s32 posY10;
     s32 unk14;
@@ -91,11 +91,11 @@ struct PairSub
     s32 unk230;
     s32 unk234;
     s8 field238;
-    u8 filler239[0x23B - 0x239];
+    u8 field239;
+    u8 filler23A;
     u8 field23B;
     u8 filler23C[0x258 - 0x23C];
     s32 unk258;
-    u8 filler25C[0x25C - 0x25C];
     s32 unk25C;
     u8 filler260[0x283 - 0x260];
     u8 byte283;
@@ -104,14 +104,8 @@ struct PairSub
     u8 filler298[0x2B4 - 0x298];
     s8 field2B4;
     u8 filler2B5[0x338 - 0x2B5];
-    struct PairVtbl *vt338;
-    u8 filler33C[0x344 - 0x33C];
-    union
-    {
-        s8 kind;
-        struct PairSub *ptr;
-    } f344;
-    u8 filler348[0x351 - 0x348];
+    struct SubTable338 *table338;
+    u8 filler33C[0x351 - 0x33C];
     u8 flags351;
     u8 mode352;
     u8 filler353[0x355 - 0x353];
@@ -119,35 +113,38 @@ struct PairSub
     u8 filler356[0x358 - 0x356];
     u8 ringFlags358;
     u8 field359;
-    u8 filler35A[0x35B - 0x35A];
+    u8 filler35A;
     u8 flags35B;
     u8 filler35C[0x368 - 0x35C];
     struct PairFrames *frames;
     struct PairCtl *ctl36C;
     u8 filler370[0x388 - 0x370];
-    struct PairSub *partner388;
+    struct PairSub *part388;
 };
 
 struct PairObj
 {
-    u8 filler0[0x28];
+    u8 filler0[0x28 - 0x0];
     void *entries[32];
-    void *oamA8;
-    u8 filler0AC[0xD0 - 0xAC];
+    void *oamBlocks[8];
+    u8 fillerC8[0xD0 - 0xC8];
     u16 *keysD0;
-    u8 filler0D4[0xFA - 0xD4];
+    u8 fillerD4[0xF8 - 0xD4];
+    u8 flagsF8; /* bit 0: object callbacks pending */
+    u8 fillerF9;
     u8 maskFA;
     u8 fieldFB;
-    u8 filler0FC[0x10B - 0xFC];
+    u8 fillerFC[0x100 - 0xFC];
+    s16 speed100;
+    u8 filler102[0x10B - 0x102];
     u8 field10B;
     u8 filler10C[0x12A - 0x10C];
     u8 byte12A;
-    u8 filler12B[0x200 - 0x12B];
+    u8 filler12B[0x1FC - 0x12B];
+    void *block1FC;
     struct PairSub *subA;
     struct PairSub *subB;
-    u8 flags208;
-    u8 filler209;
-    u16 half20A;
+    u32 word208;
     u8 filler20C[0x246 - 0x20C];
     u8 byte246;
     u8 filler247[0x28D - 0x247];
@@ -160,9 +157,15 @@ struct PairObj
     u8 filler294[0x2A8 - 0x294];
     u8 flags2a8;
     u8 flags2a9;
-    u8 filler2AA[0x304 - 0x2AA];
+    u8 filler2AA[0x2B6 - 0x2AA];
+    u16 half2B6;
+    u8 filler2B8[0x304 - 0x2B8];
     void *map304;
-    u8 filler308[0x31C - 0x308];
+    u8 filler308[0x30C - 0x308];
+    void *task30C;
+    struct GfxTask *task310;
+    void *menu314;
+    u8 filler318[0x31C - 0x318];
     void **slotRef31C;
 };
 

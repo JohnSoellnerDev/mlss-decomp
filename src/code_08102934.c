@@ -67,15 +67,20 @@ struct DisplaySub
 
 struct Owner
 {
-    u8 filler0[0x4];
+    u32 unk0;
     void (*state)(struct Owner *);
-    u32 unk8;
+    struct Sprite *sprite;
     struct Figure *fig;
-    u16 timer;
-    u16 index;
+    s16 timer;
+    s16 posX;
     s16 posY;
-    s16 unk16;
-    u16 phase18;
+    s16 index;
+    s16 scrollStep;
+    u8 filler1A[0x38 - 0x1A];
+    s32 baseX;
+    s32 baseY;
+    u8 filler40[0x6C - 0x40];
+    struct ModeBlock *block;
 };
 
 struct ListNode
@@ -164,7 +169,7 @@ void state_draw_rows(struct Owner *owner)
     u32 vcount;
 
     tiles = gWorld->tileBank;
-    row = (s16)owner->timer;
+    row = (s16)(u16)owner->timer;
     firstTile = (row * 0xB + 1) / 8;
     rowCount = 1;
     if (gWorld->status.bits.count != 0)
@@ -575,20 +580,20 @@ void state_result_wait_confirm(struct Owner *owner)
 
     if (gWorld->fig[1] != 0)
     {
-        if ((gWorld->fig[0]->ctrl & 6) == 2 && (s16)owner->timer == 0x5A)
+        if ((gWorld->fig[0]->ctrl & 6) == 2 && (s16)(u16)owner->timer == 0x5A)
         {
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                 (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
         }
-        if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)owner->timer == 0x5A)
+        if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)(u16)owner->timer == 0x5A)
         {
             obj_apply_world_mode(gWorld->fig[1]);
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
                 (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x8000);
         }
-        if ((s16)owner->timer == 0x5A)
+        if ((s16)(u16)owner->timer == 0x5A)
         {
             copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
                 (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
@@ -596,7 +601,7 @@ void state_result_wait_confirm(struct Owner *owner)
     }
     else
     {
-        if ((s16)owner->timer == 0x28)
+        if ((s16)(u16)owner->timer == 0x28)
         {
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
@@ -606,32 +611,32 @@ void state_result_wait_confirm(struct Owner *owner)
                 banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180;
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
-        if ((s16)owner->timer == 0x3C)
+        if ((s16)(u16)owner->timer == 0x3C)
         {
             copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
                 (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
         }
     }
 
-    if ((s16)owner->timer <= 0x6D)
+    if ((s16)(u16)owner->timer <= 0x6D)
     {
         if (gSys.keys[1].pressed & 1)
         {
             if (gWorld->fig[1] != 0)
             {
-                if ((gWorld->fig[0]->ctrl & 6) == 2 && (s16)owner->timer <= 0x59)
+                if ((gWorld->fig[0]->ctrl & 6) == 2 && (s16)(u16)owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                         (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
                 }
-                if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)owner->timer <= 0x59)
+                if ((gWorld->fig[1]->ctrl & 6) == 2 && (s16)(u16)owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[1]);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
                         (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x8000);
                 }
-                if ((s16)owner->timer <= 0x59)
+                if ((s16)(u16)owner->timer <= 0x59)
                 {
                     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
                         (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
@@ -639,7 +644,7 @@ void state_result_wait_confirm(struct Owner *owner)
             }
             else
             {
-                if ((s16)owner->timer <= 0x27)
+                if ((s16)(u16)owner->timer <= 0x27)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
                     if (gWorld->fig[0]->anim == -1)
@@ -648,7 +653,7 @@ void state_result_wait_confirm(struct Owner *owner)
                         banner_tiles = (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180;
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
-                if ((s16)owner->timer <= 0x3B)
+                if ((s16)(u16)owner->timer <= 0x3B)
                 {
                     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
                         (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x8000);
@@ -752,7 +757,7 @@ void state_assign_figure(struct Owner *owner)
             }
         }
         fig->link->flags.bits.bit4 = 0;
-        owner->index = partyIdx;
+        owner->posX = partyIdx;
         owner->fig = fig;
         owner->state = state_show_hero_label;
         return;
@@ -804,7 +809,7 @@ void state_show_hero_label(struct Owner *owner)
     queue_display_entry(2, (u8 *)archive + archive[archiveIndex[entry]], (void *)0x06008920, 0x520, 0, 0);
 
     owner->timer = 0;
-    owner->phase18 = 3;
+    owner->scrollStep = 3;
     owner->state = state_spawn_list_entry;
 }
 
@@ -833,7 +838,7 @@ void state_figure_jump_start(struct Owner *owner)
     s32 defGain;
 
     fig = owner->fig;
-    partyIdx = (s16)owner->index;
+    partyIdx = (s16)(u16)owner->posX;
     dx = ((s16)obj_last_x(gWorld->focus24C) << 8) - (fig->x - 0x7800);
     dy = ((s16)obj_last_y(gWorld->focus24C) << 8) - (fig->posY - 0xA000);
     dh = 0x3800 - fig->z;
@@ -892,7 +897,7 @@ void state_figure_jump_start(struct Owner *owner)
     work->def = *(u16 *)((u8 *)member + 0x22);
     work->speed = *(u16 *)((u8 *)member + 0x1E);
     work->stache = *(u16 *)((u8 *)member + 0x26);
-    owner->phase18 = partyIdx;
+    owner->scrollStep = partyIdx;
 }
 
 /* While obj->timer runs down, shows the digit sprite at 4x size at the centre of the screen
@@ -908,14 +913,14 @@ void task_countdown_digits(struct Owner *obj)
     u8 *queue;
     struct Sys *sys;
 
-    if ((s16)obj->timer == 0)
+    if ((s16)(u16)obj->timer == 0)
     {
-        draw_digits_49_p11((s16)obj->unk16, (s16)obj->index + 8, (s16)obj->posY - 8, 0);
+        draw_digits_49_p11((s16)obj->index, (s16)(u16)obj->posX + 8, (s16)obj->posY - 8, 0);
     }
     else
     {
         obj->timer--;
-        if ((s16)obj->timer != 0)
+        if ((s16)(u16)obj->timer != 0)
         {
             affineIndex = gWorld->affine.bits.affineNext--;
             bank = gSys.oamBank;
@@ -933,7 +938,7 @@ void task_countdown_digits(struct Owner *obj)
             queue = *(u8 **)&sys->oamCur;
             *(u16 *)(queue + 8) = (0x44 - 0x20) | 0x300;
             *(u16 *)queue = (0x44 - 0x20) | 0x300;
-            if ((s16)obj->unk16 <= 8)
+            if ((s16)obj->index <= 8)
             {
                 *(u16 *)(queue + 0xA) = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
                 *(u16 *)(queue + 2) = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
@@ -946,7 +951,7 @@ void task_countdown_digits(struct Owner *obj)
             *(u16 *)(queue + 4) = 0xB390;
             *(u16 *)(queue + 0xC) = 0xB3A0;
             *(u8 **)&sys->oamCur = queue + 0x10;
-            draw_digits_49_p11((s16)obj->unk16, (s16)obj->index + 8, (s16)obj->posY - 8, 0);
+            draw_digits_49_p11((s16)obj->index, (s16)(u16)obj->posX + 8, (s16)obj->posY - 8, 0);
         }
         else
         {
@@ -971,12 +976,12 @@ void state_digits_slide(struct Owner *obj)
     struct Sys *sys;
 
     obj->timer -= 0x13;
-    if ((s16)obj->timer <= 0)
+    if ((s16)(u16)obj->timer <= 0)
     {
-        obj->unk16 = obj->unk8;
-        if ((s16)obj->unk16 == 0x10)
+        obj->index = (u32)obj->sprite;
+        if ((s16)obj->index == 0x10)
         {
-            obj->index += 4;
+            obj->posX += 4;
         }
         obj->timer = 0;
         obj->state = draw_obj_at_xy;
@@ -989,25 +994,25 @@ void state_digits_slide(struct Owner *obj)
         bank <<= 10;
         off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
         affine = (struct OamAffineParams *)(bank + off);
-        affine->pa = 0x100 - obj->timer;
+        affine->pa = 0x100 - (u16)obj->timer;
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = 0x100 - obj->timer;
+        affine->pd = 0x100 - (u16)obj->timer;
 
-        x = (s16)obj->index;
-        if ((s16)obj->unk16 <= 8)
+        x = (s16)(u16)obj->posX;
+        if ((s16)obj->index <= 8)
         {
-            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x68 - x) * (s16)obj->timer) << 8, ((0x100 - (s16)obj->timer) * 3) << 8);
+            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x68 - x) * (s16)(u16)obj->timer) << 8, ((0x100 - (s16)(u16)obj->timer) * 3) << 8);
         }
         else
         {
-            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x78 - x) * (s16)obj->timer) << 8, ((0x100 - (s16)obj->timer) * 3) << 8);
-            if ((s16)obj->unk16 == 9)
+            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x78 - x) * (s16)(u16)obj->timer) << 8, ((0x100 - (s16)(u16)obj->timer) * 3) << 8);
+            if ((s16)obj->index == 9)
             {
                 x += 4;
             }
         }
-        y = (s16)obj->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - (s16)obj->posY) * (s16)obj->timer) << 8, ((0x100 - (s16)obj->timer) * 3) << 8);
+        y = (s16)obj->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - (s16)obj->posY) * (s16)(u16)obj->timer) << 8, ((0x100 - (s16)(u16)obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
         sys = &gSys;
@@ -1017,6 +1022,6 @@ void state_digits_slide(struct Owner *obj)
         *(u16 *)(queue + 4) = 0xB390;
         *(u16 *)(queue + 0xC) = 0xB3A0;
         *(u8 **)&sys->oamCur = queue + 0x10;
-        draw_digits_49_p11((s16)obj->unk16, (s16)obj->index + 8, (s16)obj->posY - 8, 0);
+        draw_digits_49_p11((s16)obj->index, (s16)(u16)obj->posX + 8, (s16)obj->posY - 8, 0);
     }
 }

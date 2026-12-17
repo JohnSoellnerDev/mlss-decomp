@@ -70,18 +70,22 @@ static inline s32 hit_box_edge(s32 v, s16 *entry)
 
 struct Enemy
 {
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
+    u8 filler0[0x2 - 0x0];
+    u8 heading; // 256-step direction it moves in (0xFF: none)
+    u8 filler3[0xC - 0x3];
+    s32 x;
+    s32 y;
     s32 posZ;
-    s32 unk18; /* height above posZ (8.8 fixed point): hops, bobbing */
+    s32 dz;
     u8 filler1C[0x24 - 0x1C];
     u8 unk24;
     u8 unk25;
     u8 filler26[0x34 - 0x26];
     s32 prevX;
     s32 prevY;
-              u8 filler3C[0xF8 - 0x3C];
+    u8 filler3C[0x54 - 0x3C];
+    u8 unk54; // its own index in Owner.party
+    u8 filler55[0xF8 - 0x55];
     u16 unkF8;
     u8 fillerFA[0x100 - 0xFA];
     u16 wanderDist[4];
@@ -115,24 +119,25 @@ struct Enemy
     u8 filler1C4[0x1D0 - 0x1C4];
     u16 index;
     u16 unk1D2;
-    u16 unk1D4;
+    u16 unk1D4; /* countdown in frames: a wait, a hold or a seek (Behavior.holdTimer) */
     u8 unk1D6;
-    u8 filler1D7[0x1D8 - 0x1D7];
+    u8 filler1D7;
     u16 unk1D8;
     u8 filler1DA[0x1DC - 0x1DA];
     s32 homeX;
     s32 homeY;
     s32 homeZ;
     s32 homeDZ;
-    u8 filler1EC[0x20D - 0x1EC];
+    u8 filler1EC[0x20C - 0x1EC];
+    u8 unk20C; // bit 0: active (obj_set_active)
     u8 unk20D;
     u8 unk20E;
-    u8 unk20F;
+    u8 unk20F; // bit 1: sprite linked (obj_set_sprite_link)
     u8 unk210;
-              u8 filler211[0x213 - 0x211];
+    u8 filler211[0x213 - 0x211];
     u8 unk213;
     u8 unk214;
-    u8 filler215[0x216 - 0x215];
+    u8 filler215;
     u8 unk216;
     u8 filler217[0x239 - 0x217];
     u8 unk239;
@@ -148,11 +153,15 @@ struct Enemy
     u32 hopSpeed0;
     s32 jumpVz;
     s32 jumpFrames;
-    u8 filler260[0x278 - 0x260];
-    u16 width;  /* 8.8 fixed point */
-    u8 filler27A[0x27C - 0x27A];
+    u8 filler260[0x272 - 0x260];
+    u16 width; /* 8.8 fixed point */
+    u16 unk274;
     u16 height; /* 8.8 fixed point */
-    u8 filler27E[0x294 - 0x27E];
+    u16 width_2;
+    u8 filler27A[0x27C - 0x27A];
+    u16 height_2;
+    u8 filler27E[0x290 - 0x27E];
+    u8 *map;
     struct Sprite *sprite;
     u8 filler298[0x2B5 - 0x298];
     u8 unk2B5;
@@ -164,17 +173,22 @@ struct Enemy
     s32 orbitCenZ;
     s32 orbitRadX;
     s32 orbitRadY;
-          u8 filler2D4[0x2D8 - 0x2D4];
-      u16 unk2D8;
-      u16 unk2DA;
-      u8 filler2DC[0x2DE - 0x2DC];
-      u16 unk2DE;
-      u8 filler2E0[0x2F4 - 0x2E0];
+    u32 tgtZ;
+    u16 unk2D8;
+    u16 unk2DA;
+    u16 zspeed;
+    u16 unk2DE;
+    u8 filler2E0[0x2EC - 0x2E0];
+    s32 unk2EC; /* hover: z the bob centres on (24.8), drifts towards posZ + Record.unk24 * 16 px */
+    u8 filler2F0[0x2F4 - 0x2F0];
     u32 unk2F4; /* phase angle (0-0xFF) of the orbit / bobbing (gSineTable index) */
     s16 unk2F8; /* phase step: how far unk2F4 turns per frame */
-    u8 filler2FA[0x33D - 0x2FA];
+    u8 filler2FA[0x338 - 0x2FA];
+    u8 *methods; // +0x68: s16 this offset, +0x6C: u32 (*)(void *) tile test
+    u8 filler33C;
     u8 unk33D;
-    u8 filler33E[0x344 - 0x33E];
+    u8 unk33E;
+    u8 filler33F[0x344 - 0x33F];
     struct Enemy *body;
 };
 
@@ -245,10 +259,10 @@ void obj_hop_landing_step(struct Enemy *obj)
     if (obj->jumpFrames != -1)
     {
         obj->jumpFrames++;
-        obj->unk18 = div_scaled_fixed(obj->jumpFrames, obj->hopDist, obj->hopValue, obj->hopSpeed0) + obj->hopZ0 - obj->posZ;
-        if (obj->unk18 <= 0)
+        obj->dz = div_scaled_fixed(obj->jumpFrames, obj->hopDist, obj->hopValue, obj->hopSpeed0) + obj->hopZ0 - obj->posZ;
+        if (obj->dz <= 0)
         {
-            obj->unk18 = 0;
+            obj->dz = 0;
             obj->jumpFrames = -1;
             ((struct Flags8 *)&obj->unk2B5)->bit3 = 0;
         }
@@ -269,20 +283,20 @@ void obj_orbit_circle_step(struct Enemy *obj)
     {
         offset += 0x3F;
     }
-    obj->posX = (offset >> 6) + (obj->orbitCenX << 8);
+    obj->x = (offset >> 6) + (obj->orbitCenX << 8);
 
     offset = obj->orbitRadY * gSineTable[obj->unk2F4 & 0xFF];
     if (offset < 0)
     {
         offset += 0x3F;
     }
-    obj->posY = (offset >> 6) + (obj->orbitCenY << 8);
+    obj->y = (offset >> 6) + (obj->orbitCenY << 8);
 
-    obj->unk18 = (obj->orbitCenZ << 8) - obj->posZ;
+    obj->dz = (obj->orbitCenZ << 8) - obj->posZ;
     obj->unk2F4 = (obj->unk2F4 + obj->unk2F8) & 0xFF;
 
-    obj->vx = obj->posX - obj->prevX;
-    obj->vy = obj->posY - obj->prevY;
+    obj->vx = obj->x - obj->prevX;
+    obj->vy = obj->y - obj->prevY;
 }
 
 /* Picks the direction (0-3, or 0xFF for none) an enemy steps in to head for its owner's entry.
@@ -304,13 +318,13 @@ u32 obj_pick_dir_toward_owner(struct Owner *owner, struct Enemy *obj)
         return 0xFF;
     }
     ownerEntry = owner_entry(owner, 0xFF);
-    pos = obj->posX;
+    pos = obj->x;
     if (pos < 0)
     {
         pos += 0xFF;
     }
     wholeX = pos >> 8;
-    pos = obj->posY;
+    pos = obj->y;
     if (pos < 0)
     {
         pos += 0xFF;
@@ -325,7 +339,7 @@ u32 obj_pick_dir_toward_owner(struct Owner *owner, struct Enemy *obj)
     roll = rand_below(0x64, mt19937_next());
     if ((s8)obj->unk140 > (s16)roll)
     {
-        if (obj->posX >= ownerEntry->posX)
+        if (obj->x >= ownerEntry->posX)
         {
             if (wholeX - (s16)margin <= hitBox->hitLeft)
             {
@@ -344,7 +358,7 @@ u32 obj_pick_dir_toward_owner(struct Owner *owner, struct Enemy *obj)
     {
         return 0xFF;
     }
-    if (obj->posY >= ownerEntry->posY)
+    if (obj->y >= ownerEntry->posY)
     {
         if (wholeY - (s16)margin <= hitBox->hitBottom)
         {
@@ -510,19 +524,19 @@ void load_hit_box(struct Enemy *obj, s16 index)
 
     v = hit->hitLeft;
     if (*(u8 *)entry & 2)
-        v += obj->posX / 0x100;
+        v += obj->x / 0x100;
     hit->hitLeft = v;
     v = hit->hitBottom;
     if (*(u8 *)entry & 2)
-        v += obj->posY / 0x100;
+        v += obj->y / 0x100;
     hit->hitBottom = v;
     v = hit->hitRight;
     if (*(u8 *)entry & 2)
-        v += obj->posX / 0x100;
+        v += obj->x / 0x100;
     hit->hitRight = v;
     v = hit->hitTop;
     if (*(u8 *)entry & 2)
-        v += obj->posY / 0x100;
+        v += obj->y / 0x100;
     hit->hitTop = v;
     box = 0;
 }
@@ -595,7 +609,7 @@ u8 advance_move_step(void *ctx, struct Enemy *obj)
 
     if (!(obj->unkF8 & 0x800))
         return 0;
-    if (obj->posX == obj->orbitRadX && obj->posY == obj->orbitRadY)
+    if (obj->x == obj->orbitRadX && obj->y == obj->orbitRadY)
     {
         obj_finish_move_step((struct FieldObj *)obj);
         obj->unkF8 ^= 0x800;
@@ -724,7 +738,7 @@ u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z
     }
     halfW = (u16)partnerW >> 1;
     left = partnerX - halfW - 2;
-    myHalfW = obj->width >> 9;
+    myHalfW = obj->width_2 >> 9;
     if (left > px + myHalfW)
     {
         return 0;
@@ -737,7 +751,7 @@ u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z
     {
         return 0;
     }
-    if (partnerY + 2 < py - obj->height)
+    if (partnerY + 2 < py - obj->height_2)
     {
         return 0;
     }
@@ -899,7 +913,7 @@ void update_hop_phase(struct Enemy *obj)
 {
     s32 step;
 
-    obj->unk18 += gSineTable[obj->unk2F4 & 0xFF] / 0x80;
+    obj->dz += gSineTable[obj->unk2F4 & 0xFF] / 0x80;
     step = obj->unk2F8 * (s8)obj->unk239;
     obj->unk2F4 = ((step + 8) / 0x10 + obj->unk2F4) & 0xFF;
 }
@@ -913,12 +927,12 @@ void obj_jump_arc_step(struct Enemy *obj)
 
     if (obj->jumpFrames != -1)
     {
-        obj->unk18 += obj->jumpVz;
+        obj->dz += obj->jumpVz;
         obj->jumpVz -= obj->accel;
         obj->jumpFrames++;
-        if (obj->unk18 <= 0)
+        if (obj->dz <= 0)
         {
-            obj->unk18 = 0;
+            obj->dz = 0;
             obj->jumpFrames = -1;
             ((struct Flags8 *)&obj->unk2B5)->bit3 = 0;
         }
@@ -1125,8 +1139,8 @@ void update_facing_from_motion(void *ctx, struct Enemy *obj)
     u32 stage;
 
     obj_orbit_circle_step(obj);
-    dx = obj->posX - obj->prevX;
-    dy = obj->posY - obj->prevY;
+    dx = obj->x - obj->prevX;
+    dy = obj->y - obj->prevY;
     if ((dx | dy) != 0)
     {
         stage = ((s32)((u16)angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;

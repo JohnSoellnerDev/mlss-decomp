@@ -91,7 +91,7 @@ struct Owner
     s32 baseX;
     s32 baseY;
     u8 filler40[0x6C - 0x40];
-    void *block;
+    struct ModeBlock *block;
 };
 
 struct WorldView

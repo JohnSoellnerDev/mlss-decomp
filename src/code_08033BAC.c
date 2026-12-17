@@ -176,7 +176,6 @@ struct Type26Bits
     u8 rest : 6;
 };
 
-/* bits 1-2 */
 struct ModeBits
 {
     u8 bit0 : 1;

@@ -9,7 +9,7 @@
 
 struct AnimObj
 {
-    u8 filler0[8];
+    u8 filler0[0x8 - 0x0];
     struct AnimPic pic;
     u8 filler14[0x18 - 0x14];
     s32 unk18;
@@ -29,9 +29,9 @@ struct AnimObj
     u16 stepB2;
     u8 fillerB4[0xEC - 0xB4];
     s16 index;
-    u8 filler0EE[0xF0 - 0xEE];
+    u8 fillerEE[0xF0 - 0xEE];
     u8 *part;
-    u8 filler0F4[0x108 - 0xF4];
+    u8 fillerF4[0x108 - 0xF4];
     s16 unk108; /* a party member's stat28 (code_08105A30.c) */
     u16 factor10A;
     u16 factor10C;
@@ -49,6 +49,7 @@ struct AnimObj
     u8 unk12A;
     u8 filler12B;
     u8 unk12C;
+    u8 filler12D[0x130 - 0x12D];
 };
 
 /* An AnimObj with its 3-bit fields at 0x120-0x122 spelled out (unk120, unk121, flags) */
