@@ -18,6 +18,9 @@
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
 
@@ -141,7 +144,6 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-extern u8 gSys[];
 extern struct LayerCtx *gModelCtx;
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
@@ -219,8 +221,8 @@ void follow_focus_x(struct Actor *body)
     body->paramA0++;
 
     /* the hero's button pushes the limit 4 pixels further and plays the push action */
-    if ((body == hero_a && (((struct SysKeys3E *)gSys)->keys & 1) != 0)
-        || (body == hero_b && (((struct SysKeys3E *)gSys)->keys & 2) != 0))
+    if ((body == hero_a && (gSys.keys[1].pressed & 1) != 0)
+        || (body == hero_b && (gSys.keys[1].pressed & 2) != 0))
     {
         body->param9C -= 0x400;
         if (body->sprite->anim != 2)
@@ -1149,10 +1151,9 @@ void drop_to_focus(struct Actor *body)
     }
 }
 
-extern u8 gSys[];
-/* Loads picture gTileHalfTable[picture] (the next one when gSys[0x888] & 6) as a 16-colour palette
+/* Loads picture gTileHalfTable[picture] (the next one when gSys.linkMode is set) as a 16-colour palette
  * into OBJ palette (first palette of entry `entry`'s part) + entry, and marks that palette dirty
- * in gSys's u16 palette mask. */
+ * in gSys.objPalDirty. */
 void unknown_code_08099f58(s32 entry, s32 picture)
 {
     s32 paletteMask;
@@ -1167,10 +1168,10 @@ void unknown_code_08099f58(s32 entry, s32 picture)
         palette++;
     palette += entry;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[(gSys[0x888] & 6) != 0 ? picture + 1 : picture];
+    archiveEntry = gTileHalfTable[gSys.linkMode != 0 ? picture + 1 : picture];
     src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
     copy(src, gUnk_02000280 + (palette << 5), 0x20);
-    *(u16 *)gSys |= 1 << palette;
+    gSys.objPalDirty |= 1 << palette;
 }
 
 /* approach_partner stops this far to the right of its partner's target. */
@@ -1342,7 +1343,7 @@ void update_layer_tiles(struct LayerTileTask *task)
     else
     {
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gUnk_02000460, 0x20);
-        ((struct SysHead0 *)gSys)->unk0 |= 0x8000;
+        gSys.objPalDirty |= 0x8000;
         gModelCtx->cells[15] = gModelCtx->cells[14];
         gModelCtx->cells[14] = gModelCtx->cells[13];
         for (i = 0; i < 15; i++)

@@ -9,6 +9,9 @@
 #include "ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
@@ -81,7 +84,6 @@ void setup_sprite_buffers(u8 mask)
     gUnk_03000D70 = mask;
 }
 
-extern u8 gSys[];
 extern u32 gUnk_03000C78;
 extern void (*gUnk_03000C84)(const void *src, void *dst); /* the RAM copy of the decompressor */
 void sub_0800063C(void);
@@ -164,13 +166,13 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
                 gUnk_03000C84((const void *)obj->ptr48[1], (void *)obj->ptr48[2]);
                 *obj->ptr48 = 0;
                 obj->data50 = NULL;
-                ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5_2 + 1;
+                ((struct RecObjBits *)obj)->hi2_12 = gSys.oamSwap + 1;
             }
         }
         if (obj->data50 == NULL && obj->ptr44 == NULL)
-            ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5_2 + 1;
+            ((struct RecObjBits *)obj)->hi2_12 = gSys.oamSwap + 1;
         if (obj->unk54 != 0)
-            ((struct RecObjBits *)obj)->lo2_13 = ((struct SysBits888 *)gSys)->bit5_2 + 1;
+            ((struct RecObjBits *)obj)->lo2_13 = gSys.oamSwap + 1;
     }
     else
     {
@@ -547,7 +549,7 @@ static inline void load_palettes(struct GfxSprite *obj)
             mask >>= 1;
         }
         cpu_set(obj->pal54 + j * 32, (u8 *)0x02000280 + bit * 32, 0x04000008);
-        *(u16 *)gSys |= 1 << bit;
+        gSys.objPalDirty |= 1 << bit;
         bit++;
         mask >>= 1;
     }
@@ -584,7 +586,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
         else if (*obj->job48 == 0)
         {
             obj->packed50 = NULL;
-            obj->upload = ((struct SysBits888 *)gSys)->bit5_2 + 1;
+            obj->upload = gSys.oamSwap + 1;
         }
     }
 
@@ -634,7 +636,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                 n &= 0x7F;
                 if (!obj->noAffine)
                 {
-                    s16 *oam = (s16 *)(gSys + 0x80 + (((struct SysBits888 *)gSys)->oamBank << 10) + slot * 32 + 6);
+                    s16 *oam = (s16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + slot * 32 + 6);
 
                     for (i = 0; i < n; i++, cur += 6)
                     {
@@ -686,7 +688,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
 
             if (!obj->noAffine)
             {
-                u8 *oamBase = gSys + 0x86 + (((struct SysBits888 *)gSys)->oamBank << 10);
+                u8 *oamBase = ((u8 *)&gSys) + 0x86 + (((struct SysBits888 *)&gSys)->oamBank << 10);
 
                 for (i = 0; i < 4; i++)
                 {
@@ -716,7 +718,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
 
             if (endp != NULL)
             {
-                u8 *list = ((struct SysBits888 *)gSys)->bit5_2 ? obj->dmaList58 : cur;
+                u8 *list = ((struct SysBits888 *)&gSys)->bit5_2 ? obj->dmaList58 : cur;
                 u32 acc = 0;
                 u32 noDma = obj->noDma;
 
@@ -737,7 +739,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                     }
                 }
                 obj->len30 = acc;
-                obj->dmaList58 = ((struct SysBits888 *)gSys)->bit5_2 ? cur : NULL;
+                obj->dmaList58 = ((struct SysBits888 *)&gSys)->bit5_2 ? cur : NULL;
             }
         }
     }
