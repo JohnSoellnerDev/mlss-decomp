@@ -15,6 +15,7 @@
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
 #include "struct/enemy.h"
+#include "struct/owner.h"
 
 
 
@@ -23,15 +24,6 @@ struct Mode2
     u8 low : 2;
     u8 mode : 2;
     u8 rest : 4;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Partner *party[4];
-    u8 filler38[0x200 - 0x38];
-    struct Partner *unk200[2];
-    u8 unk208;
 };
 
 u32 mt19937_next(void);
@@ -181,7 +173,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
             }
             else
             {
-                partyIndex = (((u32)owner->unk208) << 30) >> 31;
+                partyIndex = (((u32)owner->flags208) << 30) >> 31;
             }
             /* owner->party[partyIndex] */
             partner = *(struct Partner **)((u8 *)owner + partyIndex * 4 + 0x28);
@@ -242,7 +234,7 @@ void enemy_aim_at_entry(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     }
     else
     {
-        broIdx = (((u32)owner->unk208) << 30) >> 31;
+        broIdx = (((u32)owner->flags208) << 30) >> 31;
     }
     /* owner->party[broIdx] */
     bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
@@ -288,7 +280,7 @@ void enemy_tile_move(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     }
     else
     {
-        partner = *(struct Partner **)((u8 *)owner + ((((u32)owner->unk208) << 30) >> 31) * 4 + 0x28);
+        partner = *(struct Partner **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
     }
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
