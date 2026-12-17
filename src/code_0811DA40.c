@@ -31,8 +31,8 @@ struct LevelExp
 } __attribute__((packed, aligned(2)));
 extern struct LevelExp gLevelExpTable[2][99];
 
-extern struct GearRow gRowTable[];
-extern struct GearRow gRowTableC[];
+extern const struct GearRow gRowTable[];
+extern const struct GearRow gRowTableC[];
 
 struct Gear8Row;
 extern const struct Gear8Row gRowTable8[];

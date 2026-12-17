@@ -3,7 +3,7 @@
 #include "struct/gear_row.h"
 #include "struct/item_entry.h"
 #include "struct/gear8_row.h"
-#include "struct/party_bro.h"
+#include "struct/party.h"
 #include "struct/text_row12.h"
 #include "struct/tile_info.h"
 #include "struct/screen_view.h"
@@ -116,18 +116,7 @@ struct MenuScreen
 /* The VRAM address the text buffers are offset by. */
 #define TEXT_VRAM_BASE(s) ((s)->view->ref->info->vramBase)
 
-/* The party data gParty points to: the bros, then how many of each item and gear they carry. */
-struct PartyData
-{
-    struct PartyBro bros[2];
-    u8 filler78[0x8A - 0x78];
-    u8 items[0xAA - 0x8A];       /* per gItemTable entry */
-    u8 pieces[0xBA - 0xAA];      /* per gStringTable12 entry */
-    u8 gearCCount[0xF2 - 0xBA];  /* per gRowTableC entry */
-    u8 gearCount[0x12A - 0xF2];  /* per gRowTable entry */
-    u8 gear8Count[0x40];         /* per gRowTable8 entry */
-};
-extern struct PartyData *gParty;
+extern struct Party *gParty;
 
 /* The 42 page titles of one language. */
 struct ScreenTextList
@@ -744,20 +733,20 @@ void screen_pending_redraw(struct MenuScreen *screen)
 
         if (step == 1)
         {
-            u8 worn[3] = { gParty->bros[screen->member].gear32, gParty->bros[screen->member].gearC31,
-                           gParty->bros[screen->member].gear8 };
-            u8 wornOther[3] = { gParty->bros[screen->member ^ 1].gear32, gParty->bros[screen->member ^ 1].gearC31,
-                                gParty->bros[screen->member ^ 1].gear8 };
+            u8 worn[3] = { gParty->bros[screen->member].gear[1], gParty->bros[screen->member].gear[0],
+                           gParty->bros[screen->member].gear[2] };
+            u8 wornOther[3] = { gParty->bros[screen->member ^ 1].gear[1], gParty->bros[screen->member ^ 1].gear[0],
+                                gParty->bros[screen->member ^ 1].gear[2] };
             u8 *counts[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
-            u8 icons[3] = { gRowTable[gParty->bros[screen->member].gear32].stat2,
-                            gRowTableC[gParty->bros[screen->member].gearC31].stat2,
-                            gRowTable8[gParty->bros[screen->member].gear8].stat };
-            u8 *names[3] = { gRowTable[gParty->bros[screen->member].gear32].names[gSysLang][0],
-                             gRowTableC[gParty->bros[screen->member].gearC31].names[gSysLang][0],
-                             gRowTable8[gParty->bros[screen->member].gear8].names[gSysLang][0] };
-            u8 *descs[3] = { gRowTable[gParty->bros[screen->member].gear32].names[gSysLang][1],
-                             gRowTableC[gParty->bros[screen->member].gearC31].names[gSysLang][1],
-                             gRowTable8[gParty->bros[screen->member].gear8].names[gSysLang][1] };
+            u8 icons[3] = { gRowTable[gParty->bros[screen->member].gear[1]].stat2,
+                            gRowTableC[gParty->bros[screen->member].gear[0]].stat2,
+                            gRowTable8[gParty->bros[screen->member].gear[2]].stat };
+            u8 *names[3] = { gRowTable[gParty->bros[screen->member].gear[1]].names[gSysLang][0],
+                             gRowTableC[gParty->bros[screen->member].gear[0]].names[gSysLang][0],
+                             gRowTable8[gParty->bros[screen->member].gear[2]].names[gSysLang][0] };
+            u8 *descs[3] = { gRowTable[gParty->bros[screen->member].gear[1]].names[gSysLang][1],
+                             gRowTableC[gParty->bros[screen->member].gear[0]].names[gSysLang][1],
+                             gRowTable8[gParty->bros[screen->member].gear[2]].names[gSysLang][1] };
             u8 *lists[3]; /* owned item ids of each gear page, indexed by gearMode & 0x7F */
 
             lists[0] = screen->gear;
@@ -843,17 +832,17 @@ void screen_pending_redraw(struct MenuScreen *screen)
                 }
                 else
                 {
-                    if (!(gParty->bros[screen->member].gear32 & 0x80))
+                    if (!(gParty->bros[screen->member].gear[1] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20,
                             0x27 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 16
                                  - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 8,
-                            gRowTable[gParty->bros[screen->member].gear32].names[gSys.lang][0], 5);
-                    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) && !(gParty->bros[screen->member].gearC31 & 0x80))
+                            gRowTable[gParty->bros[screen->member].gear[1]].names[gSys.lang][0], 5);
+                    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) && !(gParty->bros[screen->member].gear[0] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 0x37 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 16,
-                            gRowTableC[gParty->bros[screen->member].gearC31].names[gSys.lang][0], 5);
-                    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) && !(gParty->bros[screen->member].gear8 & 0x80))
+                            gRowTableC[gParty->bros[screen->member].gear[0]].names[gSys.lang][0], 5);
+                    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) && !(gParty->bros[screen->member].gear[2] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 0x3F,
-                            gRowTable8[gParty->bros[screen->member].gear8].names[gSys.lang][0], 5);
+                            gRowTable8[gParty->bros[screen->member].gear[2]].names[gSys.lang][0], 5);
                 }
                 dma_copy_or_queue(screen->textB, screen->textB - TEXT_VRAM_BASE(screen), 0x1980, 0x20, 0);
             }
@@ -959,17 +948,17 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textA, 0xA20);
             dma_copy_or_queue(screen->textA, screen->textA - TEXT_VRAM_BASE(screen), 0xA20, 0x20, 0);
             MEM_FILL(screen->textB, 0xB40);
-            if (gParty->bros[screen->statusMember].gear32 != 0xFF)
+            if (gParty->bros[screen->statusMember].gear[1] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10,
                     0x12 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 5
                          - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 6,
-                    gRowTable[gParty->bros[screen->statusMember].gear32].names[gSys.lang][0], 5);
-            if (gParty->bros[screen->statusMember].gearC31 != 0xFF)
+                    gRowTable[gParty->bros[screen->statusMember].gear[1]].names[gSys.lang][0], 5);
+            if (gParty->bros[screen->statusMember].gear[0] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10, 0x12 - status_row_shift(test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222)),
-                    gRowTableC[gParty->bros[screen->statusMember].gearC31].names[gSys.lang][0], 5);
-            if (gParty->bros[screen->statusMember].gear8 != 0xFF)
+                    gRowTableC[gParty->bros[screen->statusMember].gear[0]].names[gSys.lang][0], 5);
+            if (gParty->bros[screen->statusMember].gear[2] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10, 0x1D,
-                    gRowTable8[gParty->bros[screen->statusMember].gear8].names[gSys.lang][0], 5);
+                    gRowTable8[gParty->bros[screen->statusMember].gear[2]].names[gSys.lang][0], 5);
             dma_copy_or_queue(screen->textB, screen->textB - TEXT_VRAM_BASE(screen), 0xB40, 0x20, 0);
         }
         else if (step == 2)

@@ -5,7 +5,7 @@
 #include "struct/gear_row.h"
 #include "struct/menu_obj.h"
 #include "struct/menu_keys.h"
-#include "struct/party_bro.h"
+#include "struct/party.h"
 #include "struct/menu_item_entry.h"
 #include "gfx/sprite_parts.h"
 #include "menu/menu_screen.h"
@@ -52,19 +52,7 @@ struct MenuParent
     u8 flags208; /* bit 2: the bro in front (0 Mario, 1 Luigi); bits 4 and 6: a bro is missing */
 };
 
-/* The party record (gParty): Mario's and Luigi's records, the coins and how many of each item
- * and gear row they carry (worn gear included). */
-struct PartyItems
-{
-    struct PartyBro bros[2];
-    u8 filler78[0x88 - 0x78];
-    u16 coins88;
-    u8 items8A[0xBA - 0x8A]; /* per item: the amount carried (0xFF: never had one) */
-    u8 gearCBA[0xF2 - 0xBA]; /* per gRowTableC row */
-    u8 gearF2[0x38];         /* per gRowTable row */
-};
-
-extern struct PartyItems *gParty;
+extern struct Party *gParty;
 
 extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
@@ -104,39 +92,39 @@ u8 menu_list_input(struct MenuObj *obj)
             list = 0;
             if ((obj->cursorC4 & 0x7F) < obj->countAA)
             {
-                gParty->items8A[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
-                if (gParty->items8A[obj->unk40[obj->cursorC4 & 0x7F]] == 0)
+                gParty->items[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
+                if (gParty->items[obj->unk40[obj->cursorC4 & 0x7F]] == 0)
                     list = 1;
             }
             else if (obj->countAA <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE
                      && obj->countAE != 0)
             {
-                gParty->gearF2[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
-                if (gParty->gearF2[obj->unk40[obj->cursorC4 & 0x7F]] == 0
-                    || (gParty->gearF2[obj->unk40[obj->cursorC4 & 0x7F]] == 2
-                        && gParty->bros[0].gear32 == obj->unk40[obj->cursorC4 & 0x7F]
-                        && gParty->bros[0].gear32 == gParty->bros[1].gear32)
-                    || (gParty->gearF2[obj->unk40[obj->cursorC4 & 0x7F]] == 1
-                        && (gParty->bros[0].gear32 == obj->unk40[obj->cursorC4 & 0x7F]
-                            || gParty->bros[1].gear32 == obj->unk40[obj->cursorC4 & 0x7F])))
+                gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
+                if (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 0
+                    || (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 2
+                        && gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4 & 0x7F]
+                        && gParty->bros[0].gear[1] == gParty->bros[1].gear[1])
+                    || (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 1
+                        && (gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4 & 0x7F]
+                            || gParty->bros[1].gear[1] == obj->unk40[obj->cursorC4 & 0x7F])))
                     list = 2;
             }
             else if (obj->countAA + obj->countAE <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countA8
                      && obj->countAC != 0)
             {
-                gParty->gearCBA[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
-                if (gParty->gearCBA[obj->unk40[obj->cursorC4 & 0x7F]] == 0
-                    || (gParty->gearCBA[obj->unk40[obj->cursorC4 & 0x7F]] == 2
-                        && gParty->bros[0].gearC31 == obj->unk40[obj->cursorC4 & 0x7F]
-                        && gParty->bros[0].gearC31 == gParty->bros[1].gearC31)
-                    || (gParty->gearCBA[obj->unk40[obj->cursorC4 & 0x7F]] == 1
-                        && (gParty->bros[0].gearC31 == obj->unk40[obj->cursorC4 & 0x7F]
-                            || gParty->bros[1].gearC31 == obj->unk40[obj->cursorC4 & 0x7F])))
+                gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
+                if (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 0
+                    || (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 2
+                        && gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4 & 0x7F]
+                        && gParty->bros[0].gear[0] == gParty->bros[1].gear[0])
+                    || (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 1
+                        && (gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4 & 0x7F]
+                            || gParty->bros[1].gear[0] == obj->unk40[obj->cursorC4 & 0x7F])))
                     list = 3;
             }
-            gParty->coins88 += obj->priceB2 * obj->amountC2;
-            if (gParty->coins88 > 9999)
-                gParty->coins88 = 9999;
+            gParty->coins += obj->priceB2 * obj->amountC2;
+            if (gParty->coins > 9999)
+                gParty->coins = 9999;
             obj->priceB2 = 0;
             set_slot_value(0x67, -1);
             if (list != 0)
@@ -223,24 +211,24 @@ u8 menu_list_input(struct MenuObj *obj)
         obj->amountC2 = 1;
         if (obj->cursorC4 < obj->countAA)
         {
-            obj->maxC3 = gParty->items8A[obj->unk40[obj->cursorC4]];
+            obj->maxC3 = gParty->items[obj->unk40[obj->cursorC4]];
             obj->priceB2 = obj->unk58[obj->cursorC4];
         }
         else if (obj->countAA <= obj->cursorC4 && obj->cursorC4 < obj->countAA + obj->countAE && obj->countAE != 0)
         {
-            obj->maxC3 = gParty->gearF2[obj->unk40[obj->cursorC4]];
-            if (gParty->bros[0].gear32 == obj->unk40[obj->cursorC4])
+            obj->maxC3 = gParty->gearCount[obj->unk40[obj->cursorC4]];
+            if (gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4])
                 obj->maxC3--;
-            if (gParty->bros[1].gear32 == obj->unk40[obj->cursorC4])
+            if (gParty->bros[1].gear[1] == obj->unk40[obj->cursorC4])
                 obj->maxC3--;
             obj->priceB2 = obj->unk58[obj->cursorC4];
         }
         else if (obj->countAA + obj->countAE <= obj->cursorC4 && obj->cursorC4 < obj->countA8 && obj->countAC != 0)
         {
-            obj->maxC3 = gParty->gearCBA[obj->unk40[obj->cursorC4]];
-            if (gParty->bros[0].gearC31 == obj->unk40[obj->cursorC4])
+            obj->maxC3 = gParty->gearCCount[obj->unk40[obj->cursorC4]];
+            if (gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4])
                 obj->maxC3--;
-            if (gParty->bros[1].gearC31 == obj->unk40[obj->cursorC4])
+            if (gParty->bros[1].gear[0] == obj->unk40[obj->cursorC4])
                 obj->maxC3--;
             obj->priceB2 = obj->unk58[obj->cursorC4];
         }
@@ -357,18 +345,18 @@ u8 menu_amount_input(struct MenuObj *obj)
     if (keys->newKeys2 & A_BUTTON)
     {
         u16 price = obj->unk58[obj->cursorC4];
-        u16 most = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gParty->coins88, price);
-        struct PartyItems *party = gParty;
+        u16 most = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gParty->coins, price);
+        struct Party *party = gParty;
         u8 owned;
 
-        if (party->items8A[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] != 99 && price <= party->coins88)
+        if (party->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] != 99 && price <= party->coins)
         {
             obj->amountC2 = 1;
             if (most > 99)
                 most = 99;
-            if (party->items8A[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] != 0xFF)
+            if (party->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] != 0xFF)
             {
-                owned = party->items8A[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F];
+                owned = party->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F];
                 if (owned + most > 99)
                     most = 99 - owned;
             }
@@ -436,8 +424,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
     u8 *carried[2];
     u32 chosen;
 
-    carried[0] = gParty->gearF2;
-    carried[1] = gParty->gearCBA;
+    carried[0] = gParty->gearCount;
+    carried[1] = gParty->gearCCount;
     if (obj->unkC0 & 0x80)
     {
         if (obj->unkC6 & 0x80)
@@ -673,7 +661,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             if (input->newKeys2 & A_BUTTON)
             {
                 if (carried[obj->unkC0 & 0x7F][obj->unk40[obj->cursorC4] & 0x7F] != 9
-                    && obj->unk58[obj->cursorC4] <= gParty->coins88)
+                    && obj->unk58[obj->cursorC4] <= gParty->coins)
                 {
                     obj->unkC6 = chosen;
                     obj->cursorC4 |= 0x80;
@@ -1027,24 +1015,24 @@ rows:
             }
             else if (obj->countAA <= idx && idx < obj->countAA + obj->countAE && obj->countAE != 0)
             {
-                if (item == gParty->bros[0].gear32 && item == gParty->bros[1].gear32)
+                if (item == gParty->bros[0].gear[1] && item == gParty->bros[1].gear[1])
                     role = 3;
-                else if (item == gParty->bros[0].gear32)
+                else if (item == gParty->bros[0].gear[1])
                     role = 1;
-                else if (item == gParty->bros[1].gear32)
+                else if (item == gParty->bros[1].gear[1])
                     role = 2;
                 rowTile = 0x1DA + gRowTable[item].wearers11;
             }
             else if (obj->countAA + obj->countAE <= idx && idx < obj->countA8 && obj->countAC != 0)
             {
-                if (item == gParty->bros[0].gearC31)
+                if (item == gParty->bros[0].gear[0])
                 {
-                    if (item == gParty->bros[1].gearC31)
+                    if (item == gParty->bros[1].gear[0])
                         role = 3;
                     else
                         role = 1;
                 }
-                else if (item == gParty->bros[1].gearC31)
+                else if (item == gParty->bros[1].gear[0])
                     role = 2;
                 rowTile = 0x1DA;
             }
@@ -1088,25 +1076,25 @@ rows:
                 role = 0;
                 if (obj->unkC0 & 0x7F)
                 {
-                    if (item == gParty->bros[0].gearC31 && item == gParty->bros[1].gearC31)
+                    if (item == gParty->bros[0].gear[0] && item == gParty->bros[1].gear[0])
                         role = 3;
-                    else if (item == gParty->bros[0].gearC31)
+                    else if (item == gParty->bros[0].gear[0])
                         role = 1;
-                    else if (item == gParty->bros[1].gearC31)
+                    else if (item == gParty->bros[1].gear[0])
                         role = 2;
                     price = obj->unk58[idx];
                     icon = 0x1DA;
                 }
                 else
                 {
-                    if (item == gParty->bros[0].gear32)
+                    if (item == gParty->bros[0].gear[1])
                     {
-                        if (item == gParty->bros[1].gear32)
+                        if (item == gParty->bros[1].gear[1])
                             role = 3;
                         else
                             role = 1;
                     }
-                    else if (item == gParty->bros[1].gear32)
+                    else if (item == gParty->bros[1].gear[1])
                         role = 2;
                     price = obj->unk58[idx];
                     icon = 0x1DA + gRowTable[item].wearers11;
@@ -1155,7 +1143,7 @@ rows:
         }
     }
 
-    oam = draw_decimal_sprites(0x10, gParty->coins88, oam, 0xC0, 0x48, 4, -1, 7);
+    oam = draw_decimal_sprites(0x10, gParty->coins, oam, 0xC0, 0x48, 4, -1, 7);
     if (obj->flagsBD != 0)
     {
         if (obj->flagsBE & 1)
@@ -1164,8 +1152,8 @@ rows:
 
             if (!(obj->unkC0 & 0x80))
                 goto cursor;
-            carried[0] = gParty->gearF2;
-            carried[1] = gParty->gearCBA;
+            carried[0] = gParty->gearCount;
+            carried[1] = gParty->gearCCount;
             if (obj->unkC0 & 0x7F)
                 oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
             else
@@ -1181,10 +1169,10 @@ rows:
         {
             oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0,
                               0x1C8 + gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].tile1, 2, 2, 0, 0);
-            if (gParty->items8A[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] == 0xFF)
+            if (gParty->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] == 0xFF)
                 oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
             else
-                oam = draw_decimal_sprites(9, gParty->items8A[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F], oam, 0xC0,
+                oam = draw_decimal_sprites(9, gParty->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F], oam, 0xC0,
                                            0x30, 2, -1, -1);
         }
     }
@@ -1195,19 +1183,19 @@ rows:
         if ((obj->cursorC4 & 0x7F) < obj->countAA)
         {
             tailTile = 0x1CC + gItemTable[item].tile2;
-            carriedCount = gParty->items8A[item];
+            carriedCount = gParty->items[item];
         }
         else if (obj->countAA <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE
                  && obj->countAE != 0)
         {
             tailTile = 0x1DA + gRowTable[item].wearers11;
-            carriedCount = gParty->gearF2[item];
+            carriedCount = gParty->gearCount[item];
         }
         else if (obj->countAA + obj->countAE <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countA8
                  && obj->countAC != 0)
         {
             tailTile = 0x1DA;
-            carriedCount = gParty->gearCBA[item];
+            carriedCount = gParty->gearCCount[item];
         }
         oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0, tailTile, 2, 2, 0, 0);
         oam = draw_decimal_sprites(9, carriedCount, oam, 0xC0, 0x30, 2, -1, -1);
@@ -1246,13 +1234,13 @@ stats:
         {
             if (obj->unkC0 & 0x80)
             {
-                u8 worn[2] = { gParty->bros[obj->unkC1].gear32, gParty->bros[obj->unkC1].gearC31 };
+                u8 worn[2] = { gParty->bros[obj->unkC1].gear[1], gParty->bros[obj->unkC1].gear[0] };
                 if ((obj->unkC0 & 0x7F) == 0)
                 {
                     oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
                     oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].unk12, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].unk24, oam, 0x90, 0x64, 3, -1, -1);
+                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].maxHp, oam, 0x28, 0x64, 3, -1, -1);
+                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].speed, oam, 0x90, 0x64, 3, -1, -1);
                     oam = draw_party_stats(oam, obj->unkC1, worn[obj->unkC0 & 0x7F],
                                            obj->unk40[obj->cursorC4 & 0x7F] & 0x7F, 1);
                 }
@@ -1260,8 +1248,8 @@ stats:
                 {
                     oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
                     oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].unk18, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].unk1C, oam, 0x90, 0x64, 3, -1, -1);
+                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].maxBp, oam, 0x28, 0x64, 3, -1, -1);
+                    oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].pow, oam, 0x90, 0x64, 3, -1, -1);
                     oam = draw_party_stats_2(oam, obj->unkC1, worn[obj->unkC0 & 0x7F],
                                              obj->unk40[obj->cursorC4 & 0x7F] & 0x7F, 1);
                 }

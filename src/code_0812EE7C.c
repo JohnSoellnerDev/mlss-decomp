@@ -20,13 +20,12 @@
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 #include "struct/obj_lists.h"
-#include "struct/party_bro.h"
+#include "struct/party.h"
 #include "struct/menu_item_entry.h"
 #include "struct/menu_sub.h"
 #include "struct/view_owner.h"
 #include "struct/status_sprite.h"
 #include "struct/menu_row_entry.h"
-#include "struct/party_data.h"
 #include "struct/sys.h"
 #include "struct/status_group.h"
 #include "struct/status_obj.h"
@@ -259,8 +258,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                         {
                             value = m->values58[pos];
                             if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
-                                || value > ((struct PartyData *)gParty)->unk88
-                                || ((struct PartyData *)gParty)->gearCCount[id] == 9)
+                                || value > ((struct Party *)gParty)->coins
+                                || ((struct Party *)gParty)->gearCCount[id] == 9)
                                 pal = 0xB;
                             draw_text(m->text60, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys.lang][0], pal);
                         }
@@ -268,8 +267,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                         {
                             value = m->values58[pos];
                             if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
-                                || value > ((struct PartyData *)gParty)->unk88
-                                || ((struct PartyData *)gParty)->gearCount[id] == 9)
+                                || value > ((struct Party *)gParty)->coins
+                                || ((struct Party *)gParty)->gearCount[id] == 9)
                                 pal = 0xB;
                             draw_text(m->text60, 0x12, 0x18, i * 11, gRowTable[id].names[gSys.lang][0], pal);
                         }
@@ -284,14 +283,14 @@ void menu_redraw_step(struct ViewFrame *menu)
                 }
                 if (m->unkC0 & 0x7F)
                 {
-                    if (((struct PartyData *)gParty)->bros[m->unkC1].gearC31 != 0xFF)
+                    if (((struct Party *)gParty)->bros[m->unkC1].gear[0] != 0xFF)
                         draw_text(m->text60, 0x12, 0xD, 0x4D,
-                            gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].gearC31].names[gSys.lang][0], 5);
+                            gRowTableC[((struct Party *)gParty)->bros[m->unkC1].gear[0]].names[gSys.lang][0], 5);
                 }
                 else
                 {
                     draw_text(m->text60, 0x12, 0xD, 0x4D,
-                        gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].gear32].names[gSys.lang][0], 5);
+                        gRowTable[((struct Party *)gParty)->bros[m->unkC1].gear[1]].names[gSys.lang][0], 5);
                 }
             }
             else
@@ -309,8 +308,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                     u16 value = m->values58[pos];
 
                     if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
-                        || value > ((struct PartyData *)gParty)->unk88
-                        || ((struct PartyData *)gParty)->items8A[id] == 0x63)
+                        || value > ((struct Party *)gParty)->coins
+                        || ((struct Party *)gParty)->items[id] == 0x63)
                         pal = 0xB;
                     draw_text(m->text60, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= m->countA8)
@@ -374,10 +373,10 @@ void menu_redraw_step(struct ViewFrame *menu)
                     }
                     else
                     {
-                        u8 ids[2] = { ((struct PartyData *)gParty)->bros[m->unkC1].gear32,
-                                      ((struct PartyData *)gParty)->bros[m->unkC1].gearC31 };
-                        u8 icons[2] = { gRowTable[((struct PartyData *)gParty)->bros[m->unkC1].gear32].icon,
-                                        gRowTableC[((struct PartyData *)gParty)->bros[m->unkC1].gearC31].icon };
+                        u8 ids[2] = { ((struct Party *)gParty)->bros[m->unkC1].gear[1],
+                                      ((struct Party *)gParty)->bros[m->unkC1].gear[0] };
+                        u8 icons[2] = { gRowTable[((struct Party *)gParty)->bros[m->unkC1].gear[1]].icon,
+                                        gRowTableC[((struct Party *)gParty)->bros[m->unkC1].gear[0]].icon };
                         u32 icon;
 
                         if (m->unkC0 & 0x80)
