@@ -23,7 +23,8 @@
 
 extern u8 *gEffectState;
 void apply_key_filter(struct SceneObj *obj, u16 keepMask);
-void flags_obj_set_mode(u8 *obj, s32 mode);
+struct FieldObj;
+void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
 void set_half_23e(void *obj, s32 speed);
 
 struct CmdFlags20C
@@ -391,7 +392,7 @@ u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
                 mode <<= 28;
                 mode >>= 24;
             }
-            flags_obj_set_mode(obj, mode);
+            flags_obj_set_mode((struct FieldObj *)obj, mode);
         }
         else
         {

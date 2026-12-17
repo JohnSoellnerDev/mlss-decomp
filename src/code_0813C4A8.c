@@ -1237,7 +1237,7 @@ void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
         obj->unk1D4 = timer - 1;
     }
 }
-void flags_obj_set_mode(void *obj, s32 mode);
+void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
 struct FieldObj;
 void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_set_active(struct FieldObj *obj, u32 on);
@@ -1259,7 +1259,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     pick = rand_below(4, mt19937_next());
     ((struct FlagBits *)&ent->flags20D)->bit2 = 0;
     obj_set_cell_coord((struct FieldObj *)child, 8, ((u32)ent->flags24 << 29) >> 30);
-    flags_obj_set_mode(child, (s8)child->unk108[pick]);
+    flags_obj_set_mode((struct FieldObj *)child, (s8)child->unk108[pick]);
     set_half_23e((struct FieldObj *)child, params->speeds[pick]);
     obj_set_active((struct FieldObj *)child, 1);
     obj_set_sprite_link((struct FieldObj *)child, 1);

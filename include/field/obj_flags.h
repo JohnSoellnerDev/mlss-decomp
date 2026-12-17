@@ -15,7 +15,8 @@ void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high);
 void obj_set_table_id(struct FieldObj *obj, u8 tableIdx);
 void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx);
 void obj_set_stage(struct FieldObj *obj, u8 stage);
-void flags_obj_set_mode(struct FieldObj *obj, u8 mode);
+/* Old-style definition: callers pass the arguments as full words. */
+void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
 void obj_refresh_sub_attr(struct FieldObj *obj);
 void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_clear_flags_2b6_30(struct FieldObj *obj);
