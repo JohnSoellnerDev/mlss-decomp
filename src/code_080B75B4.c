@@ -74,7 +74,7 @@ void hero_pair_settle(void)
     }
 }
 
-/* Starts hero A's move onto hero B: sets the top two bits of gWorld->modeByte, plays sound
+/* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound
    0x2B and, if A is active, sends it to B's position plus B's offset (A's height offset
    unk47 taken off) and starts its action 5 (0x2000, or 0x204D if A has a pose). Next state:
    hero_a_join_b. */
@@ -85,8 +85,8 @@ void hero_a_place_at_b(struct HeroBody *body)
     s32 ofsZ;
     u8 mode;
 
-    mode = gWorld->modeByte;
-    gWorld->modeByte = mode | 0xC0;
+    mode = gWorld->mode.byte;
+    gWorld->mode.byte = mode | 0xC0;
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     find_frame_entry((struct FrameObj *)hero_a, 0);
@@ -213,7 +213,7 @@ void hero_b_step_frames_7954(struct HeroBody *body)
             body_set_pose(1, heroB, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroB);
             world_mode_or2();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
+            if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
@@ -248,7 +248,7 @@ void hero_b_step_frames_7954(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or2();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
     heroB->unkAE = (heroB->unkAE & 0xFFF) | 0x1000;

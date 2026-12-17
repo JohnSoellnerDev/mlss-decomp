@@ -193,8 +193,8 @@ void hero_pair_settle_b(struct HeroBody *body)
         heroA->state = hero_a_pick_partner;
     }
     set_slot_value(0x2B, -1);
-    mode = gWorld->modeByte;
-    gWorld->modeByte = mode | 0x0C;
+    mode = gWorld->mode.byte;
+    gWorld->mode.byte = mode | 0x0C;
     if (HERO_MODE_ACTIVE(heroB->mode))
     {
         sprite_set_action((struct SpriteObj *)heroB, 0xC, 0x204D, 0);

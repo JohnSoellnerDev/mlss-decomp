@@ -208,9 +208,9 @@ void hero_a_snap_to_b_target(struct HeroBody *body)
     s32 holdBack;
 
     {
-        u8 mode_bits = gWorld->modeByte;
+        u8 mode_bits = gWorld->mode.byte;
 
-        gWorld->modeByte = mode_bits | 0xC0;
+        gWorld->mode.byte = mode_bits | 0xC0;
     }
     hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;

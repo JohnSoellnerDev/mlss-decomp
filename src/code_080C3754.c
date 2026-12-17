@@ -177,9 +177,9 @@ void hero_pair_mode_and_ready_anims(struct HeroBody *body)
     struct HeroBody *body_b;
     s32 mode;
 
-    mode = gWorld->modeByte;
+    mode = gWorld->mode.byte;
     mode |= 0xC0;
-    gWorld->modeByte = mode;
+    gWorld->mode.byte = mode;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     body_a->sprite->scale = 0x100;

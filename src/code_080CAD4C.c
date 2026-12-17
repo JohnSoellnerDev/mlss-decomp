@@ -29,23 +29,15 @@ extern struct World *gWorld;
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 /* Bits 2-3 of the world's mode byte other than those in key are set. */
 static inline u32 world_mode_other_keys(u32 key)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~key) != 0;
+    return (gWorld->mode.bits.m2 & ~key) != 0;
 }
 
 /*
@@ -359,7 +351,7 @@ void hero_b_step_window_cb508(struct HeroBody *body)
     windowEnd = 0x4000;
     state_stack_advance_progress((struct Actor *)body_b);
 
-    if ((gWorld->modeByte & 0xC0) != 0)
+    if ((gWorld->mode.byte & 0xC0) != 0)
     {
         if (body_b->progress < windowEnd)
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;

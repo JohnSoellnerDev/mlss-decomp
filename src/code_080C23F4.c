@@ -272,7 +272,7 @@ void hero_a_step_c2850(struct HeroBody *body)
     state_stack_advance_progress((struct Actor *)heroA);
     heroA->sprite->scale = 0x110 - heroA->progress / 0x40;
 
-    if ((gWorld->modeByte & 0xC0) == 0)
+    if ((gWorld->mode.byte & 0xC0) == 0)
         goto flags;
 
     if (heroA->progress < end)
@@ -283,7 +283,7 @@ void hero_a_step_c2850(struct HeroBody *body)
     if ((heroA->unkAE >> 12) != 0)
         goto after_zero;
 
-    if ((gWorld->modeByte & 0xC0) != 0 && step_reached(heroA, 0))
+    if ((gWorld->mode.byte & 0xC0) != 0 && step_reached(heroA, 0))
     {
         if ((gWorld->flagsC & 8) != 0)
             body_speed_20(heroA, heroB, partner);
@@ -294,7 +294,7 @@ void hero_a_step_c2850(struct HeroBody *body)
 
     if (step_in_window(heroA, zero, full))
     {
-        mode_hi = gWorld->modeByte & 0xC0;
+        mode_hi = gWorld->mode.byte & 0xC0;
         if (mode_hi == 0x80)
             set_body_part((struct SpriteObj *)heroA, 1, 0x18, 0, 0);
         else if (mode_hi == 0x40)
@@ -304,7 +304,7 @@ void hero_a_step_c2850(struct HeroBody *body)
             body_set_pose(7, heroA, 0x16, 0);
             obj_free_parts((struct SpriteObj *)heroA);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
@@ -339,7 +339,7 @@ void hero_a_step_c2850(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;

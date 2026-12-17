@@ -30,26 +30,18 @@ extern u8 *gParty;
 
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
 
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 /* The span's start is at or past its end. */
@@ -85,7 +77,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     body_a->handle = body->handle;
     body_a->progress = body->progress;
 
-    if ((gWorld->modeByte & 0xC0) != 0)
+    if ((gWorld->mode.byte & 0xC0) != 0)
     {
         rate = (s16)body_a->handle;
         leadStep = rate * 2;
@@ -154,7 +146,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
         }
 
         world_mode_set_bit4();
-        if ((((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & 0xFFFFFE) != 0)
+        if ((gWorld->mode.bits.m2 & 0xFFFFFE) != 0)
             goto after_zero;
 
         body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;

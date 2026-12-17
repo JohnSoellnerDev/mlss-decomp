@@ -306,7 +306,7 @@ void hero_a_approach_91e0(struct HeroBody *body)
             body_set_pose(2, a, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)a);
             world_mode_or1();
-            if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(a, b, partner);
@@ -344,7 +344,7 @@ void hero_a_approach_91e0(struct HeroBody *body)
     }
 
     world_mode_or1();
-    if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     a->unkAE = (a->unkAE & 0xFFF) | 0x1000;

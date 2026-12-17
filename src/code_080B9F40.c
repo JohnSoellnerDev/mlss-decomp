@@ -45,7 +45,7 @@ void hero_pair_place_mirror(struct HeroBody *body)
 
     gWorld->unk0E = 2;
     /* world mode bits 6-7 from a party flag bit at 0xA and one at 0xC */
-    ((struct HeroWorldModeBits *)&gWorld->modeByte)->hi2 =
+    gWorld->mode.bits.hi2 =
         (((struct PartyByteA *)&gParty[0xA])->high6 & 1)
         + ((((u32)*(u16 *)(gParty + 0xC) << 22) >> 26) & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -195,7 +195,7 @@ void hero_a_move_ba294(struct HeroBody *body)
             body_set_pose(3, heroA, 0x16, 0);
             obj_free_parts((struct SpriteObj *)heroA);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
@@ -231,7 +231,7 @@ void hero_a_move_ba294(struct HeroBody *body)
             goto after_zero;
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;

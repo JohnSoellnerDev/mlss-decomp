@@ -35,12 +35,6 @@ extern struct Sys gSys;
 /* HeroSprite.flags bit 3: the sprite's current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 0x08
 
-struct HeroPoseFlagsB
-{
-    u8 low6 : 6;
-    u8 high2 : 2;
-};
-
 /* Party flag bytes read as bits 0-5 and as bits 2-7 (see code_080D3644 PoseByte47/49) */
 struct PartyFlagsLow6
 {
@@ -59,22 +53,14 @@ extern u8 *gParty;
 
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 // Pair move, first step: sets the top two bits of the world's mode byte, puts hero A's byte 0x75
@@ -86,8 +72,8 @@ void hero_pair_prepare_anim(struct HeroBody *body)
     struct HeroBody *body_b;
     u8 mode;
 
-    mode = gWorld->modeByte;
-    gWorld->modeByte = mode | 0xC0;
+    mode = gWorld->mode.byte;
+    gWorld->mode.byte = mode | 0xC0;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     body_a->unk75 = body_b->unk75 - 8;
@@ -682,7 +668,7 @@ void hero_pair_pose_b_mode(struct HeroBody *body)
     s16 *span;
 
     gWorld->unk0E = 3;
-    ((struct HeroPoseFlagsB *)&gWorld->modeByte)->high2 =
+    gWorld->mode.bits.hi2 =
         (((struct PartyFlagsLow6 *)&gParty[0xB])->low6 & 1)
         + (((struct PartyFlagsHigh6 *)&gParty[0xD])->high6 & 1) * 2;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;

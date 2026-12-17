@@ -116,7 +116,7 @@ void hero_start_step_eighth(struct HeroBody *body)
 }
 
 /*
- * Sets bits 6-7 of gWorld->modeByte. If hero A is shown (HERO_MODE_ACTIVE), he hops 0x14 high
+ * Sets bits 6-7 of gWorld->mode.byte. If hero A is shown (HERO_MODE_ACTIVE), he hops 0x14 high
  * (set_motion_offsets, speed 0x800) from where he stands to that spot plus his ofsX/ofsY, then
  * plays action 5 (arg 0x2000 without a pose, 0x204D with one) with sprite mode 1. His sprite is
  * mirrored either way; next state: hero_pair_clear_anim_mirror.
@@ -126,8 +126,8 @@ void hero_a_place_targets_anim5(struct HeroBody *body)
     struct HeroBody *heroA;
     u8 mode;
 
-    mode = gWorld->modeByte;
-    gWorld->modeByte = mode | 0xC0;
+    mode = gWorld->mode.byte;
+    gWorld->mode.byte = mode | 0xC0;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     if (HERO_MODE_ACTIVE(heroA->mode))
     {
@@ -310,7 +310,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
             body_set_pose(1, heroB, 0, -0x28);
             obj_free_parts((struct SpriteObj *)heroB);
             world_mode_or2();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
+            if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
@@ -347,7 +347,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or2();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
     heroA->child->unkAE &= 0xFFF;
@@ -710,7 +710,7 @@ void body_step_window_d16c0(struct HeroBody *body)
             body_set_pose(1, hero_a, 0x20, -0x20);
             obj_free_parts((struct SpriteObj *)hero_a);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(hero_a, hero_b, partner);
@@ -748,7 +748,7 @@ void body_step_window_d16c0(struct HeroBody *body)
     }
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     hero_a->unkAE = (hero_a->unkAE & 0xFFF) | 0x1000;

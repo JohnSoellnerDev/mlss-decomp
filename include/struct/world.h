@@ -8,6 +8,21 @@
 #define HERO_SLOT_A 6
 #define HERO_SLOT_B 7
 
+/* World.mode as bits */
+struct WorldModeBits
+{
+    u8 lo2 : 2;
+    u8 m2 : 2;
+    u8 f45 : 2;
+    u8 hi2 : 2; /* set when hero A moves onto hero B */
+} __attribute__((packed));
+
+union WorldModeByte
+{
+    u8 byte;
+    struct WorldModeBits bits;
+} __attribute__((packed));
+
 struct World
 {
     struct Scene *scene;
@@ -18,7 +33,7 @@ struct World
     u8 phase8 : 4;
     u8 phase8Hi : 4;
     u8 unk9;
-    u8 modeByte;
+    union WorldModeByte mode;
     u8 flags0B;
     u8 flagsC; /* bit 3 picks the slow frame setup */
     u8 flags;

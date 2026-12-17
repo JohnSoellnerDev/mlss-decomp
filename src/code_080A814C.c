@@ -123,34 +123,25 @@ void hero_b_sprite_grow_a_place(struct HeroBody *body)
 }
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 static inline u32 world_mode_bit2_or_more(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
+    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 /* step_reached with an early exit: the label in front of the second test keeps the progress
@@ -603,11 +594,11 @@ void hero_a_step_reach_input(struct HeroBody *body)
     if (step_in_window(body_a, lead10, step_end))
     {
         set_body_part((struct SpriteObj *)body_b, 2, 0, -0x24, 0);
-        if ((gWorld->modeByte & 0xC0) == 0x80)
+        if ((gWorld->mode.byte & 0xC0) == 0x80)
             set_body_part((struct SpriteObj *)body_a, 1, 0, -0x24, 0);
-        else if ((gWorld->modeByte & 0xC0) == 0x40)
+        else if ((gWorld->mode.byte & 0xC0) == 0x40)
             set_body_part((struct SpriteObj *)body_a, 0xFF000000, 0, -0x24, 0);
-        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
+        if ((gWorld->mode.byte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, body_a, 0x16, 0);
             obj_free_parts((struct SpriteObj *)body_b);

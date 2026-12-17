@@ -568,14 +568,6 @@ struct HeroSysKeys
     u16 keys;
 };
 
-struct HeroWorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 mode : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 struct Hi3Bits
 {
     u8 lo5 : 5;
@@ -1258,14 +1250,6 @@ struct StepCcBits
     u8 high : 1;
 } __attribute__((packed));
 
-struct StepWorldMode
-{
-    u8 low2 : 2;
-    u8 mid2 : 2;
-    u8 mode : 2;
-    u8 high2 : 2;
-} __attribute__((packed));
-
 struct SubBits11
 {
     u8 filler0[0x11];
@@ -1440,12 +1424,5 @@ struct WorldMode
     u8 filler0[0x9];
     u8 mode;
 };
-
-struct WorldMode2Bits
-{
-    u8 lo2 : 2;
-    u8 g23 : 2;
-    u8 hi4 : 4;
-} __attribute__((packed));
 
 #endif // GUARD_STRUCTS_H

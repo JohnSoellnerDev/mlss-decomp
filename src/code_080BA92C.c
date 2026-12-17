@@ -8,7 +8,6 @@
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-#include "struct/world_mode_bits.h"
 #include "struct/world.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -354,23 +353,15 @@ struct PairModeBits
     u8 hi2 : 2;
 } __attribute__((packed));
 
-struct PairMode2Bits
-{
-    u8 lo2 : 2;
-    u8 g23 : 2;
-    u8 hi4 : 4;
-} __attribute__((packed));
-
 
 static inline void pair_mode_set(u32 bits)
 {
-    struct PairModeBits *mode = (struct PairModeBits *)&gWorld->modeByte;
-    mode->f45 = mode->f45 | bits;
+    gWorld->mode.bits.f45 |= bits;
 }
 
 static inline u32 pair_mode_other(u32 bits)
 {
-    return (((struct PairMode2Bits *)&gWorld->modeByte)->g23 & ~bits) != 0;
+    return (gWorld->mode.bits.m2 & ~bits) != 0;
 }
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
@@ -541,13 +532,13 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
         u32 kind;
 
         set_body_part((struct SpriteObj *)b_body, 2, 0x18, 0, 0);
-        kind = gWorld->modeByte & 0xC0;
+        kind = gWorld->mode.byte & 0xC0;
         if (kind == 0x80)
             set_body_part((struct SpriteObj *)a_body, 1, -0x18, 0, 0);
         else if (kind == 0x40)
             set_body_part((struct SpriteObj *)a_body, 0xFF000000, -0x18, 0, 0);
 
-        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
+        if ((gWorld->mode.byte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, a_body, -0x24, 0);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -1158,7 +1149,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
     }
   }
   world_mode_or1();
-  if ((((struct HeroWorldModeBits *) (&gWorld->modeByte))->m2 & (~1)) != 0)
+  if ((gWorld->mode.bits.m2 & (~1)) != 0)
   {
     goto judged;
   }

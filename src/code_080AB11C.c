@@ -84,7 +84,7 @@ void hero_pair_follow_step(struct HeroBody *body)
             body_set_pose(1, body_b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)body_b);
             world_mode_or2();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
+            if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(body_a, body_b, partner);
@@ -119,7 +119,7 @@ void hero_pair_follow_step(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or2();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
     body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;

@@ -42,34 +42,25 @@ extern struct World *gWorld;
 extern u8 *gParty;
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 static inline u32 world_mode_bit2_or_more(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
+    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 /* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
@@ -273,10 +264,10 @@ void hero_a_start_anim_2032(struct HeroBody *body)
     struct HeroBody *bodyA;
 
     {
-        s32 mode = world->modeByte;
+        s32 mode = world->mode.byte;
 
         mode |= 0xC0;
-        world->modeByte = mode;
+        world->mode.byte = mode;
     }
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     if (HERO_MODE_ACTIVE(bodyA->mode))
@@ -452,7 +443,7 @@ void hero_pair_place_offset(struct HeroBody *body)
     set0_bit = ((struct PartyFlags44 *)gParty)->set0 & 1;
     set3_bit = ((struct PartyFlags44 *)gParty)->set3 & 1;
     mode_bits = (set0_bit + (set3_bit << 1)) << 6;
-    world->modeByte = (world->modeByte & 0x3F) | mode_bits;
+    world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
 
     hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
@@ -653,13 +644,13 @@ void hero_b_step_window_4008(struct HeroBody *owner)
         u32 kind;
 
         set_body_part((struct SpriteObj *)b_body, 2, 0x18, 0, 0);
-        kind = gWorld->modeByte & 0xC0;
+        kind = gWorld->mode.byte & 0xC0;
         if (kind == 0x80)
             set_body_part((struct SpriteObj *)a_body, 1, 0x18, 0, 0);
         else if (kind == 0x40)
             set_body_part((struct SpriteObj *)a_body, 0xFF000000, 0x18, 0, 0);
 
-        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
+        if ((gWorld->mode.byte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, a_body, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)b_body);

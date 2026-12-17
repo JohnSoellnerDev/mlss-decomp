@@ -40,22 +40,14 @@ extern s8 gJitterRange1[];
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 /* Spawns effect 0x2FE6 at hero A and sends hero A jumping (speed 0x600, pose 0x2034) to just beside and

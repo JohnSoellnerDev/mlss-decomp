@@ -30,13 +30,6 @@ extern struct Sys gSys;
 extern struct World *gWorld;
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /* step_reached with the early exit going straight to the end. */
 static inline u8 step_reached_2(struct HeroBody *a, s32 x)
 {
@@ -135,25 +128,23 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
 
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 static inline u32 world_mode_bit2_or_more(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
+    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 /* Bits 2-3 of the world's mode byte other than those in key are set. */
 static inline u32 world_mode_other_keys(u32 key)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~key) != 0;
+    return (gWorld->mode.bits.m2 & ~key) != 0;
 }
 
 /* step_reached without the clamps, for a mark already in range. */

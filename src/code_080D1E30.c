@@ -218,17 +218,9 @@ void hero_a_place_at_child_target(struct Body *body)
     }
 }
 
-struct __attribute__((packed)) WorldModeBits
-{
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 f45 : 2;
-    u8 hi : 2;
-};
-
 static inline void world_mode_or1(void)
 {
-    ((struct WorldModeBits *)&gWorld->modeByte)->f45 |= 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 /* Previous progress within x and progress at least x (x clamped to 0..0x7FFF). */
@@ -400,7 +392,7 @@ void hero_a_step_window_20e8(struct Body *body)
             body_set_pose(2, (struct HeroBody *)heroA, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroA);
             world_mode_or1();
-            if ((((struct WorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     speeds_normal(heroA, heroB, partner);
@@ -438,7 +430,7 @@ void hero_a_step_window_20e8(struct Body *body)
     }
 
     world_mode_or1();
-    if ((((struct WorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     heroA->timer = (heroA->timer & 0xFFF) | 0x1000;

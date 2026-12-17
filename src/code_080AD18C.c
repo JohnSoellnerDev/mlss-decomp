@@ -377,7 +377,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
             goto judged;
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto judged;
 
     body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_MISSED);

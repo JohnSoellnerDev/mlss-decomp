@@ -895,37 +895,28 @@ void hero_a_move_to_partner_target(struct Body *body)
 }
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 void obj_slot_update(struct Body *body);
 
 /* (copies of code_080A1DC8.c's helpers) */
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 static inline u32 world_mode_bit2(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
+    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 /* hero A's counterparts of the two above */
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */

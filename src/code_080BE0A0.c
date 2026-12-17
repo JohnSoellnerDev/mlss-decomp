@@ -355,7 +355,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
             body_set_pose(1, body_a, -0x2A, 0x10);
             obj_free_parts((struct SpriteObj *)body_a);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(body_a, body_b, partner);
@@ -390,7 +390,7 @@ void hero_a_timer_step_080be698(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x1000;
@@ -836,7 +836,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
         {
             obj_free_parts((struct SpriteObj *)heroB);
             world_mode_or2();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
+            if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
@@ -871,7 +871,7 @@ void hero_a_step_wait_f5c8(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or2();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;

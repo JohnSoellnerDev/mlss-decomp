@@ -242,9 +242,9 @@ void hero_a_mode_place_finish(struct HeroBody *body)
     struct HeroBody *body_a;
     s32 worldMode;
 
-    worldMode = gWorld->modeByte;
+    worldMode = gWorld->mode.byte;
     worldMode |= 0xC0;
-    gWorld->modeByte = worldMode;
+    gWorld->mode.byte = worldMode;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {

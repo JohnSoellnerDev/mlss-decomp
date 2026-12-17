@@ -61,7 +61,7 @@ void hero_b_on_object(struct HeroBody *body)
     fieldHigh = gParty[0xC];
     flagBit31 = ((((fieldHigh & 0xF) << 2) | fieldLow) >> 1) & 1;
     modeBits = (flagBit13 + (flagBit31 << 1)) << 6;
-    world->modeByte = (world->modeByte & 0x3F) | modeBits;
+    world->mode.byte = (world->mode.byte & 0x3F) | modeBits;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);

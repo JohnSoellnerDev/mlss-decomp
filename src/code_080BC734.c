@@ -277,8 +277,8 @@ void hero_a_ready_place_mode(struct HeroBody *body)
     s32 y;
     u16 height;
 
-    mode = gWorld->modeByte;
-    gWorld->modeByte = mode | 0xC0;
+    mode = gWorld->mode.byte;
+    gWorld->mode.byte = mode | 0xC0;
     hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
     if (HERO_MODE_ACTIVE(hero->body.mode))
@@ -394,7 +394,7 @@ void hero_b_step_window_bcd28(struct HeroBody *body)
         {
             obj_free_parts((struct SpriteObj *)b_body);
             world_mode_or2();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
+            if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(a_body, b_body, partner);
@@ -429,7 +429,7 @@ void hero_b_step_window_bcd28(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or2();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
     b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x1000;

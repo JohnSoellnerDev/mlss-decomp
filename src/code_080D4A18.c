@@ -48,7 +48,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
     child->posY = body_b->posY;
     child->posZ = body_b->posZ;
 
-    if ((gWorld->modeByte & 0xC0) == 0)
+    if ((gWorld->mode.byte & 0xC0) == 0)
         goto finish;
 
     rate = (s16)body_b->handle;
@@ -65,7 +65,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
     if ((body_b->unkAE >> 12) != 0)
         goto after_zero;
 
-    if ((gWorld->modeByte & 0xC0) != 0 && step_reached(body_b, lead))
+    if ((gWorld->mode.byte & 0xC0) != 0 && step_reached(body_b, lead))
     {
         if ((gWorld->flagsC & 8) != 0)
             body_speed_30(body_a, body_b, partner);
@@ -76,7 +76,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
 
     if (step_in_window(body_b, lead_part, end))
     {
-        side_mode = gWorld->modeByte & 0xC0;
+        side_mode = gWorld->mode.byte & 0xC0;
         if (side_mode == 0x80)
             set_body_part((struct SpriteObj *)body_a, 1, -22, 0, 0);
         else if (side_mode == 0x40)
@@ -86,7 +86,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
             body_set_pose(7, body_a, 8, -0x28);
             obj_free_parts((struct SpriteObj *)body_a);
             world_mode_or1();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(body_a, body_b, partner);
@@ -122,7 +122,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
             goto after_zero;
 
     world_mode_or1();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x1000;

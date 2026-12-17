@@ -98,7 +98,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
             body_set_pose(2, heroA, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroA);
             world_mode_or1();
-            if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) == 0)
+            if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(heroA, heroB, partner);
@@ -136,7 +136,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
     }
 
     world_mode_or1();
-    if ((((struct StepWorldMode *)&gWorld->modeByte)->mid2 & ~1) != 0)
+    if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
     heroA->unkAE = (heroA->unkAE & 0xFFF) | 0x1000;

@@ -408,7 +408,7 @@ void hero_pair_pose_setup_place_finish(struct HeroBody *body)
     highFlag = party->word48.field5;
     highFlag &= 1;
     mode_bits = (lowFlag + (highFlag << 1)) << 6;
-    world->modeByte = (world->modeByte & 0x3F) | mode_bits;
+    world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
 
     hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;

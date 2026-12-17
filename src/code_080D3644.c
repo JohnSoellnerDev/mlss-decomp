@@ -28,20 +28,6 @@
 
 extern struct Sys gSys;
 
-struct WorldModeHigh
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
-struct WorldModeLow
-{
-    u8 lo2 : 2;
-    u8 g23 : 2;
-    u8 hi4 : 4;
-} __attribute__((packed));
-
 extern struct World *gWorld;
 extern u8 *gParty;
 
@@ -183,7 +169,7 @@ void hero_pair_place_both_tracked(struct HeroBody *body)
 
     world->unk0E = 7;
     /* world mode bits 6-7 from the low bits of the party flags at 0x47 and 0x49 */
-    ((struct WorldModeHigh *)&gWorld->modeByte)->hi2 =
+    gWorld->mode.bits.hi2 =
         (((struct PoseByte47 *)&gParty[0x47])->low6 & 1)
         + (((struct PoseByte49 *)&gParty[0x49])->high6 & 1) * 2;
     set_slot_value(0x53, -1);
@@ -323,13 +309,12 @@ void hero_b_spawn_child_chain(struct HeroBody *body)
 
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeHigh *bits = (struct WorldModeHigh *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 static inline u32 world_mode_bit2(void)
 {
-    return (((struct WorldModeLow *)&gWorld->modeByte)->g23 & ~2) != 0;
+    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 /* Hero B steps through the window: frame and layer values when the progress passes the first mark,

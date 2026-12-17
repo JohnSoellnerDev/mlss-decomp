@@ -455,7 +455,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
 
     if (step_reached(bodyB, end))
     {
-        ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 3;
+        gWorld->mode.bits.f45 |= 3;
         bodyB->timer = (bodyB->timer & 0xFFF) | 0x1000;
         if ((gWorld->flagsC & 8) != 0)
             frames_full(bodyA, bodyB, partner);
@@ -470,8 +470,8 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
         goto after_zero;
     if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
-    ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 3;
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->mode & ~3) != 0)
+    gWorld->mode.bits.f45 |= 3;
+    if ((gWorld->mode.bits.f45 & ~3) != 0)
         goto after_zero;
     bodyB->timer = (bodyB->timer & 0xFFF) | 0x1000;
     if ((gWorld->flagsC & 8) != 0)

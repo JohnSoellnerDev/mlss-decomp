@@ -26,13 +26,6 @@ extern struct Sys gSys;
 
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 /* Softer frame values (0x66) for the three body chains, layer 6 for every listed sprite. */
 static inline void frames_soft(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
 {
@@ -99,13 +92,12 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
 
 static inline void world_mode_set_bit5(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 static inline u32 world_mode_bit2_or_more(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
+    return (gWorld->mode.bits.m2 & ~2) != 0;
 }
 
 /* Waits for hero A's current animation to finish, then starts the pair action: hero A's child

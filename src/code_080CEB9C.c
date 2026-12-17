@@ -83,7 +83,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
         {
             obj_free_parts((struct SpriteObj *)hero_b);
             world_mode_or2();
-            if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
+            if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
                 if ((gWorld->flagsC & 8) != 0)
                     body_speed_100(hero_a, hero_b, partner);
@@ -120,7 +120,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
         goto after_zero;
 
     world_mode_or2();
-    if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
     hero_a->child->unkAE &= 0xFFF;

@@ -205,22 +205,14 @@ extern struct Sys gSys;
 #define KEY_B 2
 
 
-struct WorldModeBits
-{
-    u8 lo4 : 4;
-    u8 f45 : 2;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
 static inline void world_mode_set_bit4(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 1;
+    gWorld->mode.bits.f45 |= 1;
 }
 
 static inline u32 world_mode_bit3(void)
 {
-    return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~1) != 0;
+    return (gWorld->mode.bits.m2 & ~1) != 0;
 }
 
 /* Hero A holds a node: moves the node with the sprite, takes the A/B press that drops it on the
@@ -910,8 +902,7 @@ void hero_b_spawn_node_66c8(struct HeroBody *body)
 
 static inline void world_mode_bits_set_2(void)
 {
-    struct WorldModeBits *bits = (struct WorldModeBits *)&gWorld->modeByte;
-    bits->f45 = bits->f45 | 2;
+    gWorld->mode.bits.f45 |= 2;
 }
 
 /*
@@ -958,7 +949,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
     if (!(gSys.keys[1].pressed & (KEY_A | KEY_B)))
         goto after_zero;
     world_mode_bits_set_2();
-    if ((((u32)gWorld->modeByte << 28) >> 30 & ~2) != 0)
+    if ((((u32)gWorld->mode.byte << 28) >> 30 & ~2) != 0)
         goto after_zero;
     heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
 after_zero:
@@ -1036,7 +1027,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
     if (!(gSys.keys[1].pressed & 3))
         goto after_zero;
     world_mode_bits_set_2();
-    if ((((u32)gWorld->modeByte << 28) >> 30 & ~2) != 0)
+    if ((((u32)gWorld->mode.byte << 28) >> 30 & ~2) != 0)
         goto after_zero;
     heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x1000;
 after_zero:
