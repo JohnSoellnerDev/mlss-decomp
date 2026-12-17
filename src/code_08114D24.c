@@ -1,4 +1,5 @@
 #include "global.h"
+#include "scene/link_objects.h"
 #include "structs.h"
 #include "struct/owner.h"
 #include "struct/scene.h"
@@ -33,11 +34,8 @@ struct WorldView
 
 extern const u32 gSlotMotion[];
 
-void screen_helpers_obj_show_at(struct Obj *obj);
-void obj_clear_when_unflagged(struct Obj *obj);
 
 void callback_noop_idle(struct Obj *obj);
-void obj_begin_wait(struct Obj *obj);
 void obj_timer_show(struct Obj *obj);
 void obj_remove_target(struct Obj *obj);
 void obj_begin_effect(struct Obj *obj);
@@ -46,10 +44,6 @@ void obj_wait_target_anim6(struct Obj *obj);
 void obj_close_if_free(struct Obj *obj);
 void obj_begin_when_free(struct Obj *obj);
 void obj_reset_when_free(struct Obj *obj);
-void obj_partner_step(struct Obj *obj);
-void obj_select_callback(struct Obj *obj);
-void world_links_release(struct Obj *obj);
-void obj_step_path(struct Obj *obj);
 void obj_place_target_a(struct Obj *obj);
 void obj_place_target_b(struct Obj *obj);
 u32 obj_claim_partner(struct Obj *obj, struct Obj *partner);
@@ -149,7 +143,7 @@ void obj_move_to_scene_target(struct Obj *obj)
 {
     struct Scene *scene;
 
-    obj->callback = obj_select_callback;
+    obj->callback = (void (*)(struct Obj *))obj_select_callback;
     obj = obj->chain->chain;
     scene = obj->owner->entry;
     obj_list_push_default((struct SpriteObj *)obj);
@@ -190,7 +184,7 @@ void world_links_idle_step(struct Obj *obj)
     obj->callback = (((linkedA->callback != NULL) && (linkedA->callback != callback_noop_idle)) ||
                      ((linkedB->callback != NULL) && (linkedB->callback != callback_noop_idle)))
                         ? world_links_idle_step
-                        : world_links_release;
+                        : (void (*)(struct Obj *))world_links_release;
 }
 
 /* Step: points the object's callback at obj_begin_effect, which starts its effect on the next update; returns 1 (step done). */
@@ -223,7 +217,7 @@ u32 obj_attach_to_scene(struct Obj *obj)
     scene->copyA4 = obj->unk9C;
     scene->copyA8 = (s32)obj->unkA0;
     scene->copyAC = obj->velocity;
-    scene->cb54 = screen_helpers_obj_show_at;
+    scene->cb54 = (void (*)(struct Obj *))screen_helpers_obj_show_at;
     return 1;
 }
 
@@ -249,7 +243,7 @@ u32 scene_attach_mode1(struct Obj *obj)
     scene->copyA4 = obj->unk9C;
     scene->copyA8 = (s32)obj->unkA0;
     scene->copyAC = obj->velocity;
-    scene->cb54 = screen_helpers_obj_show_at;
+    scene->cb54 = (void (*)(struct Obj *))screen_helpers_obj_show_at;
     return 1;
 }
 
@@ -280,7 +274,7 @@ u32 scene_attach_mode3(struct Obj *obj)
     scene->copyA4 = obj->unk9C;
     scene->copyA8 = (s32)obj->unkA0;
     scene->copyAC = obj->velocity;
-    scene->cb54 = screen_helpers_obj_show_at;
+    scene->cb54 = (void (*)(struct Obj *))screen_helpers_obj_show_at;
     return 1;
 }
 
@@ -300,8 +294,8 @@ void obj_timer_show(struct Obj *obj)
         place_targets((struct Actor *)obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
         set_motion_start((struct Actor *)obj, gSlotMotion[obj->slot]);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->cb58 = obj_step_path;
-        obj->cb60 = obj_partner_step;
+        obj->cb58 = (void (*)(struct Obj *))obj_step_path;
+        obj->cb60 = (void (*)(struct Obj *))obj_partner_step;
         obj->callback = obj_release_when_motion_done;
         set_slot_value(0x10C, -1);
     }
@@ -334,7 +328,7 @@ void obj_begin_when_free(struct Obj *obj)
     if (done == 0)
     {
         owner = obj->owner;
-        obj->callback = obj_clear_when_unflagged;
+        obj->callback = (void (*)(struct Obj *))obj_clear_when_unflagged;
         obj->pose->animSpeed = 0x10;
         partner_link_update((struct PartnerObj *)owner, (struct PartnerObj *)obj, 0xFF);
         if (obj->scene->unkF6 == 0)
@@ -369,6 +363,6 @@ void obj_wait_then_callback(struct Obj *obj)
     if (target->pose->flags.byte & 8)
     {
         obj->unkA0 -= 1;
-        obj->callback = ((s32)obj->unkA0 != 0) ? obj_begin_wait : obj_remove_target;
+        obj->callback = ((s32)obj->unkA0 != 0) ? (void (*)(struct Obj *))obj_begin_wait : obj_remove_target;
     }
 }
