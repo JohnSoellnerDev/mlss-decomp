@@ -13,6 +13,8 @@
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
 
+struct CamPos;
+
 struct ObjBit5
 {
     u8 lo5 : 5;
@@ -272,7 +274,7 @@ struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
     struct SubObj *sub;
     u32 flags;
 
-    obj_init_from_record((struct TransObj *)obj, (u32)record);
+    obj_init_from_record((struct TransObj *)obj, record);
     obj->unk30 = gClassE280;
     obj->unk34 = kind;
     obj->unk24 = 0;
@@ -306,11 +308,11 @@ void obj_init_from_pair_b(struct SceneObj *obj, struct Pair *pair)
 
 /* Places the object's sprite relative to the camera, then copies the sprite's x and y into the
    object's sub-object (unk40), so the sub-object follows the sprite on screen. */
-void obj_update_sub_pos_e2c0(struct SceneObj *obj, u32 cam)
+void obj_update_sub_pos_e2c0(struct SceneObj *obj, struct CamPos *cam)
 {
     struct Sprite *sprite;
 
-    sprite_set_pos_rel_cam((struct TransObj *)obj, (struct CamPos *)cam);
+    sprite_set_pos_rel_cam((struct TransObj *)obj, cam);
     if (obj->unk40 != 0)
     {
         sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
@@ -340,7 +342,7 @@ struct SceneObj *obj_create_e2c0(struct SceneObj *obj, void *record, u16 kind)
     struct SubObj *sprite;
     u32 spriteFlags;
 
-    obj_init_from_record((struct TransObj *)obj, (u32)record);
+    obj_init_from_record((struct TransObj *)obj, record);
     obj->unk30 = gClassE2c0;
     obj->unk34 = kind;
     obj->unk24 = 0;
@@ -387,11 +389,11 @@ void obj_set_mode_flag25_bc(struct SceneObj *obj)
 
 /* Places the object's sprite relative to the camera, unless bit 11 of unk36 is set: then the object
  * keeps its position (see obj_set_flag36_bit11). */
-void obj_update_pos_e3c0(struct SceneObj *obj, u32 cam)
+void obj_update_pos_e3c0(struct SceneObj *obj, struct CamPos *cam)
 {
     if ((obj->unk36 & 0x800) == 0)
     {
-        sprite_set_pos_rel_cam((struct TransObj *)obj, (struct CamPos *)cam);
+        sprite_set_pos_rel_cam((struct TransObj *)obj, cam);
     }
 }
 
@@ -467,9 +469,9 @@ void obj_set_char_offset(struct SceneObj *obj)
 
 /* Starts the object in state 9 at view tile pos: its view coordinate (unk44, and the limit unk08)
  * is set from pos, without the step bookkeeping of obj_update_view_pos. */
-void obj_init_value_9(struct SceneObj *obj, u32 pos)
+void obj_init_value_9(struct SceneObj *obj, struct TileObj *pos)
 {
-    s32 view = (s32)(view_coord((struct TileObj *)pos, obj->unk04) << 16) >> 8;
+    s32 view = (s32)(view_coord(pos, obj->unk04) << 16) >> 8;
     obj->unk44 = view;
     obj->unk08 = view;
     obj->unk24 = 9;
@@ -478,9 +480,9 @@ void obj_init_value_9(struct SceneObj *obj, u32 pos)
 /* Converts view tile `pos` to the object's view coordinate (unk44). When that is above the stored
  * limit (unk08), it moves the limit there and records the step (speed in unk14/unk18, previous
  * position in unk0C/unk10); otherwise it only updates the speed. */
-void obj_update_view_pos(struct SceneObj *obj, u32 pos)
+void obj_update_view_pos(struct SceneObj *obj, struct TileObj *pos)
 {
-    s32 view = (s32)(view_coord((struct TileObj *)pos, obj->unk04) << 16) >> 8;
+    s32 view = (s32)(view_coord(pos, obj->unk04) << 16) >> 8;
 
     obj->unk44 = view;
     if (obj->unk08 > view)
@@ -538,7 +540,7 @@ void obj_teardown_e3c0(struct SceneObj *obj, u32 arg)
  * sprite (sprite 0). Returns obj. */
 struct SceneObj *obj_create_e3c0(struct SceneObj *obj, void *record, u16 flags)
 {
-    obj_init_from_record((struct TransObj *)obj, (u32)record);
+    obj_init_from_record((struct TransObj *)obj, record);
     obj->unk30 = gClassE3c0;
     obj->unk24 = 0;
     obj->unk34 = 0;

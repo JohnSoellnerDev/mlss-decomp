@@ -7,7 +7,7 @@
 
 u32 obj_init_state(u8 *obj, u32 def, u32 index);
 u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b);
-void obj_replace_sprite(u8 *obj, u32 sprite_ids, u32 anim_ids, u32 codes);
+void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes);
 void obj_apply_pending_sprite(u8 *obj);
 u32 obj_apply_anim_code(u8 *obj, u32 arg);
 void obj_activate_sprite(u8 *obj);

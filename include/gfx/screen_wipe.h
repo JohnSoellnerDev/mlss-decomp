@@ -9,7 +9,7 @@ struct SpriteObj;
 /* Screen-wipe (iris) task: starts the wipe shape, redraws it every frame and releases it. */
 
 /* starts a screen wipe task of shape `shape` lasting `duration` frames (see code_08079F40.c) */
-struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u32 taskData, u8 kind, u16 duration, u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg));
+struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *taskData, u8 kind, u16 duration, u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg));
 void iris_timer_step(struct SpriteObj *self);
 void sprite_release(struct ShapeTask *task, u32 freeMem);
 

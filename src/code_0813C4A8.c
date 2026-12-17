@@ -953,10 +953,10 @@ void flags_then_start_d385(s32 owner, struct Actor *obj)
 
 /* Sets an actor to mode 4 for a random step: picks the direction toward the owner, starts a move from its
    current cell, jumps, and stores random_step_pick as the handler in *handlerSlot. */
-void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *handlerSlot)
+void setup_mode4_with_cell(struct Owner *arg, struct Actor *obj, s32 *handlerSlot)
 {
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj_random_offset((struct Enemy *)obj, (u16)obj_pick_dir_toward_owner((struct Owner *)arg, (struct Enemy *)obj));
+    obj_random_offset((struct Enemy *)obj, (u16)obj_pick_dir_toward_owner(arg, (struct Enemy *)obj));
     obj_start_move_to_target((struct Enemy *)obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump((struct Enemy *)obj);
     obj_step_toward_target_08138FDC((struct Enemy *)obj);
@@ -979,12 +979,12 @@ void flags_then_start_c189(s32 arg, struct Actor *obj)
     start_state_c189(arg, obj);
 }
 
-void setup_mode4_with_index(s32 owner, struct Actor *obj, s32 *handlerSlot)
+void setup_mode4_with_index(struct Owner *owner, struct Actor *obj, s32 *handlerSlot)
 {
     /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
        jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj_pick_move_vector((struct Enemy *)obj, (struct Enemy *)owner_entry((struct Owner *)owner, 0xFF));
+    obj_pick_move_vector((struct Enemy *)obj, (struct Enemy *)owner_entry(owner, 0xFF));
     obj_start_move_to_target((struct Enemy *)obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump((struct Enemy *)obj);
     obj_step_toward_target_08138FDC((struct Enemy *)obj);

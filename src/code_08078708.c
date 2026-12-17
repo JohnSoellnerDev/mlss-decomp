@@ -14,6 +14,8 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 
+struct Actor;
+
 struct ScrollNode
 {
     struct ScrollNode *next;
@@ -552,12 +554,12 @@ void tick_mode_and_remove_when_low(struct SpriteObj *shot)
  * shot (sprites 0x402C, 0x402D, 0x402E); the fourth one bursts it (effect 0x2A32, sound 0x3B)
  * and releases it, returning 0. Returns -1 while it lives on.
  */
-s32 slot_step_or_remove(struct SpriteObj *shot, u32 hero)
+s32 slot_step_or_remove(struct SpriteObj *shot, struct Actor *hero)
 {
     s32 result;
     s32 t;
 
-    result = lookup_slot((struct Actor *)shot, (struct Actor *)hero);
+    result = lookup_slot((struct Actor *)shot, hero);
     if (result != 0)
         return result;
     t = shot->timer - 1;
@@ -1171,12 +1173,12 @@ void remove_object(struct SpriteObj *obj)
 /* Destroys a sprite entry: spawns effect 0x2A7E at its position (in whole pixels), links it to partner with
  * flag 0xFF, takes it off the list and releases it, then releases every child of its owner marked 0x2222.
  * Returns 0. */
-u32 destroy_sprite_entry(struct SpriteEntry *entry, u32 partner)
+u32 destroy_sprite_entry(struct SpriteEntry *entry, void *partner)
 {
     struct SpriteObj *child;
 
     effect_spawn_at(0x2A7E, entry->unk38 / 0x100, entry->unk3C / 0x100, entry->unk40 / 0x100, (struct ActorObj *)entry);
-    partner_link_update((struct PartnerObj *)entry, (void *)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)entry, partner, 0xFF);
     obj_list_remove((struct SpriteObj *)entry);
     obj_release((struct PoolObj *)entry);
     child = (struct SpriteObj *)entry->owner->unk38;

@@ -80,9 +80,9 @@ void obj_float_offscreen_finish(struct ActorObj *obj)
 /* Looks for a free slot for obj. If none is found (result 0), the object recoils: its horizontal
  * speed reverses at half strength, its vertical speed and height speed stop, its child gets an
  * 8-frame timer, and it switches to obj_float_offscreen_finish. Returns the lookup result. */
-u32 obj_slot_found_recoil_kids(struct ActorObj *obj, u32 slot)
+u32 obj_slot_found_recoil_kids(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    u32 found = lookup_slot((struct Actor *)obj, slot);
 
     if (found == 0)
     {

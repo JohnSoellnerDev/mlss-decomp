@@ -107,11 +107,11 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
 }
 
 /* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the sprite's two priority fields. */
-void script_init_obj_setup_sprite(u8 *obj, u32 spriteIds, u32 animIds, u32 codes)
+void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
     struct SpriteObj *sprite;
 
-    obj_create_sub((struct FieldObj *)obj, (const u16 *)spriteIds, (const u16 *)animIds, (void *)codes);
+    obj_create_sub((struct FieldObj *)obj, spriteIds, animIds, codes);
     sprite = ((struct MainObj *)obj)->sprite;
     ((struct Lo4Bits *)&sprite->flags1F)->b23 = 0;
     ((struct Lo4Bits *)&sprite->flags1F)->lo2 = 0;
@@ -188,7 +188,7 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
 /* Walk-mode step: moves the object one frame. Once its walk ends (moving is 0), it either enters zone
  * mode 4 when it overlaps a zone, or picks a random wait from the table at +0x128, stores it in the wait
  * timer at +0x1D2, and hands over to tick_store, which counts the wait down and then calls obj_random_pick. */
-void obj_random_enter(u32 owner, u8 *obj, u32 *state)
+void obj_random_enter(struct Obj *owner, u8 *obj, u32 *state)
 {
     u8 moving;
     u32 ofs;
@@ -196,7 +196,7 @@ void obj_random_enter(u32 owner, u8 *obj, u32 *state)
     u16 wait;
 
     moving = step_pos_xy_c((struct Obj *)obj);
-    if ((u8)zone_overlap_code((struct Obj *)owner, (struct Obj *)obj, 0) != 0)
+    if ((u8)zone_overlap_code(owner, (struct Obj *)obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }

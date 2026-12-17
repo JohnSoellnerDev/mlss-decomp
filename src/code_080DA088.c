@@ -99,9 +99,9 @@ void obj_pose_update_if_active(struct ActorObj *obj)
 /* Looks up the slot for obj (lookup_slot). When that returns 0, halves the object's x speed,
  * stops its y and height speed, starts the move steps (anim_steps_obj_move_step) and releases
  * the sprite action. Returns the lookup result. */
-u32 obj_start_move_if_zero(struct ActorObj *obj, u32 slot)
+u32 obj_start_move_if_zero(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 result = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    u32 result = lookup_slot((struct Actor *)obj, slot);
 
     if (result == 0)
     {

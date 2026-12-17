@@ -629,13 +629,13 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x1E:
         if (--obj->timer > 0)
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C43C));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C43C));
         obj->state = 0x15;
         break;
     case 0x15:
         if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA54));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA54));
         obj->state++;
         break;
     case 0x16:
@@ -671,7 +671,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x1F:
         if (--obj->timer > 0)
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C464));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C464));
         obj->state = 0x17;
         break;
     case 0x17:
@@ -686,7 +686,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (--obj->timer > 0)
             break;
         game->flags &= 0xFFF7;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C478));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C478));
         obj->state++;
         break;
     case 0x19:
@@ -715,7 +715,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy) > 0xFFF)
             break;
         game->flags &= 0xFFF7;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA40));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA40));
         obj->state++;
         break;
     }
@@ -728,7 +728,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x1C:
         if (--obj->timer > 0)
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C9DC));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C9DC));
         obj->state++;
         break;
     case 0x1D:
@@ -741,7 +741,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         ((struct DdfGame *)gGamePtr)->charB->flags36 |= 4;
         game_set_chars_active((u8 *)game, 0);
         game_set_chars_active((u8 *)game, 1);
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C9F0));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C9F0));
         obj->state++;
         break;
     case 0x29:
@@ -760,7 +760,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         ((struct DdfGame *)gGamePtr)->charB->flags36 &= 0xFFFB;
         if (ddf_char_falling(game->charB))
         {
-            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3B0));
+            obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C3B0));
             game->flags &= 0xFFFE;
             obj->state = 0x32;
             break;
@@ -784,7 +784,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x2C:
         obj->state++;
     case 0x2D:
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C39C));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C39C));
         obj->state++;
     case 0x2E:
         if (obj_is_ready((struct TransObj *)obj) != 0)
@@ -801,7 +801,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         ((struct DdfGame *)gGamePtr)->charB->flags36 &= 0xFFFB;
         if (ddf_char_falling(game->charA))
         {
-            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3B0));
+            obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C3B0));
             game->flags &= 0xFFFE;
             obj->state++;
             break;
@@ -819,7 +819,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (ddf_char_falling(game->charB))
             break;
         game->flags &= 0xFFFE;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA04));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA04));
         obj->state++;
     case 0x5B:
         if (obj_is_ready((struct TransObj *)obj) != 0)
@@ -827,7 +827,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x64;
         break;
     case 0x64:
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3C4));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C3C4));
         obj->state++;
     case 0x65:
         if (obj_is_ready((struct TransObj *)obj) != 0)
@@ -835,7 +835,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x66;
         break;
     case 0x66:
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3D8));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C3D8));
         obj->state++;
     case 0x67:
         if (obj_is_ready((struct TransObj *)obj) != 0)
@@ -860,7 +860,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             game_set_chars_active((u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
-            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
+            obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
             obj->state = 0x71;
             break;
         }
@@ -906,7 +906,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x64;
         break;
     case 0x78:
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3EC));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C3EC));
         obj->state++;
         break;
     case 0x79:
@@ -926,7 +926,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             game_set_chars_active((u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
-            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
+            obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
             obj->state = 0x7C;
             break;
         }
@@ -935,7 +935,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA2C));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA2C));
         obj->state++;
         break;
     case 0x7B:
@@ -974,12 +974,12 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x78;
         break;
     case 0x82:
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C414));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C414));
         obj->state++;
     case 0x83:
         if (obj_flush_anim(game->win) != 0)
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C428));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C428));
         obj->state++;
     case 0x84:
         if (obj_flush_anim(game->win) != 0)
@@ -1010,7 +1010,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
         obj->state++;
         break;
     case 0x86:
@@ -1064,7 +1064,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x8C;
         break;
     case 0x8C:
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C504));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C504));
         obj->mark = ddf_find_kind(game, 0x11);
         obj->state++;
         break;
@@ -1082,7 +1082,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             game_set_chars_active((u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
-            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
+            obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11CA18));
             obj->state++;
             break;
         }
@@ -1128,7 +1128,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
-        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C9C8));
+        obj_update_scroll((struct TransObj *)obj, (u8 *)DDF_TEXT(0x11C9C8));
         obj->state++;
     case 0x97:
         if (obj_flush_anim(game->win) != 0)

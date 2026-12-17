@@ -187,13 +187,13 @@ struct WorldState
  * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
  * (<= 0), it comes from byte 3 of the battle's 32-byte gTaskPickTable entry, or from
  * gEffectIndexTable when that is unset too. */
-struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, u32 tag, u8 *params)
+struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 *params)
 {
     u8 *sys;
     u8 *flags;
     u8 value;
 
-    task_insert((struct ListNode *)owner, kind, (void *)tag);
+    task_insert((struct ListNode *)owner, kind, tag);
     owner->type = (void *)gTypeB;
     gWorkBuf = params;
     sys = gSys;

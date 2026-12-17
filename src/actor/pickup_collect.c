@@ -9,6 +9,8 @@
 #include "system/agb_main.h"
 #include "structs.h"
 
+struct TileObj;
+
 struct Char {
     u8 filler0[4];
     u32 unk04;
@@ -66,7 +68,7 @@ enum {
    gGamePtr->unk1CB0 and pops up out of the hero until the top of its jump (returns OBJ_DONE).
    Left more than 0x3000 behind its hero it returns OBJ_MISSED. `gravity` is the frame's fall
    speed step, `ctx` gives the ground height (view_coord). */
-u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     struct Char *hero;
     struct GameState *game;
@@ -169,8 +171,8 @@ u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         obj->velY = obj->velY + fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
-        if (obj->y > (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8) {
-            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
+        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8) {
+            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return OBJ_KEEP;
@@ -184,7 +186,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
    touched by its hero it plays SE_PICKUP, adds one to the counter at gGamePtr->unk1CB0 and pops up
    out of the hero until the top of its jump (returns OBJ_DONE). Unlike obj_behavior_e1a0 it is
    never missed. `gravity` is the frame's fall speed step, `ctx` gives the ground height. */
-u32 obj_behavior_e160(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg) {
     case OBJ_MSG_START:
@@ -277,8 +279,8 @@ u32 obj_behavior_e160(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8) {
-            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
+        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8) {
+            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return OBJ_KEEP;

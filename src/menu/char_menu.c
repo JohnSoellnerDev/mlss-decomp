@@ -484,12 +484,12 @@ extern u16 gUnk_02000052;   /* BLDALPHA shadow */
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
  * menu object and animation record. screen_obj_destroy is its destructor. */
-struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u32 arg, u32 flags, s32 b, u32 flag)
+struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 flags, s32 b, u32 flag)
 {
     struct WindowChild *child;
     u16 enabledKeys;
 
-    task_insert((struct ListNode *)obj, prio, (u8 *)arg);
+    task_insert((struct ListNode *)obj, prio, arg);
     obj->cls18 = gWindowObjClass;
     obj->flags151 = flags;
     obj->settings180 = gUnk_03000388;
@@ -880,12 +880,12 @@ void window_obj_step(struct WindowObj *obj)
         break;
     case 5:
     {
-        struct WindowChild *owner = (struct WindowChild *)owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u32)gTagTmev);
+        struct WindowChild *owner = (struct WindowChild *)owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u8 *)gTagTmev);
 
         obj->owner24 = owner;
         owner->unk14 = obj;
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x4000);
-        obj->p15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->p220, 0, 0x7000, 0xF, 0);
+        obj->p15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->p220, 0, 0x7000, 0xF, 0);
         obj->byte152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
         if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
@@ -895,7 +895,7 @@ void window_obj_step(struct WindowObj *obj)
         break;
     }
     case 6:
-        obj->sub28 = (struct WindowGfx *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u32)gTagTmap, 0x200, 7);
+        obj->sub28 = (struct WindowGfx *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u8 *)gTagTmap, 0x200, 7);
         obj->state = 7;
         break;
     case 7:

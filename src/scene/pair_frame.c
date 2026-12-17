@@ -1006,7 +1006,7 @@ void pair_frame_update(struct CtPair *room)
                 }
             }
         }
-        mark_link_entry((struct PairObj *)room, (u32)room->subs[0]);
+        mark_link_entry((struct PairObj *)room, (struct Obj *)room->subs[0]);
         if (!(room->flags2B8 & 0x10))
         {
             if (!locked)

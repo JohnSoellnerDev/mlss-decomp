@@ -119,7 +119,7 @@ void set_class_e0c0(struct TransObj *obj, u32 flags)
  * stores kind in its sprite pair and creates the sprite. Returns obj. */
 struct TransObj *set_class_e0c0_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->klass30 = gTransitionClassE0c0;
     obj->unk34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -221,7 +221,7 @@ void set_class_e140(struct TransObj *obj, u32 arg)
 /* Initialises obj from record, gives it the class-E140 behaviour table with the given kind, sets its +0x24 flag byte to 1, and returns obj. */
 struct TransObj *set_class_e140_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->klass30 = gClassE140;
     obj->unk34.pair.kind = kind;
     obj->unk24.byte = 1;
@@ -275,7 +275,7 @@ void set_class_e300(struct TransObj *obj, u32 arg)
  * object starts at its own offset. */
 struct TransObj *set_class_e300_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->klass30 = gClassE300;
     obj->unk3C.half = kind;
     obj->unk34.pair.kind = 0;
@@ -301,7 +301,7 @@ void set_class_e340(struct TransObj *obj, u32 flags)
    Returns obj. */
 struct TransObj *obj_set_class_e340_val(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->klass30 = gClassE340;
     obj->unk34.pair.kind = kind;
     return obj;
@@ -341,7 +341,7 @@ void set_class_e180(struct TransObj *obj, u32 record)
  * sprite pair and clears the byte at unk24. Returns obj. */
 struct TransObj *set_class_e180_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->klass30 = gClassE180;
     obj->unk34.pair.kind = kind;
     obj->unk24.byte = 0;
@@ -365,7 +365,7 @@ void set_class_e1c0(struct TransObj *obj, u32 flags)
  * gClassE1c0 and its kind, clears unk24 and creates its sprite. Returns obj. */
 struct TransObj *set_class_e1c0_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->klass30 = gClassE1c0;
     obj->unk34.pair.kind = kind;
     obj->unk24.byte = 0;
@@ -398,7 +398,7 @@ void obj_setup_e200(struct TransObj *obj, u32 arg)
  * sprite kind, and creates its sprite. Returns obj. */
 struct TransObj *obj_create_e200(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->klass30 = gClassE200;
     obj->unk34.pair.kind = kind;
     obj->unk34.pair.unk36 = 0;
@@ -443,7 +443,7 @@ void obj_setup_e240(struct TransObj *obj, u32 flags)
  * 0x26 is set at random (true for 4 in 10 rolls). */
 struct TransObj *obj_create_e240_random(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->klass30 = gClassE240;
     obj->unk34.pair.kind = kind;
     obj->unk34.pair.unk36 = 0;

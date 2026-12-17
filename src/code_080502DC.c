@@ -659,7 +659,7 @@ extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
 void *menu_obj_init(void *obj, u32 a, const void *table, u32 c);
-void *map_obj_start(void *obj, u32 a, const void *table, u32 c, s32 x, s32 y, void *d);
+void *map_obj_start(void *obj, u32 a, u8 *table, u32 c, s32 x, s32 y, void *d);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
 extern u8 gWindowCreateBlockTag[];

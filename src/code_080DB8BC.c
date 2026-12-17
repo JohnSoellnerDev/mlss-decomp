@@ -11,6 +11,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 #define POSE_MIRROR 0x40 /* ActorPose.byte11 bit 6 */
 
 #define SFX_HOP 0x8D       /* set_slot_value id: the obj's hop sound */
@@ -97,10 +99,10 @@ u32 part_lookup_clear_81(struct ActorObj *obj, u32 a, u32 b)
 }
 
 /* Stops song 0x81, then calls partner_link_update(obj, a, b) and returns its result. */
-u32 part_unlink_clear_81(struct ActorObj *obj, u32 a, u32 b)
+u32 part_unlink_clear_81(struct ActorObj *obj, struct PartnerObj *a, u32 b)
 {
     sound_stop_song(0x81);
-    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)a, b);
+    return partner_link_update((struct PartnerObj *)obj, a, b);
 }
 
 /* Starts the obj's hop to 52 pixels right of its owner's part target, landing at that target's

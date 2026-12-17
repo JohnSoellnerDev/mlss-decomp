@@ -299,7 +299,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
  * pending. With flag bit 2 set the sprite is replaced at once by the one its kind (flag
  * bits 3-5, gSpriteSelectAnimTable) selects, with the shadow attributes if there are any.
  */
-void obj_replace_sprite(u8 *obj, u32 sprite_ids, u32 anim_ids, u32 codes)
+void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes)
 {
     u8 *flags;
     u8 f;
@@ -315,7 +315,7 @@ void obj_replace_sprite(u8 *obj, u32 sprite_ids, u32 anim_ids, u32 codes)
     replace_now = (f = *flags) & 4;
     if (replace_now == 0)
     {
-        obj_create_sub((struct FieldObj *)obj, (const u16 *)sprite_ids, (const u16 *)anim_ids, (void *)codes);
+        obj_create_sub((struct FieldObj *)obj, sprite_ids, anim_ids, codes);
         if (*(u16 *)(obj + 0x218) == 0x8000)
         {
             return;

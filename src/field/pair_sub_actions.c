@@ -451,10 +451,10 @@ void dma_tile_frame(struct TileCtx *ctx, struct PairSub *sub)
 /* Marks the link slot for entry idx as used in the low nibble of obj->maskFA. The first time a slot
  * is marked, its layer-3 entries are loaded and slot 0x53 is set. Slots that are already marked, and
  * entries with no link slot, do nothing. */
-void mark_link_entry(struct PairObj *obj, u32 idx)
+void mark_link_entry(struct PairObj *obj, struct Obj *idx)
 {
     struct LinkBits { u8 low : 4; u8 high : 4; } __attribute__((packed));
-    s32 linkIdx = obj_link_index((struct Obj *)idx);
+    s32 linkIdx = obj_link_index(idx);
     if (linkIdx >= 0)
     {
         struct LinkBits *linkMask = (struct LinkBits *)&obj->maskFA;

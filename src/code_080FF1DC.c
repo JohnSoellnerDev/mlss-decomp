@@ -326,7 +326,7 @@ void hero_select_target(void)
         nameTable = (u32 ***)target->tableF0;
         show_slot4_text_centered((void *)(*(*nameTable)[sys[0x8C0]]));
         status_anim_start();
-        set_status_entry(1, 0, 0);
+        set_status_entry(1, (struct Obj *)(0), 0);
         clear_world_effect();
         refresh_world_object((struct WorldObj *)target, 0xD);
         set_world_mode_byte(2);
@@ -582,7 +582,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 clear_world_effect();
                 refresh_world_object((struct WorldObj *)best, 0xD);
                 status_anim_start();
-                set_status_entry(1, 0, 0);
+                set_status_entry(1, (struct Obj *)(0), 0);
                 set_world_mode_byte(5);
                 ((struct FigRowBits *)&active->flags110)->row = sel + 3;
                 gWorld->mode2BD = 2;
@@ -877,7 +877,7 @@ void hero_select_frame(struct MenuOwner *owner)
         }
 
         status_anim_start();
-        set_status_entry(1, 0, 0);
+        set_status_entry(1, (struct Obj *)(0), 0);
         clear_world_effect();
         if (target != NULL)
         {
@@ -1274,7 +1274,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             set_world_effect(0);
             release_slot4_tiles();
             status_anim_wait();
-            set_status_entry(gWorld->cursorB33E, (u32)gWorld->table31C, 0);
+            set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_cursor;
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
         }
@@ -1287,7 +1287,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             gWorld->cursor342 |= 0x80;
             set_world_mode_byte(0);
             status_anim_wait();
-            set_status_entry(gWorld->cursorB33E, (u32)gWorld->table31C, 0);
+            set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_step;
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
         }
@@ -1297,7 +1297,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         set_world_mode_byte(3);
         set_world_effect(1);
         status_anim_wait();
-        set_status_entry(gWorld->cursorB33E, (u32)gWorld->table31C, 0);
+        set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
         queue_obj_upload_entry();
         *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_pick_step;
         owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
@@ -1307,7 +1307,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         set_world_mode_byte(6);
         set_world_effect(2);
         status_anim_wait();
-        set_status_entry(gWorld->cursorB33E, (u32)gWorld->table31C, 0);
+        set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
         *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
         owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
         break;

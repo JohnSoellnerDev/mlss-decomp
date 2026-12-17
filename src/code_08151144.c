@@ -510,7 +510,7 @@ void scene_setup(s32 scene)
     case 1:
         init_obj_09a8(0, 0, 0, 0);
         state = heap_alloc2(0x70, 0, gHeapTagSceneKind1, 0);
-        obj_scene_init(state, 8, (u32)gHeapTagSceneKind1);
+        obj_scene_init(state, 8, (u8 *)gHeapTagSceneKind1);
         break;
     case 2:
         init_obj_09a8(0, 0, 0, 0);
@@ -520,7 +520,7 @@ void scene_setup(s32 scene)
     case 3:
         init_obj_09a8(0, 0, 0, 0);
         state = heap_alloc2(0x54, 0, gHeapTagSceneKind3, 0);
-        scene_build_hud(state, 8, (u32)gHeapTagSceneKind3);
+        scene_build_hud(state, 8, (u8 *)gHeapTagSceneKind3);
         break;
     case 4:
         init_obj_09a8(0, 0, 0, 0);

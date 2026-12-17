@@ -17,6 +17,8 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 /* pose->flags: the current animation has finished */
 #define POSE_ANIM_DONE 8
 
@@ -296,10 +298,10 @@ u32 actor_vanish_if_slot_missing(struct ActorObj *obj, u32 slot)
 
 /* Spawns effect 0x1E01 at the actor's base position, links it to the other entry
    (with link byte 0xFF), then releases the actor. Returns 0. */
-u32 actor_link_and_release(struct ActorObj *obj, u32 other)
+u32 actor_link_and_release(struct ActorObj *obj, struct PartnerObj *other)
 {
     effect_spawn_at(0x1E01, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, other, 0xFF);
     obj_release((struct PoolObj *)obj);
     return 0;
 }
@@ -358,10 +360,10 @@ u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32
 
 /* Links the object to the partner it was handed (partner_link_update with mode 0xFF, no effect)
    and sets param9C; returns 0. */
-u32 actor_set_speed_link(struct ActorObj *obj, u32 other)
+u32 actor_set_speed_link(struct ActorObj *obj, struct PartnerObj *other)
 {
     obj->param9C = 1;
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, other, 0xFF);
     return 0;
 }
 

@@ -4,6 +4,8 @@
 #include "global.h"
 
 struct ActorObj;
+struct PartnerObj;
+struct Actor;
 
 /* Place-step actors: phase-based placements, approach and slide-fire states, random child throws and placement moves. */
 
@@ -31,10 +33,10 @@ void drift_back_then_index(struct ActorObj *obj);
 void action_move_speed300_then_wait(struct ActorObj *obj);
 void keep_index_then_wait(struct ActorObj *obj);
 s32 lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b);
-s32 unlink_then_move_end(struct ActorObj *obj, u32 partner);
+s32 unlink_then_move_end(struct ActorObj *obj, struct PartnerObj *partner);
 void stop_when_pose_active_b(struct ActorObj *obj);
 s32 lookup_part_b_then_prep(struct ActorObj *obj);
-s32 unlink_then_step_64c8(struct ActorObj *obj, u32 partner);
+s32 unlink_then_step_64c8(struct ActorObj *obj, struct PartnerObj *partner);
 void stop_when_pose_active_c(struct ActorObj *obj);
 void pose_action7_place_then_move(struct ActorObj *obj);
 void pose_action5_prep_then_effect(struct ActorObj *obj);
@@ -43,7 +45,7 @@ void child_gone_place_notify(struct ActorObj *obj);
 void shrink_then_finish(struct ActorObj *obj);
 void place_then_wait_slide_b(struct ActorObj *obj);
 void place_then_wait_slide_a(struct ActorObj *obj);
-u32 lookup_slot_place_finish(struct ActorObj *obj, u32 slot);
+u32 lookup_slot_place_finish(struct ActorObj *obj, struct Actor *slot);
 void stop_when_pose_active_d(struct ActorObj *obj);
 s32 step_to_anim_0a(struct ActorObj *obj);
 s32 set_counter_by_owner_slot(struct ActorObj *obj);

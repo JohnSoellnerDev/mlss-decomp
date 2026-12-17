@@ -826,10 +826,10 @@ u32 obj_lookup_slot(struct ActorObj *obj, u32 a, u32 b)
 
 /* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update
    with the given mode. Set as handler58 of a part once it has spawned. */
-u32 obj_lookup_part(struct ActorObj *obj, u32 partner, u32 mode)
+u32 obj_lookup_part(struct ActorObj *obj, struct PartnerObj *partner, u32 mode)
 {
     sound_stop_song(0x81);
-    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, mode);
+    return partner_link_update((struct PartnerObj *)obj, partner, mode);
 }
 
 /* Once the current animation is done (pose flag 8), spawns a 0x4070 child 12 pixels above this object,

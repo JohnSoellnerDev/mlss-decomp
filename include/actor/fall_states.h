@@ -5,6 +5,7 @@
 
 struct ActorObj;
 struct FxTask;
+struct Actor;
 
 /* Drop, fall and spawn-child states of actors, including the aimed child trail and the recoil from a slot. */
 
@@ -25,7 +26,7 @@ void obj_begin_fall_to_owner(struct ActorObj *obj);
 void obj_begin_fall_to_owner_alt(struct ActorObj *obj);
 void obj_pose_active_idle_arrive(struct ActorObj *obj);
 void obj_float_offscreen_finish(struct ActorObj *obj);
-u32 obj_slot_found_recoil_kids(struct ActorObj *obj, u32 slot);
+u32 obj_slot_found_recoil_kids(struct ActorObj *obj, struct Actor *slot);
 u32 sprite_state_chain_d(struct ActorObj *obj);
 u32 sub_080DDE9C(struct ActorObj *obj);
 u32 sub_080DDEA8(struct ActorObj *obj);

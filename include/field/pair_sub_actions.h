@@ -7,6 +7,7 @@ struct PairObj;
 struct PairSub;
 struct SceneObj;
 struct TileCtx;
+struct Obj;
 
 /* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of both members. */
 
@@ -26,7 +27,7 @@ u32 entry_table_value(struct PairObj *obj, u32 idx);
 void shift_and_advance_pair_subs(struct PairObj *obj, u32 subMask);
 void advance_pair_frames(struct PairObj *obj, u32 unitMask);
 void dma_tile_frame(struct TileCtx *ctx, struct PairSub *sub);
-void mark_link_entry(struct PairObj *obj, u32 idx);
+void mark_link_entry(struct PairObj *obj, struct Obj *idx);
 void scan_ledge_contact(struct PairObj *pair, struct PairSub *sub);
 void call_9a20_pair(struct PairObj *obj, u32 mode);
 void set_sub_pair_action(struct PairObj *obj, u32 unused, u32 flag);

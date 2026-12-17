@@ -21,6 +21,7 @@ struct PhaseScreen;
 struct PosXY;
 struct ProjObj;
 struct TimeBar;
+struct ObjList;
 
 /* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and brothers, shots and orbiters, and the screen state machine. */
 
@@ -69,16 +70,16 @@ void obj_frame_update(struct GridObj *obj);
 void obj_set_dir_to_point(u32 unused0, struct GridObj *obj, s32 x, s32 y);
 void obj_copy_end_points(struct GridObj *obj);
 void obj_set_mode_if_flag8(struct GridObj *obj);
-void obj_set_child_tables_28_2c(struct GridObj *obj, u32 table_a, u32 table_b);
-void obj_set_child_tables(struct Phase4Obj *obj, u32 mario_table, u32 luigi_table);
+void obj_set_child_tables_28_2c(struct GridObj *obj, void *table_a, void *table_b);
+void obj_set_child_tables(struct Phase4Obj *obj, void *mario_table, void *luigi_table);
 void obj_phase4_child_setup(struct Phase4Sub *sub, u32 score);
 void obj_class_eb28_free(struct GridObj *obj, u32 free_flag);
 void obj_class_eb38_destroy(struct GridObj *obj, u32 flags);
-struct GridObj *init_vt_08cdeb38(struct GridObj *obj, u32 table, u32 x, u32 y);
+struct GridObj *init_vt_08cdeb38(struct GridObj *obj, const void *table, u32 x, u32 y);
 void obj_reset_flags(struct GridObj *obj);
 void obj_class_eb48_destroy(struct GridObj *obj, u32 flags);
-struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, u32 a2, u32 a3);
-void obj_step_remove_when_done(struct GridObj *obj, u32 list);
+struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, const void *a2, u32 a3);
+void obj_step_remove_when_done(struct GridObj *obj, struct ObjList *list);
 void obj_class_eb58_destroy(struct GridObj *obj, u32 flags);
 struct GridObj *init_vt_08cdeb58(struct GridObj *obj, u32 anim, u32 x, u32 y, u32 z);
 s32 avg_fields_sdiv15_a(void *rope);
@@ -118,7 +119,7 @@ void sub_0816C114(u8 *obj, s32 delta);
 s32 sub_0816C11C(u8 *obj);
 void sub_0816C130(u8 *obj);
 void sub_0816C138(struct ObjChildren *obj, u32 freeObj);
-void sub_0816C180(struct ObjWithVt *obj, u32 list);
+void sub_0816C180(struct ObjWithVt *obj, struct ObjList *list);
 void obj_destroy_eb98(u8 *obj, u32 flags);
 u8 *obj_init_sprite_offset(u8 *obj, s32 *pos, s32 offX, s32 offZ);
 void obj_init_fields_8c_load(u8 *obj, u32 a1, u16 a2);

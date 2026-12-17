@@ -10,7 +10,7 @@ struct Owner;
 
 /* Scene task: its setup, per-frame update, object ticking and move-node commands. */
 
-struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u32 data);
+struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u8 *data);
 void free_task_state(struct ObjTask *task, u32 kind);
 void task_update(u8 *task);
 void task_slot_write(u8 *task, u8 slot, u32 script);

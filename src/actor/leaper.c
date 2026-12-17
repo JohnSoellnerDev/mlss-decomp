@@ -9,6 +9,8 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 
+struct InitRecord;
+
 struct Char {
     u8 filler0[4];
     u32 unk04;
@@ -32,7 +34,7 @@ struct SubFlagBits {
     u8 f4 : 2;
     u8 f6 : 2;
 };
-void obj_init_from_record(void *obj, u32 arg);
+void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
 
@@ -88,7 +90,7 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
 {
     struct SubObj *sprite;
 
-    obj_init_from_record(obj, initArg);
+    obj_init_from_record(obj, (struct InitRecord *)initArg);
     obj->klass = gTransitionClassE080;
     obj->kind = kind;
     obj_create_sprite(obj, 0);

@@ -15,6 +15,8 @@
 #include "script/scene_task.h"
 #include "system/agb_main.h"
 
+struct ScriptObj;
+
 u32 apply_obj_mode(void *, void *, void *);
 u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
 u32 branch_if_list_entry(void *, void *, void *, void *);
@@ -28,10 +30,10 @@ u32 cmd_latch_when_free(void *, void *);
 u32 cmd_latch_when_ready(void *, void *);
 u32 cmd_list_mode(void *, void *, void *);
 u32 cmd_list_toggle(void *, void *, void *);
-u32 cmd_obj_op_ae49(void *, void *, void *);
+u32 cmd_obj_op_ae49(void *, struct ScriptObj *, void *);
 u32 cmd_obj_setup_global(void *, void *, void *);
-u32 cmd_object_op_cur(void *, void *, void *);
-u32 cmd_place_obj_flags3(void *, void *, void *);
+u32 cmd_object_op_cur(void *, struct ScriptObj *, void *);
+u32 cmd_place_obj_flags3(void *, struct ScriptObj *, void *);
 u32 cmd_place_obj_sync(void *, void *, void *);
 u32 cmd_place_object(void *, void *, void *);
 u32 cmd_place_slot_flags(void *, void *, void *);
@@ -663,7 +665,7 @@ u8 cmd_reward_or_update(struct OwnerObj *obj, u32 rec, u32 *cmd, u32 vars)
 /* Script command: find a slot by the record's key (the largest key for mode 0,
    the smallest for mode 1, the widest span for mode 2) and store its result in
    the record's variable. */
-u32 cmd_find_slot_set_var(struct OwnerObj *obj, u8 *var, s16 *rec, u32 ctx)
+u32 cmd_find_slot_set_var(struct OwnerObj *obj, u8 *var, s16 *rec, u8 *ctx)
 {
     u32 value;
 
@@ -679,17 +681,17 @@ u32 cmd_find_slot_set_var(struct OwnerObj *obj, u8 *var, s16 *rec, u32 ctx)
         value = slot_widest_span(obj, *(s32 *)(rec + 4));
         break;
     }
-    set_var((u8 *)ctx, var + 0x18, obj->state + 0x1794, var + 0xA8, rec[0], value);
+    set_var(ctx, var + 0x18, obj->state + 0x1794, var + 0xA8, rec[0], value);
     return 1;
 }
 
 /* Script command 0x64: sets the variable named by args[0] to one field of a slot (slot index in
    args[2], the field selector a 32-bit value at args + 4), then returns 1 to carry on. */
-u32 cmd_slot_get_set_var(struct OwnerObj *obj, u8 *thread, s16 *args, u32 frame)
+u32 cmd_slot_get_set_var(struct OwnerObj *obj, u8 *thread, s16 *args, u8 *frame)
 {
     u32 value = slot_get_field(obj, args[2], *(s32 *)(args + 4));
 
-    set_var((u8 *)frame, thread + 0x18, obj->state + 0x1794, thread + 0xA8, args[0], value);
+    set_var(frame, thread + 0x18, obj->state + 0x1794, thread + 0xA8, args[0], value);
     return 1;
 }
 

@@ -16,6 +16,8 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 // The spawned child takes over two flag bits of its parent (kind is set by the caller).
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
 {
@@ -226,9 +228,9 @@ void obj_begin_move_to_params(struct ActorObj *obj)
 
 /* Unlinks obj from its partner, makes it the first object of its group (index 0), and moves it on to
    obj_begin_move_to_params. Used as the handler58 callback. */
-u32 obj_unlink_reset(struct ActorObj *obj, u32 partner, u32 mode)
+u32 obj_unlink_reset(struct ActorObj *obj, struct PartnerObj *partner, u32 mode)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, mode);
+    partner_link_update((struct PartnerObj *)obj, partner, mode);
     obj->index = 0;
     obj->state = obj_begin_move_to_params;
     return 0;

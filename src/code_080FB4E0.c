@@ -372,12 +372,12 @@ void owner_destroy(struct Owner *owner, u32 arg)
 /* Constructor of the Owner task (the counterpart of owner_destroy): inserts it in the task list,
    allocates and clears its 0x9A8-byte state block and points the var block's text tables at
    set 2. */
-struct Owner *owner_create(struct Owner *owner, u32 prio, u32 arg)
+struct Owner *owner_create(struct Owner *owner, u32 prio, u8 *arg)
 {
     u8 *state;
     struct VarBlockText *vars;
 
-    task_insert((struct ListNode *)owner, (u8)prio, (u8 *)arg);
+    task_insert((struct ListNode *)owner, (u8)prio, arg);
     owner->type = (u32)gOwnerTypeCreateDestroy;
     owner->entry = 0;
     owner->aux = 0;

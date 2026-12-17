@@ -1214,16 +1214,16 @@ void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 hide)
 }
 
 /* Writes value as a screen entry through the world's camera (gWorld->camera). */
-void unknown_code_08080474(u32 value)
+void unknown_code_08080474(struct SpriteObj *value)
 {
-    write_screen_entry(gWorld->camera, (struct SpriteObj *)value);
+    write_screen_entry(gWorld->camera, value);
 }
 
 /* Writes the entry's screen offsets for the world camera (see write_entry_offsets). The fifth argument is
  * passed on unchanged: write_entry_offsets does not read it. */
-void write_entry_offsets_camera(u32 entry, u32 x, u32 y, u32 z, u32 unused)
+void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused)
 {
-    write_entry_offsets(gWorld->camera, (u16 *)entry, x, y, z, unused);
+    write_entry_offsets(gWorld->camera, entry, x, y, z, unused);
 }
 
 struct SlotFlags

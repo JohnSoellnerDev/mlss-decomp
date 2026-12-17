@@ -787,7 +787,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
             void *list4 = obj->unk1C;
             list_insert(list4, obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0), 0x1002, gObjScript08215338));
         }
-        obj_set_child_tables(obj, (u32)gObjScript0821535e, (u32)gObjScript0821536a);
+        obj_set_child_tables(obj, (void *)gObjScript0821535e, (void *)gObjScript0821536a);
     }
     else
     {
@@ -807,7 +807,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
             void *list4 = obj->unk1C;
             list_insert(list4, obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0), 0x1002, gObjScript08215318));
         }
-        obj_set_child_tables(obj, (u32)gObjScript08215346, (u32)gObjScript08215352);
+        obj_set_child_tables(obj, (void *)gObjScript08215346, (void *)gObjScript08215352);
     }
     p = (s32 *)rope_path_init(heap_alloc2(0x238, 0, gHeapTagPath, 0), 0x20, 0xE8, 0x600);
     obj->path40 = (struct GridObj *)p;

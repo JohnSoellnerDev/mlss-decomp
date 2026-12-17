@@ -13,6 +13,9 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 
+struct InitRecord;
+struct TileObj;
+
 struct Char {
     u8 filler0[4];
     u32 unk04;
@@ -38,7 +41,7 @@ struct SubFlagBits {
 extern const u8 gClassE380[];
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void obj_init_from_record(void *obj, u32 arg);
+void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
 void obj_release_sprite(void *obj);
@@ -111,7 +114,7 @@ enum {
    the puff's unkE and to each of its four 2-bit fields at +0x1F). */
 struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind)
 {
-    obj_init_from_record(obj, initArg);
+    obj_init_from_record(obj, (struct InitRecord *)initArg);
     obj->klass = (struct E0E0Table *)gClassE380;
     obj->kind = kind;
     obj->unk34 = 0;
@@ -270,7 +273,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
 {
     struct SubObj *sprite;
 
-    obj_init_from_record(obj, initArg);
+    obj_init_from_record(obj, (struct InitRecord *)initArg);
     obj->klass = gClassE100;
     obj->kind = kind;
     obj_create_sprite(obj, 0);
@@ -326,7 +329,7 @@ enum {
    each frame, sends OBJ_MSG_HERO_PASSED to every hero whose x is past its own; once both are past, it is
    done (returns OBJ_DONE) when both heroes are in state 8. OBJ_MSG_E0E0_TRIGGER plays SE_E0E0_TRIGGER
    and switches it to its triggered sprite (0x2F, or 0x3C without a sprite of its own). */
-u32 obj_behavior_e0e0(struct E0E0Char *obj, u32 ctx, u32 unused2, u32 unused3, u8 msg)
+u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u32 unused3, u8 msg)
 {
     struct E0E0Char *hero;
     struct SubObj *sprite;
@@ -367,7 +370,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, u32 ctx, u32 unused2, u32 unused3, u
         if (obj->unk38 > 1)
             obj->unk24 = E0E0_WAIT_HEROES;
         /* stand on the ground height under it (whole pixels, to 8.8 fixed point) */
-        obj->unk08 = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
+        obj->unk08 = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
         return OBJ_KEEP;
     case E0E0_WAIT_HEROES:
         if (((struct E0E0Char *)gGamePtr->charA)->unk24 != 8 || ((struct E0E0Char *)gGamePtr->charB)->unk24 != 8)

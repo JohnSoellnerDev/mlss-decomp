@@ -12,6 +12,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
@@ -279,9 +281,9 @@ void side_walk_obj_index_zero_action4(struct ActorObj *obj)
 }
 
 /* Links obj to arg with mode 0xFF, then hands obj over to obj_wave_drift. Always returns 0. */
-u32 obj_lookup_part_to_drift(struct ActorObj *obj, u32 arg)
+u32 obj_lookup_part_to_drift(struct ActorObj *obj, struct PartnerObj *arg)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)arg, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, arg, 0xFF);
     obj->state = obj_wave_drift;
     return 0;
 }
@@ -403,9 +405,9 @@ void obj_action2_then_fall_d408(struct ActorObj *obj)
 /* Links the actor to the part found by the lookup (partner_link_update, mode 0xFF), then goes on
    to the move state for its side: sides 0 to 2 each have their own move state, any other side
    goes straight to the countdown. Always returns 0. */
-u32 obj_lookup_part_pick_state(struct ActorObj *obj, u32 part)
+u32 obj_lookup_part_pick_state(struct ActorObj *obj, struct PartnerObj *part)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)part, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, part, 0xFF);
     switch (obj->paramA8)
     {
     case 0:

@@ -1251,7 +1251,7 @@ void state_menu_alloc_scene(struct Owner *owner)
         *(s16 *)(work + WORK_WIPE_POINT + 2) = screenY;
         *(s16 *)(work + WORK_WIPE_POINT + 4) = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
-        world->scene = spawn_kind_sprite(task, 7, (u32)gSceneTable0820218c, 15, 360,
+        world->scene = spawn_kind_sprite(task, 7, (u8 *)gSceneTable0820218c, 15, 360,
                                          (u32)(gWorkBuf + WORK_WIPE_POINT), signedTimer, 0x37, (void (*)(u32))menu_init_clear);
         owner->state = state_menu_clear_vram;
     }

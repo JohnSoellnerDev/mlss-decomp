@@ -1073,7 +1073,7 @@ void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
    (gUnk_03000E00, copied to gUnk_03000E04 for the HBlank effect): the map's three gradient colours
    (from gMapPalettesA/B, at the scanlines in gUnk_083B9384) are blended line by line, and the rest of the
    table repeats the last colour. Sets scroll[0x1C] to 1 when the map has a gradient (entry != 0xFF). */
-u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u32 arg, u16 mapId)
+u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
 {
     u16 tableIdx;
     u16 **lineSrc;
@@ -1098,7 +1098,7 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u32 arg, u16 mapId)
     s16 g;
     s16 b;
 
-    task_insert((struct ListNode *)scroll, kind, (u8 *)arg);
+    task_insert((struct ListNode *)scroll, kind, arg);
     *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
     scroll[0x1C] = 0;
     tableIdx = mapId * 3;

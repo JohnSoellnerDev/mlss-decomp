@@ -5,6 +5,7 @@
 
 struct Actor;
 struct ActorObj;
+struct PartnerObj;
 
 /* Pose-driven actor states for shots and drifts: contact checks, timers, and spawning of effects and child projectiles. */
 
@@ -28,7 +29,7 @@ void obj_wait_ready_action2_external(struct ActorObj *obj);
 void obj_pose_active_choose_motion(struct ActorObj *obj);
 void obj_pose_active_spawn_child_b(struct ActorObj *obj);
 s32 obj_query_part_place_and_finish(struct ActorObj *obj);
-s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, u32 partner);
+s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, struct PartnerObj *partner);
 void obj_pose_active_action1_timer8(struct ActorObj *obj);
 void obj_index_zero_slot_action4(struct ActorObj *obj);
 void obj_index_zero_slot_action4_b(struct ActorObj *obj);

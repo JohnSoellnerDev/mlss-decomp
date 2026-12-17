@@ -35,7 +35,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board);
 void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board);
 struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list);
 void obj_update_sprite_mode(struct SlotObj *obj, struct SlotOwner *owner, u32 x, u32 y);
-struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg);
+struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg);
 void slot_hud_obj_run_state(struct SlotObj *obj);
 void slot_hud_obj_run_stage(struct SlotObj *obj);
 void obj_phase_slide_a(struct SlideHud *obj);

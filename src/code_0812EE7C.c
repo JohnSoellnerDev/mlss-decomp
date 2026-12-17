@@ -745,9 +745,9 @@ void sub_081302FC(struct MenuSub *menu)
 }
 
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class (gSubCallbacks). Returns sub. */
-void *init_menu_sub_view(void *sub, u8 prio, u32 data)
+void *init_menu_sub_view(void *sub, u8 prio, u8 *data)
 {
-    task_insert(sub, prio, (u8 *)data);
+    task_insert(sub, prio, data);
     ((struct MenuSub *)sub)->cb18 = gSubCallbacks;
     return sub;
 }
@@ -801,7 +801,7 @@ extern u16 gUnk_0300100C;
 extern const u8 gRomObjCurRec[];
 extern u16 gUnk_02000008;
 extern const s16 gRomObjPairs[];
-struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u32 data)
+struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
 {
     u8 *sys;
     u16 *tilemap;
@@ -819,7 +819,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u32 data)
     const u8 *pal;
     void (*copy)(const void *, void *, u32);
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->classData = gClassStatusObj;
     clear_anim_record((struct AnimRec *)obj->animRecord);
     *(u16 *)0x02000000 = 0;

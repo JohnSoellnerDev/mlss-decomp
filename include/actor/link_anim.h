@@ -6,6 +6,7 @@
 struct ActorObj;
 struct SpriteEntry;
 struct SpriteObj;
+struct Actor;
 
 /* Link-animation actors: the pair-link shots and their hit handlers, plus the sprite callbacks that drive them. */
 
@@ -20,7 +21,7 @@ void link_actor_if_free(struct SpriteObj *obj);
 s32 update_positions_to_target(struct SpriteObj *obj);
 void set_anim_14_spawn_child(struct SpriteObj *obj);
 void tick_mode_and_remove_when_low(struct SpriteObj *shot);
-s32 slot_step_or_remove(struct SpriteObj *shot, u32 hero);
+s32 slot_step_or_remove(struct SpriteObj *shot, struct Actor *hero);
 void timer_spawn_child_402f(struct SpriteObj *obj);
 void pick_side_random_then_anim(struct SpriteObj *obj);
 void spawn_child_4030_with_nodes(struct SpriteObj *obj);
@@ -40,7 +41,7 @@ void set_cb_if_no_target(struct SpriteObj *obj);
 void set_anim_by_alt_flag(struct SpriteObj *obj);
 void anim0_clear_cb_if_active(struct SpriteObj *obj);
 void remove_object(struct SpriteObj *obj);
-u32 destroy_sprite_entry(struct SpriteEntry *entry, u32 partner);
+u32 destroy_sprite_entry(struct SpriteEntry *entry, void *partner);
 void scroll_queue_and_cull(struct SpriteObj *obj);
 void scroll_and_cull(struct SpriteObj *obj);
 void snap_to_world_slot(struct SpriteObj *obj);
@@ -61,7 +62,7 @@ u32 sub_08079FEC(struct SpriteObj *obj);
 u32 sub_08079FF8(struct SpriteObj *obj);
 u32 sub_0807A004(struct SpriteObj *obj);
 u32 sub_0807A010(struct SpriteObj *obj);
-u32 check_and_place(struct SpriteObj *obj, u32 slot);
+u32 check_and_place(struct SpriteObj *obj, struct Actor *slot);
 void place_child_and_clear(struct SpriteObj *obj);
 void remove_if_active(struct SpriteObj *obj);
 void set_anim_3_or_8(struct SpriteObj *obj);

@@ -832,7 +832,7 @@ u8 collide_boxes(struct Obj *obj, struct Obj *other, u16 margin, s8 chanceX, s8 
  * table[0..3]) and calls the wander callback (wander_to_edge or wander_diag) with them, then picks a
  * random frame (u16s at table + 8) for the record and sets the sprite cell from gFrameAttrTable for
  * the facing and sector. */
-void random_cell_setup(struct Obj *obj, u32 callback)
+void random_cell_setup(struct Obj *obj, void (*callback)(struct Obj *, u32, u32))
 {
     u8 *table;
     u8 *rec;
@@ -843,7 +843,7 @@ void random_cell_setup(struct Obj *obj, u32 callback)
     {
         register u16 dist asm("r4") = ((u16 *)(table + 0x30))[rand_below(2, mt19937_next())];
 
-        ((void (*)(struct Obj *, u32, u32))callback)(obj, dist, ((s16 *)table)[rand_below(4, mt19937_next())]);
+        (callback)(obj, dist, ((s16 *)table)[rand_below(4, mt19937_next())]);
     }
     {
         s32 idx = rand_below(4, mt19937_next());
@@ -957,7 +957,7 @@ void box_contacts_aim_at_target(struct Obj *owner, struct Obj *actor, u32 *next)
  * wander_to_edge, then the next state is probe_then_move. */
 void start_wander(u32 unused, struct Obj *obj, u32 *nextState)
 {
-    random_cell_setup(obj, (u32)wander_to_edge);
+    random_cell_setup(obj, (void (*)(struct Obj *, u32, u32))wander_to_edge);
     *nextState = (u32)probe_then_move;
 }
 
@@ -965,28 +965,28 @@ void start_wander(u32 unused, struct Obj *obj, u32 *nextState)
    route_or_move_ad10 as the object's next state. */
 void start_wander_edge_c888(u32 unused, struct Obj *obj, u32 *nextState)
 {
-    random_cell_setup(obj, (u32)wander_to_edge);
+    random_cell_setup(obj, (void (*)(struct Obj *, u32, u32))wander_to_edge);
     *nextState = (u32)route_or_move_ad10;
 }
 
 /* Starts a random diagonal wander: random_cell_setup moves obj with wander_diag, then the next state is route_or_move_ac90. */
 void start_wander_diag_c8f8(u32 unused, struct Obj *obj, u32 *nextState)
 {
-    random_cell_setup(obj, (u32)wander_diag);
+    random_cell_setup(obj, (void (*)(struct Obj *, u32, u32))wander_diag);
     *nextState = (u32)route_or_move_ac90;
 }
 
 /* Starts a random wander that walks to the edge (wander_to_edge), then the next state is route_or_move_ac90. */
 void start_wander_edge_c8f8(u32 unused, struct Obj *obj, u32 *nextState)
 {
-    random_cell_setup(obj, (u32)wander_to_edge);
+    random_cell_setup(obj, (void (*)(struct Obj *, u32, u32))wander_to_edge);
     *nextState = (u32)route_or_move_ac90;
 }
 
 /* Starts a random diagonal wander on obj, then makes step_move_set_state_4 the next state. */
 void start_wander_diag_b(u32 unused, struct Obj *obj, u32 *nextState)
 {
-    random_cell_setup(obj, (u32)wander_diag);
+    random_cell_setup(obj, (void (*)(struct Obj *, u32, u32))wander_diag);
     *nextState = (u32)step_move_set_state_4;
 }
 
@@ -994,7 +994,7 @@ void start_wander_diag_b(u32 unused, struct Obj *obj, u32 *nextState)
  * step_move_set_state_4 in *nextState. */
 void start_wander_b(u32 unused, struct Obj *obj, u32 *nextState)
 {
-    random_cell_setup(obj, (u32)wander_to_edge);
+    random_cell_setup(obj, (void (*)(struct Obj *, u32, u32))wander_to_edge);
     *nextState = (u32)step_move_set_state_4;
 }
 

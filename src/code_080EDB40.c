@@ -643,7 +643,7 @@ struct MoveTowardArgs
 /* Script command: start moving the entity to a point, keeping its position on args->fixed_axis
    (or not moving on it, when the targets are relative). Speed mode sets the entity's speed first.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u32 record, struct MoveTowardArgs *args)
+u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct MoveTowardArgs *args)
 {
     s32 x;
     s32 y;
@@ -712,7 +712,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u32 record, stru
         args->unk10, *(u16 *)&args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
-        set_flag_a0_2(owner, ent, (u8 *)record, 0);
+        set_flag_a0_2(owner, ent, record, 0);
         return 0;
     }
     return 1;
@@ -734,7 +734,7 @@ struct MoveToSlotArgs
    keeping its own position on args->fixed_axis. Speed mode first converts args->speed to 8.8 and,
    if it isn't 0, sets the entity's speed - from the low half of args->slot, as the game does.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u32 record, struct MoveToSlotArgs *args)
+u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct MoveToSlotArgs *args)
 {
     struct Entity *target;
     s32 x;
@@ -790,7 +790,7 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u32 record, struct
         *(u16 *)&args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
-        set_flag_a0_2(owner, ent, (u8 *)record, 0);
+        set_flag_a0_2(owner, ent, record, 0);
         return 0;
     }
     return 1;

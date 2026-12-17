@@ -9,6 +9,7 @@ struct DigitPair;
 struct DigitPanel;
 struct EffectObj;
 struct StageObj;
+struct ChaseLine;
 
 /* Stack minigame: stacking parts, spread and chase states, and the stage object with its counter. */
 
@@ -21,8 +22,8 @@ void obj_aim_children(struct ChildObj *obj);
 struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y, s32 yStep);
 void obj_move_child_step(struct ChildObj *stack);
 void obj_sync_children_pos(struct ChildObj *stack);
-s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *right);
-struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data);
+s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, void *left, void *right);
+struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data);
 void obj_step_stages(struct StageObj *game);
 void obj_step_children(struct ChildObj *obj);
 void obj_step_stage2(struct StageObj *obj);

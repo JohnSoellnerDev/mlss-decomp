@@ -224,9 +224,9 @@ void obj_pose_update_if_active_c(struct ActorObj *obj)
 /* Looks up slot's result for obj. When it is 0, the hop stops: dx reverses and halves (a bounce), dy and
  * dh are cleared, obj moves on to anim_steps_obj_move_step_b and its sprite action is cancelled (-1).
  * Returns the lookup result. */
-u32 obj_start_move_if_zero_b(struct ActorObj *obj, u32 slot)
+u32 obj_start_move_if_zero_b(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 result = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    u32 result = lookup_slot((struct Actor *)obj, slot);
 
     if (result == 0)
     {

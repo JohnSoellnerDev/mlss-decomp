@@ -715,7 +715,7 @@ extern u32 gTextHalfPtrs[];
  * bytes), selects the default text tables (entry 0) in the var block, and clears the text layer
  * (gUnk_03000FCC), the slot table (gUnk_03000FC8) and gCurObj bytes 0x26-0x27.
  */
-u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u32 data)
+u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
 {
     u32 vtblCopy[4];
     u8 *baseTask;
@@ -731,7 +731,7 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u32 data)
     {
         baseTask = self + 4;
         *(u8 **)self = baseTask;
-        task_insert((struct ListNode *)baseTask, prio, (u8 *)data);
+        task_insert((struct ListNode *)baseTask, prio, data);
         *(const u8 **)(baseTask + 0x18) = gDefaultTaskDesc;
     }
     task = *(u8 **)self;

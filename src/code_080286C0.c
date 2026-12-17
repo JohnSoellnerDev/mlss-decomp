@@ -718,7 +718,7 @@ void scene_end_begin(struct SceneObj *scene)
     if (scene != 0)
         obj_teardown_subs(scene, 3);
     endObj = heap_alloc2(0x4AC, 0, gTagEndd, 0);
-    status_obj_init(endObj, 8, (u32)gTagEndd);
+    status_obj_init(endObj, 8, (u8 *)gTagEndd);
 }
 
 /* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
@@ -751,7 +751,7 @@ void start_battle_block(struct SceneObj *obj)
         gUnk_03000C78 = (u32)sub_0800063C;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, (u32)gTagBtl, (u8 *)(&obj->saved2AC));
+        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
     }
 }
 

@@ -16,6 +16,8 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
 /* The child takes over bits 5 and 6 of the parent's flag byte at +0x77. */
@@ -309,9 +311,9 @@ s32 obj_query_part_place_and_finish(struct ActorObj *obj)
 
 /* Shot handler: links the partner with mode 0xFF, spawns effect 0x1118 at the object's
    position (base position in whole pixels), then releases the object. Returns 0. */
-s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, u32 partner)
+s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, struct PartnerObj *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
     effect_spawn_at(0x1118, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
     obj_release((struct PoolObj *)obj);
     return 0;

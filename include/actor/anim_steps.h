@@ -4,12 +4,14 @@
 #include "global.h"
 
 struct ActorObj;
+struct Actor;
+struct PartnerObj;
 
 /* Actor jump, fall and pose-animation steps for owner-moved objects and timed motions. */
 
 void obj_load_target_motion(struct ActorObj *obj);
 void obj_wait_then_effect(struct ActorObj *obj);
-u32 obj_lookup_part_then_check(struct ActorObj *obj, u32 a, u32 b);
+u32 obj_lookup_part_then_check(struct ActorObj *obj, struct Actor *a, u32 b);
 u32 obj_to_action2_notify_then_state(struct ActorObj *obj);
 u32 obj_to_clear_timer_action2_notify(struct ActorObj *obj);
 u32 obj_random_action2_or_clear(struct ActorObj *obj);
@@ -30,7 +32,7 @@ void obj_to_state_aaa0_if_active(struct ActorObj *obj);
 void obj_wait_index_notify_anim3(struct ActorObj *obj);
 void obj_wait_prepare_action5_then_state(struct ActorObj *obj);
 void obj_anim5_if_active_then_state(struct ActorObj *obj);
-u32 obj_lookup_part_b(struct ActorObj *obj, u32 slot);
+u32 obj_lookup_part_b(struct ActorObj *obj, struct Actor *slot);
 void obj_to_state_aba4_if_active(struct ActorObj *obj);
 void obj_anim6_pose_update_if_active(struct ActorObj *obj);
 void obj_wait_action6_then_state(struct ActorObj *obj);
@@ -46,7 +48,7 @@ void obj_damp_step_limit(struct ActorObj *obj);
 void obj_fall_step_b(struct ActorObj *obj);
 void obj_pose_update_if_active_b(struct ActorObj *obj);
 void obj_pose_update_if_active_c(struct ActorObj *obj);
-u32 obj_start_move_if_zero_b(struct ActorObj *obj, u32 slot);
+u32 obj_start_move_if_zero_b(struct ActorObj *obj, struct Actor *slot);
 u32 obj_to_start_timed_motion_4(struct ActorObj *obj);
 u32 obj_to_start_timed_motion_2(struct ActorObj *obj);
 u32 obj_random_timed_motion_pick(struct ActorObj *obj);
@@ -75,7 +77,7 @@ void obj_anim3_timer24_then_next(struct ActorObj *obj);
 void obj_list_setup_anim7(struct ActorObj *obj);
 u32 obj_cb_lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 u32 part_lookup_clear_81(struct ActorObj *obj, u32 a, u32 b);
-u32 part_unlink_clear_81(struct ActorObj *obj, u32 a, u32 b);
+u32 part_unlink_clear_81(struct ActorObj *obj, struct PartnerObj *a, u32 b);
 void obj_begin_part_to_owner_x52(struct ActorObj *obj);
 void obj_settle_step_roll_bounces(struct ActorObj *obj);
 void obj_settle_wait_bounce(struct ActorObj *obj);
@@ -118,7 +120,7 @@ void move_states_obj_move_toward_target(struct ActorObj *obj);
 void obj_pose_active_attach_unlink(struct ActorObj *obj);
 void obj_wait_index_then_release_move(struct ActorObj *obj);
 void obj_wait_index_go_idle(struct ActorObj *obj);
-u32 obj_unlink_part(struct ActorObj *obj, u32 partner, u32 mode);
+u32 obj_unlink_part(struct ActorObj *obj, struct PartnerObj *partner, u32 mode);
 void obj_pose_active_release_move(struct ActorObj *obj);
 void actor_return_to_base_steps(struct ActorObj *obj);
 u32 sprite_state_chain_c(struct ActorObj *obj);

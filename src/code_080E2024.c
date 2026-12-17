@@ -83,7 +83,7 @@ extern void fx_script_step();
 void run_command_stream(struct StreamObj *obj);
 void display_pause(void);
 void obj_release_node(struct Rec *rec);
-void write_entry_offsets_camera(struct Rec *rec, s16 a, s16 b, s16 d, u32 e);
+void write_entry_offsets_camera(u16 *rec, s16 a, s16 b, s16 d, u32 e);
 void sprite_set_action(void *obj, u32 a, u32 b, u32 c);
 void effect_spawn_at(u16 cmd, s16 b, s16 c, s16 d, void *owner);
 void release_or_update_rec(struct StreamObj *obj);
@@ -331,7 +331,7 @@ void release_or_update_rec(struct StreamObj *obj)
     u32 doneFlag = rec->flags12 & 8;
     if (doneFlag == 0)
     {
-        write_entry_offsets_camera(rec, obj->unk12, obj->unk14, obj->unk16, doneFlag);
+        write_entry_offsets_camera((u16 *)rec, obj->unk12, obj->unk14, obj->unk16, doneFlag);
     }
     else
     {
@@ -1063,10 +1063,10 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
 /* Initialises a cell object: inserts it into the task list, sets its vtable and
    clears its counters, then fills its two header bytes (unk24: 0xC0 | low nibble
    of unk24arg, then 5) and sets unk26 = 3, unk28 = 6. Returns obj. */
-struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u32 data, u32 unk22arg, u32 unk24arg)
+struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg)
 {
     u8 *byte;
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->vtable = gCellVtable;
     obj->unk20 = 0;
     obj->unk1C = 0;

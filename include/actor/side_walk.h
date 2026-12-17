@@ -4,6 +4,8 @@
 #include "global.h"
 
 struct ActorObj;
+struct PartnerObj;
+struct Actor;
 
 /* Side-walk actors: walks by side, the pair motion and partner pose, fall and launch steps, and drifts off the left edge. */
 
@@ -13,10 +15,10 @@ void actor_spawn_lift_child(struct ActorObj *obj);
 void actor_random_partner_link(struct ActorObj *obj);
 void actor_linear_wave_step(struct ActorObj *obj);
 u32 actor_vanish_if_slot_missing(struct ActorObj *obj, u32 slot);
-u32 actor_link_and_release(struct ActorObj *obj, u32 other);
+u32 actor_link_and_release(struct ActorObj *obj, struct PartnerObj *other);
 void actor_countdown_then_timer(struct ActorObj *obj);
 u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32 arg);
-u32 actor_set_speed_link(struct ActorObj *obj, u32 other);
+u32 actor_set_speed_link(struct ActorObj *obj, struct PartnerObj *other);
 void obj_start_effect_by_side(struct ActorObj *obj);
 void obj_flip_side_walk(struct ActorObj *obj);
 void obj_side_action_timer(struct ActorObj *obj);
@@ -38,7 +40,7 @@ void obj_timer_sprite_move_2(struct ActorObj *obj);
 void obj_timer_sprite_move_3(struct ActorObj *obj);
 void obj_timer_sprite_countdown(struct ActorObj *obj);
 void side_walk_obj_index_zero_action4(struct ActorObj *obj);
-u32 obj_lookup_part_to_drift(struct ActorObj *obj, u32 arg);
+u32 obj_lookup_part_to_drift(struct ActorObj *obj, struct PartnerObj *arg);
 void obj_timer_clear_slot_action6(struct ActorObj *obj);
 void obj_timer_clear_slot_action6_alt(struct ActorObj *obj);
 void obj_index_zero_action4_exit(struct ActorObj *obj);
@@ -47,7 +49,7 @@ u32 obj_random_side_init_b(struct ActorObj *obj);
 void obj_timer_action5_setup(struct ActorObj *obj);
 void obj_action2_then_fall_d70c(struct ActorObj *obj);
 void obj_action2_then_fall_d408(struct ActorObj *obj);
-u32 obj_lookup_part_pick_state(struct ActorObj *obj, u32 part);
+u32 obj_lookup_part_pick_state(struct ActorObj *obj, struct PartnerObj *part);
 void obj_init_pair_motion(struct ActorObj *obj);
 void obj_timer_follow_owner(struct ActorObj *obj);
 void side_walk_obj_timer_spawn_effect(struct ActorObj *obj);
@@ -67,7 +69,7 @@ void obj_wait_then_spawn_child(struct ActorObj *obj);
 void obj_finish_if_active(struct ActorObj *obj);
 void obj_idle_when_active(struct ActorObj *obj);
 void obj_prepare_when_index_clear(struct ActorObj *obj);
-u32 obj_lookup_slot_step(struct ActorObj *obj, u32 slot);
+u32 obj_lookup_slot_step(struct ActorObj *obj, struct Actor *slot);
 u32 obj_owner_callback_step(struct ActorObj *obj);
 void obj_move_to_base_right(struct ActorObj *obj);
 u32 actor_side_walk_steps(struct ActorObj *obj);

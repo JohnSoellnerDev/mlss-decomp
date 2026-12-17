@@ -12,6 +12,8 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 
+struct Actor;
+
 struct SpriteObj
 {
     u8 filler0[0x08];
@@ -355,11 +357,11 @@ u32 sub_0807A010(struct SpriteObj *obj)
 /* Tries to find a free slot for obj with lookup_slot. If none is found, takes obj off its list, clears
  * slot 0xE3, spawns effect 0x2AA6 at obj's position (pixels), releases obj, and sets its main object's
  * phase timer to 1 and unk113 to 1. Returns -1 in that case, else the slot lookup's result. */
-u32 check_and_place(struct SpriteObj *obj, u32 slot)
+u32 check_and_place(struct SpriteObj *obj, struct Actor *slot)
 {
     u32 result;
 
-    result = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    result = lookup_slot((struct Actor *)obj, slot);
     if (result != 0)
     {
         return result;

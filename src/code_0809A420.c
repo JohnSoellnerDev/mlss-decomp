@@ -23,6 +23,8 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 
+struct Actor;
+
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
 {
@@ -285,12 +287,12 @@ void begin_tile_update(struct HeroBody *body)
 
 /* Saves the hero's current state as its sub-state, then looks up the part. If nothing is found, the hero waits in
    run_sub_state, which keeps running the saved sub-state until the state changes. Returns the lookup result. */
-u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2)
+u32 lookup_part_or_wait(struct HeroBody *body, struct Actor *arg1, u32 arg2)
 {
     u32 found;
 
     body->subState = body->state;
-    found = lookup_part((struct Actor *)body, (struct Actor *)arg1, arg2);
+    found = lookup_part((struct Actor *)body, arg1, arg2);
     if (found == 0)
         body->state = run_sub_state;
     return found;

@@ -227,7 +227,7 @@ u8 cmd_restore_word0(void *owner, void *rec, u32 *args)
 /* Record command: sets a variable of the vars block from the 16-bit argument args[0]. args[1]
    picks the part whose flag bit (word +0xA0, bit 0) is stored with it: 0 the object's state
    itself, 1 the part at index args[2] (0x100 + args[2] << 8 into the state). */
-u32 cmd_owner_set_var(struct OwnerObj *obj, u8 *vars, u32 *args, u32 ctx)
+u32 cmd_owner_set_var(struct OwnerObj *obj, u8 *vars, u32 *args, u8 *ctx)
 {
     s32 varBase = 0x100;
     u8 *part;
@@ -252,7 +252,7 @@ u32 cmd_owner_set_var(struct OwnerObj *obj, u8 *vars, u32 *args, u32 ctx)
         state = obj->state;
         break;
     }
-    set_var((u8 *)ctx, vars + 0x18, state + 0x1794, vars + 0xA8, *(s16 *)args, *(u16 *)(part + 0xA0) & 1);
+    set_var(ctx, vars + 0x18, state + 0x1794, vars + 0xA8, *(s16 *)args, *(u16 *)(part + 0xA0) & 1);
     return 1;
 }
 
@@ -282,7 +282,7 @@ u32 cmd_owner_part_copy(struct OwnerObj *owner, u32 *dst, u32 *args)
 /* Command: resets one of the owner's part records. Arg 0 picks the owner's base record, arg 1 picks
  * the record at the offset given by the next word, anything else uses `addr` directly. The record's
  * first word is copied to the one after it, its ready flag (+0xA0) is set, then a short delay runs. */
-u32 cmd_owner_part_reset(struct OwnerObj *obj, u32 addr, u32 *args)
+u32 cmd_owner_part_reset(struct OwnerObj *obj, u8 *addr, u32 *args)
 {
     u8 *part;
     s16 count;
@@ -296,7 +296,7 @@ u32 cmd_owner_part_reset(struct OwnerObj *obj, u32 addr, u32 *args)
         part = obj->state + (((*args + 1) << 24) >> 16);
         break;
     default:
-        part = (u8 *)addr;
+        part = addr;
         break;
     }
     *(u32 *)(part + 4) = *(u32 *)part;
@@ -551,7 +551,7 @@ void slot_clear_flag800_if_idle(struct OwnerObj *obj, u8 *node)
  * mode 2, state at state+0x1790) and makes it the owner's bgEntry, after setting gCurObj's
  * halfword 0x20 (curWord20) and the 4-bit field at 0x28 (curMid4). Then gives the owner a fresh
  * slot table. */
-void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, u32 gfx, u16 bgArg, u16 curWord20, u8 curMid4)
+void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg, u16 curWord20, u8 curMid4)
 {
     u8 *state = obj->state;
     u8 *cur = gCurObj;
@@ -568,7 +568,7 @@ void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, u32 gfx, u16
     entries = obj->textEntries;
     entry = *(u8 **)((u8 *)entries + off);
     obj->bgEntry = entry;
-    flags_vars_setup_bg_layer(entry, layer, pal, (void *)gfx, 2, bgArg, state + 0x1790, (void *)zero, (void *)zero);
+    flags_vars_setup_bg_layer(entry, layer, pal, gfx, 2, bgArg, state + 0x1790, (void *)zero, (void *)zero);
     mem = heap_alloc2(4, 0, gLayerEntryTag, 0);
     obj->slotTable = init_obj_slot_table((u8 **)mem);
 }

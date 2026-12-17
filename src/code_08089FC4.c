@@ -14,6 +14,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 void motion_timed(struct ActorObj *obj, u32 kind, u32 value);
@@ -49,7 +51,7 @@ void bounce_step(struct ActorObj *obj);
 s32 part_step_start_drift(struct ActorObj *obj);
 u32 find_link_slot_6c(struct ActorObj *obj, u32 a, u32 b);
 u32 find_part_6c(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_6c(struct ActorObj *obj, u32 a, u32 b);
+u32 link_pair_6c(struct ActorObj *obj, struct PartnerObj *a, u32 b);
 s32 enter_start_move_3400(struct ActorObj *obj);
 void height_step_finish(struct ActorObj *obj);
 void hit_react(struct ActorObj *obj);
@@ -84,7 +86,7 @@ void arm_callbacks_then_jump(struct ActorObj *obj);
 void arm_callbacks_then_countdown(struct ActorObj *obj);
 u32 find_link_slot_81(struct ActorObj *obj, u32 a, u32 b);
 u32 find_part_81(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_81(struct ActorObj *obj, u32 a, u32 b);
+u32 link_pair_81(struct ActorObj *obj, struct PartnerObj *a, u32 b);
 void arm_timed_motion_art6(struct ActorObj *obj);
 void noop_state(struct ActorObj *obj);
 void prepare_jump(struct ActorObj *obj);
@@ -209,10 +211,10 @@ u32 find_part_6c(struct ActorObj *obj, u32 a, u32 b)
 }
 
 /* Stops song 0x6C, then links obj with a and b through partner_link_update. */
-u32 link_pair_6c(struct ActorObj *obj, u32 a, u32 b)
+u32 link_pair_6c(struct ActorObj *obj, struct PartnerObj *a, u32 b)
 {
     sound_stop_song(0x6C);
-    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)a, b);
+    return partner_link_update((struct PartnerObj *)obj, a, b);
 }
 
 /* Arms the state that starts the 0x3400 move (start_move_3400); returns 1 (done). */
@@ -693,10 +695,10 @@ u32 find_part_81(struct ActorObj *obj, u32 a, u32 b)
 }
 
 /* Stops song 0x81, then links the object with its partner (partner_link_update). Used as an object callback. */
-u32 link_pair_81(struct ActorObj *obj, u32 a, u32 b)
+u32 link_pair_81(struct ActorObj *obj, struct PartnerObj *a, u32 b)
 {
     sound_stop_song(0x81);
-    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)a, b);
+    return partner_link_update((struct PartnerObj *)obj, a, b);
 }
 
 /* For index-0 actors: plays sprite action 6 and arms a 24-frame timer. When the timer runs out

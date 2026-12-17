@@ -212,7 +212,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 11:
         return (s8)cmd_copy_if_flag((struct OwnerObj *)owner, (u32 *)thread, (s32 *)args);
     case 12:
-        return (s8)cmd_set_var_from_flag(owner, (u8 *)thread, (s32 *)args, (u32)(gEffectState + 0x4B0));
+        return (s8)cmd_set_var_from_flag(owner, (u8 *)thread, (s32 *)args, gEffectState + 0x4B0);
     case 13:
         return (s8)unpack_and_set_flags(owner, ent, thread, args);
     case 14:
@@ -420,9 +420,9 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 93:
         return (s8)scale_and_probe_block(owner, ent, thread, args);
     case 94:
-        return (s8)cmd_move_toward((struct OwnerObj *)owner, (struct Entity *)ent, (u32)thread, (struct MoveTowardArgs *)args);
+        return (s8)cmd_move_toward((struct OwnerObj *)owner, (struct Entity *)ent, (u8 *)thread, (struct MoveTowardArgs *)args);
     case 95:
-        return (s8)cmd_move_slot((struct OwnerObj *)owner, (struct Entity *)ent, (u32)thread, (struct MoveToSlotArgs *)args);
+        return (s8)cmd_move_slot((struct OwnerObj *)owner, (struct Entity *)ent, (u8 *)thread, (struct MoveToSlotArgs *)args);
     case 96:
         return (s8)place_object_scaled(owner, ent, thread, args);
     case 97:

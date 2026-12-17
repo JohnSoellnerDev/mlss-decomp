@@ -15,6 +15,8 @@
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
 
+struct TileObj;
+
 struct MotionClass
 {
     u8 filler0[0x10];
@@ -190,7 +192,7 @@ enum FallState
 // Drives a FallObj by its mode: 3 arms it, 4 releases its sprite. In the default mode it tracks the
 // ground under it and runs the fall: armed until hero B comes near, then it shakes 15 frames, falls
 // under gravity, lands and settles after 20 frames.
-u32 obj_cmd_follow_b(struct FallObj *obj, u32 groundCoord, u16 gravity, u32 unused, u8 mode)
+u32 obj_cmd_follow_b(struct FallObj *obj, struct TileObj *groundCoord, u16 gravity, u32 unused, u8 mode)
 {
     struct MotionClass *motion;
     s32 timer;
@@ -213,7 +215,7 @@ u32 obj_cmd_follow_b(struct FallObj *obj, u32 groundCoord, u16 gravity, u32 unus
         obj->state = FALL_IDLE;
         break;
     default:
-        groundY = view_coord((struct TileObj *)groundCoord, obj->x);
+        groundY = view_coord(groundCoord, obj->x);
         obj->groundY = (s32)((u32)groundY << 16) >> 8;
         switch (obj->state)
         {
@@ -310,7 +312,7 @@ struct ApproachObj
 
 /* Approaching object: bobs in place until the lead character comes near, then walks at it and jumps, lands and
  * bounces, and finally goes away. Mode 3 starts it and mode 4 releases its sprite. Returns 1 once it is gone. */
-u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 arg3, u8 mode)
+u32 obj_cmd_approach_char(struct ApproachObj *obj, struct TileObj *ground, u16 gravity, u32 arg3, u8 mode)
 {
     struct MotionClass *cls;
 
@@ -387,7 +389,7 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 
                 obj->vy = obj->vy + fall;
                 obj->x += (s16)obj->vx;
                 obj->y += (s16)obj->vy;
-                if (obj->y >= ((s32)(view_coord((struct TileObj *)ground, obj->x) << 16) >> 8) - 0x1000)
+                if (obj->y >= ((s32)(view_coord(ground, obj->x) << 16) >> 8) - 0x1000)
                 {
                     if (obj->x > LEAD_CHAR->x)
                         obj->vx = 0xFE70;
@@ -636,7 +638,7 @@ enum
    waits there; touched by its hero it plays SE_PICKUP, adds one to PICKUP_COUNTER and pops up out
    of the hero until the top of its jump (returns 1, it is done). `gravity` is the frame's fall
    speed step, `ctx` gives the ground height (view_coord). */
-u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_cmd_motion(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
     {
@@ -737,9 +739,9 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
         obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8)
+        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
         {
-            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
+            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -753,7 +755,7 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
    touched by its hero it plays SE_PICKUP, adds one to PICKUP_COUNTER and pops up out of the hero
    until the top of its jump (returns 1, it is done). `gravity` is the frame's fall speed step,
    `ctx` gives the ground height (view_coord). */
-u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+u32 obj_cmd_move_spawn(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
     {
@@ -855,9 +857,9 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
         obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8)
+        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
         {
-            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
+            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -875,7 +877,7 @@ u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param)
 {
     struct ChildSprite *child;
 
-    obj_init_from_record((struct TransObj *)obj, rec);
+    obj_init_from_record((struct TransObj *)obj, (struct InitRecord *)rec);
     obj->cls30 = (struct MotionClass *)gClassE8a0;
     obj->unk3C = param;
     obj->unk34 = 0;
@@ -1037,7 +1039,7 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     u32 bits;
     s32 cur;
 
-    obj_init_from_record((struct TransObj *)obj, rec);
+    obj_init_from_record((struct TransObj *)obj, (struct InitRecord *)rec);
     obj->cls30 = (struct MotionClass *)gClassE620;
     zero = 0;
     obj->unk38 = param;
@@ -1103,7 +1105,7 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
  * counted and sent its follow cue; once both are past, the follower waits. Returns 1 when both heroes
  * are idle, so the scene can go on.
  */
-u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
+u32 obj_cmd_follow(struct FollowObj *obj, struct TileObj *ctx, u32 arg2, u32 arg3, u8 cmd)
 {
     struct MotionClass *cls;
     struct MotionObj *hero;
@@ -1154,7 +1156,7 @@ u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
             }
             if (obj->passed > 1)
                 obj->state = FOLLOW_WAIT;
-            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
+            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
             break;
         case FOLLOW_WAIT:
             if (LEAD_CHAR->unk24 == 8 && SECOND_CHAR->unk24 == 8)

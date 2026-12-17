@@ -577,9 +577,9 @@ void reset_anim_if_active_b(struct ActorObj *obj)
 
 /* Links the object with its partner (mode 0xFF), places effect 0x25B9 at its base position,
    then releases the object. Returns 0. */
-u32 link_place_and_remove(struct ActorObj *obj, u32 partner)
+u32 link_place_and_remove(struct ActorObj *obj, struct PartnerObj *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
     obj_release((struct PoolObj *)obj);
     return 0;

@@ -184,12 +184,12 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
 /* Starts a digits task (struct DigitsObj, priority kind) showing `value` as 6 decimal digits and
    `small` as 2, most significant digit first; higher digits are dropped. The map scene fills one
    from the save. The digits are written by byte offset: field access changes the code. */
-u8 *set_obj_digits(u8 *obj, u8 kind, u32 unusedTag, u32 value, u8 small)
+u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
 {
     s32 i;
     u8 *tens;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)unusedTag);
+    task_insert((struct ListNode *)obj, kind, unusedTag);
     ((struct DigitsObj *)obj)->vtable = gObjDigitsClass;
     for (i = 0; i < 6; i++)
     {
@@ -358,7 +358,7 @@ extern const u8 gMapObjBufA8Tag[];
 extern const u8 gMapObjBuf9cTag[];
 extern const u8 gMapObjBufA0Tag[];
 void map_obj_draw_load_map_state(void *obj, u16 cfg);
-struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 selector, u16 x, u16 y, void *extra)
+struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *extra)
 {
   void **buf94;
   void **buf98;
@@ -372,7 +372,7 @@ struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 se
   u16 bg1Priority;
   u16 bg2Priority;
   u16 bg3Priority;
-  task_insert((struct ListNode *)obj, kind, (u8 *)data);
+  task_insert((struct ListNode *)obj, kind, data);
   obj->desc = gMapObjClass;
   obj->extra57C = extra;
   obj->phase = 0xFFFB;

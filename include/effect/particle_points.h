@@ -37,6 +37,7 @@ struct StreamObj;
 struct StripObj;
 struct StripRec;
 struct ViewModel;
+struct PartnerObj;
 
 /* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris window effect and 3D point lists. */
 
@@ -55,7 +56,7 @@ void obj_timer_begin_move_to_data(struct ActorObj *obj);
 void obj_timer_release_move_pair(struct ActorObj *obj);
 void obj_state_idle_if_unlinked(struct ActorObj *obj);
 u32 part_lookup_clear_11a(struct ActorObj *obj, u32 a, u32 b);
-u32 part_unlink_clear_11a(struct ActorObj *obj, u32 partner, u32 mode);
+u32 part_unlink_clear_11a(struct ActorObj *obj, struct PartnerObj *partner, u32 mode);
 void obj_wait_link_then_timer(struct ActorObj *obj);
 s32 obj_unlink_release_code(struct ActorObj *obj);
 void obj_begin_jump_to_data(struct ActorObj *obj);
@@ -138,7 +139,7 @@ void sub_080E2DE8(struct SpinModel *arg, u32 *arg1);
 void sub_080E3294(struct OwnerObj *obj, u32 flags);
 void spin_cell_grid(struct CellObj *obj);
 void reset_obj_hook(struct CellObj *obj, u32 kind);
-struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u32 data, u32 unk22arg, u32 unk24arg);
+struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg);
 void sub_080E377C(s32 n);
 struct SpinTask *sub_080E3870(s32 n);
 void copy_scroll_and_start_dma(void);

@@ -14,6 +14,8 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 
+struct Actor;
+
 /* HeroSprite.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
 
@@ -275,9 +277,9 @@ void apply_velocity_step(struct HeroBody *body)
 /* Looks up the body's slot. When there is none, the body is dropped: it moves off screen and
    removes itself (state move_and_remove_offscreen), its unkAE is halved, its unkB0 and unkB2 are
    cleared, and it leaves the object list. Returns 0 in either case. */
-u32 try_lookup_slot(struct HeroBody *body, u32 arg)
+u32 try_lookup_slot(struct HeroBody *body, struct Actor *arg)
 {
-    u32 found = lookup_slot((struct Actor *)body, (struct Actor *)arg);
+    u32 found = lookup_slot((struct Actor *)body, arg);
 
     if (found == 0)
     {

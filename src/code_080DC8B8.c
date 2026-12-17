@@ -13,6 +13,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
 
@@ -177,9 +179,9 @@ void obj_wait_index_go_idle(struct ActorObj *obj)
 }
 
 /* Runs partner_link_update for the object and then stops song 0x81; returns the link result. */
-u32 obj_unlink_part(struct ActorObj *obj, u32 partner, u32 mode)
+u32 obj_unlink_part(struct ActorObj *obj, struct PartnerObj *partner, u32 mode)
 {
-    u32 result = partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, mode);
+    u32 result = partner_link_update((struct PartnerObj *)obj, partner, mode);
     sound_stop_song(0x81);
     return result;
 }

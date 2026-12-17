@@ -907,7 +907,7 @@ void status_wait_slot(struct Obj *owner)
 
 /* Sets the status display's entry (gWorld->statusObj) to value, dst and flag. The first call creates
  * the status object and sets up its slots; later calls update the entry and restart its countdown. */
-s32 set_status_entry(u32 value, u32 dst, u32 flag)
+s32 set_status_entry(u32 value, struct Obj *dst, u32 flag)
 {
     struct Obj *obj;
 
@@ -918,7 +918,7 @@ s32 set_status_entry(u32 value, u32 dst, u32 flag)
         gWorld->statusObj = obj;
         obj->unk12 = value;
         obj->unk14 = flag;
-        obj->unkC = (struct Obj *)dst;
+        obj->unkC = dst;
         obj->unk18 = 0;
         status_slots_setup((struct StatusTask *)obj);
     }
@@ -926,7 +926,7 @@ s32 set_status_entry(u32 value, u32 dst, u32 flag)
     {
         obj->unk12 = value;
         obj->unk14 = flag;
-        obj->unkC = (struct Obj *)dst;
+        obj->unkC = dst;
         obj->unk4 = countdown_world_counter;
     }
 }

@@ -531,7 +531,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unk90 = read_varlen_plus1((u8 *)obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk90, gSaveMenuGfxTag);
         gUnk_03000C84(obj->unk94, obj->unk98);
-        refresh_hud_tiles((u32)obj->unk98);
+        refresh_hud_tiles(obj->unk98);
         obj->state = 2;
         break;
     }
@@ -552,11 +552,11 @@ void save_menu_step(struct SaveMenu *obj)
     {
         void *owner;
 
-        owner = owner_create(heap_alloc2(0x2C, 0, gSaveMenuOwnerTag, 0), 7, (u32)gSaveMenuOwnerTag);
+        owner = owner_create(heap_alloc2(0x2C, 0, gSaveMenuOwnerTag, 0), 7, (u8 *)gSaveMenuOwnerTag);
         obj->owner = owner;
         ((struct MenuChild *)owner)->parent = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
-        obj->unk6C = owner_init_entry(obj->owner, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->unkC8, 0, 0x7000, 0xF, 1);
+        obj->unk6C = owner_init_entry(obj->owner, 0, 0xF, 0x06008000, 0x4B00, obj->unkC8, 0, 0x7000, 0xF, 1);
         obj->unk67 = 3;
         status_view_redraw((struct StatusView *)obj);
         obj->state = 6;

@@ -654,9 +654,9 @@ u32 actor_arc_flight_callback(struct Actor *obj)
 
 /* Returns the object's link slot if lookup_link_slot finds one. Otherwise the object waits: it plays
    sprite action 1, starts a 20-frame countdown in targetX (obj_count_then_wait) and returns 0. */
-u32 obj_find_link_or_wait(struct Actor *obj, u32 key)
+u32 obj_find_link_or_wait(struct Actor *obj, struct Actor *key)
 {
-    u32 found = lookup_link_slot(obj, (struct Actor *)key);
+    u32 found = lookup_link_slot(obj, key);
     u32 result;
     if (found == 0)
     {
@@ -1024,9 +1024,9 @@ wait_state:
 
 // Contact callback: if query_contact returns nothing (0), the actor starts falling and removes itself,
 // with effect 0x10C6 spawned at its base point. Otherwise returns query_contact's answer.
-u32 obj_contact_callback(struct Actor *obj, u32 a, u32 b)
+u32 obj_contact_callback(struct Actor *obj, struct Actor *a, u32 b)
 {
-    u32 result = query_contact(obj, (struct Actor *)a, b);
+    u32 result = query_contact(obj, a, b);
 
     if (result != 0)
     {

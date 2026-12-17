@@ -28,11 +28,11 @@ u32 sub_obj_running(struct MenuObj *menu);
 void menu_entry_mark_1(struct MenuObj *obj, u8 index);
 void menu_entry_mark_2(struct MenuObj *obj, u8 index);
 void menu_obj_free(struct MenuTable *menu, u32 taskKind);
-struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u32 arg);
+struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg);
 void screen_obj_update(struct ScreenObj *screen);
 void run_frame_hooks(void);
 void obj_toggle_1c(struct MenuObj *obj);
 void screen_obj_release(struct ScreenObj *obj, u32 kind);
-struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u32 data);
+struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_MENU_MENU_OBJECTS_H */

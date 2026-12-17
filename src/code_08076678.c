@@ -19,6 +19,8 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 
+struct Actor;
+
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
@@ -62,9 +64,9 @@ void place_then_wait_slide_a(struct ActorObj *obj)
 
 /* Looks for a slot for obj. If one is found it is returned. Otherwise the object ends: effect 0x2423
  * is spawned at its base position (in whole units, /0x100), song 0x8C stops, and the object is released. */
-u32 lookup_slot_place_finish(struct ActorObj *obj, u32 slot)
+u32 lookup_slot_place_finish(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    u32 found = lookup_slot((struct Actor *)obj, slot);
 
     if (found != 0)
     {

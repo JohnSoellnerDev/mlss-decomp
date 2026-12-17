@@ -304,7 +304,7 @@ extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
 void *menu_obj_init(void *obj, u32 a, const void *table, u32 c);
-void *map_obj_start(void *obj, u32 a, const void *table, u32 c, s32 x, s32 y, void *d);
+void *map_obj_start(void *obj, u32 a, u8 *table, u32 c, s32 x, s32 y, void *d);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
 extern u8 gWindowCreateBlockTag[];
@@ -313,7 +313,7 @@ extern u8 gWindowCreateSpriteTag[];
 extern u16 gWindowSizeTable[];
 /* Sets up the map screen task: blanks the display, looks up the map layout and marker
    position for this id, then creates its sub-task, the screen fader and the map object. */
-struct MapWindow *window_create(struct MapWindow *window, u8 kind, u32 taskData, u16 id)
+struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData, u16 id)
 {
     u16 *entry;
     u8 *block;
@@ -321,7 +321,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u32 taskData,
     u8 *map;
     u8 *sys;
 
-    task_insert((struct ListNode *)window, kind, (u8 *)taskData);
+    task_insert((struct ListNode *)window, kind, taskData);
     ((struct WinHead *)window)->class18 = (u32)gWindowStateClass;
     *(u16 *)0x02000000 = 0; /* display control: everything off */
     sys = gSys;
@@ -355,7 +355,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u32 taskData,
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
     set_flag_2_2(fader);
-    map = map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
+    map = map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, (u8 *)gWindowCreateSpriteTag,
                         window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
     *(struct MapWindow **)(map + 0x14) = window;

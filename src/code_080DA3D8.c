@@ -145,10 +145,10 @@ void obj_wait_then_effect(struct ActorObj *obj)
 
 /* Looks up a and b on the linked object (kept at data + 0x08); when the lookup finds nothing (0), it
  * runs obj_state_if_part_active on that link. Returns the lookup result. */
-u32 obj_lookup_part_then_check(struct ActorObj *obj, u32 a, u32 b)
+u32 obj_lookup_part_then_check(struct ActorObj *obj, struct Actor *a, u32 b)
 {
     struct ActorObj *link = (struct ActorObj *)((u8 *)obj->part + 0x08);
-    u32 found = lookup_part((struct Actor *)link, (struct Actor *)a, b);
+    u32 found = lookup_part((struct Actor *)link, a, b);
 
     if (found == 0)
     {
@@ -422,10 +422,10 @@ void obj_anim5_if_active_then_state(struct ActorObj *obj)
 
 /* Looks up `slot` in the linked part at data+0x08. When the lookup returns 0, the linked part's state
    is updated if it is active (obj_state_if_part_active). Returns the lookup's result. */
-u32 obj_lookup_part_b(struct ActorObj *obj, u32 slot)
+u32 obj_lookup_part_b(struct ActorObj *obj, struct Actor *slot)
 {
     struct ActorObj *link = (struct ActorObj *)((u8 *)obj->part + 0x08);
-    u32 result = lookup_link_slot((struct Actor *)link, (struct Actor *)slot);
+    u32 result = lookup_link_slot((struct Actor *)link, slot);
 
     if (result == 0)
     {

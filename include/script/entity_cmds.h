@@ -28,8 +28,8 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
 u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args);
 u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args);
 u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args);
-u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u32 record, struct MoveTowardArgs *args);
-u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u32 record, struct MoveToSlotArgs *args);
+u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct MoveTowardArgs *args);
+u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct MoveToSlotArgs *args);
 u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Record *rec, u32 *args);
 u32 set_entity_box(void *unused0, struct Entity *entity, void *unused2, u32 *cmds);
 u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struct Track *track);

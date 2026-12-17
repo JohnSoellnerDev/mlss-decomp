@@ -5,6 +5,7 @@
 
 struct Actor;
 struct HeroBody;
+struct PartnerObj;
 
 /* Hero partner chase and item throw: the thrown body flies to its partner, the pose switch, and the item's effect on the target. */
 
@@ -14,7 +15,7 @@ void partner_move_a(struct HeroBody *body);
 void move_until_offscreen(struct HeroBody *body);
 void partner_wait_after_connect(struct HeroBody *body);
 s32 contact_check(struct HeroBody *body, struct HeroBody *other, u32 kind);
-u32 partner_link_hook(struct HeroBody *body, u32 a, u32 b);
+u32 partner_link_hook(struct HeroBody *body, struct PartnerObj *a, u32 b);
 void visible_action_8(struct HeroBody *body);
 void visible_action_9(struct HeroBody *body);
 void noop_after_visible_action_9(struct HeroBody *body);

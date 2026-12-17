@@ -368,13 +368,13 @@ s32 transition_scene_step(struct GameVars *game)
             pos[1] -= game->scrollY;
             cam_follow_target(game->cam1CBC, (struct Pair *)pos);
         }
-        obj_update_y_limit((struct TransObj *)game->heroA, (u32)game->tileBufs[0]);
+        obj_update_y_limit((struct TransObj *)game->heroA, (struct TileObj *)game->tileBufs[0]);
     }
     {
         struct StepChar **hero = (struct StepChar **)&game->heroB;
 
         (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->unk1CA0, &game->scrollX, 0);
-        obj_update_y_limit((struct TransObj *)(*hero), (u32)game->tileBufs[1]);
+        obj_update_y_limit((struct TransObj *)(*hero), (struct TileObj *)game->tileBufs[1]);
     }
 
     for (i = 2; i < 0x100; i++)
@@ -970,7 +970,7 @@ struct ClassObj *set_class_e7e0_ex(struct ClassObj *obj, void *record, u16 class
 {
     u32 flags;
 
-    obj_init_from_record((struct TransObj *)obj, (u32)record);
+    obj_init_from_record((struct TransObj *)obj, record);
     obj->klass = gClassE7e0;
     obj->classIdx = classIdx;
     obj->state = DROP_STATE_IDLE;
@@ -1090,7 +1090,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
  * (record 0x1B), like the dropping object's set_class_e7e0_ex. Returns obj. */
 struct ClassObj *set_class_e7a0_ex(struct ClassObj *obj, void *record, u16 classIdx)
 {
-    obj_init_from_record((struct TransObj *)obj, (u32)record);
+    obj_init_from_record((struct TransObj *)obj, record);
     obj->klass = gClassE7a0;
     obj->classIdx = classIdx;
     obj->state = 0;

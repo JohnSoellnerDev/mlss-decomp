@@ -16,6 +16,8 @@
 #include "actor/tween_groups.h"
 #include "system/agb_main.h"
 
+struct ObjList;
+
 extern const u8 gClassEb10[];
 extern const u8 gClassEb28[];
 extern const u8 gClassEb38[];
@@ -744,17 +746,17 @@ void obj_set_mode_if_flag8(struct GridObj *obj)
 }
 
 /* Gives the two rope turners (unk28 = turner A, unk2C = turner B) their script tables. */
-void obj_set_child_tables_28_2c(struct GridObj *obj, u32 table_a, u32 table_b)
+void obj_set_child_tables_28_2c(struct GridObj *obj, void *table_a, void *table_b)
 {
-    obj_set_table_fields(obj->unk28, (void *)table_a);
-    obj_set_table_fields(obj->unk2C, (void *)table_b);
+    obj_set_table_fields(obj->unk28, table_a);
+    obj_set_table_fields(obj->unk2C, table_b);
 }
 
 /* Gives the two brothers their script tables: Mario (unk20, jumps with A) and Luigi (unk24, jumps with B). */
-void obj_set_child_tables(struct Phase4Obj *obj, u32 mario_table, u32 luigi_table)
+void obj_set_child_tables(struct Phase4Obj *obj, void *mario_table, void *luigi_table)
 {
-    obj_set_table_fields((struct Obj *)obj->unk20, (void *)mario_table);
-    obj_set_table_fields((struct Obj *)obj->unk24, (void *)luigi_table);
+    obj_set_table_fields((struct Obj *)obj->unk20, mario_table);
+    obj_set_table_fields((struct Obj *)obj->unk24, luigi_table);
 }
 
 // Shows a try's score: sub->unk8 gets the score's table (gPhase4ChildETable), sub->unkC the score's sprite record
@@ -790,13 +792,13 @@ void obj_class_eb38_destroy(struct GridObj *obj, u32 flags)
 
 /* Sets up a rope turner object at (x, y): a one-sprite big object with the gClassEb38 class, a
  * sprite from bank 4 and one from bank 0, its table script, and its first animation state. */
-struct GridObj *init_vt_08cdeb38(struct GridObj *obj, u32 table, u32 x, u32 y)
+struct GridObj *init_vt_08cdeb38(struct GridObj *obj, const void *table, u32 x, u32 y)
 {
     obj_init_big((struct BigObj *)obj, 1);
     obj->cls = (void *)gClassEb38;
     obj_create_sprite_10((struct Obj *)obj, 4, 0x5001, 0, 0, 3);
     obj_create_sprite_14((struct Obj *)obj, 0, 0x1000, 0, 0, 3);
-    obj_set_table_and_init((struct Obj *)obj, (const void *)table);
+    obj_set_table_and_init((struct Obj *)obj, table);
     obj_update_anim_state(obj);
     return obj;
 }
@@ -817,14 +819,14 @@ void obj_class_eb48_destroy(struct GridObj *obj, u32 flags)
 
 /* Initialises a grid object as the one with class gClassEb48: base init, flags reset, two sprite components (the
    second with scale 0x1000), its table set up from a2, the shared frame-offset table attached, and flags refreshed. */
-struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
+struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, const void *a2, u32 a3)
 {
     obj_init_big((struct BigObj *)obj, 0);
     obj->cls = (void *)gClassEb48;
     obj_reset_flags(obj);
     obj_create_sprite_10((struct Obj *)obj, 0, a1, 1, 0, 2);
     obj_create_sprite_14((struct Obj *)obj, 0, 0x1000, 0, 0, 3);
-    obj_set_table_and_init((struct Obj *)obj, (const void *)a2);
+    obj_set_table_and_init((struct Obj *)obj, a2);
     obj_set_frame_table((struct Obj *)obj, (void *)gFrameRecordOffsets);
     obj_refresh_flags((u8 *)obj, 0);
     return obj;
@@ -832,14 +834,14 @@ struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
 
 /* Runs the object's script step. Once its sprite has flag 0x10 set and the object is done, removes it
    from `list`. */
-void obj_step_remove_when_done(struct GridObj *obj, u32 list)
+void obj_step_remove_when_done(struct GridObj *obj, struct ObjList *list)
 {
     obj_script_step((struct BigObj *)obj);
     if (((struct GridSprite *)obj->unk10)->attr12 & 0x10)
     {
         if (obj_is_done((struct Obj *)obj))
         {
-            obj_list_remove_call((struct ObjList *)list, (struct Obj *)obj);
+            obj_list_remove_call(list, (struct Obj *)obj);
         }
     }
 }

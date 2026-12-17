@@ -32,7 +32,7 @@ u32 cmd_set_sprite_slot(struct OwnerObj *owner, void *obj, void *unused, volatil
 u32 cmd_set_obj_bit(void *owner, u8 *obj, void *thread, u32 *block);
 u32 copy_word(void *unused, u32 *dst, u32 *src);
 u32 cmd_copy_if_equal(void *ctx, u32 *out, u32 *args);
-u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u32 value);
+u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u8 *value);
 u32 cmd_copy_if_flag(struct OwnerObj *owner, u32 *dst, s32 *args);
 u32 cmd_set_global_flag(u32 unused0, u32 unused1, u8 *args);
 u32 cmd_stop_move(u8 *owner, u32 unused, u32 *cmd);
@@ -45,7 +45,7 @@ void sub_080F2634(u32 unused, u8 *obj, u8 *thread);
 void sub_080F2658(u8 *owner, u32 unused, u8 *thread);
 u32 sub_080F2680(u8 *owner, u8 *arg, u8 *thread);
 void sub_080F26F4(u8 *task, u32 flags);
-u8 *sub_080F2708(u8 *obj, u8 kind, u32 data);
+u8 *sub_080F2708(u8 *obj, u8 kind, u8 *data);
 void *init_obj_slot_table(u8 **out);
 u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 baseY, u8 lifetime);
 

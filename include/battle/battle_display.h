@@ -127,7 +127,7 @@ u32 status_anim_wait(void);
 u32 status_anim_start(void);
 void set_status_word(void);
 void status_wait_slot(struct Obj *owner);
-s32 set_status_entry(u32 value, u32 dst, u32 flag);
+s32 set_status_entry(u32 value, struct Obj *dst, u32 flag);
 void hero_select_input(void);
 void bg_restore_after_sprite(struct Obj *obj);
 void bg_slide_in(struct Obj *obj);

@@ -298,7 +298,7 @@ void textbox_emit_oam(struct TextboxObj *task)
   } *) gSys)->oamPtr = oam;
 }
 
-struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
+struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
 {
   u32 zero;
   u8 *track;
@@ -323,7 +323,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
   u16 tile;
   s32 row;
   s32 x;
-  task_insert((struct ListNode *)obj, prio, (u8 *)data);
+  task_insert((struct ListNode *)obj, prio, data);
   obj->unk18 = gTaskDescrTextbox;
   p = &gUnk_02000050;
   *p = 0xBF;
@@ -879,7 +879,7 @@ void textbox_update(struct TextboxObj *obj)
             *(u16 *)0x02000050 = 0;
             task_remove((struct ListNode *)obj, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 2);
+        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 2);
         break;
     }
     }
@@ -1206,7 +1206,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1((u8 *)gGameOverTextEnEs) / 4) & 0x1FFFFF);
     src = (void *)rom_table_entry(6, NULL);
     gUnk_03000C84(src, gfx);
-    refresh_hud_tiles((u32)gfx);
+    refresh_hud_tiles(gfx);
     cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
     gUnk_03000C78 = 0;
     if (gfx != NULL)

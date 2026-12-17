@@ -5,6 +5,7 @@
 
 struct Actor;
 struct ActorObj;
+struct PartnerObj;
 
 /* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown steps for their sets. */
 
@@ -24,7 +25,7 @@ void step_arc_move(struct ActorObj *obj);
 void reset_anim_if_active_a(struct ActorObj *obj);
 void step_countdown_then_select(struct ActorObj *obj);
 void reset_anim_if_active_b(struct ActorObj *obj);
-u32 link_place_and_remove(struct ActorObj *obj, u32 partner);
+u32 link_place_and_remove(struct ActorObj *obj, struct PartnerObj *partner);
 void place_and_remove_when_index_zero(struct ActorObj *obj);
 void reset_anim_if_active_c(struct ActorObj *obj);
 u32 step_countdown_notify_or_place(struct ActorObj *obj, struct ActorObj *other);

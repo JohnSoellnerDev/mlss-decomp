@@ -17,6 +17,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 extern struct ActorWorld *gWorld;
 
 extern u16 gUnk_03000E80[];
@@ -28,9 +30,9 @@ void wait_for_index(struct ActorObj *obj);
 
 
 /* Binds the object to a part with partner_link_update, then makes scroll_obj_out_and_free its next state. */
-u32 bind_part_then_step(struct ActorObj *obj, u32 part)
+u32 bind_part_then_step(struct ActorObj *obj, struct PartnerObj *part)
 {
-    u32 result = partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)part, 0xFF);
+    u32 result = partner_link_update((struct PartnerObj *)obj, part, 0xFF);
     obj->state = scroll_obj_out_and_free;
     return result;
 }

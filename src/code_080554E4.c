@@ -677,11 +677,11 @@ void scene_step(struct SceneObj *obj)
             if (((struct SysTextBox *)gSys)->mode8C0 == 7)
             {
                 ((struct SysTextBox *)gSys)->mode8C0 = 0;
-                textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u32)gTextboxOpenTag, 1);
+                textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u8 *)gTextboxOpenTag, 1);
             }
             else
             {
-                scene_start_task(heap_alloc2(0xE4, 0, gSceneNextTaskTag, 0), 8, (u32)gSceneNextTaskTag, 0);
+                scene_start_task(heap_alloc2(0xE4, 0, gSceneNextTaskTag, 0), 8, (u8 *)gSceneNextTaskTag, 0);
             }
             return;
         }
@@ -725,7 +725,7 @@ void scene_step(struct SceneObj *obj)
     update_obj_list();
 }
 
-struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u32 tag, u32 mode)
+struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 mode)
 {
   struct Bits1D
   {
@@ -746,7 +746,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u32 tag, u32 m
   u32 code;
   u32 i;
   u8 *palette;
-  task_insert((struct ListNode *)obj, prio, (u8 *)tag);
+  task_insert((struct ListNode *)obj, prio, tag);
   obj->vtable = gMapSceneClass;
   gUnk_02000080 = 0x7FFF;
   sys = gSys;
@@ -770,7 +770,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u32 tag, u32 m
   flags->b7 = ((struct SysFlags888 *) (sys + 0x888))->mode;
   gUnk_03000DA0 = (u8 *) heap_alloc2(0x154, 0, gMapScrollTag, 1);
   digitsSlot = (void **) (((u8 *) obj) + 0xB8);
-  *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, (u32)gDigitsObjTag, *((u32 *) gUnk_0203FFF8), gUnk_0203FFF8[4]);
+  *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, (u8 *)gDigitsObjTag, *((u32 *) gUnk_0203FFF8), gUnk_0203FFF8[4]);
   ((struct TextBoxObj *) (*digitsSlot))->owner14 = (u8 *) obj;
   obj->unkBC = (mode != 0) ? (mode - 1) : (0);
   ((struct Bits1D *) (&obj->flags1D))->lo2 = 0;
@@ -1666,7 +1666,7 @@ void map_scene_update(struct MapScene *obj)
             sio_reset_and_ack();
             serial_alloc_buffers(0);
             gUnk_02000050[0] = 0;
-            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u32)gMapFadeOpenScreenTag, 0xFFFF);
+            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag, 0xFFFF);
             break;
         case 1:
             ((struct SaveHeader *)gUnk_0203FFF8)->flags7.lo2 = 1;
@@ -1675,7 +1675,7 @@ void map_scene_update(struct MapScene *obj)
             break;
         case 2:
             sio_reset_and_ack();
-            textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u32)gTextboxOpenTag, 0);
+            textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u8 *)gTextboxOpenTag, 0);
             break;
         }
         return;

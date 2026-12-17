@@ -831,9 +831,9 @@ void update_screen(struct SaveScreen *obj)
 
 /* Inserts `task` as a child of the task tree with the given kind and data, then gives it the
  * save-screen child class (classPtr18). Returns the task. */
-void *create_child_task(void *task, u8 kind, u32 data)
+void *create_child_task(void *task, u8 kind, u8 *data)
 {
-    task_insert(task, kind, (u8 *)data);
+    task_insert(task, kind, data);
     ((struct TaskObj *)task)->cb18 = gSaveScreenChildClass;
     return task;
 }

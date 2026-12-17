@@ -6,6 +6,7 @@
 struct Actor;
 struct ActorObj;
 struct Rec;
+struct PartnerObj;
 
 /* Actor link candidates and their pose tasks: attaching actors to record slots, arbitrating candidate pairs, and the motion and state-stack steps they run. */
 
@@ -118,7 +119,7 @@ void bounce_step(struct ActorObj *obj);
 s32 part_step_start_drift(struct ActorObj *obj);
 u32 find_link_slot_6c(struct ActorObj *obj, u32 a, u32 b);
 u32 find_part_6c(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_6c(struct ActorObj *obj, u32 a, u32 b);
+u32 link_pair_6c(struct ActorObj *obj, struct PartnerObj *a, u32 b);
 s32 enter_start_move_3400(struct ActorObj *obj);
 void height_step_finish(struct ActorObj *obj);
 void hit_react(struct ActorObj *obj);
@@ -154,7 +155,7 @@ void arm_callbacks_then_jump(struct ActorObj *obj);
 void arm_callbacks_then_countdown(struct ActorObj *obj);
 u32 find_link_slot_81(struct ActorObj *obj, u32 a, u32 b);
 u32 find_part_81(struct ActorObj *obj, u32 a, u32 b);
-u32 link_pair_81(struct ActorObj *obj, u32 a, u32 b);
+u32 link_pair_81(struct ActorObj *obj, struct PartnerObj *a, u32 b);
 void arm_timed_motion_art6(struct ActorObj *obj);
 void noop_state(struct ActorObj *obj);
 void prepare_jump(struct ActorObj *obj);

@@ -838,7 +838,7 @@ void task_init_map(struct TaskNode *task)
     }
     slot = &gWorld->unk244;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
-    *slot = owner_init_state(stateMem, 7, (u32)gMapTableTag);
+    *slot = owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
     set_flag_2_2(gWorld->unk244);
     pickTable = (u8 *)gTaskPickTable + (gWorld->unk2B6 << 5);
     gWorld->unk1C = pickTable;
@@ -1228,7 +1228,7 @@ void task_free_blocks(struct TaskNode *task)
         set_flags_2_3((*world)->unk244);
         *(u32 *)((*world)->unk250 + 0x280) = create_text_entry((*world)->unk244, 0, 0x06004020, 0x3FE0, 0xC);
         *(u32 *)((*world)->unk250 + 0x284) = create_text_entry((*world)->unk244, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((*world)->unk244, 0, 2, 0xF, *(u32 *)((*world)->unk250 + 0x288), busy, 0x7000, 0xF);
+        setup_bg_entry((*world)->unk244, 0, 2, 0xF, (void *)(*(u32 *)((*world)->unk250 + 0x288)), busy, 0x7000, 0xF);
         ((struct TwBit5 *)&(*world)->flags2BF)->b5 = 0;
         reset_root_params((*world)->unk244, *(u32 *)(task_pick_table() + paramOffset + ((*world)->unk2B6 << 5)));
         task->fn = (void *)state_clear_mode_bit;

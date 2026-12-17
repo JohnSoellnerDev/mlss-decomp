@@ -957,7 +957,7 @@ static inline void hud_sprite_setup(struct HudSprite *sprite, u32 id)
    background graphics and display setup, the two brothers' sprites, the sprite pair, the
    counters and the HUD counter (which starts at the saved var 0x1CE2, at least 9). On the first
    visit (flag 0x1F2) it sets the scene's flags 0x11. */
-struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg)
+struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
 {
     u32 found;
     u32 zero;
@@ -966,7 +966,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg)
     u8 *sys;
     u16 winPrio;
 
-    task_insert((struct ListNode *)scene, prio, (u8 *)taskArg);
+    task_insert((struct ListNode *)scene, prio, taskArg);
     scene->classPtr = gClassScene;
     timer_init_default(&scene->timer40);
     clear_gate_flags();

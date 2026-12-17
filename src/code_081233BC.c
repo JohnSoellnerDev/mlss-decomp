@@ -204,10 +204,10 @@ u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
 
 /* Unpacks the HUD tile graphics for the current language (ROM table entry lang + 7) into the
    HUD context's tile buffer at +0x840. */
-void refresh_hud_tiles(u32 ctx)
+void refresh_hud_tiles(u8 *ctx)
 {
     void *tiles = (void *)rom_table_entry(gSys.lang8C0 + 7, 0);
-    unpack_to_block(tiles, (u8 *)ctx + 0x840, 0);
+    unpack_to_block(tiles, ctx + 0x840, 0);
 }
 
 extern const u8 gTimeTemplate[];
@@ -255,7 +255,7 @@ void create_menu_object(u32 slot, u32 flag)
     if (flag == 0)
     {
         void *window = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
-        window_obj_init(window, 8, (u32)gPartyMenuObjTag, slot, -2, flag);
+        window_obj_init(window, 8, (u8 *)gPartyMenuObjTag, slot, -2, flag);
     }
     else
     {

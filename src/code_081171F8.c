@@ -352,14 +352,14 @@ struct SprHead { u16 w0; u16 w2; };
  * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
  * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
  * registers. Returns obj. */
-struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u32 arg)
+struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
 {
     struct ScreenChild *child;
     void *menu;
     void *sprite;
     s32 spriteAttr;
 
-    task_insert((struct ListNode *)obj, prio, (u8 *)arg);
+    task_insert((struct ListNode *)obj, prio, arg);
     obj->unk18 = gScreenObjClass;
     obj->unk20 = 0;
     obj->unk46 = 0;
@@ -522,9 +522,9 @@ void screen_obj_release(struct ScreenObj *obj, u32 kind)
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gScreenChildClass and clears unk1C. Returns obj. */
-struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u32 data)
+struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = gScreenChildClass;
     obj->unk1C = 0;
     return obj;

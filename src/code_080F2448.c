@@ -261,9 +261,9 @@ void sub_080F26F4(u8 *task, u32 flags)
 }
 
 /* Inserts obj into the task list with priority kind and data, then sets its description (+0x18) to the default task desc. */
-u8 *sub_080F2708(u8 *obj, u8 kind, u32 data)
+u8 *sub_080F2708(u8 *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     *(const u8 **)(obj + 0x18) = gDefaultTaskDesc;
     return obj;
 }
@@ -357,7 +357,7 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 
 /* Sets up an object task (the counterpart of free_task_state): inserts it into the task list, gives
    it gObjTaskHandler and a zeroed 0x17A0-byte state block, points the text tables at
    gUnk_03000FC0 + 0x55C at their second set and clears its two object parts and its slot table. */
-struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u32 data)
+struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u8 *data)
 {
     u8 *state;
     u32 size;
@@ -365,7 +365,7 @@ struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u32 data)
     u8 *text;
     s16 i;
 
-    task_insert((struct ListNode *)task, prio, (u8 *)data);
+    task_insert((struct ListNode *)task, prio, data);
     task->handler = gObjTaskHandler;
     size = 0x17A0;
     state = heap_alloc_raw(1, size, gOwnerStateTag);

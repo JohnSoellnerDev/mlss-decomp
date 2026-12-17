@@ -21,6 +21,8 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 
+struct InitRecord;
+
 struct Char {
     u8 filler0[4];
     u32 unk04;
@@ -80,7 +82,7 @@ struct SubFlagBits {
 extern const u8 gClassE380[];
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void obj_init_from_record(void *obj, u32 arg);
+void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 
 void obj_update_digits(struct DigitObj *obj);

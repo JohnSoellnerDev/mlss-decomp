@@ -1197,10 +1197,10 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->state0 = 5;
         break;
     case 5:
-        obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u32)gMenuOwnerTag);
+        obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
         ((struct SubObj *)obj->owner24)->owner14 = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
-        obj->entry34 = owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->block38, 0, 0x7000, 0xF, 1);
+        obj->entry34 = owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);
         obj->flagB8 = 3;
         menu_redraw_step((struct ViewFrame *)obj);
         obj->state0 = 6;

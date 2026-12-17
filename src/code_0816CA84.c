@@ -606,7 +606,7 @@ struct ChaseLine
 
 void obj_list_unlink(void *list, void *obj);
 
-s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *right)
+s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, void *left, void *right)
 {
     s32 nx;
     s32 ny;
@@ -627,16 +627,16 @@ s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *
     switch (ball->state)
     {
     case 0:
-        dx = ((struct ChaseLine *)line)->x2 - ((struct ChaseLine *)line)->x1;
-        dy = ((struct ChaseLine *)line)->y2 - ((struct ChaseLine *)line)->y1;
+        dx = (line)->x2 - (line)->x1;
+        dy = (line)->y2 - (line)->y1;
         lenSq = dx * dx + dy * dy;
-        px = nx - ((struct ChaseLine *)line)->x1;
-        py = ny - ((struct ChaseLine *)line)->y1;
+        px = nx - (line)->x1;
+        py = ny - (line)->y1;
         dot = dx * px + dy * py;
         if (lenSq < dot)
         {
-            px = ((struct ChaseLine *)line)->x2 - nx;
-            py = ((struct ChaseLine *)line)->y2 - ny;
+            px = (line)->x2 - nx;
+            py = (line)->y2 - ny;
             dot = dx * px + dy * py;
         }
         if (dot < 0)
@@ -653,8 +653,8 @@ s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *
         }
         if (dist < ball->radius)
         {
-            px = nx - ((struct ChaseLine *)line)->x1;
-            py = ny - ((struct ChaseLine *)line)->y1;
+            px = nx - (line)->x1;
+            py = ny - (line)->y1;
             dot = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * px + dy * py, lenSq >> 8);
             px = ((dx * dot) >> 8) - px;
             py = ((dy * dot) >> 8) - py;
@@ -733,7 +733,7 @@ s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *
         r = ball->radius;
         if (y - r > 0xA000)
         {
-            obj_list_unlink((void *)list, ball);
+            obj_list_unlink(list, ball);
             if (ball != 0)
                 ball->cls->destroy((u8 *)ball + ball->cls->thisOffset, 3);
         }
@@ -745,7 +745,7 @@ s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *
         if (ball->y - ball->radius > 0xA000 || (dot = ball->x) + (r = ball->radius) < 0 || (r = dot - r) > 0xF000)
         {
             points = ball->points;
-            obj_list_unlink((void *)list, ball);
+            obj_list_unlink(list, ball);
             if (ball != 0)
                 ball->cls->destroy((u8 *)ball + ball->cls->thisOffset, 3);
             return (s8)gChaseReturnTable[points];
@@ -802,7 +802,7 @@ static inline void copy_lang_tiles(u32 x, u32 y, u32 dstOff)
   map[35] = src[35];
 }
 
-struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
+struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
 {
   s32 best;
   u32 zero;
@@ -815,7 +815,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
   u32 *task;
   u16 *reg;
   u16 winPrio;
-  task_insert((struct ListNode *)obj, prio, (u8 *)data);
+  task_insert((struct ListNode *)obj, prio, data);
   obj->cls = (struct StageClass *) gStageClass;
   timer_init_default(&obj->timer4C);
   obj->flags6E = 0;
@@ -1009,7 +1009,7 @@ void obj_step_children(struct ChildObj *obj)
             obj_move_child_step(node);
             break;
         case 6:
-            points = obj_chase_step((void *)node, obj->unk1C, obj->unk2C, obj->part30, obj->part34);
+            points = obj_chase_step((void *)node, (void *)obj->unk1C, (struct ChaseLine *)obj->unk2C, obj->part30, obj->part34);
             if (points == (s8)gChaseReturnTable[2])
             {
                 obj->unk64 += 60;
@@ -1399,7 +1399,7 @@ void obj_step_stage4(struct StageObj *obj)
         if (node->kind == 6)
         {
             chaseCount++;
-            delta = obj_chase_step((void *)node, (s32)obj->children, (s32)obj->partA, obj->part30, obj->part34);
+            delta = obj_chase_step((void *)node, obj->children, (struct ChaseLine *)obj->partA, obj->part30, obj->part34);
             if (delta < 0)
                 delta = -delta;
             placed = obj->placed38;

@@ -5,6 +5,7 @@
 
 struct HeroBody;
 struct LayerTileTask;
+struct Actor;
 
 /* Hero focus follow: the orbit-node and animation chain around the focus, and the walk toward the partner with its focus drops. */
 
@@ -37,7 +38,7 @@ void update_layer_tiles(struct LayerTileTask *task);
 void spawn_trail_part(struct HeroBody *body);
 void trail_follow_partner(struct HeroBody *body);
 void begin_tile_update(struct HeroBody *body);
-u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2);
+u32 lookup_part_or_wait(struct HeroBody *body, struct Actor *arg1, u32 arg2);
 u32 unknown_part_steps_0809a7dc(struct HeroBody *body);
 u32 sub_0809A7E8(struct HeroBody *body);
 u32 sub_0809A7F4(struct HeroBody *body);

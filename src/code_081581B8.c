@@ -14,6 +14,8 @@
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
 
+struct TileObj;
+
 struct SpriteObj
 {
     u16 x;
@@ -782,7 +784,7 @@ struct TransObj *obj_init_alloc(struct TransObj *obj)
 
 /* Draws the text `arg` for a scroll object at the sub-object's screen X (its X minus the camera X, scaled
    down by 256), on the row y = 0x50. */
-void obj_update_scroll(struct TransObj *obj, u32 arg)
+void obj_update_scroll(struct TransObj *obj, u8 *arg)
 {
     struct ScrollSub *sub = obj->unk4C;
     u8 *game = gGamePtr;
@@ -791,7 +793,7 @@ void obj_update_scroll(struct TransObj *obj, u32 arg)
     s32 dx = (subX - *camX) >> 8;
     void *target = *(void **)(game + 0x1CA8);
 
-    win_draw_text(target, (u8 *)arg, dx, 0x50, 1);
+    win_draw_text(target, arg, dx, 0x50, 1);
 }
 
 /* Returns 1 once the transition object's animation has finished (obj_flush_anim gives a nonzero
@@ -985,7 +987,7 @@ void obj_release_all(struct TransObj *obj, u32 flags)
 
 /* Advances a transition object one frame: accelerates its speed, moves it, and keeps it on the
  * ground height from view_coord. Modes 3 and 4 hand the frame to the object's class callbacks. */
-s32 transition_states_obj_move_step(struct TransObj *obj, u32 view, u16 speed, u32 unused, u8 mode)
+s32 transition_states_obj_move_step(struct TransObj *obj, struct TileObj *view, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
     s32 step;
@@ -1005,10 +1007,10 @@ s32 transition_states_obj_move_step(struct TransObj *obj, u32 view, u16 speed, u
     obj->unk18.half = step + obj->unk18.half;
     obj->unk04 += obj->unk14.shalf;
     obj->unk08.word += obj->unk18.shalf;
-    if (obj->unk08.word > (s32)(view_coord((struct TileObj *)view, obj->unk04) << 16) >> 8)
+    if (obj->unk08.word > (s32)(view_coord(view, obj->unk04) << 16) >> 8)
     {
         obj->unk18.half = 0;
-        obj->unk08.word = (s32)(view_coord((struct TileObj *)view, obj->unk04) << 16) >> 8;
+        obj->unk08.word = (s32)(view_coord(view, obj->unk04) << 16) >> 8;
     }
     goto done;
 
@@ -1052,7 +1054,7 @@ void set_class_df80(struct TransObj *obj, u32 flags)
  * flags, then it takes the Df80 class, the sprite kind and gets its sprite. */
 struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->klass30 = gTransitionClassDf80;
     obj->unk34.pair.kind = kind;
     obj->unk34.pair.unk36 = 0;
@@ -1064,7 +1066,7 @@ struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 /* One frame of a transition object's motion: the x and y velocities (unk14, unk18) gain their
  * acceleration (unk1C, unk20), y also gains baseSpeed, then the positions move by the velocities.
  * y is kept at or below the view limit of ctx. Modes 3 and 4 pass the frame to the object's class. */
-s32 transition_states_obj_move_step_b(struct TransObj *obj, u32 ctx, u16 baseSpeed, u32 unused, u8 mode)
+s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileObj *ctx, u16 baseSpeed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
     s32 step = baseSpeed;
@@ -1084,10 +1086,10 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, u32 ctx, u16 baseSpe
     obj->unk18.half = obj->unk18.half + step;
     obj->unk04 += obj->unk14.shalf;
     obj->unk08.word += obj->unk18.shalf;
-    viewLimit = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
+    viewLimit = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
     if (obj->unk08.word > viewLimit)
     {
-        obj->unk08.word = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
+        obj->unk08.word = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
     }
     goto done;
 
@@ -1115,7 +1117,7 @@ void set_class_dfc0(struct TransObj *obj, u32 arg)
  * kind, then creates its sprite. Returns obj. */
 struct TransObj *set_class_dfc0_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->klass30 = gTransitionClassDfc0;
     obj->unk34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -1162,7 +1164,7 @@ void set_class_e040(struct TransObj *obj, u32 flags)
  * from the record, sets the class and kind, and creates its sprite. Returns obj. */
 struct TransObj *set_class_e040_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->klass30 = gTransitionClassE040;
     obj->unk34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -1180,7 +1182,7 @@ void set_class_e000(struct TransObj *obj, u32 record)
    `kind`, copies its position (unk04, unk08) into unk38/unk3C, then creates its sprite. */
 struct TransObj *set_class_e000_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->klass30 = gTransitionClassE000;
     obj->unk34.pair.kind = kind;
     {
@@ -1225,7 +1227,7 @@ void set_class_e080(struct TransObj *obj, u32 flags)
 /* Runs a transition object's mode. Mode 3 calls its class's fn34 on itself and sets unk24 to 1; mode 4 releases
    its sprite; mode 0xC sets unk24 to 2. Any other mode acts on the unk24 state: 1 sets unk08 from the view
    coordinate of unk04, 2 switches the sprite to kind 0x3C with sprite mode 1. Always returns 0. */
-s32 obj_mode_update(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mode)
+s32 obj_mode_update(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
     struct SpriteObj *sprite;
@@ -1249,7 +1251,7 @@ s32 obj_mode_update(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mod
         case 0:
             break;
         case 1:
-            obj->unk08.word = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
+            obj->unk08.word = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);

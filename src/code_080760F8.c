@@ -13,6 +13,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct PartnerObj;
+
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
@@ -176,10 +178,10 @@ s32 lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b)
 
 /* Stops song 0x8C, unlinks obj from partner (mode 0xFF), clears its wait and hands it to
  * move_speed280_then_wait. */
-s32 unlink_then_move_end(struct ActorObj *obj, u32 partner)
+s32 unlink_then_move_end(struct ActorObj *obj, struct PartnerObj *partner)
 {
     sound_stop_song(0x8C);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
     obj->timer = 0;
     obj->state = move_speed280_then_wait;
     return 0;
@@ -215,9 +217,9 @@ s32 lookup_part_b_then_prep(struct ActorObj *obj)
 
 /* Unlinks the object from partner (partner_link_update, mode 0xFF), then switches it to
  * pose_action7_place_then_move. */
-s32 unlink_then_step_64c8(struct ActorObj *obj, u32 partner)
+s32 unlink_then_step_64c8(struct ActorObj *obj, struct PartnerObj *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
     obj->state = pose_action7_place_then_move;
     return 0;
 }

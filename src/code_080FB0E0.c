@@ -12,6 +12,8 @@
 #include "text/text_box.h"
 #include "text/text_window.h"
 
+struct ScriptObj;
+
 struct Slot
 {
     u8 *obj;
@@ -70,7 +72,7 @@ u32 cmd_set_obj_flags_list2(struct Owner *owner, u32 unused, u32 *cmd)
 /* Script command: sets the object in slot cmd[0] to tween animation cmd[1], sets its mirror bit from
  * cmd[2], clears bit 4 of its flag byte at 0x12, then sets its flags state from cmd[3] and returns
  * that result (the script waits on the object when it is nonzero). */
-u32 cmd_obj_op_ae49(struct Owner *owner, u32 rec, u32 *cmd)
+u32 cmd_obj_op_ae49(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
 {
     u8 *spr;
 
@@ -78,7 +80,7 @@ u32 cmd_obj_op_ae49(struct Owner *owner, u32 rec, u32 *cmd)
     spr = owner->list->slots[cmd[0]].obj;
     spr_set_b6(spr, cmd[2]);
     ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
 }
 
 /* Script command: loads slot cmd[0] into the owner's working object, makes sure it has a tween sprite,
@@ -109,7 +111,7 @@ u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
 
 /* Script command: sets the current slot's object to the animation cmd[0], clears its 0x10 flag bit, sets the
  * mirror bit from cmd[1] and then sets its flags state from cmd[2]. */
-u32 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
+u32 cmd_object_op_cur(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;
@@ -118,7 +120,7 @@ u32 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
     spr = owner->list->slots[slot].obj;
     ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
     spr_set_b6(spr, cmd[1]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)spr, (u8)cmd[2], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, (u8)cmd[2], 0);
 }
 
 /* Places the current slot's object at the position and animation given by cmd[0..3]: loads it, sets up
@@ -138,7 +140,7 @@ u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
 
 /* Script command: loads the current object into its slot, sets its tween sprite and animation,
  * clears its 0x10 flag, sets the mirror bit from cmd[2] and then sets its flags state from cmd[3]. */
-u32 cmd_place_obj_flags3(struct Owner *owner, u32 rec, u32 *cmd)
+u32 cmd_place_obj_flags3(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;
@@ -150,7 +152,7 @@ u32 cmd_place_obj_flags3(struct Owner *owner, u32 rec, u32 *cmd)
     spr = owner->list->slots[slot].obj;
     ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
     spr_set_b6(spr, cmd[2]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
 }
 
 /* Script command: resets the global effect slot at gEffectState + 0x1F8 with the object word cmd[1] (flags 1, mask 0xFF). */

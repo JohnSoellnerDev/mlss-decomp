@@ -397,14 +397,14 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
 
     slot = (void **)&obj->taskSlot;
     task = heap_alloc2(0x24, 0, gTagTask, 0);
-    task = task_slot_attach(task, 1, 7, (u32)gTagTask);
+    task = task_slot_attach(task, 1, 7, (u8 *)gTagTask);
     *slot = task;
     *(struct SceneObj **)(*(u8 **)task + 0x14) = obj;
     set_flag_2_2(*(void **)task);
 
     slot = (void **)&obj->effect;
     effect = heap_alloc2(0x24, 0, gTagEffect, 0);
-    effect = init_effect_state(effect, 1, 6, (u32)gTagEffect);
+    effect = init_effect_state(effect, 1, 6, (u8 *)gTagEffect);
     *slot = effect;
     *(struct SceneObj **)(*(u8 **)effect + 0x14) = obj;
     set_flag_2_2(*(void **)effect);
@@ -603,7 +603,7 @@ void map_view_transition_step(void *view);
 void *table_083b0dac(u16 id);
 void init_obj_bg_layers(void *map);
 void set_flags_2_3(void *p);
-void *map_obj_start(void *obj, u32 a, const void *tag, u32 c, s32 x, s32 y, void *d);
+void *map_obj_start(void *obj, u32 a, u8 *tag, u32 c, s32 x, s32 y, void *d);
 void *clear_byte_0a(void *p);
 void copy_track_limits(void *map, u16 track, u16 *outA, u16 *outB);
 u32 read_varlen_plus1(const void *src);
@@ -872,7 +872,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         }
         else
         {
-            obj->parts = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, gHeapTagMapObj, obj->unk124, 0, 0, obj->menu);
+            obj->parts = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, (u8 *)gHeapTagMapObj, obj->unk124, 0, 0, obj->menu);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         SCENE_MEMBER(obj, 0xF8, SceneBits).b0 = 1;

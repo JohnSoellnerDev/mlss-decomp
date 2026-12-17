@@ -251,9 +251,9 @@ void window_sub_block_remove(void *block, u32 kind)
 }
 
 /* Inserts obj as a task of the given kind, then sets its class at +0x18 to the window sub-block class. */
-void *window_sub_block_init(void *obj, u8 kind, u32 data)
+void *window_sub_block_init(void *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind, (u8 *)data);
+    task_insert(obj, kind, data);
     *(u32 *)((u8 *)obj + 0x18) = (u32)gWindowSubBlockClass;
     return obj;
 }
@@ -380,7 +380,7 @@ void window_anim_step(struct AnimWin *win)
     }
 }
 
-struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
+struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
 {
   struct TextChild *child;
   u8 *buf;
@@ -389,7 +389,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
   vu16 *ofs;
   u32 aligned;
   u32 zeroWord;
-  task_insert((struct ListNode *)tb, prio, (u8 *)tag);
+  task_insert((struct ListNode *)tb, prio, tag);
   tb->unk18 = gDescTextbox;
   gUnk_02000050 = 0xBF;
   gUnk_02000054 = 0x10;
@@ -638,7 +638,7 @@ static inline void tb_teardown(struct TextBox *tb, u32 scene_arg, u16 *bldcnt)
         task_remove((struct ListNode *)tb, 3);
     }
     scene = heap_alloc2(0xE4, 0, gTagSceneObj, 0);
-    scene_start_task(scene, 8, (u32)gTagSceneObj, scene_arg);
+    scene_start_task(scene, 8, (u8 *)gTagSceneObj, scene_arg);
 }
 
 void textbox_task_step(struct TextBox *tb)
@@ -993,7 +993,7 @@ void textbox_task_step(struct TextBox *tb)
                 *(u16 *)0x02000050 = 0x10;
                 task_remove((struct ListNode *)tb, 3);
             }
-            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 3);
+            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 3);
             return;
         }
         window_anim_step((struct AnimWin *)&tb->unk48);
@@ -1021,7 +1021,7 @@ void textbox_task_step(struct TextBox *tb)
             gUnk_02000050 = 0x10;
             task_remove((struct ListNode *)tb, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 0);
+        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
         return;
     }
     update_obj_list();

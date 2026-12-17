@@ -8,6 +8,8 @@
 #include "scene/obj_blocks.h"
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
+
+struct TileObj;
 // TileRing.cursor: where the next tile goes in the 32x32 ring
 struct RingCursor
 {
@@ -295,7 +297,7 @@ void obj_release_children_4(struct ChildPtrs *children, u32 flags)
  * callback, each on the sub-object at the given offset). Any other mode accelerates the object by its speed
  * (speedX and speedY gain unk1C and unk20 each frame) and moves it, and when it has fallen below the view's
  * bottom edge it is put back on that edge. */
-s32 obj_move_dispatch(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mode)
+s32 obj_move_dispatch(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
     s32 step = speed;
@@ -315,10 +317,10 @@ s32 obj_move_dispatch(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 m
     obj->speedY = obj->speedY + step;
     obj->posX += obj->speedX;
     obj->posY += obj->speedY;
-    viewLimitY = (s32)(view_coord((struct TileObj *)ctx, obj->posX) << 16) >> 8;
+    viewLimitY = (s32)(view_coord(ctx, obj->posX) << 16) >> 8;
     if (obj->posY > viewLimitY)
     {
-        obj->posY = (s32)(view_coord((struct TileObj *)ctx, obj->posX) << 16) >> 8;
+        obj->posY = (s32)(view_coord(ctx, obj->posX) << 16) >> 8;
     }
     goto done;
 
@@ -346,7 +348,7 @@ void set_class_e4e0(struct TransObj *obj, u32 flags)
  * stores kind in its slot pair and creates the sprite. Returns obj. */
 struct TransObj *set_class_e4e0_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->behavior = gClassE4e0;
     obj->slot34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -393,7 +395,7 @@ void set_class_e560(struct TransObj *obj, u32 flags)
 /* Initialises obj from the init record at recAddr, gives it the class-E560 behaviour table with the given kind, creates its sprite, and returns obj. */
 struct TransObj *set_class_e560_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->behavior = gClassE560;
     obj->slot34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -414,7 +416,7 @@ struct TransObj *set_class_e520_ex(struct TransObj *obj, u32 recAddr, u16 speed)
     s32 startX;
     s32 startY;
 
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->behavior = gClassE520;
     obj->slot34.pair.kind = speed;
     startX = obj->posX;
@@ -435,7 +437,7 @@ void set_class_e5a0(struct TransObj *obj, u32 flags)
 /* Initialises obj from record, gives it the class-E5A0 behaviour table with the given kind, creates its sprite, and returns obj. */
 struct TransObj *set_class_e5a0_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->behavior = gClassE5a0;
     obj->slot34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -446,7 +448,7 @@ struct TransObj *set_class_e5a0_ex(struct TransObj *obj, u32 arg, u16 kind)
  * mode 4 releases its sprite, mode 0xC sets state 2. Any other mode runs the step for the current
  * state: state 1 puts posY on the ground under posX (view_coord), state 2 sets sprite kind 0x3C and
  * sprite mode 1. Always returns 0. */
-s32 obj_set_state_by_mode(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mode)
+s32 obj_set_state_by_mode(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
     struct SpriteObj *sprite;
@@ -470,7 +472,7 @@ s32 obj_set_state_by_mode(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, 
         case 0:
             break;
         case 1:
-            obj->posY = (s32)(view_coord((struct TileObj *)ctx, obj->posX) << 16) >> 8;
+            obj->posY = (s32)(view_coord(ctx, obj->posX) << 16) >> 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
@@ -493,7 +495,7 @@ void set_class_e5e0(struct TransObj *obj, u32 flags)
  * kind, then creates its sprite. Returns obj. */
 struct TransObj *set_class_e5e0_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->behavior = gClassE5e0;
     obj->slot34.pair.kind = kind;
     obj_create_sprite(obj, 0);
@@ -585,7 +587,7 @@ void set_class_e660(struct TransObj *obj, u32 flags)
 /* Initialises obj from record, gives it the class-E660 behaviour table with the given kind, sets its state to 1, and returns obj. */
 struct TransObj *set_class_e660_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->behavior = gClassE660;
     obj->slot34.pair.kind = kind;
     obj->state = 1;
@@ -632,7 +634,7 @@ void set_class_e820(struct TransObj *obj, u32 flags)
  * slot3C, slot34 and slot38 are cleared, and posX is moved on by a random 0x200-0x3FF px (8.8 fixed point). */
 struct TransObj *set_class_e820_ex(struct TransObj *obj, u32 arg, u16 kind)
 {
-    obj_init_from_record(obj, arg);
+    obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->behavior = gTransitionChildVtableE820;
     obj->slot3C.half = kind;
     obj->slot34.pair.kind = 0;
@@ -657,7 +659,7 @@ void set_class_e860(struct TransObj *obj, u32 record)
 /* Initialises obj from its init record, gives it the gTransitionChildVtableE860 class and stores kind in its slot pair. Returns obj. */
 struct TransObj *obj_set_class_e860_val(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->behavior = gTransitionChildVtableE860;
     obj->slot34.pair.kind = kind;
     return obj;
@@ -697,7 +699,7 @@ void set_class_e6a0(struct TransObj *obj, u32 record)
  * gTransitionChildVtableE6a0 behavior, stores kind in its slot pair and resets its state. Returns obj. */
 struct TransObj *set_class_e6a0_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->behavior = gTransitionChildVtableE6a0;
     obj->slot34.pair.kind = kind;
     obj->state = 0;
@@ -722,7 +724,7 @@ void set_class_e6e0(struct TransObj *obj, u32 flags)
  * has its sprite parked at the fixed position 0x120, 0x120. Returns obj. */
 struct TransObj *set_class_e6e0_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->behavior = gTransitionChildVtableE6e0;
     obj->slot34.pair.kind = kind;
     obj->state = 0;
@@ -746,7 +748,7 @@ void set_class_e720(struct TransObj *obj, u32 flags)
  * pair at slot34. The child starts in state 2 and gets its sprite. Returns obj. */
 struct TransObj *set_class_e720_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->behavior = gTransitionChildVtableE720;
     obj->slot34.pair.kind = kind;
     obj->slot34.pair.unk36 = 0;
@@ -801,7 +803,7 @@ void set_class_e760(struct TransObj *obj, u32 record)
 /* Initialises a transition child from its init record, with the given kind, and creates its sprite. */
 struct TransObj *set_class_e760_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 {
-    obj_init_from_record(obj, recAddr);
+    obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->behavior = gTransitionChildVtableE760;
     obj->slot34.pair.kind = kind;
     obj->slot34.pair.unk36 = 0;
@@ -915,9 +917,9 @@ void sub_081602FC(struct TransObj *obj)
 
 /* Puts the object on the ground under its x: view_coord gives the height at posX, stored in 8.8 fixed
  * point in both unk44 and posY. Then the state becomes 9. */
-void set_pos_from_view_coord(struct TransObj *obj, u32 view)
+void set_pos_from_view_coord(struct TransObj *obj, struct TileObj *view)
 {
-    s32 ground = (s16)view_coord((struct TileObj *)view, obj->posX) << 8;
+    s32 ground = (s16)view_coord(view, obj->posX) << 8;
 
     obj->unk44 = ground;
     obj->posY = ground;
@@ -927,9 +929,9 @@ void set_pos_from_view_coord(struct TransObj *obj, u32 view)
 /* Keeps the object on or above the ground height under it (view_coord, in 8.8 fixed point). The ground height
  * is also stored in unk44. If the object has sunk below it, it is snapped up and its speed is set from the move;
  * otherwise the normal speed update runs. */
-void obj_update_y_limit(struct TransObj *obj, u32 view)
+void obj_update_y_limit(struct TransObj *obj, struct TileObj *view)
 {
-    s32 ground = (s16)view_coord((struct TileObj *)view, obj->posX) << 8;
+    s32 ground = (s16)view_coord(view, obj->posX) << 8;
 
     obj->unk44 = ground;
     if (obj->posY > ground)
@@ -991,7 +993,7 @@ void set_class_e8e0(struct TransObj *obj, u32 flags)
  * cleared, then the sprite is created. */
 struct TransObj *set_class_e8e0_ex(struct TransObj *obj, u32 record, u16 kind)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record(obj, (struct InitRecord *)record);
     obj->behavior = gTransitionChildVtableE8e0;
     obj->state = 0;
     obj->slot34.pair.kind = 0;
@@ -1208,9 +1210,9 @@ struct ChildRec *init_child_e4c0(struct ChildRec *child)
 
 /* Sets up a TransObj from its level-table record: position (8.8 fixed point), speed and state
  * cleared, and the sprite fields copied for obj_create_sprite. */
-struct TransObj *obj_init_from_record(struct TransObj *obj, u32 recAddr)
+struct TransObj *obj_init_from_record(struct TransObj *obj, struct InitRecord *recAddr)
 {
-    struct InitRecord *rec = (struct InitRecord *)recAddr;
+    struct InitRecord *rec = recAddr;
 
     obj->behavior = gClassE940;
     obj->posX = obj->prevX = rec->x << 8;

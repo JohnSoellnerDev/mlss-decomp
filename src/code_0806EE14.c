@@ -15,6 +15,8 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 
+struct Actor;
+
 extern struct ActorWorld *gWorld;
 extern u32 gUnk_03000E3C;
 extern u8 gUnk_03000E7C;
@@ -60,9 +62,9 @@ void obj_prepare_when_index_clear(struct ActorObj *obj)
 
 /* Looks up the slot. If nothing is found, moves the object to obj_arc_start, stops song 0x6C,
    sets slot value 0x40 to -1 and returns 0; otherwise returns the found slot. */
-u32 obj_lookup_slot_step(struct ActorObj *obj, u32 slot)
+u32 obj_lookup_slot_step(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    u32 found = lookup_slot((struct Actor *)obj, slot);
 
     if (found == 0)
     {

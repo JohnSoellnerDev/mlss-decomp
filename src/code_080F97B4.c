@@ -15,6 +15,8 @@
 #include "script/scene_task.h"
 #include "system/agb_main.h"
 
+struct ScriptObj;
+
 u32 apply_obj_mode(void *, void *, void *);
 u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
 u32 branch_if_list_entry(void *, void *, void *, void *);
@@ -28,10 +30,10 @@ u32 cmd_latch_when_free(void *, void *);
 u32 cmd_latch_when_ready(void *, void *);
 u32 cmd_list_mode(void *, void *, void *);
 u32 cmd_list_toggle(void *, void *, void *);
-u32 cmd_obj_op_ae49(void *, void *, void *);
+u32 cmd_obj_op_ae49(void *, struct ScriptObj *, void *);
 u32 cmd_obj_setup_global(void *, void *, void *);
-u32 cmd_object_op_cur(void *, void *, void *);
-u32 cmd_place_obj_flags3(void *, void *, void *);
+u32 cmd_object_op_cur(void *, struct ScriptObj *, void *);
+u32 cmd_place_obj_flags3(void *, struct ScriptObj *, void *);
 u32 cmd_place_obj_sync(void *, void *, void *);
 u32 cmd_place_object(void *, void *, void *);
 u32 cmd_place_slot_flags(void *, void *, void *);
@@ -735,7 +737,7 @@ struct Bit1Byte
  * at owner+0x28 with its BG layer (layer, pal, gfx), and a fresh slot table at owner+0x20. Unless
  * keep_slots is set, the state is marked fresh and the 12 0x40-byte slots are reset (cleared, scale
  * 0x100, enabled). Returns the holder's record chain. */
-u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u32 gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots)
+u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots)
 {
     u8 *state = *(u8 **)(owner + 0x24);
     u8 *cur = gCurObj;
@@ -748,7 +750,7 @@ u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u3
     ((struct CurFlags28 *)(cur + 0x28))->mid4 = curMid4;
     holder = init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     *(u8 **)(owner + 0x28) = holder;
-    flags_vars_setup_bg_layer(holder, layer, pal, (void *)gfx, 2, bgArg, state + 0x998, (void *)zero, (void *)zero);
+    flags_vars_setup_bg_layer(holder, layer, pal, gfx, 2, bgArg, state + 0x998, (void *)zero, (void *)zero);
     ((struct Bit1Byte *)(*(u8 **)(*(u8 **)(owner + 0x28) + 4) + 0x1B8))->bit1 = 0;
     *(void **)(owner + 0x20) = init_slot_table(heap_alloc2(4, 0, gOwnerAuxTag, 0));
     {
@@ -1005,13 +1007,13 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_start_move(owner, rec, args);
         break;
     case RCMD_OBJECT_OP_CUR:
-        result = cmd_object_op_cur(owner, rec, args);
+        result = cmd_object_op_cur(owner, (struct ScriptObj *)rec, args);
         break;
     case RCMD_SET_POS_FOR_CURRENT:
         result = cmd_set_pos_for_current(owner, rec, args);
         break;
     case RCMD_OBJ_OP_AE49:
-        result = cmd_obj_op_ae49(owner, rec, args);
+        result = cmd_obj_op_ae49(owner, (struct ScriptObj *)rec, args);
         break;
     case RCMD_SET_OBJ_FLAGS_LIST2:
         result = cmd_set_obj_flags_list2(owner, rec, args);
@@ -1182,7 +1184,7 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_set_position(owner, rec, args);
         break;
     case RCMD_PLACE_OBJ_FLAGS3:
-        result = cmd_place_obj_flags3(owner, rec, args);
+        result = cmd_place_obj_flags3(owner, (struct ScriptObj *)rec, args);
         break;
     case RCMD_PLACE_OBJ_SYNC:
         result = cmd_place_obj_sync(owner, rec, args);

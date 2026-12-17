@@ -859,13 +859,13 @@ u32 checksum_bytes_sum(u8 *data, u16 len)
 /* Opens the save screen: inserts obj as a task of the given kind, saves the key repeat delay and rate
  * and sets them to 10 and 8 frames, creates its child task and menu object (both pointing back at obj),
  * then runs a frame and sets bits 5 and 6 of byte 0x84C of gUnk_03000388. */
-struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u32 arg, u16 flags)
+struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u8 *arg, u16 flags)
 {
     struct ScreenObj *menu;
     struct ScreenObj **taskSlot;
     struct ScreenObj **menuSlot;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)arg);
+    task_insert((struct ListNode *)obj, kind, arg);
     obj->cls18 = gSaveScreenClass;
     obj->flagsE4 = flags;
     obj->settings50 = gUnk_03000388;
@@ -874,7 +874,7 @@ struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u32 arg, u16 flags
     obj->settings50[KEY_REPEAT_DELAY] = 10;
     obj->settings50[KEY_REPEAT_RATE] = 8;
     taskSlot = &obj->childTask158;
-    *taskSlot = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, (u32)gOpenScreenTaskTag);
+    *taskSlot = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, (u8 *)gOpenScreenTaskTag);
     menuSlot = &obj->childObj15C;
     menu = (struct ScreenObj *)menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8, gOpenScreenObjTag, 8);
     *menuSlot = menu;
@@ -968,7 +968,7 @@ void save_screen_task(struct ScreenObj *obj)
         break;
     }
     case 2:
-        refresh_hud_tiles((u32)obj->bufCC);
+        refresh_hud_tiles(obj->bufCC);
         cpu_set(obj->bufCC, (void *)0x06010400, (obj->sizeD0 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->bufCC);
         obj->state = 3;
@@ -1084,10 +1084,10 @@ void save_screen_task(struct ScreenObj *obj)
             break;
         }
         owner = &obj->auxObj160;
-        *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u32)gSaveScreenOwnerTag);
+        *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u8 *)gSaveScreenOwnerTag);
         ((struct ScreenObj *)*owner)->unk14 = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x20);
-        obj->entry60 = owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->heapBlock54, 0, 0x7000, 0xF, 1);
+        obj->entry60 = owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, obj->heapBlock54, 0, 0x7000, 0xF, 1);
         obj->unkEE = 3;
         obj_redraw_box((struct SaveScreen *)obj);
         obj->busyF2 = 0;
@@ -1341,7 +1341,7 @@ void save_screen_task(struct ScreenObj *obj)
             if (obj != NULL)
                 close_screen(obj, 3);
             serial_free_buffers();
-            scene_start_task(heap_alloc2(0xE4, 0, gSaveFinishSceneTag, 0), 8, (u32)gSaveFinishSceneTag, 1);
+            scene_start_task(heap_alloc2(0xE4, 0, gSaveFinishSceneTag, 0), 8, (u8 *)gSaveFinishSceneTag, 1);
             break;
         }
         if ((obj->slotsUsedF1 >> obj->slotFA) & 1)

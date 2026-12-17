@@ -186,14 +186,14 @@ void task_slot_release(u8 *slot, u32 flags)
  * task list with the given kind and data. Either way the node takes descriptor A; without attach it gets a
  * stack copy of that descriptor, with its 16-bit offset field (index 4) rebased to the slot. Remembers the
  * slot in gUnk_03000FD4 and returns it. */
-void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u32 data)
+void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
 {
     u8 kind_byte = kind;
     if (attach != 0)
     {
         struct TaskNode *node = (struct TaskNode *)(slot + 4);
         *(struct TaskNode **)slot = node;
-        task_insert((struct ListNode *)node, kind_byte, (u8 *)data);
+        task_insert((struct ListNode *)node, kind_byte, data);
         node->desc = (void *)&gDefaultTaskDesc;
     }
     (*(struct TaskNode **)slot)->desc = (void *)&gTaskDescA;
@@ -299,18 +299,18 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
 /* VM command helper: stores into the script variable named by the halfword args[0] (in the global
    variable block gUnk_03000FC0 + 0x38C) through the thread's variable slot at dst + 0x18, taking the
    value from the owner's list (+0x11E). Returns 1. */
-u32 set_var_from_halfwords(struct OwnerObj *owner, u8 *dst, s16 *args, u32 value)
+u32 set_var_from_halfwords(struct OwnerObj *owner, u8 *dst, s16 *args, u8 *value)
 {
     u8 *target = dst + 0x18;
     u8 *vars = gUnk_03000FC0 + 0x38C;
-    set_var((u8 *)value, target, vars, (u8 *)0, args[0], *(u16 *)((u8 *)owner->list + 0x11E));
+    set_var(value, target, vars, (u8 *)0, args[0], *(u16 *)((u8 *)owner->list + 0x11E));
     return 1;
 }
 
 /* VM command 181: stores the map tile at the point (args[2], args[3]) of the owner's tile table
    in variable args[0]. The point is shifted down 4 bits first when args[1] is set. `state` is the
    effect state that set_var works on. */
-u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u32 state)
+u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u8 *state)
 {
     u8 *vars;
     void *tile;
@@ -324,7 +324,7 @@ u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u32 state)
     tile = (void *)tile_ptr_at(owner->list->table304, ((s16 *)args)[4], ((s16 *)args)[6]);
     slot = thread + 0x18;
     vars = gUnk_03000FC0 + 0x38C;
-    set_var((u8 *)state, slot, vars, (u8 *)0, ((s16 *)args)[0], (u32)tile);
+    set_var(state, slot, vars, (u8 *)0, ((s16 *)args)[0], (u32)tile);
     return 1;
 }
 
@@ -347,7 +347,7 @@ struct VarDirCmd
 
 /* Stores the octant of the line from entry cmd->from to entry cmd->to (both in the owner's list) in
  * the save variable cmd->var, through set_var at var_mid. The octant is only computed when cmd->flag is 0. */
-u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd, u32 var_mid)
+u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd, u8 *var_mid)
 {
     struct ObjPos *from = (struct ObjPos *)owner->list->entries[cmd->from];
     struct ObjPos *to = (struct ObjPos *)owner->list->entries[cmd->to];
@@ -360,7 +360,7 @@ u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd
     }
     slot = dst + 0x18;
     saveFlags = gUnk_03000FC0 + 0x38C;
-    set_var((u8 *)var_mid, slot, saveFlags, (u8 *)0, cmd->var, direction);
+    set_var(var_mid, slot, saveFlags, (u8 *)0, cmd->var, direction);
     return 1;
 }
 
@@ -1734,7 +1734,7 @@ u32 cmd_copy_if_equal(void *ctx, u32 *out, u32 *args)
 
 /* Script command: sets variable args[0] to bit 0 of the u16 at +0xA0 of the gEffectState block that
  * args[1] picks (0: gEffectState itself, 1: +0x1F8, 2: +0xA8, 3: +0x150). Returns 1. */
-u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u32 value)
+u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u8 *value)
 {
     s32 kind = args[1];
     u8 *base;
@@ -1757,7 +1757,7 @@ u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u32 value)
     }
     target = dst + 0x18;
     vars = gUnk_03000FC0 + 0x38C;
-    set_var((u8 *)value, target, vars, (u8 *)0, ((s16 *)args)[0], *(u16 *)(base + 0xA0) & 1);
+    set_var(value, target, vars, (u8 *)0, ((s16 *)args)[0], *(u16 *)(base + 0xA0) & 1);
     return 1;
 }
 

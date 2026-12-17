@@ -12,7 +12,7 @@ struct TrackObj;
 
 /* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3 edits and palette upload. */
 
-struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 selector, u16 x, u16 y, void *extra);
+struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *extra);
 void obj_release_parts(struct MapObj *obj, u32 mode);
 void init_obj_bg_layers(u8 *obj);
 u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y);
@@ -32,7 +32,7 @@ void redraw_map_row(struct MapLayers *obj, u16 slot, u16 col, u16 row, u16 dstCo
 void redraw_map_column(struct MapLayers *map, u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
 void map_state_set_field_by_index(u32 unused, u8 field, u16 value);
 void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y);
-u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u32 arg, u16 areaIndex, u16 extra);
+u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u8 *arg, u16 areaIndex, u16 extra);
 void obj_load_step(u8 *obj);
 void redraw_track_tiles(u8 *obj);
 void draw_metatile_pal(u8 *obj, u16 layer, s32 col, s32 screenRow, u16 metatileIndex);
@@ -59,8 +59,8 @@ void sub_0805A9C4(u8 *obj, u16 track, u16 *outA, u16 *outB);
 void obj_clear_vram(u8 *obj);
 void stub_nop_destroy_08cddc68(void);
 void sub_0805AA20(u8 *obj, u32 kind);
-u8 *init_vt_08cddc68(u8 *obj, u8 kind, u32 data);
-struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 x, u16 y, void *spriteCtx);
+u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data);
+struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *spriteCtx);
 void map_obj_update(struct MapLoaderObj *obj);
 void map_obj_draw(u8 *obj);
 void map_load_chunks(struct MapLoaderObj *loader);
@@ -86,7 +86,7 @@ void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect);
 void map_refresh_entry(struct MapLoaderObj *obj);
 void map_entry_step(struct MapLoaderObj *obj);
 void map_obj_setup_state_sprites(struct MapLoaderObj *obj);
-u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u32 arg, u16 mapId);
+u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId);
 void line_scroll_init(struct MapLoaderObj *obj);
 void map_obj_init_display(struct MapLoaderObj *obj);
 void map_obj_init_display_b(u8 *obj);

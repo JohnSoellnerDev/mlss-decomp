@@ -368,9 +368,9 @@ void obj_timer_place_sprite_index_zero(struct ActorObj *obj)
 }
 
 /* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the part releases itself and returns 0. */
-u32 obj_query_part_finish(struct ActorObj *obj, u32 other, u32 kind)
+u32 obj_query_part_finish(struct ActorObj *obj, struct Actor *other, u32 kind)
 {
-    u32 result = query_contact((struct Actor *)obj, (struct Actor *)other, kind);
+    u32 result = query_contact((struct Actor *)obj, other, kind);
 
     if (result != 0)
     {
@@ -422,9 +422,9 @@ void actor_idle_reset_alt(struct ActorObj *obj)
 
 /* If lookup_slot finds the slot, return it. Otherwise spawn the 0xD82 effect at the actor's
  * position, release the actor and stop song 0x58. */
-u32 actor_lookup_or_remove(struct ActorObj *obj, u32 slot)
+u32 actor_lookup_or_remove(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
+    u32 found = lookup_slot((struct Actor *)obj, slot);
 
     if (found != 0)
     {

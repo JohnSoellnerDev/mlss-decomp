@@ -219,7 +219,7 @@ void start_scene_or_textbox(void)
     {
         void *scene = heap_alloc2(0x4C, 0, gHeapTagTextboxScene, 0);
 
-        textbox_open_scene(scene, 8, (u32)gHeapTagTextboxScene);
+        textbox_open_scene(scene, 8, (u8 *)gHeapTagTextboxScene);
     }
     else
     {
@@ -247,7 +247,7 @@ void set_link_slot_mask(u32 mask)
 
 /* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
  * from the 1bpp mask table gLowBitMasks8 in colour pal & 0xF, and copies them to VRAM at index. */
-struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 data, u16 arg4, u16 index, u8 pal, u8 arg7)
+struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index, u8 pal, u8 arg7)
 {
     u8 *tile;
     u8 *out;
@@ -257,7 +257,7 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 dat
     u32 row;
     s32 pair;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = gClassD758;
     obj->unk1D = arg4;
     obj->unk1E = index >> 5;

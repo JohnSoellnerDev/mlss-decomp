@@ -410,13 +410,13 @@ void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y)
  * the area's gAreaEntryTable entry to gUnk_03000DE8 (bit 15 of the index is a flag) and zeroes
  * the layers' scroll positions at +0x4E..+0x64.
  */
-u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u32 arg, u16 areaIndex, u16 extra)
+u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u8 *arg, u16 areaIndex, u16 extra)
 {
     u32 zero;
     u32 clear;
     u16 firstPhase;
 
-    task_insert((struct ListNode *)obj, prio, (u8 *)arg);
+    task_insert((struct ListNode *)obj, prio, arg);
     *(const u8 **)(obj + 0x18) = gMapObjLoadClass;
     clear = 0;
     firstPhase = -5;
@@ -1040,9 +1040,9 @@ void sub_0805AA20(u8 *obj, u32 kind)
 
 /* Sets up a task object of class gClassDc68: inserts it into task list `kind` with `data`, sets its
  * class, and clears the flag byte (+0xA) of the block embedded at obj+0x20. Returns obj. */
-u8 *init_vt_08cddc68(u8 *obj, u8 kind, u32 data)
+u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     *(const u8 **)(obj + 0x18) = gClassDc68;
     clear_byte_0a(obj + 0x20);
     return obj;
@@ -1060,13 +1060,13 @@ extern u16 gUnk_02000008[];
  * buffers (allocated and cleared), its base position, and its scale and wave step (waveFlags bits
  * 4-5: 0 gives 4, 1 gives 1, 2 gives 2, 3 gives 8; bits 0-1 make Y or X 4 instead). Its two BG
  * control registers get the shadow bits for the screens in bgBits. */
-struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 x, u16 y, void *spriteCtx)
+struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *spriteCtx)
 {
     u32 zero;
     u8 bgIndex0;
     u8 bgIndex1;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->desc = (void *)gMapObjDescriptor;
     obj->spriteCtx = spriteCtx;
     obj->tilemap = heap_alloc(0x2000, 1, gHeapTagMapObjBuf38, 0);

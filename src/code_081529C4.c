@@ -408,14 +408,14 @@ s32 transition_scene_update(struct GameState *game)
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
             result = 3;
         game_update_camera(game);
-        obj_update_view_pos((struct SceneObj *)(*hero), (u32)game->tileBufs[0]);
+        obj_update_view_pos((struct SceneObj *)(*hero), (struct TileObj *)game->tileBufs[0]);
     }
     {
         struct CharObj **hero = &game->charB;
 
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0))
             result = 3;
-        obj_update_view_pos((struct SceneObj *)(*hero), (u32)game->tileBufs[1]);
+        obj_update_view_pos((struct SceneObj *)(*hero), (struct TileObj *)game->tileBufs[1]);
     }
 
     for (i = 2; i < 0x100; i++)

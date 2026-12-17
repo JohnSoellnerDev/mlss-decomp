@@ -356,7 +356,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             set_world_mode_byte(6);
             set_world_effect(2);
             status_anim_wait();
-            set_status_entry(gWorld->entry33E, (u32)gWorld->entry31C, 0);
+            set_status_entry(gWorld->entry33E, (struct Obj *)gWorld->entry31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
             owner->callback = (u32)state_free_saved_list;
             if (gWorld->flags342 & 0x80)

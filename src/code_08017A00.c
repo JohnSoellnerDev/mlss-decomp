@@ -380,7 +380,7 @@ void agb_main(void)
     }
     else
     {
-      scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, (u32)gHeapTagBootScene, 2);
+      scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, (u8 *)gHeapTagBootScene, 2);
     }
   }
   else

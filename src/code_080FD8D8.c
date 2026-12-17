@@ -1148,7 +1148,7 @@ void hero_select_begin(struct StateOwner *owner)
   gWorld->unk314 = 0;
   gWorld->unk316 = 0x7F;
   setup_status_panel();
-  set_status_entry(gWorld->unk33E, (u32)gWorld->status31C, 0);
+  set_status_entry(gWorld->unk33E, (struct Obj *)gWorld->status31C, 0);
   gWorld->unk3A5 = 0;
   ((struct ObjFlags7F *) gWorld->cur)->bit3 = 0;
   owner->callback = (u32) hero_select_step;

@@ -553,7 +553,7 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->half106 = ((s32 (*)(s32))gMathRoutines)((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
-        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u32)gTagWipe, mode + 8, duration,
+        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8, duration,
                                        (u32)(&obj->half102), 3, 0x3E, (void (*)(u32))(void (*)(void *))clear_bd4_bit6);
         obj->half128 = 0;
         break;
@@ -814,7 +814,7 @@ void object_start_sign(struct SceneObj *obj)
     if (gUnk_03000C78 == 0)
         gUnk_03000C78 = (u32)sub_0800063C; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
-    window_create(window, 8, (u32)gTagSign, obj->half124);
+    window_create(window, 8, (u8 *)gTagSign, obj->half124);
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
@@ -981,7 +981,7 @@ void obj_start_battle(struct SceneObj *obj)
     gFlowState = 1;
     if (gUnk_03000C78 == 0)
         gUnk_03000C78 = (u32)sub_0800063C;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (u32)gTagBtl, (u8 *)(&obj->half2AC));
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
 }
 
 
@@ -1208,7 +1208,7 @@ void scene_transition_step(struct SceneObj *obj)
         else
         {
             block = heap_alloc2(0x164, 0, gTagLoad, 0);
-            open_screen(block, 8, (u32)gTagLoad, 0);
+            open_screen(block, 8, (u8 *)gTagLoad, 0);
         }
     }
 }

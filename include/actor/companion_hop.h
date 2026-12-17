@@ -4,13 +4,14 @@
 #include "global.h"
 
 struct HeroBody;
+struct Actor;
 
 /* Companion item hop: a thrown body's hop toward its target pose, its pose choice and its removal once off screen. */
 
 void spawn_child_pose(struct HeroBody *body);
 void child_jump_to_pose(struct HeroBody *body);
 void apply_velocity_step(struct HeroBody *body);
-u32 try_lookup_slot(struct HeroBody *body, u32 arg);
+u32 try_lookup_slot(struct HeroBody *body, struct Actor *arg);
 u32 finish_and_remove(struct HeroBody *body);
 void update_pose_if_shown_b(struct HeroBody *body);
 u32 set_pose_mode_6_or_7(struct HeroBody *body);

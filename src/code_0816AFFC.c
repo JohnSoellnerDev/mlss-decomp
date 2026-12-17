@@ -899,14 +899,14 @@ void sub_0816C138(struct ObjChildren *obj, u32 freeObj)
 
 /* If the child (child10) has flag 0x10 set, takes obj out of the list and calls its vtable's
  * slot 8 handler with message 3. */
-void sub_0816C180(struct ObjWithVt *obj, u32 list)
+void sub_0816C180(struct ObjWithVt *obj, struct ObjList *list)
 {
     struct ChildObj *child;
 
     child = obj->child10;
     if (child->flags12 & 0x10)
     {
-        obj_list_unlink((struct ObjList *)list, (struct Obj *)obj);
+        obj_list_unlink(list, (struct Obj *)obj);
         if (obj != NULL)
             obj->vtable->slot8.fn((u8 *)obj + obj->vtable->slot8.offset, 3);
     }

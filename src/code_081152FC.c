@@ -404,12 +404,12 @@ void menu_obj_step(struct MenuObj *obj)
             case 1:
                 menu_obj_release(obj);
                 screen = heap_alloc2(0x54, 0, gMenuDescSmall, 0);
-                screen_obj_setup(screen, 8, (u32)gMenuDescSmall);
+                screen_obj_setup(screen, 8, (u8 *)gMenuDescSmall);
                 break;
             case 2:
                 menu_obj_release(obj);
                 screen = heap_alloc2(0x164, 0, gMenuDescLarge, 0);
-                open_screen(screen, 8, (u32)gMenuDescLarge, 0xFFFF);
+                open_screen(screen, 8, (u8 *)gMenuDescLarge, 0xFFFF);
                 break;
             }
             break;

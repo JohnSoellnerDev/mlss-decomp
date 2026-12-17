@@ -20,7 +20,7 @@ void serial_realloc_buffers(void);
 void start_scene_or_textbox(void);
 void update_link_slot(void);
 void set_link_slot_mask(u32 mask);
-struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 data, u16 arg4, u16 index, u8 pal, u8 arg7);
+struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index, u8 pal, u8 arg7);
 /* Advances the spline path in the record at gUnk_03000E18; returns 1 while the path runs on. */
 u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
 void vec4_normalize(s32 *v);
