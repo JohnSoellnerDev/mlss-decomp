@@ -1,14 +1,229 @@
+/* Orbit actors: the wait, move and slide states of map objects, and the chain head's orbit,
+ * slide and drop moves. */
+
 #include "global.h"
-#include "structs.h"
 #include "struct/obj_flags77.h"
+#include "struct/flags78_bits.h"
+#include "struct/map_obj.h"
 #include "struct/chain_node.h"
+#include "struct/actor.h"
+#include "struct/trail_node.h"
+#include "struct/sprite.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
 #include "actor/map_obj_orbit.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-#include "struct/map_obj.h"
+#include "structs.h"
+#include "ram_routines.h"
+
+static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)
+{
+    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)parent)->bit6;
+    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)parent)->bit5;
+}
+
+
+/* Once the countdown animation has finished: play action 6 with effect 0x10EE at the object, hand
+   over to map_obj_hide_step, and spawn two pieces (types 0x408E and 0x408F, one map unit above and
+   below it) that inherit its link, owner and parameters and slide in from 16/256 size. Plays sound 0xD3. */
+void map_view_map_obj_setup_sprites(struct MapObj *obj)
+{
+    struct MapObj *upper;
+    struct MapObj *lower;
+
+    if (obj->pose->flags & 8)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
+        effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
+        obj->state = map_obj_hide_step;
+        upper = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
+                          obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
+        obj->sprite = upper;
+        ((struct Flags78Bits *)&upper->mode78)->kind = 2;
+        inherit_flags_77(obj, upper);
+        upper->state = slide_in_step;
+        upper->handler68 = (void (*)(struct MapObj *))on_arrive;
+        upper->link = obj->link;
+        upper->owner = obj->owner;
+        obj_list_push_default((struct SpriteObj *)upper);
+        upper->dx = 0x100;
+        upper->timer = 0;
+        upper->param9C = obj->param9C;
+        upper->radius = obj->radius;
+        upper->wait = obj->wait;
+        upper->angle = obj->angle;
+        upper->tag = obj->tag;
+        upper->pose->unk4 = 0x10;
+        upper->pose->unk6 = 0x10;
+        lower = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
+                          obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
+        upper->sprite = lower;
+        ((struct Flags78Bits *)&lower->mode78)->kind = 2;
+        inherit_flags_77(obj, lower);
+        lower->state = slide_in_step;
+        lower->handler68 = (void (*)(struct MapObj *))on_arrive;
+        lower->link = obj->link;
+        lower->owner = obj->owner;
+        obj_list_push_default((struct SpriteObj *)lower);
+        lower->dx = 0x100;
+        lower->timer = 0;
+        lower->param9C = obj->param9C;
+        lower->radius = obj->radius;
+        lower->wait = obj->wait;
+        lower->angle = obj->angle;
+        lower->tag = obj->tag;
+        lower->pose->unk4 = 0x10;
+        lower->pose->unk6 = 0x10;
+        set_slot_value(0xD3, -1);
+    }
+}
+
+/* Slides the object in from the right edge, 12 pixels per frame, until its slide position passes the
+   320-pixel screen width; then it parks at the edge. When the part's active flag is cleared, it parks
+   there and switches to slide_out_step. */
+void slide_in_step(struct MapObj *obj)
+{
+    s32 camX;
+    s32 camY;
+    s32 camH;
+    u16 slideX;
+
+    slideX = obj->pose->unk4;
+    if ((s16)obj->pose->unk4 <= 0x13F)
+    {
+        obj->pose->unk4 = slideX + 0xC;
+        obj->pose->unk6 += 0xC;
+        obj->posX = obj->baseX - 0x80;
+        camX = obj->posX / 0x100;
+        camY = obj->posY / 0x100;
+        camH = obj->posH / 0x100;
+        offset_three_words_camera(&camX, &camY, &camH, 0);
+    }
+    else
+    {
+        obj->pose->unk4 = 0x140;
+        obj->pose->unk6 = 0x140;
+    }
+    if (obj->part->flagB4 == 0)
+    {
+        obj->pose->unk4 = 0x140;
+        obj->pose->unk6 = 0x140;
+        obj->state = slide_out_step;
+    }
+}
+
+/* One frame of a slide-out: moves the object 0x14 further from its base position and converts its position to screen units (the camera offset applies). Releases the object once it is 16 units past the left edge. */
+void slide_out_step(struct MapObj *obj)
+{
+    s32 screenX;
+    s32 screenY;
+    s32 screenH;
+
+    obj->dx += 0x14;
+    obj->posX = obj->baseX - obj->dx;
+    screenX = obj->posX / 0x100;
+    screenY = obj->posY / 0x100;
+    screenH = obj->posH / 0x100;
+    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    if (screenX < -0x10)
+    {
+        obj_release((struct PoolObj *)obj);
+    }
+}
+
+/* Hides a map object whose pose has flag 8 set: plays sprite action 2 and moves it to wait_for_index. */
+void map_obj_hide_step(struct MapObj *obj)
+{
+    if (obj->pose->flags & 8)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+        obj->state = (void (*)(struct MapObj *))wait_for_index;
+    }
+}
+
+/* Switches the map object to its move state (map_obj_begin_move) and returns 1 (done). */
+u32 set_obj_callback_0805e648(struct MapObj *obj)
+{
+    obj->state = map_obj_begin_move;
+    return 1;
+}
+
+/* Starts a map object's move: its target is the owner part's target, shifted by its param9C column
+   offset (8.8); sets flags79 bit 5, starts the motion at speed 0x200 and switches to action 2 and
+   map_obj_wait_index. */
+void map_obj_begin_move(struct MapObj *obj)
+{
+    struct MapObj *owner = obj->owner;
+    u8 *flags79;
+
+    obj->targetX = owner->part->targetX + (obj->param9C << 8);
+    obj->targetY = owner->part->targetY;
+    obj->targetH = owner->part->targetH;
+    flags79 = &obj->flags79;
+    *flags79 |= 0x20;
+    obj->motionSpeed = 0x200;
+    obj->motionStart = 0;
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+    obj->state = map_obj_wait_index;
+    set_slot_value(0x11B, -1);
+}
+
+/* Waits for the object's index to reach 0. Then it moves on to map_obj_wait_ready and stops the
+ * 0x11B sound that map_obj_begin_move started. */
+void map_obj_wait_index(struct MapObj *obj)
+{
+    if (obj->index == 0)
+    {
+        obj->state = map_obj_wait_ready;
+        sound_stop_song(0x11B);
+    }
+}
+
+/* Waits until no state is busy (is_state_busy), then plays action 3 on the object and moves on to
+ * map_obj_place_and_count. */
+void map_obj_wait_ready(struct MapObj *obj)
+{
+    if (is_state_busy() == 0)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        obj->state = map_obj_place_and_count;
+    }
+}
+
+/* Once the object's pose reports its animation done (flags bit 3), plays action 4, starts the
+ * wait count-down (map_obj_count_down) with the object's wait time, spawns effect 0x10E6 at its
+ * base position and clears slot 0x120 to -1. */
+void map_obj_place_and_count(struct MapObj *obj)
+{
+    if (obj->pose->flags & 8)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        obj->timer = obj->wait;
+        obj->state = map_obj_count_down;
+        effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
+        set_slot_value(0x120, -1);
+    }
+}
+
+void map_obj_count_down(struct MapObj *obj)
+{
+    /* While the pose's timed flag (0x8) is set, tick the object's timer down.
+       When it reaches zero, switch the sprite to action 5 and hand the object
+       to map_view_map_obj_setup_sprites. */
+    if (obj->pose->flags & 8)
+    {
+        obj->timer--;
+        if ((s16)obj->timer <= 0)
+        {
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
+            obj->state = map_view_map_obj_setup_sprites;
+        }
+    }
+}
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
@@ -597,4 +812,225 @@ void map_obj_drift_y(struct MapObj *obj)
     obj->timer = (obj->timer + 2) & 0xFF;
     obj->dx = 0x160;
     set_slot_value(0x10F, -1);
+}
+
+static inline void obj_release_chain(struct Actor *obj)
+{
+    struct Actor *child = obj->child;
+    struct Actor *grandchild = child->child;
+
+    grandchild->param9C = 1;
+    grandchild->child->param9C = 1;
+    obj_release((struct PoolObj *)child);
+    obj_release((struct PoolObj *)obj);
+}
+
+/* Drifts a map object along x at its speed (dx) and places it on its orbit. Near its end point
+   (paramA0 - 0x3000) the sprite action switches to 2 and the orbit radius (dy) shrinks step by step until
+   it is zero, then the chain is released; past the end point the chain is released at once. */
+void map_obj_drift_x(struct Actor *obj)
+{
+    register s16 *speed asm("r1") = &obj->dx;
+
+    obj->targetX += *speed;
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, (s16)obj->timer, obj->param9C / 0x100);
+    obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy);
+    obj->timer = (obj->timer + 2) & 0xFF;
+    if (obj->targetX > obj->paramA0 - 0x3000)
+    {
+        gUnk_03000E15 = 2;
+        if (obj->dy > 0)
+        {
+            obj->dy--;
+        }
+        else
+        {
+            obj_release_chain(obj);
+        }
+    }
+    if (obj->targetX > obj->paramA0)
+    {
+        obj_release_chain(obj);
+    }
+}
+/* Places obj on an orbit around the centre (cx, cy, ch): the angle sets how high it is and how far
+ * round it swings, and the tilt sets the direction. Each trail node follows the same orbit, a little
+ * further round than the one before it. A changed sprite action (gUnk_03000E15) is applied first. */
+void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt)
+{
+    s32 screen[3];
+    struct TrailNode *node;
+    s32 i;
+    s32 spread;
+    s32 ringY;
+    s32 nodeAngle;
+    s32 nodeX;
+    s32 nodeY;
+    s32 nodeH;
+
+    if (obj->sprite->flags.byte & 8)
+    {
+        if (gUnk_03000E14 != gUnk_03000E15)
+        {
+            sprite_set_action((struct SpriteObj *)obj, gUnk_03000E15, 0, 0);
+            if ((gUnk_03000E14 = gUnk_03000E15) == 2)
+                obj->sprite->flags.bits.mode = 1;
+        }
+    }
+    spread = (gCosineTable[angle & 0xFF] / 0x40) * radius;
+    ringY = (gCosineTable[tilt & 0xFF] / 0x40) * (spread / 0x100);
+    obj->posX = (gSineTable[tilt & 0xFF] / 0x40) * (spread / 0x100) + cx;
+    obj->posY = ringY + cy;
+    obj->posZ = (gSineTable[angle & 0xFF] / 0x40) * radius + ch;
+    screen[0] = obj->posX / 0x100;
+    screen[1] = obj->posY / 0x100;
+    screen[2] = obj->posZ / 0x100;
+    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    obj->child->posX = cx;
+    obj->child->posY = cy;
+    obj->child->posZ = 0;
+    for (node = (struct TrailNode *)&obj->nodes, i = 0; node != NULL; node = node->next, i++)
+    {
+        nodeAngle = (angle + (i << 8) / 11) & 0xFF;
+
+        spread = (gCosineTable[nodeAngle] / 0x40) * radius;
+        ringY = (gCosineTable[tilt & 0xFF] / 0x40) * (spread / 0x100);
+        nodeX = (gSineTable[tilt & 0xFF] / 0x40) * (spread / 0x100) + cx;
+        nodeY = ringY + cy;
+        nodeH = (gSineTable[nodeAngle] / 0x40) * radius + ch;
+        node->x = nodeX;
+        node->y = nodeY;
+        node->h = nodeH;
+    }
+}
+
+/* Places a map object at its offsets dx, dy, dh (whole pixels): stores its position in 8.8 fixed
+ * point, converts it back to pixels for the camera offset, and releases the object when param9C is set. */
+void map_obj_place_from_offsets(struct Actor *obj)
+{
+    s32 screenPos[3];
+
+    obj->posX = obj->dx * 0x100;
+    obj->posY = obj->dy * 0x100;
+    obj->posZ = obj->dh * 0x100;
+    screenPos[0] = obj->posX / 0x100;
+    screenPos[1] = obj->posY / 0x100;
+    screenPos[2] = obj->posZ / 0x100;
+    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
+    if (obj->param9C != 0)
+    {
+        obj_release((struct PoolObj *)obj);
+    }
+}
+
+/* Sets the screen offsets of the two sprite children of obj from its 8.8 fixed-point
+   position x, y and height h: both children take x and y, and their heights split h by +-depthOfs. */
+void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs)
+{
+    struct Actor *child = obj->child;
+    struct Actor *grandchild = child->child;
+
+    child->dx = grandchild->dx = x / 0x100;
+    child->dy = grandchild->dy = y / 0x100;
+    child->dh = h / 0x100 + depthOfs;
+    grandchild->dh = h / 0x100 - depthOfs;
+}
+
+/* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
+   the next index when param9C is 0; otherwise it counts down from paramA0 (0 for param9C 1, 0x96
+   for the rest) in map_obj_settle_count. */
+void map_obj_settle(struct Actor *obj)
+{
+    if (obj->sprite->flags.byte & 8)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
+        if (obj->param9C == 0)
+        {
+            obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
+        }
+        else
+        {
+            if (obj->param9C == 1)
+            {
+                obj->paramA0 = 0;
+            }
+            else
+            {
+                obj->paramA0 = 0x96;
+            }
+            obj->state = (void (*)(struct Actor *))map_obj_settle_count;
+        }
+    }
+}
+
+/* Sets the wait mode (param9C) to 2 and moves obj on to map_obj_wait_action2. Like map_obj_wait_mode0 and
+ * map_obj_wait_mode1, it returns 1 for the step. */
+s32 unknown_part_steps_0805fde4(struct Actor *obj)
+{
+    obj->param9C = 2;
+    obj->state = (void (*)(struct Actor *))map_obj_wait_action2;
+    return 1;
+}
+
+/* Puts the object into wait mode 1 (param9C = 1) and hands it to map_obj_wait_action2. Returns 1. */
+s32 map_obj_wait_mode1(struct Actor *obj)
+{
+    obj->param9C = 1;
+    obj->state = (void (*)(struct Actor *))map_obj_wait_action2;
+    return 1;
+}
+
+/* Sets the wait mode (param9C) to 0 and moves the object on to map_obj_wait_action2. Returns 1. */
+s32 map_obj_wait_mode0(struct Actor *obj)
+{
+    obj->param9C = 0;
+    obj->state = (void (*)(struct Actor *))map_obj_wait_action2;
+    return 1;
+}
+
+/* Counts down paramA0 one frame. When it runs out, the object goes to wait_for_index. */
+void map_obj_settle_count(struct Actor *obj)
+{
+    obj->paramA0--;
+    if (obj->paramA0 < 0)
+    {
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
+    }
+}
+
+/* Waits until no state is busy (is_state_busy), then plays action 2 on the object, plays sound 0x118
+ * (set_slot_value with -1) and moves the object on to map_obj_place_at_base. */
+void map_obj_wait_action2(struct Actor *obj)
+{
+    if (!is_state_busy())
+    {
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+        set_slot_value(0x118, -1);
+        obj->state = (void (*)(struct Actor *))map_obj_place_at_base;
+    }
+}
+
+/*
+ * Puts a map object at its base spot once its pose asks for it (pose flag 8): plays
+ * action 3, spawns effect 0x12D5 at the base position (in pixels), and waits in
+ * map_obj_action4_wait from then on.
+ */
+void map_obj_place_at_base(struct Actor *obj)
+{
+    if (obj->sprite->flags.byte & 8)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        effect_spawn_at(0x12D5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->state = (void (*)(struct Actor *))map_obj_action4_wait;
+    }
+}
+
+/* Once the pose's animation is done, plays sprite action 4 and moves on to map_obj_action5_spawn. */
+void map_obj_action4_wait(struct Actor *obj)
+{
+    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))map_obj_action5_spawn;
+    }
 }
