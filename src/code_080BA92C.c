@@ -19,6 +19,7 @@
 #include "hero/sprite_fx.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "hero/world_mode.h"
 
 struct HeroBody
 {
@@ -956,11 +957,6 @@ void hero_a_place_jump_arc(struct HeroBody *body)
 
 /* HeroBody.progress at which a jump lands. */
 #define STEP_LANDING 0x4000
-
-static inline void world_mode_or1(void)
-{
-    ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 1;
-}
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct HeroBody *a, s32 x)

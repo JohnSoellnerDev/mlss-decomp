@@ -21,6 +21,8 @@
 #include "hero/sprite_fx.h"
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
+#include "hero/body_steps.h"
+#include "hero/world_mode.h"
 
 /* HeroSprite.flags: its animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
@@ -242,61 +244,6 @@ void hero_a_pick_partner(struct HeroBody *body)
 
 extern u8 gSys[];
 
-
-/* Step has not passed the mark x (clamped to 0..0x7FFF) and the progress has reached it. */
-static inline u32 step_reached(struct HeroBody *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->step <= x)
-    {
-        t = a->progress;
-        r = 1;
-        if (t >= x)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
-/* Progress at or past lo and step not past hi (both clamped, lo at most 0x4000 and hi). */
-static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
-{
-    u32 r;
-    s32 t;
-
-    if (lo < 0)
-        lo = 0;
-    if (hi < 0)
-        hi = 0;
-    if (lo > 0x4000)
-        lo = 0x4000;
-    if (hi > 0x7FFF)
-        hi = 0x7FFF;
-    if (hi < lo)
-        lo = hi;
-    if (a->progress >= lo)
-    {
-        t = a->step;
-        r = 1;
-        if (t <= hi)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
-static inline void world_mode_or1(void)
-{
-    ((struct StepWorldMode *)&gWorld->modeByte)->mode |= 1;
-}
 
 void hero_a_approach_91e0(struct HeroBody *body)
 {

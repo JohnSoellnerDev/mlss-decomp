@@ -21,6 +21,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
+#include "hero/body_steps.h"
 
 struct HeroSpriteFlagBits
 {
@@ -150,28 +151,6 @@ static inline u32 world_mode_bit2_or_more(void)
     return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
 }
 
-/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
-static inline u32 step_reached(struct HeroBody *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->step <= x)
-    {
-        t = a->progress;
-        r = 1;
-        if (t >= x)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
 /* step_reached with an early exit: the label in front of the second test keeps the progress
    address from being derived from the step address. */
 static inline u32 step_reached_exit(struct HeroBody *a, s32 x)
@@ -193,34 +172,6 @@ static inline u32 step_reached_exit(struct HeroBody *a, s32 x)
     if (t >= x)
         goto done;
 fail:
-    r = 0;
-done:
-    return r;
-}
-
-/* Progress at least lo and step length within hi (both clamped, lo at most hi). */
-static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
-{
-    u32 r;
-    s32 t;
-
-    if (lo < 0)
-        lo = 0;
-    if (hi < 0)
-        hi = 0;
-    if (lo > 0x4000)
-        lo = 0x4000;
-    if (hi > 0x7FFF)
-        hi = 0x7FFF;
-    if (hi < lo)
-        lo = hi;
-    if (a->progress >= lo)
-    {
-        t = a->step;
-        r = 1;
-        if (t <= hi)
-            goto done;
-    }
     r = 0;
 done:
     return r;

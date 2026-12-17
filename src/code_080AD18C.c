@@ -13,6 +13,7 @@
 #include "hero/pair_regroup.h"
 #include "hero/pair_to_partner.h"
 #include "system/agb_main.h"
+#include "hero/world_mode.h"
 
 struct HeroBody
 {
@@ -183,11 +184,6 @@ void hero_b_place_from_a(struct HeroBody *body)
         body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_PENDING);
         body->state = hero_b_step_end_d354;
     }
-}
-
-static inline void world_mode_or1(void)
-{
-    ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 1;
 }
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
