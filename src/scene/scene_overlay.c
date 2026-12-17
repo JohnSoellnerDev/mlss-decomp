@@ -1,37 +1,426 @@
+/* Overlay menu and scene objects: their create, step and free functions, the map scene update,
+ * and the serial link setup at its end. */
+
 #include "global.h"
+#include "struct/lang_text.h"
 #include "struct/overlay_obj.h"
+#include "struct/sys.h"
 #include "struct/obj_lists.h"
-#include "structs.h"
-#include "ram_routines.h"
 #include "struct/byte_bits.h"
 #include "struct/sprite_flags12.h"
 #include "struct/bit5_bits.h"
-#include "struct/save_slot.h"
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
+#include "struct/sprite_obj.h"
+#include "struct/save_slot.h"
+#include "struct/oam_node.h"
+#include "struct/map_obj.h"
 #include "gfx/sprite_parts.h"
-#include "hero/hero_follow.h"
 #include "menu/party_stats.h"
 #include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/save_game.h"
+#include "system/agb_main.h"
+#include "structs.h"
+#include "ram_routines.h"
+#include "hero/hero_follow.h"
 #include "scene/pair_frame.h"
 #include "scene/scene_modes.h"
 #include "scene/scene_obj.h"
 #include "scene/scene_obj_update.h"
 #include "scene/scene_overlay.h"
-#include "scene/sprite_nodes.h"
 #include "system/link_window.h"
-#include "system/save_game.h"
 #include "system/save_slots.h"
 #include "text/window.h"
-#include "system/agb_main.h"
-#include "struct/sys.h"
-#include "struct/sprite_obj.h"
 
 extern struct Sys gSys;
 
+/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
+void thunk_set_r0_91_jump(void);
+extern u16 gUnk_02000050[];
+extern const u8 gText[];
+extern u16 gUnk_02000080;
+void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
+void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
+u32 track_run(void *printer);
+void cpu_fast_set(const void *src, void *dst, u32 ctl);
+void driver_tables_init(void *block, const void *params);
+extern u8 iwram_overlay[];
+extern const u8 gDriverParams[];
+extern void (*gUnk_03000C84)(const void *src, void *dst);
+
+struct VoiceTrack
+{
+    u8 filler0[8];
+    u8 *data;
+};
+
+extern u8 *gMemRoutines;
+
+/* One flag byte, bit by bit (gSys 0x88A-0x88C, TextboxObj.unk1C, the window byte at unk40) */
+struct FlagBits
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 b6 : 1;
+    u8 b7 : 1;
+} __attribute__((packed));
+
+/* How a bro shows on the Game Over screen: 8 bytes per bro at +0x78 of the party data
+   (gParty, or the copy in a save slot). */
+struct OverlayBroLook
+{
+    u16 spriteId;                   /* 0x78 */
+    u8 anim;                        /* 0x7A */
+    u8 frame;                       /* 0x7B */
+    u8 unk7C;                       /* 0x7C */
+    u8 flipH : 1;                   /* 0x7D */
+    u8 flipV : 1;
+    u8 rest7D : 6;
+    u8 filler7E[2];
+};
+
+/* The part of the party data (gParty, or the copy at +0x1C of a save slot) the Game Over screen reads. */
+struct OverlayParty
+{
+    u8 filler0[0x78];
+    struct OverlayBroLook looks[2]; /* 0x78: Mario, Luigi */
+};
+
+/* The save image gUnk_03000FFC points to: OverlayObj.save40 is &slots[n].data[4]. */
+struct OverlaySaveSlot
+{
+    u8 data[0x6F8];
+};
+
+struct OverlaySaveFile
+{
+    u8 header[0x10];
+    struct OverlaySaveSlot slots[3];
+};
+
+/* x and y of the four sprites at OverlayObj.sprites58 */
+struct OverlayXY
+{
+    u16 x;
+    u16 y;
+};
+
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
+extern struct OverlayChoice *gStyleRecordPtrs[];
+extern u32 gUnk_03000FFC;
+extern u32 gUnk_03000D40;
+extern const u8 gTagGodr[];
+extern const u8 gTagDstw[];
+extern const u8 gGameOverTextEnEs[];
+extern u32 gUnk_03000C78;
+extern u8 *gParty;
+extern const struct OverlayXY gOverlayOamTemplate[];
+extern const u8 gTagBbwf[];
+extern const u8 gTagBbwi[];
+extern const u8 gTagBbww[];
+extern u8 gSysLang;
+extern const u8 gOverlayPalA[];
+extern const u8 gOverlayPalB[];
+extern u16 gUnk_02000400[];
+extern vu16 gUnk_02000018;
+extern vu16 gUnk_0200001C;
+void sub_0800063C(void);
+struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
+{
+    struct OverlayChoice *choice;
+    struct OverlayObj *child;
+    void *gfx;
+    void *src;
+    s32 size;
+    u16 slots;
+    s32 i;
+    s32 j;
+    s32 k;
+    struct OverlayParty *member;
+    u32 hide;
+    u32 id;
+    u8 voiceId;
+    u16 more;
+    u16 *map;
+    u16 tile;
+    s32 row;
+    s32 x;
+    struct VoiceTrack *tr;
+    void *text;
+    u8 *lang;
+    u8 *sys;
+    u16 *pal = &gUnk_02000080;
+    u32 zero;
+
+    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
+    obj->vtable = (void *)gOverlayVtable;
+    {
+        register vu16 *p asm("r1") = gUnk_02000050;
+
+        *p = 0xFF;
+        p += 2;
+        *p = 0x10;
+        p -= 0x2A;
+        *p = 0;
+    }
+    frame_update();
+    choice = gStyleRecordPtrs[style];
+    sys = (u8 *)&gSys;
+    ((struct FlagBits *)&sys[0x889])->b0 = 0;
+    obj->flags34.bits.hasSave = save_slot_in_use();
+    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].data[4] : NULL;
+    obj->style35 = style;
+    obj->selMin37 = !obj->flags34.bits.hasSave;
+    obj->selMax38 = 1;
+    while (!(choice[obj->selMax38 - 1].flagsA & 2))
+        obj->selMax38++;
+    obj->sel36 = obj->selMin37;
+    obj->timer1C = 0x10;
+    obj->flags34.bits.notFirst = obj->flags34.bits.hasSave ^ 1;
+    child = heap_alloc2(0x1C, 0, gTagGodr, 0);
+    task_insert((struct ListNode *)child, 8, (u8 *)gTagGodr);
+    child->vtable = (void *)gChildVtable;
+    obj->task30 = child;
+    child->owner14 = (u8 *)obj;
+    gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
+    slots = 0;
+    src = (void *)rom_table_entry(0x25, NULL);
+    gUnk_03000C84(src, gfx);
+    cpu_fast_set(gfx, (void *)0x06004000, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
+    src = (void *)rom_table_entry(0x2D, NULL);
+    gUnk_03000C84(src, gfx);
+    cpu_fast_set(gfx, (void *)0x0600C800, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
+    src = (void *)rom_table_entry(gSys.linkMode == 0 ? 0x2B : 0x2C, &size);
+    {
+        u32 n = (size / 4) & 0x1FFFFF;
+
+        cpu_fast_set(src, pal, n);
+    }
+    gSys.bgPalDirty = 0xFFFF;
+    gUnk_03000C84(gGameOverTextEnEs, gfx);
+    cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1((u8 *)gGameOverTextEnEs) / 4) & 0x1FFFFF);
+    src = (void *)rom_table_entry(6, NULL);
+    gUnk_03000C84(src, gfx);
+    refresh_hud_tiles(gfx);
+    cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
+    gUnk_03000C78 = 0;
+    if (gfx != NULL)
+        heap_free_a(gfx);
+    init_obj_09a8(0x4000, 0, 0, 0);
+    find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
+    find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
+    obj->cursor44 = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->cursor44, 0, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->cursor44);
+    obj->cursor44->x = 0x20;
+    obj->cursor44->y = obj->sel36 * 28 + 0x31;
+    zero = 0;
+    for (i = obj->flags34.bits.hasSave ? 0 : 2; i < 4; i++)
+    {
+        member = i < 2 ? (struct OverlayParty *)(obj->save40 + 0x1C) : (struct OverlayParty *)gParty;
+        hide = 0;
+        if (i < 2)
+        {
+            u8 *save = obj->save40;
+
+            if ((*(u32 *)save & 0x40020) == 0)
+                hide = (((u32)save[0] << 28) >> 31) != i;
+        }
+        else
+        {
+            u8 b = ((u8 *)obj->owner14)[0x208];
+
+            if ((b & 0x50) == 0 && (((u32)b << 29) >> 31) != (i & 1))
+                hide = 1;
+        }
+        if (!hide)
+        {
+            id = member->looks[i & 1].spriteId;
+            if (id == 0)
+                id = !(i & 1) ? 0x1001 : 0x1002;
+        }
+        else
+            id = 0x6006;
+        obj->sprites48[i] = (struct OverlaySprite *)create_obj_de4(0, id, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct RecObj *)obj->sprites48[i], obj->sprites48[i]->anim21, !hide ? member->looks[i & 1].frame : 0, (void (*)(void *, s32))0, 0);
+        {
+            struct OverlaySprite *s = obj->sprites48[i];
+            u32 flip = member->looks[i & 1].flipH;
+
+            s->flipH = flip;
+        }
+        obj->sprites48[i]->flipV = member->looks[i & 1].flipV;
+        do
+        {
+            obj->sprites48[i]->x = (i & 1) ? 0x94 : 0xBC;
+        } while (0);
+        obj->sprites48[i]->y = 0x68;
+        ((struct FlagBits *)&obj->sprites48[i]->flags12)->b4 = 1;
+        {
+            struct OverlaySprite *s = obj->sprites48[i];
+
+            s->q3 = 3;
+            s->q2 = 3;
+            s->q1 = 3;
+            s->q0 = 3;
+        }
+        obj->unk39[i] = member->looks[i & 1].unk7C;
+    }
+    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->flags34.bits.notFirst * 2]);
+    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
+    for (j = 0; j < 4; j++)
+    {
+        obj->sprites58[j] = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->sprites58[j], j + 3, -1, (void (*)(void *, s32))0, 0);
+        sprite_update_cd0((struct ObjNode *)obj->sprites58[j]);
+        obj->sprites58[j]->x = ((const u16 *)gOverlayOamTemplate)[j * 2];
+        obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
+        obj->sprites58[j]->flags12 |= 0x10;
+    }
+    obj->heap28 = heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagBbwf, 1);
+    driver_tables_init(obj->heap28, gDriverParams);
+    obj->heap2C = heap_alloc2(0x14, 0, gTagBbwi, 1);
+    obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
+    obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
+    voice_setup_params(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
+    if (obj->flags34.bits.hasSave)
+    {
+        voice_set_data_ptr(obj->heap2C, 0, 0x2B, (void *)(((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
+        do
+        {
+            struct VoiceTrack *voice = obj->heap2C;
+            u8 *d = voice->data;
+
+            if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
+                voice->data = d + 3;
+        } while ((track_run(obj->heap2C) << 16) != 0);
+    }
+    voiceId = 0x45;
+    choice = gStyleRecordPtrs[style];
+    lang = &gSysLang;
+next:
+    voice_set_data_ptr(obj->heap2C, 0, voiceId, choice->text[*lang] + 2);
+    do
+    {
+        void *voice = obj->heap2C;
+        u8 *d = ((struct VoiceTrack *)voice)->data;
+        u8 c = d[0];
+
+        tr = voice;
+        if (c == 0xFF && d[1] == 0x0B && d[2] == 1)
+            tr->data = d + 3;
+        more = track_run(tr);
+    } while (more != 0);
+    do
+    {
+        if (choice->flagsA & 2)
+            goto done;
+    } while (0);
+    choice++;
+    voiceId += 0x1A;
+    goto next;
+done:
+    cpu_fast_set(obj->tiles24, (void *)0x06000000, 0x800);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles24, 0x1800);
+    voice_setup_params(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
+    if (obj->flags34.bits.hasSave)
+    {
+        u8 *save = obj->save40;
+        u8 *bro = save + (((u32)save[0] << 28) >> 31) * 12;
+
+        text = (void *)area_table_lookup_081240AC(*(u16 *)(bro + 4));
+        voice_set_data_ptr(obj->heap2C, 0, 0, text);
+        do
+        {
+            void *voice = obj->heap2C;
+            u8 *d = ((struct VoiceTrack *)voice)->data;
+            u8 c = d[0];
+
+            tr = voice;
+            if (c == 0xFF)
+            {
+                if (d[1] == 0)
+                    tr->data = d + 2;
+                else if (d[1] == 0x0B && d[2] == 1)
+                    tr->data = d + 3;
+            }
+        } while ((u16)track_run(tr) != 0);
+    }
+    for (k = 0; k < obj->selMax38;)
+    {
+        text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].area);
+        voice_set_data_ptr(obj->heap2C, 0, (u8)(++k << 4), text);
+        do
+        {
+            void *voice = obj->heap2C;
+            u8 *d = ((struct VoiceTrack *)voice)->data;
+            u8 c = d[0];
+
+            tr = voice;
+            if (c == 0xFF)
+            {
+                if (d[1] == 0)
+                    tr->data = d + 2;
+                else if (d[1] == 0x0B && d[2] == 1)
+                    tr->data = d + 3;
+            }
+        } while ((u16)track_run(tr) != 0);
+    }
+    cpu_fast_set(obj->tiles24, (void *)0x06002000, 0x600);
+    map = obj->heap20;
+    tile = 0xE000;
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, map, 0x400);
+    row = 0;
+    do
+    {
+        s32 nextRow = row + 1;
+        s32 col;
+
+        for (col = 0; col < 16; col++)
+            *map++ = tile++;
+        map += 16;
+        row = nextRow;
+    } while (row < 16);
+    cpu_fast_set(obj->heap20, (void *)0x0600C000, 0x100);
+    map = obj->heap20;
+    tile = 0xE100;
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, map, 0x180);
+    for (row = 0; row < 6; row++)
+        for (x = 0; x < 32; x++)
+            *map++ = tile++;
+    cpu_fast_set((u8 *)obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x20);
+    gUnk_03000C78 = (u32)sub_0800063C;
+    cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gUnk_02000400, 8);
+    gSys.objPalDirty = 0xFFFF;
+    gUnk_02000080 = 0;
+    gSys.bgPalDirty |= 1;
+    {
+        register vu16 *q asm("r1") = gUnk_02000050;
+
+        *q = 0xFF;
+        q += 2;
+        *q = 0x10;
+        q -= 0x24;
+        *q = 0x1802;
+        q++;
+        *q = 0x1906;
+        q += 6;
+        *q = gUnk_02000018 = 0;
+        q += 2;
+        *q = gUnk_0200001C = 0;
+    }
+    set_slot_target(1, 0x1E, -1);
+    *(u16 *)0x02000000 = 0x1C40;
+    return obj;
+}
 extern u16 gUnk_02000008;
 extern u16 gUnk_02000010[];
 extern void *gUnk_03000DA0; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
@@ -107,14 +496,6 @@ struct TextBoxObj
     u8 filler0[0x14];
     u8 *owner14;
 };
-
-struct ObjHead
-{
-    u8 filler0[0x3C];
-    u8 *unk3C;
-};
-
-extern u8 *gParty;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 extern struct ObjLists gUnk_0203FFB8;
@@ -132,11 +513,6 @@ extern u8 gMapStartFirstObjectByLang[];
 extern u8 gMapStartObjectTable[];
 extern u8 gMapPaletteA[];
 extern u8 gMapPaletteB[];
-extern u32 gUnk_03000C78;
-extern u32 gUnk_03000FFC;
-extern void (*gUnk_03000C84)(const void *src, void *dst);
-extern u16 gUnk_02000080;
-extern u16 gUnk_02000050[];
 extern u8 gUnk_0203FFF8[];
 
 /* BLDCNT / BLDY bytes in the buffered I/O copy (gBgRequestPtr + 0x50 / + 0x54) */
@@ -161,9 +537,7 @@ struct BgReqBlend
 };
 
 extern u8 *gBgRequestPtr;
-extern u32 gUnk_03000D40;
 extern u8 *gUnk_03000FC0;
-extern struct OverlayChoice *gStyleRecordPtrs[];
 
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
@@ -419,7 +793,6 @@ extern const u8 gSceneBgMapA[];
 extern const u8 gSceneBgMapB[];
 extern const u8 gDeveloperLogoCorporationMap[];
 extern const u8 gScenePalette[];
-void sub_0800063C(void);
 
 struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
 {
@@ -868,9 +1241,6 @@ void scene_reset_sprites(struct SceneObj *obj)
     obj->unk38 = 0x100;
     obj->flags80 = 0xFF;
 }
-
-extern u8 *gBgRequestPtr;
-extern u8 gSysLang;
 extern const u8 gAnimTable083a8e38[];
 void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count)
 {
@@ -1638,4 +2008,238 @@ void map_scene_update(struct MapScene *obj)
         }
         break;
     }
+}
+
+/* Task holding a number as decimal digits (set_obj_digits), most significant digit first. */
+struct DigitsObj
+{
+    u8 filler0[0x14];
+    u8 *parent;
+    u8 *vtable;        /* gObjDigitsClass */
+    u8 digits[6];      /* a 6-digit number */
+    u8 smallDigits[2]; /* a 2-digit number */
+};
+
+extern const s16 gUnitMarkerTopY[];
+extern const s16 gUnitMarkerBottomY[];
+extern u8 gObjDigitsClass[];
+
+void oam_draw_unit_markers(struct DigitsObj *obj)
+{
+  u8 *parent = obj->parent;
+  u8 *sys;
+  u32 oam;
+  struct ObjLists *lists;
+  struct OamNode *node;
+  s32 i;
+  s32 j;
+  s16 top;
+  s16 bottom;
+  obj_list_pass_0a8c();
+  sys = (u8 *)&gSys;
+  oam = *((u32 *) (sys + 0x880));
+  lists = &gUnk_0203FFB8;
+  if (((u8) ((*((u8 **) (parent + 0xDC)))[0x21] - 3)) <= 2)
+  {
+    node = lists->oamCur;
+    top = gUnitMarkerTopY[(*(u8 **) (parent + 0xDC))[0x22] - 10];
+    for (i = 0; i < 6; i++)
+    {
+      node->attr0 = top - 0x22;
+      node->attr1 = (i * 7) + 0x2B;
+      node->attr2 = (obj->digits[i] + 0x2C) | 0x2400;
+      node->attr3 = 0;
+      node->key = 0x40000000;
+      node = node->next;
+    }
+
+    bottom = gUnitMarkerBottomY[(*(u8 **) (parent + 0xDC))[0x22] - 10];
+    for (j = 0; j < 2; j++)
+    {
+      node->attr0 = bottom - 0x15;
+      node->attr1 = (j * 7) + 0x40;
+      node->attr2 = (obj->smallDigits[j] + 0x2C) | 0x2400;
+      node->attr3 = 0;
+      node->key = 0x40000000;
+      node = node->next;
+    }
+
+    lists->oamCur = node;
+  }
+  gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
+  oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+  i = 0x880;
+  sys = (u8 *)&gSys;
+  *((u32 *) (sys + i)) = oam;
+}
+
+/* Starts a digits task (struct DigitsObj, priority kind) showing `value` as 6 decimal digits and
+   `small` as 2, most significant digit first; higher digits are dropped. The map scene fills one
+   from the save. The digits are written by byte offset: field access changes the code. */
+u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
+{
+    s32 i;
+    u8 *tens;
+
+    task_insert((struct ListNode *)obj, kind, unusedTag);
+    ((struct DigitsObj *)obj)->vtable = gObjDigitsClass;
+    for (i = 0; i < 6; i++)
+    {
+        obj[0x21 - i] = value % 10; /* digits[5 - i], from the last digit up */
+        value /= 10;
+    }
+    tens = obj + 0x22;              /* smallDigits[0] */
+    obj[0x23] = small % 10;         /* smallDigits[1] */
+    *tens = (u8)(small / 10) % 10;
+    return obj;
+}
+
+/* Tears the map scene down: stops DMA0 and the line IRQ callback, removes the scene's child task
+ * (unkB8), frees the scene's buffer (gUnk_03000DA0), resets the backdrop colour to white, sets the
+ * system flag bit that asks for a palette update, marks the system state, and removes the object
+ * from its task list. */
+void map_scene_free(struct MapObj *obj, u32 kind)
+{
+    vu16 *dma0;
+    struct Sys *sys;
+    u32 bits;
+    u16 zero;
+    u16 oldFlags;
+
+    obj->posH = (s32)gMapSceneClass;
+    dma0 = (vu16 *)REG_ADDR_DMA0SAD;
+    dma0[5] = dma0[5] & 0xC5FF;
+    dma0[5] = dma0[5] & 0x7FFF;
+    (void)dma0[5];
+    set_irq_callback(2, NULL);
+    if (obj->unkB8 != NULL)
+    {
+        task_remove(obj->unkB8, 3);
+    }
+    heap_free_b(gUnk_03000DA0);
+    run_pending_obj_callbacks();
+    gUnk_02000080 = 0x7FFF;
+    sys = &gSys;
+    oldFlags = sys->bgPalDirty;
+    bits = 1;
+    zero = 0;
+    bits |= oldFlags;
+    sys->bgPalDirty = bits;
+    *(u16 *)0x02000000 = zero;
+    sys->keys[0].interval = 2;
+    frame_update();
+    task_remove((struct ListNode *)obj, kind);
+}
+
+/* Builds this frame's OAM entries from the object list and stores the end of the list in the
+   OAM write pointer (gSys + 0x880), which the next vblank DMA uses. */
+void flip_oam_buffer(void)
+{
+    struct Sys *sys = &gSys;
+    u32 *oamWritePtr = (u32 *)&sys->oamCur;
+    u32 oam = *oamWritePtr;
+
+    obj_list_pass_0a8c();
+    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
+    oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+    *oamWritePtr = oam;
+}
+
+/* Frees a scene step object: switches its class to gSceneStepClass, runs the pending object
+ * callbacks, removes the child task if it has one, then removes the object's own task. */
+void scene_step_free(struct SceneObj *scene, u32 kind)
+{
+    scene->vtable = gSceneStepClass;
+    run_pending_obj_callbacks();
+    if (scene->child3C != NULL)
+    {
+        task_remove(scene->child3C, 3);
+    }
+    task_remove((struct ListNode *)scene, kind);
+}
+
+/* Inserts a scene child task at the given priority and sets its class pointer to gSceneChildClass. */
+struct SceneObj *scene_child_init(struct SceneObj *obj, u8 prio, u8 *data)
+{
+    task_insert((struct ListNode *)obj, prio, data);
+    obj->vtable = gSceneChildClass;
+    return obj;
+}
+
+/* Serial IRQ callback (slot 1): loads the idle word 0xFEFE into the multi-play send register for the next exchange. */
+void sio_send_callback(void)
+{
+    REG_SIOMLT_SEND = 0xFEFE;
+}
+
+/* Resets the serial port: masks the serial interrupt (IE bit 7) while it clears its pending flag
+   (IF bit 7), then starts the port in multi-player mode with the serial IRQ enabled. */
+void sio_reset_and_ack(void)
+{
+    REG_IME = 0;
+    REG_IE = REG_IE & 0xFF7F;
+    REG_IF = REG_IF | 0x80;
+    REG_IME = 1;
+    REG_IME = 0;
+    REG_SIOCNT = 0x2003;
+    REG_IME = 1;
+}
+
+/* Sets up the GBA multi-play link: the send callback on IRQ slot 1, multi mode at 115200 bps with
+   the serial interrupt on, the idle send word, then the serial IRQ enabled and any stale flag cleared. */
+void sio_multi_setup(void)
+{
+    set_irq_callback(1, sio_send_callback);
+    REG_IME = 0;
+    REG_RCNT = 0;
+    REG_SIOCNT = SIO_MULTI_MODE;
+    REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
+    REG_SIOMLT_SEND = 0xFEFE;
+    REG_IME = 1;
+    REG_IME = 0;
+    REG_IE = REG_IE | 0x80;
+    REG_IF = REG_IF | 0x80;
+    REG_IME = 1;
+}
+
+/* Copies the reset-surviving counter (gUnk_0203FFF8, 20000 and 3 at start-up) into the EEPROM reset record when
+   it is higher, and saves the EEPROM if anything changed. On a successful save the record is reset to 20000 and 3
+   in both places. Returns 1 when nothing changed, else the save result. */
+u32 check_warm_reset_counter(void)
+{
+    u8 *save;
+    u8 *fresh;
+    u32 savedCount;
+    u8 savedFlag;
+    u32 changed;
+    u8 result;
+
+    save = ptr_03000ffc_plus_1ff8();
+    savedCount = *(u32 *)save;
+    savedFlag = save[4];
+    changed = 0;
+    if (*(u32 *)gUnk_0203FFF8 > savedCount)
+    {
+        changed = 1;
+        *(u32 *)save = *(u32 *)gUnk_0203FFF8;
+    }
+    if (gUnk_0203FFF8[4] > savedFlag)
+    {
+        changed = 1;
+        save[4] = gUnk_0203FFF8[4];
+    }
+    if (changed != 0)
+    {
+        result = (u8)eeprom_save_slots(save, 0);
+        if (result == 0)
+        {
+            fresh = ptr_03000ffc_plus_1ff8();
+            *(u32 *)fresh = 0x4E20;
+            fresh[4] = 3;
+            *(u32 *)gUnk_0203FFF8 = 0x4E20;
+            gUnk_0203FFF8[4] = fresh[4];
+        }
+        return result;
+    }
+    return 1;
 }
