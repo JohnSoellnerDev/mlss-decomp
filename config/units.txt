@@ -1,8 +1,6 @@
 # Code units (one object / source file each) in ROM order: START END NAME
 # Everything between them is data, taken from baserom.gba for now.
-08017A00 0801931C code_08017A00
-0801931C 0801ABFC code_0801931C
-0801ABFC 0801AF64 code_0801ABFC
+08017A00 0801AF64 system/agb_main
 0801AF64 0801AF70 system/save_slot
 0801AF70 0801BE98 system/link_window
 0801BE98 0801D694 gfx/line_draw
@@ -73,11 +71,7 @@
 0806F354 08071B14 actor/wave
 08071B14 08072FA0 actor/speed_move
 08072FA0 08074F80 actor/anchor_slide
-08074F80 0807544C code_08074F80
-0807544C 080760F8 code_0807544C
-080760F8 08076630 code_080760F8
-08076630 08076678 code_08076630
-08076678 08076A24 code_08076678
+08074F80 08076A24 actor/place_steps
 08076A24 08077F40 actor/anim_sets
 08077F40 08077FB8 code_08077F40
 08077FB8 08078708 code_08077FB8
