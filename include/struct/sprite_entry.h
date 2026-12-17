@@ -9,7 +9,8 @@ struct SpriteEntry
     u16 unk4;
     u16 unk6;
     s32 y;
-    s32 unkC;
+    u16 rotation;
+    u8 fillerE[0x10 - 0xE];
     u8 filler10;
     u8 unk11;
     u8 flags; /* bit 5: taken off the sprite list (unlink_d54) */

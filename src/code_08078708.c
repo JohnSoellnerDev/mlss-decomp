@@ -16,6 +16,7 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
+#include "struct/sprite_entry.h"
 
 extern struct World *gWorld;
 
@@ -40,21 +41,6 @@ struct SpriteNode
 };
 
 struct SpriteObj;
-
-struct SpriteEntry
-{
-    u8 filler0[0xC];
-    u16 unkC;
-    u8 filler0E[0x11 - 0xE];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0x28 - 0x13];
-    struct SpriteObj *owner;
-    u8 filler2C[0x38 - 0x2C];
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-};
 
 struct SpriteDesc
 {
@@ -827,7 +813,7 @@ void set_pose_halfword_and_link(struct SpriteObj *obj)
         effect_spawn_at(0x2A86, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
         obj->timer = 8;
     }
-    obj->entry->unkC += 0x1200; /* rotation */
+    obj->entry->rotation += 0x1200;
     if (obj->target == 0)
     {
         shooter = (u8 *)gWorld->slots[gUnk_03000F68 + 6] + 8;
