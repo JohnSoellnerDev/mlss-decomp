@@ -152,12 +152,12 @@ extern u32 gUnk_03000F64;
 extern s32 gLinkOffsetX[];
 extern s32 gLinkOffsetH[];
 
-extern void (*gUnk_03000ED4)(struct SpriteObj *);
-extern void (*gUnk_03000ED8)(struct SpriteObj *);
+extern void *gUnk_03000ED4;
+extern void *gUnk_03000ED8;
 extern u8 gUnk_03000F5C;
 extern u8 gUnk_03000F5D;
-extern void (*gUnk_03000EDC[])(struct SpriteObj *);
-extern void (*gUnk_03000F1C[])(struct SpriteObj *);
+extern void *gUnk_03000EDC[];
+extern void *gUnk_03000F1C[];
 
 u32 mt19937_next(void);
 

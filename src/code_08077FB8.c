@@ -42,16 +42,16 @@ extern const s32 gSpawnTargetX[];
 extern const s32 gSpawnTargetY[];
 // While link_actor_pair_start holds both heroes (until unlink_actor_pair): the states of hero
 // A and hero B, the states of their child chains (16 each), and how many of those are saved.
-extern void (*gUnk_03000ED4)(struct Actor *);
-extern void (*gUnk_03000ED8)(struct Actor *);
-extern u32 gUnk_03000EDC[];
-extern u32 gUnk_03000F1C[];
+extern void *gUnk_03000ED4;
+extern void *gUnk_03000ED8;
+extern void *gUnk_03000EDC[];
+extern void *gUnk_03000F1C[];
 extern u8 gUnk_03000F5C;
 extern u8 gUnk_03000F5D;
 // Per shot: OAM affine PA/PD and PB/-PC bases of its impact sprite
 // (see ramp_values_then_remove).
-extern u16 gUnk_03000EC8[];
-extern u16 gUnk_03000ECC[];
+extern s16 gUnk_03000EC8[];
+extern s16 gUnk_03000ECC[];
 
 
 
@@ -94,8 +94,8 @@ void link_actor_pair_start(struct Actor *obj)
         bodyB = &heroB->body;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroA)->flags)->bit7 = 0;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroB)->flags)->bit7 = 0;
-        gUnk_03000ED4 = (void (*)(struct Actor *))bodyA->state;
-        gUnk_03000ED8 = (void (*)(struct Actor *))bodyB->state;
+        gUnk_03000ED4 = bodyA->state;
+        gUnk_03000ED8 = bodyB->state;
         bodyA->sprite->flags.bits.bit4 = 1;
         bodyB->sprite->flags.bits.bit4 = 1;
         bodyA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
@@ -109,7 +109,7 @@ void link_actor_pair_start(struct Actor *obj)
             do
             {
                 child->sprite->flags.bits.bit4 = 1;
-                gUnk_03000EDC[gUnk_03000F5C++] = (u32)(void (*)(struct Actor *))child->state;
+                gUnk_03000EDC[gUnk_03000F5C++] = child->state;
                 child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
             } while (child != NULL);
@@ -121,7 +121,7 @@ void link_actor_pair_start(struct Actor *obj)
             do
             {
                 child->sprite->flags.bits.bit4 = 1;
-                gUnk_03000F1C[gUnk_03000F5D++] = (u32)(void (*)(struct Actor *))child->state;
+                gUnk_03000F1C[gUnk_03000F5D++] = child->state;
                 child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
             } while (child != NULL);
