@@ -13,6 +13,7 @@
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
 #include "struct/sys.h"
+#include "struct/actor.h"
 
 extern struct Sys gSys;
 
@@ -355,58 +356,6 @@ struct Pose
     u8 count;           /* current frame of the animation */
 };
 
-struct Actor
-{
-    u8 filler0[0x08];
-    struct Pose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    u8 filler14[0x18 - 0x14];
-    s32 h;
-    u8 filler1C[0x28 - 0x1C];
-    u8 *data;
-    u8 filler2C[0x30 - 0x2C];
-    struct Actor *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 unk44;
-    u8 unk45;
-    u8 unk46;
-    u8 unk47;
-    u8 unk48;
-    u8 unk49;
-    u8 filler4A[0x4C - 0x4A];
-    void *state;
-    u8 filler50[0x68 - 0x50];
-    void *callback;
-    const u8 *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 flags76;
-    u8 phase : 3;
-    u8 unk77_3 : 2;
-    u8 switch5 : 1;
-    u8 switch6 : 1;
-    u8 unk77_7 : 1;
-    u8 filler78[0x79 - 0x78];
-    u8 visible79 : 1;
-    u8 unk79_1 : 7;
-    u8 filler7A[0x84 - 0x7A];
-    s32 targetX;
-    u8 filler88[0x8C - 0x88];
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    s32 speed;
-    u8 filler98[0x9C - 0x98];
-    s32 timer;
-    s32 angle;
-    s32 angleSpeed;
-    u32 buttons;
-    s16 step;
-    u8 filler0AE[0xB2 - 0xAE];
-    s16 dh;
-};
 #define MARIO_ANIM_BASE 0x2000   /* sprite_set_action arg: Mario's battle animation set */
 #define LUIGI_ANIM_BASE 0x204D   /* sprite_set_action arg: Luigi's battle animation set */
 #define PARTY_HERO_SIZE 0x3C     /* one hero's record in gParty: Mario's at 0, Luigi's at 0x3C */
@@ -431,8 +380,8 @@ u32 random_jump_setup_list_slot_a(struct Actor *obj)
 
     obj->anim = gAnim374;
     luigi = gParty + PARTY_HERO_SIZE;
-    obj->switch6 = 0;
-    obj->switch5 = 0;
+    obj->unk77_6 = 0;
+    obj->unk77_5 = 0;
     data = (struct ActorData *)obj->data;
     data->slotValue = *(u16 *)(luigi + 0x2A);
     obj->state = random_jump_start_jump_arc_a;
@@ -448,8 +397,8 @@ u32 random_jump_setup_list_slot_b(struct Actor *obj)
 
     obj->anim = gAnim278;
     mario = gParty;
-    obj->switch6 = 0;
-    obj->switch5 = 0;
+    obj->unk77_6 = 0;
+    obj->unk77_5 = 0;
     data = (struct ActorData *)obj->data;
     data->slotValue = *(u16 *)(mario + 0x2A);
     obj->state = random_jump_start_jump_arc_b;
@@ -612,12 +561,12 @@ u32 begin_hold_a(struct Actor *obj)
 
     obj->anim = gAnim374;
     entry = gParty + PARTY_HERO_SIZE;
-    obj->switch6 = 0;
-    obj->switch5 = 0;
+    obj->unk77_6 = 0;
+    obj->unk77_5 = 0;
     ((struct ActorData *)obj->data)->slotValue = *(u16 *)(entry + 0x2A);
     sprite_set_action((struct SpriteObj *)obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->pose->result = 0x60;
-    obj->timer = 1;
+    obj->param9C = 1;
     obj->state = random_jump_timer_arc_c;
     return 1;
 }
@@ -631,12 +580,12 @@ u32 begin_hold_b(struct Actor *obj)
 
     obj->anim = gAnim278;
     lead = gParty;
-    obj->switch6 = 0;
-    obj->switch5 = 0;
-    *(u32 *)(obj->data + 0x114) = *(u16 *)(lead + 0x2A);
+    obj->unk77_6 = 0;
+    obj->unk77_5 = 0;
+    *(u32 *)((u8 *)obj->data + 0x114) = *(u16 *)(lead + 0x2A);
     sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
     obj->pose->result = 0x60;
-    obj->timer = 1;
+    obj->param9C = 1;
     obj->state = random_jump_timer_arc_d;
     return 1;
 }
@@ -645,8 +594,8 @@ u32 begin_hold_b(struct Actor *obj)
  * animation speed to 0x10 and starts the jump arc (random_jump_start_jump_arc_c). */
 void random_jump_timer_arc_c(struct Actor *obj)
 {
-    obj->timer = obj->timer - 1;
-    if (obj->timer <= 0)
+    obj->param9C = obj->param9C - 1;
+    if (obj->param9C <= 0)
     {
         obj->pose->result = 0x10;
         random_jump_start_jump_arc_c(obj);
@@ -656,8 +605,8 @@ void random_jump_timer_arc_c(struct Actor *obj)
 /* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc d. */
 void random_jump_timer_arc_d(struct Actor *obj)
 {
-    obj->timer = obj->timer - 1;
-    if (obj->timer <= 0)
+    obj->param9C = obj->param9C - 1;
+    if (obj->param9C <= 0)
     {
         obj->pose->result = 0x10;
         random_jump_start_jump_arc_d(obj);

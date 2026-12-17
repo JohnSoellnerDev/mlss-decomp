@@ -14,6 +14,7 @@
 #include "hero/bros_orbit.h"
 #include "hero/bros_random_pause.h"
 #include "system/agb_main.h"
+#include "struct/hero_body.h"
 
 struct PoseMode
 {
@@ -722,70 +723,6 @@ void visible_action_204d(struct Actor *obj)
 }
 
 #define HERO_SPRITE_ANIM_DONE 8 // HeroSprite.flags: the current animation has finished
-
-struct HeroBody
-{
-    u8 filler0[0x08];
-    struct HeroSprite *sprite;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s16 rate;
-    s16 side;
-    u16 timer;
-    u8 filler22[0x24 - 0x22];
-    u16 pair;
-    u8 filler26[0x28 - 0x26];
-    struct HeroData *data;
-    struct HeroBody *partner;
-    struct HeroBody *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    s8 edgeBottom;
-    s8 edgeTop;
-    u8 filler46;
-    s8 candidateLimit;
-    u8 filler48[0x4C - 0x48];
-    void (*state)(struct HeroBody *);
-    void *resume;
-    u8 filler54[0x58 - 0x54];
-    void *eventA;
-    void *eventB;
-    void *eventC;
-    void *eventD;
-    void (*callback)(struct HeroBody *);
-    void *anim;
-    u8 filler70[0x76 - 0x70];
-    u8 mode;
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    u16 handle;
-    u16 scale;
-    u16 phase;
-    u8 filler80[0x84 - 0x80];
-    struct HeroSpan span;
-    u8 filler88[0x92 - 0x88];
-    u16 unk92;
-    s32 speed;
-    u8 filler98[0xA8 - 0x98];
-    u32 link;
-    s16 step;
-    u8 filler0AE[0xB2 - 0xAE];
-    u16 dh;
-    u8 filler0B4[0xB8 - 0xB4];
-    u16 jumpInit;
-    u8 filler0BA[0xC3 - 0xBA];
-    s8 ofsX;
-    s8 ofsY;
-    s8 ofsZ;
-    u8 filler0C6[0xC8 - 0xC6];
-    u16 unkC8;
-};
-
 
 /* Ends the hero's hold once its sprite's animation has finished: plays action 0x2000 and returns the body to state 0. */
 void visible_action_2000(struct HeroBody *body)

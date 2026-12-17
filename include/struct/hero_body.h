@@ -11,7 +11,7 @@ struct HeroBody
     struct HeroBody *next; /* next entry when listed in World.nodes */
     struct ChildList *list;
     struct HeroSprite *sprite;
-    struct ChildNode *nodes;
+    struct ChildNode *nodes; /* list of extra sprite parts (each node starts with its next pointer) */
     s32 posX;
     s32 posY;
     s32 posZ;
@@ -34,7 +34,7 @@ struct HeroBody
     s8 unk47;
     u8 filler48[0x4C - 0x48];
     void (*state)(struct HeroBody *);
-    u32 unk50;
+    u32 unk50; /* the state run_sub_state calls each frame */
     u8 filler54[0x58 - 0x54];
     void *eventA;
     void (*unk5C)(struct HeroBody *);
@@ -49,7 +49,7 @@ struct HeroBody
     u8 flags77;
     u8 unk78;
     u8 flags; /* bit 5: the current move (or progress) has finished */
-    u16 handle;
+    u16 handle; /* added to progress each frame (scaled by unk7C / 0x100) */
     u16 frame; /* 0x100 full speed, 0x4C slow */
     s16 progress; /* 0..0x3FFF, advanced by state_stack_advance_progress */
     u8 filler80[0x84 - 0x80];
