@@ -38,8 +38,9 @@ typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((trans
 u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
 struct FieldObj;
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
-u32 obj_flags_2b5_07_set(void *obj);
-void obj_set_id(void *sub, u32 id);
+u8 obj_flags_2b5_07_set(struct FieldObj *obj);
+struct UnitObj;
+void obj_set_id(struct UnitObj *obj, u16 spriteId);
 extern const s8 gRomAmountTable[];
 
 struct PairRoutineSlot
@@ -142,7 +143,7 @@ struct PairSlowBits
 /* Ring pair: the sprite a landing member switches to (0x1052 while byte54 is set). */
 static inline void pair_sub_set_land_id(struct PairSub *sub)
 {
-    u32 id;
+    u16 id;
 
     if (sub->byte54 == 0)
     {
@@ -155,7 +156,7 @@ static inline void pair_sub_set_land_id(struct PairSub *sub)
     {
         id = 0x1052;
     }
-    obj_set_id(sub, id);
+    obj_set_id((struct UnitObj *)sub, id);
 }
 
 struct PairAnimSrc
@@ -535,7 +536,7 @@ void update_sub_pair(struct PairObj *obj)
     /* still moving while the leading sub is busy */
     if (obj->flags208 & 0x10)
     {
-        ((struct Bit4Bits *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set(obj->subB) % 2;
+        ((struct Bit4Bits *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set((struct FieldObj *)obj->subB);
         if (obj->flags2B8 & 0x20)
         {
             obj->half26E--;
@@ -545,7 +546,7 @@ void update_sub_pair(struct PairObj *obj)
     }
     else
     {
-        ((struct Bit4Bits *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set(obj->subA) % 2;
+        ((struct Bit4Bits *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set((struct FieldObj *)obj->subA);
     }
 
     if ((obj->flags2B8 & 0x10) == 0)
