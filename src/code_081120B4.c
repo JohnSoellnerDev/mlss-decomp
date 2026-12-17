@@ -11,13 +11,10 @@
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
 #include "struct/world.h"
+#include "struct/angle_step.h"
 
 extern struct World *gWorld;
 
-struct AngleStep
-{
-    u16 step[4]; /* per orbit slot (obj->dirY) */
-};
 
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];

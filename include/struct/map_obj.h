@@ -29,7 +29,8 @@ struct MapObj
     s32 link;
     u8 filler70[0x74 - 0x70];
     u8 tag;
-    u8 filler75[0x77 - 0x75];
+    u8 unk75;
+    u8 filler76;
     u8 bits77;
     u8 mode78;
     u8 flags79;

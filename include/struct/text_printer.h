@@ -10,7 +10,7 @@ struct TextPrinter
 {
     u32 unk0;
     u32 font; /* set by command 0x4n: entry n of the table driver_tables_init was given */
-    void *text; /* the next byte to read */
+    u8 *text; /* the next byte to read */
     u8 x; /* cursor, in pixels */
     u8 y;
     u8 leftMargin; /* pixels */

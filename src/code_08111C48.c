@@ -243,7 +243,7 @@ void obj_wait_motion_then_flags(struct ActionObj *obj)
         obj->handler = (void (*)(struct ActionObj *))obj_link_or_cancel;
         obj->effectTimer = 0;
         accum = &obj->accum;
-        angleStep = gAngleStepTable[obj->variant].step;
+        angleStep = gAngleStepTable[obj->variant].step[0];
         *accum = angleStep * (obj->scale * 2 - 1);
         obj->dirY = 0;
         obj->motionSpeed = 0;

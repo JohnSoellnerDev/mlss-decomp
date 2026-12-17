@@ -8,58 +8,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/map_obj.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
-
-struct MapObj
-{
-    u8 filler0[0x04];
-    struct ChainNode *node4;
-    struct MapPose *pose;
-    struct ChainNode *chain0C;
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u16 loadPhase;
-    u16 loadSel;
-    u8 filler20[0x28 - 0x20];
-    struct MapPart *part;
-    struct MapObj *owner;
-    struct MapObj *sprite;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct MapObj *);
-    u8 filler50[0x68 - 0x50];
-    void (*handler68)(struct MapObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 filler75[0x77 - 0x75];
-    u8 bits77;
-    u8 mode78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    u8 filler7E[0x80 - 0x7E];
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x94 - 0x90];
-    void *bgMap;
-    void *unk98;
-    s32 param9C;
-    s32 radius;
-    s32 wait;
-    s32 angle;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
 
 u32 arc_tan2(s32 x, s32 y);
 
@@ -174,7 +125,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         head->sprite = holder;
         ((struct Flags79Bit0 *)&holder->flags79)->bit0 = 1;
         holder->tag = obj->tag;
-        holder->filler75[0] = 0x7F;
+        holder->unk75 = 0x7F;
         holder->state = 0;
 
         piece0 = (struct MapObj *)obj_spawn((struct PoolObj *)holder->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,

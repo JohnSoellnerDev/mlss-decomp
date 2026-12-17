@@ -9,6 +9,7 @@ void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 #include "struct/sys_keys.h"
 #include "struct/sys.h"
+#include "struct/text_printer.h"
 
 extern struct Sys gSys;
 
@@ -688,22 +689,6 @@ struct TextVars
 #define TEXT_VARS ((struct TextVars *)gUnk_03000FBC)
 
 #define SYS_KEYS ((struct SysKeys *)&gSys)
-
-/* The text printer (struct TextPrinter in code_080E9020.c): voice_setup_params sets it up. */
-struct TextPrinter
-{
-    u32 unk0;
-    u32 font;
-    u8 *text;           /* the next byte to read */
-    u8 x;               /* cursor, in pixels */
-    u8 y;
-    u8 leftMargin;
-    u8 rightMargin;
-    u8 unk10;
-    u8 levels;
-    u8 flags;
-    u8 width;
-};
 
 /* One of the 5 text boxes of a TextObj (draw_text_box sets it up); starts with its text printer. */
 struct TextSlot
