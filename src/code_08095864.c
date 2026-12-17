@@ -122,8 +122,9 @@ extern u8 *gParty;
 extern const u16 gEffectCodeTable[];
 
 struct Actor;
-void obj_release(struct Actor *obj);
-void place_part_in_slot(u32 effect, s32 slot, s32 x, s32 y, s32 z, s32 a, s32 b);
+struct PoolObj;
+void obj_release(struct PoolObj *obj);
+u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
 struct PoolObj;
 struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
 u32 mt19937_next(void);
@@ -949,7 +950,7 @@ void state_partner_action8(struct Actor *body)
             anim_chance_start((struct AnimObj *)target->part, 200);
             break;
         default:
-            obj_release(body);
+            obj_release((struct PoolObj *)body);
             break;
         }
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))release_partner_when_visible;
@@ -1104,7 +1105,7 @@ void child_launch(struct Actor *item)
         }
         sprite_set_action((struct SpriteObj *)target, 2, action, 0);
         target->sprite->flags.bits.mode = 1;
-        obj_release(item);
+        obj_release((struct PoolObj *)item);
         HERO_WORK(target)->step = 0x18;
         target->state = (void (*)(struct Actor *))menu_cursor_follow;
     }
