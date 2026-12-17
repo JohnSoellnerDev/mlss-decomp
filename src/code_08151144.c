@@ -12,6 +12,7 @@
 #include "struct/sys_keys28.h"
 #include "struct/sys_pal_dirty.h"
 #include "struct/game_mode_flags.h"
+#include "actor/companion_zone.h"
 #include "enemy/enemy_motion.h"
 #include "field/obj_flags.h"
 #include "field/obj_state.h"
@@ -192,7 +193,6 @@ void obj_jump_step(s32 unused, struct Obj *obj, void **slot);
 void obj_air_step(s32 unused, struct Obj *obj, void **slot);
 void zone_timer_step(void *parent, struct Obj *obj, void **slot);
 void zone_start_move(void *parent, struct Obj *obj, void **slot);
-u8 obj_target_in_reach(struct Obj *obj, s32 target);
 void obj_apply_speed_xy(s32 unused, struct Obj *obj);
 void load_anim_tables_plain(struct Obj *obj);
 struct Owner;
@@ -297,7 +297,7 @@ void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot)
     {
         obj_halt(obj, 1);
     }
-    else if (obj_target_in_reach(obj, parent->tgtA) == 0)
+    else if ((u8)obj_target_in_reach(obj, (struct Obj *)parent->tgtA) == 0)
     {
         obj->timerB = obj->entryIndex;
         slot[0] = zone_timer_step;

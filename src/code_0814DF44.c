@@ -166,7 +166,8 @@ void reset_record_fields(struct CompanionObj *obj);
 void run_state_handler(void);
 struct Obj;
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
-u8 boxes_overlap(s16 *box, struct CompanionObj *a, struct CompanionObj *b, s32 zAbove, s32 zBelow);
+struct SceneObj;
+u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow);
 void tick_store(void);
 void obj_roll_spawn(void);
 u32 cpu_set(void *src, void *dst, u32 control);
@@ -301,7 +302,7 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
         obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 8);
         box[0] = -box[0];
         box[3] = -box[3];
-        if (boxes_overlap(box, obj, target, 0x7FFF, 0) == 0)
+        if ((u8)boxes_overlap(box, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0) == 0)
             return;
         break;
     case 0:
@@ -1252,11 +1253,11 @@ u8 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other)
 }
 
 void obj_halt(struct Obj *obj, u8 entry);
-u8 obj_target_in_reach(struct CompanionObj *obj, struct CompanionObj *target);
+u32 obj_target_in_reach(struct Obj *obj, struct Obj *target);
 void obj_random_cell(struct Obj *obj, s32 baseKind);
 void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot);
 u32 distance_xy(struct Obj *from, struct Obj *to);
-void start_move_to_3d(struct CompanionObj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
+void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
 u8 step_pos_xyz(struct Obj *obj);
 void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
 {
@@ -1316,7 +1317,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         dir = dy >= 0 ? 4 : 0;
         ((struct FacingBits *)&obj->facing)->dir = dir;
     }
-    if (obj_target_in_reach(obj, target))
+    if ((u8)obj_target_in_reach((struct Obj *)obj, (struct Obj *)target))
     {
         if (ai->timer >= ai->anim158->unk1A)
         {
@@ -1346,7 +1347,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 0x10);
     box[0] = -box[0];
     box[3] = -box[3];
-    if (boxes_overlap(box, obj, target, 0x7FFF, 0x7FFF))
+    if ((u8)boxes_overlap(box, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0x7FFF))
         speed = obj->speed2F8;
     else
         speed = obj->speed23E;
@@ -1354,7 +1355,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         z = target->z + target->dz + 0x800;
     else
         z = target->z + target->dz + 0x2900;
-    start_move_to_3d(obj, target->x, target->y, z, speed, zero);
+    start_move_to_3d((struct Obj *)obj, target->x, target->y, z, speed, zero);
     step_pos_xyz((struct Obj *)obj);
     ai->timer++;
 }

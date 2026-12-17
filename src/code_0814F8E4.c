@@ -10,6 +10,7 @@
 #include "enemy/enemy_motion.h"
 #include "field/obj_flags.h"
 #include "field/obj_state.h"
+#include "field/obj_tweens.h"
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
@@ -74,15 +75,12 @@ enum TweenMode
     TWEEN_TIMED = 2, /* reach the target after a number of frames */
 };
 
-/* Tweens the sprite's horizontal scale (8.8, 0x100 = normal) to target */
-void obj_set_motion_a_08046AA4(void *obj, u32 mode, u32 relative, u32 target, u32 frames);
 /* Advances every running sprite tween by a frame */
 struct FieldObj;
 void obj_advance_axes(struct FieldObj *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-void obj_set_motion_b(void *obj, u32 mode, u32 relative, u32 target, u32 frames);
-void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
+void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
 
 void zone_entry_handler(struct Owner *parent, struct Obj *obj)
 {
@@ -182,7 +180,7 @@ void enter_zone_move(s32 unused, struct Obj *obj, void **handler_slot)
         rnd = mt19937_next();
         choice = rand_below(4, rnd);
         frames = params[choice + 20];
-        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, frames);
+        obj_set_motion_a_08046AA4((struct FieldObj *)obj, 2, 0, 0x100, frames);
         obj_advance_axes((struct FieldObj *)obj);
         ((struct Bits *)&obj->flags1D6)->b2 = 1;
     }
@@ -217,7 +215,7 @@ void enter_zone_entry(s32 unused, struct Obj *obj, void **handler_slot)
         rnd = mt19937_next();
         choice = rand_below(4, rnd);
         frames = params[choice + 20];
-        obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10, frames);
+        obj_set_motion_a_08046AA4((struct FieldObj *)obj, TWEEN_TIMED, 0, 0x10, frames);
         obj_advance_axes((struct FieldObj *)obj);
         ((struct Bits *)&obj->flags1D6)->b2 = 1;
     }
@@ -593,8 +591,8 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             struct Bits *bits;
 
             obj_place_linked(obj, 0);
-            obj_set_motion_a_08046AA4(obj->linked, 2, 0, 0x100, 1);
-            obj_set_motion_b(obj->linked, 2, 0, 0x100, 1);
+            obj_set_motion_a_08046AA4((struct FieldObj *)obj->linked, 2, 0, 0x100, 1);
+            obj_set_motion_b((struct FieldObj *)obj->linked, 2, 0, 0x100, 1);
             obj_advance_axes((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_30((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->linked);
@@ -618,8 +616,8 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             obj_place_linked(obj, 1);
             ((struct Bits *)&obj->linked->flags20F)->b2 = 1;
             scale = kind_value(3);
-            obj_set_motion_a_08046AA4(obj->linked, 2, 0, scale, 1);
-            obj_set_motion_b(obj->linked, 2, 0, scale, 1);
+            obj_set_motion_a_08046AA4((struct FieldObj *)obj->linked, 2, 0, scale, 1);
+            obj_set_motion_b((struct FieldObj *)obj->linked, 2, 0, scale, 1);
             obj_advance_axes((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_30((struct FieldObj *)obj->linked);
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->linked);
@@ -641,8 +639,8 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
         obj->linked->zspeed -= obj->linked->stepLen;
         if ((s16)obj->linked->zspeed <= 0)
         {
-            obj_set_motion_a_08046AA4(obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
-            obj_set_motion_b(obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
+            obj_set_motion_a_08046AA4((struct FieldObj *)obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
+            obj_set_motion_b((struct FieldObj *)obj->linked, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
             obj->index = 30;
             ((struct Bits3 *)&obj->linked->mode)->field0 = 4;
             obj->linked->cell->unk20 = table[rand_below(4, mt19937_next()) + 4];
