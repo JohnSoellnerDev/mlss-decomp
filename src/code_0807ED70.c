@@ -242,7 +242,7 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     s32 aim_dir;
     s32 mode;
 
-    side_part = ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(body)];
+    side_part = gWorld->partsA[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
         s32 flags = gWorld->mode.byte & 0xC0;
@@ -282,11 +282,11 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     {
         side_part->x = body->record->x;
         side_part->y = body->record->y;
-        ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(body)] = side_part;
+        gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
     if ((gWorld->flagsC.byte & 0x10) == 0)
         return;
-    pose_part = ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(body)];
+    pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
         mode = gWorld->mode.byte & 0xC0;
@@ -407,7 +407,7 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     }
     pose_part->x = body->record->x + dx;
     pose_part->y = body->record->y + dy;
-    ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(body)] = pose_part;
+    gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
 }
 
 /* Frees the part sprites set_body_part attached to obj's hero (gWorld->partsA and partsB at
@@ -417,7 +417,7 @@ void obj_free_parts(struct SpriteObj *obj)
 {
     struct SpriteObj *part;
 
-    part = ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(obj)];
+    part = gWorld->partsA[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
@@ -425,9 +425,9 @@ void obj_free_parts(struct SpriteObj *obj)
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
         list_push_active((struct PartObj *)part);
         release_obj_131c((struct ObjNode *)part);
-        ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(obj)] = NULL;
+        gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
     }
-    part = ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(obj)];
+    part = gWorld->partsB[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
@@ -435,7 +435,7 @@ void obj_free_parts(struct SpriteObj *obj)
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
         list_push_active((struct PartObj *)part);
         release_obj_131c((struct ObjNode *)part);
-        ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(obj)] = NULL;
+        gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
     }
 }
 
@@ -474,7 +474,7 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     s32 xLimit;
     struct Sys *sys = &gSys;
 
-    part = ((struct SpriteState *)gWorld)->partsByUnit[((u8 *)body->data)[0xF4]];
+    part = gWorld->sprites[((u8 *)body->data)[0xF4]];
     if (art == 6 && (part->flags12 & 0x20) == 0)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);

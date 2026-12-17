@@ -1212,7 +1212,7 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
     switch (cmd->unk4)
     {
     case 0:
-        value = *((u8 *)gWorld + 0x2BB);
+        value = gWorld->unk2BB;
         break;
     case 1: /* the actor's id: an enemy's own, a hero's party index + 6 */
         {
@@ -1239,7 +1239,7 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         value = *((u8 *)gWorld->active + 0xF4);
         break;
     case 5:
-        value = *(u16 *)((u8 *)gWorld + 0x2B6);
+        value = gWorld->unk2B6;
         break;
     case 6:
         value = world_frame_index(owner);

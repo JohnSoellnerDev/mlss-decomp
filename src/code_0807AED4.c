@@ -220,30 +220,6 @@ struct FrameRecTable
     struct FrameRec *recs;
 };
 
-/* gWorld as sprite_frame_update sees it. */
-struct FrameWorld
-{
-    u8 filler0[0x0A];
-    u8 lo2 : 2;
-    u8 heldA : 2;
-    u8 heldB : 2;
-    u8 hiA : 2;
-    u8 fillerB;
-    u8 flagsC;
-    u8 fillerD[0x14 - 0x0D];
-    u16 recMask;
-    u8 filler16[0x58 - 0x16];
-    struct FrameHero *groups[8];    /* 6 and 7 are the two heroes */
-    struct FrameActor *list78;
-    u8 filler7C[0x200 - 0x7C];
-    struct FrameSpr *sprites[8];
-    u8 filler220[0x248 - 0x220];
-    struct FrameRecTable *recTable;
-    void *screen24C;
-};
-
-#define FRAME_WORLD ((struct FrameWorld *)gWorld)
-
 /* gAnimStepTable: (dx, dy, until) triples, the step to add until the frame counter passes `until`;
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
@@ -286,14 +262,14 @@ void sprite_frame_update(void)
         u32 bit = 1 << i;
 
         if (!(((struct FrameRecTable *)gWorld->menu248)->recs[i].flags & 3))
-            FRAME_WORLD->recMask &= ~bit;
+            gWorld->recMask &= ~bit;
         else
-            FRAME_WORLD->recMask |= bit;
+            gWorld->recMask |= bit;
     }
 
     for (i = 0; i < 8; i++)
     {
-        struct FrameSpr *sprite = FRAME_WORLD->sprites[i];
+        struct FrameSpr *sprite = (struct FrameSpr *)gWorld->sprites[i];
 
         if (!((struct SprFlags12 *)&sprite->flags12)->hidden)
         {

@@ -504,7 +504,7 @@ void state_start_motion(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
-    ((struct SpriteState *)gWorld)->unk10 = 4;
+    gWorld->holdTimer = 4;
     gSys.oamHold = 1;
     task->next = state_timed_motion;
 }
@@ -515,7 +515,7 @@ void state_start_wait(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
-    ((struct SpriteState *)gWorld)->unk10 = 4;
+    gWorld->holdTimer = 4;
     gSys.oamHold = 1;
     task->next = state_countdown_reset;
 }
@@ -760,7 +760,7 @@ void run_slot_script(s32 slot)
 {
     struct SpritePart *part;
 
-    if (((struct SpriteState *)gWorld)->list1F4 == 0)
+    if (gWorld->list1F4 == 0)
     {
         return;
     }
@@ -881,7 +881,7 @@ void state_start_idle(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
-    ((struct SpriteState *)gWorld)->unk10 = 4;
+    gWorld->holdTimer = 4;
     gSys.oamHold = 1;
     task->next = state_countdown_next;
 }
@@ -916,7 +916,7 @@ void state_countdown_start(struct SpriteTask *task)
         task->timer = 1;
     run_obj_entry();
     task_create_list_4c(owner_wait_entry, 0);
-    ((struct SpriteState *)gWorld)->unk10 = 4;
+    gWorld->holdTimer = 4;
     gSys.oamHold = 1;
     task->next = state_move_then_check;
 }
@@ -1121,7 +1121,7 @@ void refresh_sprite_display(void)
         }
     }
     gWorld->flags12 = 0;
-    upload = ((struct SpriteState *)gWorld)->uploadTop;
+    upload = gWorld->uploadTop;
     if (upload != 0)
     {
         state = upload->unpackState;
@@ -1148,11 +1148,11 @@ void refresh_sprite_display(void)
             }
             if (upload == (struct DispEntry *)(gWorkBuf + 0x3668))
             {
-                ((struct SpriteState *)gWorld)->uploadTop = 0;
+                gWorld->uploadTop = 0;
             }
             else
             {
-                ((struct SpriteState *)gWorld)->uploadTop = ((struct SpriteState *)gWorld)->uploadTop - 1;
+                gWorld->uploadTop = gWorld->uploadTop - 1;
             }
         }
     }
@@ -1255,7 +1255,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     u32 sizeBits;
     u16 tileInfo;
 
-    top = &((struct SpriteState *)gWorld)->uploadTop;
+    top = &gWorld->uploadTop;
     next = *top;
     if (next != 0)
     {
@@ -1266,7 +1266,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
         next = (struct DispEntry *)(gWorkBuf + 0x3668);
     }
     *top = next;
-    ent = ((struct SpriteState *)gWorld)->uploadTop;
+    ent = gWorld->uploadTop;
     ((struct DispKindBits *)ent)->kind = mode;
     ent->dstAddr = (u32)dst;
     ent->srcOffset = srcOffset;
@@ -1375,7 +1375,7 @@ void load_table_entries_typed(u16 code)
    downwards in memory and ends at the first entry with a 0 code, which is left alone. */
 void clear_list_entries(void)
 {
-    struct ListEntry *entry = ((struct SpriteState *)gWorld)->list1F4;
+    struct ListEntry *entry = gWorld->list1F4;
 
     if (entry != 0 && entry->unk0 != 0)
     {
@@ -1404,7 +1404,7 @@ s32 unknown_code_0808320c(void)
 s32 list_remove_key(u32 code)
 {
     struct ListEntry *entry;
-    struct ListEntry *head = ((struct SpriteState *)gWorld)->list1F4;
+    struct ListEntry *head = gWorld->list1F4;
 
     if (head != 0)
     {
@@ -1446,7 +1446,7 @@ s32 set_free_list_head(void)
     {
         freeEntry--;
     }
-    ((struct SpriteState *)gWorld)->list1F4 = freeEntry;
+    gWorld->list1F4 = freeEntry;
     return 0;
 }
 

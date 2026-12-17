@@ -286,7 +286,7 @@ void world_begin_scene(u32 *task)
         }
     }
     gWorld->count2 = listCount;
-    WORLD->unk2BB = 1;
+    gWorld->unk2BB = 1;
     task[1] = (u32)state_prepare_world;
 }
 
@@ -442,7 +442,7 @@ void state_select_target(u32 *task)
             if ((cand[0x7E] & 6) != 6)
                 cand[0x110] &= 0x7F;
         }
-        WORLD->unk2BB++;
+        gWorld->unk2BB++;
         return;
     }
     if (luigiBlocked)

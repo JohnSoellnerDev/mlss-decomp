@@ -4,6 +4,12 @@
 #include "global.h"
 #include "struct/voice.h"
 
+struct Actor;
+struct DispEntry;
+struct DrawNode;
+struct ListEntry;
+struct SpriteObj;
+
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
 #define HERO_SLOT_A 6
 #define HERO_SLOT_B 7
@@ -152,14 +158,16 @@ struct World
     union WorldFlagsCByte flagsC; /* bit 3 picks the slow frame setup */
     union WorldFlagsByte flags;
     u8 unk0E;
-    u8 fillerF[0x12 - 0xF];
+    u8 fillerF;
+    u8 holdTimer;
+    u8 filler11;
     u16 flags12;
-    u8 filler14[0x16 - 0x14];
+    u16 recMask;
     u16 expGain;
     u16 unk18;
     u8 filler1A[0x1C - 0x1A];
     u8 *unk1C;
-    u8 filler20[0x24 - 0x20];
+    u32 stateTask;
     void (*callback24)(void);
     u8 filler28[0x30 - 0x28];
     u16 unk30;
@@ -178,9 +186,17 @@ struct World
     u8 filler88[0x1B8 - 0x88];
     u32 unk1B8;
     u8 *target1BC;
-    u8 filler1C0[0x1F0 - 0x1C0];
+    u32 frames[8];
+    u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
-    u8 filler1F4[0x240 - 0x1F4];
+    struct ListEntry *list1F4;
+    struct DispEntry *uploadTop;
+    u8 filler1FC[0x200 - 0x1FC];
+    struct SpriteObj *sprites[10];
+    struct SpriteObj *partsB[2];
+    struct SpriteObj *partsA[2];
+    struct DrawNode *nodeFree;
+    struct DrawNode *nodeUsed;
     struct PopupNode *nodePool;
     struct Owner *cur;
     struct Menu *menu248;
@@ -190,7 +206,7 @@ struct World
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
     u32 saved260; /* IRQ 2 callback saved by enter_special_mode; nonzero while that mode is on */
-    u8 filler264[0x26C - 0x264];
+    void (*savedState[2])(struct Actor *);
     u16 tile26C;
     u16 tile26E;
     u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
@@ -205,7 +221,11 @@ struct World
     struct Voice voice29C;
     u32 word2B0;
     u16 unk2B4;
-    u8 filler2B6[0x2BC - 0x2B6];
+    u16 unk2B6;
+    u8 unk2B8;
+    u8 unk2B9;
+    u8 unk2BA;
+    u8 unk2BB;
     u8 uploadState;
     u8 mode2BD;
     u8 unk2BE_0 : 3;

@@ -908,7 +908,7 @@ u8 try_park_in_slot(struct Actor *hero)
         sprite_set_action((struct SpriteObj *)hero, 0xF, -1, 0);
     }
     hero->timer = 0xC;
-    ((struct WorldSlots *)gWorld)->savedState[~hero->data->slot] = hero->state;
+    gWorld->savedState[~hero->data->slot] = hero->state;
     hero->state = slot_wait_then_resume;
     return 1;
 }

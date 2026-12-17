@@ -894,7 +894,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(((struct SpriteWorld *)gWorld)->unk14 >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(gWorld->recMask >> i)) ^ 1) & 1) == 0)
         {
             rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
@@ -905,9 +905,9 @@ void alloc_slot_for_node(struct SpriteNode *task)
         }
     }
     freeSlot = 0;
-    while ((((struct SpriteWorld *)gWorld)->unk14 >> freeSlot) & 1)
+    while ((gWorld->recMask >> freeSlot) & 1)
         freeSlot++;
-    ((struct SpriteWorld *)gWorld)->unk14 |= 1 << freeSlot;
+    gWorld->recMask |= 1 << freeSlot;
     sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
@@ -947,7 +947,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(((struct SpriteWorld *)gWorld)->unk14 >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(gWorld->recMask >> i)) ^ 1) & 1) == 0)
         {
             rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
@@ -960,9 +960,9 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
         }
     }
     freeSlot = 0;
-    while ((((struct SpriteWorld *)gWorld)->unk14 >> freeSlot) & 1)
+    while ((gWorld->recMask >> freeSlot) & 1)
         freeSlot++;
-    ((struct SpriteWorld *)gWorld)->unk14 |= 1 << freeSlot;
+    gWorld->recMask |= 1 << freeSlot;
     sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
@@ -1043,11 +1043,11 @@ void sprite_entry_update(struct SpriteEnt *ent)
         bankBits = (u32)ent->byte1E << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
-            if (((struct SpriteWorld *)gWorld)->slot220 == NULL)
+            if ((struct SpriteEnt *)gWorld->sprites[8] == NULL)
             {
                 ((struct SpriteWorld *)gWorld)->slot220 = ent;
             }
-            else if (((struct SpriteWorld *)gWorld)->slot220 != ent)
+            else if ((struct SpriteEnt *)gWorld->sprites[8] != ent)
             {
                 ((struct SpriteWorld *)gWorld)->slot224 = ent;
             }
@@ -1483,7 +1483,7 @@ void draw_sprite_nodes(void)
 
     prev = NULL;
     oamLayer = ((u32)gWorld->affine.byte << 27) >> 27;
-    for (node = ((struct SpriteWorld *)gWorld)->nodeUsed; node != NULL; node = next)
+    for (node = gWorld->nodeUsed; node != NULL; node = next)
     {
         next = node->next;
         obj = node->obj;
@@ -1499,9 +1499,9 @@ void draw_sprite_nodes(void)
             if (prev != NULL)
                 prev->next = next;
             else
-                ((struct SpriteWorld *)gWorld)->nodeUsed = next;
-            node->next = ((struct SpriteWorld *)gWorld)->nodeFree;
-            ((struct SpriteWorld *)gWorld)->nodeFree = node;
+                gWorld->nodeUsed = next;
+            node->next = gWorld->nodeFree;
+            gWorld->nodeFree = node;
             continue;
         }
         if (oamCount == 0)
@@ -1685,7 +1685,7 @@ u32 emit_active_parts_oam(u32 oam)
                 offset_three_words((u8 *)((s32 *)gWorld->focus24C), &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = (u16 *)((struct SpriteWorld *)gWorld)->frames[obj->frame78 >> 5];
+                src = (u16 *)gWorld->frames[obj->frame78 >> 5];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -1709,7 +1709,7 @@ u32 emit_active_parts_oam(u32 oam)
         offset_three_words((u8 *)((s32 *)gWorld->focus24C), &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = (u16 *)((struct SpriteWorld *)gWorld)->frames[obj->frame78 >> 5];
+        frame = (u16 *)gWorld->frames[obj->frame78 >> 5];
         quadCount = *frame++;
         if (obj->posZ == 0 || (noScale = obj->flags79 & 2) != 0)
         {
