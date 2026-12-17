@@ -16,6 +16,8 @@
 #include "gfx/sprite_objects.h"
 #include "struct/sys.h"
 #include "struct/sprite_obj.h"
+#include "struct/actor_part.h"
+#include "struct/world.h"
 
 extern struct Sys gSys;
 
@@ -125,37 +127,6 @@ struct RasterNode
     s16 line;
 };
 
-struct World
-{
-    u8 filler0[0x0B];
-    u8 dirty;
-    u8 flagsC;
-    u8 levelD;
-    u8 filler0E[0x12 - 0x0E];
-    u16 flags12;
-    u8 filler14[0x3C - 0x14];
-    struct Task *taskFree;
-    u8 filler40[0x48 - 0x40];
-    struct Task *taskList;
-    struct Task *list4C;
-    struct Task *frameTasks;
-    struct SpriteObj *objs;
-    u8 filler58[0x70 - 0x58];
-    struct SpriteObj *unk70;
-    struct SpriteObj *unk74;
-    u8 filler78[0x80 - 0x78];
-    struct ObjSlot *slotA;
-    struct ObjSlot *slotB;
-    u8 filler88[0x240 - 0x88];
-    struct PopupNode *nodePool;
-    u8 filler244[0x24C - 0x244];
-    void *camera;
-    void *copyQueue;
-    struct RasterNode *rasterList;
-    struct RasterNode *rasterCur;
-    void (*frameHook)(void);
-};
-
 extern struct World *gWorld;
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
@@ -236,7 +207,7 @@ struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8
     (*pworld)->nodePool = node->next;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
     /* world point to screen */
-    offset_three_words((*pworld)->camera, &x, &y, &z, 0);
+    offset_three_words((*pworld)->focus24C, &x, &y, &z, 0);
     if (out != NULL)
         *out = 1;
     node->out = out;
@@ -263,7 +234,7 @@ void popup_rise_step(struct Task *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
+    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
     life = node->life - 1;
     node->life = life;
     if ((u16)life == 0)
@@ -284,7 +255,7 @@ void popup_fade_step(struct Task *task)
     s32 lifeLeft;
 
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
+    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
     life = lifeLeft;
@@ -328,7 +299,7 @@ struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     (*pworld)->nodePool = node->next;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
     /* world point to screen */
-    offset_three_words((*pworld)->camera, &x, &y, &z, 0);
+    offset_three_words((*pworld)->focus24C, &x, &y, &z, 0);
     node->x = (x - 12) << 8;
     node->vx = -0xCC;
     node->y = (y - 24) << 8;
@@ -354,7 +325,7 @@ void popup_rise_step_b(struct Task *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
+    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
     framesLeft = node->life - 1;
     node->life = framesLeft;
     if ((u16)framesLeft == 0)
@@ -375,7 +346,7 @@ void popup_fade_step_b(struct Task *task)
     s32 remaining;
 
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
+    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
     remaining = node->life - 1;
     node->life = remaining;
     life = remaining;
@@ -435,7 +406,7 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, n, 0x1C);
         node = n;
     }
-    offset_three_words((*pworld)->camera, &x, &y, &z, zero);
+    offset_three_words((*pworld)->focus24C, &x, &y, &z, zero);
     if (digit <= 9)
         node->x = x + 4;
     else
@@ -465,7 +436,7 @@ void popup_wave_step(struct Task *task)
     node->life = life;
     digits = task->data;
     oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100, ((s16)node->life * 2 + (s16)node->life) * 4, 0);
-    ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
+    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
     if (node->y / 0x100 <= -16)
     {
         if (node != NULL)
@@ -641,8 +612,8 @@ void task_frame_update(void)
         task = next;
     }
 
-    if (gWorld->copyQueue != NULL)
-        flush_copy_queue(gWorld->copyQueue);
+    if (gWorld->slot4 != NULL)
+        flush_copy_queue(gWorld->slot4);
 
     if (gWorld->rasterList != NULL)
     {
@@ -866,13 +837,13 @@ void draw_obj_pose(struct SpriteObj *obj)
     {
         if (ring->kind < 0)
         {
-            if ((gWorld->flagsC & 0x80) && ring->f6 == 0)
+            if ((gWorld->flagsC.byte & 0x80) && ring->f6 == 0)
             {
-                gWorld->flagsC &= 0x7F;
+                gWorld->flagsC.byte &= 0x7F;
                 if (ring->kind == -1)
-                    gWorld->unk74->unk54 = (u32)obj_start_pose;
+                    gWorld->slots[HERO_SLOT_B]->body.state = obj_start_pose;
                 else
-                    gWorld->unk70->unk54 = (u32)obj_start_pose;
+                    gWorld->slots[HERO_SLOT_A]->body.state = obj_start_pose;
             }
             {
                 u32 fn = (u32)obj_step_task;
@@ -1024,13 +995,13 @@ void sprite_objects_obj_set_mode(struct SpriteObj *obj, s32 mode)
     task->timer = 0;
     world->list4C = task;
     task->data = (u8 *)obj;
-    if (((*worldSlot)->flagsC & 0x80) && ring->f6 == 0)
+    if (((*worldSlot)->flagsC.byte & 0x80) && ring->f6 == 0)
     {
-        (*worldSlot)->flagsC &= 0x7F;
+        (*worldSlot)->flagsC.byte &= 0x7F;
         if (ring->kind == -1)
-            (*worldSlot)->unk74->unk54 = (u32)obj_start_pose;
+            (*worldSlot)->slots[HERO_SLOT_B]->body.state = obj_start_pose;
         else
-            (*worldSlot)->unk70->unk54 = (u32)obj_start_pose;
+            (*worldSlot)->slots[HERO_SLOT_A]->body.state = obj_start_pose;
     }
 }
 /* A task's one-shot start for its object: clears flags76's middle bits; when the object's ring has
@@ -1175,11 +1146,11 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
         }
         else
         {
-            if (part == OBJ_SLOT_PART(gWorld->unk70))
+            if (part == OBJ_SLOT_PART(gWorld->slots[HERO_SLOT_A]))
                 levelBit = 1;
             else
                 levelBit = 2;
-            if (((struct LevelBits *)&gWorld->levelD)->mid2 & levelBit)
+            if (((struct LevelBits *)&gWorld->flags.byte)->mid2 & levelBit)
                 return;
             handlerResult = handler(owner, part, frames);
             if (handlerResult == -1)
@@ -1210,7 +1181,7 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
                         cur = next;
                     } while (cur != NULL);
                 }
-                ((struct LevelBits *)&gWorld->levelD)->mid2 |= levelBit;
+                ((struct LevelBits *)&gWorld->flags.byte)->mid2 |= levelBit;
             }
             if (handlerResult <= 0)
             {
@@ -1304,12 +1275,12 @@ void update_active_objs(void)
     struct ObjSlot *slot;
     struct SpriteObj *link;
 
-    ((struct LevelBits *)&gWorld->levelD)->mid2 = 0;
+    ((struct LevelBits *)&gWorld->flags.byte)->mid2 = 0;
     obj = gWorld->objs;
     while (obj != NULL)
     {
         next = obj->activeNext; /* obj_try_run_part may unlink obj */
-        slot = gWorld->slotA;
+        slot = (struct ObjSlot *)gWorld->fig[0];
         if (slot != NULL && ((struct ModeBits *)&slot->flags7E)->mode == 1)
         {
             link = slot->link;
@@ -1318,7 +1289,7 @@ void update_active_objs(void)
             else if (obj_try_run_part(obj, (struct SpritePart *)link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
         }
-        slot = gWorld->slotB;
+        slot = (struct ObjSlot *)gWorld->fig[1];
         if (slot != NULL && ((struct ModeBits *)&slot->flags7E)->mode == 1)
         {
             link = slot->link;
@@ -1355,7 +1326,7 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
     x += obj->unk38 / 256;
     y += obj->unk3C / 256;
     z += obj->unk40 / 256;
-    offset_three_words(gWorld->camera, &x, &y, &z, 0);
+    offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
     if (w <= 8 && h <= 32)
     {
         u32 affine;
