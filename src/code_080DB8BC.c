@@ -8,6 +8,7 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 #define POSE_MIRROR 0x40 /* ActorPose.byte11 bit 6 */
 
@@ -24,9 +25,7 @@ struct ActorPart
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-void set_slot_value(u32 id, s32 value);
 void move_step(s16 *x, s16 *y, s16 *h, s32 dX, s32 dY, s32 dH, s32 tempo);
-void sound_stop_song(u32 song);
 void on_arrive(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);

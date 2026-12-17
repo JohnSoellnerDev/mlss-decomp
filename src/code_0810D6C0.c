@@ -10,6 +10,7 @@
 #include "gfx/tile_slots.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "actor/actor_motion.h"
 
 struct Obj
 {
@@ -212,7 +213,6 @@ extern struct GlyphIndexTable gGlyphIndexTable;
 void obj_release_node(struct Obj *node);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);
-u8 motion_step(struct Obj *obj);
 struct Obj *raster_line_add(void *fn, u32 kind, u32 arg);
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
@@ -696,7 +696,7 @@ void release_sprite_state(struct Obj *obj)
     ((struct Flags79 *)&sprite->unk79)->bit4 = 0;
     if (sprite->unk80 != 0)
     {
-        if (motion_step(sprite) == 0)
+        if (motion_step((struct MotionObj *)sprite) == 0)
         {
             return;
         }

@@ -14,6 +14,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -34,8 +35,6 @@ extern u16 gUnk_03000E98[];
 
 u32 lookup_link_slot(struct ActorObj *obj);
 u32 mt19937_next(void);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 
 

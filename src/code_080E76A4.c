@@ -588,7 +588,7 @@ void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box)
 
 /* Writes one OAM entry (palette 15, attr3 left alone) for the object's sprite record at its
  * position plus offsets and the object's scroll, unless it has no style or is off screen. */
-void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent)
+void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
 {
     struct ObjState *st;
     u8 *sys;
@@ -658,7 +658,7 @@ static inline void box_dma_copy(vu32 *dma, u8 *src, u8 *dst)
         (void)(dma)[2];                   \
     }
 
-void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h)
+void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
@@ -719,7 +719,7 @@ extern const u8 gHeapTagTiles[];
 
 
 
-void upload_box_frame(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h)
+void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
@@ -795,7 +795,7 @@ void upload_box_frame(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, 
 
 extern u8 tile_column_copy[];
 extern u8 tile_shift_column[];
-void dma_tile_upload(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h)
+void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;

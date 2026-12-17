@@ -18,6 +18,7 @@
 #include "menu/result_screen.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE    0x20 // Pose.flags12: the record has been released
@@ -34,8 +35,6 @@ struct SlotEntry
     u16 unk12;
 };
 
-void on_arrive(struct Actor *obj);
-void poll_link_routine(struct Actor *obj);
 
 struct CandBits
 {
@@ -61,27 +60,6 @@ struct FlagBits81
 extern struct CandMgr *gWorld;
 extern const u16 gActionCodes[];
 
-void place_part_sprite(struct Actor *obj);
-void effect_follow(struct Actor *obj);
-void place_targets(struct Actor *obj, s32 x, s32 y, s32 z, s32 w);
-void set_step_and_offsets(struct Actor *obj, s32 a, s32 b);
-void start_action_5(struct Actor *obj);
-void noop_state_080883dc(struct Actor *obj);
-void obj_step_velocity(struct Actor *obj);
-void set_targets_from_record(struct Actor *obj);
-void noop_state_08087c7c(struct Actor *obj);
-void obj_stop_step(struct Actor *obj);
-void link_index_state(struct Actor *obj);
-void mark_candidate_pair(struct Actor *obj);
-void stop_unless_flagged(struct Actor *obj);
-void timed_motion_done(struct Actor *obj);
-void clear_candidate_pair(struct Actor *obj);
-void *find_lowest_order_pose(struct Actor *obj);
-void finish_step_and_place(struct Actor *obj);
-void obj_place_step(struct Actor *obj);
-void wait_pose_flag(struct Actor *obj);
-void set_motion_start(struct Actor *obj, s32 a);
-void enter_finish_rebuild(struct Actor *obj);
 u32 arc_tan2(s32 x, s32 y);
 extern const s16 gOffsetRows[];
 
@@ -108,7 +86,6 @@ struct LinkBitsCC
     u8 bit7 : 1;
 } __attribute__((packed));
 
-void sub_08087FCC(struct Actor *obj, s32 divisor);
 
 /*
  * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak
@@ -320,7 +297,7 @@ void obj_step_velocity(struct Actor *obj)
 // Attaches an actor to entry `entryIndex` of its record's slot table. It takes the owner and the
 // entry's offsets and link flags, and, when it is the record's head (or a flagged part), links the
 // flagged parts and every piece of the record's ring to that entry. It then starts the link routine.
-void obj_attach(struct Actor *obj, struct Actor *owner, s32 entryIndex)
+void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 {
     struct SlotEntry *slot;
     struct Rec *rec;
@@ -439,7 +416,6 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     obj->state = poll_link_routine;
 }
 
-void obj_arrive_check(struct Actor *obj);
 
 /* Sets the step (stepX/Y/Z) to the direction (dx, dy, dh) scaled to length 0x200. */
 static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s32 dy, s32 dh)
@@ -585,9 +561,6 @@ s32 obj_stop(struct Actor *obj)
     return 1;
 }
 
-void obj_track_target(struct Actor *obj);
-void start_placement(struct Actor *obj);
-void obj_place_start(struct Actor *obj);
 /* Starts a hero's placement and nudges its partner. The pair is (first, second) = the slot -2 hero
    and the slot -1 hero (data->slot); the partner is gWorld->slotTab[slot + 8] (the hero pointers at
    +0x70/+0x74, each one's actor at +8), or NULL while gWorld->unk84 is 0. If the partner is in
@@ -646,7 +619,7 @@ void obj_slot_update(struct Actor *obj)
  * current position plus the offset for obj's frame (mirrored with obj's flip) while obj keeps playing
  * the same animation (effect_follow). It is placed right away, and obj takes its field58-field64.
  */
-struct Actor *effect_from_table_obj(struct Actor *obj, s32 row)
+struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
 {
     struct Actor *follower;
     void (*follow)(struct Actor *);
@@ -758,8 +731,6 @@ void obj_place_start(struct Actor *obj)
     obj->state = obj_place_step;
 }
 
-u8 step_motion(struct Actor *obj);
-void timed_wait_step(struct Actor *obj);
 /* One frame of the placement hops started by obj_place_start: when a jump lands and jumps are left,
    aims the next one 1/n of the way from base to data->targetX/Y (n = jumps left) at speed 0x700 and
    20 px above baseH; after the last one, waits 20 frames in timed_wait_step. */
@@ -841,7 +812,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
    and, if the object is its record's main actor or one of the parts chained from it, links it to
    the partner (actor_init_linked), or makes it wait for its pose while gWorld->unk2F9 is 1.
    Returns query_contact's or the action's result when they handle it, -1 once linked, else 0. */
-s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
+u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind)
 {
     struct Rec *rec;
     struct Actor *part;
@@ -894,7 +865,7 @@ link:
    actor, -1 when `obj` lies outside the half-turn in front of the partner's facing angle (partner->unkA0,
    degrees in 8.8; flipped by half a turn when the partner's pose is mirrored), and otherwise records the
    contact (slot value 0x7D, gWorld's status nibble 1 for slot -1, 4 for slot -2) and returns 0. */
-s32 lookup_slot(struct Actor *obj, struct Actor *partner)
+u32 lookup_slot(struct Actor *obj, struct Actor *partner)
 {
     s32 partnerX;
     s32 partnerH;
@@ -1092,11 +1063,10 @@ s32 state_clear_08087958(struct Actor *obj)
     return 1;
 }
 
-s32 lookup_slot();
 /* Looks up the slot linking actor a to b. Returns a found slot, or else the contact action's result
    when positive. Otherwise, if a is the record's head or one of its children, puts a back to
    wait_pose_flag. Returns 0 in every other case. */
-s32 lookup_link_slot(struct Actor *a, struct Actor *b)
+u32 lookup_link_slot(struct Actor *a, struct Actor *b)
 {
     struct Rec *rec;
     struct Actor *cur;
@@ -1142,7 +1112,7 @@ s32 lookup_link_slot(struct Actor *a, struct Actor *b)
 // Contact check for other hitting obj. Only kind 3 counts: returns 1 (no contact) when obj is
 // already linked to a live partner. Otherwise it plays the contact sound and marks the world's
 // candidate status with the touched slot (-1 sets 1, -2 sets 4) and returns 0 (contact).
-s32 query_contact(struct Actor *obj, struct Actor *other, s32 kind)
+u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
 {
     struct CandMgr *cands;
 
@@ -1216,7 +1186,7 @@ void timed_wait_step(struct Actor *obj)
 
 /* Puts the actor on its own base position (no movement), sets its height step and motion
  * offsets, clears its state and starts action 5. */
-void place_and_start_action5(struct Actor *obj, s32 heightStep, s32 offsets)
+void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets)
 {
     place_targets(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0, 0x100);
     set_step_and_offsets(obj, offsets, heightStep);

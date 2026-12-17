@@ -9,6 +9,7 @@
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "actor/actor_candidates.h"
 
 struct FigWorld
 {
@@ -217,14 +218,10 @@ extern u8 gSys[];
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000440[];
-u8 step_motion(struct FigPart *part);
 void sprite_set_action(struct FigPart *part, u32 action, u32 arg, u32 extra);
 u8 is_state_busy(void);
 void sprite_load_active_tables(void);
-void place_and_start_action5(u8 *obj, u32 a, u32 b);
 void draw_obj_pose(u8 *obj);
-void place_targets(u8 *obj, u32 a, u32 b, u32 c, u32 d);
-void set_step_and_offsets(u8 *obj, u32 a, u32 b);
 void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
 void noop_stub_080826AC(void);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
@@ -271,7 +268,7 @@ void state_start(struct StateOwner *owner)
         ((struct ObjTimers *)battler)->timer12 = left;
         if ((left & 7) == 0)
         {
-            place_and_start_action5(battler + 8, 0x10, 0x500);
+            place_and_start_action5((struct Actor *)(battler + 8), 0x10, 0x500);
             *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
             owner->callback = (u32)state_call_active_callback;
             *status &= 0xFCFF;
@@ -606,8 +603,8 @@ void state_setup_menu(struct StateOwner *owner)
         images = IMAGES_HERO_B;
     }
     sprite_set_action((struct FigPart *)body, 3, images, 0);
-    place_targets(body, dest_x, dest_y, 0, 0x100);
-    set_step_and_offsets(body, 0x400, 0x20);
+    place_targets((struct Actor *)body, dest_x, dest_y, 0, 0x100);
+    set_step_and_offsets((struct Actor *)body, 0x400, 0x20);
     next = (void (*)(struct StateOwner *))state_show_figs;
     owner->callback = (u32)next;
     next(owner);
@@ -735,8 +732,8 @@ void figure_pair_place(struct StateOwner *owner)
         dest_y = 0x7C;
         if (hero_b_active != 0)
             dest_y = 0x5C;
-        place_targets((u8 *)part_other, dest_x, dest_y, 0, 0x100);
-        set_step_and_offsets((u8 *)part_other, 0x400, 0x20);
+        place_targets((struct Actor *)part_other, dest_x, dest_y, 0, 0x100);
+        set_step_and_offsets((struct Actor *)part_other, 0x400, 0x20);
         next = (void (*)(struct StateOwner *))figure_pair_step;
         owner->callback = (u32)next;
         next(owner);
@@ -764,7 +761,7 @@ void figure_pair_step(struct FigObj *obj)
     active = 1;
     active ^= bit2;
     part = (struct FigPart *)(world->fig[active] + 8);
-    if (!step_motion(part))
+    if (!step_motion((struct Actor *)part))
     {
         sprite_set_action(part, 0, -1, 0);
         dst = (u32)part->unk28 + 0xD8;

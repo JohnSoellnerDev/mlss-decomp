@@ -16,7 +16,7 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot);
 u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow);
 u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow);
 u8 find_active_entry(u8 *pair, u8 *chosen);
-u32 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
+u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 u32 slot_obj_flag_1d6(u32 owner, struct SceneSlot *slot);
 u32 slot_obj_not_bits_2_3(u32 owner, struct SceneSlot *slot);
 u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot);

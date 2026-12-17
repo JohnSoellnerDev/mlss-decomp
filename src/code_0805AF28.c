@@ -299,7 +299,7 @@ void map_load_metatiles(struct MapLoaderObj *obj)
 }
 
 /* Sets the one-off push (impulse) added to the object's X and Y motion. */
-void map_obj_set_impulse(struct MapLoaderObj *obj, s16 x, s16 y)
+void map_obj_set_impulse(struct MapLoaderObj *obj, s32 x, s32 y)
 {
     obj->impulseX = x;
     obj->impulseY = y;

@@ -10,6 +10,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -23,8 +24,6 @@ struct ActorPart
     u16 unk11E;
 };
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 
 /* Once the current pose is done (pose flag 8): lets go of the partner sprite (obj->kind), picks
    one of four sprite actions 0x4126-0x4129 by param9C and paramA0, lifts obj 0x30 pixels onto its

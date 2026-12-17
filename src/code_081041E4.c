@@ -15,6 +15,8 @@
 #include "gfx/sprite_list.h"
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct Owner;
 
@@ -142,16 +144,8 @@ extern u8 *gWorkBuf;
 #define ROULETTE_FRAME_MASK 0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 
-struct Task *list_add_task(void *list, void (*state)(struct Owner *));
-struct Owner *task_create_list_4c(void (*state)(struct Owner *), u32 arg);
 extern const u8 gLevelExpTable[];
-void offset_three_words(void *a, s32 *x, s32 *y, s32 *z, u32 w);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
 struct DisplayEntry *create_display_entry(struct Owner *owner, s32 value, u32 stat, u32 c, s32 s0, s32 s1, s32 s2, s32 s3, s32 s4, s32 s5, s32 s6, s32 s7, s32 s8);
-void sprite_set_action(struct Owner *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 slot, s32 value);
-void sound_stop_song(u32 song);
 extern const u8 gStatTable[];
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 mt19937_next(void);
@@ -159,12 +153,12 @@ s32 rand_below(s32 range, u32 seed);
 
 static inline void fig_sprite_action_4(struct Figure *fig, u32 action)
 {
-    sprite_set_action((struct Owner *)((u8 *)fig + 8), 4, action, 0);
+    sprite_set_action((struct SpriteObj *)((u8 *)fig + 8), 4, action, 0);
 }
 
 static inline void fig_sprite_action_5(struct Figure *fig, u32 action)
 {
-    sprite_set_action((struct Owner *)((u8 *)fig + 8), 5, action, 0);
+    sprite_set_action((struct SpriteObj *)((u8 *)fig + 8), 5, action, 0);
 }
 
 
@@ -239,7 +233,7 @@ void state_figure_land(struct Owner *owner)
             s32 raw = (s8)*(volatile u8 *)&fig->points;
             points = raw;
         }
-        task = list_add_task((void *)&gWorld->taskList48, task_countdown_digits);
+        task = (struct Task *)list_add_task((void *)&gWorld->taskList48, task_countdown_digits);
         task->unk12 = 0x78;
         if (points <= 9)
             task->unk12 = 0x74;
@@ -309,13 +303,13 @@ void state_tally_hero_stats(struct Owner *owner)
         *(u16 *)(wb + LEVELUP_STATS + 6) = def;
         *(u16 *)(wb + LEVELUP_STATS + 8) = speed;
         *(u16 *)(wb + LEVELUP_STATS + 10) = stache;
-        task = task_create_list_4c(state_sprite_park, (u32)gWorld->obj36C);
+        task = (struct Owner *)task_create_list_4c(state_sprite_park, gWorld->obj36C);
         task->timer = 0x46;
         if (partyIdx != 0)
             set_slot_value(0x7B, -1);
         else
             set_slot_value(0x7A, -1);
-        task = task_create_list_4c(state_draw_pose_digits, 0);
+        task = (struct Owner *)task_create_list_4c(state_draw_pose_digits, 0);
         task->posX = owner->posX;
         task->fig = owner->fig;
         task->timer = 0x1E;
@@ -535,7 +529,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         cursor = gWorld->obj278;
         rowY = 0x1C;
         sprite = cursor->sprite;
-        task = (struct Owner *)list_add_task(&gWorld->taskList48, task_draw_sprite_row);
+        task = (struct Owner *)list_add_task((struct TaskNode **)(&gWorld->taskList48), task_draw_sprite_row);
         task->posY = rowY;
         task->sprite = sprite;
         ((struct ObjFlags76 *)arrows)->mode = 3;
@@ -590,7 +584,7 @@ void state_scroll_entry_to_focus(struct Owner *owner)
         stopX += 0xD000;
         arrows->pos10 = stopX;
         ((struct Scroll *)cursor)->pos10 = stopX;
-        sprite_set_action(cursor, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)cursor, 4, 0, 0);
         gWorld->pose342 = 0;
         owner->state = state_obj_anim_5_when_active;
     }
@@ -662,16 +656,16 @@ void state_select_pose(struct Owner *owner)
         place_world_object(x, y, z, 5, 0x7001);
     }
     if (gSys[0x1F] & DPAD_UP)
-        sprite_set_action((struct Owner *)arrows, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)arrows, 1, 0, 0);
     else if (gSys[0x1F] & DPAD_DOWN)
-        sprite_set_action((struct Owner *)arrows, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)arrows, 2, 0, 0);
     else if (gSys[0x20] & (DPAD_UP | DPAD_DOWN))
-        sprite_set_action((struct Owner *)arrows, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
     if (gSys[0x1F] & A_BUTTON)
     {
         if (arrows->sprite8->unk21 != 0)
-            sprite_set_action((struct Owner *)arrows, 0, 0, 0);
-        sprite_set_action(cursor, 6, 0, 0);
+            sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0);
         set_slot_value(0x60, -1);
         owner->state = state_show_hero_panel;
     }
@@ -887,7 +881,7 @@ void state_show_hero_panel(struct Owner *owner)
 
         hero_panel_digits(bonusDigits, level, workBuf + LEVELUP_STATS, workBuf + LEVELUP_GAINS,
                           world->pose342, heroIdx);
-        sprite_set_action(cursor, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)cursor, 7, 0, 0);
         owner->timer = 0;
         owner->state = state_digit_input_wait;
         set_slot_value(0x123, -1);
@@ -958,7 +952,7 @@ void state_digit_input_wait(struct Owner *owner)
     }
     else if (gSys[0x1F] & B_BUTTON)
     {
-        sprite_set_action(cursor, 6, 0, 0xB);
+        sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0xB);
         cursor->sprite->unk20 = 0xF0;
         set_slot_value(0x61, -1);
         owner->state = state_obj_anim_5_when_active;
@@ -1066,7 +1060,7 @@ void state_add_points_to_hero(struct Owner *owner)
 
 static inline void fig_sprite_action(struct Figure *fig, u32 action)
 {
-    sprite_set_action((struct Owner *)((u8 *)fig + 8), 6, action, 0);
+    sprite_set_action((struct SpriteObj *)((u8 *)fig + 8), 6, action, 0);
 }
 
 /* Owner state after the points are tallied: counts owner->timer up to 0x2C, starting song 0x79

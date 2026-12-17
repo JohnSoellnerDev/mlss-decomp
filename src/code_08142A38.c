@@ -12,6 +12,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
+#include "field/obj_flags.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -162,13 +163,11 @@ void load_record_fields(struct Actor *ent, u32 mode);
 void load_hit_box_words(struct Actor *ent, u32 mode);
 void setup_random_offset_state(void);
 void aim_and_start_move(void);
-void obj_set_sprite_link(struct Actor *ent, u32 zero);
 void start_move_to_3d(struct Actor *ent, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
 void link_to_owner_entry(void);
 void load_record_fields_scaled(struct Actor *ent, u32 mode);
 void obj_state_run_advance(void);
 void start_move_to(struct Actor *ent, s32 x, s32 y, s32 speed, ByteArg zero);
-u8 obj_flags_2b5_30_set(struct Actor *ent);
 void enemy_timer_then_cell(void);
 void enemy_hop_face_partner(void);
 u32 mt19937_next(void);
@@ -811,7 +810,7 @@ void enemy_activate(void *owner, struct Actor *ent, void **out)
     ((struct Flags20D *)&ent->flags20D)->bit2 = 0;
     ((struct Flag210 *)&ent->flags210)->bit4 = 1;
     ent->timer = 0;
-    obj_set_sprite_link(ent, 1);
+    obj_set_sprite_link((struct FieldObj *)ent, 1);
     ((struct Bits3 *)&ent->mode)->field0 = 1;
     obj_load_record((struct RecObj *)ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
@@ -1045,7 +1044,7 @@ void enemy_start_motion_if_free(void *owner, struct Actor *ent, void **nextState
 
     if (!((struct Flags1D6 *)&ent->flags1D6)->bit0)
     {
-        if (!obj_flags_2b5_30_set(ent))
+        if (!obj_flags_2b5_30_set((struct FieldObj *)ent))
         {
             obj_set_motion_a_08046AA4(ent, 2, 0, 0x100, rec->unk27);
             obj_advance_axes(ent);
@@ -1054,7 +1053,7 @@ void enemy_start_motion_if_free(void *owner, struct Actor *ent, void **nextState
     }
     else
     {
-        if (!obj_flags_2b5_30_set(ent))
+        if (!obj_flags_2b5_30_set((struct FieldObj *)ent))
         {
             ent->timerB = rec->unk38;
             nextState[0] = enemy_collide_then_idle;

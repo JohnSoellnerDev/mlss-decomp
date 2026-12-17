@@ -12,6 +12,7 @@
 #include "gfx/sprite_parts.h"
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"
+#include "system/agb_main.h"
 
 struct SlotBuf
 {
@@ -228,10 +229,8 @@ struct UnitObj
     s8 auxOfs374;
 };
 
-void set_slot_value(u32 slot, u32 value);
 extern u8 *gAttachedSpriteCodePtrTable[];
 extern u8 gAuxOffsetTable[];
-void sound_stop_song(u32 song);
 
 /* UnitObj.flags20C: bit 0 set while the unit takes part in contacts, bit 5 when it pushes the
    units it runs into, bit 6 when they can push it. */

@@ -432,7 +432,7 @@ s32 tile_step_by_mode(struct TileObj *obj, s32 pos)
 
 /* Returns the 8-bit angle of the view line between two positions x and y on obj's view: the rows at x and y
  * are projected with view_coord, and arc_tan2 turns their offset and the horizontal span (y - x) into an angle. */
-u8 view_angle(struct TileObj *obj, s32 x, s32 y)
+s32 view_angle(struct TileObj *obj, s32 x, s32 y)
 {
     u16 rowX = view_coord(obj, x);
     s16 rowY = view_coord(obj, y);

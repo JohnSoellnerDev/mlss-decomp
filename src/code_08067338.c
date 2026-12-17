@@ -11,10 +11,9 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 void obj_release(struct Actor *obj);
-void set_slot_value(u32 id, u32 value);
-void sound_stop_song(u32 song);
 u32 mt19937_next(void);
 struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 

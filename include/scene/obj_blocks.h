@@ -9,8 +9,8 @@ struct ObjNode;
 
 void sprite_update_cd0(struct ObjNode *obj);
 void unlink_d54(struct ObjNode *obj);
-struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
-void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, s32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
+struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
+void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
 void release_obj_131c(struct ObjNode *obj);
 void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse);
 void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 size, u8 reuse);

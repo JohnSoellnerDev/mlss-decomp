@@ -10,6 +10,7 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
+#include "text/text_window.h"
 
 extern u8 fill_rect_4bpp_clip[];
 extern u8 span_fill_rows[];
@@ -22,8 +23,6 @@ extern u8 line_3px_4bpp[];
 extern u8 line_1px_4bpp[];
 
 void cpu_fast_set(const void *src, void *dst, u32 control);
-void text_state_free(void);
-void write_var(u16 id, u16 value);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void obj_run_triples_free(void *obj, u32 flags);
 void free_if_bit0(void *ptr, u32 flags);
@@ -71,7 +70,7 @@ extern const u8 gKeyRecOffsets[];
  * (+0x98). Otherwise it eases x and y from their start (+0x28, +0x2C) to their end (+0x90, +0x94)
  * with smoothstep_lerp, writes the negated results to the two sprites at +0x50 and +0x54, and counts
  * one frame. */
-u32 obj_slide_advance(u8 *obj)
+u8 obj_slide_advance(u8 *obj)
 {
     if (*(s32 *)(obj + 0x9C) > *(s32 *)(obj + 0x98))
         return 1;
@@ -116,7 +115,7 @@ static inline void obj_dma_flush(u8 *obj)
 
 /* Runs one dialog step, then flushes the object's DMA copy (cancels its pending transfer and queues a new
    0x3000-byte copy). Returns the step's status. */
-u32 obj_flush_anim(u8 *obj)
+s32 obj_flush_anim(u8 *obj)
 {
     u32 status;
 
@@ -413,7 +412,7 @@ void obj_upload_tiles(u8 *obj)
 }
 
 /* Stores the object's scroll offset: X at obj+0x24, Y at obj+0x28 (read back by obj_upload_tiles). */
-void obj_set_offset(u8 *obj, u32 scrollX, u32 scrollY)
+void obj_set_offset(u8 *obj, s32 scrollX, s32 scrollY)
 {
     *(u32 *)(obj + 0x24) = scrollX;
     *(u32 *)(obj + 0x28) = scrollY;
@@ -558,7 +557,6 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
 
 void timer_init_default(void *timer);
 void timer_set(void *timer, u32 n);
-u16 read_var(u16 id);
 u8 get_flag_bit(u32 id);
 void clear_gate_flags(void);
 void vram_load_packed(const void *src, void *dst);

@@ -1039,7 +1039,7 @@ void cpu_set(const void *src, void *dst, u32 ctl);
    steps past them), the halfword at +0x544, 8 bytes of the var block at +0x38C and its 16 halfwords
    at +0x53C, the counters at +0x549/+0x54A/+0x550, flags 0x55A bits 0 and 6-7, and bits 5-6 of
    0x55B and of 0x55F (the screen shake's mode, BobbingState.mode). */
-void reset_effect_state(void)
+void reset_effect_state(void *effect)
 {
     u8 *slot = gEffectState;
     s16 i;
@@ -1349,7 +1349,7 @@ void advance_motion_slots(u8 **task)
 
 /* Frees what init_effect_state allocated: the buffer at gEffectState + 0x4AC, then the text layer
    (gUnk_03000FCC) and the effect slot table (gUnk_03000FC8), clearing each pointer after freeing it. */
-void free_effect_state(void)
+void free_effect_state(void *p)
 {
     heap_free(*(u8 **)(gEffectState + 0x4AC));
     *(u32 *)(gEffectState + 0x4AC) = 0;
@@ -1438,7 +1438,7 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
 
 /* Clears the background layer's slot rectangle 4 of the text holder (gUnk_03000FCC), then copies
    the map rectangles selected by mask 0x10 into it. */
-void refresh_bg_layer(void)
+void refresh_bg_layer(u32 arg)
 {
     clear_slot_rect(gUnk_03000FCC, 4);
     copy_map_rects(gUnk_03000FCC, 0x10);

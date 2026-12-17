@@ -755,7 +755,7 @@ u8 *obj_probe_tile_heights(struct LedgeObj *obj, s32 x, s32 y, s32 *baseZ, s32 *
 /* Returns 1 when one of the ten probe points of gTableLedge (offsets from the object's
  * position) finds a ledge tile (shape 5 or 7) with its top above the object's Z and its
  * bottom no higher than the object's top; 0 otherwise. */
-s32 obj_probe_ledge(struct LedgeObj *obj)
+u8 obj_probe_ledge(struct LedgeObj *obj)
 {
     s32 surf;
     s32 lo;
@@ -843,7 +843,7 @@ u32 arc_tan2(s32 y, s32 x);
  * MOVE_BY_SPEED steps speedOrFrames (obj->moveSpeed when 0) every frame; MOVE_BY_FRAMES arrives
  * after speedOrFrames frames. Returns 0 when obj is already there, 1 when the move has started.
  */
-u32 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z, u16 speedOrFrames)
+u8 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z, u16 speedOrFrames)
 {
     s32 dx;
     s32 dy;

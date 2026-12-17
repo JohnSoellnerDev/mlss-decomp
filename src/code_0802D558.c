@@ -25,6 +25,10 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "field/obj_boxes.h"
+#include "field/obj_tile_collide.h"
+#include "scene/entity_update.h"
+#include "scene/scene_obj_state.h"
 
 struct FrameTable
 {
@@ -252,8 +256,6 @@ struct RateVec
 
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
-u8 obj_test_mode(struct SceneObj *obj, u32 mode);
-void reset_slot_50(struct SceneObj *obj);
 void obj_enter_stage4_slot(struct SubPart *sub, u8 flag);
 void obj_enter_stage4_aux(struct SubPart *sub);
 
@@ -286,7 +288,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
     if (!(obj->flags2B8 & 0x10) && !(obj->flags291 & 1) && !(obj->subB->flags2B5 & 8) && active != 0
         && (((((u8 *)&obj->unkFA)[1] & 4) && obj->subB->frames->cur == 0 && (s16)obj->subB->unk4 <= 4)
             || (s16)obj->subB->unk4 <= 1)
-        && obj_test_mode(obj, 1))
+        && obj_test_mode((struct Obj *)obj, 1))
     {
         if (!(obj->flags208 & 0x10))
         {
@@ -372,7 +374,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
     }
     advance_anim_frame(obj, obj->subB, ((struct PairFlagBits *)obj)->b4,
                        ((struct PairFlagBits *)obj)->b4 ? active : 0);
-    if (!((struct PairFlagBits *)obj)->b4 && obj_test_mode(obj, 3))
+    if (!((struct PairFlagBits *)obj)->b4 && obj_test_mode((struct Obj *)obj, 3))
         reset_slot_50(obj);
 }
 
@@ -509,8 +511,6 @@ struct SubQueueBits
 };
 
 s32 obj_compare_depth(struct SubPart *a, struct SubPart *b);
-u8 obj_tile_corners_check(struct SubPart *sub);
-u8 objects_overlap(struct SubPart *sub, struct Entry *entry);
 // Returns 1 if sub is blocked: by the map tiles at its corners, or by overlapping any entity in
 // list A or in lists B1/B2 (which lie back to back in entries[]); 0 if it is free.
 u8 overlaps_entry_lists(struct SceneObj *obj, struct SubPart *sub)
@@ -520,14 +520,14 @@ u8 overlaps_entry_lists(struct SceneObj *obj, struct SubPart *sub)
     s32 countB;
     s32 startB;
 
-    if (obj_tile_corners_check(sub))
+    if (obj_tile_corners_check((struct TileObj *)sub))
         return 1;
     if (obj->listAStart != 0)
     {
         entry = &obj->entries[obj->listAStart];
         for (countA = obj->listACount; countA != 0; countA--, entry++)
         {
-            if (objects_overlap(sub, *entry))
+            if (objects_overlap((struct BoxObj *)sub, (struct BoxObj *)(*entry)))
                 return 1;
         }
     }
@@ -542,7 +542,7 @@ u8 overlaps_entry_lists(struct SceneObj *obj, struct SubPart *sub)
         entry = &obj->entries[startB];
         for (countB = obj->listB1Count + obj->listB2Count; countB != 0; countB--, entry++)
         {
-            if (objects_overlap(sub, *entry))
+            if (objects_overlap((struct BoxObj *)sub, (struct BoxObj *)(*entry)))
                 return 1;
         }
     }
@@ -554,8 +554,6 @@ extern const u16 gRomSlotTable[];
 extern const u8 gRomSlotValue[];
 extern const u8 gRomTileOfsA[];
 extern const u8 gRomTileOfsB[];
-u8 obj_test_mode(struct SceneObj *obj, u32 mode);
-void reset_slot_50(struct SceneObj *obj);
 // Advances part `part`'s animation one frame. When `animate` is set and the part has no busy flag, it
 // steps past frames whose ROM slot test fails (the flag test in the sequence's table). A new frame
 // copies its tiles into the part's OBJ VRAM bank and plays its sound; an unchanged frame that was
@@ -579,7 +577,7 @@ void advance_anim_frame(struct SceneObj *obj, struct SubPart *sub, u32 part, u32
         return;
     prevFrame = frames->cur;
     advanced = FALSE;
-    if ((sub->flags2B5 & 0xF) == 0 && animate != 0 && obj_test_mode(obj, ((sub->flags352 >> 7) ^ 1) + 2)
+    if ((sub->flags2B5 & 0xF) == 0 && animate != 0 && obj_test_mode((struct Obj *)obj, ((sub->flags352 >> 7) ^ 1) + 2)
         && test_flag(gUnk_03000FC0 + 0x38C, 0, gRomTestTable[sub->unk54 * 2 + part]))
     {
         do
@@ -851,7 +849,7 @@ void follow_anchor(struct SceneObj *obj, u32 allowMove)
 /* Looks at the map tile at the edge of part A in the direction it faces (the top 3 bits of
  * SubPart.kind, 8 ways; diagonals never match): with mode 0 says whether that tile's kind is 0x18,
  * otherwise whether it is 0x28 or 0x38. Positions are 24.8 fixed point, tiles 16 px (0x1000). */
-u32 anchor_tile_matches(struct SceneObj *obj, u32 mode)
+u8 anchor_tile_matches(struct SceneObj *obj, u32 mode)
 {
     struct SubPart *anchor;
     s32 facing;

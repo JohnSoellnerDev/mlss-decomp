@@ -12,6 +12,7 @@
 #include "actor/base_moves.h"
 #include "actor/chain.h"
 #include "effect/particle_points.h"
+#include "system/agb_main.h"
 
 struct HalfBits1_2
 {
@@ -104,7 +105,6 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
 }
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
-void sound_stop_song(u32 song);
 u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
 void obj_release(struct ActorObj *obj);
@@ -112,7 +112,6 @@ struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h
 void obj_list_push_arg(struct ActorObj *obj, u32 arg);
 extern u8 gSys[];
 void offset_three_words_camera(s32 *x, s32 *y, s32 *h, u32 mode);
-void set_slot_value(u32 id, s32 value);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 struct ChainNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 struct ActorDesc *sprite_node_take(void);

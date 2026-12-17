@@ -12,6 +12,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/link_window.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -40,9 +41,6 @@ struct ActorObj *obj_spawn(struct ActorPart *part, u32 kind, s32 x, s32 y, s32 h
 void obj_release(struct ActorObj *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
-void heap_free_b(void *p);
 /* gParamTable is indexed by ActorObj.param9C (the variant, 0 or 1). */
 struct ParamEntry
 {

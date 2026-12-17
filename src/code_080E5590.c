@@ -1,15 +1,14 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "effect/particle_points.h"
+#include "system/agb_main.h"
+#include "text/text_box.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
 #include "struct/sys_keys.h"
 
-void heap_free(void *p);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void set_irq_callback(u32 kind, void *cb);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void driver_tables_init(u8 *block, u32 *params);
 extern const u8 gTagYwav[];
@@ -25,12 +24,8 @@ extern const u8 gTextObjTag[];
 extern const u8 gTextTableTag[];
 extern const u8 gTextBlockTag[];
 extern u8 gTextFrameTiles[];
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *build_record_chain(void *table, u32 a, u32 b, u32 c);
 void free_text_pair(void *pair, u32 mode);
-void heap_free_b(void *p);
-u32 sound_is_playing(u32 kind);
-void sound_stop_song(u32 song);
 extern const u16 gTextModeTable[];
 extern u8 gSys[];
 extern const u8 gRomPaletteStatus[];
@@ -899,8 +894,6 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
 }
 
 u32 lang_table_pair(struct TextHolder *holder, u8 **table);
-void clear_slot_rect(struct TextHolder *holder, u32 slot);
-void copy_map_rects(struct TextHolder *holder, u32 mask);
 u32 free_list_alloc(void *st, u32 size);
 void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height);
 void set_obj_fields(struct TextHolder *holder, struct TextSlot *slot, u32 index, u32 width, u8 height, u16 a6, u16 flags);
@@ -911,7 +904,6 @@ void upload_box_frame(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8
 void dma_tile_upload(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
 void fill_rect_55(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
 void fill_rect_88(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void dma_copy_or_queue(u32 src, u32 dst, u32 len, u32 unit, u32 flags);
 extern const u8 gHeightTable[];
 
 /* Draws one text box into a slot of the text holder: sizes the box (w/h are in tiles, 0 w = measure the
@@ -943,8 +935,8 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
     height += 2;
     if (slotIndex != 4)
     {
-        clear_slot_rect(holder, 4);
-        copy_map_rects(holder, 0x10);
+        clear_slot_rect((struct ObjWithState *)holder, 4);
+        copy_map_rects((struct ObjWithState *)holder, 0x10);
     }
     slot = &holder->obj->slots[slotIndex];
     slot->x = left;
@@ -1000,7 +992,7 @@ void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, 
     obj = holder->obj;
     if ((obj->unk1B3 >> slotIndex) & 1)
     {
-        dma_copy_or_queue(tileBuf, tileBuf - obj->bufferOffset, (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
+        dma_copy_or_queue((const void *)tileBuf, (void *)(tileBuf - obj->bufferOffset), (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
     }
     else
     {
@@ -1023,7 +1015,6 @@ void upload_box_frame(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8
 void dma_tile_upload(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
 void fill_rect_55(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
 void fill_rect_88(struct TextHolder *holder, u32 buf, s16 x, s16 y, u8 w, u8 h);
-void dma_copy_or_queue(u32 src, u32 dst, u32 len, u32 unit, u32 flags);
 extern const u8 gHeightTable[];
 /*
  * Sets up text box `index` of the holder at (x, y), sized in 8x8 tiles (width, height): fills in the
@@ -1119,7 +1110,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     obj = holder->obj;
     if ((obj->unk1B3 >> index) & 1)
     {
-        dma_copy_or_queue(tiles, tiles - obj->bufferOffset, (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
+        dma_copy_or_queue((const void *)tiles, (void *)(tiles - obj->bufferOffset), (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
     }
     else
     {
@@ -1131,9 +1122,6 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     }
 }
 
-void set_slot_value(u32 id, s32 value);
-void emit_box_oam(struct TextHolder *holder, struct TextScratch *box);
-void emit_oam_entry(struct TextHolder *holder, struct TextSlot *slot, u16 index);
 u32 track_run(struct TextPrinter *printer);
 void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot *slot);
 void text_mode_update(struct TextHolder *holder, u32 sound, u32 mode);
@@ -1262,7 +1250,7 @@ u16 text_layer_step(struct TextHolder *holder)
             holder->obj->unk1B6_b4 = 1;
             TEXT_BOX->count = 0;
         }
-        emit_box_oam(holder, st);
+        emit_box_oam((struct ObjWithState *)holder, (struct BoxEnt *)st);
     }
     else if (TEXT_BOX->unk2E & SYS_KEYS->pressed)
     {
@@ -1281,13 +1269,13 @@ u16 text_layer_step(struct TextHolder *holder)
             continue;
         if (tmp)
         {
-            emit_oam_entry(holder, slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
             drawn |= 1 << i;
             continue;
         }
         if (slot->unk42_b1)
         {
-            emit_oam_entry(holder, slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
             holder->obj->flags1B2 &= ~(1 << i);
             holder->obj->unk1B3 |= 1 << i;
             slot->unk41_b3 = 0;
@@ -1298,21 +1286,21 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         if (slot->unk42_b2)
         {
-            emit_oam_entry(holder, slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
             slot->unk41_b3 = 0;
             drawn |= 1 << i;
             continue;
         }
         if (holder->obj->unk1B6_b6 && holder->obj->unk1B5 == i)
         {
-            emit_oam_entry(holder, slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
             slot->unk41_b3 = 0;
             drawn |= 1 << i;
             continue;
         }
         if (slot->unk3A != 0)
         {
-            emit_oam_entry(holder, slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
             slot->unk41_b3 = 0;
             slot->unk3A--;
             drawn |= 1 << i;
@@ -1456,7 +1444,7 @@ u16 text_layer_step(struct TextHolder *holder)
                     if (!holder->obj->unk1B6_b4 && !holder->obj->unk1B6_b6)
                     {
                         holder->obj->flags1B2 |= cleared;
-                        clear_slot_rect(holder, (u16)i);
+                        clear_slot_rect((struct ObjWithState *)holder, (u16)i);
                         holder->obj->flags1B2 &= ~cleared;
                         cleared = 0;
                         text_mode_update(holder, slot->sound, mode);
@@ -1471,7 +1459,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 printer->text -= 2;
                 if (!(slot->unk42_b0 | slot->unk42_b1))
                 {
-                    emit_oam_entry(holder, slot, i);
+                    emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
                     drawn |= 1 << i;
                     text_mode_update(holder, slot->sound, mode);
                     slot->unk41_b3 = 0;
@@ -1486,10 +1474,10 @@ u16 text_layer_step(struct TextHolder *holder)
     flush:
         if (slot->dirty)
         {
-            dma_copy_or_queue(slot->buffer, slot->buffer - holder->obj->bufferOffset, (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
+            dma_copy_or_queue((const void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset), (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
             slot->dirty = 0;
         }
-        emit_oam_entry(holder, slot, i);
+        emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
         drawn |= 1 << i;
         text_mode_update(holder, slot->sound, mode);
         slot->unk41_b3 = (mode == 0 || mode == 2) ? 0 : 3;
@@ -1497,7 +1485,7 @@ u16 text_layer_step(struct TextHolder *holder)
     if (drawn == 0 || holder->obj->frame > 1)
         holder->obj->frame = 0;
     if (!(holder->obj->unk1B8 & 2))
-        copy_map_rects(holder, holder->obj->flags1B2 ^ holder->obj->unk1B3);
+        copy_map_rects((struct ObjWithState *)holder, holder->obj->flags1B2 ^ holder->obj->unk1B3);
     holder->obj->unk1B3 = holder->obj->flags1B2;
     holder->obj->unk1B4 &= drawn;
     do

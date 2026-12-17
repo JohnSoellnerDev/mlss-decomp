@@ -6,6 +6,7 @@
 #include "math/vec3_lerp.h"
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"
+#include "system/agb_main.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -149,12 +150,7 @@ extern const u8 gPackedGfxBufferTag[];
 extern u32 gUnk_03001028;
 extern void (*gUnk_03000C84)(const u8 *src, void *dst);
 
-void heap_free_b(void *ptr);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-u32 read_varlen_plus1(const u8 *src);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void heap_free(void *ptr);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 
 static inline void obj_run_behavior(struct Obj *child)
 {
@@ -281,7 +277,7 @@ void obj_run_children_free(struct Obj *group, u32 flags)
 
 /* Returns 1 when all six children of the triples have finished: a child counts as finished when it has no
  * script left (unk44 == NULL) or its state is 1. Returns 0 at the first child that is still running. */
-u32 obj_triples_done(struct Obj *triples)
+u8 obj_triples_done(struct Obj *triples)
 {
     s32 group, slot;
     for (group = 0; group < 2; group++)
@@ -406,7 +402,7 @@ void obj_run_triples_free(struct Obj *obj, u32 flags)
 }
 
 /* Returns 1 if the object's first slot (unk0) is empty, 0 otherwise. */
-u32 obj_slot0_is_empty(struct Obj *obj)
+u8 obj_slot0_is_empty(struct Obj *obj)
 {
     u32 empty = 0;
 
@@ -617,7 +613,7 @@ void obj_set_table_fields(struct Obj *obj, void *table)
 }
 
 /* Returns 1 when the object is finished: it has no table left (unk44 is null), or its state (unk40) is 1. Otherwise 0. */
-u32 obj_is_done(struct Obj *obj)
+u8 obj_is_done(struct Obj *obj)
 {
     if (obj->unk44 == 0)
     {
@@ -657,7 +653,7 @@ void obj_update_sprites(struct Obj *obj)
 }
 
 /* Stores the object's position: x, y and z go to its fields at 0x18, 0x1C and 0x20. */
-void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z)
+void obj_set_fields_18(struct Obj *obj, u32 x, s32 y, u32 z)
 {
     obj->unk18 = x;
     obj->unk1C = y;
@@ -674,7 +670,7 @@ void obj_copy_mode_fields(struct Obj *obj)
 
 /* Gives obj its sprite: makes it from the bank and sprite index, loads the sprite's
    animation record, updates it, and sets the sprite's 2-bit priority. */
-void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSize, s32 recordId, u32 prio)
+void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio)
 {
     obj->unk14 = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
     obj_load_record(obj->unk14, recordId, -1, 0, 0);
@@ -683,7 +679,7 @@ void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSi
     ((struct Sprite *)obj->unk14)->unkE = 0xFFFF;
 }
 
-void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, s32 anim, u32 prio)
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)
 {
     struct Prio4Bits *bits;
 
@@ -728,7 +724,7 @@ void obj_destroy_sprites(struct Obj *obj, u32 flags)
 }
 
 /* Returns 1 if any bit of mask is set in the gate flags (gUnk_0300102C), otherwise 0. */
-u32 gate_flag_set(u16 mask)
+u8 gate_flag_set(u16 mask)
 {
     u32 bits = gUnk_0300102C & mask;
     return (-bits | bits) >> 31;
@@ -741,7 +737,7 @@ void clear_gate_flags(void)
 }
 
 /* Counts the objects in a list whose kind (unk0) equals the given kind. */
-u32 obj_list_count_value(struct ObjList *list, u32 kind)
+s32 obj_list_count_value(struct ObjList *list, u32 kind)
 {
     struct Obj *node = list->head;
     u32 count = 0;
@@ -961,7 +957,7 @@ void palette_fill(u16 color)
    buffer is freed. */
 void vram_load_packed(const u8 *src, void *dst)
 {
-    u32 len = read_varlen_plus1(src);
+    u32 len = read_varlen_plus1((u8 *)src);
     void *buf = heap_alloc_raw(1, len, gPackedGfxBufferTag);
 
     gUnk_03000C84(src, buf);
@@ -1736,8 +1732,6 @@ extern const u8 *gDialogJumpTargetFlagNonzero;
 extern const u8 *gDialogJumpTargetFlagZero;
 extern void frame_9slice_tiles_routine(void);
 u32 track_run(void *track);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run();
 

@@ -16,6 +16,10 @@
 #include "script/scene_task.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "effect/particle_points.h"
+#include "gfx/tile_slots.h"
 
 struct TwBit4
 {
@@ -201,25 +205,17 @@ void task_wait_idle(struct TaskNode *task);
 void obj_finish_anim(struct SpriteObj *obj);
 void task_slide_back(struct TaskNode *task);
 void popup_wave_step(void);
-u8 motion_step(struct SpriteObj *obj);
-u8 advance_height(struct SpriteObj *obj);
-u8 step_motion(struct SpriteObj *obj);
 void sprite_set_action(struct SpriteObj *obj, u32 action, u32 anim, u32 a3);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 z, struct SpriteObj *owner);
 void oam_write_tiles(void *tiles, s32 x, s32 y, u32 prio, u32 right);
-u8 poll_flag_bd0(void);
 u8 is_state_busy(void);
 void state_clear_mode_bit(void);
-void run_obj_entry(u32 arg);
 void state_set_flags_and_run(void);
 void state_show_and_scale(void);
 void state_random_step(void);
 void state_set_anim_and_draw(void);
 void state_draw_pose(void);
 extern const u8 gTaskPickTable[];
-void reset_display(u32 a);
 void load_table_entries(u32 code);
-void clear_obj_bg_vram(void);
 void destroy_map_obj(void *obj, u32 param);
 void *create_map_object(void *mem, u32 prio, const void *tag, u32 cfg, u32 a, u32 b, u32 ptr);
 extern const u8 gMapObjTag[];
@@ -373,14 +369,14 @@ void task_wait_idle(struct TaskNode *task)
     ((struct TwBit4 *)flags)->b4 = 0;
     if (obj->checkA != 0)
     {
-        if (motion_step(obj) == 0)
+        if (motion_step((struct MotionObj *)obj) == 0)
         {
             ((struct TwBit4 *)flags)->b4 = 1;
         }
     }
     if (obj->checkB != 0)
     {
-        if (advance_height(obj) == 0)
+        if (advance_height((struct Actor *)obj) == 0)
         {
             ((struct TwBit4 *)&obj->flags)->b4 = 1;
         }
@@ -547,7 +543,7 @@ void obj_start_anim(struct SpriteObj *obj)
 {
     u32 anim;
 
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         s32 kind = obj->ring->kind;
 
@@ -561,7 +557,7 @@ void obj_start_anim(struct SpriteObj *obj)
         }
         sprite_set_action(obj, 0xC, anim, 0);
         ((struct RecBits *)&obj->rec->bits12)->mode = 1;
-        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
         obj->stateFn = (void *)obj_finish_anim;
     }
 }
@@ -698,9 +694,7 @@ void task_slide_back(struct TaskNode *task)
     }
 }
 
-void *init_sprite_object(void *obj);
 void init_sprite_pools(void);
-void clear_ewram_from_obj(void);
 void task_frame_update(void);
 void task_wait_poll_flag(struct TaskNode *task);
 extern const u8 gSpriteInitTag[];
@@ -763,7 +757,7 @@ void task_init_sprites(struct TaskNode *task)
     }
     set_irq_callback(2, task_frame_update);
     sprites = &gWorld->unk250;
-    *sprites = init_sprite_object(heap_alloc2(0x28C, 0, gSpritePoolTag, 0));
+    *sprites = (u8 *)init_sprite_object(heap_alloc2(0x28C, 0, gSpritePoolTag, 0));
     init_sprite_pools();
     clear_ewram_from_obj();
     task->fn = (void *)task_wait_poll_flag;

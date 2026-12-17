@@ -7,6 +7,7 @@
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 struct StripObj
 {
@@ -41,12 +42,8 @@ extern u16 gUnk_0200025C;
 extern u8 gSys[];
 extern u8 gUnk_02000180[];
 
-void add_obj_target_offset(u32 item, s32 a, s32 b);
-void *task_create_list_40(void (*entry)(void *));
 u32 mt19937_next(void);
 extern const u8 gTagYbtb[];
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
-void *task_push_list_50(void *next, void *obj);
 
 struct ChainSpr
 {
@@ -73,7 +70,6 @@ struct SprPool
 };
 
 extern struct SprPool *gModelCtx;
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 
 void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
 {
@@ -105,7 +101,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
         pos[0] = nodes[i].unk10 / 256;
         pos[1] = nodes[i].unk14 / 256;
         pos[2] = nodes[i].z / 256;
-        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
         pos[0] -= 4;
         pos[1] -= 4;
         pal = 1;
@@ -215,7 +211,6 @@ void leave_special_mode(void)
     }
 }
 
-void offset_three_words(u32 item, s32 *a, s32 *b, s32 *c, u32 d);
 
 /*
  * Fills the window table of the iris (circle) effect for one frame. Only while the effect is on
@@ -233,7 +228,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
 
     if (gWorld->saved260 != 0)
     {
-        offset_three_words((u32)gWorld->focus24C, &x, &y, &z, 0);
+        offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
         out = (u32 *)(gWorkBuf + ((((((u32)gWorld->flags0B << 26) >> 31) * 5) << 7) + 0x3EF0));
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
@@ -453,7 +448,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     cur.x = p->x / 0x100 + x;
     cur.y = p->y / 0x100 + y;
     cur.z = p->z / 0x100 + z;
-    offset_three_words((u32)gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
+    offset_three_words(gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
     while (n-- != 0)
     {
         p = pts++;
@@ -462,7 +457,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
         cur.x = p->x / 0x100 + x;
         cur.y = p->y / 0x100 + y;
         cur.z = p->z / 0x100 + z;
-        offset_three_words((u32)gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
+        offset_three_words(gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
         if (prevY < cur.y)
         {
             x0 = prevX;
@@ -552,7 +547,7 @@ void advance_path(struct StreamObj *obj)
         do
         {
             stream = obj->stream;
-            add_obj_target_offset((u32)gWorld->focus24C, (s16)stream[0] - (s16)obj->unk12, (s16)stream[1] - (s16)obj->unk14);
+            add_obj_target_offset(gWorld->focus24C, (s16)stream[0] - (s16)obj->unk12, (s16)stream[1] - (s16)obj->unk14);
             obj->unk12 = stream[0];
             obj->unk14 = stream[1];
             obj->unk10 = stream[2];
@@ -562,7 +557,7 @@ void advance_path(struct StreamObj *obj)
     frames = obj->unk10;
     if ((s16)obj->unk10 < 0)
     {
-        add_obj_target_offset((u32)gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
+        add_obj_target_offset(gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
         ((struct WorldBit1 *)&gWorld->flags)->bit1 = 0;
         obj->state = 0;
     }
@@ -825,7 +820,7 @@ void set_scroll_slot(s32 x, s32 y)
     struct ScrollBlock *block = gWorld->scrollBlock;
     if (block == 0)
     {
-        block = task_create_list_40((void (*)(void *))update_scroll_shadows);
+        block = (struct ScrollBlock *)task_create_list_40((void (*)(void *))update_scroll_shadows);
     }
     block->unk12 = x;
     block->unk14 = y;

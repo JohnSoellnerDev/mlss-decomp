@@ -853,7 +853,7 @@ void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s
 /* Starts a jump with a given launch speed: sets gravity and jumpVelocity (-1 takes the object's
    defaults), starts velocityZ at jumpVelocity, records where the jump started, saves moveSpeed and
    switches it to airSpeed (-1: jumpMoveSpeed), and sets flags213 bit 5 while rising. */
-void obj_init_motion(struct FieldObj *obj, s32 velocity, s32 gravity, s32 airSpeed)
+void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
     s32 *pVelocity;

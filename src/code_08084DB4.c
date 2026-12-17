@@ -590,7 +590,7 @@ void free_slot_blocks(u8 *obj)
  * and both windows on, BG2 and BG3 unscrolled, both windows covering the whole screen with every
  * layer shown, an even alpha blend; then clears BG3's tiles (char block 2) and tilemap (screen block 31).
  */
-void reset_display(void)
+void reset_display(u32 a)
 {
     vu16 *reg;
 
@@ -787,7 +787,7 @@ struct MotionObj
 /* One frame of a straight-line motion: moves x, y and h the fraction step / index of the way to the
    target (step = motionProgress, at most what's left) and takes step off index. Returns 1 once the
    target is reached, else 0. */
-u32 motion_step(struct MotionObj *m)
+u8 motion_step(struct MotionObj *m)
 {
     s32 left = m->index;
     s32 dx = m->tgtX - m->x;

@@ -12,6 +12,7 @@
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "hero/bros_orbit.h"
 
 struct Actor
 {
@@ -75,48 +76,6 @@ extern const u8 gAnim278[];
 extern const u8 gAnim374[];
 
 
-void end_action(struct Actor *obj);
-s32 pause_jump_a(struct Actor *obj);
-s32 pause_jump_b(struct Actor *obj);
-void jump_orbit_spawn_orbit_child_a(struct Actor *obj);
-void jump_orbit_spawn_orbit_child_b(struct Actor *obj);
-void jump_orbit_step_a(struct Actor *obj);
-void jump_orbit_step_b(struct Actor *obj);
-void jump_orbit_hold_a(struct Actor *obj);
-void jump_orbit_end_a(struct Actor *obj);
-void jump_orbit_end_b(struct Actor *obj);
-void finish_orbit_b(struct Actor *obj);
-void orbit_position_b(struct Actor *obj);
-void end_action_if_done(struct Actor *obj);
-void jump_orbit_step_d(struct Actor *obj);
-void jump_orbit_end_action_if_pose_visible(struct Actor *obj);
-void jump_orbit_circle_a(struct Actor *obj);
-void jump_orbit_circle_b(struct Actor *obj);
-void jump_orbit_hold_b(struct Actor *obj);
-void jump_orbit_step_c(struct Actor *obj);
-void jump_orbit_start_jump_arc_a(struct Actor *obj);
-s32 poll_action_end(struct Actor *obj);
-void jump_arc_fall_a(struct Actor *obj);
-void jump_arc_fall_b(struct Actor *obj);
-void finish_fall(struct Actor *obj);
-void jump_orbit_finish_if_pose_visible_e(struct Actor *obj);
-void jump_orbit_arc_rise_a(struct Actor *obj);
-void jump_orbit_arc_rise_b(struct Actor *obj);
-void jump_orbit_arc_land_a(struct Actor *obj);
-void jump_orbit_arc_land_b(struct Actor *obj);
-u8 try_park_in_slot(struct Actor *obj);
-void jump_orbit_arc_rise_c(struct Actor *obj);
-void jump_orbit_arc_rise_d(struct Actor *obj);
-void jump_orbit_start_jump_arc_b(struct Actor *obj);
-void jump_orbit_jump_timer_arc_b(struct Actor *obj);
-void jump_orbit_dispatch_slot_spawn(struct Actor *obj);
-void jump_orbit_jump_timer_arc_a(struct Actor *obj);
-void jump_orbit_finish_if_pose_visible_a(struct Actor *obj);
-void jump_orbit_finish_if_pose_visible_b(struct Actor *obj);
-void jump_orbit_start_jump_arc_c(struct Actor *obj);
-void jump_orbit_start_jump_arc_d(struct Actor *obj);
-void orbit_slots_spawn_orbit_child(struct Actor *obj);
-void orbit_slots_spawn_orbit_child_b(struct Actor *obj);
 
 static inline void clear_switches(struct Actor *obj)
 {
@@ -1273,7 +1232,7 @@ void jump_orbit_start_jump_arc_c(struct Actor *obj)
     obj->speed = -0x90;
     sprite_set_action((struct SpriteObj *)obj, 5, 0x204D, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
-    obj->state = jump_orbit_arc_rise_c;
+    obj->state = (void (*)(struct Actor *))jump_orbit_arc_rise_c;
 }
 
 /* Starts the rising half of the orbit jump, the variant with the higher start: slot 0x2B is set to -1,
@@ -1292,5 +1251,5 @@ void jump_orbit_start_jump_arc_d(struct Actor *obj)
     obj->speed = -0xB0;
     sprite_set_action((struct SpriteObj *)obj, 5, 0x2000, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
-    obj->state = jump_orbit_arc_rise_d;
+    obj->state = (void (*)(struct Actor *))jump_orbit_arc_rise_d;
 }

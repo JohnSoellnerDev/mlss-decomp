@@ -10,6 +10,7 @@
 #include "actor/slide_drop.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -27,8 +28,6 @@ struct ActorPart
 #define ACTOR_POSE_ANIM_DONE 0x08
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void obj_release(struct ActorObj *obj);
 void release_object(void *part);
 void task_list_remove(void *part);

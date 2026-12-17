@@ -17,6 +17,8 @@
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
 
 struct SpriteNode;
 struct SpriteObj;
@@ -92,26 +94,7 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 void sub_08115F54(void *display, u32 kind, u32 x, u32 y, u32 a, u32 b, u32 c, u32 d);
 void sub_08117380(void *display);
 void sub_0811733C(void *display, u32 value);
-void write_screen_entry(void *camera, u32 value);
-void offset_words_by_camera(void *camera, u32 a, u32 b, u32 d, u32 e);
-void offset_three_words(void *camera, u32 a, u32 b, u32 d, u32 e);
-void write_entry_offsets(void *camera, u32 a, u32 b, u32 d, u32 e, u32 f);
 void partner_link_update(void);
-void lookup_part(void);
-void lookup_link_slot(void);
-void sprite_set_action(void *obj, u32 a, u32 b, u32 c);
-void place_targets(struct SpriteObj *obj, s32 col, s32 row, s32 z, s32 extra);
-void set_step_and_offsets(struct SpriteObj *obj, s32 a, s32 b);
-void obj_start_anim(struct SpriteObj *obj);
-void oam_write_tiles(u32 tiles, u32 x, s32 y, u32 prio, u32 right);
-s32 obj_step_z(void *obj);
-void task_begin_obj(void *task);
-void task_step_z(void);
-void task_slide_step(void);
-void popup_rise_step(void);
-void popup_rise_step_b(void);
-u8 step_motion(void *obj);
-void task_finish_anim(void);
 u32 atan2_angle(s32 x, s32 y);
 
 struct Lo77
@@ -476,7 +459,7 @@ extern const u16 gPoseKeyRows[];
 /* Places the hero body's sprite part for pose `art` at the body's screen position, clamped to the
    camera's edges. The part is rebound to its pose key row when the key for the current pose has
    changed; for art 2 the party's pose slot is also flagged done and cleared from open. */
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
+void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
 {
     u8 unitByArt[8];
     u16 slotByArt[8];
@@ -498,7 +481,7 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
     x += body->posX / 0x100;
     y = body->posY / 0x100 + 0x40;
     xLimit = limitByArt[art];
-    offset_three_words(gWorld->camera, (u32)&x, (u32)&y, (u32)&z, 0);
+    offset_three_words(gWorld->camera, &x, &y, &z, 0);
     if (x < xLimit)
         x = xLimit;
     else if (0xF0 - xLimit < x)
@@ -742,7 +725,6 @@ struct HitOwner
 
 #define HIT_EFFECT_DEFAULT 0x193
 
-void obj_stop(void *obj);
 /* Deals `strength` damage from a to b (scaled, subtracted from b's owner's HP) and records the hit on b. */
 void apply_partner_effect(void *a, void *b, u32 strength, s32 c, s32 x, s32 z, s32 d);
 
@@ -767,7 +749,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
         return 0;
     if (owner->hp != 0)
         return 0;
-    obj_stop(&owner->body);
+    obj_stop((struct Actor *)(&owner->body));
     return -1;
 }
 
@@ -848,8 +830,8 @@ void obj_start_pose(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0xB, *(s16 *)((u8 *)obj->ring + 0xEC) == -1 ? 0x2039 : 0x2068, 0);
     ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
-    place_targets(obj, obj->posX / 0x100 - 0x18, obj->posY / 0x100 + 6, 0, 0x100);
-    set_step_and_offsets(obj, 0x400, 0x10);
+    place_targets((struct Actor *)obj, obj->posX / 0x100 - 0x18, obj->posY / 0x100 + 6, 0, 0x100);
+    set_step_and_offsets((struct Actor *)obj, 0x400, 0x10);
     obj->stateFn = (void *)obj_start_anim;
 }
 
@@ -860,7 +842,7 @@ void obj_update_pose(struct Task *task)
 {
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
 
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         if (*(s16 *)((u8 *)obj->ring + 0xEC) == -1)
             sprite_set_action(obj, 0, 0x2039, 0);
@@ -918,7 +900,7 @@ void display_pause(void)
 }
 
 /* Finishes the world display's pending update: hands `fade` to the display routine sub_0811733C. */
-void display_finish(u32 fade)
+void display_finish(u32 fade, s32 b)
 {
     sub_0811733C(gWorld->display, fade);
 }
@@ -944,7 +926,7 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */
-u16 number_popup_raster(void)
+s32 number_popup_raster(void)
 {
     return REG_DISPSTAT & DISPSTAT_HBLANK_FLAG;
 }
@@ -957,7 +939,7 @@ void raster_irq_default(void)
 /* Writes a BCD number as OBJ sprites into the OAM buffer, one 8-pixel digit per entry, least
  * significant digit first and moving left. With rightAlign set, x first becomes the number's
  * right edge. prio is the sprite priority. */
-void oam_write_tiles(u32 digits, u32 x, s32 y, u32 prio, u32 rightAlign)
+void oam_write_tiles(u32 digits, s32 x, s32 y, s32 prio, s32 rightAlign)
 {
     u16 *oam;
 
@@ -1062,7 +1044,7 @@ void task_draw_step_b(struct Task *task)
 /* Walks a list of OAM rows and writes each one's sprite point into the point buffer at
  * gWorkBuf + 0x37E8: five halfwords per row (y, attr0, x, attr1 with the layer bits, tile).
  * Sets row->hw6 to 1 so the row counts as emitted. count is the number of rows. */
-void oam_list_rows_a(struct OamRow *row, s32 count, u32 layer)
+void oam_list_rows_a(struct OamRow *row, u32 count, u32 layer)
 {
     u16 *out;
     u32 layerBits;
@@ -1088,7 +1070,7 @@ void oam_list_rows_a(struct OamRow *row, s32 count, u32 layer)
 /* Copies a list of sprite rows into the OAM shadow buffer (gWorkBuf + 0x37E8) as five halfwords per row:
    y and its shape bits, x and its flip/size bits, and the tile. Each row's hw6 is set to 1 once emitted.
    count is the number of rows. */
-void oam_list_rows_b(struct OamRow *row, s32 count)
+void oam_list_rows_b(struct OamRow *row, u32 count)
 {
     u16 *dst;
     u16 attr;
@@ -1150,7 +1132,7 @@ u8 *work_buf_entry_addr(u32 slot)
 
 /* Returns node to the front of the world's node pool. Hands back the link node carried, so a caller can
    walk on through a chain it was releasing. Does nothing for NULL. */
-s32 sprite_node_release(struct SpriteNode *node)
+u32 sprite_node_release(struct SpriteNode *node)
 {
     s32 rest;
 
@@ -1163,7 +1145,7 @@ s32 sprite_node_release(struct SpriteNode *node)
 }
 
 /* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
-struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z)
+struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
     struct SpriteNode *node = gWorld->nodePool;
 
@@ -1224,26 +1206,26 @@ void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
 void offset_words_camera(u32 x, u32 y, u32 z, u32 w)
 {
-    offset_words_by_camera(gWorld->camera, x, y, z, w);
+    offset_words_by_camera(gWorld->camera, (s32 *)x, (s32 *)y, (s32 *)z, w);
 }
 
 /* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera (gWorld->camera); hide is passed through. */
 void offset_three_words_camera(u32 x, u32 y, u32 z, u32 hide)
 {
-    offset_three_words(gWorld->camera, x, y, z, hide);
+    offset_three_words(gWorld->camera, (s32 *)x, (s32 *)y, (s32 *)z, hide);
 }
 
 /* Writes value as a screen entry through the world's camera (gWorld->camera). */
 void unknown_code_08080474(u32 value)
 {
-    write_screen_entry(gWorld->camera, value);
+    write_screen_entry(gWorld->camera, (struct SpriteObj *)value);
 }
 
 /* Writes the entry's screen offsets for the world camera (see write_entry_offsets). The fifth argument is
  * passed on unchanged: write_entry_offsets does not read it. */
 void write_entry_offsets_camera(u32 entry, u32 x, u32 y, u32 z, u32 unused)
 {
-    write_entry_offsets(gWorld->camera, entry, x, y, z, unused);
+    write_entry_offsets(gWorld->camera, (u16 *)entry, x, y, z, unused);
 }
 
 struct SlotFlags

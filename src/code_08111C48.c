@@ -11,17 +11,12 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
+#include "actor/actor_candidates.h"
+#include "system/agb_main.h"
 
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
-u8 step_motion(struct ActionObj *obj);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
-void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct ActionObj *obj, s32 speed);
-void set_motion_from_value(struct ActionObj *obj, s32 value);
-u8 candidates_advance_progress(struct ActionObj *obj);
 
 /* Places the object on its owner's part target (whole pixels, lifted 4 units), starts a motion at speed 0x300,
  * sets the wait timer from the part's unk7D, and moves on to the state that plays the part once it has arrived. */
@@ -29,8 +24,8 @@ void obj_place_at_owner_target(struct ActionObj *obj)
 {
     struct ActionPart *part = obj->owner->part;
 
-    place_targets(obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100 + 4, 0x100);
-    set_motion_start(obj, 0x300);
+    place_targets((struct Actor *)obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100 + 4, 0x100);
+    set_motion_start((struct Actor *)obj, 0x300);
     obj->timer = part->unk7D - 1;
     obj_list_push_default((struct SpriteObj *)obj);
     obj->callback5C = (void *)callback_return_1;
@@ -88,10 +83,10 @@ void obj_motion_then_place_part(struct ActionObj *obj)
     u32 effectId;
     s32 partKind;
 
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
-        set_motion_from_value(obj, 4);
+        set_motion_from_value((struct Actor *)obj, 4);
         partKind = -obj->owner->part->kind;
         effectId = 0x20CD;
         if (partKind != 1)
@@ -155,11 +150,11 @@ void obj_place_at_scene_offset(struct ActionObj *obj)
 {
     struct ActionObj *src;
 
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
         src = (struct ActionObj *)((u8 *)obj->part + 8);
-        place_targets(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
-        set_motion_start(obj, 0x600);
+        place_targets((struct Actor *)obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
+        set_motion_start((struct Actor *)obj, 0x600);
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = node_chain_obj_release_when_idle;
         sound_stop_song(0x41);
@@ -208,7 +203,7 @@ void obj_anim_4_or_7_if_active(struct ActionObj *obj)
 /* State handler: steps obj's motion. Once the motion has stopped (step_motion returns 0), releases the child, then obj. */
 void node_chain_obj_release_when_idle(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         obj_release((struct PoolObj *)obj->child);
         obj_release((struct PoolObj *)obj);
@@ -224,8 +219,8 @@ void obj_place_at_slot_offset(struct ActionObj *obj)
     {
         obj->dirX = 0x17;
         obj->dirY = 0;
-        place_targets(obj, 0x60 - obj->dirX / 2, 0x6C, 0, 0x100);
-        set_motion_start(obj, 0x300);
+        place_targets((struct Actor *)obj, 0x60 - obj->dirX / 2, 0x6C, 0, 0x100);
+        set_motion_start((struct Actor *)obj, 0x300);
         sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
         effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
         obj->state = obj_wait_motion_then_flags;
@@ -237,7 +232,7 @@ void obj_place_at_slot_offset(struct ActionObj *obj)
  * starts the first wave's song. */
 void obj_wait_motion_then_flags(struct ActionObj *obj)
 {
-    u8 inMotion = step_motion(obj);
+    u8 inMotion = step_motion((struct Actor *)obj);
     s32 *accum;
     u16 angleStep;
 

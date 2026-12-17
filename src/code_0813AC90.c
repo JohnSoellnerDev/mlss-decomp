@@ -6,6 +6,7 @@
 #include "enemy/enemy_motion.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
+#include "scene/zone_hits.h"
 
 struct Box6
 {
@@ -54,9 +55,6 @@ enum BoxHitKind
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
 void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
-u8 point_in_box(s16 *bounds, struct Obj *entry, s32 zMax, s32 zMin);
-u32 boxes_overlap(s16 *bounds, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
-u32 boxes_overlap_oriented(s16 *box, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 extern u8 gFrameAttrTable[];
@@ -111,7 +109,7 @@ enum ZoneHit
  * margin. Returns -1 when neither point is inside, 0 when only point A is, 1 when only point B is,
  * and 2 when both are.
  */
-s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
+s8 zone_point_code(struct Obj *obj, struct Obj *zone, u32 margin)
 {
     s16 *p = (s16 *)zone->sensor;
     s16 box[8];
@@ -122,9 +120,9 @@ s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
     box[1] = *p++ * 0x10 + margin;
     box[2] = *p * 0x10 + margin;
 
-    if (point_in_box(box, (struct Obj *)obj->scene, 0x7FFF, 0))
+    if (point_in_box(box, (struct SceneObj *)obj->scene, 0x7FFF, 0))
         code = 0;
-    if (point_in_box(box, (struct Obj *)obj->owner, 0x7FFF, 0))
+    if (point_in_box(box, (struct SceneObj *)obj->owner, 0x7FFF, 0))
     {
         if (code == 0)
             code = 2;
@@ -137,7 +135,7 @@ s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin)
 /* Which of obj's two entities stand in zone (enum ZoneHit): first the zone's ROM rectangle
  * grown by margin (zone_point_code), at the zone's own height, then the zone's box
  * (obj_box_to_stack) against each entity's box. */
-s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, s32 margin)
+s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, u32 margin)
 {
     s16 box[8];
     s8 inRect = zone_point_code(obj, zone, margin);
@@ -165,9 +163,9 @@ s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, s32 margin)
     obj_box_to_stack(box, (struct Enemy *)zone, 0x28, 8);
     box[0] = -box[0];
     box[3] = -box[3];
-    if ((u8)boxes_overlap(box, zone, (struct Obj *)obj->scene, 0, 0))
+    if ((u8)boxes_overlap(box, (struct SceneObj *)zone, (struct SceneObj *)obj->scene, 0, 0))
         result = ZONE_HIT_A;
-    if ((u8)boxes_overlap(box, zone, (struct Obj *)obj->owner, 0, 0))
+    if ((u8)boxes_overlap(box, (struct SceneObj *)zone, (struct SceneObj *)obj->owner, 0, 0))
     {
         if (result == ZONE_HIT_A)
             result = ZONE_HIT_BOTH;
@@ -189,23 +187,23 @@ u32 box_hit_kind(struct Obj *owner, struct Obj *other, u16 boxFmt, u16 boxOffset
     switch (kind)
     {
     case BOX_HIT_A:
-        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->tgtA, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)other, (struct SceneObj *)owner->tgtA, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_B:
-        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->sub204, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)other, (struct SceneObj *)owner->sub204, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_EITHER:
-        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->tgtA, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)other, (struct SceneObj *)owner->tgtA, box[4], box[5]))
             return 1;
-        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->sub204, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)other, (struct SceneObj *)owner->sub204, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_BOTH:
-        if (!(u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->tgtA, box[4], box[5]))
+        if (!(u8)boxes_overlap_oriented(box, (struct SceneObj *)other, (struct SceneObj *)owner->tgtA, box[4], box[5]))
             return 0;
-        if ((u8)boxes_overlap_oriented(box, other, (struct Obj *)owner->sub204, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)other, (struct SceneObj *)owner->sub204, box[4], box[5]))
             return 1;
         return 0;
     }
@@ -733,7 +731,7 @@ done:
  * * zSpeed) and slows zSpeed by |zRest|. Once the speed has run out and dz has reached zLimit
  * (falling to it when zRest > 0, rising to it otherwise), snaps dz to zLimit and returns 0;
  * returns 1 while still moving. */
-u32 z_approach(struct Obj *obj)
+u8 z_approach(struct Obj *obj)
 {
     s32 *limitp;
     s32 dir;
@@ -916,9 +914,6 @@ void tick_fire(void *ctx, struct State *state, u32 *out)
     }
 }
 
-u8 point_in_box(s16 *bounds, struct Obj *entry, s32 zMax, s32 zMin);
-u32 boxes_overlap(s16 *bounds, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
-u32 boxes_overlap_oriented(s16 *box, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
 /* Counts the wait timer at +0x1D2 down. When it runs out, sets the lined-up flag (flags at +0x1D6, bit 0),
    clears the moving flag (bit 1) and stores the next handler from +0x1AC in *out for the caller to run. */
 void tick_store(void *ctx, struct State *state, u32 *out)
@@ -1074,7 +1069,7 @@ u32 sub_0813C27C(struct Obj *obj)
 
 /* One frame of a straight-line move: adds vx/vy to x/y while steps are left. Returns 1 while the move
  * still has frames to go, 0 once it is over. */
-u32 step_pos_xy(struct Obj *obj)
+u8 step_pos_xy(struct Obj *obj)
 {
     u32 moving;
     if (obj->steps == 0)
@@ -1093,7 +1088,7 @@ u32 step_pos_xy(struct Obj *obj)
 
 /* Moves the object one step along its velocity while steps remain. Returns 1 while steps are still left
  * after this one, 0 once the move is done (or had none). */
-u32 step_pos_xy_b(struct Obj *obj)
+u8 step_pos_xy_b(struct Obj *obj)
 {
     u32 moving;
     if (obj->steps == 0)
@@ -1110,7 +1105,7 @@ u32 step_pos_xy_b(struct Obj *obj)
     return moving;
 }
 
-u32 step_pos_xy_c(struct Obj *obj)
+u8 step_pos_xy_c(struct Obj *obj)
 {
     /* Takes one step of the move: x and y go by vx and vy while steps is left, and steps counts down.
        Returns 1 while more steps remain after this one, 0 once the move is done (or was never started). */
@@ -1131,7 +1126,7 @@ u32 step_pos_xy_c(struct Obj *obj)
 
 /* Moves the object one step: adds its x, y and dz velocities and counts one off obj->steps.
    Returns 1 while steps are left after this one, 0 once the move is over (or there were none). */
-u32 step_pos_xyz(struct Obj *obj)
+u8 step_pos_xyz(struct Obj *obj)
 {
     if (obj->steps == 0)
         return 0;
@@ -1155,7 +1150,7 @@ u32 pos_step_countdown_running(struct Obj *obj)
 
 // One frame of a planar move: adds (vx, vy) to x and y while steps are left, counting one step
 // down. Returns 1 while more steps remain, 0 once the move is over (or was already over).
-u32 step_pos_xy_plain(struct Obj *obj)
+u8 step_pos_xy_plain(struct Obj *obj)
 {
     if (obj->steps == 0)
         return 0;

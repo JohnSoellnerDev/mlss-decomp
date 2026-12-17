@@ -9,6 +9,7 @@
 #include "gfx/sprite_parts.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "system/agb_main.h"
 
 struct SlotObj
 {
@@ -91,9 +92,6 @@ extern u8 var_block_routine[];
 extern u8 gVarBlockTag[];
 void cpu_set(const void *src, void *dst, u32 ctl);
 
-void heap_free(void *p);
-void heap_free_b(void *p);
-void *heap_alloc_raw(u32 pool, u32 size, void *tag);
 void obj_release_slots(void *obj, u32 off, u32 a, u32 b);
 u32 arc_tan2(s32 a, s32 b);
 struct VarBlock
@@ -528,7 +526,6 @@ extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
 extern void (*gUnk_03000C84)(void *a, void *b);
 void set_03001074(void *fn);
-u32 read_varlen_plus1(void *src);
 
 struct WindowData
 {
@@ -573,7 +570,7 @@ void text_window_open(void)
 
 /* Moves slot idx's sprite to its base position plus the camera offset it follows, and sets its
  * draw order: 0x7FFF - y, so lower sprites are drawn in front. */
-void update_slot_bounds(u8 **table, u8 idx)
+void update_slot_bounds(u8 **table, u32 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = *table;
@@ -654,8 +651,6 @@ u32 slot_column(struct SlotState *st, u32 addr)
 }
 
 extern u16 gTextModeTable[];
-void sound_stop_song(u16 id);
-void set_slot_value(u32 id, s32 value);
 
 /* Applies a text sound mode to the sound at index `sound` of gTextModeTable (index 0 means none).
  * Mode 0 stops its song, mode 1 sets its slot to -1, mode 2 does both, and also sets the slot
@@ -1037,7 +1032,7 @@ struct FreeListState *build_record_chain(struct FreeListState *state, u32 start,
 /* Angle of the vector (x, y) in 16-bit units (0x10000 is a full turn), plus 0x5000 as arc_tan2's
    result is offset. Both components are shifted down until they fit in 15 bits (keeping their signs),
    so arc_tan2 gets 16-bit values. */
-u32 angle_of_vector16(s32 x, s32 y)
+u16 angle_of_vector16(s32 x, s32 y)
 {
     s32 absX;
     s32 absY;
@@ -1307,7 +1302,7 @@ void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value)
 
 /* Returns game variable `id`: ids 0x1B90-0x1CB7 are bytes in vars8, 0x1CB8-0x1CD7 bytes in
    vars8b, 0x1CD8-0x1D17 halfwords in vars16; any other id reads as 0. */
-u32 read_var(u16 id)
+u16 read_var(u16 id)
 {
     u32 value;
 
@@ -1583,8 +1578,6 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
 /* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
 extern u8 *gCurObj;
 
-void set_flags_2_3(u8 *p);
-void set_flag_2_2(u8 *p);
 
 /* Script command for the on-screen timer gCurObj, args[0]: 0 clears flag bit 0, 1 sets it and
  * reloads the timer's glyph graphics with its palette, 2 clears flag bit 1, 3 sets it. Commands 1

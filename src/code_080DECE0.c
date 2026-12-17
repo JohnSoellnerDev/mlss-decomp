@@ -14,6 +14,7 @@
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -232,7 +233,6 @@ extern u8 gSys[];
 extern s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
 struct FxSpawnList *task_create_list_44(void *next);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_02000460[];
@@ -240,14 +240,12 @@ void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b
 
 void obj_release(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void on_arrive(struct ActorObj *obj);
 extern u8 *gWorld;
 extern u8 gItemTable[];
-void set_slot_value(u32 id, s32 value);
 void sprite_load_tables(u32 index);
 void ensure_code_entry(u32 id);
 u32 is_state_busy(void);

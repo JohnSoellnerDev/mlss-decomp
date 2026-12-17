@@ -20,6 +20,7 @@
 #include "hero/bros_orbit.h"
 #include "hero/bros_random_pause.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
@@ -96,8 +97,6 @@ struct WorldSlots
 #define HERO_INDEX_LUIGI -2
 extern u8 *gParty;
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 id);
 
 
 // Shared epilogue of an action: unlock the data slot, drop the child, reset the pose and
@@ -889,7 +888,7 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
 /* At the top of a hero's jump: a hero whose Data.kind is 0x1C and whose button is held (A for
    Mario, B for Luigi) hangs there: action 0xF for up to 12 frames, its current state saved in
    gWorld's savedState until slot_wait_then_resume brings it back. Returns 1 if the hero was parked. */
-s32 try_park_in_slot(struct Actor *hero)
+u8 try_park_in_slot(struct Actor *hero)
 {
     if (hero->data->kind != 0x1C)
         return 0;

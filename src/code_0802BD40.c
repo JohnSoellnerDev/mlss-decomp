@@ -16,6 +16,11 @@
 #include "gfx/sprite_parts.h"
 #include "scene/entity_update.h"
 #include "scene/obj_blocks.h"
+#include "field/obj_collision.h"
+#include "field/pair_sub_actions.h"
+#include "hero/hero_follow.h"
+#include "scene/scene_obj_state.h"
+#include "system/agb_main.h"
 
 struct FollowFrame
 {
@@ -101,14 +106,6 @@ extern u8 gRomFacingTable[];
 extern s16 gDirVectors[];
 extern u8 gNibbleDirTable[];
 u32 arc_tan2(s32 x, s32 y);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void reset_slot_50(struct FollowObj *obj);
-void advance_anim_frame(void *obj, void *sub, u32 a, u32 b);
-void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub);
-void pair_turn_and_sample(void *obj, u32 mode);
-void update_pair_facing(struct FollowObj *obj, u8 reset, u8 enable);
-u8 anchor_tile_matches(struct FollowObj *obj, u32 mode);
-void set_sub_pair_mode(struct FollowObj *obj, u8 a, u8 b, u8 c);
 
 /* A part's target position (+0x34; overlaps the end of FollowObj.subs) */
 struct FollowTarget
@@ -211,7 +208,7 @@ u32 obj_follow_step(struct FollowObj *obj)
       }
       if ((*flags) & 4)
       {
-        pair_turn_and_sample(obj, 0);
+        pair_turn_and_sample((struct SceneObj *)obj, 0);
         if ((obj->partA->posX == ((struct FollowTarget *) obj->partA)->x) && (obj->partA->posY == ((struct FollowTarget *) obj->partA)->y))
         {
           if ((((obj->partA->unk14 == ((struct FollowTarget *) obj->partA)->h) && (obj->partA->unk18 == 0)) && (obj->partB->unk18 == 0)) && ((obj->partB->unk14 + 0x1000) >= obj->partA->unk14))
@@ -220,7 +217,7 @@ u32 obj_follow_step(struct FollowObj *obj)
             obj->unk26C = count;
             ok = 0;
             mode = obj->flags246 & 0x1C;
-            if ((((mode == 8) || (mode == 0xC)) && (((s8) count) == 10)) && anchor_tile_matches(obj, mode != 8))
+            if ((((mode == 8) || (mode == 0xC)) && (((s8) count) == 10)) && anchor_tile_matches((struct SceneObj *)obj, mode != 8))
             {
               ok = 1;
             }
@@ -228,7 +225,7 @@ u32 obj_follow_step(struct FollowObj *obj)
             {
               struct FollowObj *sub;
 
-              set_sub_pair_mode(obj, 0, 1, 1);
+              set_sub_pair_mode((struct SceneObj *)obj, 0, 1, 1);
               sub = obj->partB;
               sub->unk260 = obj->unk100;
               sub->speed = obj->unk100;
@@ -259,7 +256,7 @@ u32 obj_follow_step(struct FollowObj *obj)
         {
           obj->partB->posX = ((struct FollowTarget *) obj->partB)->x;
           obj->partB->posY = ((struct FollowTarget *) obj->partB)->y;
-          pair_turn_and_sample(obj, 0);
+          pair_turn_and_sample((struct SceneObj *)obj, 0);
         }
       }
     }
@@ -561,7 +558,6 @@ void update_pair_facing(struct FollowObj *obj, u8 stopLead, u8 stopFollower)
     }
 }
 
-void set_slot_value(u32 id, s32 value);
 /* Per-frame state update for a follower: the sub-object's frame kind picks which entry routine runs (start the motion, the slot or aux stage, or the sub-object's own tick). Kind 0 plays the start sound unless the follower is already in its idle mode. */
 void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
 {
@@ -609,7 +605,7 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         sub_08034884((struct PairObj *)obj, (struct PairPart *)sub);
         break;
     case 13:
-        reset_slot_50(obj);
+        reset_slot_50((struct SceneObj *)obj);
         break;
     }
 }
@@ -623,12 +619,6 @@ struct Bits214
 
 extern const struct CountRecord gSeqTable[];
 extern u8 *gMathRoutines;
-u8 find_obj_contact(void *sub, u32 mode, void *entries, u32 range);
-u8 probe_obj_cells(void *sub, u32 mode);
-u32 test_flag_stage(void *obj);
-void serial_schedule(u32 a, u32 b, u32 c);
-void sound_stop_song(u32 song);
-void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub);
 
 void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
 {
@@ -656,7 +646,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((struct Bits214 *)sub)->low3 = 3;
         obj_set_id((struct UnitObj *)sub, 0x1001);
         obj_release_oam(obj->oamA8);
-        pair_turn_and_sample(obj, 0);
+        pair_turn_and_sample((struct SceneObj *)obj, 0);
         break;
     }
     case 5:
@@ -669,8 +659,8 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
 
         contact = 0;
         if (!(sub->flags353 & 4))
-            contact = find_obj_contact(sub, 0, obj->subs, obj->range10B);
-        if ((sub->flags353 & 4) || contact != 0 || probe_obj_cells(sub, 0) != 0)
+            contact = find_obj_contact((struct TileObj *)sub, 0, (struct TileObj **)obj->subs, obj->range10B);
+        if ((sub->flags353 & 4) || contact != 0 || probe_obj_cells((struct TileObj *)sub, 0) != 0)
         {
             if (sub->flags35B & 8)
             {
@@ -800,7 +790,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
     case 11:
         if (!(sub->ptr294->flags12 & 8))
             break;
-        if (find_obj_contact(sub, 1, obj->subs, obj->range10B) || probe_obj_cells(sub, 1))
+        if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->subs, obj->range10B) || probe_obj_cells((struct TileObj *)sub, 1))
             sub->count355 = 5;
         else
             sub->count355 = 0x28;
@@ -866,17 +856,17 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         if (sub->ptr388->unk25C != -1)
             sub->ptr388->unk240 = obj->unk100;
         if (obj->unk208 & 0x10)
-            pair_turn_and_sample(obj, 0);
+            pair_turn_and_sample((struct SceneObj *)obj, 0);
         ((struct Bits24 *)sub)->low3 = sub->dir2 >> 5;
         ((struct Bits20B *)obj)->bit4 = 0;
         sub->frame->slot10[0] = sub->frame->unk12;
         sub->frame->unk12 = 0xFF;
-        advance_anim_frame(obj, sub, 0, 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)sub, 0, 0);
         if (!(obj->unk208 & 0x10) && !(sub->flags352 & 0x80))
         {
             sub->frame->unk14 = sub->frame->slot10[0];
             sub->frame->slot10[0] = 0;
-            advance_anim_frame(obj, sub, 0, 0);
+            advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)sub, 0, 0);
         }
         break;
     }
@@ -901,7 +891,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         if (!(obj->unk208 & 0x10))
             break;
         sub->ptr388->unk260 = sub->ptr388->speed = 0x100 >> ((struct BitsFB *)obj)->bit2;
-        pair_turn_and_sample(obj, 0);
+        pair_turn_and_sample((struct SceneObj *)obj, 0);
         break;
     case 0x48:
         motion_obj_step_motion((struct FieldObj *)sub);
@@ -956,12 +946,12 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
     sub->unk260 = baseSpeed;
     sub->frame->slot10[0] = sub->frame->unk12;
     sub->frame->unk12 = 0xFF;
-    advance_anim_frame(obj, sub, 0, 0);
+    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)sub, 0, 0);
     if ((obj->unk208 & 0x10) == 0 && (sub->flags352 & 0x80) == 0)
     {
         sub->frame->unk14 = sub->frame->slot10[0];
         sub->frame->slot10[0] = 0;
-        advance_anim_frame(obj, sub, 0, 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)sub, 0, 0);
     }
     ((struct Bits351 *)sub->ptr388)->bit6 = 0;
     if ((obj->unk208 & 0x10) != 0)
@@ -969,11 +959,11 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
         struct FollowObj *partner;
 
         sub->ptr388->rate4 = 0;
-        advance_anim_frame(obj, sub->ptr388, sub->flags352 >> 7, 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)sub->ptr388, sub->flags352 >> 7, 0);
         partner = sub->ptr388;
         partner->speed = obj->unk100;
         partner->unk260 = obj->unk100;
-        pair_turn_and_sample(obj, 0);
+        pair_turn_and_sample((struct SceneObj *)obj, 0);
     }
 }
 
@@ -1018,7 +1008,7 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
         obj_state_tick(obj, lead);
         goto advance;
     }
-    reset_slot_50(obj);
+    reset_slot_50((struct SceneObj *)obj);
 advance:
-    advance_anim_frame(obj, obj->partA, 0, animFlag);
+    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->partA, 0, animFlag);
 }

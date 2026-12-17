@@ -19,6 +19,7 @@
 #include "system/driver_params.h"
 #include "system/save_game.h"
 #include "text/text_window.h"
+#include "menu/party_stats.h"
 
 struct Quad
 {
@@ -86,12 +87,8 @@ extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 
-u32 draw_two_values(void *oam, u8 a, u8 b, u32 flag);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
-u32 text_sprites_b(u32 oam, u32 a, u32 b, u32 c);
-u32 draw_member_status(u32 oam, u32 a, u32 b);
-u32 draw_sprite(u32 oam, u32 x, u32 size, u32 zero, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 
 struct AnimKeys
 {
@@ -105,7 +102,7 @@ extern u16 gUnk_0200000C;
 /* Per-frame step of the menu object: waits out the idle timer, plays the pending row animation,
    then moves the cursor and row selection from the pressed and repeated keys. Returns 1 or 2
    when the menu closes (A on the last entry, B on the top level), 0 while it runs. */
-u32 obj_anim_step(struct AnimObj *obj)
+u8 obj_anim_step(struct AnimObj *obj)
 {
     s8 *cursor;
     s8 *mode;
@@ -557,9 +554,9 @@ u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
     s32 y;
 
     entry = (u8 *)obj + obj->unkFA * 0x1C;
-    oam = text_sprites_b(oam, entry[0x116], entry[0x117], *(u16 *)(entry + 0x110));
+    oam = (u32)text_sprites_b((u16 *)oam, entry[0x116], entry[0x117], *(u16 *)(entry + 0x110));
     member = (u8 *)obj + obj->unkFA * 0x1C;
-    oam = draw_member_status(oam, member[0x104], member[0x10C]);
+    oam = (u32)draw_member_status((u16 *)oam, member[0x104], member[0x10C]);
     for (i = 0; i < 3; i++)
     {
         y = 8;
@@ -575,12 +572,12 @@ u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
         }
         if (((obj->unkF1 >> i) & 1) == 0)
         {
-            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
         }
         else
         {
-            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
-            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }
     return oam;
@@ -843,7 +840,7 @@ void *create_child_task(void *task, u8 kind, u32 data)
 
 /* Returns 1 while the save screen's child animation is still running. When it has
  * finished, unkEF is cleared and 0 is returned. */
-u32 child_busy(struct SaveScreen *screen)
+u8 child_busy(struct SaveScreen *screen)
 {
     u32 result;
     u8 running = sub_obj_running(screen->child15C);

@@ -17,6 +17,7 @@
 #include "scene/scene_sprites.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "effect/effect_state.h"
 
 struct Obj;
 
@@ -605,7 +606,7 @@ struct BroKeyTable
  * 2/3: bro 0x200's / 0x204's unk6 key pressed while the other bro's isn't held;
  * 4: Start pressed; 5: only Select pressed, without L or R held;
  * 6: L held and R pressed, or R held and L pressed; 7: L and R both held (gSys keys). */
-u32 obj_test_mode(struct Obj *obj, u32 mode)
+u8 obj_test_mode(struct Obj *obj, u32 mode)
 {
     if (obj->testLevel <= 1)
         return 0;
@@ -929,7 +930,6 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
 extern u8 gItemTable[];
 extern u8 gStringTable12[];
 extern u8 *gPrefixPtr;
-void refresh_bg_layer(u32 arg);
 
 struct FcBits
 {
@@ -1045,7 +1045,7 @@ void obj_load_resources(struct Obj *obj, u16 id)
 /* Sets up the scene object's sprites: creates its 4 sprite records, then runs each entry's view
  * callback, the active bro first, then the other bro, then the rest of the entries. Finally it
  * sets up the 8 attached sprites. */
-void sprites_obj_setup_sprites(struct SceneObj *obj)
+void sprites_obj_setup_sprites(struct SceneObj *obj, u16 def)
 {
     void *sprite;
     s32 i;

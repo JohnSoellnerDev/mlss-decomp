@@ -10,6 +10,7 @@
 #include "actor/slide_drop.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -30,8 +31,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void obj_release(struct ActorObj *obj);
 u32 mt19937_next(void);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);

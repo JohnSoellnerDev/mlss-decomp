@@ -21,6 +21,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/save_game.h"
 #include "text/text_window.h"
+#include "menu/menu_screen.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -784,7 +785,7 @@ void status_screen_update(struct StatusCtx *ctx)
 
 /* Returns 1 while the save menu's palette fade on its fader (sub20) is still running. Once the fade has
  * finished, clears flag69 and returns 0. */
-u32 sub_0812B634(struct SaveScreen *obj)
+u8 sub_0812B634(struct SaveScreen *obj)
 {
     u8 running = sub_obj_running((struct MenuObj *)obj->sub20);
 
@@ -853,7 +854,7 @@ void *sub_0812B730(void *obj, u8 kind)
  * (enabled keys, repeat delay and rate) and switches to all keys with repeat 10/8, stores the two
  * flag bytes, and creates its sub-task, menu object and animation record (both children point
  * back at the screen). menu_screen_destroy is its destructor. */
-struct MenuObj *menu_screen_init(struct MenuObj *obj, u8 prio, const void *tag, u32 flagsBD, u32 flagsBE)
+struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag, u32 flagsBD, u32 flagsBE, s32 neg)
 {
     struct SubObj *subTask;
     struct SubObj *menuBlock;
@@ -1000,17 +1001,10 @@ void sub_0800063C(void);
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void heap_free(void *p);
-void menu_list_build(struct MenuObj *obj);
-void menu_cursor_update(struct MenuObj *obj);
-u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 flag);
 void dma_copy_or_queue(void *src, void *dst, u32 size, u32 mode, u32 flag);
 s32 read_varlen_plus1(const void *src);
 void cpu_set(const void *src, void *dst, u32 mode);
-void menu_redraw_step(struct MenuObj *obj);
 void *memcpy(void *dst, const void *src, unsigned long n);
-void sub_081302FC(struct MenuObj *obj);
-u8 sub_081302BC(struct MenuObj *obj);
-void sub_081302D4(struct MenuObj *obj);
 u8 poll_spline_path(void *path, s32 *x, s32 *y);
 void set_slot_value(u32 id, s32 value);
 void set_flags_2_3(void *p);
@@ -1071,8 +1065,8 @@ void menu_screen_state_step(struct MenuObj *obj)
             obj->unk40 = heap_alloc(0x100, 1, gMenuListBlockATag, 1);
             obj->unk54 = heap_alloc(0x200, 1, gMenuListBlockBTag, 1);
             obj->unk58 = heap_alloc(0x200, 1, gMenuListBlockCTag, 1);
-            menu_list_build(obj);
-            menu_cursor_update(obj);
+            menu_list_build((struct MenuList *)obj);
+            menu_cursor_update((struct MenuList *)obj);
         }
         else
         {
@@ -1220,7 +1214,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
         obj->entry34 = owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->block38, 0, 0x7000, 0xF, 1);
         obj->flagB8 = 3;
-        menu_redraw_step(obj);
+        menu_redraw_step((struct ViewFrame *)obj);
         obj->state0 = 6;
         break;
     case 6:
@@ -1326,11 +1320,11 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->state0 = 11;
         break;
     case 11:
-        sub_081302FC(obj);
+        sub_081302FC((struct MenuSub *)obj);
         obj->state0 = 12;
         break;
     case 12:
-        if (sub_081302BC(obj) != 0)
+        if (sub_081302BC((struct MenuSub *)obj) != 0)
             break;
         if (obj->flagsBD == 0)
             obj->state0 = 13;
@@ -1487,12 +1481,12 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     }
     case 0x10:
-        sub_081302D4(obj);
+        sub_081302D4((struct MenuSub *)obj);
         obj->state0 = 0x11;
         break;
     case 0x11:
     {
-        u8 busy = sub_081302BC(obj);
+        u8 busy = sub_081302BC((struct MenuSub *)obj);
 
         if (busy == 0)
         {

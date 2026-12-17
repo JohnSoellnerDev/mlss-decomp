@@ -13,6 +13,7 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -53,8 +54,6 @@ struct PartStats
     u32 damageScale;  /* damage multiplier, 0x100 = 1.0; only used above 1.0 */
 };
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 void obj_release(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 

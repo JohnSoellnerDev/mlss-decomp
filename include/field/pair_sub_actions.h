@@ -5,6 +5,7 @@
 
 struct PairObj;
 struct PairSub;
+struct SceneObj;
 struct TileCtx;
 
 /* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of both members. */
@@ -16,10 +17,10 @@ u32 sub_0803C4B4(struct PairObj *pair);
 u32 sub_0803C4EC(struct PairObj *pair);
 u32 sub_0803C51C(struct PairObj *pair);
 void call_faf8_pair(struct PairObj *pair, u32 phase);
-u32 test_flag_stage(void);
+u32 test_flag_stage(void *obj);
 void refresh_sub_pair_lists(struct PairObj *obj);
 void set_flags_208_bit3(struct PairObj *obj, u32 value);
-void reset_pair_slots(void);
+void reset_pair_slots(struct SceneObj *obj);
 void advance_sub_a_state(struct PairObj *obj);
 u32 entry_table_value(struct PairObj *obj, u32 idx);
 void shift_and_advance_pair_subs(struct PairObj *obj, u32 subMask);

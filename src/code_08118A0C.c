@@ -20,6 +20,8 @@
 #include "system/agb_main.h"
 #include "system/driver_params.h"
 #include "system/save_game.h"
+#include "menu/party_stats.h"
+#include "text/text_window.h"
 
 struct WindowObj;
 
@@ -233,7 +235,6 @@ extern const u8 gMenuBufTag[];
 
 void *clear_anim_record(void *block);
 u32 poll_spline_path(void *buf, void *x, void *h);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
 extern u16 gUnk_02000008;   /* BG0CNT shadow */
@@ -252,7 +253,7 @@ static inline u8 menu_cancel(u32 se)
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
  * menu object and animation record. screen_obj_destroy is its destructor. */
-struct WindowObj *window_obj_init(struct WindowObj *obj, u8 prio, u32 arg, u32 flags)
+struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u32 arg, u32 flags, s32 b, u32 flag)
 {
     struct WindowChild *child;
     u16 enabledKeys;
@@ -327,12 +328,8 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     task_remove((struct ListNode *)obj, flags);
 }
 
-u16 read_var(u16 id);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void *memcpy(void *dst, const void *src, unsigned long n);
-void start_sub_obj_display(struct WindowObj *obj);
-u8 sub_08122768(struct WindowObj *obj);
-void start_sub_obj(struct WindowObj *obj);
 void sub_0800063C(void);
 extern u16 *gUnk_03000FE4;
 extern u16 *gUnk_03000FE8;
@@ -783,7 +780,7 @@ void window_obj_step(struct WindowObj *obj)
         if (obj->sprite38->bits12 & 0x10)
         {
             set_slot_value(0x64, -1);
-            start_sub_obj_display(obj);
+            start_sub_obj_display((struct StatsCtx *)obj);
             *(s8 *)&obj->sprite38->bits12 &= ~0x10;
             obj->b188 = 1;
         }
@@ -804,11 +801,11 @@ void window_obj_step(struct WindowObj *obj)
         break;
     case 12:
         if (obj->sub156 != 1)
-            start_sub_obj_display(obj);
+            start_sub_obj_display((struct StatsCtx *)obj);
         obj->state = 13;
         break;
     case 13:
-        if (sub_08122768(obj) == 0)
+        if (sub_08122768((struct StatsCtx *)obj) == 0)
             obj->state = 16;
         break;
     case 16:
@@ -829,11 +826,11 @@ void window_obj_step(struct WindowObj *obj)
         }
         break;
     case 20:
-        start_sub_obj(obj);
+        start_sub_obj((struct StatsCtx *)obj);
         obj->state = 21;
         break;
     case 21:
-        if (sub_08122768(obj) == 0)
+        if (sub_08122768((struct StatsCtx *)obj) == 0)
         {
             if (obj->state14F == 2)
             {

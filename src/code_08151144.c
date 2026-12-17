@@ -28,6 +28,7 @@
 #include "scene/zone_hits.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "actor/companion_ai.h"
 
 struct SceneState
 {
@@ -189,12 +190,8 @@ u8 obj_target_in_reach(struct Obj *obj, s32 target);
 void obj_apply_speed_xy(s32 unused, struct Obj *obj);
 void load_anim_tables_plain(struct Obj *obj);
 void zone_entry_handler(void);
-void follow_entry_axis(void);
-void spawn_random_offset(void *obj, u32 flag);
 void zone_pick_handler(void *parent, struct Obj *obj, void **out);
-void entry_switch_handler(void);
 void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot);
-u8 entry_within_reach(struct Obj *obj, void *other);
 void spawn_small_handler(s32 unused0, s32 unused1, void **slot);
 void spawn_big_handler(s32 unused0, s32 unused1, void **slot);
 void obj_free_tiles(void *p, u32 n);
@@ -364,12 +361,12 @@ void obj_roll_spawn(s32 unused, struct Obj *obj, void **slot)
         rnd = mt19937_next();
         if (rand_below(1000, rnd) > 249)
         {
-            spawn_random_offset(linked, 1);
+            spawn_random_offset((struct CompanionObj *)linked, 1);
             linked->handlerB = (void *)spawn_big_handler;
         }
         else
         {
-            spawn_random_offset(linked, 0);
+            spawn_random_offset((struct CompanionObj *)linked, 0);
             linked->handlerB = (void *)spawn_small_handler;
         }
         *slot = zone_pick_handler;
@@ -431,10 +428,10 @@ void zone_pick_handler(void *owner, struct Obj *obj, void **out)
     else
     {
         find_active_entry(owner, &entry);
-        if (!entry_within_reach(obj, ((void **)owner)[entry + 10]))
+        if (!entry_within_reach((struct CompanionObj *)obj, ((void **)owner)[entry + 10]))
         {
             entry = entry == 0;
-            if (!entry_within_reach(obj, ((void **)owner)[entry + 10]))
+            if (!entry_within_reach((struct CompanionObj *)obj, ((void **)owner)[entry + 10]))
                 return;
         }
         handler = obj_load_kind_record;
@@ -603,7 +600,7 @@ extern u16 gUnk_02000052; /* BLDALPHA shadow: EVB << 8 | EVA */
 /* Moves the iris's centre 4 pixels a frame with the held D-pad, and while flags 1 and 8 are set
  * grows its radius scale (base) towards value, or shrinks it by 0x20 down to 0, and sets the
  * blend's EVB from it (EVA 8). */
-void cam_update(struct Obj *cam)
+void cam_update(struct Obj *cam, u32 mode)
 {
     u8 *sys = gSys;
     s32 evb;

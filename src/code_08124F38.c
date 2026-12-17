@@ -19,6 +19,7 @@
 #include "system/link_window.h"
 #include "system/save_slots.h"
 #include "text/text_window.h"
+#include "system/save_game.h"
 
 struct ByteBit1
 {
@@ -144,9 +145,7 @@ extern u8 gUnk_03000388[];
 #define KEY_REPEAT_DELAY 8
 #define KEY_REPEAT_RATE 9
 
-void *create_child_task(void *task, u8 kind, const void *data);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-u8 *ptr_03000ffc_plus_1ff8(void);
 
 void sound_driver_init(void);
 u16 eeprom_write_block_wait(u16 idx, void *data);
@@ -790,7 +789,7 @@ u8 *ptr_03000ffc_plus_1ff8(void)
 
 /* Returns 1 when the selected save slot (gUnk_03000D40 bits 2-3) has its bit set in byte 6 of the
    save image (gUnk_03000FFC), one bit per slot; 0 otherwise. */
-u32 save_slot_in_use(void)
+u8 save_slot_in_use(void)
 {
     s32 flags = ((u8 *)gUnk_03000FFC)[6];
     if (((flags >> ((gUnk_03000D40 << 0x1C) >> 0x1E)) & 1) != 0)
@@ -874,7 +873,7 @@ struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u32 arg, u16 flags
     obj->settings50[KEY_REPEAT_DELAY] = 10;
     obj->settings50[KEY_REPEAT_RATE] = 8;
     taskSlot = &obj->childTask158;
-    *taskSlot = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, gOpenScreenTaskTag);
+    *taskSlot = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, (u32)gOpenScreenTaskTag);
     menuSlot = &obj->childObj15C;
     menu = (struct ScreenObj *)menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8, gOpenScreenObjTag, 8);
     *menuSlot = menu;
@@ -922,20 +921,7 @@ extern u8 gUnk_03000C80;
 extern u16 gUnk_02000080;
 void sub_0800063C(void);
 
-void update_entry_flags(struct ScreenObj *obj);
-void *rom_table_entry(u32 index, s32 *len);
-s32 unpack_to_block(const void *src, void *dst, u32 mode);
-void obj_build_sprite_list(struct ScreenObj *obj);
-void obj_redraw_box(struct ScreenObj *obj);
-void reset_child_anim(struct ScreenObj *obj);
-void start_child_anim(struct ScreenObj *obj, u32 arg);
-u8 child_busy(struct ScreenObj *obj);
-u8 obj_anim_step(struct ScreenObj *obj);
-u16 eeprom_store_blocks(u16 first, u32 count);
-void save_slot(u32 mode);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void fill_tile_rect(void *map, s32 x, s32 y, s32 width, s32 height, u16 first, u8 flag);
-void state_load(void);
 
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
@@ -963,7 +949,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->unkEE = 0;
         obj->busyF2 = 0;
         obj->slotsUsedF1 = obj->save48[6];
-        update_entry_flags(obj);
+        update_entry_flags((struct SaveScreen *)obj);
         obj->heapBlock54 = heap_alloc(0x800, 1, gSaveTileBufTag, 1);
         obj->state = 1;
         break;
@@ -974,7 +960,7 @@ void save_screen_task(struct ScreenObj *obj)
         gUnk_03000C78 = 0;
         sys = gSys;
         *(u32 *)(sys + 0x884) = 0;
-        obj->dataC8 = rom_table_entry(6, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(6, 0);
         obj->sizeD0 = read_varlen_plus1(obj->dataC8);
         obj->bufCC = heap_alloc_raw(1, obj->sizeD0, gSaveUnpackBufTag);
         gUnk_03000C84(obj->dataC8, obj->bufCC);
@@ -993,7 +979,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->state = 4;
         break;
     case 4:
-        obj_build_sprite_list(obj);
+        obj_build_sprite_list((struct SpriteListObj *)obj);
         if (obj->busyF2 == 0)
             obj->state = 6;
         break;
@@ -1016,11 +1002,11 @@ void save_screen_task(struct ScreenObj *obj)
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
-        obj->dataC8 = rom_table_entry(0x25, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x25, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         sys = gSys;
-        obj->dataC8 = rom_table_entry(sys[0x8C0] + 0x26, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(sys[0x8C0] + 0x26, 0);
         unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06001400), 0);
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
@@ -1029,21 +1015,21 @@ void save_screen_task(struct ScreenObj *obj)
         break;
     }
     case 8:
-        obj->dataC8 = rom_table_entry(0x2F, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x2F, 0);
         obj->vramDA = obj->vramD8;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->dataC8 = rom_table_entry(0x2E, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x2E, 0);
         obj->vramDC = obj->vramD8;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->dataC8 = rom_table_entry(0x2E, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x2E, 0);
         obj->vramDE = obj->vramD8;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
@@ -1060,9 +1046,9 @@ void save_screen_task(struct ScreenObj *obj)
 
         sys = gSys;
         if ((sys[0x888] & 6) == 0)
-            obj->dataC8 = rom_table_entry(0x2B, &obj->sizeD4);
+            obj->dataC8 = (u8 *)rom_table_entry(0x2B, &obj->sizeD4);
         else
-            obj->dataC8 = rom_table_entry(0x2C, &obj->sizeD4);
+            obj->dataC8 = (u8 *)rom_table_entry(0x2C, &obj->sizeD4);
         cpu_set(obj->dataC8, (void *)0x02000080, (obj->sizeD4 / 4 & 0x1FFFFF) | 0x04000000);
         {
             u8 *sys2 = gSys;
@@ -1103,7 +1089,7 @@ void save_screen_task(struct ScreenObj *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x20);
         obj->entry60 = owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->heapBlock54, 0, 0x7000, 0xF, 1);
         obj->unkEE = 3;
-        obj_redraw_box(obj);
+        obj_redraw_box((struct SaveScreen *)obj);
         obj->busyF2 = 0;
         obj->state = 10;
         break;
@@ -1116,11 +1102,11 @@ void save_screen_task(struct ScreenObj *obj)
         break;
     case 11:
         if (obj->unkEF != 1)
-            reset_child_anim(obj);
+            reset_child_anim((struct SaveScreen *)obj);
         obj->state = 12;
         break;
     case 12:
-        if (child_busy(obj))
+        if (child_busy((struct SaveScreen *)obj))
             break;
         obj->state = 13;
         break;
@@ -1140,7 +1126,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->timerEC = 0;
             }
         }
-        result = obj_anim_step(obj);
+        result = obj_anim_step((struct AnimObj *)obj);
         if (result == 1)
             obj->state = 14;
         else if (result == 2)
@@ -1171,7 +1157,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
                 obj->unkEE = 1;
-                update_entry_flags(obj);
+                update_entry_flags((struct SaveScreen *)obj);
                 obj->dispcntE6 = 0x1D40;
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
@@ -1199,7 +1185,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
-                update_entry_flags(obj);
+                update_entry_flags((struct SaveScreen *)obj);
                 gUnk_0200000C = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
                 obj->dispcntE6 = 0x1D40;
                 REG_BUF_DISPCNT = 0x1D40;
@@ -1260,7 +1246,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
-                update_entry_flags(obj);
+                update_entry_flags((struct SaveScreen *)obj);
                 sound_driver_init();
                 sys = gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
@@ -1325,9 +1311,9 @@ void save_screen_task(struct ScreenObj *obj)
         break;
     case 19:
         if (obj->modeF0 != 0)
-            start_child_anim(obj, 0xFFFF);
+            start_child_anim((struct SaveScreen *)obj, 0xFFFF);
         else
-            start_child_anim(obj, 0);
+            start_child_anim((struct SaveScreen *)obj, 0);
         obj->state = 20;
         break;
     case 20:
@@ -1337,7 +1323,7 @@ void save_screen_task(struct ScreenObj *obj)
         u8 *sys;
         s32 dirty;
 
-        if (child_busy(obj))
+        if (child_busy((struct SaveScreen *)obj))
             break;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
         free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));

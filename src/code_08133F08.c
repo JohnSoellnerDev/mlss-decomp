@@ -8,6 +8,7 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
@@ -30,8 +31,6 @@ extern struct TileMap *gModelCtx;
 
 u32 query_contact(struct Part *obj);
 void wait_for_index(struct Part *obj);
-void sound_stop_song(u32 id);
-void set_slot_value(u32 id, s32 value);
 void obj_release(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 

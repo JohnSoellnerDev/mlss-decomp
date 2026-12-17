@@ -35,7 +35,7 @@ void release_obj_resource_if_idle(struct SceneObj *obj);
 void reset_obj_fc(struct SceneObj *obj, s32 flag);
 void clear_208_bit1_set_351_bit6(struct SceneObj *obj);
 void set_208_bit1_copy_100(struct SceneObj *obj);
-void reset_slot_50(void);
+void reset_slot_50(struct SceneObj *obj);
 void set_0d80_slot(void (*handler)(void), u32 slot);
 void reset_0d80_table(void);
 void call_0d80_handlers(void);

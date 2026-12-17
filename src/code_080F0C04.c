@@ -25,6 +25,7 @@
 #include "script/object_cmds.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "hero/hero_follow.h"
 
 struct ObjList
 {
@@ -109,9 +110,6 @@ struct PlaceArgs
     s32 warp;      /* obj_set_or_add_pos's copy flag: the position becomes the object's base too */
     s32 relative;  /* add to the object's position instead of setting it */
 };
-void swap_sub_pair(struct ObjList *list, s32 a);
-void start_sub_pair_step(struct ObjList *list, s32 a);
-void apply_test_level(struct ObjList *list);
 void set_half_23e(void *obj, s16 v);
 void entity_camera_offset(void *list, u32 mode, s32 *x, s32 *y);
 void sprites_obj_set_move_target(void *list, u32 type, u32 one, s32 x, s32 y, s32 z);
@@ -460,7 +458,7 @@ u32 obj_list_command(struct OwnerObj *owner, void *unused, u32 *args)
         probe_sub_pair_target((struct PairObj *)owner->list, 1);
         break;
     case 9:
-        apply_test_level(owner->list);
+        apply_test_level((struct SceneObj *)owner->list);
         break;
     case 10:
         advance_sub_a_state((struct PairObj *)owner->list);
@@ -1544,11 +1542,11 @@ u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block)
             bit4 = pairFlags & bit4;
             if (bit4 != 0)
             {
-                swap_sub_pair(owner->list, block[1]);
+                swap_sub_pair((struct SceneObj *)owner->list, block[1]);
             }
             else
             {
-                start_sub_pair_step(owner->list, block[1]);
+                start_sub_pair_step((struct SceneObj *)owner->list, block[1]);
             }
         }
         stored = block[0];

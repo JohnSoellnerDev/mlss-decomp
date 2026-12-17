@@ -33,7 +33,7 @@ void textbox_emit_oam(struct TextboxObj *task);
 struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data);
 void textbox_free(struct TextboxObj *obj, u32 taskKind);
 void textbox_step(struct TextboxObj *obj);
-struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind);
+struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *tag);
 void textbox_update(struct TextboxObj *obj);
 void textbox_place_style(struct TextboxObj *obj);
 void textbox_task_free(struct TextboxObj *obj, u32 kind);

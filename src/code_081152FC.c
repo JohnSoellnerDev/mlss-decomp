@@ -12,6 +12,8 @@
 #include "menu/party_stats.h"
 #include "scene/link_objects.h"
 #include "system/save_game.h"
+#include "actor/actor_candidates.h"
+#include "system/agb_main.h"
 
 struct MenuTask
 {
@@ -206,22 +208,12 @@ extern const struct EntryRef *const gEntryLookup8[];
 extern const struct EntryRef *const gEntryLookup9[];
 extern const struct EntryRef *const gEntryLookupA[];
 
-u8 step_motion(void *obj);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
-void task_insert(void *node, u8 kind, const void *tag);
-void task_remove(void *node, u32 kind);
 void menu_obj_free(void *obj, u32 kind);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 u32 sub_obj_running(void *menu);
 void screen_obj_setup(void *obj, u8 prio, const void *arg);
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 pos, u32 speed, u32 arg5, u32 arg6, s32 arg7, s32 arg8);
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void heap_free_a(void *p);
 void obj_draw_tile_rows(void *obj, u32 a, const void *tiles, u32 b, u32 c, u32 d, u32 e);
-void place_targets(struct MenuObj *obj, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct MenuObj *obj, u32 arg);
 
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 flag);
 
@@ -240,7 +232,7 @@ void obj_begin_wait(struct MenuObj *obj)
  * obj_place_from_entry if unk9C is set, else obj_end_wait. */
 void obj_select_callback(struct MenuObj *obj)
 {
-    if (step_motion(obj->owner->target) == 0) {
+    if (step_motion((struct Actor *)obj->owner->target) == 0) {
         obj->callback = (obj->unk9C != 0) ? obj_place_from_entry : obj_end_wait;
     }
 }
@@ -302,7 +294,7 @@ u32 obj_step_path(struct MenuObj *obj, u32 partner)
  * finished (MENU_TASK_ANIM_DONE). Stops song 0x10C first. */
 void screen_helpers_obj_release_when_idle(struct MenuObj *obj)
 {
-    if (step_motion(obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
+    if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
         sound_stop_song(0x10C);
         obj_release((struct PoolObj *)obj);
     }
@@ -338,8 +330,8 @@ void obj_place_from_entry(struct MenuObj *obj)
     cursor = &gWorld->cells80[((struct MenuIndex *)obj->entry->scene)->index + 2]->cursor;
     obj->entry = (struct MenuEntry *)cursor;
     sub = cursor->sub;
-    place_targets(obj, sub->unkD8 / 0x100 + 0x1C, sub->unkDC / 0x100 + 1, sub->unkE0 / 0x100 + 0x18, 0x100);
-    set_motion_start(obj, 0x200);
+    place_targets((struct Actor *)obj, sub->unkD8 / 0x100 + 0x1C, sub->unkDC / 0x100 + 1, sub->unkE0 / 0x100 + 0x18, 0x100);
+    set_motion_start((struct Actor *)obj, 0x200);
 }
 
 /* Callback set by world_links_release: once the menu object's task has flags12 bit 3 set (the flag
@@ -359,7 +351,7 @@ void obj_unlink_if_flagged(struct MenuObj *obj)
  * stopped, stops song 0xD5 and moves on to obj_end_wait, running it at once. */
 void obj_start_if_free(struct MenuObj *obj)
 {
-    if (step_motion(obj->owner->target) == 0)
+    if (step_motion((struct Actor *)obj->owner->target) == 0)
     {
         sound_stop_song(0xD5);
         obj->callback = obj_end_wait;
@@ -380,12 +372,12 @@ static inline void menu_obj_release(struct MenuObj *obj)
     if (obj != 0) {
         obj->vtable = gMenuVtable;
         if (obj->child20 != 0) {
-            task_remove(obj->child20, 3);
+            task_remove((struct ListNode *)obj->child20, 3);
         }
         if (obj->child24 != 0) {
             menu_obj_free(obj->child24, 3);
         }
-        task_remove(obj, 3);
+        task_remove((struct ListNode *)obj, 3);
     }
 }
 
@@ -471,12 +463,12 @@ void sub_081157F4(struct MenuObj *obj, u32 kind)
 {
     obj->vtable = gMenuVtable;
     if (obj->child20 != NULL) {
-        task_remove(obj->child20, 3);
+        task_remove((struct ListNode *)obj->child20, 3);
     }
     if (obj->child24 != NULL) {
         menu_obj_free(obj->child24, 3);
     }
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
@@ -485,12 +477,12 @@ struct MenuObj *sub_08115828(struct MenuObj *obj, u8 kind, const void *tag)
 {
     struct MenuObj *sprite;
 
-    task_insert(obj, kind, tag);
+    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = gMenuVtable;
     obj->cursor1C = 0;
     obj->state1D = 0;
     sprite = heap_alloc2(0x1C, 0, gTagSdrw, 0);
-    task_insert(sprite, 8, gTagSdrw);
+    task_insert((struct ListNode *)sprite, 8, (u8 *)gTagSdrw);
     sprite->vtable = gClassDd28;
     obj->child20 = sprite;
     obj->child24 = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
@@ -503,7 +495,7 @@ struct MenuObj *sub_08115828(struct MenuObj *obj, u8 kind, const void *tag)
  * sub_08115828, it creates no sprite or fade children. */
 struct MenuObj *sub_081158A0(struct MenuObj *obj, u8 kind, const void *tag)
 {
-    task_insert(obj, kind, tag);
+    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = gClassDd28;
     return obj;
 }
@@ -519,7 +511,7 @@ struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u
     u8 count;
 
     count = entryCount;
-    task_insert(obj, kind, tag);
+    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = gMenuTableVtable;
     obj->buf1C = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
     obj->buf20 = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
@@ -930,7 +922,6 @@ u32 find_entry_code(u32 unused, u32 key)
     return 0xFFFF;
 }
 
-void heap_free_b(void *p);
 void menu_table_update(struct MenuTable *obj)
 {
     struct TableEntry *e;
@@ -1293,7 +1284,7 @@ void menu_table_update(struct MenuTable *obj)
                     heap_free_a(obj->buf20);
                 if (obj->buf1C != NULL)
                     heap_free_a(obj->buf1C);
-                task_remove(obj, 3);
+                task_remove((struct ListNode *)obj, 3);
             }
         } else {
             obj->unk32 = 0;
@@ -1326,7 +1317,7 @@ void menu_table_update(struct MenuTable *obj)
                     heap_free_a(obj->buf20);
                 if (obj->buf1C != NULL)
                     heap_free_a(obj->buf1C);
-                task_remove(obj, 3);
+                task_remove((struct ListNode *)obj, 3);
             }
         } else {
             obj->unk32 = 0;

@@ -12,7 +12,7 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
 u8 *find_table_entry(struct UnitObj *obj, u8 *boxTable);
 void obj_reset_anim_code(struct UnitObj *unit);
 void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 count, u8 flag);
-u32 obj_push_out(struct BoxObj *obj, struct BoxObj *other);
-u32 objects_overlap(struct BoxObj *obj, struct BoxObj *other);
+u8 obj_push_out(struct BoxObj *obj, struct BoxObj *other);
+u8 objects_overlap(struct BoxObj *obj, struct BoxObj *other);
 
 #endif /* GUARD_FIELD_OBJ_BOXES_H */

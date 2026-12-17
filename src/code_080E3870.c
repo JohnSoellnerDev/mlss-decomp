@@ -7,6 +7,9 @@
 #include "struct/obj_a.h"
 #include "menu/menu_objects.h"
 #include "system/agb_main.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/tile_slots.h"
 
 struct SpinTask
 {
@@ -81,13 +84,11 @@ extern u16 gUnk_02000018;
 extern u16 gUnk_0200001A;
 extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
-void load_vram_tiles(void *p);
 extern u8 rect_fill_routine[];
 extern u8 var_block_routine[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000280[];
 extern u16 gUnk_02000008[]; /* RAM copies of REG_BG0CNT..REG_BG3CNT */
-void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
 /* RAM copy of rect_fill_routine, copied by unknown_thumb_080e4860 */
 extern void *gUnk_03000F8C;
 /* RAM copy of the var-block routines (base of the block starting at gUnk_08000AF0 + 0x80) */
@@ -95,14 +96,7 @@ extern void *gUnk_03000F88;
 extern void *gModelCtx;
 extern u8 gUnk_03000F78[];
 extern u8 gUnk_08000AF0[];
-s32 is_state_busy(void);
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void sub_080E377C(s32 n);
-void *task_create_list_4c(void (*fn)(struct SpinTask *), void *obj);
-void copy_scroll_and_start_dma(void);
-void zoom_spin_task(struct SpinTask *task);
-struct SpinTask *sub_080E3870(s32 n);
 extern const u8 gSpriteHalfSizes[];
 void *memcpy(void *dst, const void *src, unsigned long n);
 
@@ -119,7 +113,7 @@ struct SpinTask *sub_080E3870(s32 n)
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
     ((struct FlagsB *)&gWorld->flagsB)->bit5 = 0;
-    task = task_create_list_4c(zoom_spin_task, 0);
+    task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, 0);
     task->unk12 = (n > 0) ? 0 : 0x4000;
     task->unk14 = n;
     if (n < 0)
@@ -571,7 +565,7 @@ void refresh_slot_flags(void)
 
 /* Returns 1 while the world's entry248 object is still running (the entry is busy, not ready yet), 0 once
  * it has finished. */
-u32 world_entry_ready(void)
+u8 world_entry_ready(void)
 {
     if ((u8)sub_obj_running(gWorld->entry248) != 0)
         return 1;
@@ -580,7 +574,7 @@ u32 world_entry_ready(void)
 
 /* Calls sub_08115F54 on the world's entry248 with the count from gWorld->obj2D8's unkA (0 when there
    is no obj2D8), then sets gSys's pending word at 0x884 to -1. */
-void run_obj_entry(void)
+void run_obj_entry(u32 arg)
 {
     struct ObjA *obj;
     u32 n;
@@ -606,7 +600,7 @@ void clear_obj_bg_vram(void)
 /* Polled each frame while the world is being set up (task_wait_poll_flag). Returns 1 while a state is
  * still busy (is_state_busy). Once the world is idle it writes 0 to gSys's pending palette-reload word
  * (+0x884: 0 = no palettes to reload) and returns 0. */
-u32 poll_flag_bd0(void)
+u8 poll_flag_bd0(void)
 {
     u8 busy = is_state_busy();
     if (busy != 0)
@@ -1069,8 +1063,6 @@ struct LightCtx
 
 extern struct LightCtx *gUnk_03000F90;
 extern const u8 gTagOb3l[];
-s32 sub_080E5590(u32 tile, u32 extra);
-s32 sub_080E5420(struct MeshFace *face);
 extern u8 gUnk_030003CC[];
 /* Draws a chain of meshes as affine objects. Each mesh position is moved through its chain of
  * transforms; meshes too near or too far are skipped. The vertices are rotated from their source
@@ -1212,9 +1204,9 @@ struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
                 cell[15];
                 cell[15] = pd;
                 if (((u8 *)mesh)[2] & 4)
-                    pal = sub_080E5590(face->unk4, sub_080E5420(face));
+                    pal = sub_080E5590((const u16 *)face->unk4, sub_080E5420(face));
                 else
-                    pal = sub_080E5590(face->unk4, 0);
+                    pal = sub_080E5590((const u16 *)face->unk4, 0);
                 oam->attr0 = (y & 0xFF) | 0x300;
                 oam->attr1 = (x & 0x1FF) | (face->side << 14) | (n << 9);
                 n++;

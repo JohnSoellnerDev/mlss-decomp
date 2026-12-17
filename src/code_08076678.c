@@ -15,6 +15,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -39,8 +40,6 @@ struct ActorPart
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C;
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void obj_release(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 s32 mt19937_next(void);

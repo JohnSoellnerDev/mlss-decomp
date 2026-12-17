@@ -10,6 +10,7 @@
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
 #include "text/text_window.h"
+#include "system/agb_main.h"
 
 struct MarkerFlagBits
 {
@@ -51,9 +52,7 @@ u32 rand_below(u32 range, u32 seed);
 
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
-void set_slot_value(u32 id, s32 value);
 u8 step_motion(struct ActionObj *obj);
-void sound_stop_song(u32 song);
 u8 candidates_advance_progress(struct ActionObj *obj);
 
 u8 anim_dispatch(struct ActionPart *part, u32 mode, u32 arg, u32 arg2);

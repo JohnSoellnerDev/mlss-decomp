@@ -14,6 +14,7 @@
 #include "menu/menu_objects.h"
 #include "menu/menu_screen.h"
 #include "scene/scene_obj.h"
+#include "actor/actor_candidates.h"
 
 struct StatusChild
 {
@@ -37,14 +38,8 @@ void heap_free_b(void *p);
 void task_remove(void *node, u32 kind);
 void task_insert(void *node, u8 kind);
 
-u8 step_motion(struct Part *obj);
-void set_motion_from_value(struct Part *obj, u32 value);
 void set_slot_value(u32 id, s32 value);
-void set_motion_start(struct Part *obj, u32 speed);
-void place_targets(struct Part *obj, s32 x, s32 y, s32 z, s32 w);
-u8 candidates_advance_progress(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct Part *obj);
 
 
 /* Destructor of the status screen task: clears its class, runs the pending callbacks, frees the
@@ -96,17 +91,17 @@ u32 set_state_motion_begin(struct Part *obj)
  * to whole units) plus 0x28 on the first axis, starts a 0x280 motion and moves on to motion_step_1. */
 void motion_begin(struct Part *obj)
 {
-    place_targets(obj, obj->link->baseA / 0x100 + 0x28, obj->link->baseB / 0x100, 0, 0x100);
-    set_motion_start(obj, 0x280);
+    place_targets((struct Actor *)obj, obj->link->baseA / 0x100 + 0x28, obj->link->baseB / 0x100, 0, 0x100);
+    set_motion_start((struct Actor *)obj, 0x280);
     obj->state = motion_step_1;
 }
 
 /* Motion state 1: once step_motion reports the current move done, sets up the motion with value 0xA and moves on to motion_step_2. */
 void motion_step_1(struct Part *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
-        set_motion_from_value(obj, 0xA);
+        set_motion_from_value((struct Actor *)obj, 0xA);
         obj->state = motion_step_2;
     }
 }
@@ -116,10 +111,10 @@ void motion_step_1(struct Part *obj)
    returns it to the default object list and moves it on to motion_step_3. */
 void motion_step_2(struct Part *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
-        place_targets(obj, obj->link->baseA / 0x100, obj->link->baseB / 0x100, 0, 0x100);
-        set_motion_start(obj, 0x300);
+        place_targets((struct Actor *)obj, obj->link->baseA / 0x100, obj->link->baseB / 0x100, 0, 0x100);
+        set_motion_start((struct Actor *)obj, 0x300);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->state = motion_step_3;
     }
@@ -130,10 +125,10 @@ void motion_step_2(struct Part *obj)
    leaves the object list, and its state moves on to motion_end. */
 void motion_step_3(struct Part *part)
 {
-    if (step_motion(part) == 0)
+    if (step_motion((struct Actor *)part) == 0)
     {
-        place_targets(part, part->owner->unkD8 / 0x100, part->owner->unkDC / 0x100, part->owner->unkE0 / 0x100, 0x100);
-        set_motion_start(part, 0x380);
+        place_targets((struct Actor *)part, part->owner->unkD8 / 0x100, part->owner->unkDC / 0x100, part->owner->unkE0 / 0x100, 0x100);
+        set_motion_start((struct Actor *)part, 0x380);
         obj_list_remove((struct SpriteObj *)part);
         part->state = motion_end;
     }
@@ -143,7 +138,7 @@ void motion_step_3(struct Part *part)
    stopped, resets its sprite action (-1, -1) and clears its state handler. */
 void motion_end(struct Part *obj)
 {
-    u8 moving = step_motion(obj);
+    u8 moving = step_motion((struct Actor *)obj);
 
     if (moving == 0)
     {
@@ -170,7 +165,7 @@ void part_launch_a(struct Part *obj)
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         part_child_flags(obj, shot);
-        shot->callback68 = on_arrive;
+        shot->callback68 = (void (*)(struct Part *))on_arrive;
         shot->link6C = obj->link6C;
         target = obj->link;
         shot->link = target;
@@ -211,7 +206,7 @@ void part_launch_b(struct Part *obj)
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         part_child_flags(obj, shot);
-        shot->callback68 = on_arrive;
+        shot->callback68 = (void (*)(struct Part *))on_arrive;
         shot->link6C = obj->link6C;
         shot->link = obj->link;
         obj_list_push_default((struct SpriteObj *)shot);

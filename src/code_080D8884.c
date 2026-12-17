@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/object_states.h"
 #include "hero/pair_tracked.h"
+#include "system/agb_main.h"
 
 struct PartBits
 {
@@ -97,8 +98,6 @@ extern struct World *gWorld;
 extern u8 gRoom149Layer0[];
 extern u8 gText[];
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 u8 step_motion(struct ActorObj *obj);
 void step_motion_checked(struct ActorObj *obj);

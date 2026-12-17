@@ -18,7 +18,7 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode);
 void menu_cursor_update(struct MenuList *menu);
 void menu_list_build(struct MenuList *menu);
 void obj_view_frame(struct ViewOwner *ctx);
-u32 sub_081302BC(struct MenuSub *menu);
+u8 sub_081302BC(struct MenuSub *menu);
 void sub_081302D4(struct MenuSub *obj);
 void sub_081302FC(struct MenuSub *menu);
 void *init_menu_sub_view(void *sub, u8 prio, u32 data);

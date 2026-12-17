@@ -284,7 +284,7 @@ u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *args)
 
 /* Script command: puts an object into the given slot of the owner's list (loading it and its
    tween sprite), sets its tween animation and sprite parameters, and updates the owner's object state. */
-u8 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
+u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
 {
     u8 *sprite;
 

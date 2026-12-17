@@ -13,6 +13,8 @@
 #include "field/obj_flags.h"
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_state.h"
+#include "enemy/enemy_motion.h"
+#include "text/text_window.h"
 
 struct Enemy;
 
@@ -110,12 +112,8 @@ struct Enemy58
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void enemy_approach_partner(void);
 void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void collide_react(struct Owner *owner, struct Enemy *ent, struct Enemy *bro, u32 speed, u32 a, s32 b, s32 c, u32 d, u32 e);
-void start_z_move(struct Enemy *obj, s32 z, u16 speed, u8 rel, s32 zLimit);
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg zero);
-u16 angle_of_vector16(s32 x, s32 y);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 extern const u8 gFrameAttrTable[];
 
@@ -130,13 +128,9 @@ static inline struct Enemy *enemy_target_partner(struct Owner *owner)
         return *(struct Enemy **)((u8 *)owner + found * 4 + 0x28);
     return *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
 }
-void obj_box_to_stack(s16 *out, struct Enemy *obj, u16 flags, u16 index);
 u8 point_in_box(s16 *bounds, struct Enemy *obj, s32 zMaxIn, s32 zMinIn);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
-u8 z_approach(struct Enemy *ent);
-u8 step_pos_xy_plain(struct Enemy *ent);
-void load_box_oriented(s16 *out, struct Enemy *obj, u32 flags, u32 offset);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 
 
@@ -207,7 +201,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
         start_move_to(ent, tx, ty, speed, flag);
         ent->vx /= 2;
         ent->vy /= 2;
-        start_z_move(ent, partner->z + partner->dz, speed, 0, hop->hopStartZ + hop->hopStartDz);
+        start_z_move((struct Obj *)ent, partner->z + partner->dz, speed, 0, hop->hopStartZ + hop->hopStartDz);
         dx = tx - ent->x;
         adx = dx < 0 ? -dx : dx;
         dy = ty - ent->y;
@@ -233,7 +227,6 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 }
 
 void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out);
-u32 enemy_edge_limit_check(u32 r0, struct Enemy *ent, s32 a2, s32 a3, s32 z);
 void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     s32 h0;
@@ -242,7 +235,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     u8 *tile;
     u32 dir;
 
-    if (z_approach(ent) == 0)
+    if (z_approach((struct Obj *)ent) == 0)
     {
         ent->unk2F4 = 0;
         ent->unk2EC = ent->z + ent->dz;
@@ -676,7 +669,7 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
  * enemy's sensor[4] flag is set and the partner lies in its inner box (0x12).
  * Returns 0 when there is no active partner.
  */
-u32 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
+u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
 {
     u8 partnerIndex;
     s16 sensorBox[8];
@@ -895,8 +888,8 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             ent->vy = 0;
         }
     }
-    step_pos_xy_plain(ent);
-    stillMoving = z_approach(ent);
+    step_pos_xy_plain((struct Obj *)ent);
+    stillMoving = z_approach((struct Obj *)ent);
     if (stillMoving == 0)
     {
         ((struct Bit6 *)&ent->unk20D)->bit6 = 1;
@@ -939,15 +932,13 @@ void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out
     strength = ((u16 *)table)[pick];
     pick = rand_below(2, mt19937_next());
     offset = ((u16 *)table)[pick + 0x18];
-    collide_react(owner, ent, partner, offset, strength, (s8)table[0x40], (s8)table[0x41], 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, offset, strength, (s8)table[0x40], (s8)table[0x41], 0x22, 0);
     *out = (EnemyFn)enemy_run_until_contact;
 }
 
 
 
 void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void tick_store(void);
-u8 step_pos_xy(struct Enemy *ent);
 /* Runs an enemy forward until it reaches its next move: it bounces off a sensor box it
  * would enter, starts its approach when the partner is in reach, or otherwise counts down
  * its wait timer and picks a random kick timing when its step is blocked. Sets the next
@@ -997,7 +988,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
             {
                 pick = rand_below(4, mt19937_next());
                 wait->timerB = ((u16 *)timer_table)[pick + 0x14];
-                out[0] = tick_store;
+                out[0] = (EnemyFn)tick_store;
                 out[3] = (EnemyFn)enemy_kick_after_probe;
                 return;
             }
@@ -1010,11 +1001,11 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
     {
         wait->timer--;
     }
-    if (step_pos_xy(ent) == 0)
+    if (step_pos_xy((struct Obj *)ent) == 0)
     {
         pick = rand_below(4, mt19937_next());
         wait->timerB = ((u16 *)timer_table)[pick + 0x14];
-        out[0] = tick_store;
+        out[0] = (EnemyFn)tick_store;
         out[3] = (EnemyFn)enemy_kick_after_probe;
     }
 }
@@ -1047,7 +1038,7 @@ void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     entry = (u8 *)((u32)(choice * 2) + (u32)rec);
     speed = *(u16 *)(entry + 0x2A);
     z = ent->z + ent->dz + *(u16 *)(entry + 0x22);
-    start_z_move(ent, z, speed, 0, 0);
+    start_z_move((struct Obj *)ent, z, speed, 0, 0);
     if (find_active_entry(owner, &found) != 0)
     {
         partnerIdx = found;
@@ -1070,5 +1061,5 @@ void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     }
     obj_set_cell_coord((struct FieldObj *)ent, cell, 7);
     ((struct Mode3 *)&ent->unk214)->mode = 0;
-    *out = enemy_approach_partner;
+    *out = (EnemyFn)enemy_approach_partner;
 }

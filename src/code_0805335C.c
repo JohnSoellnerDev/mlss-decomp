@@ -10,6 +10,8 @@
 #include "scene/obj_blocks.h"
 #include "scene/scene_obj.h"
 #include "scene/sprite_nodes.h"
+#include "scene/scene_overlay.h"
+#include "system/save_game.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -73,7 +75,6 @@ extern u8 *gBgRequestPtr;
 extern const u8 gBoxStyleSizes[];
 extern const u8 gTagSceneObj[];
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void scene_start_task(void *node, u32 kind, const void *tag, u32 arg);
 void window_anim_step(void *window);
 extern const u8 gLangBoxSizes[];
 extern const u8 gText[];
@@ -520,10 +521,7 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
 #define LANG_RESET 7
 
 void set_slot_value(u32 slot, u32 value);
-u16 save_blocks_write(u16 first, u16 size);
-void init_save_buffer(void);
 void dma_copy_or_queue(const void *src, void *dst, u32 count, u32 mode, u32 extra);
-void scene_create(void *scene, u32 kind, const void *tag);
 
 /* TextboxObj of the save screen (textbox_step): unk3C is the next save block to write */
 struct SaveTextbox
@@ -733,7 +731,7 @@ void textbox_step(struct TextboxObj *obj)
 }
 
 /* Set up a textbox task: its font tiles and palette, the voice/text player for the box's language, and the box's tilemap (a 16-row window centred in the 30-column screen). */
-struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind)
+struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *tag)
 {
     u32 zero_word;
     void *tiles;
@@ -891,7 +889,7 @@ void textbox_update(struct TextboxObj *obj)
             *(u16 *)0x02000050 = 0;
             task_remove(obj, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 2);
+        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 2);
         break;
     }
     }
@@ -1142,9 +1140,6 @@ extern u16 gUnk_02000400[];
 extern vu16 gUnk_02000018;
 extern vu16 gUnk_0200001C;
 void sub_0800063C(void);
-void *rom_table_entry(u32 idx, s32 *size);
-u8 save_slot_in_use(void);
-u32 area_table_lookup_081240AC(u16 entry);
 void set_slot_target(u32 idx, u32 value, u32 mode);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
@@ -1205,13 +1200,13 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     child->owner14 = (u8 *)obj;
     gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
     slots = 0;
-    src = rom_table_entry(0x25, NULL);
+    src = (void *)rom_table_entry(0x25, NULL);
     gUnk_03000C84(src, gfx);
     cpu_fast_set(gfx, (void *)0x06004000, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
-    src = rom_table_entry(0x2D, NULL);
+    src = (void *)rom_table_entry(0x2D, NULL);
     gUnk_03000C84(src, gfx);
     cpu_fast_set(gfx, (void *)0x0600C800, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
-    src = rom_table_entry((gSys[0x888] & 6) == 0 ? 0x2B : 0x2C, &size);
+    src = (void *)rom_table_entry((gSys[0x888] & 6) == 0 ? 0x2B : 0x2C, &size);
     {
         u32 n = (size / 4) & 0x1FFFFF;
 
@@ -1220,7 +1215,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     ((struct SysBlock *)gSys)->unk2 = 0xFFFF;
     gUnk_03000C84(gGameOverTextEnEs, gfx);
     cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1(gGameOverTextEnEs) / 4) & 0x1FFFFF);
-    src = rom_table_entry(6, NULL);
+    src = (void *)rom_table_entry(6, NULL);
     gUnk_03000C84(src, gfx);
     refresh_hud_tiles((u32)gfx);
     cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);

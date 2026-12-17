@@ -28,9 +28,9 @@ struct VarCmd;
 
 /* Text window with its slot tile uploads, text layout, and the heap for text records. */
 
-void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h);
-void upload_box_frame(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h);
-void dma_tile_upload(struct ObjWithState *obj, u32 target, u16 x, u16 y, u8 w, u8 h);
+void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
+void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
+void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
 void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
 void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec);
 void *init_slot_table(void **tablePtr);
@@ -43,7 +43,7 @@ void text_state_free(void);
 void text_state_alloc(void);
 void text_window_close(void);
 void text_window_open(void);
-void update_slot_bounds(u8 **table, u8 idx);
+void update_slot_bounds(u8 **table, u32 idx);
 u32 slot_countdown(u8 **table, u8 idx, u32 unused2, u32 extra);
 void slot_obj_clear(u8 **table, u8 idx, u32 a, u32 b);
 void free_ptr_pair(void **slot, u32 flags);
@@ -64,13 +64,13 @@ void free_list_move(struct FreeListState *st, u32 blockStart);
 u32 free_list_alloc(struct FreeListState *st, u32 wanted);
 void free_text_pair(struct TextPair *pair, u32 flags);
 struct FreeListState *build_record_chain(struct FreeListState *state, u32 start, u32 size, u32 count);
-u32 angle_of_vector16(s32 x, s32 y);
+u16 angle_of_vector16(s32 x, s32 y);
 void unknown_thumb_080e9e2e(s16 slot, s16 field, u16 bitIndex);
 void sub_080E9EC4(s16 slot, s16 field, u16 bitIndex);
 u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kind);
 u8 test_flag(u8 *table, u8 *tableB, u16 flag);
 void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value);
-u32 read_var(u16 id);
+u16 read_var(u16 id);
 void write_var(u16 id, u16 value);
 void free_var_block(void);
 void alloc_var_block(void);
@@ -147,7 +147,7 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj);
 void update_owner_objects(u8 *owner);
 void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *other);
 void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg);
-u8 step_effect_slot(u8 *owner, u32 index, u8 *state);
+u32 step_effect_slot(u8 *owner, u32 index, u8 *state);
 u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args);
 u32 effect_entry_step(u8 *owner, u8 *ent, struct ScriptThread *rec, u32 *args, u8 cur);
 

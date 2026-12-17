@@ -191,7 +191,7 @@ static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, 
  * and when both bros are active the partner's part is loaded with the matching image too. In
  * state 4 the mode comes from the head's image entry. Then the image is loaded and the part of
  * obj, or of every member of its ring, is updated. */
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags)
+void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
 {
     struct SpriteRec *part;
     struct SpriteNode *node;
@@ -1144,7 +1144,7 @@ struct PartObj *init_sprite_object(struct PartObj *obj)
  * archive entry gGlyphIndexTable[0] (0x2C0 bytes of tiles) to 0x06008000, copies the six
  * palettes of entry [9] (or [10] when the alternate palettes are on) into BG palette banks
  * 8-13 (gUnk_02000180) and marks those banks for upload. */
-void load_vram_tiles(void)
+void load_vram_tiles(void *p)
 {
     u32 archiveIndex;
     u32 *entryOfs;

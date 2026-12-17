@@ -7,6 +7,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 #define ACTOR_POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
@@ -41,8 +42,6 @@ struct ActorPart
 
 u32 lookup_slot(struct ActorObj *obj);
 u32 lookup_link_slot(struct ActorObj *obj);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 void on_arrive(struct ActorObj *obj);

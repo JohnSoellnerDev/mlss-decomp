@@ -11,6 +11,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
+#include "scene/zone_hits.h"
 
 struct Enemy
 {
@@ -114,10 +115,8 @@ struct CellMode12
     u8 rest : 5;
 };
 
-u8 point_in_box(s16 *box, struct Enemy *obj, s32 x, s32 y);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-s32 find_active_entry(struct Enemy *owner, u8 *idx);
 extern u8 gUnk_02000001[];
 
 /* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's
@@ -130,12 +129,12 @@ void hit_active_entry(struct Enemy *owner, struct Enemy *ent, u32 *out)
     struct Enemy *partner;
     s32 z;
 
-    if ((u8)find_active_entry(owner, &idx))
+    if ((u8)find_active_entry((u8 *)owner, &idx))
     {
         partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
         obj_box_to_stack(box, ent, 0x22, 0);
         z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->dz, 0x100);
-        if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
+        if (point_in_box(box, (struct SceneObj *)partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
             *out = (u32)enemy_pick_entry_sprite;
         }
@@ -256,7 +255,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
         }
         return;
     }
-    if (!(u8)find_active_entry(owner, &heroIdx))
+    if (!(u8)find_active_entry((u8 *)owner, &heroIdx))
     {
         ((struct Flags8 *)&obj->unk1D8)->bit0 = 0;
         return;
@@ -331,7 +330,6 @@ void snap_to_linked(struct Enemy *ent)
     }
 }
 
-u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 extern const u8 gFrameAttrTable[];
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg flag);
@@ -388,7 +386,7 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     u8 *params;
 
     paramsPtr = &obj->unk1B0;
-    if ((u8)find_active_entry(owner, &idx))
+    if ((u8)find_active_entry((u8 *)owner, &idx))
     {
         target = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
         params = *paramsPtr;
@@ -401,7 +399,7 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
         box[1] = (s8)params[0x2B] << 4;
         box[3] = (s8)params[0x2C] << 4;
         box[5] = (s8)params[0x2D] << 4;
-        if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)obj, (struct SceneObj *)target, box[4], box[5]))
         {
             *slot = (u32)face_entry;
             return;
@@ -445,7 +443,7 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
 
     motion = (u8 *)obj + 0x58;
     params = (u8 *)obj + 0x100;
-    entryIdx = (u8)find_active_entry(owner, &entryIdx) ? entryIdx : ((u32)owner->unk208 << 30) >> 31;
+    entryIdx = (u8)find_active_entry((u8 *)owner, &entryIdx) ? entryIdx : ((u32)owner->unk208 << 30) >> 31;
     target = *(struct Enemy **)((u8 *)owner + entryIdx * 4 + 0x28);
     if (*(motion + 0x17E) & 0xC)
     {
@@ -516,7 +514,7 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     u8 *params;
 
     base = (u8 *)obj + 0x58;
-    if ((u8)find_active_entry(owner, &idx))
+    if ((u8)find_active_entry((u8 *)owner, &idx))
     {
         target = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
         params = obj->unk1B0;
@@ -529,7 +527,7 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
         box[1] = (s8)params[0x2B] << 4;
         box[3] = (s8)params[0x2C] << 4;
         box[5] = (s8)params[0x2D] << 4;
-        if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)obj, (struct SceneObj *)target, box[4], box[5]))
         {
             ((struct Flags8 *)&obj->unk20D)->bit2 = 0;
             *slot = (u32)face_entry;
@@ -581,7 +579,7 @@ void face_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler)
     u32 cell;
 
     beh = (u8 *)obj + 0x58;
-    targetIdx = (u8)find_active_entry(owner, &targetIdx) ? targetIdx : ((u32)owner->unk208 << 30) >> 31;
+    targetIdx = (u8)find_active_entry((u8 *)owner, &targetIdx) ? targetIdx : ((u32)owner->unk208 << 30) >> 31;
     target = *(struct Enemy **)((u8 *)owner + targetIdx * 4 + 0x28);
     flags_obj_set_mode((struct FieldObj *)obj, 0x28);
     dx = target->posX - obj->posX;
@@ -646,7 +644,7 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
     s32 wait;
 
     ai = (u8 *)obj + 0x58;
-    targetIdx = (u8)find_active_entry(leader, &targetIdx) ? targetIdx : ((u32)leader->unk208 << 30) >> 31;
+    targetIdx = (u8)find_active_entry((u8 *)leader, &targetIdx) ? targetIdx : ((u32)leader->unk208 << 30) >> 31;
     target = *(struct Enemy **)((u8 *)leader + targetIdx * 4 + 0x28);
     if (*(u16 *)(ai + 0x17C) != 0xC)
     {
@@ -971,7 +969,7 @@ void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
 
     body = (u8 *)obj + 0x58;
     shot = obj->unk344;
-    if ((u8)find_active_entry(parent, &idx))
+    if ((u8)find_active_entry((u8 *)parent, &idx))
     {
         target = *(struct Enemy **)((u8 *)parent + idx * 4 + 0x28);
         vxp = &target->vx;

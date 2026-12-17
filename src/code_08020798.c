@@ -312,7 +312,7 @@ void fill_record_08f4(struct RecordSource *src)
  * (gUnk_03000D48, with its entry points gUnk_03000D4C / gUnk_03000D50) and every loaded
  * sprite-command handler (gUnk_03000D58[i] where bit i of gUnk_03000D70 is set, its Thumb bit
  * removed to get the block back), then marks them all unloaded. */
-void release_timers_0908(void)
+void release_timers_0908(void *arg)
 {
     s32 i;
     u32 *handler;
@@ -550,7 +550,7 @@ void unlink_d54(struct ObjNode *obj)
     }
 }
 
-struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
+struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
 {
     struct ObjListHead *list;
     struct ObjNode *obj;
@@ -683,7 +683,7 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, s32
 // Gives an object the sprite of table entry `index` in `bank` (an index above 0xFFF names its
 // own bank): frees the object's old blocks, looks up the entry's record, graphics data, palette
 // and part list, works out how many tiles and bytes the object needs, and allocates its blocks.
-void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, s32 withSize, s32 tiles, s32 unused, s32 size, s32 index2)
+void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2)
 {
     u32 entryWord;
     u32 noData;

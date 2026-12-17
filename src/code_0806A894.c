@@ -7,6 +7,7 @@
 #include "actor/partner_link.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -21,8 +22,6 @@ struct ActorPart
 extern u32 gUnk_03000E3C;
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);

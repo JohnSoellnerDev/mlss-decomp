@@ -11,7 +11,7 @@ struct Obj;
 void obj_update_entities(struct EntObj *obj);
 void process_obj_entries(struct EntObj *obj);
 u32 obj_collision_mask(struct Obj *owner, u32 idx);
-u32 obj_test_mode(struct Obj *obj, u32 mode);
+u8 obj_test_mode(struct Obj *obj, u32 mode);
 u32 obj_sequence_step(struct Obj *obj);
 
 #endif /* GUARD_SCENE_ENTITY_UPDATE_H */

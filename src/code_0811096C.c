@@ -13,6 +13,8 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
+#include "actor/actor_candidates.h"
+#include "system/agb_main.h"
 
 /* ActionRecord.flags: the current animation has finished. */
 #define ACTION_RECORD_ANIM_DONE 0x08
@@ -20,22 +22,12 @@
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
-u8 step_motion(struct ActionObj *obj);
-void sound_stop_song(u32 song);
-void wait_for_index(struct ActionObj *obj);
-void set_slot_value(u32 id, s32 value);
-void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct ActionObj *obj, s32 speed);
-void set_motion_from_value(struct ActionObj *obj, s32 value);
-u8 candidates_advance_progress(struct ActionObj *obj);
-u32 lookup_part(struct ActionObj *obj);
-u32 lookup_link_slot(struct ActionObj *obj, struct ActionObj *other);
 
 /* Steps the object's motion; once it has finished, starts sprite action 8, sets the record's mode
  * bits to 1, and moves on to end_action_clear. Until then it does nothing. */
 void wait_move_then_action_8(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -47,10 +39,10 @@ void wait_move_then_action_8(struct ActionObj *obj)
  * sets the motion to 0x28, stops song 0x112 and moves on to wait_progress_then_action_11. */
 void wait_move_then_start_progress(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
-        set_motion_from_value(obj, 0x28);
+        set_motion_from_value((struct Actor *)obj, 0x28);
         sound_stop_song(0x112);
         obj->state = wait_progress_then_action_11;
     }
@@ -61,7 +53,7 @@ void wait_move_then_start_progress(struct ActionObj *obj)
  * position (in whole pixels) and moves on to start_progress_30_then_wait. */
 void wait_move_then_place_base(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -75,7 +67,7 @@ void wait_move_then_place_base(struct ActionObj *obj)
  * stops song 0x11B and clears the state so the object does nothing more. */
 void wait_move_then_clear(struct ActionObj *obj)
 {
-    u8 busy = step_motion(obj);
+    u8 busy = step_motion((struct Actor *)obj);
 
     if (busy == 0)
     {
@@ -92,7 +84,7 @@ void wait_child_then_progress(struct ActionObj *obj)
     if (obj->child->record->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj->child, 0, 0, 0);
-        set_motion_from_value(obj, 0xC);
+        set_motion_from_value((struct Actor *)obj, 0xC);
         set_slot_value(0x10F, -1);
         obj->state = wait_child_then_place;
     }
@@ -102,7 +94,7 @@ void wait_child_then_progress(struct ActionObj *obj)
  * stops song 0x112 and moves on to set_step_counter_12. */
 void wait_move_then_action_15(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -115,7 +107,7 @@ void wait_move_then_action_15(struct ActionObj *obj)
  * spawns effect 0x215C at the actor's base position, and moves on to start_progress_30_then_wait_b. */
 void wait_move_then_place_base_b(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -165,7 +157,7 @@ void wait_progress_then_action_11(struct ActionObj *obj)
         flags = obj->record->flags;
         obj->record->flags = flags | 0x10;
     }
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -180,7 +172,7 @@ void start_progress_30_then_wait(struct ActionObj *obj)
     if (obj->record->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xE, 0, 0);
-        set_motion_from_value(obj, 0x1E);
+        set_motion_from_value((struct Actor *)obj, 0x1E);
         obj->state = wait_progress_then_action_7;
     }
 }
@@ -211,7 +203,7 @@ void start_progress_30_then_wait_b(struct ActionObj *obj)
     if (obj->record->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xE, 0, 0);
-        set_motion_from_value(obj, 0x1E);
+        set_motion_from_value((struct Actor *)obj, 0x1E);
         obj->state = wait_progress_then_action_7_b;
     }
 }
@@ -228,7 +220,7 @@ void start_action_2_then_wait_b(struct ActionObj *obj)
  * record's mode to 1 and moves on to start_part_place_c. */
 void wait_progress_then_action_7(struct ActionObj *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -247,8 +239,8 @@ void start_place_on_part_44(struct ActionObj *obj)
     {
         struct ActionPart *part = obj->owner->part;
 
-        place_targets(obj, part->targetX / 0x100 + 0x44, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
-        set_motion_start(obj, 0x280);
+        place_targets((struct Actor *)obj, part->targetX / 0x100 + 0x44, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
+        set_motion_start((struct Actor *)obj, 0x280);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         set_slot_value(0x11B, -1);
         obj->state = wait_move_then_action_4;
@@ -277,7 +269,7 @@ void count_down_then_action_16(struct ActionObj *obj)
  * mode to 1 and moves on to start_part_place_b. */
 void wait_progress_then_action_7_b(struct ActionObj *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (candidates_advance_progress((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -293,8 +285,8 @@ void start_place_on_part_44_b(struct ActionObj *obj)
     {
         struct ActionPart *part = obj->owner->part;
 
-        place_targets(obj, part->targetX / 0x100 + 0x44, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
-        set_motion_start(obj, 0x280);
+        place_targets((struct Actor *)obj, part->targetX / 0x100 + 0x44, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
+        set_motion_start((struct Actor *)obj, 0x280);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         set_slot_value(0x11B, -1);
         obj->state = wait_move_then_action_4_b;
@@ -305,7 +297,7 @@ void start_place_on_part_44_b(struct ActionObj *obj)
  * stops song 0x11B and moves on to start_part_place_list. */
 void wait_move_then_action_4(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
@@ -318,7 +310,7 @@ void wait_move_then_action_4(struct ActionObj *obj)
  * stops song 0x11B and moves on to start_part_place. */
 void wait_move_then_action_4_b(struct ActionObj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;

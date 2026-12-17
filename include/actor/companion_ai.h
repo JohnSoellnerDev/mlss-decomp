@@ -107,6 +107,6 @@ void enter_idle_wait(struct CompanionObj *obj, u32 *handlers);
 void init_size_and_pose(struct CompanionObj *obj);
 void spawn_random_offset(struct CompanionObj *obj, u8 kind);
 u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol *box);
-u32 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other);
+u8 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other);
 
 #endif /* GUARD_ACTOR_COMPANION_AI_H */

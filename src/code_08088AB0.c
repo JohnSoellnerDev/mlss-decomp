@@ -17,7 +17,7 @@ extern struct CandMgr *gWorld;
    (offsetA, 2 * start / (start + end)) and a squared part (heightLimit, (end - start) / (start + end)),
    both 8.8 and adding up to 1, and the progress per frame (0x4000 = the whole path, at most 0x600)
    goes to motionStart. Clears the motion-done flag. */
-void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, s32 accel)
+void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
@@ -65,7 +65,7 @@ void set_motion_from_value(struct Actor *obj, s32 value)
 
 /* Advances the actor's motion progress (8.8 fixed point, 0x4000 is the end) by motionStart * motionSpeed
  * / 256, rounded toward zero. Returns 1 while the progress is still below 0x4000, 0 once it has reached it. */
-u32 candidates_advance_progress(struct Actor *actor)
+u8 candidates_advance_progress(struct Actor *actor)
 {
     u16 *progress = (u16 *)&actor->progress;
     s32 step = actor->motionStart * actor->motionSpeed;
@@ -82,7 +82,7 @@ u32 candidates_advance_progress(struct Actor *actor)
 }
 
 /* Sets the object's height step, then its motion offsets (the jump arc, see set_motion_offsets). */
-void set_step_and_offsets(struct Actor *obj, u32 offsets, u16 heightStep)
+void set_step_and_offsets(struct Actor *obj, s32 offsets, s32 heightStep)
 {
     obj->heightStep = heightStep;
     set_motion_offsets(obj, offsets);
@@ -91,7 +91,7 @@ void set_step_and_offsets(struct Actor *obj, u32 offsets, u16 heightStep)
 /* Sets the move's targets. Each of targetX/Y/H packs the destination (to, in pixels) in the high
  * half and the base position (from, baseX/Y/H in 1/256 px, here in pixels) in the low half:
  * (to << 16) | from. Clears heightLimit and progress, and sets motionSpeed when speed > 0. */
-void place_targets(struct Actor *obj, u32 toX, u32 toY, u32 toH, s32 speed)
+void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
     obj->targetX = (toX << 16) | ((obj->baseX / 0x100) & 0xFFFF);
     obj->targetY = (toY << 16) | ((obj->baseY / 0x100) & 0xFFFF);

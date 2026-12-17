@@ -11,12 +11,11 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
+#include "system/agb_main.h"
 
 /* WavePose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;

@@ -21,6 +21,7 @@
 #include "script/scene_task.h"
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
+#include "effect/particle_points.h"
 
 struct OwnerState
 {
@@ -267,8 +268,6 @@ void display_finish(u32 a, s32 b);
 void display_pause(void);
 void obj_detach_active(void *obj);
 u8 sub_obj_running(void *menu);
-u8 world_entry_ready(void);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, void *owner);
 void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void task_spawn_wait_idle(void *obj);
@@ -525,7 +524,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
  * at ptr310 + 0x10) has chosen, as one index, or -1. With a camera target that is its part's byte
  * +0xF4 + 0x11 (only in state_hero_menu_plain), with entry mode 5 (+0x9C) 0x10, otherwise the first
  * of unk343 (+4), unk344 (+7), unk345 (+0x19) and unk342 (+0) that is set (bit 7 clear). */
-u32 world_frame_index(void)
+u32 world_frame_index(struct Owner *owner)
 {
     s32 index;
     u32 entry;
@@ -557,7 +556,7 @@ u32 world_frame_index(void)
 /* Frame index for the world's current entry, or -1 when there is none. While the hero menu is
    open (camera target set) it is the target's frame + 0x11; an entry of kind 5 gives 0x10;
    otherwise it is flags2BF >> 6 unless unk344 bit 7 is set. */
-u32 world_frame_index_b(void)
+u32 world_frame_index_b(struct Owner *owner)
 {
     s32 index;
     u32 entry;
@@ -665,7 +664,7 @@ static inline void bro_recalc_both(void)
     bro_recalc(gWorld->bro2);
 }
 
-u32 change_item_count(u8 index, u16 amount)
+u32 change_item_count(u8 index, s16 amount)
 {
   u8 *entry = gWorld->ownedList;
   u8 *counters = gParty + 0x8A;
@@ -1390,7 +1389,7 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     x = obj->posX / 0x100 + args[2];
     y = obj->posY / 0x100 + args[3];
     z = obj->posZ / 0x100 + args[4];
-    effect_spawn_at(effectId, x, y, z, obj);
+    effect_spawn_at(effectId, x, y, z, (struct ActorObj *)obj);
     return 1;
 }
 

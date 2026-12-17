@@ -1039,7 +1039,7 @@ u32 *flag_word_ptr(u16 flagId)
 
 /* Reads save flag `flagId` (0x000-0x1B5F) from the save block (gUnk_03000FC0, flag words at +0x20).
  * Returns 0 or 1. */
-u32 get_flag_bit(u32 flagId)
+u8 get_flag_bit(u32 flagId)
 {
     u32 packed = flagId << 16;
     u32 bit = (packed & 0x1F0000) >> 16;
@@ -1094,7 +1094,7 @@ void obj_copy_pos_to_shadow(struct TweenObj *obj)
 }
 
 /* Returns 1 when the object is not tweening (TweenObj.unk24 is 0), else 0. */
-u32 obj_is_idle(struct TweenObj *obj)
+u8 obj_is_idle(struct TweenObj *obj)
 {
     u32 idle = 0;
     if (obj->unk24 == 0)
@@ -1150,7 +1150,7 @@ void obj_start_tween(struct TweenObj *obj, u32 x, u32 y, u32 frames, u32 phase2)
 
 /* Puts the tween object at (x, y), 1/256 px, with its tween start and target there too, in pixels
    (x >> 8, y >> 8), and stops any tween (state 0, idle). */
-void obj_set_pos(struct TweenObj *obj, u32 x, u32 y)
+void obj_set_pos(struct TweenObj *obj, s32 x, s32 y)
 {
     obj->unk10 = x;
     obj->unk8 = x;
@@ -1174,7 +1174,7 @@ void free_if_bit0(void *mem, u32 flags)
 
 /* Resets a tween object: stores flags in unk20 and zeroes its position, tween target and start, and
  * the tween state. Returns obj. */
-struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags)
+struct TweenObj *obj_clear(struct TweenObj *obj, u32 flags)
 {
     obj->unk20 = flags;
     obj->unk24 = 0;
@@ -1204,7 +1204,7 @@ u32 cmp_u16_pair_ge(struct Timer *timer)
 
 /* Counts the timer up by one frame toward its limit. Returns 1 once the counter has reached the
  * limit (this tick or earlier), else 0. */
-u32 timer_tick(struct Timer *timer)
+u8 timer_tick(struct Timer *timer)
 {
     u16 counter = timer->counter;
     u16 limit = timer->limit;
@@ -1252,7 +1252,7 @@ void timer_init_default(struct Timer *timer)
 
 /* Returns 1 when all four children in obj are done: a child is done when its unk44 is 0 or its
  * unk40 is 1. Returns 0 as soon as one child is still busy. */
-u32 obj_children_done(u32 *obj)
+u8 obj_children_done(u32 *obj)
 {
     struct PairChild *child;
     u32 done;

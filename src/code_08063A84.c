@@ -8,6 +8,8 @@
 #include "actor/base_moves.h"
 #include "actor/chain.h"
 #include "effect/particle_points.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
 
 struct ActorObj
 {
@@ -98,7 +100,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
 }
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 u32 query_contact(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
@@ -109,15 +110,12 @@ void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_list_push_arg(struct ActorObj *obj, u32 arg);
 extern u8 gSys[];
-u8 poll_spline_path(u32 buf, s32 *x, s32 *h);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 extern s32 gUnk_03000E40;
 extern s32 gUnk_03000E44;
 void obj_stop(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
-void heap_free_b(void *p);
 extern u32 gUnk_03000E18;
-void set_slot_value(u32 id, s32 value);
 u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 mt19937_next(void);
@@ -131,7 +129,7 @@ void obj_poll_anim(struct ActorObj *obj)
     /* Each frame takes the next point of the object's path (gUnk_03000E18, the anim
        record) into the object's position and places it on screen; when the path is
        done, frees the record and releases the object. */
-    if (poll_spline_path(gUnk_03000E18, &gUnk_03000E40, &gUnk_03000E44) == 1)
+    if (poll_spline_path((struct SplinePath *)gUnk_03000E18, &gUnk_03000E40, &gUnk_03000E44) == 1)
     {
         x = gUnk_03000E40;
         obj->posX = x;

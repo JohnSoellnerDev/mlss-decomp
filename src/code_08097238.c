@@ -6,6 +6,7 @@
 #include "hero/pair_setup.h"
 #include "hero/partner_chase.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 #define ANIM_SET_HERO_A 0x2022
 #define ANIM_SET_HERO_B 0x2051
@@ -170,14 +171,9 @@ extern u8 *gParty;
 extern u8 *gWorkBuf;
 extern u8 gSys[];
 
-u8 step_motion(struct Actor *obj);
-void state_stack_advance_progress(struct Actor *obj);
 
-void schedule_pose_task(struct Actor *partner);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void place_targets(struct Actor *obj, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct Actor *obj, u32 value);
 
 
 static inline void child_place(struct Actor *child, struct Actor *src, struct Actor *partner)
@@ -660,7 +656,6 @@ void spawn_child_on_visible(struct Actor *obj)
     }
 }
 
-void set_motion_start(struct Actor *obj, u32 speed);
 
 static inline void *walk_focus(void)
 {
@@ -1101,8 +1096,6 @@ void pair_sum_offsets(struct Actor *obj)
     obj->state = follow_focus_settle;
 }
 
-void place_targets(struct Actor *obj, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct Actor *obj, u32 value);
 /* Ends a hero's follow move: sets hero A's (0x2027) or hero B's (0x2056) action and pose mode 1; when
    the hero is in mode 2 or 4, it jumps to its target (whole pixels plus its offsets, 10 to the right
    for the World.unk7C hero and 14 for the other) with an arc 14 pixels high, at speed 0x200. Then

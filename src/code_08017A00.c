@@ -6,6 +6,8 @@
 #include "scene/scene_overlay.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
+#include "system/save_game.h"
+#include "text/window.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000014[];
@@ -38,8 +40,6 @@ void sub_081DE848(void);
 void mt19937_seed(u32 state, u32 seed);
 void mem_routines_init(u8 *buf);
 void math_routines_init(u8 *buf);
-u8 save_data_verify(void);
-void textbox_create(void *p, u32 kind, const u8 *tag);
 void queue_player_volume(u32 idx, u32 level);
 void queue_player_word(u32 idx, u32 level);
 

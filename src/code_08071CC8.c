@@ -12,6 +12,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
+#include "system/agb_main.h"
 
 struct Bits7F
 {
@@ -21,8 +22,6 @@ struct Bits7F
     u8 bit7 : 1;
 };
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 
 u32 mt19937_next(void);
 

@@ -7,6 +7,7 @@
 #include "scene/obj_blocks.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "system/agb_main.h"
 
 /* The buffered copy of the I/O registers (gBgRequestPtr), offsets as in the I/O area. */
 struct IoShadow
@@ -212,8 +213,6 @@ extern u8 *gTrackDataPtrs[];
 extern const u8 gSlotBankTable[];
 extern u8 status_hblank_scroll_irq[];
 
-void set_slot_value(u32 id, s32 value);
-void set_irq_callback(u32 kind, void *cb);
 u32 rand_below(u32 range, u32 seed);
 u32 mt19937_next(void);
 void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
@@ -221,16 +220,9 @@ void voice_set_data_ptr(void *voice, u8 a, u8 b, void *ptr);
 u32 track_run(void *track);
 void sub_08115F54(void *sub, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
-void sound_stop_song(u32 song);
-void slot_reset(u32 id);
-void set_slot_target(u32 idx, u32 value, s32 mode);
-void set_slot_fields(u32 idx, u8 level, u8 period);
-void set_flags_2_3(void *p);
 void menu_entry_mark_2(void *table, u32 idx);
 void menu_entry_mark_1(void *table, u32 idx);
 u32 find_entry_code(void *table, u32 key);
-void dma_stop_and_reset(void);
-void dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
 
 /* Frame step of the status screen: the blend fade of the current mode, the two palette fades,
  * the screen's state (0: start the map, 1: run the script, 2: wait for a key), the text track,

@@ -10,9 +10,8 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
+#include "system/agb_main.h"
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 
 extern u32 gUnk_03000E3C;
 extern struct WaveWorld *gWorld;

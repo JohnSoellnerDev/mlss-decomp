@@ -10,9 +10,8 @@
 #include "actor/actor_motion.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 
 /* Starts a motion toward the owner's data target at speed 0x200, with the rebuild flag set. It also sets the timer from
    unk9C, adds the object to the default list, plays action 7, clears the pose mode, stops song 0x81, sets slot 0x83 to -1,

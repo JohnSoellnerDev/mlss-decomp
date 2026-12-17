@@ -16,6 +16,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 struct MotionObj
 {
     u8 filler0[0x10];
@@ -34,7 +35,6 @@ struct MotionObj
 };
 
 
-void heap_free_b(void *p);
 extern const u8 gVtDe08[];
 extern const u8 gAppearSubClass[];
 extern const u8 gAppearCallback8Class[];
@@ -188,9 +188,7 @@ struct Pair7A
     u16 b;
 };
 
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
-void sound_stop_song(u32 song);
 
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
 void enter_wait_index_state(struct AppearObj *obj)
@@ -502,7 +500,6 @@ void appear_motion_obj_orbit_step(struct AppearObj *obj)
     }
 }
 
-void sound_stop_song(u32 song);
 /*
  * Motion state set up by obj_pick_follow_mode (mode 3), like appear_motion_obj_orbit_step but
  * around the fixed point (84, 108) px: radius unk84 px in x (its start x minus 84) and 32 px in
@@ -1392,7 +1389,7 @@ void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
 }
 
 /* Multiplies m by a rotation: z first, then x, then y (the ZXY order). Angles are 0-255 for a full turn. */
-void mat4_apply_rotate_zxy(struct Mat4 *m, u32 angleX, u32 angleY, u32 angleZ)
+void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
 {
     struct Mat4 rotX;
     struct Mat4 rotY;
@@ -1430,7 +1427,7 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, u32 angleX, u32 angleY, u32 angleZ)
 
 /* Multiplies m by a rotation of angles x, y, z (256 units to a turn, about the X, Y and Z axes),
  * composed as Ry * Rx * Rz. */
-void mat4_apply_rotate_yxz(struct Mat4 *m, u32 x, u32 y, u32 z)
+void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 rx;
     struct Mat4 ry;

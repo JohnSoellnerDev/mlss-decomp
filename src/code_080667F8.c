@@ -10,6 +10,7 @@
 #include "actor/parts.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -113,8 +114,6 @@ extern struct ActorHeroWorld *gWorld;
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void obj_release(struct ActorObj *obj);
 struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 extern u32 gUnk_03000E3C;

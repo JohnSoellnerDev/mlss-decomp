@@ -7,6 +7,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
+#include "system/agb_main.h"
 
 /* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
 #define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
@@ -18,10 +19,8 @@ extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
 u8 step_motion(struct ActionObj *obj);
-void sound_stop_song(u32 song);
 void obj_release(struct ActionObj *obj);
 void wait_for_index(struct ActionObj *obj);
-void set_slot_value(u32 id, s32 value);
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
 void set_motion_from_value(struct ActionObj *obj, s32 value);

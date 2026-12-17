@@ -15,8 +15,8 @@ struct Vec3;
 
 struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs);
 void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_zxy(struct Mat4 *m, u32 angleX, u32 angleY, u32 angleZ);
-void mat4_apply_rotate_yxz(struct Mat4 *m, u32 x, u32 y, u32 z);
+void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ);
+void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z);
 void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z);
 struct T3dF *t3d_f_init(struct T3dF *f);
 void t3d_node_free(struct T3dNode *node, u32 flags);

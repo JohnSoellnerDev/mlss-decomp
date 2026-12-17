@@ -12,6 +12,8 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "menu/party_stats.h"
+#include "text/text_window.h"
 
 extern u8 *gParty;
 extern u8 *gUnk_03000FF8;
@@ -41,10 +43,6 @@ struct Party
     struct PartyHero members[2];
 };
 
-u32 draw_bro_levels(u8 *screen, u32 oam);
-u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
-u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
 
 /* The object's second group of sprite slot lists (at +0x68: two words, then five lists). */
 struct SlotGroup
@@ -391,7 +389,6 @@ extern const struct LayoutPos gLayoutTable[];
 extern const struct SymbolEntry gSymbolTable[];
 extern u32 gUnk_03000D48;
 extern u8 gUnk_0203FFB8[];
-u16 read_var(u16 id);
 
 // Creates the sprites of the save/status window: the cursor and page sprites, then (when the
 // save has the extra items on) the key marks, the beans and the item sprite, the brother
@@ -742,22 +739,22 @@ u32 draw_party_overview(u8 *screen, u32 oam)
             oam = draw_decimal_sprites(2, value, oam, (u16)(digitX - i * 14), 8, 2, -1, 6);
         }
     }
-    oam = draw_sprite(oam, 0xA9, 8, 0, 2, 0, 0x4A, 2, 1, 0, 0);
-    oam = draw_sprite(oam, 0x60, 0, 0, 1, 3, 0x100, 2, 1, 0, 0);
-    oam = draw_sprite(oam, 0xA0, 0, 0, 0, 2, 0x120, 2, 1, 0, 0);
-    oam = draw_sprite(oam, 0x20, 0, 0, 1, 3, 0x160, 2, 4, 0, 0);
-    oam = draw_sprite(oam, 0xC0, 0, 0, 0, 2, 0x184, 2, 4, 0, 0);
-    oam = draw_sprite(oam, 0xB0, 0x10, 0, 0, 1, 0x180, 2, 4, 0, 0);
-    oam = draw_sprite(oam, 0x72, 0x67, 0, 0, 2, 0x194, 2, 4, 0, 0);
-    oam = draw_sprite(oam, 0x72, 0x87, 0, 1, 1, 0x1A4, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA9, 8, 0, 2, 0, 0x4A, 2, 1, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x60, 0, 0, 1, 3, 0x100, 2, 1, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0, 0, 0, 2, 0x120, 2, 1, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x20, 0, 0, 1, 3, 0x160, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0, 0, 0, 2, 0x184, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xB0, 0x10, 0, 0, 1, 0x180, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x72, 0x67, 0, 0, 2, 0x194, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x72, 0x87, 0, 1, 1, 0x1A4, 2, 4, 0, 0);
     row = 0;
     for (item = 0; item < screen[0x18A]; item++, row++)
     {
         if (item == 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) == 0)
             row++;
         if (screen[0x189] != screen[0x18A] - (nextItem = item + 1))
-            oam = draw_sprite(oam, 8, (s16)(screen[0x18A] * 16 + 0x20 - item * 24), 0, 0, 2, (u16)(0xB0 - row * 16), 2, 3, 0, 0);
-        oam = draw_sprite(oam, 0x10, (s16)(screen[0x18A] * 16 + 0x30 - item * 24), 0, 0, 1, 0x68, 2, 5, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 8, (s16)(screen[0x18A] * 16 + 0x20 - item * 24), 0, 0, 2, (u16)(0xB0 - row * 16), 2, 3, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x10, (s16)(screen[0x18A] * 16 + 0x30 - item * 24), 0, 0, 1, 0x68, 2, 5, 0, 0);
     }
     {
         s32 member;
@@ -766,14 +763,14 @@ u32 draw_party_overview(u8 *screen, u32 oam)
         {
             oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].hp, oam, (u16)(0xA0 - member * 0x60), 0x50, 3, -1, -1);
             oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].hpMax, oam, (u16)(0xC0 - member * 0x60), 0x54, 3, -1, -1);
-            oam = draw_sprite(oam, (s16)(0xB9 - member * 0x60), 0x58, 0, 0, 0, 0x49, 1, 0, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xB9 - member * 0x60), 0x58, 0, 0, 0, 0x49, 1, 0, 0, 0);
             oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].bp, oam, (u16)(0xA0 - member * 0x60), 0x68, 3, -1, -1);
             oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].bpMax, oam, (u16)(0xC0 - member * 0x60), 0x6C, 3, -1, -1);
-            oam = draw_sprite(oam, (s16)(0xB9 - member * 0x60), 0x70, 0, 0, 0, 0x49, 1, 0, 0, 0);
-            oam = draw_sprite(oam, (s16)(0xBC - member * 0x60), 0x2C, 0, 0, 2, (u16)(tiles[member] + 0x20), 3, pals[member], 0, 0);
-            oam = draw_sprite(oam, (s16)(0xBC - member * 0x60), 0x4C, 0, 1, 1, (u16)(tiles[member] + 0x30), 3, pals[member], 0, 0);
-            oam = draw_sprite(oam, (s16)(0x80 - member * 0x60), 0x50, 0, 1, 2, 0xC0, 2, 2, 0, 0);
-            oam = draw_sprite(oam, (s16)(0x80 - member * 0x60), 0x68, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xB9 - member * 0x60), 0x70, 0, 0, 0, 0x49, 1, 0, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xBC - member * 0x60), 0x2C, 0, 0, 2, (u16)(tiles[member] + 0x20), 3, pals[member], 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xBC - member * 0x60), 0x4C, 0, 1, 1, (u16)(tiles[member] + 0x30), 3, pals[member], 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x80 - member * 0x60), 0x50, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x80 - member * 0x60), 0x68, 0, 1, 2, 0xC8, 2, 2, 0, 0);
         }
     }
     return oam;

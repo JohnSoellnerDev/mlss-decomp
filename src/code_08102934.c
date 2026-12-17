@@ -17,6 +17,7 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
+#include "system/agb_main.h"
 
 /* gWorkBuf during the level-up screens: a hero's six stats before the level-up, after it, and the
  * gains (the 16-bit bit-fields store the value before working out the address, as the game does). */
@@ -130,8 +131,6 @@ extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0
 extern u8 *gParty;
 extern const u8 gLevelExpTable[];
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 

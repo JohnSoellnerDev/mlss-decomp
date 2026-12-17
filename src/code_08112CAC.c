@@ -7,6 +7,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
+#include "system/agb_main.h"
 
 struct SceneObj
 {
@@ -62,11 +63,9 @@ struct SceneObj
 
 extern struct SceneWorld *gWorld;
 
-void set_slot_value(u32 id, s32 value);
 void place_targets(struct SceneObj *obj, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct SceneObj *obj, u32 speed);
 u8 step_motion(struct SceneObj *obj);
-void sound_stop_song(u32 song);
 u32 lookup_link_slot(struct SceneObj *obj);
 void effect_from_table_obj(struct SceneObj *obj, s32 index);
 u32 lookup_slot(struct SceneObj *obj, struct SceneObj *other);

@@ -11,6 +11,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
+#include "enemy/enemy_motion.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -113,40 +114,21 @@ struct Enemy
     struct Enemy *body;
 };
 
-void obj_state_run_advance(void);
 void obj_set_stage(struct Enemy *ent, u32 stage);
 void obj_refresh_sub_attr(struct Enemy *ent);
-u8 probe_body_hit(struct Owner *owner, struct Enemy *body, s32 x, s32 y, s32 z, u32 a, u32 b);
 void obj_set_or_add_pos(struct Enemy *ent, s32 x, s32 y, s32 z, u32 a, u32 b);
-s8 collide_react(struct Owner *owner, struct Enemy *ent, struct Partner *partner, u32 speed, u32 dist, s32 chanceX, s32 chanceY, u32 boxFlags, u32 boxIndex);
-s8 collide_wander_diag(u32 unused, struct Enemy *obj, struct Partner *other, u16 size, u16 speed, s8 dirA, s8 dirB, u16 extA, u16 extB);
-void start_wander_b(void);
 extern u8 gUnk_02000001[];
-void obj_box_to_stack(s16 *box, struct Enemy *ent, u32 a, u32 b);
 void set_half_23e(void *obj, s16 v);
 void move_step_handler(void);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg zero);
 void setup_random_offset_state(void);
 u8 find_active_entry(struct Owner *owner, u8 *idx);
-void load_record_fields(struct Enemy *ent, u32 mode);
-void load_hit_box_words(struct Enemy *ent, u32 mode);
-void set_timer_from_table(struct Enemy *ent, u32 index);
 void flags_obj_set_mode(struct Enemy *ent, u32 mode);
-void obj_move_interp(struct Enemy *ent);
-u8 advance_move_step(struct Owner *owner, struct Enemy *ent);
-struct Partner *owner_entry(struct Owner *owner, u16 index);
-void obj_start_move_zero_anchor(struct Enemy *obj, u32 one, u32 a, u32 b);
-void obj_drift_with_cap_step(struct Enemy *ent);
 extern const u8 gFrameAttrTable[];
-void reset_record_fields(struct Enemy *ent);
 void obj_set_sprite_link(struct Enemy *ent, u32 zero);
 void obj_set_active(struct Enemy *ent, u32 zero);
-void run_state_handler(void);
-void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
-u8 step_pos_xy(struct Enemy *ent);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-void tick_store(void);
 u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
 
@@ -391,7 +373,7 @@ void enemy_start_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     else
         partner = *(struct Partner **)((u8 *)owner + owner->flags208.bit1 * 4 + 0x28);
     speed = ((u16 *)table)[rand_below(2, mt19937_next()) + 0x18];
-    collide_react(owner, ent, partner, speed, ((u16 *)table)[side], (s8)table[0x40], (s8)table[0x41], 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, speed, ((u16 *)table)[side], (s8)table[0x40], (s8)table[0x41], 0x22, 0);
     if ((ent->unk242 | ent->unk244) != 0)
     {
         facing = (((s32)((u16)angle_of_vector16(ent->unk242, ent->unk244) + 0x1000)) >> 13) & 7;
@@ -446,7 +428,7 @@ void enemy_walk(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     {
         ent->unk1D4--;
     }
-    if (step_pos_xy(ent) == 0)
+    if (step_pos_xy((struct Obj *)ent) == 0)
     {
         u32 pick = rand_below(4, mt19937_next());
         u32 off = pick << 1;
@@ -529,7 +511,7 @@ void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
   body = ent->body;
   ((struct Flags8 *) (&ent->unk20D))->bit2 = 0;
   obj_set_or_add_pos(body, ent->posX, ent->posY, (ent->unk14 + ent->unk18) + 0x1800, 1, 0);
-  if (probe_body_hit(owner, body, body->posX, body->posY, body->unk14 + body->unk18, 1, 0) != 0)
+  if (probe_body_hit((struct Obj *)owner, (struct Obj *)body, body->posX, body->posY, body->unk14 + body->unk18, 1, (u16 *)0) != 0)
   {
     enemy_start_move(owner, ent, state_out);
     return;
@@ -1173,7 +1155,7 @@ void enemy_body_contact(struct Owner *owner, struct Enemy *ent, u32 *state_out)
         *state_out = 0;
         return;
     }
-    if (probe_body_hit(owner, body, body->posX, body->posY, body->unk14 + body->unk18, 1, 0) != 0)
+    if (probe_body_hit((struct Obj *)owner, (struct Obj *)body, body->posX, body->posY, body->unk14 + body->unk18, 1, (u16 *)0) != 0)
     {
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
@@ -1231,7 +1213,7 @@ void enemy_push_by_mode(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     switch (mode)
     {
     case 0:
-        collide_react(owner, ent, partner, speed, kind, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
+        collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, speed, kind, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
         break;
     case 1:
         {
@@ -1239,18 +1221,18 @@ void enemy_push_by_mode(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 
             if (coin != 0)
             {
-                if (collide_react(owner, ent, partner, speed, kind, (s8)params[0x40], (s8)params[0x41], 0x22, 0) == -1)
-                    collide_react(owner, ent, partner, (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed, 2), kind, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
+                if (collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, speed, kind, (s8)params[0x40], (s8)params[0x41], 0x22, 0) == -1)
+                    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed, 2), kind, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
             }
             else
             {
-                if (collide_wander_diag((u32)owner, ent, partner, speed, kind, params[0x40], params[0x41], 0x22, 0) == -1)
-                    collide_wander_diag((u32)owner, ent, partner, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed, 2), kind, params[0x40], params[0x41], 0x22, 0);
+                if (collide_wander_diag((u32)owner, (struct Obj *)ent, (struct Obj *)partner, speed, kind, params[0x40], params[0x41], 0x22, 0) == -1)
+                    collide_wander_diag((u32)owner, (struct Obj *)ent, (struct Obj *)partner, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed, 2), kind, params[0x40], params[0x41], 0x22, 0);
             }
         }
         break;
     default:
-        collide_wander_diag((u32)owner, ent, partner, speed, kind, params[0x40], params[0x41], 0x22, 0);
+        collide_wander_diag((u32)owner, (struct Obj *)ent, (struct Obj *)partner, speed, kind, params[0x40], params[0x41], 0x22, 0);
         break;
     }
     ((struct Mode3 *)&ent->unk214)->mode = 4;

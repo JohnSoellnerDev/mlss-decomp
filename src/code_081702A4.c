@@ -321,7 +321,7 @@ void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
 /* Fills the empty slots of one group from the back: an empty slot takes the object waiting in its
    pair, which then moves into the slot. The group's counter becomes 8 (and the slot-97 sound is
    claimed) when anything moved, otherwise it is 0 and the sound is released. */
-void obj_fill_slot_group(struct SlotObj *obj, u32 group)
+void obj_fill_slot_group(struct SlotObj *obj, s32 group)
 {
     struct SlotPair *pair;
     u8 *pairBase;

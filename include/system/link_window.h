@@ -19,10 +19,10 @@ void serial_alloc_buffers(u32 unused);
 void serial_realloc_buffers(void);
 void start_scene_or_textbox(void);
 void update_link_slot(void);
-void set_link_slot_mask(u16 mask);
+void set_link_slot_mask(u32 mask);
 struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 data, u16 arg4, u16 index, u8 pal, u8 arg7);
 /* Advances the spline path in the record at gUnk_03000E18; returns 1 while the path runs on. */
-u32 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
+u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
 void vec4_normalize(s32 *v);
 void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ);
 void vec3_normalize_0801B540(s32 *vec);
@@ -41,7 +41,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
 void init_vt_08cdd758_remove(struct AnimTask *obj, u32 kind);
 void timer_draw(struct TimerObj *timer);
 void obj_set_bytes_26_27(u8 *obj, u8 value);
-void timer_set_time(u8 *timer, u8 h, u8 m, s8 s);
+void timer_set_time(u8 *timer, s8 h, s8 m, s8 s);
 void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette);
 void anim_task_free(struct AnimTask *task, u32 prio);
 struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data);

@@ -13,7 +13,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index);
 void obj_refresh_dirty(struct FieldObj *obj);
 /* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's defaults). */
 void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed);
-void obj_init_motion(struct FieldObj *obj, s32 velocity, s32 gravity, s32 airSpeed);
+void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed);
 void motion_obj_step_motion(struct FieldObj *obj);
 void obj_update_state(struct FieldObj *obj);
 void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table);

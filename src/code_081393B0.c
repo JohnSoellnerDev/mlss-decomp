@@ -588,7 +588,7 @@ void load_part_offsets(struct Enemy *obj, s16 index)
  * finished), else 1. A move blocked on X (unk24 bits 3-6) or Y (unk25 bits 3-6) stops obj; if
  * unk2B6 bit 6 (X) or 7 (Y) says so, the move gives up (returns 0) there. While blocked the wait
  * count unk2DE runs down first; otherwise obj takes the move's velocity (unk2D8, unk2DA) again. */
-u32 advance_move_step(void *ctx, struct Enemy *obj)
+u8 advance_move_step(void *ctx, struct Enemy *obj)
 {
     u8 *state = (u8 *)obj + 0x58;
     s32 blocked = 0;

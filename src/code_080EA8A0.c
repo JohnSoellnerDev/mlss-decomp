@@ -8,6 +8,8 @@
 #include "field/obj_tweens.h"
 #include "scene/scene_modes.h"
 #include "script/party_rewards.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
 
 struct ScriptObj
 {
@@ -183,9 +185,6 @@ struct BinaryOpArgs
 };
 
 extern u8 *gUnk_03000FB8;
-void set_link_slot_mask(u32 mask);
-void serial_schedule(u32 a, u32 b, u32 c);
-void set_ramp0_target(u32 a, u32 b);
 extern struct KeyRam gSys;
 extern u8 *gCurObj;
 extern u8 *gParty;
@@ -195,26 +194,11 @@ s32 rand_below(s32 n, u32 value);
 u32 compare_op(void *ctx, u32 op, u32 a, u32 b);
 u32 atan2_angle(s32 x, s32 y);
 void set_var(u32 a, void *b, void *c, u32 d, s32 e, u32 f);
-void poll_keys(void);
 void slot_obj_clear(struct ListEntry **list, u8 index);
-void dma_stop_and_reset(void);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
-void sound_stop_all(void);
-u32 sound_is_playing(u32 song);
 void bump_record(void *st, u32 a1);
-void set_slot_target(u32 a, u32 b, u32 c);
-void slot_set_mode(u32 a, u32 b, u32 c);
-void set_slot_fields(u32 a, u32 b, u32 c);
-void set_slot_fields_45(u32 a, u32 b, u32 c);
 void clear_slot_rect(void *obj, u32 idx);
 void clear_active_slot_rects(void *obj);
 void copy_map_rects(void *obj, u32 arg);
-void slot_reset(u32 a);
-u32 slot_bit_test(u32 a);
-void serial_start_phase_2(void);
-void serial_clear_phase(void);
-void serial_enter_phase_1(void);
 
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
@@ -1198,7 +1182,6 @@ u32 set_cur_obj_29(void *ctx, void *unused, u32 *args)
     return 1;
 }
 
-void timer_set_time(void *obj, s8 h, s8 m, s8 s);
 
 u32 cur_obj_bbf8(void *ctx, void *unused, u32 *args)
 {
@@ -1576,7 +1559,7 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj)
     return 1;
 }
 
-u8 step_effect_slot(u8 *owner, u32 index, u8 *state);
+u32 step_effect_slot(u8 *owner, u32 index, u8 *state);
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
 void decode_stream_run(u8 *record, u32 *buf, u8 *gfx, u8 *vars, u8 *extra, u32 kind);
@@ -1866,7 +1849,7 @@ void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
     }
 }
 
-u8 step_effect_slot(u8 *owner, u32 index, u8 *state)
+u32 step_effect_slot(u8 *owner, u32 index, u8 *state)
 {
     struct ScriptObj *slot = (struct ScriptObj *)state;
     struct EffectSlotState *st;

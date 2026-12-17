@@ -7,6 +7,7 @@
 #include "actor/actor_candidates.h"
 #include "actor/part_flight.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -15,8 +16,6 @@ static inline void part_child_flags(struct Part *obj, struct Part *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void sound_stop_song(u32 id);
-void set_slot_value(u32 id, s32 value);
 void obj_release(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 

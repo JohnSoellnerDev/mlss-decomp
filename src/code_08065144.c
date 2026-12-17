@@ -8,6 +8,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "system/link_window.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -22,14 +23,11 @@ struct ActorPart
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
 u32 is_state_busy(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void heap_free_b(u32 ptr);
 
 /* Moves the object along its spline path: while poll_spline_path has a point (gUnk_03000E60/E64), takes it as the
    object's position and offsets the camera-relative position; when the path is done, frees its record (gUnk_03000E18)
@@ -50,7 +48,7 @@ void obj_poll_buffer_or_free(struct ActorObj *obj)
     }
     else
     {
-        heap_free_b(gUnk_03000E18);
+        heap_free_b((void *)gUnk_03000E18);
         obj->timer = 0;
         obj->state = obj_timer_start_motion;
     }

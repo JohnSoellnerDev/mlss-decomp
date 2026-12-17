@@ -239,7 +239,7 @@ void sub_08087FCC(struct Actor *obj, s32 divisor)
 
 /* Raises the object's height by one frame: adds the speed offsetA to heightStep and sets h to baseH plus it.
    Returns 0 while h is still below heightLimit; otherwise clamps h there, stops the speed and returns 1. */
-u32 advance_height(struct Actor *obj)
+u8 advance_height(struct Actor *obj)
 {
     obj->heightStep += obj->offsetA;
     obj->h = obj->baseH + (s16)obj->heightStep;
@@ -536,7 +536,7 @@ void start_rebuild(struct Actor *obj)
  * the height follows a parabola (parabola_height) instead. Once progress passes 0x3FFF (or there
  * is no motion) obj snaps to the end point, gets its "motion done" flag and 0 is returned;
  * 1 while it is still moving. */
-u32 step_motion(struct Actor *obj)
+u8 step_motion(struct Actor *obj)
 {
     s32 progress;
     s32 height;
@@ -678,7 +678,7 @@ u32 step_motion_d(struct Actor *obj)
  * targetX/Y/H) to the end point (high halves) runs at `speed`: rate = speed * 0x40 / distance,
  * rounded, capped at 0x4000 (the whole path in one step; also used for a zero distance).
  * Clears the "motion done" flag. */
-void set_motion_start(struct Actor *obj, u32 speed)
+void set_motion_start(struct Actor *obj, s32 speed)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
@@ -698,7 +698,7 @@ void set_motion_start(struct Actor *obj, u32 speed)
 
 /* Clamps the height offsets with clamp_reflect_offsets and stores the new height step, then starts the
  * motion at `value` over the X/Y distance plus a height term built from the clamped offsets. */
-void set_motion_offsets(struct Actor *obj, u32 value)
+void set_motion_offsets(struct Actor *obj, s32 value)
 {
     s32 outA;
     s32 outB;

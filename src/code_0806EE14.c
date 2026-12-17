@@ -12,6 +12,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -37,8 +38,6 @@ extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 
 /* State step: releases the object once its pose's flag 0x8 is set. */

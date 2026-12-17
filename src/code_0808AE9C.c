@@ -15,6 +15,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct Pose
 {
@@ -114,8 +115,6 @@ static inline s32 part_jump_overshoot(struct Actor *obj)
     return off;
 }
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 id);
 extern u8 *gWorld;
 
 // Once the current animation has ended: switch to action 5, play sound 0x85 and launch a shot

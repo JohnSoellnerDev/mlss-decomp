@@ -10,6 +10,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -31,8 +32,6 @@ struct ActorPart
 
 extern struct ActorWorld *gWorld;
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 
 /*

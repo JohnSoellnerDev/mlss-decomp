@@ -1033,7 +1033,7 @@ void obj_destroy_eba8(u8 *obj, u32 flags)
 
 /* If other isn't marked yet and lies within about 0x8FFF (distance squared, scaled by 1/256) of obj,
    marks other (bit 0 of its flags at 0x6C), sets obj's state at 0x6C to 6 and returns 1. */
-u32 obj_near_mark(u8 *obj, u8 *other)
+u8 obj_near_mark(u8 *obj, u8 *other)
 {
     u16 markBit;
     u16 *otherFlags;

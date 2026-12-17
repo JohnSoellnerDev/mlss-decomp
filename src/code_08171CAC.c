@@ -16,6 +16,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "minigame/jump_rope.h"
 
 struct HudObj
 {
@@ -140,7 +141,6 @@ void *obj_init_big(void *obj, u32 first);
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-void window_destroy(void *win, u32 flags);
 void set_flags_2_3(u32 v);
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
@@ -229,13 +229,8 @@ static inline void slide_part_c_setup_inline(struct HudObj *obj)
 }
 
 void obj_tween_step(void *tween);
-s32 obj_flush_anim(const void *win);
-void obj_slide_setup(void *win, s32 x, s32 y, s32 steps);
-u8 obj_slide_advance(void *win);
-void obj_release_and_flush(void *obj, u32 mode);
 u8 obj_is_done(void *obj);
 void obj_set_table_fields(void *obj, const void *table);
-void win_draw_text(void *win, u32 text, s32 x, s32 y, u32 flag);
 void obj_list_update_pos(void *list, u32 a, u32 b);
 extern const u8 gSlideOwnerJitterTableStage0[];
 extern const u8 gSlideOwnerJitterTableStage8[];
@@ -275,7 +270,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C694);
 
-            win_draw_text(win, text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
         }
         obj->stage48 = 2;
         break;
@@ -328,7 +323,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6A8);
 
-            win_draw_text(win, text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
         }
         obj->stage48 = 6;
         break;
@@ -339,7 +334,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6BC);
 
-            win_draw_text(win, text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
         }
         obj->stage48 = 7;
         break;
@@ -370,7 +365,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6D0);
 
-            win_draw_text(win, text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
         }
         obj->board->unkE8 |= 0x80;
         obj->scriptA->unk74 |= 1;
@@ -402,7 +397,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6E4);
 
-            win_draw_text(win, text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
         }
         obj->scriptA->unk74 |= 3;
         obj->scriptB->unk74 |= 3;
@@ -428,7 +423,6 @@ void obj_phase_slide_a(struct SlideHud *obj)
     update_obj_list();
 }
 
-void window_layout_plain(void *win, u32 text, s32 x, s32 y);
 u8 obj_script_step(void *obj);
 void timer_set(void *timer, u32 frames);
 void *heap_alloc2(u32 size, u32 pool, const void *tag, u32 clear);
@@ -469,7 +463,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C608);
 
-            window_layout_plain(win, text[gSys.lang8C0], 0x40, 0x88);
+            window_layout_plain(win, (u8 *)text[gSys.lang8C0], 0x40, 0x88);
         }
         if (obj->flags50 & 2)
             obj->flags50 &= 0xFFFD;
@@ -559,7 +553,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C61C);
 
-            win_draw_text(win, text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
         }
         obj->stage48 = 4;
         break;
@@ -577,7 +571,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C608);
 
-            window_layout_plain(win, text[gSys.lang8C0], 0x40, 0x88);
+            window_layout_plain(win, (u8 *)text[gSys.lang8C0], 0x40, 0x88);
         }
         obj->board->unkD8 = 0;
         obj->board->unkE0 = 0;
@@ -595,7 +589,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C950);
 
-            win_draw_text(win, text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
         }
         obj->stage48 = 7;
         break;
@@ -615,7 +609,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C608);
 
-            window_layout_plain(win, text[gSys.lang8C0], 0x40, 0x88);
+            window_layout_plain(win, (u8 *)text[gSys.lang8C0], 0x40, 0x88);
         }
             obj_set_table_fields(obj->scriptA, gPartBScriptWindowLayout);
             obj_set_table_fields(obj->scriptB, gPartCScriptWindowLayout);
@@ -650,7 +644,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C644);
 
-            win_draw_text(win, text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
         }
         obj->stage48 = 11;
         break;
@@ -678,7 +672,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C658);
 
-            win_draw_text(win, text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
             tween_groups_set_flag_bit(0x1F3, 1);
             obj->flags50 |= 8;
             obj->stage48 = 13;
@@ -688,7 +682,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C66C);
 
-            win_draw_text(win, text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
             obj->stage48 = 12;
         }
         break;
@@ -913,7 +907,7 @@ void obj_clear_bit8_e8(struct HudObj *obj)
 }
 
 /* Returns 1 if any of the owner's child slots (unkA8..unkD4) is set, 0 if they are all empty. */
-s32 owner_has_children(struct OwnerSlots *owner)
+u8 owner_has_children(struct OwnerSlots *owner)
 {
     if (owner->unkA8 != 0)
     {

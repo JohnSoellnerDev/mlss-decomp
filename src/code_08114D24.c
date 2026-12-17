@@ -6,6 +6,7 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 struct Obj;
 
@@ -76,10 +77,6 @@ struct Obj
 extern struct World *gWorld;
 extern const u32 gSlotMotion[];
 
-u8 step_motion(struct Obj *obj);
-void place_targets(struct Obj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct Obj *obj, u32 value);
-void set_step_and_offsets(struct Obj *obj, u32 value, u32 step);
 void screen_helpers_obj_show_at(struct Obj *obj);
 void obj_clear_when_unflagged(struct Obj *obj);
 
@@ -125,8 +122,8 @@ void obj_place_target_a(struct Obj *obj)
     sprite_set_action((struct SpriteObj *)obj, 0xC, flags, 0);
     obj->sprite->unk20 = 0xF0;
     scene = obj->scene;
-    place_targets(obj, scene->x / 0x100 - 0xC, scene->y / 0x100, scene->z / 0x100, 0x100);
-    set_step_and_offsets(obj, 0x800, 0x50);
+    place_targets((struct Actor *)obj, scene->x / 0x100 - 0xC, scene->y / 0x100, scene->z / 0x100, 0x100);
+    set_step_and_offsets((struct Actor *)obj, 0x800, 0x50);
     obj->callback = obj_close_if_free;
 }
 
@@ -149,8 +146,8 @@ void obj_place_target_b(struct Obj *obj)
     sprite_set_action((struct SpriteObj *)obj, 0xC, actionFlags, 0);
     obj->sprite->unk20 = 0xF0;
     scene = obj->scene;
-    place_targets(obj, scene->x / 0x100, scene->y / 0x100, scene->z / 0x100, 0x100);
-    set_step_and_offsets(obj, 0x800, 0x50);
+    place_targets((struct Actor *)obj, scene->x / 0x100, scene->y / 0x100, scene->z / 0x100, 0x100);
+    set_step_and_offsets((struct Actor *)obj, 0x800, 0x50);
     obj->callback = obj_begin_when_free;
 }
 
@@ -161,8 +158,8 @@ void obj_remove_target(struct Obj *obj)
 {
     struct Obj *link = obj->chain->chain;
 
-    place_targets(link, link->pixX, link->pixY, link->pixZ, 0x100);
-    set_motion_start(link, 0x400);
+    place_targets((struct Actor *)link, link->pixX, link->pixY, link->pixZ, 0x100);
+    set_motion_start((struct Actor *)link, 0x400);
     sprite_set_action((struct SpriteObj *)link, 7, 0, 0);
     obj_list_remove((struct SpriteObj *)link);
     obj->callback = obj_reset_when_free;
@@ -202,8 +199,8 @@ void obj_move_to_scene_target(struct Obj *obj)
     obj_list_push_default((struct SpriteObj *)obj);
     obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
     obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
-    place_targets(obj, scene->x / 0x100 + 0x1C, scene->y / 0x100 + 1, scene->z / 0x100 + 0x18, 0x100);
-    set_motion_start(obj, 0x400);
+    place_targets((struct Actor *)obj, scene->x / 0x100 + 0x1C, scene->y / 0x100 + 1, scene->z / 0x100 + 0x18, 0x100);
+    set_motion_start((struct Actor *)obj, 0x400);
     set_slot_value(0xD5, -1);
 }
 
@@ -344,8 +341,8 @@ void obj_timer_show(struct Obj *obj)
     obj->timer = remaining;
     if ((u16)remaining == 0)
     {
-        place_targets(obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
-        set_motion_start(obj, gSlotMotion[obj->slot]);
+        place_targets((struct Actor *)obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
+        set_motion_start((struct Actor *)obj, gSlotMotion[obj->slot]);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->cb58 = obj_step_path;
         obj->cb60 = obj_partner_step;
@@ -358,7 +355,7 @@ void obj_timer_show(struct Obj *obj)
  * stops the sprite action, sets its sprite unk20 to 0x10 and drops the callback. */
 void obj_close_if_free(struct Obj *obj)
 {
-    u8 busy = step_motion(obj);
+    u8 busy = step_motion((struct Actor *)obj);
 
     if (busy == 0)
     {
@@ -375,7 +372,7 @@ void obj_close_if_free(struct Obj *obj)
  * owner's unkA8 is set to the step result (0). */
 void obj_begin_when_free(struct Obj *obj)
 {
-    u32 done = step_motion(obj);
+    u32 done = step_motion((struct Actor *)obj);
     struct Owner *owner;
 
     if (done == 0)
@@ -397,7 +394,7 @@ void obj_begin_when_free(struct Obj *obj)
  * the scene mode to 0 and parks both callbacks on callback_noop_idle. */
 void obj_reset_when_free(struct Obj *obj)
 {
-    u8 moving = step_motion(obj->chain->chain);
+    u8 moving = step_motion((struct Actor *)obj->chain->chain);
 
     if (moving == 0)
     {

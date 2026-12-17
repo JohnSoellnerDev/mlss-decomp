@@ -13,6 +13,7 @@
 #include "system/link_window.h"
 #include "system/save_game.h"
 #include "text/text_window.h"
+#include "menu/shop.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -115,8 +116,6 @@ extern u8 gSys[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-u32 draw_party_panel(struct ViewFrame *view, u32 oam);
-void menu_screen_init(void *obj, u32 prio, const void *tag, u32 flags_bd, u32 flags_be, s32 neg);
 
 /* The status screen task (status_obj_init). */
 struct StatusObj
@@ -710,13 +709,13 @@ void obj_view_frame(struct ViewOwner *ctx)
         obj_list_pass_0a8c();
         gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
         oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
-        oam = draw_party_panel(view, oam);
+        oam = draw_party_panel((struct MenuObj *)view, oam);
         *oamSlot = oam;
     }
 }
 
 /* 1 while the menu's sub-object (its fader, see sub_obj_running) is still running, 0 once it has finished. */
-u32 sub_081302BC(struct MenuSub *menu)
+u8 sub_081302BC(struct MenuSub *menu)
 {
     s32 running;
 

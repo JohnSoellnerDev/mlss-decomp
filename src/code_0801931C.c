@@ -255,7 +255,7 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data);
 /* Plays `song` on music player slot+1 (song 0 stops it), unless the player already plays it. A
  * started song gets volume `volume` (0xFFFFFFFF: the slot's last volume, slot8A0, or full volume
  * 0xFF when there is none yet) and slot8A4 0x4B00. The slot's song is remembered in songSlot. */
-void set_slot_target(u32 slot, u32 song, u32 volume)
+void set_slot_target(u32 slot, u32 song, s32 volume)
 {
     if (song == 0)
     {
@@ -392,7 +392,7 @@ void set_ramp0_target(u8 level, u8 period)
 }
 
 /* Returns 1 while the sound driver has any track playing (the track mask from sub_0819CB90 is non-zero), else 0. */
-u32 sound_is_playing(void)
+u32 sound_is_playing(u32 kind)
 {
     s32 trackMask = sub_0819CB90();
     return ((u32)(-trackMask) | (u32)trackMask) >> 31;
@@ -405,14 +405,14 @@ void sound_stop_all(void)
 }
 
 /* Asks the sound queue to stop the current song. */
-void sound_stop_song(void)
+void sound_stop_song(u32 song)
 {
     queue_song_stop();
 }
 
 /* Plays sound or song `id` (queued as a song-play command). `volume` sets the song volume it plays at;
    0xFFFFFFFF keeps the current volume, or uses full volume when the song volume is 0 (silent). */
-void set_slot_value(u32 id, u32 volume)
+void set_slot_value(u32 id, s32 volume)
 {
     queue_song_play(id, volume);
     if (volume == 0xFFFFFFFF && SYS_AREA->ramp0Value != 0)
@@ -430,7 +430,7 @@ u32 slot_bit_test(u32 slot)
 }
 
 /* Returns the song playing on music player slot `slot` (0 or 1), as stored by set_slot_target. */
-u16 sys_table_898(u32 slot)
+u32 sys_table_898(u32 slot)
 {
     return SYS_AREA->songSlot[slot];
 }

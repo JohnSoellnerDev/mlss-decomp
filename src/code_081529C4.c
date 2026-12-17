@@ -15,13 +15,11 @@
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
+#include "scene/scene_setup.h"
 
-void cam_update(void *obj, u32 mode);
-void obj_place_on_screen(void *obj, s32 *pos);
 void obj_release_two_children(void *obj, u32 mode);
 void obj_free_tile_bufs(void *obj);
 s32 view_coord(void *ctx, s32 pos);
-void obj_set_vy_if_free(void *obj, s32 vy);
 
 struct CharObj
 {
@@ -313,12 +311,10 @@ struct BobSprite
     u8 bit7 : 1;
 };
 
-u32 obj_point_in_iris(void *iris, s32 *a, s32 *b);
 
 extern const struct SceneStateRow gSceneStateTable_083CCAC0[];
 extern struct GameState *gGamePtr;
 
-u32 obj_tick_state(struct HeroObj *obj, void *ctx, s16 speed, u32 arg3);
 
 // Destroys and frees everything the scene holds: its 256 objects (through each one's virtual
 // destructor), the main object, the objects at 0x1CA0/0x1CA4, the window, and the three tile buffers.
@@ -380,12 +376,8 @@ struct SceneObj
 };
 
 u32 mt19937_next(void);
-u32 hitboxes_overlap(void *a, void *b);
-void obj_set_value_steps(void *obj, s32 value);
-void game_update_camera(struct GameState *game);
-void game_clamp_camera(struct GameState *game);
 
-u32 transition_scene_update(struct GameState *game)
+s32 transition_scene_update(struct GameState *game)
 {
     s32 result;
     struct Vec2 cam;
@@ -487,7 +479,7 @@ u32 transition_scene_update(struct GameState *game)
             {
                 struct CharObj **hero = &game->charA;
 
-                if (hitboxes_overlap(obj, *hero) && !(game->flags & 0x10))
+                if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)) && !(game->flags & 0x10))
                 {
                     game_set_1f28((struct GameVars *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
@@ -500,7 +492,7 @@ u32 transition_scene_update(struct GameState *game)
             {
                 struct CharObj **hero = &game->charB;
 
-                if (hitboxes_overlap(obj, *hero) && !(game->flags & 0x10))
+                if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)) && !(game->flags & 0x10))
                 {
                     game_set_1f28((struct GameVars *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 5);
@@ -511,7 +503,7 @@ u32 transition_scene_update(struct GameState *game)
         case 7:
             if (*flags & 1)
             {
-                if (hitboxes_overlap(game->objects[i], game->charA))
+                if (hitboxes_overlap(game->objects[i], (struct Obj *)game->charA))
                     game->charA->table->update((u8 *)game->charA + game->charA->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
                 {
@@ -526,7 +518,7 @@ u32 transition_scene_update(struct GameState *game)
         case 9:
             if (*flags & 1)
             {
-                if (hitboxes_overlap(game->objects[i], game->charA))
+                if (hitboxes_overlap(game->objects[i], (struct Obj *)game->charA))
                     game->charA->table->update((u8 *)game->charA + game->charA->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
                 {
@@ -614,7 +606,7 @@ u32 transition_scene_update(struct GameState *game)
             {
                 struct CharObj **hero = &game->charA;
 
-                if (hitboxes_overlap(obj, *hero))
+                if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)))
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
             }
@@ -624,14 +616,14 @@ u32 transition_scene_update(struct GameState *game)
             break;
         case 17:
         {
-            u32 hit = hitboxes_overlap(obj, game->charA);
+            u32 hit = hitboxes_overlap((struct Obj *)obj, (struct Obj *)game->charA);
 
             if (hit)
             {
                 struct ReleaseObj *dead;
 
                 set_slot_value(0x49, -1);
-                obj_set_value_steps(game->camTarget, 0x10000);
+                obj_set_value_steps((struct Obj *)game->camTarget, 0x10000);
                 dead = game->objects[i];
                 if (dead != NULL)
                     dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -681,7 +673,7 @@ void game_update_camera(struct GameState *game)
 
     if (game->flags & 8)
     {
-        cam_update(game->camTarget, 1);
+        cam_update((struct Obj *)game->camTarget, 1);
         if (((game->charA->flags ^ CHAR_FLAG_HURT) & CHAR_FLAG_HURT) != 0)
         {
             lightX = game->camTarget->ofsX >> 8;
@@ -708,7 +700,7 @@ void game_update_camera(struct GameState *game)
     screenPos = &heroPos.x;
     screenPos[0] -= game->camX;
     screenPos[1] -= game->camY;
-    obj_place_on_screen(game->camTarget, screenPos);
+    obj_place_on_screen((struct Obj *)game->camTarget, (struct CamXY *)screenPos);
 }
 
 /* Centres the camera between the two characters (camX in 1/256 px, with 0x7800 offset), clamped to
@@ -1056,7 +1048,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
 
             hero->flags &= ~CHAR_FLAG_JUMP_HELD;
             if (hero->heroId == 0)
-                obj_set_vy_if_free(gGamePtr->camTarget, (s16)hero->vy);
+                obj_set_vy_if_free((struct Obj *)gGamePtr->camTarget, (s16)hero->vy);
             slope = view_angle(view, hero->x - 0x800, hero->x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
@@ -1209,7 +1201,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
                 ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->b = obj->landedBits;
                 ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->c = obj->landedBits;
                 obj->sub->bit5 = 0;
-                obj_set_vy_if_free(gGamePtr->camTarget, (s16)obj->vy);
+                obj_set_vy_if_free((struct Obj *)gGamePtr->camTarget, (s16)obj->vy);
                 obj->timer = 20;
                 obj->state = DROP_STATE_LANDED;
             }
@@ -1397,7 +1389,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         }
         else if (obj->state == 4)
         {
-            if (obj_point_in_iris(gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
+            if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
             {
                 obj_enter_state2((struct TransObj *)obj);
             }
@@ -1434,7 +1426,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         }
         else if (obj->state == 5)
         {
-            if (obj_point_in_iris(gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
+            if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
             {
                 obj_enter_state2((struct TransObj *)obj);
             }

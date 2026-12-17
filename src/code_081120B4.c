@@ -9,6 +9,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
+#include "system/agb_main.h"
 
 struct AngleStep
 {
@@ -18,8 +19,6 @@ struct AngleStep
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 extern const u16 gLevelLimitTable[][4];
 extern u8 *gWorld;
 

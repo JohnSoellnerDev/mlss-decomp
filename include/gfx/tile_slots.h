@@ -9,7 +9,7 @@ struct TileWindow;
 /* Window tilemap manager: VRAM tile slots and span lists, tile loading, and display reset and restore. */
 
 struct PartObj *init_sprite_object(struct PartObj *obj);
-void load_vram_tiles(void);
+void load_vram_tiles(void *p);
 void set_tile_slot(u8 *obj, u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height);
 void insert_span(u8 *obj, s32 start, s32 len);
 void alloc_tile_slot(u8 *obj, u8 idx, u8 palette);
@@ -26,7 +26,7 @@ void draw_slot_text(u8 *window, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color);
 void release_tile_slot(u8 *obj, u8 idx);
 void flush_copy_queue(struct TileWindow *win);
 void free_slot_blocks(u8 *obj);
-void reset_display(void);
+void reset_display(u32 a);
 void restore_display(u8 *obj, u32 flags);
 
 #endif /* GUARD_GFX_TILE_SLOTS_H */

@@ -4,6 +4,7 @@
 #include "global.h"
 
 struct ChildObj;
+struct CtObj;
 struct Obj;
 
 /* Base object helpers (OAM, links, positions) and the forwarding of object updates to an attached child. */
@@ -13,7 +14,7 @@ void obj_release_oam(struct Obj *obj);
 void save_prev_position(struct Obj *obj);
 u8 *set_low3_bits(u8 *field, u32 lo3);
 s32 obj_link_index(struct Obj *obj);
-void update_linked_pos(struct Obj *obj, struct Obj **entries, u8 a, u8 b);
+void update_linked_pos(struct Obj *obj, struct Obj **entries, u32 a, u32 b);
 u8 update_if_active(struct Obj *obj);
 void update_facing_bits(struct Obj *obj);
 void obj_shift_state_slots(struct Obj *obj);
@@ -21,7 +22,7 @@ void obj_start_state(struct Obj *obj);
 void obj_start_state_4(struct Obj *obj);
 void obj_set_state_flags(struct Obj *obj, u8 table_id);
 void obj_set_state_flags_alt(struct Obj *obj, u8 value);
-void child_forward_obj_step_motion(struct Obj *obj);
+void child_forward_obj_step_motion(struct Obj *obj, struct CtObj **entries);
 struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg);
 void obj_reset_movement(struct Obj *obj);
 void obj_update_mode(struct Obj *obj);

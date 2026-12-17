@@ -16,6 +16,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_walk_to_partner.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 struct OrbitFlagBits
 {
@@ -128,7 +129,6 @@ static inline s32 lerp_fifths(s32 from, s32 delta, s32 step)
 }
 
 void set_motion_from_value(struct Body *body, u32 value);
-void set_slot_value(u32 id, s32 value);
 u32 step_motion(struct Body *body);
 void state_stack_advance_progress(struct Body *body);
 void enter_finish_rebuild(struct Body *body);
@@ -345,7 +345,6 @@ void start_script_step(struct Body *body)
     body->state = (u32)move_base_toward_target;
 }
 
-void sound_stop_song(u32 song);
 /*
  * Orbiting body, spiral-in phase: eases the angular speed toward the script step's (step * 16) and
  * the radius down toward speedZ; once the radius gets there, the body and its child become

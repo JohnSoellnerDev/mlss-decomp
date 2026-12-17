@@ -22,6 +22,6 @@ void copy_map_rects(struct ObjWithState *obj, u8 mask);
 void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 speed);
 void update_box_and_scroll(struct ObjWithState *obj);
 void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box);
-void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent);
+void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index);
 
 #endif /* GUARD_TEXT_TEXT_BOX_H */

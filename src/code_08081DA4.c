@@ -13,6 +13,8 @@
 #include "scene/obj_blocks.h"
 #include "scene/world_task.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
+#include "field/map_loader.h"
 
 struct SpriteTask;
 struct SpriteObj;
@@ -184,13 +186,8 @@ struct SpriteState
 extern struct SpriteState *gWorld;
 extern const u8 gMapObjDescriptor[];
 
-void map_loader_map_obj_destroy(struct MapObj *obj, u32 param);
 void run_obj_entry();
-u8 step_motion(struct SpriteObj *obj);
-void map_obj_set_impulse(struct MapObj *obj, s32 dx, s32 dy);
 extern const u8 gPartTemplates[];
-void place_targets(struct SpriteObj *obj, s32 x, s32 y, s32 z, s32 w);
-void set_step_and_offsets(struct SpriteObj *obj, u32 a, s32 b);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct SpriteObj *owner);
 u16 *load_table_value(s32 *count, u16 code);
 
@@ -243,7 +240,6 @@ static inline s32 hit_damage(s32 attack, s32 defense)
     return damage;
 }
 
-void obj_stop(struct SpriteObj *obj);
 /* Hits the active battle slots (gWorld->part58, flags7E bits 1-2 == 2) with obj's attack: damage
  * is attack vs defense, doubled when obj->unk9C is set or the world flag is on, and modified by the
  * party gear bonus for record kind 9. The slot loses HP (knocked out at 0), shows the damage number
@@ -272,7 +268,7 @@ void move_slots_toward(struct SpriteObj *obj)
             if (target->head->timerF6 <= damage)
             {
                 target->head->timerF6 = 0;
-                obj_stop(target);
+                obj_stop((struct Actor *)target);
             }
             else
             {
@@ -393,8 +389,8 @@ void state_random_step(struct SpriteTask *task)
     three = 3;
     hopX = div((*homeX + obj->unk38 * three) / 0x100, 4);
     hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->head->unkDC + obj->unk3C * three) / 0x100, 4);
-    place_targets(obj, hopX, hopY, 0, 0x100);
-    set_step_and_offsets(obj, 0x700, obj->unk40 / 0x100 + 0x18);
+    place_targets((struct Actor *)obj, hopX, hopY, 0, 0x100);
+    set_step_and_offsets((struct Actor *)obj, 0x700, obj->unk40 / 0x100 + 0x18);
     task->timer--;
     task->next = state_start_motion;
 }
@@ -410,7 +406,7 @@ void state_timed_motion(struct SpriteTask *task)
     s32 hopsLeft;
     s32 hopX;
     s32 hopY;
-    if ((u8)step_motion(obj) != 0)
+    if ((u8)step_motion((struct Actor *)obj) != 0)
     {
         return;
     }
@@ -420,8 +416,8 @@ void state_timed_motion(struct SpriteTask *task)
         /* (home + position * (n - 1)) / n, in whole pixels */
         hopX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->head->unkD8 + obj->unk38 * (hopsLeft - 1)) / 0x100, hopsLeft);
         hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->head->unkDC + obj->unk3C * (hopsLeft - 1)) / 0x100, hopsLeft);
-        place_targets(obj, hopX, hopY, 0, 0x100);
-        set_step_and_offsets(obj, 0x700, obj->unk40 / 0x100 + 0x14);
+        place_targets((struct Actor *)obj, hopX, hopY, 0, 0x100);
+        set_step_and_offsets((struct Actor *)obj, 0x700, obj->unk40 / 0x100 + 0x14);
         task->timer--;
     }
     else
@@ -550,8 +546,8 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     head = obj->head;
     x = head->unkD8 / 0x100;
     y = head->unkDC / 0x100;
-    place_targets(obj, x, y, 0, 0x100);
-    set_step_and_offsets(obj, 0x600, obj->unk40 / 0x100 + 0x20);
+    place_targets((struct Actor *)obj, x, y, 0, 0x100);
+    set_step_and_offsets((struct Actor *)obj, 0x600, obj->unk40 / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
     ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 1;
     task->timer = 0x14;
@@ -724,7 +720,7 @@ void draw_fixed_labels(void)
  * and its map-wide preload list. The list holds groups of resource tables
  * (ended by PRELOAD_GROUPS_END), then single resource ids (ended by PRELOAD_LIST_END).
  */
-void sprite_load_tables(void)
+void sprite_load_tables(u32 index)
 {
     u32 effectIndex;
     u16 *preload;
@@ -970,7 +966,7 @@ void state_move_then_check(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
 
-    step_motion(obj);
+    step_motion((struct Actor *)obj);
     {
         u16 timer = task->timer;
 
@@ -1011,7 +1007,7 @@ void state_move_then_image(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    if (!(u8)step_motion(obj))
+    if (!(u8)step_motion((struct Actor *)obj))
     {
         sprite_set_action(obj, 8, 0, 0);
         task->next = state_move_then_check_bit3;
@@ -1331,7 +1327,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
 /* Loads the id table for a code and makes sure each non-zero id has a block in the entry list at
    gWorkBuf + 0x3660 (the list grows downwards). Ids already in the list are skipped; a new one is
    looked up or loaded with lookup_or_alloc_13b4 and stored with its block, when the block is valid. */
-void load_table_entries(u32 code)
+void load_table_entries(u16 code)
 {
     s32 index;
     u16 *table;
@@ -1374,7 +1370,7 @@ void load_table_entries(u32 code)
 
 /* Loads the table for code (load_table_value) backwards: every non-zero id whose top four bits
    (kind) are not 2, 0xB, 4 or 7 is loaded with lookup_or_alloc_14b8. */
-void load_table_entries_typed(u32 code)
+void load_table_entries_typed(u16 code)
 {
     s32 count;
     u16 *table;
@@ -1526,7 +1522,7 @@ void ensure_code_entry(u32 key)
 }
 
 /* Returns 1 while the world still has decompression jobs queued (unpackBusy, bit 4 of unkB), else 0. */
-s32 is_state_busy(void)
+u32 is_state_busy(void)
 {
     struct SpriteState *state = gWorld;
 
@@ -1548,7 +1544,7 @@ void sync_obj_impulse(struct MapObj *obj)
         s32 dx = (s16)(obj->unk778 - *(u16 *)&obj->lastX);
         s32 dy = (s16)(obj->unk77A - *(u16 *)&obj->lastY);
 
-        map_obj_set_impulse(obj, dx, dy);
+        map_obj_set_impulse((struct MapLoaderObj *)obj, dx, dy);
         obj->lastX = obj->unk778;
         obj->lastY = obj->unk77A;
     }
@@ -1616,7 +1612,7 @@ void offset_pair_by_camera(u8 *camera, s32 *x, s32 *y)
 }
 
 /* Moves the words' x and y back by the camera's last position and adds 0x1F0 to the height (z). */
-void offset_words_by_camera(struct MapObj *camera, s32 *x, s32 *y, s32 *z)
+void offset_words_by_camera(struct MapObj *camera, s32 *x, s32 *y, s32 *z, u32 e)
 {
     *x -= camera->lastX;
     *y -= camera->lastY;
@@ -1625,7 +1621,7 @@ void offset_words_by_camera(struct MapObj *camera, s32 *x, s32 *y, s32 *z)
 
 /* Moves the screen position (*a, *b) by the camera offset at +0x774/+0x776. *b first has *d subtracted,
    and *d is then set to 0x1F0 minus the old *b. */
-void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d)
+void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide)
 {
     s32 x = *a;
     s32 oldY = *b;
@@ -1650,7 +1646,7 @@ void write_entry_offsets_fixed(u8 *camera, u16 *entry, s32 x, s32 y, s32 z)
 
 /* Writes an entry's screen position from the world x, y and z: x and y are moved back by the camera
    offset (+0x774, +0x776), y is taken relative to z, and entry[7] gets 0x1F0 minus y. */
-void write_entry_offsets(u8 *camera, u16 *entry, s32 x, s32 y, s32 z)
+void write_entry_offsets(u8 *camera, u16 *entry, u32 x, u32 y, u32 z, u32 f)
 {
     s32 relY = y - z;
 
@@ -1689,5 +1685,5 @@ s32 obj_last_x(struct MapObj *obj)
 void destroy_map_obj(struct MapObj *obj, u32 kind)
 {
     obj->posH = (u32)gMapObjDescriptor;
-    map_loader_map_obj_destroy(obj, kind);
+    map_loader_map_obj_destroy((struct MapLoaderObj *)obj, kind);
 }

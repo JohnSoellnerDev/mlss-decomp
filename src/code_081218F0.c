@@ -751,7 +751,7 @@ void update_sprite_obj(struct StatsCtx *ctx)
 }
 
 /* Stub that always returns 0 (false / no action). */
-u32 stub_return_0(void)
+u32 stub_return_0(struct ObjList *list)
 {
     return 0;
 }
@@ -799,7 +799,7 @@ void sub_08122730(struct StatsCtx *stats, u8 index, s32 resourceId)
 
 /* Checks the palette fade that start_sub_obj started (flag156). Returns 1 while
  * sub_obj_running still reports it busy; once it has finished, clears flag156 and returns 0. */
-u32 sub_08122768(struct StatsCtx *ctx)
+u8 sub_08122768(struct StatsCtx *ctx)
 {
     u32 busy;
 
@@ -892,7 +892,7 @@ struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind)
     return window;
 }
 
-u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing)
+u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing)
 {
     u8 fl = flags;
     u16 left = x;

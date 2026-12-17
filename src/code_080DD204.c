@@ -16,6 +16,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -48,7 +49,6 @@ struct TrailFlagBits
 void obj_release(struct ActorObj *obj);
 
 void on_arrive(struct ActorObj *obj);
-void set_slot_value(u32 id, s32 value);
 extern u8 *gWorld;
 struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 void place_targets(struct ActorObj *obj, s32 x, s32 y, s32 z, s32 w);
@@ -56,7 +56,6 @@ void set_motion_offsets(struct ActorObj *obj, u32 offsets);
 extern u8 *gParty;
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-void sound_stop_song(u32 song);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot, ...);

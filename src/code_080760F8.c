@@ -10,6 +10,7 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -33,8 +34,6 @@ struct ActorPart
 
 extern struct ActorCands *gWorld;
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_link_slot(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);

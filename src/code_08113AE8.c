@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "scene/link_objects.h"
 #include "scene/scene_obj_states.h"
+#include "system/agb_main.h"
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
@@ -174,8 +175,6 @@ extern const u8 gRomMotionTable[];
 extern s16 gCosineTable[];
 extern s16 gSineTable[];
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 u8 step_motion(struct Obj *obj);
 u32 lookup_link_slot(struct Obj *obj, struct Obj *other);
 void effect_from_table_obj(struct Obj *obj, u32 code);

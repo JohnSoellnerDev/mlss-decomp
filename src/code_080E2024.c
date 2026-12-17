@@ -1084,7 +1084,7 @@ struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u32 data, 
 // lines): builds its 32x21 tilemap from gTileBlock5x2Table with every entry in palette bank 8,
 // queues the map to VRAM 0x0600F000, loads gPaletteGrayPink into BG palette bank 8 and marks every
 // palette for upload.
-void sub_080E377C(void)
+void sub_080E377C(s32 n)
 {
     // the shadows of BG2CNT (gUnk_0200000C), BG2HOFS and BG2VOFS
     register vu16 *bgReg asm("r1");

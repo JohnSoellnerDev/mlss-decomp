@@ -5,6 +5,7 @@
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "gfx/sprite_list.h"
+#include "system/agb_main.h"
 
 /* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
 #define POSE_ANIM_ID(pose) ((pose)->unk16 | ((((u32)(pose)->unk1E << 28) >> 16) + 0x1000))
@@ -146,10 +147,8 @@ enum AnimStatusBits
 #define FIGURE_KIND_OWN_BIT800 0x13
 #define FIGURE_KIND_OWN_BIT400 0x14
 
-void set_slot_value(u32 id, s32 value);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 extern struct World *gWorld;
-void sound_stop_song(u32 song);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void ensure_code_entry(u32 key);

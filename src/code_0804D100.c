@@ -180,7 +180,7 @@ extern const u8 gFrameAttrTable[];
 /* Returns 1 when the object (with unk54 0 and flags35B bit 3 set) stands on a map tile of kind 0x18,
    either the one at its spot (unk34, unk38) or the one at the far edge of its box (unk38 - unk27C).
    Positions are 8.8 and tiles 16 px, so / 0x1000 gives tile coordinates. */
-s32 obj_on_tile_18(struct TileObj *obj)
+u8 obj_on_tile_18(struct TileObj *obj)
 {
     u8 **map;
     u8 *layer;
@@ -203,7 +203,7 @@ s32 obj_on_tile_18(struct TileObj *obj)
 
 /* Returns 1 when the object would hit a tile at one of the four corners of its footprint at its
  * current height (the base and top of its box, the footprint's width and depth), else 0. */
-u32 obj_tile_corners_check(struct TileObj *obj)
+u8 obj_tile_corners_check(struct TileObj *obj)
 {
     s32 outA;
     s32 outB;
@@ -425,7 +425,7 @@ extern const u8 gDirBits23c0[];
    box set, B for the second, both from gBoxOffsetTable) within the z range of obj. Mode 0 is the
    push test: it sets the push bits of obj and of the object it touches; mode 1 is the contact
    test. Stops with 1 when a touched object asks to stop the search, else returns 0. */
-u32 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 count)
+u8 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 count)
 {
     s32 zMax;
     s32 zMin;
@@ -574,7 +574,7 @@ u32 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 c
 
 extern const s16 gProbeRows[][8][6];
 extern const u8 gProbeOffsets083a2488[];
-u32 probe_obj_cells(struct TileObj *obj, u32 mode)
+u8 probe_obj_cells(struct TileObj *obj, u32 mode)
 {
     const s16 *rows;
     s32 zHi;

@@ -8,6 +8,7 @@
 #include "actor/chain.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -93,12 +94,10 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
 }
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void sound_stop_song(u32 song);
 u32 is_state_busy(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 
 /* Per-frame update of a chained effect object: while its owner is not hidden (unk76 bit 7) and has

@@ -70,7 +70,7 @@ u32 cmd_set_obj_flags_list2(struct Owner *owner, u32 unused, u32 *cmd)
 /* Script command: sets the object in slot cmd[0] to tween animation cmd[1], sets its mirror bit from
  * cmd[2], clears bit 4 of its flag byte at 0x12, then sets its flags state from cmd[3] and returns
  * that result (the script waits on the object when it is nonzero). */
-u8 cmd_obj_op_ae49(struct Owner *owner, u32 rec, u32 *cmd)
+u32 cmd_obj_op_ae49(struct Owner *owner, u32 rec, u32 *cmd)
 {
     u8 *spr;
 
@@ -109,7 +109,7 @@ u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
 
 /* Script command: sets the current slot's object to the animation cmd[0], clears its 0x10 flag bit, sets the
  * mirror bit from cmd[1] and then sets its flags state from cmd[2]. */
-u8 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
+u32 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;
@@ -138,7 +138,7 @@ u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
 
 /* Script command: loads the current object into its slot, sets its tween sprite and animation,
  * clears its 0x10 flag, sets the mirror bit from cmd[2] and then sets its flags state from cmd[3]. */
-u8 cmd_place_obj_flags3(struct Owner *owner, u32 rec, u32 *cmd)
+u32 cmd_place_obj_flags3(struct Owner *owner, u32 rec, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;

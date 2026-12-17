@@ -1202,7 +1202,7 @@ void redraw_map_columns(struct MapLayers *obj)
 
 /* Copies the current map's tile layers into the map object's buffer (unkA8): layer 1 and layer 2 (0x800 entries
  * each), then layer 3 (0x400 entries) when the area has a layer 3 variant. The layer sets come from the area entry. */
-void load_map_tilemap_layers(struct MapObj *obj)
+void load_map_tilemap_layers(struct MapObj *obj, u32 mode)
 {
     u16 i;
     u8 map;

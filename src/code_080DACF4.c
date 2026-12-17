@@ -10,6 +10,7 @@
 #include "actor/owner_moves.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorDirBits
 {
@@ -29,9 +30,7 @@ struct ActorPart
     s16 unkF6;
 };
 
-void set_slot_value(u32 id, s32 value);
 void obj_release(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);

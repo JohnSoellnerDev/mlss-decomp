@@ -15,6 +15,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -46,8 +47,6 @@ static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *chil
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_link_slot(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);

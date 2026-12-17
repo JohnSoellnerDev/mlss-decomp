@@ -15,6 +15,7 @@
 #include "scene/obj_blocks.h"
 #include "script/part_cmds.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 struct SpriteLink
 {
@@ -320,13 +321,7 @@ struct SpriteFlags13
 extern struct SpriteWorld *gWorld;
 extern const u8 gRomMotionTable[];
 
-void obj_release_node(void *node);
-void obj_list_remove(void *node);
-void oam_list_rows_a(u32 list, u32 count, u32 layer);
-void oam_list_rows_b(u32 list, u32 count);
-void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
-u32 sprite_node_release(u32 p);
 u32 find_entry_code(struct SlotTable *tbl, u32 v);
 void menu_entry_refresh(void *entry, u32 idx, u32 arg);
 
@@ -370,7 +365,7 @@ void update_sprite_list(void)
             goto next;
 
         release:
-            obj_release_node(entry);
+            obj_release_node((struct SpriteObj *)entry);
             if ((void *)node->z != NULL)
             {
                 heap_free((void *)node->z);
@@ -567,12 +562,10 @@ static inline void part_add_bonus(struct PartRec *h)
     }
 }
 
-void task_list_remove(void *node);
-void obj_setup_load(void *obj, u32 h);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);
 
-u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
+u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
     struct PartRec *h;
     u8 *entry;
@@ -596,7 +589,7 @@ u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     }
     anim_copy_state((struct AnimObj *)h, (struct AnimObj *)((struct PartWorldState *)gWorld)->anim);
     release_object((struct SpriteEntry *)h);
-    task_list_remove(h);
+    task_list_remove((struct RingNode *)h);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, h, 0x130);
     h->self = h;
     h->obj4 = ((struct PartWorldState *)gWorld)->obj;
@@ -631,7 +624,7 @@ u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             h->link8 = gWorld->list78;
             gWorld->list78 = (struct PoolObj *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
-            obj_setup_load(obj, *setup);
+            obj_setup_load((struct SpriteObj *)obj, *setup);
             obj_load_record((struct RecObj *)obj, 0, -1, (void (*)(void *, s32))0, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
@@ -712,7 +705,7 @@ u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             u32 pick;
 
             obj = ((struct PartWorldState *)gWorld)->obj;
-            obj_setup_load(obj, setupH);
+            obj_setup_load((struct SpriteObj *)obj, setupH);
             obj_load_record((struct RecObj *)obj, 0, -1, (void (*)(void *, s32))0, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
@@ -807,7 +800,7 @@ void release_object(struct SpriteEntry *obj)
         {
             do
             {
-                obj_list_remove(child);
+                obj_list_remove((struct SpriteObj *)child);
                 child = child->next;
             } while (child != NULL);
         }
@@ -971,7 +964,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
 
 /* For each bit set in ent->mask14, refreshes the first slot of the table248 records (eight records of
    0x1C bytes) that is in use (byte 0, bits 0-1) and whose byte 1 low nibble is that bit number. */
-void refresh_slots_for_mask(struct SpriteEnt *ent, u32 mode)
+void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode)
 {
     u32 mask = ent->mask14;
     u32 bitIndex = 0;
@@ -1347,7 +1340,7 @@ void obj_release(struct PoolObj *obj)
         u32 onRelease;
 
         ((struct StateBits *)&obj->flags76)->kind = 0;
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         onRelease = obj->link68;
         stateFlags = &obj->flags76;
         if (onRelease != 0 && onRelease != (u32)obj_release)
@@ -1399,7 +1392,7 @@ void obj_release(struct PoolObj *obj)
             {
                 do
                 {
-                    node = sprite_node_release(node);
+                    node = sprite_node_release((struct SpriteNode *)node);
                 } while (node != 0);
             }
         }
@@ -1511,12 +1504,12 @@ void draw_sprite_nodes(void)
         if (((struct DrawNodeBits *)&node->bits)->layer != 0)
         {
             ((struct DrawNodeBits *)&node->bits)->layer = oamLayer;
-            oam_list_rows_a(oamCursor, oamCount, oamLayer);
+            oam_list_rows_a((struct OamRow *)oamCursor, oamCount, oamLayer);
             oamLayer--;
         }
         else
         {
-            oam_list_rows_b(oamCursor, oamCount);
+            oam_list_rows_b((struct OamRow *)oamCursor, oamCount);
         }
         for (child = node->child; child != NULL; child = child->next)
         {
@@ -1526,7 +1519,7 @@ void draw_sprite_nodes(void)
             x = child->x / 256;
             y = child->y / 256;
             z = child->z / 256;
-            offset_three_words(gWorld->camera, &x, &y, &z, hidden);
+            offset_three_words((u8 *)gWorld->camera, &x, &y, &z, hidden);
             oamAttr = (((u32)child->flags << 26) >> 30) << 10;
             oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr, ((u32)child->flags << 25) >> 31);
             if (!anyPlaced)
@@ -1685,7 +1678,7 @@ u32 emit_active_parts_oam(u32 oam)
                 screenX = child->x / 256;
                 screenY = child->y / 256;
                 screenZ = 0;
-                offset_three_words(gWorld->camera, &screenX, &screenY, &screenZ, 0);
+                offset_three_words((u8 *)gWorld->camera, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
                 src = (u16 *)gWorld->frames[obj->frame78 >> 5];
@@ -1709,7 +1702,7 @@ u32 emit_active_parts_oam(u32 oam)
         entryX = obj->posX / 256 + obj->biasX;
         entryY = obj->posY / 256;
         entryZ = 0;
-        offset_three_words(gWorld->camera, &entryX, &entryY, &entryZ, 0);
+        offset_three_words((u8 *)gWorld->camera, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
         frame = (u16 *)gWorld->frames[obj->frame78 >> 5];

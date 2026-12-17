@@ -17,6 +17,7 @@
 #include "math/matrix.h"
 #include "menu/fade_prompt.h"
 #include "scene/zone_hits.h"
+#include "enemy/enemy_motion.h"
 
 struct Enemy
 {
@@ -136,15 +137,9 @@ void heap_free_b(void *p);
 void task_insert(void *node, u8 kind);
 void task_remove(void *node, u32 kind);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-u8 advance_move_step(void *ctx, struct Enemy *obj);
-void obj_step_toward_target_08138FDC(struct Enemy *obj);
-void obj_hop_landing_step(struct Enemy *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-void tick_store(void);
-void tick_fire(void);
 void advance_handler_slot(void);
-void obj_move_interp(struct Enemy *ent);
 void move_handler_timed_callback(void);
 extern const u8 gFrameAttrTable[];
 

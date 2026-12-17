@@ -19,6 +19,8 @@
 #include "hero/partner_chase.h"
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
+#include "script/slot_values.h"
 
 struct ModeBlock
 {
@@ -234,20 +236,15 @@ extern s8 gTable800X2[];
 extern u8 gTable800Flip[];
 extern u8 gTable800Tile[];
 
-void *find_lowest_order_pose(u8 *pic);
 void display_pause(void);
 void obj_detach_active(struct Sprite *sprite);
-void set_cur_flags_pending(u32 flags);
-void set_cur_flags_both(u32 flags);
 void sprite_load_tables(u32 index);
 void load_table_entries(u32 value);
 u8 is_state_busy(void);
-void candidate_dispatch(void);
 s32 rand_below(s32 n, u32 value);
 u32 mt19937_next(void);
 void draw_fixed_labels(void);
 void offset_three_words(void *a, s32 *x, s32 *y, s32 *z, u32 w);
-u8 step_motion(void *obj);
 void ensure_code_entry(u32 id);
 void alloc_code_entry(u32 id);
 struct Owner *task_create_list_4c(void (*state)(struct Owner *), u32 arg);
@@ -263,10 +260,7 @@ extern const u32 gMapTable[];
 s32 sprite_node_release(void);
 void obj_release_node(void *node);
 void reset_entry_part(u32 a, u32 b, u32 c);
-void change_item_count(u32 a, s32 b);
-void set_cur_flags(u32 flags);
 u8 sub_obj_running(void *menu);
-struct Cand *active_candidate(void *target);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
 void sprite_set_action(struct Owner *obj, u32 action, u32 a2, u32 a3);
 struct Entry *list_add_task(void *list, void (*state)(struct Owner *));
@@ -945,7 +939,7 @@ void state_show_figs(struct Owner *owner)
 
     movingIdx ^= figSide;
     moving = (struct Owner *)((u8 *)world->fig80[movingIdx] + 8);
-    if (step_motion(moving) == 0)
+    if (step_motion((struct Actor *)moving) == 0)
     {
         struct Owner *selected;
         u32 figMode = gWorld->figMode2C0;
@@ -1108,7 +1102,7 @@ void state_wait_result_then_close(struct Owner *owner)
         struct Cand *cand;
 
         set_mark_callbacks();
-        cand = active_candidate(target);
+        cand = (struct Cand *)active_candidate((struct Rec *)target);
         if (cand != 0)
         {
             draw_sprite_block(4, 0, 0x20, 0, cand->link->unk14);
@@ -1226,7 +1220,7 @@ void update_world_objects(void)
             /* the cached pose is only valid while the unit is linked to itself */
             if ((u32)unit != unit->self0 || (void *)unit->link != (void *)unit->poseCache)
             {
-                unit->poseCache = find_lowest_order_pose((u8 *)unit + 8);
+                unit->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)unit + 8));
             }
             marker_flag100_update(unit);
             if ((unit->flags122 & 0x40) == 0)
@@ -1334,7 +1328,7 @@ void marker_flag100_update(struct MarkerObj *obj)
             sprB->tile = 0xB89C;
             if (obj->poseCache == 0)
             {
-                obj->poseCache = find_lowest_order_pose((u8 *)obj + 8);
+                obj->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
             }
             sprA->prev->next = sprB->next;
             sprB->next->prev = sprA->prev;
@@ -1348,7 +1342,6 @@ void marker_flag100_update(struct MarkerObj *obj)
     }
 }
 
-void *find_lowest_order_pose(u8 *pic);
 extern void *gModelCtx;
 /*
  * Animates and draws the status marker of a unit with flags11E bit 0: one OAM sprite (tile 0xB899)
@@ -1405,7 +1398,7 @@ void marker_flag1_update(struct MarkerObj *obj)
         cache = &obj->poseCache;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose((u8 *)obj + 8);
+            *cache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
         }
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
@@ -1484,7 +1477,7 @@ void marker_flag2_update(struct MarkerObj *obj)
         cache = &obj->poseCache;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose((u8 *)obj + 8);
+            *cache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
         }
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
@@ -1560,7 +1553,7 @@ void marker_cursor_update(struct MarkerObj *obj)
         cache = &obj->poseCache;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose((u8 *)obj + 8);
+            *cache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
         }
         /* move the two entries from the free list into the pose's ring */
         a->prev->next = b->next;

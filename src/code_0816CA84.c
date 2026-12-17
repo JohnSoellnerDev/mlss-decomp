@@ -8,6 +8,7 @@
 #include "scene/obj_blocks.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "system/agb_main.h"
 
 struct RawKeys
 {
@@ -22,7 +23,6 @@ extern const u8 gStackClass[];
 extern const u8 gHeapTagStackPart1[];
 extern const u8 gHeapTagStackPart2[];
 extern const u8 gHeapTagStackPart3[];
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *obj_init_big(void *obj, u32 first);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
 void list_insert(void *list, void *node);
@@ -204,11 +204,8 @@ struct ChildObj
 #define SPRITE_MIRROR_FLIP 0x40
 
 extern const u8 gChaseReturnTable[];
-void set_slot_value(u32 id, s32 value);
 u32 timer_tick(void *timer);
 void palette_fill(u32 v);
-void slot_reset(u32 idx);
-void set_slot_target(u32 a, u32 b, u32 c);
 void obj_copy_pos_to_shadow(void *src);
 void obj_script_step(void *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -219,7 +216,6 @@ u32 obj_is_done(void *obj);
 u32 get_flag_bit(u32 id);
 void obj_init_class_38fa(void *part, u32 v);
 void obj_list_update_pos(void *children, u32 a, u32 b);
-void sound_stop_song(u32 id);
 extern const u8 gText[];
 
 static inline u32 sys_lang(void)
@@ -759,7 +755,6 @@ s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *
     return 0;
 }
 
-void task_insert(void *node, u8 kind, ...);
 void timer_init_default(void *timer);
 void *obj_init_empty(void *list);
 void *obj_clear(void *obj, u32 a);
@@ -820,7 +815,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
   u32 *task;
   u16 *reg;
   u16 winPrio;
-  task_insert(obj, prio, data);
+  task_insert((struct ListNode *)obj, prio, (u8 *)data);
   obj->cls = (struct StageClass *) gStageClass;
   timer_init_default(&obj->timer4C);
   obj->flags6E = 0;
@@ -869,7 +864,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
   lookup_or_alloc_14b8(4, 0x5007, -1, 1);
   find_or_alloc_obj_slots(4, 0x5007, 0, 0, 0, &slots, -1);
   task = heap_alloc2(0x24, 0, gHeapTagTaskPart, 0);
-  task_insert(task, 8, gHeapTagTaskPart);
+  task_insert((struct ListNode *)task, 8, (u8 *)gHeapTagTaskPart);
   task[6] = (u32) gPartClass;
   task[8] = 0;
   task[7] = 0;

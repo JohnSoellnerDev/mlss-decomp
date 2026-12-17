@@ -38,16 +38,16 @@ void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
 void init_sys_defaults(void);
 void set_vcount_mode(u32 mode, u32 line);
 void update_meter_ramps(void);
-void set_slot_target(u32 slot, u32 song, u32 volume);
+void set_slot_target(u32 slot, u32 song, s32 volume);
 void set_slot_fields(u32 slot, u8 level, u8 frames);
 void set_slot_fields_45(u32 slot, u8 level, u8 period);
 void set_ramp0_target(u8 level, u8 period);
-u32 sound_is_playing(void);
+u32 sound_is_playing(u32 kind);
 void sound_stop_all(void);
-void sound_stop_song(void);
-void set_slot_value(u32 id, u32 volume); /* plays sound/song id (queue_song_play); -1 keeps the volume */
+void sound_stop_song(u32 song);
+void set_slot_value(u32 id, s32 volume); /* plays sound/song id (queue_song_play); -1 keeps the volume */
 u32 slot_bit_test(u32 slot);
-u16 sys_table_898(u32 slot);
+u32 sys_table_898(u32 slot);
 void slot_reset(u32 slot);
 void slot_set_mode(u32 slot, u32 volume, u8 frames);
 void flag_88c_handler_a(void);
@@ -93,7 +93,7 @@ void serial_start_phase_2(void);
 void serial_clear_timer(void);
 void serial_timeout(void);
 u32 serial_slot_bits(u32 slot, u32 unused1, u32 result);
-u32 serial_rx_error(void);
+u8 serial_rx_error(void);
 void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind);
 
 #endif /* GUARD_SYSTEM_AGB_MAIN_H */

@@ -488,7 +488,7 @@ extern const u8 gDeveloperLogoCorporationMap[];
 extern const u8 gScenePalette[];
 void sub_0800063C(void);
 
-struct SceneObj *scene_create(struct SceneObj *obj, u8 prio)
+struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
 {
     u8 *child;
     u8 *block;
@@ -741,7 +741,7 @@ void scene_step(struct SceneObj *obj)
     update_obj_list();
 }
 
-struct SceneObj *scene_start_task(struct SceneObj *obj, u8 prio, u32 tag, u32 mode)
+struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u32 tag, u32 mode)
 {
   struct Bits1D
   {

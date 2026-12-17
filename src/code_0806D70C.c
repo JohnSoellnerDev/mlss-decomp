@@ -9,6 +9,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -29,9 +30,7 @@ struct ActorPart
    (read and cleared by start_motion). */
 #define ACTOR_FLAG_ABS_TARGET 0x20
 
-void set_slot_value(u32 id, s32 value);
 void on_arrive(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 u32 mt19937_next(void);
 extern u32 gUnk_03000E3C;

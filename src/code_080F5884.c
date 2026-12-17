@@ -21,6 +21,7 @@
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "text/text_window.h"
+#include "gfx/sprite_objects.h"
 
 struct World
 {
@@ -235,15 +236,10 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
     sprite->depth = 0x7FFF - y;
 }
 
-void list_splice_pair(u8 *entry, u8 *head);
-void obj_draw_part(u8 *obj, s32 amount, s32 kind, s32 a3, s32 a4, s32 a5);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000080[];
 extern u8 gClaimKindTable[];
 s32 cmd_spawn_obj(u8 *table, u32 art, u32 sub, u32 width, s32 a, s32 b, s32 c);
-void sprite_set_action(u8 *obj, u32 a, u32 b, u32 c);
 extern const struct PartTemplate gPartTemplates[];
 
 static inline u8 *slot_entity(s32 idx)
@@ -252,15 +248,6 @@ static inline u8 *slot_entity(s32 idx)
         return gWorld->slots[idx] + 8;
     return (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + idx - 8);
 }
-void noop_callback_0808261C(void);
-void run_slot_script(u32 index);
-void task_list_remove(u8 *obj);
-void ensure_code_entry(u32 a);
-void alloc_code_entry(u32 a);
-void load_table_entries(u16 a);
-void load_table_entries_typed(u16 a);
-void obj_detach_active(u8 *obj);
-void *task_create_list_4c(void *next, void *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 
@@ -448,7 +435,7 @@ u32 cmd_slot_link_list(u32 unused0, u32 unused1, u32 *cmd)
                         *(s32 *)(obj + 0x40) / 0x100, (struct ActorObj *)obj);
         break;
     case 1:
-        list_splice_pair(entry, gWorld->slots[*cursor]);
+        list_splice_pair((struct RingNode *)entry, (struct RingNode *)gWorld->slots[*cursor]);
         break;
     case 2:
         value = *cursor;
@@ -704,7 +691,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
     case 2:
         slot = (struct SlotObj *)gWorld->slots[args[0]];
         release_object((struct SpriteEntry *)slot);
-        task_list_remove((u8 *)slot);
+        task_list_remove((struct RingNode *)slot);
         break;
     case 4:
         release_object((struct SpriteEntry *)gWorld->slots[args[0]]);
@@ -771,7 +758,7 @@ u32 cmd_slot_move_step(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         slot->hp = slot->hp + amount;
         break;
     }
-    obj_draw_part((u8 *)slot + 8, amount, kind, 0, 0, 0);
+    obj_draw_part((struct SpriteObj *)((u8 *)slot + 8), amount, kind, 0, 0, 0);
     return 1;
 }
 
@@ -1017,7 +1004,7 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         if (activeA)
         {
             if (!activeB)
-                sprite_set_action((u8 *)b + 8, -1, -1, 0);
+                sprite_set_action((struct SpriteObj *)((u8 *)b + 8), -1, -1, 0);
         }
         else if (activeB)
         {
@@ -1026,7 +1013,7 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         if (activeB)
         {
             if (!activeA)
-                sprite_set_action((u8 *)a + 8, -1, -1, 0);
+                sprite_set_action((struct SpriteObj *)((u8 *)a + 8), -1, -1, 0);
         }
         else if (activeA)
         {
@@ -1275,7 +1262,7 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();
-        sprite_set_action(gWorld->curObj + 8, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)(gWorld->curObj + 8), 0, 0, 0);
         gWorld->unk346 = 0xFF;
         fig = gWorld->fig1;
         if (fig != 0 && *(s16 *)(fig + 0xF6) != 0)

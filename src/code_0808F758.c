@@ -9,20 +9,12 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "hero/bros_orbit.h"
 
 extern struct KeyState gSys;
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
-void end_action(struct HoldActor *obj);
-u8 try_park_in_slot(struct HoldActor *obj);
-void orbit_step_e(struct HoldActor *obj);
-void orbit_wait_c(struct HoldActor *obj);
-void hold_wait_a(struct HoldActor *obj);
-void jump_orbit_arc_land_c(struct HoldActor *obj);
-void jump_orbit_arc_land_d(struct HoldActor *obj);
-void jump_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
-void jump_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
 extern const u8 gAnim284[];
 
 /* One frame of the rising jump arc, the variant that lands with sprite image 0x204D (the _d variant
@@ -36,7 +28,7 @@ void jump_orbit_arc_rise_c(struct HoldActor *obj)
     if ((s16)obj->dh <= 0)
     {
         obj->state = jump_orbit_arc_land_c;
-        if (!try_park_in_slot(obj))
+        if (!try_park_in_slot((struct Actor *)obj))
         {
             sprite_set_action((struct SpriteObj *)obj, 6, 0x204D, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
@@ -55,7 +47,7 @@ void jump_orbit_arc_rise_d(struct HoldActor *obj)
     if ((s16)obj->dh <= 0)
     {
         obj->state = jump_orbit_arc_land_d;
-        if (!try_park_in_slot(obj))
+        if (!try_park_in_slot((struct Actor *)obj))
         {
             sprite_set_action((struct SpriteObj *)obj, 6, 0x2000, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
@@ -168,7 +160,7 @@ void orbit_step_e(struct HoldActor *obj)
     interrupted = obj->action & 0x38;
     if (interrupted != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     step = (s16)obj->step;

@@ -10,6 +10,7 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -21,8 +22,6 @@ struct ActorPart
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 
 
 /* Waits for the object at index 0: plays animation 5, sets slot 0x84 to -1, and after a 0x20-frame timer

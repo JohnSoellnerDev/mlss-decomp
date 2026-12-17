@@ -4,6 +4,7 @@
 #include "field/map_loader.h"
 #include "field/obj_boxes.h"
 #include "field/obj_motion.h"
+#include "field/obj_tile_collide.h"
 
 /* A field object with a collision box. Positions are 8.8 fixed point. */
 struct BoxObj
@@ -93,7 +94,6 @@ struct ByteBits
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
-u8 obj_tile_corners_check(struct StepObj *obj);
 /* Per facing: the direction to push the box out to when only corner 1, 2, 4 or 8 is blocked. */
 extern const u8 gTileFacingDirATable[];
 extern const u8 gTileFacingDirBTable[];
@@ -103,7 +103,7 @@ extern const u8 gTileFacingDirDTable[];
 /* Works out on which side the box of obj touches the box of other (bits 0-3: 1, 2, 4 or 8)
  * and how (bits 4-5: 0, 1 or 2), stores both in unk350 and returns them, or 0 when the boxes
  * do not touch. */
-u32 obj_push_out(struct BoxObj *obj, struct BoxObj *other)
+u8 obj_push_out(struct BoxObj *obj, struct BoxObj *other)
 {
     s32 aw, ad, ah;
     u16 bw, bd, bh;
@@ -207,7 +207,7 @@ u32 obj_push_out(struct BoxObj *obj, struct BoxObj *other)
 
 /* Returns 1 when the boxes of obj and other overlap in x, y and z, 0 otherwise. other has to be
  * active (bits 0 and 5 of unk20C set, bit 5 of unk216 clear) and in another group than obj. */
-u32 objects_overlap(struct BoxObj *obj, struct BoxObj *other)
+u8 objects_overlap(struct BoxObj *obj, struct BoxObj *other)
 {
     s32 aw, ad, ah, bd, bh;
     u32 bw;
@@ -904,7 +904,7 @@ void obj_step_tile_collide(struct StepObj *obj, u8 cellStep, u8 force)
     }
 
 corners:
-    if (cellStep == 0 && ((obj->flags20D & 0x20) || force) && !(obj->flags210 & 1) && obj_tile_corners_check(obj))
+    if (cellStep == 0 && ((obj->flags20D & 0x20) || force) && !(obj->flags210 & 1) && obj_tile_corners_check((struct TileObj *)obj))
     {
         obj->posZ += obj->posZB;
         obj->posZB = 0;

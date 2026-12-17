@@ -9,6 +9,7 @@
 #include "system/save_slots.h"
 #include "text/text_window.h"
 #include "text/window.h"
+#include "scene/scene_overlay.h"
 
 struct Bits18
 {
@@ -159,7 +160,6 @@ struct SceneByte
 } __attribute__((packed));
 typedef union __attribute__((packed)) { struct SceneByte b; u8 value; } SceneByteArg __attribute__((transparent_union));
 void init_scene_obj();
-void scene_create(void *block, u32 n, const void *tag);
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
 extern const u8 gTimerDesc[];
@@ -364,7 +364,7 @@ struct SerialRx
 // Checks the 32-bit link word in the receive buffer. Its low nibble is a checksum: the XOR of
 // the payload's seven nibbles (the top four bits, then the six below) must equal it.
 // Returns 1 if the checksum fails, 0 if the word is good.
-u32 serial_rx_error(void)
+u8 serial_rx_error(void)
 {
     u32 word = ((struct SerialRx *)gUnk_03000D18)->word8;
     register u32 payload asm("r4") = word >> 4;
@@ -495,7 +495,7 @@ void update_link_slot(void)
 }
 
 /* Stores the link key mask (gUnk_03000D3C) that link slot 0x50 checks. */
-void set_link_slot_mask(u16 mask)
+void set_link_slot_mask(u32 mask)
 {
     gUnk_03000D3C = mask;
 }
@@ -564,7 +564,7 @@ struct SplinePath
    control point (clamped at the ends) is weighted by a cubic B-spline basis of its distance from pos
    (16.16 fixed point, one segment = 0x10000). Returns 1 while the path runs; at the end it writes the
    last point, clears points and returns 0. */
-u32 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
+u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
 {
     s32 sumX;
     s32 sumY;
@@ -1008,7 +1008,7 @@ void obj_set_bytes_26_27(u8 *obj, u8 value)
 
 /* Sets the clock's hours, minutes and seconds (bytes +0x22 to +0x24), its fraction at +0x25 (s * 100 / 60),
  * clears +0x29 and bit 1 of +0x28. */
-void timer_set_time(u8 *timer, u8 h, u8 m, s8 s)
+void timer_set_time(u8 *timer, s8 h, s8 m, s8 s)
 {
     u8 *field = timer + 0x22;
     u8 zero = 0;

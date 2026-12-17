@@ -10,6 +10,7 @@
 #include "enemy/enemy_state.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
+#include "enemy/enemy_motion.h"
 struct ActorChild
 {
     u8 filler0[0x11];
@@ -127,47 +128,12 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-void load_record_fields(struct Actor *ent, u32 mode);
-void load_hit_box_words(struct Actor *ent, u32 mode);
-void load_hit_box_bytes(struct Actor *ent, u32 mode);
 void setup_random_offset_state(void);
-void run_handler_1a0(s32 arg, u8 *obj);
-void run_handler_1a0_b(s32 arg, u8 *obj);
-void entity_mode_49_noop(void);
-void box_hit_state_d4a5(struct Owner *owner, struct Actor *obj);
-u8 advance_move_step(struct Owner *owner, struct Actor *ent);
-void obj_step_toward_target_08138FDC(struct Actor *obj);
-void tick_store(void);
-void obj_state_run_advance(void);
-void child_box_state(void);
-void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void active_hit_state(struct Owner *owner, struct Actor *ent, void **out);
-void box_hit_state_d4ed(struct Owner *owner, struct Actor *obj);
-void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *slot);
-void pick_active_target(struct Owner *owner, struct Actor *obj, void **out);
 u8 boxes_overlap_oriented(s16 *box, struct Actor *ent, void *entry, s32 zAbove, s32 zBelow);
-void setup_mode4_with_index(s32 arg, struct Actor *obj, s32 *slot);
-void run_state_handler(void);
-void start_state_c189(s32 arg, struct Actor *obj);
-void start_state_d385(s32 arg, struct Actor *obj);
-void start_state_d405(s32 arg, struct Actor *obj);
-void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *out);
-u32 obj_pick_dir_toward_owner(s32 arg, struct Actor *obj);
-void obj_try_start_jump(struct Actor *obj);
-void obj_jump_arc_step(struct Actor *obj);
-u32 owner_entry(s32 arg, u32 idx);
 u8 find_active_entry(struct Owner *owner, u8 *idx);
 u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
-s8 zone_overlap_code(struct Owner *owner, struct Actor *ent, u32 zero);
-void box_contacts_aim_at_target(void);
-void aim_and_box_state(struct Owner *owner, struct Actor *ent);
-void aim_and_check_overlap(struct Owner *owner, struct Actor *ent);
-void advance_to_next_state(void);
-void enter_state_d6dc(void);
-void enter_state_d8f4(void);
-void random_branch_state(void);
 void link_to_owner_entry(void);
 void obj_set_stage(struct Actor *obj, u8 stage);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
@@ -253,7 +219,7 @@ s32 box_overlap_check(struct Actor *a, struct Actor *b)
 
 /* 1 when the vertical spans of the two actors overlap, where each span runs from posY down
  * by its height; otherwise 0. The x counterpart is widths_overlap_x. */
-s32 heights_overlap_y(struct Actor *actor, struct Actor *other)
+u8 heights_overlap_y(struct Actor *actor, struct Actor *other)
 {
     s32 overlap = 0;
 
@@ -269,7 +235,7 @@ s32 heights_overlap_y(struct Actor *actor, struct Actor *other)
 
 /* Returns 1 when the two actors overlap on the x axis, each taking half its width to either side of its
  * position; the x counterpart of heights_overlap_y. */
-s32 widths_overlap_x(struct Actor *a, struct Actor *b)
+u8 widths_overlap_x(struct Actor *a, struct Actor *b)
 {
     s32 result;
     u16 halfA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a->width, 2);
@@ -343,7 +309,7 @@ void step_move_set_state_8(struct Owner *owner, struct Actor *ent, u32 *state)
    state[0] is the current state. */
 void probe_then_move(struct Owner *owner, struct Actor *ent, u32 *state)
 {
-    if (zone_overlap_code(owner, ent, 0) != -1)
+    if (zone_overlap_code((struct Obj *)owner, (struct Obj *)ent, 0) != -1)
     {
         state[0] = (u32)box_contacts_aim_at_target;
         return;
@@ -353,11 +319,10 @@ void probe_then_move(struct Owner *owner, struct Actor *ent, u32 *state)
         state[0] = state[1];
 }
 
-void box_contacts_aim_at_target(void);
 /* Checks whether the owner's zone holds the actor. If so, the state moves to the hit target (state[2]). Otherwise the actor takes one step; once its move is finished, the state moves to state[1]. */
 void route_or_move_ad10(struct Owner *owner, struct Actor *actor, u32 *state)
 {
-    if (zone_overlap_code(owner, actor, 0) != -1)
+    if (zone_overlap_code((struct Obj *)owner, (struct Obj *)actor, 0) != -1)
     {
         state[0] = state[2];
         return;
@@ -367,12 +332,11 @@ void route_or_move_ad10(struct Owner *owner, struct Actor *actor, u32 *state)
         state[0] = state[1];
 }
 
-s8 zone_point_code(struct Owner *owner, struct Actor *ent, u32 zero);
 /* If the actor is in a zone (zone_point_code != -1), its state becomes state[2]. Otherwise it moves one
    step, and when that move ends it takes the follow-on state in state[1]. state[0] is the current state. */
 void route_or_move_ac90(struct Owner *owner, struct Actor *ent, u32 *state)
 {
-    if (zone_point_code(owner, ent, 0) != -1)
+    if (zone_point_code((struct Obj *)owner, (struct Obj *)ent, 0) != -1)
     {
         state[0] = state[2];
         return;
@@ -596,9 +560,6 @@ void active_hit_state(struct Owner *owner, struct Actor *ent, void **nextState)
     }
 }
 
-void step_toward(struct Actor *obj, void *entry, u8 snap, s32 *out);
-void pair_div256(s32 *dst, s32 *src);
-void pair_shl8(s32 *dst, s32 *src);
 void move_handler_timed_settle(void);
 /* Steps the actor along the dominant axis towards the active partner (step_toward gives the
  * step). If the box the step sweeps (plus 16 pixels around) holds the partner, it steps anyway
@@ -776,8 +737,8 @@ void entity_mode_49(s32 unused, struct Actor *obj)
    state (active_hit_state), and sets the actor's mode to 3. */
 void set_update_dispatch(s32 unused, struct Actor *obj)
 {
-    load_record_fields(obj, 0);
-    load_hit_box_words(obj, 0);
+    load_record_fields((struct Enemy *)obj, 0);
+    load_hit_box_words((struct Enemy *)obj, 0);
     obj->update = (void *)run_handler_1a0;
     obj->handler = (void *)setup_random_offset_state;
     obj->collide = (void *)active_hit_state;
@@ -792,8 +753,8 @@ void set_update_dispatch_noop(s32 unused, struct Actor *obj)
     u8 *flags = &obj->flags33E;
 
     *flags = *flags | 0x10;
-    load_record_fields(obj, 0);
-    load_hit_box_words(obj, 0);
+    load_record_fields((struct Enemy *)obj, 0);
+    load_hit_box_words((struct Enemy *)obj, 0);
     obj->update = (void *)run_handler_1a0_b;
     obj->handler = (void *)setup_random_offset_state;
     obj->collide = (void *)setup_random_offset_state;
@@ -832,9 +793,9 @@ void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *handlerSlot)
 {
     s32 done = 0;
 
-    if (advance_move_step(owner, ent) == 1)
+    if (advance_move_step(owner, (struct Enemy *)ent) == 1)
     {
-        obj_step_toward_target_08138FDC(ent);
+        obj_step_toward_target_08138FDC((struct Enemy *)ent);
     }
     else
     {
@@ -848,7 +809,7 @@ void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *handlerSlot)
     }
     if ((ent->flags2B5 & 8) != 0)
     {
-        obj_jump_arc_step(ent);
+        obj_jump_arc_step((struct Enemy *)ent);
     }
     else
     {
@@ -954,8 +915,8 @@ void start_state_d405(s32 owner, struct Actor *obj)
     /* Start state: loads the record and hit box fields, installs box_hit_state_d4ed as the update and
        setup_mode4_with_index as the handler and collide hooks, then runs the update once with the owner. */
     void (*fn)(s32, struct Actor *);
-    load_record_fields(obj, 0x15);
-    load_hit_box_bytes(obj, 0x28);
+    load_record_fields((struct Enemy *)obj, 0x15);
+    load_hit_box_bytes((struct Enemy *)obj, 0x28);
     obj->update = (void *)box_hit_state_d4ed;
     fn = (void (*)(s32, struct Actor *))box_hit_state_d4ed;
     obj->handler = (void *)setup_mode4_with_index;
@@ -969,8 +930,8 @@ void start_state_d385(s32 arg, struct Actor *obj)
 {
     void (*fn)(s32, struct Actor *);
 
-    load_record_fields(obj, 0);
-    load_hit_box_words(obj, 0);
+    load_record_fields((struct Enemy *)obj, 0);
+    load_hit_box_words((struct Enemy *)obj, 0);
     obj->update = (void *)box_hit_state_d4a5;
     fn = (void (*)(s32, struct Actor *))box_hit_state_d4a5;
     obj->handler = (void *)setup_mode4_with_cell;
@@ -995,11 +956,11 @@ void flags_then_start_d385(s32 owner, struct Actor *obj)
 void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *handlerSlot)
 {
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj_random_offset((struct Enemy *)obj, (u16)obj_pick_dir_toward_owner(arg, obj));
+    obj_random_offset((struct Enemy *)obj, (u16)obj_pick_dir_toward_owner((struct Owner *)arg, (struct Enemy *)obj));
     obj_start_move_to_target((struct Enemy *)obj, 1, obj->vecX << 8, obj->vecY << 8);
-    obj_try_start_jump(obj);
-    obj_step_toward_target_08138FDC(obj);
-    obj_jump_arc_step(obj);
+    obj_try_start_jump((struct Enemy *)obj);
+    obj_step_toward_target_08138FDC((struct Enemy *)obj);
+    obj_jump_arc_step((struct Enemy *)obj);
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit0 = 0;
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit1 = 1;
     *handlerSlot = (s32)random_step_pick;
@@ -1023,11 +984,11 @@ void setup_mode4_with_index(s32 owner, struct Actor *obj, s32 *handlerSlot)
     /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
        jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj_pick_move_vector((struct Enemy *)obj, (struct Enemy *)owner_entry(owner, 0xFF));
+    obj_pick_move_vector((struct Enemy *)obj, (struct Enemy *)owner_entry((struct Owner *)owner, 0xFF));
     obj_start_move_to_target((struct Enemy *)obj, 1, obj->vecX << 8, obj->vecY << 8);
-    obj_try_start_jump(obj);
-    obj_step_toward_target_08138FDC(obj);
-    obj_jump_arc_step(obj);
+    obj_try_start_jump((struct Enemy *)obj);
+    obj_step_toward_target_08138FDC((struct Enemy *)obj);
+    obj_jump_arc_step((struct Enemy *)obj);
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit0 = 0;
     ((struct Flags1D6Bits *)&obj->flags1D6)->bit1 = 1;
     *handlerSlot = (s32)random_step_pick;
@@ -1039,8 +1000,8 @@ void start_state_c189(s32 arg, struct Actor *obj)
 {
     void (*fn)(s32, struct Actor *);
 
-    load_record_fields(obj, 0);
-    load_hit_box_words(obj, 0);
+    load_record_fields((struct Enemy *)obj, 0);
+    load_hit_box_words((struct Enemy *)obj, 0);
     obj->update = (void *)run_state_handler;
     fn = (void (*)(s32, struct Actor *))run_state_handler;
     obj->handler = (void *)setup_mode4_with_cell;

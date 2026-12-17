@@ -83,7 +83,7 @@ void map_obj_draw(u8 *obj);
 /* Redraws the part of one metatile layer's row that is on screen into the BG buffer: the 16-tile
  * block for column col (left or right half of the 32-tile map), two tile rows at row. Sets
  * obj->bgDirty. Does nothing when the layer has no layout for the current selector. */
-void redraw_metatile_row(struct MetatileMapObj *obj, u16 slot, u16 col, u16 row)
+void redraw_metatile_row(struct MetatileMapObj *obj, u16 slot, s16 col, s16 row)
 {
     u16 (*metatiles)[4];
     u16 topLeft;
@@ -245,7 +245,7 @@ void draw_metatile_2x2(u8 *obj, u32 layer, s32 col, s32 row, u16 tile);
 /* Redraws one 2-tile-wide column of a scrolling layer's metatile map, 13 metatiles tall, at screen column dstCol
    from map column col (both wrapped around the layer's size), starting at map row row (the screen row is dstRow).
    Columns the column table marks 0xFFFF are not drawn. Also sets the map's redraw flag. */
-void redraw_map_column(struct MapLayers *map, u16 layer, u16 col, u16 row, u16 dstCol, u16 dstRow)
+void redraw_map_column(struct MapLayers *map, u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow)
 {
     u8 *columnTable;
     u16 layerStride;

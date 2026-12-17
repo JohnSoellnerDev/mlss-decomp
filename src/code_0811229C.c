@@ -9,6 +9,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
+#include "system/agb_main.h"
 
 struct SpriteUnk11Bits
 {
@@ -77,8 +78,6 @@ struct SceneSignedCount
 
 extern struct SceneWorld *gWorld;
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 extern u32 gNodeChainStepTable[];
 extern u32 gNodeChainSceneScale[];
 extern u16 gNodeChainSpriteScale[];

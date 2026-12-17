@@ -11,6 +11,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -30,8 +31,6 @@ struct ActorPart
     s16 timerF6;
 };
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 void motion_timed(struct ActorObj *obj, u32 kind, u32 value);

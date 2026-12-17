@@ -22,6 +22,7 @@
 #include "scene/world_task.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "field/pair_sub_actions.h"
 
 struct ByteBit5
 {
@@ -521,7 +522,7 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,
    clamped so the screen stays on the map. Mode 1 moves at `speed` (8.8 pixels a frame, so the
    duration is distance / speed + 1 frames); other modes take `speed` as the duration itself. */
-void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, u32 speed)
+void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
 {
     u16 spd = speed;
 
@@ -664,7 +665,7 @@ void clear_obj_state_2f8(struct SceneObj *obj)
 }
 
 /* Returns 1 when the object's scroll is still pending on an axis (bits 0-1 of pending), else 0. */
-s32 obj_has_pending_bits(struct SceneObj *obj)
+u16 obj_has_pending_bits(struct SceneObj *obj)
 {
     u32 pendingAxes = obj->pending & 0x3;
     s32 result = (u8)pendingAxes;
@@ -1172,7 +1173,7 @@ void set_208_bit1_copy_100(struct SceneObj *obj)
 }
 
 /* Plays sound 0x50 (set_slot_value with -1 queues it). */
-void reset_slot_50(void)
+void reset_slot_50(struct SceneObj *obj)
 {
     set_slot_value(0x50, -1);
 }
@@ -1234,7 +1235,6 @@ void init_obj_slots(struct SceneObj *obj)
     }
 }
 
-void reset_pair_slots(struct SceneObj *obj);
 void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
 {
     struct SubObjA *unit0;

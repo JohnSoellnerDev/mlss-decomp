@@ -11,6 +11,7 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
+#include "text/text_window.h"
 
 /* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
 struct TimeBar
@@ -199,7 +200,6 @@ struct ChildStatesObj
 
 extern u16 gUnk_02000050[];
 void palette_fill(u32 v);
-void write_var(u16 id, u16 value);
 u8 timer_tick(void *timer);
 void obj_copy_pos_to_shadow(void *src);
 void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *list);
@@ -698,7 +698,7 @@ u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
 // Sets up an orbiter (class Eba8) circling (centerX, centerY) on an ellipse with radii radiusX,
 // radiusY at the given angle: it starts at twice the radius and moves onto its orbit over
 // moveTime + 60 frames, at double size, in the ORBITER_APPEAR state.
-struct Orbiter *obj_init_bullet(struct Orbiter *obj, u32 centerX, u32 centerY, u32 angle, s32 radiusX, s32 radiusY, s32 moveTime)
+struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s32 angle, u32 radiusX, u32 radiusY, s32 moveTime)
 {
     u8 one = 1;
     s32 orbitX;
@@ -739,7 +739,7 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, u32 centerX, u32 centerY, u
 // fire at shotTarget, get hit and knocked out, reappear, fade out when the hub ends)
 // and turns its sprite to face the hub. Returns 1 while it is orbiting, 0 otherwise
 // (also when it destroyed itself).
-u32 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *list)
+u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *list)
 {
     struct ProjObj *proj;
     struct OrbiterSprite *sprite;
@@ -1260,7 +1260,6 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
 void timer_init_default(void *timer);
 void timer_set(void *timer, u32 limit);
 void tween_groups_set_flag_bit(u16 index, u8 value);
-u16 read_var(u16 id);
 u8 get_flag_bit(u32 id);
 void *obj_init_empty(void *obj);
 void *window_obj_setup(void *obj, u32 layer, u32 charBlock, u32 screenBlock, u32 palette);

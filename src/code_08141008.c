@@ -13,6 +13,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
+#include "enemy/enemy_motion.h"
 
 struct HalfBits7
 {
@@ -154,31 +155,16 @@ struct Actor
 };
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-u8 enemy_partner_in_sensor(u8 *owner, struct Actor *ent);
-u8 step_pos_xy_c(struct Actor *ent);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void tick_store(void);
-void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void **out);
-u8 probe_body_hit(struct Owner *owner, struct Actor *body, s32 x, s32 y, s32 z, u32 a, u32 b);
 u8 boxes_overlap(s16 *bounds, struct Actor *a, struct Actor *b, s32 zAbove, s32 zBelow);
-void start_z_move(struct Actor *ent, s32 z, u16 speed, u8 rel, s32 zLimit);
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
-void enemy_state_run_move(struct Owner *owner, struct Actor *ent);
-u8 z_approach(struct Actor *ent);
-void enemy_timer_then_cell(u8 *owner, struct Actor *ent, void **out);
-void enemy_prepare_move_to_partner(struct Owner *owner, struct Actor *ent, void **out);
 void start_move_to(struct Actor *ent, s32 x, s32 y, s32 speed, ByteArg zero);
-u8 step_pos_xy_plain(struct Actor *ent);
-void collide_react(struct Owner *owner, struct Actor *ent, void *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
 u8 find_active_entry(struct Owner *owner, u8 *idx);
-void obj_box_to_stack(s16 *box, struct Actor *ent, u32 a, u32 b);
 u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
-u8 step_pos_xy(struct Actor *ent);
 void start_move_to_3d(struct Actor *ent, s32 x, s32 y, s32 z, u32 speed, ByteArg zero);
 void enemy_kick_after_probe(void);
-u8 step_pos_xyz(struct Actor *ent);
 
 /* Enemy AI step: turn toward the active hero and walk to it at the variant's speed (or, if its
  * sensor already sees the hero, wait a random time and kick); once the walk ends, wait the
@@ -202,7 +188,7 @@ void enemy_approach_partner(struct Owner *owner, struct Actor *ent, void **out)
 
     if ((ent->flags1D6 & ENEMY_AI_MOVING) == 0)
     {
-        if (z_approach(ent) != 0)
+        if (z_approach((struct Obj *)ent) != 0)
         {
             return;
         }
@@ -258,7 +244,7 @@ void enemy_approach_partner(struct Owner *owner, struct Actor *ent, void **out)
     }
     else
     {
-        if (step_pos_xy_plain(ent) == 0)
+        if (step_pos_xy_plain((struct Obj *)ent) == 0)
         {
             wait = ((u8 *)rec)[ent->index + 0x3E];
             ent->timerB = wait;
@@ -499,12 +485,12 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void *
         target = *(struct Actor **)((u8 *)owner + idx * 4 + 0x28);
     else
         target = *(struct Actor **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
-    obj_box_to_stack(box, ent, 0x11, (u16)(ai->index + 0x22));
+    obj_box_to_stack(box, (struct Enemy *)ent, 0x11, (u16)(ai->index + 0x22));
     if (boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
         return;
     for (k = 0; k < sensor[1]; k++)
     {
-        obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, k * 8 + 2);
         if (point_in_box(box, target, 0x7FFF, 0))
             return;
         if (point_in_box(box, ent, 0x7FFF, 0))
@@ -568,7 +554,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void *
             dy *= 4;
 
         tile = tile_query(ent->layer290, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
-        if (probe_body_hit(owner, cand, target->posX + dx, target->posY + dy, 0, 1, 0) != 0)
+        if (probe_body_hit((struct Obj *)owner, (struct Obj *)cand, target->posX + dx, target->posY + dy, 0, 1, (u16 *)0) != 0)
             return;
         if (*tile & 0x80)
             return;
@@ -580,7 +566,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void *
         y = target->posY + dy;
         for (j = 0; j < sensor[1]; j++)
         {
-            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            obj_box_to_stack(box, (struct Enemy *)ent, 0x22, j * 8 + 2);
             if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
                 return;
         }
@@ -588,7 +574,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void *
         y = target->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 2);
         for (j = 0; j < sensor[1]; j++)
         {
-            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            obj_box_to_stack(box, (struct Enemy *)ent, 0x22, j * 8 + 2);
             if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
                 return;
         }
@@ -601,7 +587,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Actor *ent, void *
         ((struct ByteLo2 *)&cand->flags20E)->bit2 = 1;
         ((struct Byte56 *)&cand->flags20D)->bit5 = 0;
         obj_set_or_add_pos((struct FieldObj *)cand, ent->posX, ent->posY + 0x200, ent->posZ + ent->dz + 0x1000, 1, 0);
-        start_z_move(cand, cand->posZ + cand->dz + rise, 0xA0, 0, 0);
+        start_z_move((struct Obj *)cand, cand->posZ + cand->dz + rise, 0xA0, 0, 0);
         ai->timer = k;
         {
             s32 speed = 0x180;
@@ -645,7 +631,7 @@ void enemy_step_or_bump_update(struct Owner *owner, struct Actor *ent)
     {
         for (i = 0; i < sensor[1]; i++)
         {
-            obj_box_to_stack(box, ent, 0x22, i * 8 + 2);
+            obj_box_to_stack(box, (struct Enemy *)ent, 0x22, i * 8 + 2);
             if ((bro->posX < box[0] * 0x100 || bro->posX > box[1] * 0x100 || bro->posY < box[3] * 0x100 || bro->posY > box[2] * 0x100)
                 && (nextX >= box[0] * 0x100 && nextX <= box[1] * 0x100 && nextY >= box[3] * 0x100 && nextY <= box[2] * 0x100))
             {
@@ -655,8 +641,8 @@ void enemy_step_or_bump_update(struct Owner *owner, struct Actor *ent)
             }
         }
     }
-    step_pos_xy_plain(bro);
-    if (z_approach(bro) == 0)
+    step_pos_xy_plain((struct Obj *)bro);
+    if (z_approach((struct Obj *)bro) == 0)
     {
         *(u8 *)&bro->flags20D |= 0x40;
         *(s8 *)&bro->flags20E &= -5;
@@ -693,7 +679,7 @@ void enemy_prepare_move_to_partner(struct Owner *owner, struct Actor *ent, void 
     partner = ((struct Actor **)((u8 *)owner + 0x28))[partnerIndex];
     for (idx = 0; idx < sensor[1]; idx++)
     {
-        obj_box_to_stack(box, ent, 0x22, idx * 8 + 2);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, idx * 8 + 2);
         if (point_in_box(box, partner, 0x7FFF, 0))
         {
             return;
@@ -721,7 +707,7 @@ void enemy_prepare_move_to_partner(struct Owner *owner, struct Actor *ent, void 
     zero = 0;
     ent->angle = facing;
     start_move_to(ent, partner->posX, partner->posY, ent->moveSpeed, zero);
-    step_pos_xy_plain(ent);
+    step_pos_xy_plain((struct Obj *)ent);
 }
 
 /* Enemy state for a hovering enemy: runs its current AI handler, then (unless it is aiming at,
@@ -789,7 +775,7 @@ void enemy_wait_then_wander(u8 *owner, struct Actor *ent, void **out)
 
     if (ticks == 0)
     {
-        if (enemy_partner_in_sensor(owner, ent))
+        if (enemy_partner_in_sensor((struct Owner *)owner, (struct Enemy *)ent))
         {
             out[0] = enemy_aim_at_partner;
             return;
@@ -801,7 +787,7 @@ void enemy_wait_then_wander(u8 *owner, struct Actor *ent, void **out)
         next = ticks - 1;
     }
     *timer = next;
-    if (step_pos_xy_c(ent))
+    if (step_pos_xy_c((struct Obj *)ent))
     {
         return;
     }
@@ -932,7 +918,7 @@ void enemy_move_to_partner_3d(struct Owner *owner, struct Actor *ent, void **out
     {
         if (ent->flags1D6 & ENEMY_AI_MOVING)
         {
-            if (step_pos_xyz(ent) == 0)
+            if (step_pos_xyz((struct Obj *)ent) == 0)
             {
                 *out = enemy_move_home_3d;
             }
@@ -968,7 +954,7 @@ void enemy_collide_random_kick(struct Owner *owner, struct Actor *ent, void **ou
         partner = *(void **)((u8 *)owner + activeSlot * 4 + 0x28);
     else
         partner = *(void **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
-    collide_react(owner, ent, partner, kick, speed, (s8)*((u8 *)table + 0x40), (s8)*((u8 *)table + 0x41), 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, partner, kick, speed, (s8)*((u8 *)table + 0x40), (s8)*((u8 *)table + 0x41), 0x22, 0);
     *out = enemy_touch_partner_or_step;
 }
 
@@ -989,7 +975,7 @@ void enemy_touch_partner_or_step(struct Owner *owner, struct Actor *ent, void **
     {
         if (find_touching_partner(owner, ent, &partner))
         {
-            obj_box_to_stack(box, ent, 0x22, 0);
+            obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
             if (point_in_box(box, ent, 0x7FFF, 0))
             {
                 if (partner->posZ == ent->posZ)
@@ -1014,7 +1000,7 @@ void enemy_touch_partner_or_step(struct Owner *owner, struct Actor *ent, void **
     {
         *timer = left - 1;
     }
-    if (step_pos_xy(ent))
+    if (step_pos_xy((struct Obj *)ent))
     {
         return;
     }
@@ -1181,7 +1167,7 @@ void enemy_partner_walk_step(struct Owner *owner, struct Actor *ent, void **out)
     ent->timerB = timerLeft;
     if ((timerLeft << 16) == 0)
     {
-        obj_box_to_stack(box, ent, 0x22, 0);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         inBox = point_in_box(box, ent, 0x7FFF, 0);
         if (!inBox)
         {
@@ -1245,5 +1231,5 @@ void enemy_partner_walk_step(struct Owner *owner, struct Actor *ent, void **out)
         ((struct BehaviorFlags *)ai)->bit4 = !((struct BehaviorFlags *)ai)->bit4;
         ((struct Behavior *)ai)->timerB = ((u8 *)rec)[((struct Behavior *)ai)->index + 0x2E];
     }
-    step_pos_xy_plain(ent);
+    step_pos_xy_plain((struct Obj *)ent);
 }

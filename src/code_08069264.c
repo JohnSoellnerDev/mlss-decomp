@@ -8,6 +8,7 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -22,8 +23,6 @@ struct ActorPart
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);

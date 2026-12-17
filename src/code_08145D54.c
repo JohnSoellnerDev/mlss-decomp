@@ -13,6 +13,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
+#include "scene/zone_hits.h"
 
 /* Mode3 as a one-byte value (copied whole, edited in a register) */
 struct Mode3Byte
@@ -121,7 +122,6 @@ void run_state_handler(void);
 void tick_store(void);
 void start_z_move(struct Enemy *ent, s32 z, u32 a, u32 b, u32 c);
 void obj_box_to_stack(s16 *box, struct Enemy *ent, u32 a, u32 b);
-u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
 void setup_random_offset_state(struct Owner *owner, struct Enemy *ent);
 void load_record_fields(struct Enemy *ent, u32 mode);
 void load_record_fields_scaled(struct Enemy *ent, u32 mode);
@@ -135,7 +135,6 @@ u8 step_pos_xy_b(struct Enemy *ent);
 u8 step_pos_xy_c(struct Enemy *ent);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-u8 find_active_entry(struct Owner *owner, u8 *idx);
 /* Which of the owner's two targets box_hit_kind tests the hit box against (see code_0813AC90.c). */
 enum BoxHitKind
 {
@@ -243,7 +242,7 @@ void enemy_chase_companion(struct Owner *owner, struct Enemy *ent, struct StateO
     if (ent->unk1D2 != 0)
     {
         ent->unk1D2--;
-        if (find_active_entry(owner, &memberIdx) == 0)
+        if (find_active_entry((u8 *)owner, &memberIdx) == 0)
         {
             state_out->state = enemy_push_by_mode;
             return;
@@ -353,7 +352,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
         state_out->state = enemy_push_by_mode;
         return;
     }
-    if (find_active_entry(owner, &memberIndex) == 0)
+    if (find_active_entry((u8 *)owner, &memberIndex) == 0)
     {
         state_out->state = enemy_push_by_mode;
         return;
@@ -423,7 +422,7 @@ void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *
     s32 targetX;
     s32 targetY;
 
-    memberIndex = find_active_entry(owner, &activeIndex) ? activeIndex : ((u32)owner->flags208 << 30) >> 31;
+    memberIndex = find_active_entry((u8 *)owner, &activeIndex) ? activeIndex : ((u32)owner->flags208 << 30) >> 31;
     member = *(struct Partner **)((u8 *)owner + memberIndex * 4 + 0x28); /* owner->party[memberIndex] */
     speed = ((u16 *)(rec + 0x2C))[ai->unk178];
     /* the member's position 6 frames ahead (its speed is at 0x242/0x244) */
@@ -502,7 +501,7 @@ void enemy_wait_count(struct Owner *owner, struct Enemy *ent, struct StateOut *s
         obj_set_cell_coord((struct FieldObj *)ent, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2), 0);
         obj_box_to_stack(box, ent, 0x22, 0);
         ent->unk1D2 = rec[ent->unk1D0 + 0x40];
-        if (point_in_box(box, ent, 0x7FFF, 0))
+        if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
         {
             state_out->state = tick_store;
             state_out->unkC = enemy_push_by_mode;
@@ -534,7 +533,7 @@ u8 companion_in_sight(struct Owner *owner, struct Enemy *ent)
         return 1;
     }
     {
-        u32 slot = find_active_entry(owner, &activeIdx) ? activeIdx : ((u32)owner->flags208 << 30) >> 31;
+        u32 slot = find_active_entry((u8 *)owner, &activeIdx) ? activeIdx : ((u32)owner->flags208 << 30) >> 31;
         companion = *(struct Partner **)((u8 *)owner + slot * 4 + 0x28);
     }
     sides = sensor->kind;
@@ -733,7 +732,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
         self = owner;
         arg = (u8 *)&scan;
         arg += 16;
-        if (find_active_entry(self, arg))
+        if (find_active_entry((u8 *)self, arg))
         {
             u8 *idxPtr = &scan.idx;
             slot = *idxPtr;
@@ -744,7 +743,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
         }
         partner = *(struct Partner **)((u8 *)owner + slot * 4 + 0x28);
         obj_box_to_stack(scan.box, ent, 0x22, 0xA);
-        if (point_in_box(scan.box, partner, 0x7FFF, 0))
+        if (point_in_box(scan.box, (struct SceneObj *)partner, 0x7FFF, 0))
         {
             state_out->state = enemy_start_guard;
             return;
@@ -785,7 +784,7 @@ void enemy_guard_aim(struct Owner *owner, struct Enemy *ent, struct StateOut *st
     {
         if (ent->unk1D4 != 0)
         {
-            u32 heroIndex = find_active_entry(owner, &facing) ? facing : ((u32)owner->flags208 << 30) >> 31;
+            u32 heroIndex = find_active_entry((u8 *)owner, &facing) ? facing : ((u32)owner->flags208 << 30) >> 31;
             hero = *(struct Partner **)((u8 *)owner + heroIndex * 4 + 0x28);
             facingOut = &facing;
             div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
@@ -886,7 +885,7 @@ void enemy_wait_scan(struct Owner *owner, struct Enemy *ent, struct StateOut *st
     }
     if (box_hit_kind(owner, ent, 0x11, 0, 3) != 0)
     {
-        u32 heroIndex = find_active_entry(owner, &heroSlot) ? heroSlot : ((u32)owner->flags208 << 30) >> 31;
+        u32 heroIndex = find_active_entry((u8 *)owner, &heroSlot) ? heroSlot : ((u32)owner->flags208 << 30) >> 31;
         hero = *(struct Partner **)((u8 *)owner + heroIndex * 4 + 0x28);
         div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
         /* unkC, unk10: ent's x and y */
@@ -1012,7 +1011,7 @@ void enemy_chase_partner(struct Owner *owner, struct Enemy *ent, struct StateOut
     obj_set_sprite_link((struct FieldObj *)ent, 1);
     ent->unk2DE = record[ent->unk1D0 + 0xA];
     ent->unk2DC = 0x200;
-    party_idx = find_active_entry(owner, &active_slot) ? active_slot : ((u32)owner->flags208 << 30) >> 31;
+    party_idx = find_active_entry((u8 *)owner, &active_slot) ? active_slot : ((u32)owner->flags208 << 30) >> 31;
     partner = *(struct Enemy **)((u8 *)owner + party_idx * 4 + 0x28); /* owner->party[party_idx] */
     for (attempt = 0; attempt < 4; attempt++)
     {
@@ -1183,7 +1182,7 @@ void enemy_face_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
     s32 dir8;
     u32 (*div)(u32, u32);
 
-    if (find_active_entry(owner, &heroSlot) != 0)
+    if (find_active_entry((u8 *)owner, &heroSlot) != 0)
     {
         heroIndex = heroSlot;
     }
@@ -1232,7 +1231,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
     s32 ax;
     s32 ay;
 
-    if (find_active_entry(owner, &found_idx) != 0)
+    if (find_active_entry((u8 *)owner, &found_idx) != 0)
     {
         k = found_idx;
     }

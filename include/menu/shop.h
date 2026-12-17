@@ -7,7 +7,7 @@ struct MenuObj;
 
 /* Shop screen: sell and buy lists, amount choice, gear shop cursor, sprites and item panel. */
 
-struct MenuObj *menu_screen_init(struct MenuObj *obj, u8 prio, const void *tag, u32 flagsBD, u32 flagsBE);
+struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag, u32 flagsBD, u32 flagsBE, s32 neg);
 void menu_screen_destroy(struct MenuObj *obj, u32 mode);
 void menu_screen_state_step(struct MenuObj *obj);
 u8 menu_list_input(struct MenuObj *obj);

@@ -20,6 +20,7 @@
 #include "gfx/sprite_parts.h"
 #include "hero/focus_follow.h"
 #include "script/slot_values.h"
+#include "system/agb_main.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -126,7 +127,6 @@ struct HeroBody
 };
 
 void sprite_entry_update(void *node);
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 extern u16 gUnk_0200004A; /* WINOUT shadow in EWRAM (REG_BUF_WINOUT) */
@@ -194,7 +194,6 @@ void spawn_trail_part(struct HeroBody *body)
     }
 }
 
-void sound_stop_song(u32 song);
 /* One frame of a trail's orbit around its start point: the radius (unk9C, 8.8) grows by its speed
    (unkAE, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
    where a node's y reaches 0x4000. The body links to its partner (or the partner's active candidate)

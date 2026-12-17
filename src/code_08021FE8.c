@@ -15,6 +15,12 @@
 #include "scene/scene_obj_update.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "effect/effect_state.h"
+#include "field/obj_flags.h"
+#include "field/obj_move.h"
+#include "hero/hero_follow.h"
+#include "scene/scene_sprites.h"
+#include "scene/sprite_nodes.h"
 
 struct ObjListHeadX
 {
@@ -86,21 +92,15 @@ extern const u8 gSceneObjClass[];
 extern const u8 gEntryUpdateTaskClass[];
 extern u8 gSys[];
 void *heap_free_a(void *p);
-void release_timers_0908(void *arg);
 void task_remove(void *node, u32 kind);
 void free_block_if_bit0(void *block, u32 flags);
 void map_view_map_obj_destroy(void *obj, u32 arg);
 void obj_release_parts(void *parts, u32 mode);
 void heap_free_b(void *p);
-void teardown_effect_task(void *obj, u32 flags);
-void task_slot_release(void *slot, u32 flags);
-void free_effect_state(void *p);
 void set_irq_callback(u32 kind, void *cb);
 void task_insert(void *node, u8 kind, u32 data);
 void *heap_alloc2(u32 size, u32 pool, const void *tag, u32 clear);
 void *heap_alloc(u32 size, u32 mode, const void *tag, u32 flags);
-void *task_slot_attach(void *heap, u32 a, u32 b, const void *tag);
-void *init_effect_state(void *heap, u32 a, u32 b, const void *tag);
 void set_flag_2_2(void *p);
 void mt19937_seed(u32 state, u32 seed);
 extern const u8 gTagTask[];
@@ -445,14 +445,14 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
 
     slot = (void **)&obj->taskSlot;
     task = heap_alloc2(0x24, 0, gTagTask, 0);
-    task = task_slot_attach(task, 1, 7, gTagTask);
+    task = task_slot_attach(task, 1, 7, (u32)gTagTask);
     *slot = task;
     *(struct SceneObj **)(*(u8 **)task + 0x14) = obj;
     set_flag_2_2(*(void **)task);
 
     slot = (void **)&obj->effect;
     effect = heap_alloc2(0x24, 0, gTagEffect, 0);
-    effect = init_effect_state(effect, 1, 6, gTagEffect);
+    effect = init_effect_state(effect, 1, 6, (u32)gTagEffect);
     *slot = effect;
     *(struct SceneObj **)(*(u8 **)effect + 0x14) = obj;
     set_flag_2_2(*(void **)effect);
@@ -649,39 +649,21 @@ void obj_teardown_subs(struct SceneObj *obj, u32 flags)
 
 void map_view_transition_step(void *view);
 void *table_083b0dac(u16 id);
-void reset_effect_state(void *effect);
 void init_obj_bg_layers(void *map);
 void set_flags_2_3(void *p);
 void *map_obj_start(void *obj, u32 a, const void *tag, u32 c, s32 x, s32 y, void *d);
-void init_obj_09a8(u32 a, u32 b, u32 c, u32 d);
 void *clear_byte_0a(void *p);
 void copy_track_limits(void *map, u16 track, u16 *outA, u16 *outB);
-void obj_load_resources(struct SceneObj *obj, u16 def);
-void sprites_obj_setup_sprites(struct SceneObj *obj, u16 def);
-void obj_list_pass_0a8c(void);
-void update_setup_bg_layer(void *effect, u32 a, u32 b);
-void init_effect_pool(void *effect, u32 a, u32 b);
 u32 read_varlen_plus1(const void *src);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 void dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
-void pair_turn_and_sample(struct SceneObj *obj, u32 mode);
-void follow_anchor(struct SceneObj *obj, u32 mode);
 void obj_set_scroll_target(void *map, u16 x, u16 y);
-void obj_set_id(struct SceneUnit *u, u32 id);
-void obj_reset_move_state(struct SceneUnit *u);
-u8 contacts_obj_start_move(struct SceneUnit *u, s32 kind, s32 relative, s32 x, s32 y, s32 z, u16 speed);
-void advance_obj_motion(struct SceneUnit *u, struct SceneUnit **ents);
-u8 obj_flags_2b5_07_set(struct SceneUnit *u);
-u8 overlaps_entry_lists(struct SceneObj *obj, struct SceneUnit *u);
-void obj_finish_move_step(struct SceneUnit *u);
-void start_effect(void *effect, u32 script);
 void slot_set_mode(u32 slot, u32 volume, u8 frames);
 void slot_reset(u32 id);
 u8 slot_bit_test(u32 slot);
 u32 sys_table_898(u32 slot);
 void set_slot_target(u32 slot, u32 song, s32 volume);
 void set_slot_fields(u32 idx, u8 level, u8 period);
-void apply_test_level(struct SceneObj *obj);
 void serial_link_enable(void);
 extern u16 gUnk_02000080[];
 extern u32 gUnk_03000FFC;
@@ -979,7 +961,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         obj->state = 9;
         break;
     case 9:
-        obj_load_resources(obj, obj->unk126);
+        obj_load_resources((struct Obj *)obj, obj->unk126);
         obj->state = 10;
         break;
     case 10:
@@ -988,8 +970,8 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         obj->state = 11;
         break;
     case 11:
-        update_setup_bg_layer(obj->effect, 0xA800, 0xB000);
-        init_effect_pool(obj->effect, 0x7000, 0xF);
+        update_setup_bg_layer((u32)obj->effect, 0xA800, 0xB000);
+        init_effect_pool((u32)obj->effect, 0x7000, 0xF);
         obj->state = 12;
         break;
     case 12:
@@ -1134,7 +1116,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
                 pair_set_mode(obj, SCENE_MEMBER(obj, 0x246, SceneBits246).mid3, 0);
                 if (animA.state == 10)
                 {
-                    obj_set_id(obj->sub200, 0x1045);
+                    obj_set_id((struct UnitObj *)obj->sub200, 0x1045);
                     SCENE_MEMBER(obj, 0x208, SceneWord208).mid2 = 2;
                     SCENE_MEMBER(obj, 0x246, SceneBits246).b1 = 0;
                     obj->sub204->x = obj->sub200->x;
@@ -1157,8 +1139,8 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
                 SCENE_FIELD(obj, 0x268, u16) = 0;
                 obj->sub204->unk2 = obj->sub200->unk2;
                 obj->sub204->dir24.lo3 = obj->sub200->dir24.lo3;
-                obj_set_id(obj->sub204, 0x1038);
-                obj_set_id(obj->sub200, 0x1050);
+                obj_set_id((struct UnitObj *)obj->sub204, 0x1038);
+                obj_set_id((struct UnitObj *)obj->sub200, 0x1050);
                 obj->sub200->z = obj->sub200->h = obj->sub204->z = obj->sub204->h = 0;
                 SCENE_MEMBER(obj, 0x208, SceneWord208).mid2 = 2;
                 break;
@@ -1172,12 +1154,12 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         else if (SCENE_MEMBER(obj, 0x246, SceneBits246).b0)
         {
             SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 = 0;
-            obj_reset_move_state(obj->sub200);
+            obj_reset_move_state((struct FieldObj *)obj->sub200);
             if (obj->sub200->h > 0)
                 obj->sub200->h = 0;
             if (SCENE_MEMBER(obj, 0x208, SceneBits).b4)
             {
-                obj_reset_move_state(obj->sub204);
+                obj_reset_move_state((struct FieldObj *)obj->sub204);
                 if (obj->sub204->h > 0)
                     obj->sub204->h = 0;
             }
@@ -1187,15 +1169,15 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
             {
                 obj->sub204->z = obj->sub200->z;
                 obj->sub204->h = obj->sub200->h;
-                if (contacts_obj_start_move(obj->sub204, 1, 0, obj->sub200->x / 256, obj->sub200->y / 256, obj->sub200->z / 256, obj->unk100))
+                if (contacts_obj_start_move((struct MoveObj *)obj->sub204, 1, 0, obj->sub200->x / 256, obj->sub200->y / 256, obj->sub200->z / 256, obj->unk100))
                 {
-                    while (unit_distance(obj->sub204, obj->sub200) > 0x1000 || overlaps_entry_lists(obj, obj->sub204))
+                    while (unit_distance(obj->sub204, obj->sub200) > 0x1000 || overlaps_entry_lists(obj, (struct SubPart *)obj->sub204))
                     {
-                        advance_obj_motion(obj->sub204, obj->ents);
-                        if (!obj_flags_2b5_07_set(obj->sub204))
+                        advance_obj_motion((struct FieldObj *)obj->sub204, (struct ShapeRef **)obj->ents);
+                        if (!obj_flags_2b5_07_set((struct FieldObj *)obj->sub204))
                             break;
                     }
-                    obj_finish_move_step(obj->sub204);
+                    obj_finish_move_step((struct FieldObj *)obj->sub204);
                 }
                 obj->sub204->unk34 = obj->sub204->x;
                 obj->sub204->unk38 = obj->sub204->y;

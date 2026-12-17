@@ -12,6 +12,8 @@
 #include "script/party_rewards.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"
+#include "menu/char_menu.h"
+#include "system/save_game.h"
 
 struct SysRam
 {
@@ -92,10 +94,6 @@ extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
 
 void cpu_set(const void *src, void *dst, u32 ctl);
-void *rom_table_entry(u32 idx, u32 flag);
-void unpack_to_block(void *src, void *dst, u32 mode);
-void window_obj_init(void *obj, u32 a, const void *tag, u32 ctx, s32 b, u32 flag);
-void menu_obj_open(void *obj, u32 a, const void *tag, s32 b);
 u16 eeprom_write_block_wait(u16 idx, void *data);
 u32 eeprom_verify(u16 idx, void *data);
 extern const u8 gTimeTemplate[];
@@ -208,7 +206,7 @@ u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
    HUD context's tile buffer at +0x840. */
 void refresh_hud_tiles(u32 ctx)
 {
-    void *tiles = rom_table_entry(gSys.lang8C0 + 7, 0);
+    void *tiles = (void *)rom_table_entry(gSys.lang8C0 + 7, 0);
     unpack_to_block(tiles, (u8 *)ctx + 0x840, 0);
 }
 
@@ -217,7 +215,7 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
    sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
    (sprite heights, indexed by shape and size). */
-u16 *draw_sprite(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
 {
     u8 heights[3][4];
     u16 attrY;
@@ -257,12 +255,12 @@ void create_menu_object(u32 slot, u32 flag)
     if (flag == 0)
     {
         void *window = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
-        window_obj_init(window, 8, gPartyMenuObjTag, slot, -2, flag);
+        window_obj_init(window, 8, (u32)gPartyMenuObjTag, slot, -2, flag);
     }
     else
     {
         void *menu = heap_alloc2(0x128, 0, gMenuObjTagFlagged, 0);
-        menu_obj_open(menu, 8, gMenuObjTagFlagged, -2);
+        menu_obj_open(menu, 8, (void *)gMenuObjTagFlagged, -2);
     }
 }
 
@@ -593,11 +591,7 @@ extern u16 *gUnk_03001BD0;
 u16 sub_081DB7B8(u32 a);
 u16 eeprom_read_block(u16 idx, void *dst);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
-u32 save_to_eeprom(void);
-u8 *ptr_03000ffc_plus_1ff8(void);
-void eeprom_save_slots(u8 *hdr, u32 n);
-u16 eeprom_store_blocks(u16 first, u16 size);
-u32 save_data_verify(void)
+u8 save_data_verify(void)
 {
   vu16 savedIe;
   u8 spare[4];

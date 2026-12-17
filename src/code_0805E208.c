@@ -9,13 +9,8 @@
 #include "effect/particle_points.h"
 #include "field/map_loader.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void task_remove(void *node, u32 kind);
-void heap_free_a(void *p);
-u32 dma_cancel_request(u32 dst);
 void obj_release(struct MapObj *obj);
 
 extern const u8 gMapObjLoaderClass[];
@@ -60,7 +55,7 @@ void destroy_map_obj_loader(struct MapObj *obj, u32 arg)
     {
         heap_free_a(obj->bgMap);
     }
-    task_remove(obj, arg);
+    task_remove((struct ListNode *)obj, arg);
 }
 
 static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)

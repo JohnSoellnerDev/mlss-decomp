@@ -13,6 +13,7 @@
 #include "battle/battle_display.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -37,8 +38,6 @@ extern s16 gCosineTable[];
 void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj);
 u32 mt19937_next(void);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void partner_link_update(struct ActorObj *a, struct ActorObj *b, u32 flags);
 void on_arrive();
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);

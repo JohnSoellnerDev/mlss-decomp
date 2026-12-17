@@ -20,6 +20,8 @@
 #include "script/slot_values.h"
 #include "system/save_slots.h"
 #include "text/text_window.h"
+#include "gfx/tile_slots.h"
+#include "system/agb_main.h"
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
@@ -70,7 +72,6 @@ extern const u8 gTypeB[];
 extern const u8 gTaskPickTable[];
 extern const u8 gEffectIndexTable[];
 extern u8 gSys[];
-void task_insert(void *node, u8 kind, void *data);
 void mt19937_seed(u32 state, u32 seed);
 
 
@@ -80,15 +81,9 @@ extern void (*gUnk_03000FE0)(void);
 void vcount_store(u8 *out);
 void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
-void load_vram_tiles(void *p);
 void obj_list_remove(void *obj);
 void clear_list_entries(void);
-void set_irq_callback(u32 kind, void *cb);
 void destroy_map_obj(void *obj, u32 kind);
-void restore_display(void *obj, u32 kind);
-void heap_free(void *p);
-void set_flags_2_3(void *p);
-void task_remove(void *node, u32 kind);
 extern u16 gUnk_02000010[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
 struct FlagBit6
 {
@@ -223,9 +218,6 @@ struct WorldState
     u8 unk350[2];
 };
 #define WORLD ((struct WorldState *)gWorld)
-void set_slot_target(u32 idx, u32 value, u32 mode);
-u32 sys_table_898(u32 i);
-void slot_reset(u32 idx);
 extern const u8 gFrameAttrTable[];
 
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
@@ -681,7 +673,7 @@ u8 find_active_entry(u8 *pair, u8 *chosen)
     return 1;
 }
 
-u32 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn)
+u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn)
 {
     /* Tests whether an object's point (its x, y and z + dz in 24.8 fixed point, taken to whole pixels) lies
        inside the box: bounds holds x min, x max, y max, y min; zMaxIn and zMinIn bound z. Returns 1 if inside. */
@@ -1067,7 +1059,7 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, u32 tag, u8 *p
     u8 *flags;
     u8 value;
 
-    task_insert(owner, kind, (void *)tag);
+    task_insert((struct ListNode *)owner, kind, (void *)tag);
     owner->type = (void *)gTypeB;
     gWorkBuf = params;
     sys = gSys;
@@ -1158,11 +1150,10 @@ void owner_release(u8 *owner, u32 mode)
     set_flags_2_3(((struct TaskOwner *)owner)->list);
     sys = gSys;
     ((struct FlagBit6 *)(sys + 0x79))->b6 = 0;
-    task_remove(owner, mode);
+    task_remove((struct ListNode *)owner, mode);
 }
 
 extern u8 gUnk_0203FFB8[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
@@ -1203,10 +1194,7 @@ void world_init(void)
 extern u8 *gModelCtx;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-void poll_keys(void);
-void set_slot_value(u32 id, s32 value);
 void sync_obj_impulse(void *mapObj);
-void free_slot_blocks(void *slotBlocks);
 void update_active_objs(void);
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
 // runs the task lists, draws the sprites and models into OAM and, unless paused, runs the world's
@@ -1378,7 +1366,6 @@ void owner_wait_entry(u8 *owner)
 }
 
 extern u8 *gParty;
-void serial_link_enable(void);
 
 /* Starts a scene: turns on the serial link, puts every world part back at its home position,
    sets the two brothers' motions for their current poses, lists the party slots that are in use

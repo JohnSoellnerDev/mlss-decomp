@@ -12,6 +12,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_charge.h"
 #include "system/agb_main.h"
+#include "hero/bros_orbit.h"
 
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 /* obj->action bits that interrupt a move in progress (it then calls end_action) */
@@ -71,8 +72,6 @@ extern struct KeyState gSys;
 
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-void end_action(struct Obj *obj);
-u8 try_park_in_slot(struct Obj *obj);
 
 
 /* Landing part of a jump arc for the hold/release family: each frame adds speed to dh and sets
@@ -251,7 +250,7 @@ void hold_charge_a(struct Obj *obj)
     interrupt = obj->action & OBJ_ACTION_INTERRUPT;
     if (interrupt != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     if (obj->step == 0)
@@ -296,7 +295,7 @@ void charge_release_hold_release_a(struct Obj *obj)
     action = obj->action & 0x38;
     if (action != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     if (obj->step < 0)
@@ -341,7 +340,7 @@ void charge_release_hold_idle_a(struct Obj *obj)
     action = obj->action & 0x38;
     if (action != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     held = gSys.unk3C & obj->buttons;
@@ -398,7 +397,7 @@ void charge_release_orbit_circle_a(struct Obj *obj)
 
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     child = obj->child;
@@ -486,7 +485,7 @@ void charge_release_hold_step_a(struct Obj *obj)
     interrupt = obj->action & OBJ_ACTION_INTERRUPT;
     if (interrupt != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     if (obj->step == 0)
@@ -529,7 +528,7 @@ void hold_release_b(struct Obj *obj)
     interrupt = obj->action & 0x38;
     if (interrupt != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     if (obj->step < 0)
@@ -572,7 +571,7 @@ void charge_release_hold_idle_b(struct Obj *obj)
     action = obj->action & 0x38;
     if (action != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     held = gSys.unk3C & obj->buttons;
@@ -629,7 +628,7 @@ void charge_release_orbit_circle_b(struct Obj *obj)
 
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     child = obj->child;
@@ -686,7 +685,7 @@ void step_end_action_a(struct Obj *obj)
     }
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
     }
     else
     {
@@ -694,7 +693,7 @@ void step_end_action_a(struct Obj *obj)
         obj->step = previousStep + 1;
         if ((s16)previousStep > 0x17)
         {
-            end_action(obj);
+            end_action((struct Actor *)obj);
         }
     }
 }
@@ -709,7 +708,7 @@ void charge_release_timer_start_orbit_b(struct Obj *obj)
 
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
     }
     else if ((s32)obj->timer > 0)
     {
@@ -742,7 +741,7 @@ void step_end_action_b(struct Obj *obj)
     }
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
     }
     else
     {
@@ -750,7 +749,7 @@ void step_end_action_b(struct Obj *obj)
         obj->step = prevStep + 1;
         if ((s16)prevStep > 0x13)
         {
-            end_action(obj);
+            end_action((struct Actor *)obj);
         }
     }
 }
@@ -766,7 +765,7 @@ void charge_release_timer_start_orbit_a(struct Obj *obj)
 
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
     }
     else if ((s32)obj->timer > 0)
     {
@@ -791,11 +790,11 @@ void charge_release_end_action_if_busy(struct Obj *obj)
 {
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
     }
     else if (obj->pose->flags & 8)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
     }
 }
 
@@ -926,7 +925,7 @@ void charge_release_arc_rise_a(struct Obj *obj)
     if ((s16)obj->dh <= 0)
     {
         obj->state = charge_release_arc_land_a;
-        if (!try_park_in_slot(obj))
+        if (!try_park_in_slot((struct Actor *)obj))
         {
             sprite_set_action((struct SpriteObj *)obj, 6, 0x204D, 0);
             pose = obj->pose;
@@ -949,7 +948,7 @@ void charge_release_arc_rise_b(struct Obj *obj)
     if ((s16)obj->dh <= 0)
     {
         obj->state = charge_release_arc_land_b;
-        if (!try_park_in_slot(obj))
+        if (!try_park_in_slot((struct Actor *)obj))
         {
             sprite_set_action((struct SpriteObj *)obj, 6, 0x2000, 0);
             pose = obj->pose;
@@ -1074,7 +1073,7 @@ void hold_charge_b(struct Obj *obj)
     interrupt = obj->action & OBJ_ACTION_INTERRUPT;
     if (interrupt != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     if (obj->step == 0)
@@ -1116,7 +1115,7 @@ void hold_release_c(struct Obj *obj)
     cancelBits = obj->action & 0x38;
     if (cancelBits != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     if (obj->step < 0)
@@ -1160,7 +1159,7 @@ void hold_decay_hold_idle_a(struct Obj *obj)
     action = obj->action & 0x38;
     if (action != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     held = gSys.unk3C & obj->buttons;
@@ -1218,7 +1217,7 @@ void hold_decay_orbit_step_a(struct Obj *obj)
 
     if (obj->action & 0x38)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     child = obj->child;

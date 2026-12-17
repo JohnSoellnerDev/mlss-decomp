@@ -23,7 +23,7 @@ u32 obj_classify_row(struct TileObj *obj, u32 col);
 s16 view_coord(struct TileObj *obj, s32 pos);
 s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos);
 s32 tile_step_by_mode(struct TileObj *obj, s32 pos);
-u8 view_angle(struct TileObj *obj, s32 x, s32 y);
+s32 view_angle(struct TileObj *obj, s32 x, s32 y);
 void obj_build_tile_table(struct TileObj *obj);
 u32 scan_classify_rows_down(struct TileObj *obj, u32 x, u32 y);
 u32 scan_classify_rows_up(struct TileObj *obj, u32 x, u32 y);

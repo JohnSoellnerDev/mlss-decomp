@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/focus_follow.h"
 #include "hero/pair_setup.h"
+#include "system/agb_main.h"
 
 /* sprite flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -198,8 +199,6 @@ static inline void *focus_obj(void)
     return gWorld->focus;
 }
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);

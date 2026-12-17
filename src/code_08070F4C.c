@@ -2,8 +2,8 @@
 #include "structs.h"
 #include "struct/wave_obj.h"
 #include "actor/wave.h"
+#include "system/agb_main.h"
 
-void sound_stop_song(u32 song);
 
 /* Moves the wave object along its fall: the fall speed (param4) grows by 0x1CC a frame and x and y
    follow it (x is in 1/256 px). Once x has gone 32 px past its start, song 0x11C stops, the object

@@ -22,6 +22,9 @@
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "effect/effect_state.h"
+#include "field/pair_sub_actions.h"
+#include "scene/entity_update.h"
 
 struct Flag351Bits
 {
@@ -413,7 +416,6 @@ extern const u16 gSlotValueTable[]; /* rows of 6 */
 extern u8 gUnk_02000080[];
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
-void free_effect_state(void **p);
 void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
@@ -634,7 +636,7 @@ void update_obj_gfx_state(struct PairObj *obj)
 }
 
 /* Returns bit 0 of the pair object's flags291 byte. */
-u32 obj_flag_291_bit0(struct PairObj *obj)
+u8 obj_flag_291_bit0(struct PairObj *obj)
 {
     return obj->flags291 & 1;
 }
@@ -688,13 +690,10 @@ struct SubLo3
 };
 
 u8 object_mode_check(void *obj);
-void start_effect_slot(void *owner, u32 script, u8 arg, u16 scriptId);
-u8 obj_test_mode(void *obj, u32 mode);
 void apply_anim_state(void *actor, void *obj, void *src);
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 void obj_build_message(void *obj, u32 unused, u32 kind, u32 id, u32 flag);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
-u32 test_flag_stage(void *obj);
 extern u8 *gParty;
 extern u8 *gUnk_03000FC0;
 void obj_update_entry(u8 *task)
@@ -782,7 +781,7 @@ void obj_update_entry(u8 *task)
             }
             type = e[6] & 3;
             hi = e[4] >> 7;
-            if (type > 1 && !obj_test_mode(obj, i))
+            if (type > 1 && !obj_test_mode((struct Obj *)obj, i))
                 goto clear;
             if (hi != 1 && *(s8 *)(sub + 0x344) == *(s8 *)(sub + 0x345)
                 && (*(u8 **)(obj + 0xE8) == e || *(u8 **)(obj + 0xEC) == e))
@@ -841,7 +840,7 @@ void obj_update_entry(u8 *task)
                                 || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
                         || (ent[0x20C] & 0xE) == 2
                         || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                            && obj_test_mode(obj, i))))
+                            && obj_test_mode((struct Obj *)obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;
@@ -857,7 +856,7 @@ void obj_update_entry(u8 *task)
                                 || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
                         || (ent[0x20C] & 0xE) == 2
                         || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                            && obj_test_mode(obj, i))))
+                            && obj_test_mode((struct Obj *)obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;

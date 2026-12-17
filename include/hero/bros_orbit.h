@@ -9,7 +9,7 @@ struct HoldActor;
 /* Hero orbit moves: the child swung round the hero, the jump-orbit and hold-orbit states, with their wind-up, release and landing. */
 
 s32 dispatch_slot_by_flags(struct Actor *hero);
-s32 try_park_in_slot(struct Actor *hero);
+u8 try_park_in_slot(struct Actor *hero);
 void slot_wait_then_resume(struct Actor *hero);
 s32 setup_slot_by_flags(struct Actor *hero);
 s32 poll_action_end(struct Actor *obj);

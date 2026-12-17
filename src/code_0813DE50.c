@@ -14,6 +14,8 @@
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
+#include "enemy/enemy_motion.h"
+#include "text/text_window.h"
 
 typedef void (*EnemyFn)();
 
@@ -205,30 +207,13 @@ struct EnemyMoveTable
     u8 chanceY; /* +0x41: same for Y */
 };
 
-void load_record_fields_scaled(struct Enemy *obj, s16 index);
-void load_hop_entry(struct Enemy *ent, s16 index);
-void load_hit_box_words(struct Enemy *obj, s16 index);
-void set_timer_from_table(struct Enemy *obj, s16 index);
 void setup_random_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void obj_state_run_hop_phase(void *ctx, struct Enemy *obj);
-void enter_state_c188(void *ctx, struct Enemy *obj);
-void enter_hop_phase(void *ctx, struct Enemy *obj);
-void obj_sub_state_then_flag(void *ctx, struct Enemy *obj);
-void refresh_cell_if_changed(void *ctx, struct Enemy *obj);
-void obj_approach_step(struct Enemy *obj);
-u8 advance_move_step(void *ctx, struct Enemy *obj);
-void tick_store(void);
-void reset_record_fields(struct Enemy *obj);
 u8 find_active_entry(struct Owner *owner, u8 *idx);
 u8 point_in_box(s16 *bounds, struct Partner *partner, s32 zMax, s32 zMin);
 void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *out);
 void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out);
 void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void obj_start_hop(struct Enemy *ent, u32 mode, s32 x, s32 y);
 void bounce_and_check(void *ctx, struct Enemy *obj, EnemyFn *out);
-void enemy_hop_state_runner(u8 *owner, struct Enemy *ent);
-void obj_box_to_stack(s16 *out, struct Enemy *obj, u16 flags, u16 index);
-u8 step_pos_xy(struct Enemy *ent);
 void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out);
 void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
@@ -236,39 +221,19 @@ void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u32 speed, ByteArg flag);
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
-u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z);
 void enemy_hop_prepare_fall(void);
 void enemy_hop_land_on_partner(void);
 void enemy_hop_land_next(void);
 void enemy_hop_fall_to_tile(void);
-u8 enemy_partner_in_sensor(void *ctx, struct Enemy *ent);
-u8 step_pos_xy_c(struct Enemy *ent);
-void collide_react(struct Owner *owner, struct Enemy *ent, struct Partner *bro, u32 speed, u32 a, s32 b, s32 c, u32 d, u32 e);
-struct Partner *owner_entry(struct Owner *owner, u16 index);
-u16 angle_of_vector16(s32 x, s32 y);
 void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void finish_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot);
-u8 probe_body_hit(struct Owner *owner, struct Enemy *body, s32 x, s32 y, s32 z, u32 a, u16 *b);
-void obj_state_run_advance(void);
 void partner_seek_countdown_then_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void load_record_words_128(struct Enemy *obj, s16 index);
 s32 rand_below(s32 n, u32 value);
 u32 mt19937_next(void);
 
-void timer_overlap_state(void);
-void timer_overlap_state_b(void);
-void timer_overlap_state_c(void);
-void run_state_handler(void);
-void seek_partner(void *ctx, struct Enemy *obj);
 void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out);
-void partner_seek_after_countdown(void *ctx, struct Enemy *obj);
-void enter_state_d8f4(void *ctx, struct Enemy *obj);
-void enter_state_d6dc(void *ctx, struct Enemy *obj);
-void enter_state_dbc0(void *ctx, struct Enemy *obj);
-void enter_seek_state(void *ctx, struct Enemy *obj);
-void load_part_offsets(struct Enemy *obj, s16 index);
 
 /* Enemy state set by timer_overlap_state_c after a party member touched its hit box: if tiles block
  * the enemy's body where it stands, it drops the body's sprite, resets its cell and goes back to
@@ -280,7 +245,7 @@ void child_box_state(void *ctx, struct Enemy *obj)
     u8 blocked;
 
     owner_entry(ctx, 0xFF);
-    blocked = probe_body_hit(ctx, body, body->posX, body->posY, body->posZ + body->unk18, 1, 0);
+    blocked = probe_body_hit(ctx, (struct Obj *)body, body->posX, body->posY, body->posZ + body->unk18, 1, (u16 *)0);
     if (blocked != 0)
     {
         obj_set_sprite_link((struct FieldObj *)body, 0);
@@ -369,7 +334,6 @@ void bounce_and_check(void *ctx, struct Enemy *obj, EnemyFn *out)
     }
 }
 
-void probe_contact_move(struct Owner *owner, struct Enemy *ent);
 struct ZoneLocals
 {
     u8 idx;
@@ -378,7 +342,6 @@ struct ZoneLocals
 };
 
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Partner *b, s32 zAbove, s32 zBelow);
-void place_child_by_stage();
 
 /* Enemy seek state: runs its current sub-state, then, once the unk1D4 countdown is over, looks for an
  * active party member inside the enemy's zone (its box words 4-7, in tiles) that also overlaps its
@@ -450,7 +413,7 @@ void probe_contact_move(struct Owner *owner, struct Enemy *ent)
     s16 *bounds;
 
     owner_entry(owner, 0xFF);
-    if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, 0) == 0)
+    if (probe_body_hit((struct Obj *)owner, (struct Obj *)body, body->posX, body->posY, body->posZ + body->unk18, 1, (u16 *)0) == 0)
     {
         if (find_active_entry(owner, &loc.idx) != 0)
         {
@@ -813,7 +776,7 @@ void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
     tileMap = *(u8 **)((u8 *)ctx + 0x304);
     tile_query(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
-    hit = probe_body_hit(ctx, body, body->posX, body->posY, height + body->unk18, 1, &blocked16);
+    hit = probe_body_hit((struct Obj *)ctx, (struct Obj *)body, body->posX, body->posY, height + body->unk18, 1, &blocked16);
     if ((u8)hit == 0)
     {
         table = *(u8 **)((u8 *)body + 0x338) + 0x68;
@@ -1120,7 +1083,7 @@ void random_collide(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     {
         index = ((u32)owner->flags208 << 30) >> 31;
     }
-    collide_react(owner, ent, ((struct Partner **)((u8 *)owner + 0x28))[index], dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)((struct Partner **)((u8 *)owner + 0x28))[index], dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
     *out = step_with_box_check;
 }
 
@@ -1155,7 +1118,7 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out)
     } else {
         ent->unk1D4 = ent->unk1D4 - 1;
     }
-    if (step_pos_xy(ent) == 0) {
+    if (step_pos_xy((struct Obj *)ent) == 0) {
         s32 pick = rand_below(4, mt19937_next());
         waitTime = moves[pick + MOVE_WAIT_TIME];
         ai->timerB = waitTime;
@@ -1377,7 +1340,7 @@ void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     speed = (moves->words + pick)[MOVE_SPEED];
     pick = rand_below(2, mt19937_next());
     dist = (moves->words + pick)[MOVE_DIST];
-    collide_react(owner, ent, partner, dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
+    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
     *out = enemy_hop_wait_partner;
 }
 
@@ -1395,7 +1358,7 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
 
     if (left == 0)
     {
-        if (enemy_partner_in_sensor(owner, ent))
+        if (enemy_partner_in_sensor((struct Owner *)owner, ent))
         {
             out[0] = enemy_hop_jump_to_partner;
             return;
@@ -1407,7 +1370,7 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
         next = left - 1;
     }
     *waitLeft = next;
-    if (step_pos_xy_c(ent))
+    if (step_pos_xy_c((struct Obj *)ent))
     {
         return;
     }

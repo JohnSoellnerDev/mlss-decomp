@@ -17,6 +17,7 @@
 #include "hero/bros_node_carry.h"
 #include "hero/bros_timing.h"
 #include "hero/bros_walk_partner.h"
+#include "system/agb_main.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -34,8 +35,6 @@
 extern struct World *gWorld;
 extern u8 *gParty;
 
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 
 /* Hero pair state: stops songs 0x87 and 0x156, plays sound 0x9B (set_slot_value) and releases the
    node hero B carries. While B is active it gets action 2 of 0x2055 with sprite mode 1, and its

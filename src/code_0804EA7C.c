@@ -655,7 +655,7 @@ s32 obj_link_index(struct Obj *obj)
 /* Steps the object's tile collision, then sets its draw position (unk1C) from its own position (unk14), plus the
  * extent of the entry it is linked to (unk238 indexes entries). The link is dropped once the object reaches the
  * end of that entry. */
-void update_linked_pos(struct Obj *obj, struct Obj **entries, u8 a, u8 b)
+void update_linked_pos(struct Obj *obj, struct Obj **entries, u32 a, u32 b)
 {
     struct Obj *link;
     s32 pos;
@@ -792,7 +792,7 @@ void obj_set_state_flags_alt(struct Obj *obj, u8 value)
 /* Moves an object that forwards to a child, while its bit 0 of unk20C is set: unless unk2B5's low three bits are set,
  * the position advances by the velocity (unk242 on x, unk244 on y); then motion_obj_step_motion runs, unless unk2B5
  * bit 3 is set. */
-void child_forward_obj_step_motion(struct Obj *obj)
+void child_forward_obj_step_motion(struct Obj *obj, struct CtObj **entries)
 {
     if (((struct Bit0 *)&obj->unk20C)->b0 != 0) {
         if ((obj->unk2B5 & 7) == 0) {

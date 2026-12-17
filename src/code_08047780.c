@@ -158,7 +158,7 @@ struct FieldBits379
 };
 
 /* Sets the object's active flag (bit 0 of flags20C: it takes part in contacts) to `on`. */
-void obj_set_active(struct FieldObj *obj, u32 on)
+void obj_set_active(struct FieldObj *obj, s32 on)
 {
     ((struct FieldBit0 *)&obj->flags20C)->active = on;
 }
@@ -278,7 +278,7 @@ void obj_refresh_sub_attr(struct FieldObj *obj)
 }
 
 /* Sets the object's current move speed (unk23E, 8.8 px a frame). The target speed (unk260) is not touched. */
-void set_half_23e(struct FieldObj *obj, u32 speed)
+void set_half_23e(struct FieldObj *obj, s32 speed)
 {
     obj->unk23E = speed;
 }
@@ -314,7 +314,7 @@ void obj_clear_flags_2b5_30(struct FieldObj *obj)
 }
 
 /* Returns 1 if the rotation tween's mode (flags2B6 bits 4-5) is nonzero, 0 otherwise. */
-s32 obj_flags_2b6_30_set(struct FieldObj *obj)
+u8 obj_flags_2b6_30_set(struct FieldObj *obj)
 {
     u32 v = obj->flags2B6 & 0x30;
     s32 r = (u8)v;
@@ -356,7 +356,7 @@ s32 obj_flags_2b6_03_set(struct FieldObj *obj)
 }
 
 /* Returns 1 if flags2B5 bits 6-7 are set, 0 otherwise. */
-s32 obj_flags_2b5_c0_set(struct FieldObj *obj)
+u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
 {
     u32 bits = obj->moveFlags2B5 & 0xC0;
     s32 anySet = (u8)bits;
@@ -370,7 +370,7 @@ s32 obj_flags_2b5_c0_set(struct FieldObj *obj)
 }
 
 /* Returns 1 if the object's scale tween (axis A's TweenMode, flags2B5 bits 4-5) is not off, 0 otherwise. */
-s32 obj_flags_2b5_30_set(struct FieldObj *obj)
+u8 obj_flags_2b5_30_set(struct FieldObj *obj)
 {
     u32 mode = obj->moveFlags2B5 & 0x30;
     s32 active = (u8)mode;
@@ -426,14 +426,14 @@ void obj_set_move(struct FieldObj *obj, u32 mode, u32 value)
 }
 
 /* Sets the object's limit to limit; the previous limit is kept in unk268. */
-void obj_set_limit(struct FieldObj *obj, u32 limit)
+void obj_set_limit(struct FieldObj *obj, s32 limit)
 {
     obj->pending268 = obj->unk266;
     obj->unk266 = limit;
 }
 
 /* Returns 1 if any of flags2B5 bits 0-2 are set, 0 otherwise. */
-s32 obj_flags_2b5_07_set(struct FieldObj *obj)
+u8 obj_flags_2b5_07_set(struct FieldObj *obj)
 {
     u32 bits = obj->moveFlags2B5 & 0x7;
     s32 anySet = (u8)bits;
@@ -464,7 +464,7 @@ void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
 
 /* Sort comparator for field objects: returns a->unk1C - b->unk1C (their sort depth), or 0
    when the depths are equal or both objects share a bit in their masks at ptr20 (bits 29-30). */
-s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
+u32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
     u32 mask;
 
@@ -620,7 +620,7 @@ void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 unk262, u32 unk2
 /* Sets the object's position to (x, y, z), or moves it by (x, y, z) plus its pending z step when addOffset is
    set. With copyPos, the new position is also saved as the tween base, and an object with an owner runs its
    data's tail callback so the sub-object follows. */
-void obj_set_or_add_pos(struct FieldObj *obj, u32 x, u32 y, u32 z, u32 copyPos, u32 addOffset)
+void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset)
 {
     if (addOffset == 0)
     {

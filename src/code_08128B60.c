@@ -18,6 +18,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "system/driver_params.h"
+#include "system/save_game.h"
 
 struct ScreenObj
 {
@@ -203,7 +204,6 @@ struct MenuChild
     void *vtable;
 };
 
-u32 area_table_lookup_081240AC(u16 entry);
 
 /* Byte 0x12 of a save menu sprite (create_obj_de4) */
 struct SaveMenuSpriteFlags
@@ -325,7 +325,7 @@ u32 rom_table_entry(u32 idx, u32 *len_out)
 /* Constructor of the save menu: inserts obj as a task, saves the enabled keys and key repeat delay/rate
  * and switches to all keys with repeat 10/8, blanks the display, runs a frame, sets bits 5 and 6 of
  * byte 0x84C of gUnk_03000388, then creates its child task and menu object. screen_obj_free undoes it. */
-void *menu_obj_open(struct ScreenObj *obj, u8 kind, void *arg)
+void *menu_obj_open(struct ScreenObj *obj, u32 kind, void *arg, s32 b)
 {
     u32 enabledKeys;
     u8 *sysFlags;
@@ -396,18 +396,8 @@ extern const u8 gSaveMenuTextTag[];
 extern const u8 gSaveMenuGfxTag[];
 extern const u8 gSaveMenuOwnerTag[];
 extern const u8 gTileBlockKeys[];
-void save_slot_info(void *dst, u8 slot);
-void status_view_redraw(struct SaveMenu *obj);
 void *memcpy(void *dst, const void *src, unsigned long n);
-void screen_setup_sprites(struct SaveMenu *obj);
-void sub_0812B68C(struct SaveMenu *obj);
-u8 sub_0812B634(struct SaveMenu *obj);
-u32 save_menu_update(struct SaveMenu *obj);
-void window_state_update(struct SaveMenu *obj);
-void set_sound_slot_modes(u8 count, u8 *slots, u8 mode);
-u32 eeprom_store_blocks(u16 block, u32 count);
 void sound_driver_init(void);
-void sub_0812B658(struct SaveMenu *obj, u32 a);
 void sub_0800063C(void);
 void save_menu_step(struct SaveMenu *obj)
 {
@@ -568,7 +558,7 @@ void save_menu_step(struct SaveMenu *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
         obj->unk6C = owner_init_entry(obj->owner, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->unkC8, 0, 0x7000, 0xF, 1);
         obj->unk67 = 3;
-        status_view_redraw(obj);
+        status_view_redraw((struct StatusView *)obj);
         obj->state = 6;
         break;
     }
@@ -692,11 +682,11 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     case 11:
         if (obj->unk69 != 1)
-            sub_0812B68C(obj);
+            sub_0812B68C((struct SaveScreen *)obj);
         obj->state = 12;
         break;
     case 12:
-        if (sub_0812B634(obj) != 0)
+        if (sub_0812B634((struct SaveScreen *)obj) != 0)
             break;
         obj->state = 13;
         break;
@@ -717,7 +707,7 @@ void save_menu_step(struct SaveMenu *obj)
     case 14:
         if (obj->unkB3 != 2)
             break;
-        window_state_update(obj);
+        window_state_update((struct StatusView *)obj);
         if (obj->unkA4 == 0)
         {
             u8 *sys;
@@ -857,9 +847,9 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     case 0x12:
         if ((obj->row & 0x7F) == 1)
-            sub_0812B658(obj, 0xFFFF);
+            sub_0812B658((struct SaveScreen *)obj, 0xFFFF);
         else
-            sub_0812B658(obj, 0);
+            sub_0812B658((struct SaveScreen *)obj, 0);
         obj->state = 0x13;
         break;
     case 0x13:
@@ -867,7 +857,7 @@ void save_menu_step(struct SaveMenu *obj)
         u8 row;
         u8 *sys;
 
-        if (sub_0812B634(obj) != 0)
+        if (sub_0812B634((struct SaveScreen *)obj) != 0)
             break;
         row = obj->row & 0x7F;
         gUnk_02000080 = 0;
@@ -890,9 +880,6 @@ void save_menu_step(struct SaveMenu *obj)
     }
 }
 
-u32 area_table_lookup_081240AC(u16 entry);
-u32 stash_sound_slots(u8 *dst, u32 value);
-void save_slot(u32 mode);
 /* Save menu, one frame. With a row selected it moves the cursor between the choices; on A "Yes" saves the file, sets the window for the save-name box and returns 2. Without a row it moves between the menu rows (2 returns 1 to leave the menu, 0 otherwise). */
 u32 save_menu_update(struct SaveMenu *menu)
 {

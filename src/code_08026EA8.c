@@ -27,6 +27,8 @@
 #include "system/save_slots.h"
 #include "text/text_window.h"
 #include "text/window.h"
+#include "effect/effect_state.h"
+#include "field/pair_sub_actions.h"
 
 struct Bits2A8
 {
@@ -495,7 +497,6 @@ void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB,
 
 extern u8 *gMathRoutines;
 extern const u8 gTagWipe[];
-void refresh_bg_layer(void *layer);
 struct ShapeTask *spawn_kind_sprite(void *task, u8 taskKind, const void *taskData, u8 shape, u16 duration, void *releaseArg, s32 window, u32 windowArg, void (*release)(void *));
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
@@ -507,7 +508,7 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
     u16 dist_y;
     void **wipe_slot;
 
-    refresh_bg_layer(obj->sub31C);
+    refresh_bg_layer((u32)obj->sub31C);
     obj->byte10A = 0;
     ((void (*)(u32, void *, u32))gMemRoutines)(0x99999999, (void *)0x0600C000, 0x20);
     ((void (*)(u32, void *, u32))gMemRoutines)(0xF000F000, (void *)0x0600C800, 0x800);
@@ -593,8 +594,6 @@ u32 object_mode_check(struct SceneObj *obj)
     }
 }
 
-void reset_pair_slots(struct SceneObj *obj);
-void free_effect_state(void *p);
 extern const u8 gEntryUpdateTaskClass[];
 
 /* flags at +0x120, copied from the system flags at +0x78 */
@@ -853,7 +852,6 @@ void obj_start_scene_mode2(struct SceneObj *obj)
     menu_screen_open((request << 30) >> 31, (request << 28) >> 30);
 }
 
-void set_sub_pair_action(struct SceneObj *obj, u32 unused, u32 flag);
 extern const u16 gSlotValueByMode[];
 
 /* Sets bits 6 and 7 of a flags2A9 byte to bit 0 of v. */
@@ -870,7 +868,7 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
     u32 bit5;
 
     sound_stop_all();
-    refresh_bg_layer(obj->sub31C);
+    refresh_bg_layer((u32)obj->sub31C);
     entry = obj->table->entries25C;
     for (i = 0; i < 4; i++, entry++)
     {
@@ -905,7 +903,7 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
     obj->half2AA = other->unk22C & 0x3FF;
     set_slot_value(gSlotValueByMode[(((u32)obj->flags2A9 << 27) >> 29) * 2 + lead->unk54], -1);
     set_flags2a9_bits67(&obj->flags2A9, f);
-    set_sub_pair_action(obj, 0, 1);
+    set_sub_pair_action((struct PairObj *)obj, 0, 1);
 }
 
 static inline void set_flags2a8_bit5(u8 *flags, u32 v)

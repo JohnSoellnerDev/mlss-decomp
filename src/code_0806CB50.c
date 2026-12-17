@@ -12,6 +12,7 @@
 #include "actor/side_walk.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 /* pose->flags: the current animation has finished */
 #define POSE_ANIM_DONE 8
@@ -30,8 +31,6 @@ struct ActorPart
 
 extern struct ActorWorld *gWorld;
 
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
 void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
 u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);

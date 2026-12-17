@@ -9,6 +9,7 @@
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
+#include "enemy/enemy_motion.h"
 
 struct Enemy;
 
@@ -168,14 +169,9 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-void obj_pick_random_entry(struct Enemy *ent);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-void tick_store(void);
 void move_step_handler(void);
-void start_linked_state(void);
-void obj_move_interp(struct Enemy *ent);
-void obj_step_toward_target_08138FDC(struct Enemy *obj);
 
 /* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
@@ -202,7 +198,6 @@ void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
     }
 }
 
-u8 advance_move_step(struct Owner *owner, struct Enemy *obj);
 extern const u8 gFrameAttrTable[];
 /* Move handler: steps the object toward its move target and stops it where it lines up with the
    hero it follows (the active one, else the leader) on the axis it walks along (gFrameAttrTable by

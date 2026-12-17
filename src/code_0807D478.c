@@ -13,6 +13,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
@@ -189,26 +190,9 @@ struct World
 };
 
 extern struct World *gWorld;
-void sprite_set_action(struct SpriteObj *obj, s32 index, s32 value, s32 flags);
-void load_table_entries(s32 count);
-void task_release_obj(struct Task *task);
-extern void obj_update_pose(void);
-void raster_irq_vcount(void);
-void obj_run_part(struct SpriteObj *obj, struct SpritePart *part);
-s32 obj_try_run_part(struct SpriteObj *obj, struct SpritePart *part);
-void popup_rise_step_b(struct Task *task);
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
-void raster_irq_default(void);
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
-void oam_write_tiles(u8 *digits, s32 x, s32 y, s32 kind, s32 flags);
-void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 flags);
-void popup_fade_step(struct Task *task);
-void popup_fade_step_b(struct Task *task);
 extern u8 *gMemRoutines;
-extern void task_draw_step_a(void);
-void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 d);
-s32 number_popup_raster(void);
-struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind);
 extern u8 gSys[];
 extern u8 gGlyphIndexTable[];
 extern u32 gMapTable[];
@@ -255,13 +239,6 @@ static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32
     ((struct SysOam *)gSys)->oamPtr = oam;
 }
 
-extern void task_anim_countdown(void);
-extern void task_draw_step_b(void);
-extern void obj_step_task(void);
-extern void obj_start_pose(void);
-extern void obj_timer_task(void);
-void body_set_pose(s32 pose, struct SpriteObj *obj, s32 dx, s32 dy);
-void popup_rise_step(struct Task *task);
 
 /* Shows `value` as a number that pops up from the world point (x, y, z) in OBJ palette `kind` and
  * sets *out to 1 until it's gone. Side 1 is number_popup_spawn's (up and to the left); otherwise
@@ -319,7 +296,7 @@ void popup_rise_step(struct Task *task)
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += (s16)node->vy;
-    oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
     life = node->life - 1;
     node->life = life;
@@ -340,7 +317,7 @@ void popup_fade_step(struct Task *task)
     s16 life;
     s32 lifeLeft;
 
-    oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
@@ -410,7 +387,7 @@ void popup_rise_step_b(struct Task *task)
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += (s16)node->vy;
-    oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
     framesLeft = node->life - 1;
     node->life = framesLeft;
@@ -431,7 +408,7 @@ void popup_fade_step_b(struct Task *task)
     s16 life;
     s32 remaining;
 
-    oam_write_tiles(task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
     ((struct PopupDirtyBits *)&gWorld->dirty)->bit1 = 1;
     remaining = node->life - 1;
     node->life = remaining;
@@ -989,10 +966,10 @@ void draw_obj_pose(struct SpriteObj *obj)
     case 0:
         break;
     case 1:
-        body_set_pose(4, obj, -0x20, -0x13);
+        body_set_pose(4, (struct HeroBody *)obj, -0x20, -0x13);
         break;
     case 2:
-        body_set_pose(5, obj, -0x20, -0x13);
+        body_set_pose(5, (struct HeroBody *)obj, -0x20, -0x13);
         break;
     case 3:
         break;

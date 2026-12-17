@@ -1227,7 +1227,7 @@ u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol
 /* Tells whether `other` is inside obj's sensor. Variant 0 looks sideways: other's x must lie
  * within half of size278 either side of obj's x. Variant 1 looks up: other's y must lie between
  * obj's y and size27C above it. Both need a sensor of kind 1. Returns 1 if it is, else 0. */
-u32 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other)
+u8 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other)
 {
     struct Sensor *sensor = obj->sensor;
 

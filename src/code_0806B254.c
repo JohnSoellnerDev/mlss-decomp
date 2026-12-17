@@ -11,6 +11,7 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -38,8 +39,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
 extern u32 gUnk_03000E3C;
 
 void obj_release(struct ActorObj *obj);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);

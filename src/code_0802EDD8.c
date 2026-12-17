@@ -21,6 +21,8 @@
 #include "scene/entity_update.h"
 #include "scene/scene_modes.h"
 #include "text/text_window.h"
+#include "field/obj_tile_collide.h"
+#include "system/agb_main.h"
 
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C, 0x570 bytes */
 extern u8 *gModelCtx;
@@ -36,8 +38,6 @@ u32 obj_flags_2b5_07_set(void *obj);
 void advance_obj_motion(void *sub, void *entries);
 void obj_advance_motion(void *sub);
 void contacts_obj_start_move(void *obj, s32 a, s32 b, s32 x, s32 y, s32 zero, s32 mode);
-void set_slot_value(u32 id, s32 value);
-void obj_step_tile_collide(void *obj, u8 a, u8 b);
 void obj_set_id(void *sub, u32 id);
 extern const s8 gRomAmountTable[];
 
@@ -226,7 +226,6 @@ struct PairObj
 };
 
 void obj_enter_stage3_unlink(void *sub);
-void sound_stop_song(u32 song);
 
 /*
  * While the pair is in mode 1 or 2 (byte12A), not busy (flagF9 bits 4-5) and `other` isn't moving
@@ -416,7 +415,7 @@ void pair_ring_pair_step(struct PairObj *obj)
   obj->subA->unk14 -= moveZ * 0x100;
   if (((struct PairModeBits *) (&obj->state246))->mode != 7)
   {
-    obj_step_tile_collide(obj->subA, 1, 0);
+    obj_step_tile_collide((struct StepObj *)obj->subA, 1, 0);
   }
   obj->subA->unk34 = obj->subA->posX;
   obj->subA->unk38 = obj->subA->posY;
@@ -453,7 +452,7 @@ void pair_ring_pair_step(struct PairObj *obj)
       obj->subB->posX -= moveX * 0x100;
       obj->subB->posY -= moveY * 0x100;
       obj->subB->unk14 -= moveZ * 0x100;
-      obj_step_tile_collide(obj->subB, 1, 0);
+      obj_step_tile_collide((struct StepObj *)obj->subB, 1, 0);
       obj->subB->unk34 = obj->subB->posX;
       obj->subB->unk38 = obj->subB->posY;
       obj->subB->unk3C = obj->subB->unk14;
@@ -671,7 +670,7 @@ static inline u32 test_flag_level(void)
  * (palette 1) in the palette shadow from gRomLevelTable[link mode * 3 + level - 1] and marks that
  * OBJ palette for upload (bit 0 / bit 1 of the first halfword of gSys). The link mode is bits 1-2
  * of gSys + 0x888. */
-void apply_test_level(void)
+void apply_test_level(struct SceneObj *obj)
 {
     u32 level;
     s32 index;
@@ -871,8 +870,6 @@ struct PairTile
 
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 struct PairTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
-u8 obj_on_tile_18(void *sub);
-void dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
 /* frames[0x16] of a pair sub: which layers it is drawn over (bits 0-6) and whether its tiles were loaded. */
 struct FrameLayers
 {
@@ -908,7 +905,7 @@ void update_sub_pair_layers(struct PairObj *obj)
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x10;
     if (obj->subA->byte54 == 1 && obj->subA->unk01 != -1)
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
-    if (obj_on_tile_18(obj->subA))
+    if (obj_on_tile_18((struct TileObj *)obj->subA))
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
     if (!(obj->subA->flags35B & 0x10))
     {
