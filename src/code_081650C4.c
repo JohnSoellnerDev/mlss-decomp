@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/text_printer.h"
 #include "structs.h"
 #include "actor/tween_groups.h"
 #include "gfx/sprite_parts.h"
@@ -79,7 +80,7 @@ struct DialogObj
 {
     union SprPos *sprite; // the "more" arrow, or the cursor of a choice
     u8 filler4[0x4];
-    s32 unk8;             // +8..+0x1C: the text run (struct Voice)
+    s32 unk8;             // +8..+0x1C: the text run (struct TextPrinter)
     s32 unkC;
     const u8 *text;       // the next character or DLG_* code
     u8 unk14;             // pen x in the window
@@ -226,7 +227,7 @@ extern u16 gUnk_02000010;
 extern u16 gUnk_02000014;
 extern u16 gUnk_02000018;
 extern u16 gUnk_0200001C;
-extern void fill_rect_4bpp_clip(void);
+extern u8 fill_rect_4bpp_clip[];
 extern void frame_9slice_tiles(void);
 void cpu_set(const void *src, void *dst, u32 ctl);
 
@@ -486,7 +487,7 @@ void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
 enum DialogWord
 {
     WIN_SPRITE = 0,         /* the "more" arrow / choice cursor */
-    WIN_VOICE = 2,          /* +8: the text run (struct Voice) */
+    WIN_VOICE = 2,          /* +8: the text run (struct TextPrinter) */
     WIN_FRAME = 8,          /* +0x20: the frame's tile block, drawn by WIN_FRAME_ROUTINE */
     WIN_X = 10,             /* window x in pixels */
     WIN_Y = 11,             /* window y in pixels */
@@ -800,7 +801,7 @@ extern const u8 *gDialogJumpTargetFlagZero;
 extern void frame_9slice_tiles_routine(void);
 u32 track_run(void *track);
 void *memcpy(void *dst, const void *src, unsigned long n);
-u32 layout_text_run();
+u32 layout_text_run(struct TextPrinter printer, u32 mode);
 
 /* One frame of a text window: prints the next character (all of them up to the next stop once
    A is pressed), with the typing sound, and runs the text codes (DLG_*). Returns DIALOG_BUSY
@@ -908,7 +909,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     continue;
                 case DLG_ALIGN:
                 {
-                    struct Voice run;
+                    struct TextPrinter run;
                     s32 x;
                     s32 width;
 
