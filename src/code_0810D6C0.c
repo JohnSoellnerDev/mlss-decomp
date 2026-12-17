@@ -12,6 +12,7 @@
 #include "actor/actor_motion.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/battle_obj.h"
 
 extern struct World *gWorld;
 
@@ -116,8 +117,8 @@ struct WorldView
     u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Obj *slots[4];
-    struct Obj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
+    struct BattleObj *slots[4];
+    struct BattleObj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
     struct Obj *statusObj;
     u16 counter314;
     u16 scroll316;
@@ -885,7 +886,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    struct Obj *held = ((struct WorldView *)gWorld)->held[0];
+    struct BattleObj *held = ((struct WorldView *)gWorld)->held[0];
 
     gWorld->affine.byte = (gWorld->affine.byte & 0x1F) | 0xA0;
     while (held == NULL)
@@ -900,12 +901,13 @@ u32 status_anim_wait(void)
 u32 status_anim_start(void)
 {
     struct WorldView *world = (struct WorldView *)gWorld;
-    s32 offset = (s16)world->statusObj->unk10 * sizeof(struct Obj *);
-    struct Obj **entry = world->slots;
-    struct Obj *obj, *active, *empty;
+    s32 offset = (s16)world->statusObj->unk10 * sizeof(struct BattleObj *);
+    struct BattleObj **entry = world->slots;
+    struct BattleObj *obj, *empty;
+    struct Obj *active;
     s32 targetY;
 
-    entry = (struct Obj **)((u8 *)entry + offset);
+    entry = (struct BattleObj **)((u8 *)entry + offset);
     obj = *entry;
     active = (struct Obj *)world->active;
     targetY = active->unk44 - 0x800;
@@ -926,11 +928,11 @@ void set_status_word(void)
    the owner to status_slots_update for good. */
 void status_wait_slot(struct Obj *owner)
 {
-    struct Obj *statusSlot;
+    struct BattleObj *statusSlot;
 
     status_slots_update((struct Owner *)owner);
     statusSlot = gWorld->table2FC[((s16)((struct Obj *)gWorld->statusObj)->unk10)];
-    if (statusSlot->unk4C == 0)
+    if (statusSlot->owner == 0)
     {
         gWorld->affine.byte &= 0x1F;
         owner->unk4 = status_slots_update;

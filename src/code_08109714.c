@@ -108,8 +108,8 @@ struct WorldView
     u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Obj *slots[4];
-    struct Obj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
+    struct BattleObj *slots[4];
+    struct BattleObj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
     struct Obj *statusObj;
     u16 counter314;
     u16 scroll316;
@@ -790,7 +790,7 @@ void status_slots_setup(struct StatusTask *task)
         }
         if ((struct StatusSlot *)gWorld->table2FC[i] != NULL)
             obj_release((struct PoolObj *)((struct StatusSlot *)gWorld->table2FC[i]));
-        ((struct WorldView *)gWorld)->slots[i] = (struct Obj *)picked;
+        ((struct WorldView *)gWorld)->slots[i] = (struct BattleObj *)picked;
         ((struct WorldView *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
         gWorld->affine.bits.hi3 = i + 1;
     }
@@ -802,7 +802,7 @@ void status_slots_setup(struct StatusTask *task)
             slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
             slot->listSlot = 0xFF;
             ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
-            ((struct WorldView *)gWorld)->slots[i] = (struct Obj *)slot;
+            ((struct WorldView *)gWorld)->slots[i] = (struct BattleObj *)slot;
         }
         if (kinds != NULL)
             kind = kinds[i];

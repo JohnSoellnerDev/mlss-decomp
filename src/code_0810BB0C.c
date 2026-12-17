@@ -81,8 +81,8 @@ struct WorldView
     u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Obj *slots[4];
-    struct Obj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
+    struct BattleObj *slots[4];
+    struct BattleObj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
     struct Obj *statusObj;
     u16 counter314;
     u16 scroll316;

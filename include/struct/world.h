@@ -263,7 +263,7 @@ struct World
     u8 flag2F8;
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Obj *table2FC[5];
+    struct BattleObj *table2FC[5];
     void *statusObj;
     u16 counter314;
     u16 scroll316;

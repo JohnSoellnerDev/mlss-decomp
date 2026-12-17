@@ -15,6 +15,7 @@
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
 #include "struct/world.h"
+#include "struct/battle_obj.h"
 
 extern struct World *gWorld;
 
@@ -22,7 +23,7 @@ struct Owner
 {
     u8 filler0[0x4];
     void (*state)(struct Owner *);
-    struct Obj *obj;
+    struct BattleObj *obj;
     u8 filler0C[0x10 - 0x0C];
     u16 progress;
     s16 startY;
@@ -59,38 +60,6 @@ struct PicFlags11Bits
     u8 lo2 : 2;
     u8 b23 : 2;
     u8 rest : 4;
-};
-
-struct Obj
-{
-    u8 filler0[0x08];
-    struct Pic *pic;
-    u8 filler0C[0x10 - 0x0C];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x38 - 0x1C];
-    s32 unk38;
-    s32 unk3C;
-    u8 filler40[0x4C - 0x40];
-    struct Owner *owner;
-    u8 filler50[0x7C - 0x50];
-    u16 speed;
-    u8 ctrl;
-    u8 filler7F[0x84 - 0x7F];
-    s32 x0;
-    s32 y0;
-    s32 h;
-    s32 unk90;
-    s32 unk94;
-    s32 unk98;
-    s32 kind;
-    u32 state;
-    s32 unkA4;
-    s32 unkA8;
-    u16 phase;
-    u8 fillerAE[0x11E - 0xAE];
-    u16 bits;
 };
 
 struct SpriteBox
@@ -177,8 +146,8 @@ struct WorldView
     u8 filler2C8[0x2F9 - 0x2C8];
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Obj *slots[4];
-    struct Obj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
+    struct BattleObj *slots[4];
+    struct BattleObj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
     struct Obj *statusObj;
     u16 counter314;
     u16 scroll316;
@@ -282,7 +251,7 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
 void state_status_wait_slot(struct Owner *owner)
 {
     struct WorldView *world;
-    struct Obj *statusSlot;
+    struct BattleObj *statusSlot;
     s32 progress;
 
     status_slots_update(owner);
@@ -310,7 +279,7 @@ void state_status_wait_slot(struct Owner *owner)
 void state_status_release(struct Owner *owner)
 {
     struct WorldView *world;
-    struct Obj *slot;
+    struct BattleObj *slot;
     s32 counter;
     s32 i;
 
@@ -348,8 +317,8 @@ void status_slots_update(struct Owner *owner)
 {
     struct WorldView *world;
     struct ActiveObj *active;
-    struct Obj *slot;
-    struct Obj *fig;
+    struct BattleObj *slot;
+    struct BattleObj *fig;
     s32 activeX;
     s32 activeY;
     s32 timer;
@@ -370,7 +339,7 @@ void status_slots_update(struct Owner *owner)
 
     world = (struct WorldView *)gWorld;
     active = world->active;
-    activeX = ((struct Obj *)active)->z;
+    activeX = ((struct BattleObj *)active)->z;
     activeY = *(s32 *)((u8 *)active + 0x1C);
     timer = (s16)owner->timer;
     counter = (s16)world->counter314;
@@ -428,22 +397,22 @@ void status_slots_update(struct Owner *owner)
         case 4:
             break;
         case 1:
-            fig = (struct Obj *)gWorld->fig[0];
-            if ((fig->ctrl & 6) != 2 || (((struct Obj *)gWorld->fig[1])->ctrl & 6) != 2 || gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 || (((struct Obj *)gWorld->fig[1])->bits & 0x300) != 0)
+            fig = (struct BattleObj *)gWorld->fig[0];
+            if ((fig->ctrl & 6) != 2 || (((struct BattleObj *)gWorld->fig[1])->ctrl & 6) != 2 || gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 || (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0)
             {
                 state = 1;
             }
             break;
         case 2:
-            if (gWorld->count2 == 0 || (((struct Obj *)active)->bits & 0x8000) != 0)
+            if (gWorld->count2 == 0 || (((struct BattleObj *)active)->bits & 0x8000) != 0)
             {
                 state = 1;
             }
             break;
         case 3:
             if ((*gWorld->unk1C & 0x80) != 0
-                || ((((struct Obj *)gWorld->fig[0])->ctrl & 6) == 2 && (((struct Obj *)gWorld->fig[0])->bits & 0x300) != 0)
-                || ((((struct Obj *)gWorld->fig[1])->ctrl & 6) == 2 && (((struct Obj *)gWorld->fig[1])->bits & 0x300) != 0))
+                || ((((struct BattleObj *)gWorld->fig[0])->ctrl & 6) == 2 && (((struct BattleObj *)gWorld->fig[0])->bits & 0x300) != 0)
+                || ((((struct BattleObj *)gWorld->fig[1])->ctrl & 6) == 2 && (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0))
             {
                 state = 1;
             }
@@ -546,7 +515,7 @@ void oam_link_slot_entries(void)
     struct OamEntry *prev;
     struct OamEntry *anchorNext;
     struct OamEntry *anchor;
-    struct Obj *slot;
+    struct BattleObj *slot;
     struct Pic *pic;
     s32 i;
     s32 kind;
@@ -608,7 +577,7 @@ void oam_link_slot_entries(void)
 
 /* Starts an object's motion: creates its motion task if it has none, clamps the offsets for this height
    and kind, derives the speed from the clamped X offset, and records the start point, height and kind. */
-struct Owner *obj_motion_start(struct Obj *obj, s32 x, s32 y, s32 height, s32 kind)
+struct Owner *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 height, s32 kind)
 {
     struct Owner *motion;
     s32 offsetX;
@@ -644,7 +613,7 @@ struct Owner *obj_motion_start(struct Obj *obj, s32 x, s32 y, s32 height, s32 ki
  * with scale 1.0, and the task ends. */
 void state_motion_step(struct Owner *task)
 {
-    struct Obj *obj;
+    struct BattleObj *obj;
     struct Pic *pic;
     s32 progress;
     s32 t;
@@ -758,7 +727,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
 s32 slot_marker_step(u32 slot)
 {
     struct WorldView *world;
-    struct Obj *block;
+    struct BattleObj *block;
     struct ActiveObj *bro;
     struct SpriteBox *sprite;
     s16 *speedZ;
@@ -1075,7 +1044,7 @@ struct PicBits1F
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
     struct WorldView *world;
-    struct Obj *obj;
+    struct BattleObj *obj;
     struct PicBits1F *picBits;
     s32 action;
     s32 handle;
@@ -1088,18 +1057,18 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     action = mode;
     world = (struct WorldView *)gWorld;
     slotOfs = 0x278;
-    obj = *(struct Obj **)((u8 *)world + slotOfs);
+    obj = *(struct BattleObj **)((u8 *)world + slotOfs);
     if ((s32)world->active == world->unk74)
     {
         action += 1;
     }
     if (obj == 0)
     {
-        obj = (struct Obj *)obj_spawn(0, (u16)kind, x, y, z, 0, 1);
+        obj = (struct BattleObj *)obj_spawn(0, (u16)kind, x, y, z, 0, 1);
         *((u8 *)obj + 0x79) |= 1;
         sprite_set_action((struct SpriteObj *)obj, action, 0, 0);
         *((u8 *)obj + 0x74) = 0x80;
-        *(struct Obj **)((u8 *)gWorld + slotOfs) = obj;
+        *(struct BattleObj **)((u8 *)gWorld + slotOfs) = obj;
     }
     else
     {

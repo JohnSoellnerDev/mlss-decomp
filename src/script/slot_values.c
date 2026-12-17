@@ -11,6 +11,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "struct/battle_obj.h"
 #include "struct/effect.h"
 #include "struct/owner_obj.h"
 #include "struct/sys.h"
@@ -306,7 +307,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
 u32 world_frame_index(struct Owner *owner)
 {
     s32 index;
-    struct Obj *entry;
+    struct BattleObj *entry;
     if (gWorld->statusObj == 0)
         return -1;
     index = *(s16 *)((u8 *)gWorld->statusObj + 0x10);
@@ -319,7 +320,7 @@ u32 world_frame_index(struct Owner *owner)
             return -1;
         return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
-    if (*(u32 *)((u8 *)entry + 0x9C) == 5)
+    if (entry->kind == 5)
         return 0x10;
     if ((gWorld->count343 & 0x80) == 0)
         return gWorld->count343 + 4;
@@ -338,7 +339,7 @@ u32 world_frame_index(struct Owner *owner)
 u32 world_frame_index_b(struct Owner *owner)
 {
     s32 index;
-    struct Obj *entry;
+    struct BattleObj *entry;
     if (gWorld->statusObj == 0)
         return -1;
     index = *(s16 *)((u8 *)gWorld->statusObj + 0x10);
@@ -351,7 +352,7 @@ u32 world_frame_index_b(struct Owner *owner)
             return -1;
         return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
-    if (*(u32 *)((u8 *)entry + 0x9C) == 5)
+    if (entry->kind == 5)
         return 0x10;
     if ((gWorld->cursor344 & 0x80) == 0)
         return gWorld->flags2BF.byte >> 6;
