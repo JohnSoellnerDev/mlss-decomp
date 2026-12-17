@@ -1158,10 +1158,10 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
                                 prev->activeNext = next;
                             else
                                 gWorld->objs = next;
-                            obj->handlers[0] = NULL;
-                            obj->handlers[1] = NULL;
-                            obj->handlers[2] = NULL;
-                            obj->handlers[3] = NULL;
+                            obj->handlers[0] = 0;
+                            obj->handlers[1] = 0;
+                            obj->handlers[2] = 0;
+                            obj->handlers[3] = 0;
                             obj->activeNext = NULL;
                             break;
                         }
@@ -1199,10 +1199,10 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
                                 prev->activeNext = next;
                             else
                                 gWorld->objs = next;
-                            obj->handlers[0] = NULL;
-                            obj->handlers[1] = NULL;
-                            obj->handlers[2] = NULL;
-                            obj->handlers[3] = NULL;
+                            obj->handlers[0] = 0;
+                            obj->handlers[1] = 0;
+                            obj->handlers[2] = 0;
+                            obj->handlers[3] = 0;
                             obj->activeNext = NULL;
                             break;
                         }
@@ -1224,7 +1224,7 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
             }
         }
     }
-    if (owner->handlers[0] != NULL)
+    if (owner->handlers[0] != 0)
         ((PartHandler)owner->handlers[0])(owner, (u8 *)part->ring + 8, frames);
 }
 
@@ -1241,7 +1241,7 @@ s32 obj_try_run_part(struct SpriteObj *obj, struct SpritePart *part)
     struct SpriteObj *prev;
     struct SpriteObj *next;
     ObjHandler handler;
-    ObjHandler *handlers;
+    u32 *handlers;
     u32 index;
     u32 offset;
 
@@ -1278,10 +1278,10 @@ s32 obj_try_run_part(struct SpriteObj *obj, struct SpritePart *part)
                     prev->activeNext = next;
                 else
                     gWorld->objs = next;
-                obj->handlers[0] = NULL;
-                obj->handlers[1] = NULL;
-                obj->handlers[2] = NULL;
-                obj->handlers[3] = NULL;
+                obj->handlers[0] = 0;
+                obj->handlers[1] = 0;
+                obj->handlers[2] = 0;
+                obj->handlers[3] = 0;
                 obj->activeNext = NULL;
                 break;
             }

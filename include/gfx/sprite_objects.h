@@ -51,7 +51,7 @@ void display_flush(void);
 void obj_list_remove(struct SpriteObj *obj);
 void obj_list_push_arg(struct SpriteObj *obj, u32 arg);
 void obj_list_push_default(struct SpriteObj *obj);
-void obj_start_pose(struct SpriteObj *obj);
+void obj_start_pose(struct Actor *obj);
 void obj_update_pose(struct Task *task);
 void obj_step_task(struct Task *task);
 void obj_timer_task(struct Task *task);

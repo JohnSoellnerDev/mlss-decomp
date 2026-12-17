@@ -55,7 +55,7 @@ struct SpriteObj
     void (*callback)(struct SpriteObj *);
     u8 filler50[0x54 - 0x50];
     u32 unk54;
-    s32 (*handlers[4])(struct SpriteObj *, struct SpritePart *);
+    u32 handlers[4]; /* [0]: the link handler (PartHandler), [1..3]: its arguments */
     void (*unk68)(struct SpriteObj *);
     s32 unk6C;
     u8 filler70[0x74 - 0x70];

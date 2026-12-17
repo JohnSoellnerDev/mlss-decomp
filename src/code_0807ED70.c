@@ -8,6 +8,7 @@
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
 #include "struct/actor.h"
+#include "struct/sprite.h"
 #include "struct/task.h"
 #include "battle/battle_display.h"
 #include "effect/particle_points.h"
@@ -22,6 +23,8 @@
 #include "battle/partner_contact.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/sprite_obj.h"
+#include "struct/actor_part.h"
 
 extern struct World *gWorld;
 
@@ -50,41 +53,6 @@ struct SpriteNode
         u8 flags0C;
         u32 unkC;
     } u0C;
-};
-
-struct SpriteObj
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0x08 - 0x04];
-    struct SpriteRecord *record;
-    u8 filler0C[0x0E - 0x0C];
-    u16 unkE;
-    u8 filler10[0x12 - 0x10];
-    u8 flags12;
-    u8 flags13;
-    u8 filler14[0x16 - 0x14];
-    u16 unk16;
-    s32 unk18;
-    u8 filler1C[0x1E - 0x1C];
-    u8 flags1E;
-    u8 flags1F;
-    u8 filler20[0x21 - 0x20];
-    u8 unk21;
-    u8 filler22[0x28 - 0x22];
-    void *ring;
-    u8 filler2C[0x34 - 0x2C];
-    struct SpriteObj *activeNext;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    void *stateFn;
-    u8 filler50[0x58 - 0x50];
-    u32 slots58[4];
-    u8 filler68[0x76 - 0x68];
-    u8 flags76;
-    u8 flags77;
 };
 
 /* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: the s16 hero index at
@@ -209,25 +177,16 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 
 static inline u32 part_key(struct SpriteObj *part)
 {
-    return part->unk16 | ((((u32)part->flags1E << 28) >> 16) + 0x1000);
+    return ((struct Sprite *)part)->key16 | ((((u32)part->unk1E << 28) >> 16) + 0x1000);
 }
-
-/* the same fields, read as a byte */
-struct Bits1FP
-{
-    u8 f0 : 2;
-    u8 f1 : 2;
-    u8 f2 : 2;
-    u8 f3 : 2;
-} __attribute__((packed));
 
 static inline void part_copy_flags(struct SpriteObj *body, struct SpriteObj *part)
 {
-    ((struct Bits1F *)&part->flags1F)->b01 = ((struct Bits1FP *)&body->record->flags1F)->f0;
-    ((struct Bits1F *)&part->flags1F)->b23 = ((struct Bits1FP *)&body->record->flags1F)->f1;
-    ((struct Bits1F *)&part->flags1F)->bits45 = ((struct Bits1FP *)&body->record->flags1F)->f2;
-    ((struct Bits1F *)&part->flags1F)->top = ((struct Bits1FP *)&body->record->flags1F)->f3;
-    part->unkE = body->record->unkE + 0xFF;
+    ((struct Bits1F *)&part->flags1F)->b01 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f0;
+    ((struct Bits1F *)&part->flags1F)->b23 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f2;
+    ((struct Bits1F *)&part->flags1F)->bits45 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f4;
+    ((struct Bits1F *)&part->flags1F)->top = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f6;
+    part->unkE = ((struct SpriteRecord *)body->entry)->unkE + 0xFF;
 }
 
 /* Sets one of the hero's body-part sprites from a part kind, placed at the body's record plus (dx, dy).
@@ -281,8 +240,8 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     }
     if (kind != -2)
     {
-        side_part->x = body->record->x;
-        side_part->y = body->record->y;
+        side_part->x = ((struct SpriteRecord *)body->entry)->x;
+        side_part->attr1 = ((struct SpriteRecord *)body->entry)->y;
         gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
     if ((gWorld->flagsC.byte & 0x10) == 0)
@@ -406,8 +365,8 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
             sprite_entry_update((struct SpriteEnt *)pose_part);
         }
     }
-    pose_part->x = body->record->x + dx;
-    pose_part->y = body->record->y + dy;
+    pose_part->x = ((struct SpriteRecord *)body->entry)->x + dx;
+    pose_part->attr1 = ((struct SpriteRecord *)body->entry)->y + dy;
     gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
 }
 
@@ -476,7 +435,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     struct Sys *sys = &gSys;
 
     part = gWorld->sprites[((u8 *)body->part)[0xF4]];
-    if (art == 6 && (part->flags12 & 0x20) == 0)
+    if (art == 6 && (part->unk12 & 0x20) == 0)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);
     memcpy(slotByArt, gSlotIdByArt, 0x10);
@@ -509,9 +468,9 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     obj_load_record((struct RecObj *)part, unitByArt[art], -1, (void (*)(void *, s32))0, 0);
     sprite_entry_update((struct SpriteEnt *)part);
     part->x = x;
-    part->y = y;
+    part->attr1 = y;
     part->unkE = z;
-    ((struct Bits12 *)&part->flags12)->b12 = 1;
+    ((struct Bits12 *)&part->unk12)->b12 = 1;
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
@@ -740,10 +699,10 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
     struct HitBody *body;
 
     body = (struct HitBody *)victim;
-    owner = victim->ring;
+    owner = (struct HitOwner *)victim->ring;
     if (owner == NULL)
         return 0;
-    if (victim->record == NULL)
+    if (victim->entry == NULL)
         body = &owner->body;
     apply_partner_effect(attacker, (struct PartnerObj *)body, damage, 0, body->posX / 0x100 + body->hitOffsetX,
                          body->posZ / 0x100 + body->hitOffsetZ, 0);
@@ -783,10 +742,10 @@ void obj_list_remove(struct SpriteObj *obj)
                 prev->activeNext = next;
             else
                 gWorld->objs = next;
-            obj->slots58[0] = 0;
-            obj->slots58[1] = 0;
-            obj->slots58[2] = 0;
-            obj->slots58[3] = 0;
+            obj->handlers[0] = 0;
+            obj->handlers[1] = 0;
+            obj->handlers[2] = 0;
+            obj->handlers[3] = 0;
             obj->activeNext = NULL;
             return;
         }
@@ -803,10 +762,10 @@ void obj_list_push_arg(struct SpriteObj *obj, u32 arg)
     {
         obj->activeNext = gWorld->objs;
         gWorld->objs = obj;
-        obj->slots58[0] = (u32)partner_link_update;
-        obj->slots58[1] = arg;
-        obj->slots58[2] = arg;
-        obj->slots58[3] = arg;
+        obj->handlers[0] = (u32)partner_link_update;
+        obj->handlers[1] = arg;
+        obj->handlers[2] = arg;
+        obj->handlers[3] = arg;
         ((struct Lo77 *)&obj->flags77)->lo3 = 0;
     }
 }
@@ -819,9 +778,9 @@ void obj_list_push_default(struct SpriteObj *obj)
     {
         obj->activeNext = gWorld->objs;
         gWorld->objs = obj;
-        obj->slots58[0] = (u32)partner_link_update;
-        obj->slots58[1] = (u32)lookup_part;
-        obj->slots58[2] = (u32)lookup_link_slot;
+        obj->handlers[0] = (u32)partner_link_update;
+        obj->handlers[1] = (u32)lookup_part;
+        obj->handlers[2] = (u32)lookup_link_slot;
         ((struct Lo77 *)&obj->flags77)->lo3 = 0;
     }
 }
@@ -829,13 +788,13 @@ void obj_list_push_default(struct SpriteObj *obj)
 /* Starts a hero body sprite's pose: action 0xB with the Mario pose (0x2039) when the hero index at ring+0xEC is
  * -1, otherwise the Luigi pose (0x2068). Marks its record as posed, places it 24 px left and 6 px down from its
  * position, sets its step, and hands over to obj_start_anim. */
-void obj_start_pose(struct SpriteObj *obj)
+void obj_start_pose(struct Actor *obj)
 {
-    sprite_set_action(obj, 0xB, *(s16 *)((u8 *)obj->ring + 0xEC) == -1 ? 0x2039 : 0x2068, 0);
-    ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
-    place_targets((struct Actor *)obj, obj->posX / 0x100 - 0x18, obj->posY / 0x100 + 6, 0, 0x100);
-    set_step_and_offsets((struct Actor *)obj, 0x400, 0x10);
-    obj->stateFn = (void *)obj_start_anim;
+    sprite_set_action((struct SpriteObj *)obj, 0xB, obj->part->slot == -1 ? 0x2039 : 0x2068, 0);
+    obj->sprite->flags.bits.mode = 1;
+    place_targets(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
+    set_step_and_offsets(obj, 0x400, 0x10);
+    obj->state = obj_start_anim;
 }
 
 /* Once the sprite's motion has finished, starts its pose animation (0x2039 when the
@@ -843,16 +802,16 @@ void obj_start_pose(struct SpriteObj *obj)
  * effect 0x33 at its position and makes the task wait for the animation to finish. */
 void obj_update_pose(struct Task *task)
 {
-    struct SpriteObj *obj = (struct SpriteObj *)task->data;
+    struct Actor *obj = (struct Actor *)task->data;
 
-    if (step_motion((struct Actor *)obj) == 0)
+    if (step_motion(obj) == 0)
     {
-        if (*(s16 *)((u8 *)obj->ring + 0xEC) == -1)
-            sprite_set_action(obj, 0, 0x2039, 0);
+        if (obj->part->slot == -1)
+            sprite_set_action((struct SpriteObj *)obj, 0, 0x2039, 0);
         else
-            sprite_set_action(obj, 0, 0x2068, 0);
-        ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
-        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
+            sprite_set_action((struct SpriteObj *)obj, 0, 0x2068, 0);
+        obj->sprite->flags.bits.mode = 1;
+        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         task->fn = (u32)(void *)task_finish_anim;
     }
 }
@@ -861,10 +820,10 @@ void obj_update_pose(struct Task *task)
  * air any more) the task goes on to task_begin_obj; while still in the air it keeps stepping in task_step_z. */
 void obj_step_task(struct Task *task)
 {
-    struct SpriteObj *obj = (struct SpriteObj *)task->data;
-    u8 inAir = obj_step_z((struct Actor *)obj);
+    struct Actor *obj = (struct Actor *)task->data;
+    u8 inAir = obj_step_z(obj);
 
-    if (obj->record->unk12 & 8)
+    if (obj->sprite->flags.byte & 8)
     {
         if (inAir == 0)
             task_begin_obj(task);
@@ -874,11 +833,11 @@ void obj_step_task(struct Task *task)
 }
 
 /* Counts the task's timer down; when it reaches zero, clears the object's mid3 bits. Once
-   the timer has run out and the object is between its unk18 floor and 0xC00, it is set back
+   the timer has run out and the object is between its posZ floor and 0xC00, it is set back
    to action 0 and the task is finished (fn = NULL). */
 void obj_timer_task(struct Task *task)
 {
-    struct SpriteObj *obj = (struct SpriteObj *)task->data;
+    struct Actor *obj = (struct Actor *)task->data;
     u16 timer = task->timer;
 
     if ((s16)task->timer > 0)
@@ -887,11 +846,11 @@ void obj_timer_task(struct Task *task)
 
         task->timer = t;
         if ((t << 16) == 0)
-            ((struct Bits76 *)&obj->flags76)->mid3 = 0;
+            ((struct Bits76 *)&obj->mode)->mid3 = 0;
     }
-    else if (obj->posZ >= obj->unk18 && obj->posZ <= 0xC00)
+    else if (obj->baseZ >= obj->posZ && obj->baseZ <= 0xC00)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         task->fn = (u32)NULL;
     }
 }
