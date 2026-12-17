@@ -170,9 +170,7 @@
 0810E4A8 08110354 battle/partner_contact
 08110354 08111A20 battle/action_part_states
 08111A20 08114218 scene/scene_obj_states
-08114218 08114D24 code_08114218
-08114D24 081152FC code_08114D24
-081152FC 08115628 code_081152FC
+08114218 08115628 scene/link_objects
 08115628 0811779C menu/menu_objects
 0811779C 081184E8 menu/item_use
 081184E8 08119D5C menu/char_menu
