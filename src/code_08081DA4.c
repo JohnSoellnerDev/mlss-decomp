@@ -17,7 +17,9 @@
 #include "field/map_loader.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/part_template.h"
 #include "struct/sprite_obj.h"
+#include "struct/sprite_state.h"
 
 extern struct World *gWorld;
 
@@ -126,42 +128,10 @@ struct DispEntry
     u8 filler14[4];
 };
 
-struct SpriteState
-{
-    u8 *unk0;
-    u8 filler4[0xB - 4];
-    u8 unkB;
-    u8 filler0C;
-    u8 unkD;
-    u8 filler0E[2];
-    u8 unk10;
-    u8 filler11[0x12 - 0x11];
-    u16 objPalDirty;     /* OBJ palettes the fader changed, one bit each */
-    u8 filler14[0x58 - 0x14];
-    struct SpritePart *part58[6];
-    u8 filler70[0x1F0 - 0x70];
-    u32 defaultUnpackBuf;
-    struct ListEntry *list1F4;
-    struct DispEntry *uploadTop;
-    u8 filler1FC[0x200 - 0x1FC];
-    void *unk200[8];
-    u8 filler220[0x244 - 0x220];
-    void *unk244; /* the world's task state; set_flags_2_3 / set_flag_2_2 resume and pause it */
-    void *palFade;       /* screen fader; its working palette is at +0x1C */
-    u8 filler24C[0x2BE - 0x24C];
-    u8 unk2BE;
-    u8 unk2BF;
-    u8 unk2C0;
-    u8 filler2C1[0x2DC - 0x2C1];
-    u8 *unk2DC;
-    u8 filler2E0[0x349 - 0x2E0];
-    u8 unk349;
-};
-
 extern const u8 gMapObjDescriptor[];
 
 void run_obj_entry(u32 arg);
-extern const u8 gPartTemplates[];
+extern const struct PartTemplate gPartTemplates[];
 struct Actor;
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 u32 load_table_value(s32 *value, u32 index);
@@ -181,7 +151,7 @@ u32 mt19937_next(void);
 extern u8 gUnk_02000280[];
 extern u32 gUnk_03000C88[];
 s32 rand_below(s32 n, u32 seed);
-extern const u16 gActionCodes[];
+extern const u16 gActionCodes[2][6][3];
 extern u8 *gParty;
 
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
@@ -349,7 +319,7 @@ void state_random_step(struct SpriteTask *task)
     }
     *hp = hpLeft;
     number_popup(damage, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100 + obj->unkC5, 1, 0xB, 0);
-    anim = gActionCodes[5];
+    anim = gActionCodes[0][1][2];
     if ((1 & gWorld->status.byte) != 0)
     {
         anim++;
@@ -523,8 +493,8 @@ void state_set_anim_and_draw(struct SpriteTask *task)
  * the last 0-ended group is made resident with ensure_code_entry. A 0 ends the list early. */
 void run_sequence(s32 index)
 {
-    u8 *tpl = (u8 *)gPartTemplates + index * 0x2C;
-    u16 *list = *(u16 **)(tpl + 0x14);
+    const struct PartTemplate *tpl = &gPartTemplates[index];
+    u16 *list = tpl->sequence;
     u16 entry;
 
     if (list == 0)
@@ -825,7 +795,7 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
     {
         for (i = 0; i < 8; i++)
         {
-            ((struct SpriteState *)gWorld)->unk200[i] = spawn_obj_by_id(0x2084, 0, 2, 1);
+            ((struct SpriteState *)gWorld)->partsByUnit[i] = (struct SpriteObj *)spawn_obj_by_id(0x2084, 0, 2, 1);
         }
         sceneObj = (u8 *)create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)sceneObj, 0, -1, (void (*)(void *, s32))0, 0);
@@ -1480,7 +1450,7 @@ u32 is_state_busy(void)
 {
     struct SpriteState *state = (struct SpriteState *)gWorld;
 
-    if (state->unkB & 0x10)
+    if (state->flags0B & 0x10)
     {
         return 1;
     }
