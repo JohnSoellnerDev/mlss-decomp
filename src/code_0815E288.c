@@ -508,7 +508,7 @@ extern vu16 gUnk_02000004;
    (if any) and creates the iris step. */
 s32 transition_setup(struct Obj *prevStep, struct TransScene *scene)
 {
-    u8 *sys;
+    struct Sys *sys;
     struct TransChar *heroA;
     struct TransChar *heroB;
     struct ClassVt *prevClass;
@@ -517,8 +517,8 @@ s32 transition_setup(struct Obj *prevStep, struct TransScene *scene)
     struct TransPos *rel;
 
     scene_init_objects((struct GameVars *)scene);
-    sys = (u8 *)&gSys;
-    *(s32 *)(sys + 0x884) = -1;
+    sys = &gSys;
+    sys->palMask = -1;
     heroA = scene->heroA;
     heroA->posY = heroA->groundY = (s16)view_coord((struct TileObj *)((u8 *)scene + 0x1C), heroA->posX) << 8;
     heroA->state = 9;

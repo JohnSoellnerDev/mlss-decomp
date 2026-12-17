@@ -353,9 +353,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
     case 0:
         if (*(s16 *)((u8 *)obj->map + 0x1C) == 0)
         {
-            u8 *sys = (u8 *)&gSys;
+            struct Sys *sys = &gSys;
 
-            *(s32 *)(sys + 0x884) = -1;
+            sys->palMask = -1;
             obj->mapLayout++;
             begin_map_load(obj->map, obj->mapLayout);
             obj->unk22++;

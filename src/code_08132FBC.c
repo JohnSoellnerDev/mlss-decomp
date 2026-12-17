@@ -62,7 +62,7 @@ extern u8 gUnk_083C9D16[];
 void gauge_oam_fill(struct GaugeCtx *ctx)
 {
     u8 *view = ctx->view;
-    u8 *sys;
+    struct Sys *sys;
     u32 oamPos;
     struct GaugeLists *list;
     struct GaugeGroup *group;
@@ -70,8 +70,8 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     s32 i;
 
     obj_list_pass_0a8c();
-    sys = (u8 *)&gSys;
-    oamPos = *(u32 *)(sys + 0x880);
+    sys = &gSys;
+    oamPos = *(u32 *)&sys->oamCur;
     group = (struct GaugeGroup *)(view + 0x30C);
     list = &gUnk_0203FFB8;
     sprite = list->sprites;
@@ -91,8 +91,8 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     list->sprites = sprite;
     gUnk_03000D48(gUnk_0203FFB8.root, (u8 *)gUnk_0203FFB8.root + 0xA14);
     oamPos = gUnk_03000D4C(gUnk_0203FFB8.root, oamPos);
-    sys = (u8 *)&gSys;
-    *(u32 *)(sys + 0x880) = oamPos;
+    sys = &gSys;
+    *(u32 *)&sys->oamCur = oamPos;
 }
 
 /* HBlank interrupt of the status screen: advances the screen's scroll bands (when its flags say so),

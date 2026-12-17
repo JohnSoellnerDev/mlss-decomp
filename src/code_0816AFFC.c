@@ -818,7 +818,7 @@ void child_states_obj_list_pass_store(void)
 {
     struct ObjList *objList;
     u32 (**emitFn)(u32, u32);
-    u8 *sys;
+    struct Sys *sys;
     u32 listHead;
 
     obj_list_pass_0a8c();
@@ -826,8 +826,8 @@ void child_states_obj_list_pass_store(void)
     objList = &gUnk_0203FFB8;
     emitFn = &gUnk_03000D4C;
     listHead = (u32)objList->unk3C;
-    sys = (u8 *)&gSys;
-    *(u32 *)(sys + 0x880) = (*emitFn)(listHead, *(u32 *)(sys + 0x880));
+    sys = &gSys;
+    *(u32 *)&sys->oamCur = (*emitFn)(listHead, *(u32 *)&sys->oamCur);
 }
 
 /* Clears bit 3 (value 8) of the object's flag word at 0x490. */

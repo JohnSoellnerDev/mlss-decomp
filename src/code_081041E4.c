@@ -603,12 +603,12 @@ void state_select_pose(struct Owner *owner)
     struct Owner *cursor = gWorld->obj278;
     struct Scroll *arrows = gWorld->scrollObj37C;
     s32 row = gWorld->pose342 & 0x7F;
-    u8 *sys;
+    struct Sys *sys;
     u16 *repeatKeys;
 
     /* gSys + 0x3E: keys pressed this frame, + 0x40: released, + 0x42: pressed or repeating */
-    sys = (u8 *)&gSys;
-    repeatKeys = (u16 *)(sys + 0x42);
+    sys = &gSys;
+    repeatKeys = (u16 *)&sys->keys[1].fired;
     if (*repeatKeys & DPAD_UP)
     {
         set_slot_value(0x5F, -1);

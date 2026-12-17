@@ -158,14 +158,14 @@ void enter_special_mode(u32 mode)
     u16 irisMode = mode;
     struct World *world = gWorld;
     u32 savedIrq = world->saved260;
-    u8 *sys;
+    struct Sys *sys;
 
     if (savedIrq == 0)
     {
         world->tile26C = gUnk_02000050;
         world->tile26E = gUnk_0200004A;
-        sys = (u8 *)&gSys;
-        world->saved260 = *(u32 *)(sys + 0x8C4);
+        sys = &gSys;
+        world->saved260 = sys->irqCallback;
         gUnk_02000050 = 0x3744;
         gUnk_0200004A = 0x3F3B;
         gUnk_02000040 = savedIrq; /* 0 */
@@ -180,7 +180,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE4 = 0xEEEEEEEE;
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
         gUnk_0200025C = irisMode;
-        ((struct SysHead *)sys)->unk2 |= 0x4000;
+        sys->bgPalDirty |= 0x4000;
         ((struct WorldBit5 *)&gWorld->flags0B)->bit5 = 0;
     }
 }
@@ -631,7 +631,7 @@ void frame_copy_fade_clear(void)
     u8 *bgPal;
     struct ScrollBlock *scroll;
     u16 *scrollOfs;
-    struct SysHead *sys;
+    struct Sys *sys;
 
     index = gWorld->tile26C;
     palEndOfs = (u32 *)((u32)gUnk_089F46B0 + gTileHalfTable[index + 3] * 4);
@@ -640,13 +640,13 @@ void frame_copy_fade_clear(void)
     palSize -= *palOfs;
     bgPal = gUnk_02000180;
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3DF0, bgPal, palSize);
-    sys = (struct SysHead *)&gSys;
+    sys = &gSys;
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     if (palSize < 0)
     {
         palSize += 0x1F;
     }
-    sys->unk2 |= (0xFF00 >> (8 - (palSize >> 5))) & ~0xFF;
+    sys->bgPalDirty |= (0xFF00 >> (8 - (palSize >> 5))) & ~0xFF;
     scroll = gWorld->scrollBlock;
     if (scroll != 0)
     {

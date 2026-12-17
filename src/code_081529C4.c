@@ -861,7 +861,7 @@ extern s16 gCosineTable[];
 void scene_update_screen(void *node)
 {
     struct GameState *game = *(struct GameState **)((u8 *)node + 0x14);
-    u8 *base;
+    struct Sys *base;
     u32 *oamSlot;
     u32 oam;
     vu16 *dst;
@@ -875,8 +875,8 @@ void scene_update_screen(void *node)
 
     update_obj_list();
     obj_list_pass_0a8c();
-    base = (u8 *)&gSys;
-    oamSlot = (u32 *)(base + 0x880);
+    base = &gSys;
+    oamSlot = (u32 *)&base->oamCur;
     oam = *oamSlot;
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHead *)gUnk_0203FFB8)->head3C,
         ((struct ListHead *)gUnk_0203FFB8)->head3C + 0xA14);

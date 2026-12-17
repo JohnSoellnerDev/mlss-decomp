@@ -166,7 +166,7 @@ void obj_frame_callback(void)
 {
     struct FrameList *list;
     void **hook;
-    u8 *base;
+    struct Sys *base;
     u32 head;
 
     obj_list_pass_0a8c();
@@ -174,8 +174,8 @@ void obj_frame_callback(void)
         list->owner + 0xA14);
     hook = &gUnk_03000D4C;
     head = list->owner;
-    base = (u8 *)&gSys;
-    *(u32 *)(base + 0x880) = ((u32 (*)(u32, u32))*hook)(head, *(u32 *)(base + 0x880));
+    base = &gSys;
+    *(u32 *)&base->oamCur = ((u32 (*)(u32, u32))*hook)(head, *(u32 *)&base->oamCur);
 }
 
 /* Tears an effect object down: frees its two buffers, destroys its owner object and its sprite

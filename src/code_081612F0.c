@@ -621,13 +621,13 @@ extern u8 gUnk_0203FFB8[];
  * and keeps the OAM write position (gSys + 0x880, SysBlock.oamCur880) for the next frame. */
 void update_objects_frame(void)
 {
-    u8 *sys;
+    struct Sys *sys;
     u32 *oamCur;
     struct ListHeadX *list;
     u32 oam;
 
-    sys = (u8 *)&gSys;
-    oamCur = (u32 *)(sys + 0x880);
+    sys = &gSys;
+    oamCur = (u32 *)&sys->oamCur;
     oam = *oamCur;
     update_obj_list();
     obj_list_pass_0a8c();

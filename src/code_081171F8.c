@@ -482,13 +482,13 @@ cursor_done:
 // pointer lives at gSys + 0x880 and is saved and restored around the pass.
 void run_frame_hooks(void)
 {
-    u8 *sys;
+    struct Sys *sys;
     u32 *oam_slot;
     struct ListHeadX *list;
     u32 oam;
 
-    sys = (u8 *)&gSys;
-    oam_slot = (u32 *)(sys + 0x880);
+    sys = &gSys;
+    oam_slot = (u32 *)&sys->oamCur;
     oam = *oam_slot;
     update_obj_list();
     obj_list_pass_0a8c();

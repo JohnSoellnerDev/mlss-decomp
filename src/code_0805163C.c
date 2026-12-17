@@ -533,13 +533,13 @@ void scene_update_sprites(u8 *obj)
    routine (gUnk_03000D4C). The OAM write pointer lives in gSys at +0x880. */
 void obj_emit_oam(void)
 {
-    u8 *base;
+    struct Sys *base;
     u32 *oamPtr;
     struct ListHeadX *list;
     u32 oam;
 
-    base = (u8 *)&gSys;
-    oamPtr = (u32 *)(base + 0x880);
+    base = &gSys;
+    oamPtr = (u32 *)&base->oamCur;
     oam = *oamPtr;
     obj_list_pass_0a8c();
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,

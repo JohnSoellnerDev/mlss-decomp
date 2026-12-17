@@ -453,7 +453,7 @@ void irq_hblank_line(void);
 // layers for a mode-2 or mode-0 transition, and allocates the transition's sprite object.
 s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
 {
-    u8 *sys;
+    struct Sys *sys;
     struct Char *heroA;
     struct Char *heroB;
     const struct StepVt *cls;
@@ -463,8 +463,8 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     u16 mode;
 
     scene_build_state((struct SceneState *)scene);
-    sys = (u8 *)&gSys;
-    *(s32 *)(sys + 0x884) = -1;
+    sys = &gSys;
+    sys->palMask = -1;
     heroA = scene->charA;
     heroA->unk08 = heroA->unk44 = (s16)view_coord((struct TileObj *)((u32)scene + 0x1C), heroA->unk04) << 8;
     heroA->unk24 = 9;

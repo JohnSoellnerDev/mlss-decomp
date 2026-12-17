@@ -918,12 +918,12 @@ void textbox_task_free(struct TextboxObj *obj, u32 kind)
    with gUnk_03000D4C from the next free OAM entry, and keeps that entry in gSys + 0x880. */
 void oam_emit_objects(void)
 {
-    u8 *sys;
+    struct Sys *sys;
     u32 *oamNext;
     u32 oam;
 
-    sys = (u8 *)&gSys;
-    oamNext = (u32 *)(sys + 0x880);
+    sys = &gSys;
+    oamNext = (u32 *)&sys->oamCur;
     oam = *oamNext;
     obj_list_pass_0a8c();
     gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);

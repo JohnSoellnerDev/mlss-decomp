@@ -110,8 +110,8 @@ struct SpinTask *sub_080E3870(s32 n)
     sub_080E377C(n);
     {
         void **slot = &gWorld->unk260;
-        u8 *sys = (u8 *)&gSys;
-        *slot = *(void **)(sys + 0x8C4);
+        struct Sys *sys = &gSys;
+        *slot = *(void **)&sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
     ((struct FlagsB *)&gWorld->flagsB)->bit5 = 0;
@@ -586,8 +586,8 @@ void run_obj_entry(u32 arg)
         n = obj->unkA;
     sub_08115F54(gWorld->entry248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
-        u8 *base = (u8 *)&gSys;
-        *(u32 *)(base + 0x884) = -1;
+        struct Sys *base = &gSys;
+        base->palMask = -1;
     }
 }
 
@@ -608,8 +608,8 @@ u8 poll_flag_bd0(void)
     if (busy != 0)
         return 1;
     {
-        u8 *base = (u8 *)&gSys;
-        *(u32 *)(base + 0x884) = busy;
+        struct Sys *base = &gSys;
+        base->palMask = busy;
     }
     return 0;
 }
@@ -631,7 +631,7 @@ void clear_ewram_from_obj(void)
     ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x400);
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
-    ((struct SysBlock *)&gSys)->unk884 = -1;
+    gSys.palMask = -1;
 }
 
 /* Computes two coefficients (*outA, *outB) for an arc from (startX, startY) to (endX, endY), both above
@@ -1077,7 +1077,7 @@ struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
     s32 pos[3];
     struct SpinMesh *p;
     s32 i;
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
     u8 *mats = gUnk_030003CC;
 
     if (gUnk_03000F90 == 0)
@@ -1194,7 +1194,7 @@ struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
                     continue;
                 if (pd < -0x7FFF)
                     continue;
-                page = (((u32)sys[0x888] << 0x1C) >> 0x1F) << 10;
+                page = (sys->oamBank) << 10;
                 mat = (n << 5) + (u32)mats;
                 cell = (vu16 *)(page + mat);
                 cell[3];

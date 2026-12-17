@@ -1119,15 +1119,15 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
 void slot_hud_obj_run_state(struct SlotObj *obj)
 {
     struct SlotLink *link;
-    u8 *sys;
+    struct Sys *sys;
     u16 *blend;
 
     rand_scaled(0, 2);
     switch (obj->state)
     {
     case 0:
-        sys = (u8 *)&gSys;
-        *(s32 *)(sys + 0x884) = -1; /* reload every palette */
+        sys = &gSys;
+        sys->palMask = -1; /* reload every palette */
         set_slot_target(0, 3, -1);
         obj->state = 1;
         /* fall through */

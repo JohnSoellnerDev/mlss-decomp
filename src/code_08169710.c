@@ -1447,8 +1447,8 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
     {
     case 0:
         {
-            u8 *sys = (u8 *)&gSys;
-            *(s32 *)(sys + 0x884) = -1; /* reload every palette */
+            struct Sys *sys = &gSys;
+            sys->palMask = -1; /* reload every palette */
         }
         set_slot_target(0, 3, -1);
         screen->state = 1;

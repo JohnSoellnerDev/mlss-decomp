@@ -245,8 +245,8 @@ void map_scene_free(struct MapObj *obj, u32 kind)
    OAM write pointer (gSys + 0x880), which the next vblank DMA uses. */
 void flip_oam_buffer(void)
 {
-    u8 *sys = (u8 *)&gSys;
-    u32 *oamWritePtr = (u32 *)(sys + 0x880);
+    struct Sys *sys = &gSys;
+    u32 *oamWritePtr = (u32 *)&sys->oamCur;
     u32 oam = *oamWritePtr;
 
     obj_list_pass_0a8c();

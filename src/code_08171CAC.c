@@ -714,7 +714,7 @@ void slot_hud_obj_list_pass_store(void)
 {
     struct ListHead3C *list;
     void **emitHook;
-    u8 *sys;
+    struct Sys *sys;
     u32 listBuf;
 
     obj_list_pass_0a8c();
@@ -723,8 +723,8 @@ void slot_hud_obj_list_pass_store(void)
     list = (struct ListHead3C *)gUnk_0203FFB8;
     emitHook = &gUnk_03000D4C;
     listBuf = list->head3C;
-    sys = (u8 *)&gSys;
-    *(u32 *)(sys + 0x880) = ((u32 (*)(u32, u32))*emitHook)(listBuf, *(u32 *)(sys + 0x880));
+    sys = &gSys;
+    *(u32 *)&sys->oamCur = ((u32 (*)(u32, u32))*emitHook)(listBuf, *(u32 *)&sys->oamCur);
 }
 
 /* While Start is held, puts the HUD object into state 4. */

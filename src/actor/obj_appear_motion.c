@@ -586,7 +586,7 @@ void scene_obj_list_pass(struct ObjList *head)
     struct ListObj *obj;
     struct ListOwner *list;
     void **emitHook;
-    u8 *sys;
+    struct Sys *sys;
     u32 owner;
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->link.next)
@@ -599,8 +599,8 @@ void scene_obj_list_pass(struct ObjList *head)
         list->owner + 0xA14);
     emitHook = (void **)&gUnk_03000D4C;
     owner = list->owner;
-    sys = (u8 *)&gSys;
-    *(u32 *)(sys + 0x880) = ((u32 (*)(u32, u32))*emitHook)(owner, *(u32 *)(sys + 0x880));
+    sys = &gSys;
+    *(u32 *)&sys->oamCur = ((u32 (*)(u32, u32))*emitHook)(owner, *(u32 *)&sys->oamCur);
 }
 
 /* Returns how many entries the object list holds (its count field). */

@@ -379,7 +379,7 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     void **buf;
     void *task;
     void *effect;
-    u8 *sys;
+    struct Sys *sys;
     u8 *base;
     u8 *byte;
     u16 *half;
@@ -411,8 +411,8 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     *(struct SceneObj **)(*(u8 **)effect + 0x14) = obj;
     set_flag_2_2(*(void **)effect);
 
-    sys = (u8 *)&gSys;
-    mt19937_seed(*(u32 *)(sys + 0x8D0), *(u32 *)(sys + 0x1C));
+    sys = &gSys;
+    mt19937_seed(*(u32 *)&sys->mt, sys->frameCount1C);
     gUnk_03000D7C = obj;
     gUnk_03000D78 = *slot;
     *(u16 *)0x02000000 = 0;
@@ -537,8 +537,8 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     *(u32 *)(o + 0x318) = 0;
     init_obj_slots(obj);
 
-    sys = (u8 *)&gSys;
-    ((struct SysBits88A *)&sys[0x88A])->bit5 = 1;
+    sys = &gSys;
+    sys->unk88A_5 = 1;
     base = gEffectState;
     *(u32 *)(base + 0x528) = 0;
     *(u32 *)(base + 0x530) = 0;

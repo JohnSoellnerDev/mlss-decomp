@@ -729,7 +729,7 @@ void *obj_spawn_by_kind(void *game, u8 *record)
 void update_bg_scroll_shadows(void *node)
 {
     struct GameVars *game = *(struct GameVars **)((u8 *)node + 0x14);
-    u8 *sys;
+    struct Sys *sys;
     u32 *oamCurSlot;
     struct ListHeadX *list;
     u32 oamCur;
@@ -740,8 +740,8 @@ void update_bg_scroll_shadows(void *node)
 
     update_obj_list();
     obj_list_pass_0a8c();
-    sys = (u8 *)&gSys;
-    oamCurSlot = (u32 *)(sys + 0x880);
+    sys = &gSys;
+    oamCurSlot = (u32 *)&sys->oamCur;
     oamCur = *oamCurSlot;
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
         ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);

@@ -296,7 +296,7 @@ void state_display_entry_draw(struct DisplayEntry *entry)
     u32 y2;
     u32 tile2;
     u8 *queue;
-    u8 *sysb;
+    struct Sys *sysb;
     s32 val;
 
     data = entry->data;
@@ -369,26 +369,26 @@ void state_display_entry_draw(struct DisplayEntry *entry)
             register u16 k asm("r1");
 
             val = (palette + 6) & 0xFF;
-            sysb = (u8 *)&gSys;
-            queue = *(u8 **)(sysb + 0x880);
+            sysb = &gSys;
+            queue = *(u8 **)&sysb->oamCur;
             *(u16 *)queue = val;
             *(u16 *)(queue + 2) = (u16)tile2;
             k = 0xC0D4;
             *(u16 *)(queue + 4) = k;
-            *(u8 **)(sysb + 0x880) = queue + 8;
+            *(u8 **)&sysb->oamCur = queue + 8;
         }
         else
         {
             register u16 k asm("r1");
 
             val = (palette + 6) & 0xFF;
-            sysb = (u8 *)&gSys;
-            queue = *(u8 **)(sysb + 0x880);
+            sysb = &gSys;
+            queue = *(u8 **)&sysb->oamCur;
             *(u16 *)queue = val;
             *(u16 *)(queue + 2) = (u16)tile2;
             k = 0xB0D4;
             *(u16 *)(queue + 4) = k;
-            *(u8 **)(sysb + 0x880) = queue + 8;
+            *(u8 **)&sysb->oamCur = queue + 8;
         }
     }
     else
@@ -912,7 +912,7 @@ void task_countdown_digits(struct Owner *obj)
     u32 off;
     struct OamAffineParams *affine;
     u8 *queue;
-    u8 *sys;
+    struct Sys *sys;
 
     if ((s16)obj->timer == 0)
     {
@@ -935,8 +935,8 @@ void task_countdown_digits(struct Owner *obj)
             affine->pd = 0x40;
 
             /* two affine, double-size 32x32 objects sharing the affine slot */
-            sys = (u8 *)&gSys;
-            queue = *(u8 **)(sys + SYS_OAM_CURSOR);
+            sys = &gSys;
+            queue = *(u8 **)&sys->oamCur;
             *(u16 *)(queue + 8) = (0x44 - 0x20) | 0x300;
             *(u16 *)queue = (0x44 - 0x20) | 0x300;
             if ((s16)obj->unk16 <= 8)
@@ -951,7 +951,7 @@ void task_countdown_digits(struct Owner *obj)
             }
             *(u16 *)(queue + 4) = 0xB390;
             *(u16 *)(queue + 0xC) = 0xB3A0;
-            *(u8 **)(sys + SYS_OAM_CURSOR) = queue + 0x10;
+            *(u8 **)&sys->oamCur = queue + 0x10;
             draw_digits_49_p11((s16)obj->unk16, (s16)obj->index + 8, (s16)obj->posY - 8, 0);
         }
         else
@@ -974,7 +974,7 @@ void state_digits_slide(struct Owner *obj)
     s32 x;
     s32 y;
     u8 *queue;
-    u8 *sys;
+    struct Sys *sys;
 
     obj->timer -= 0x13;
     if ((s16)obj->timer <= 0)
@@ -1016,13 +1016,13 @@ void state_digits_slide(struct Owner *obj)
         y = (s16)obj->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - (s16)obj->posY) * (s16)obj->timer) << 8, ((0x100 - (s16)obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
-        sys = (u8 *)&gSys;
-        queue = *(u8 **)(sys + SYS_OAM_CURSOR);
+        sys = &gSys;
+        queue = *(u8 **)&sys->oamCur;
         *(u16 *)queue = *(u16 *)(queue + 8) = ((y - 0x20) & 0xFF) | 0x300;
         *(u16 *)(queue + 2) = *(u16 *)(queue + 0xA) = ((x - 0x20) & 0x1FF) | (affineIndex << 9) | 0x8000;
         *(u16 *)(queue + 4) = 0xB390;
         *(u16 *)(queue + 0xC) = 0xB3A0;
-        *(u8 **)(sys + SYS_OAM_CURSOR) = queue + 0x10;
+        *(u8 **)&sys->oamCur = queue + 0x10;
         draw_digits_49_p11((s16)obj->unk16, (s16)obj->index + 8, (s16)obj->posY - 8, 0);
     }
 }

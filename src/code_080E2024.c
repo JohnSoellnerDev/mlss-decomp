@@ -1091,7 +1091,7 @@ void sub_080E377C(s32 n)
     // the shadows of BG2CNT (gUnk_0200000C), BG2HOFS and BG2VOFS
     register vu16 *bgReg asm("r1");
     s32 i;
-    u8 *sys;
+    struct Sys *sys;
     u16 allBanks;
     u8 *work;
     u8 *map;
@@ -1113,8 +1113,8 @@ void sub_080E377C(s32 n)
     }
     dma_copy_or_queue(gWorkBuf + 0x5470, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gPaletteGrayPink, gUnk_02000180, 0x20);
-    sys = (u8 *)&gSys;
+    sys = &gSys;
     allBanks = 0xFFFF;
-    *(u16 *)(sys + 2) = allBanks;
-    *(s32 *)(sys + 0x884) = -1; /* reload every palette */
+    sys->bgPalDirty = allBanks;
+    sys->palMask = -1; /* reload every palette */
 }

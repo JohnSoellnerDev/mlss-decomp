@@ -1095,7 +1095,7 @@ void refresh_sprite_display(void)
     u8 *palDst;
     u8 *palSrc;
     u16 *palMask;
-    u8 *sys;
+    struct Sys *sys;
     struct DispEntry *upload;
     s32 state;
     s32 mode;
@@ -1103,10 +1103,10 @@ void refresh_sprite_display(void)
 
     if ((u8)sub_obj_running(gWorld->palFade) != 0)
     {
-        sys = (u8 *)&gSys;
-        palMask = (u16 *)(sys + 0x884);
+        sys = &gSys;
+        palMask = (u16 *)&sys->palMask;
         dirty = palMask[1];          /* OBJ half of the palette mask */
-        dirty &= *(u16 *)sys;        /* OBJ palettes enabled */
+        dirty &= sys->objPalDirty;        /* OBJ palettes enabled */
         dirty &= gWorld->objPalDirty;
         palDst = gUnk_02000280;
         /* the fader's working palette: BG at +0, OBJ at +0x200 */
