@@ -61,7 +61,7 @@ struct PairSub
     s32 unk14;      // height (posZ, 8.8 fixed point)
     s32 unk18;      // height above that (posZB: jump/offset)
     u8 filler1C[0x24 - 0x1C];
-    u8 dir24;       // bits 0-2: facing (0-7)
+    struct DirByte dir24; // bits 0-2: facing (0-7)
     u8 filler25;
     u8 type26;      // bits 4-5: collision layers
     u8 filler27[0x34 - 0x27];
@@ -421,11 +421,6 @@ struct FrameLayers
     u8 layers : 7;
     u8 loaded : 1;
 } __attribute__((packed));
-struct SubDirBits
-{
-    u8 dir : 3;
-    u8 rest : 5;
-} __attribute__((packed));
 extern const s16 gProbeOffsets083a1288[];
 extern const u8 gFrameMaskTable[];
 
@@ -454,13 +449,13 @@ void update_sub_pair_layers(struct PairObj *obj)
         ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x20;
     if (!(obj->subA->flags35B & 0x10))
     {
-        if (((struct SubDirBits *)&obj->subA->dir24)->dir != ((struct SubDirBits *)&obj->subB->dir24)->dir)
+        if (obj->subA->dir24.dir != obj->subB->dir24.dir)
         {
             ((struct FrameLayers *)&obj->subB->frames[0x16])->layers |= 0x60;
         }
         else
         {
-            switch (((struct SubDirBits *)&obj->subA->dir24)->dir)
+            switch (obj->subA->dir24.dir)
             {
             case 0:
                 if ((obj->subA->posX & ~0xFF) != (obj->subB->posX & ~0xFF)

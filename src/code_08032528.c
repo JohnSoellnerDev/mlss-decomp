@@ -57,7 +57,8 @@ struct PairSub
     s32 moveZ3C;
     u8 filler40[0x54 - 0x40];
     u8 group54;
-    u8 filler55[0x20D - 0x55];
+    u8 filler55[0x20C - 0x55];
+    u8 flags20C;
     u8 flags20D;
     u8 state20E;
     u8 filler20F;
@@ -222,7 +223,7 @@ struct Sub20CBits
 
 static inline struct Sub20CBits *sub_bits20c(struct PairSub *sub)
 {
-    return (struct Sub20CBits *)&sub->filler55[0x20C - 0x55];
+    return (struct Sub20CBits *)&sub->flags20C;
 }
 
 
