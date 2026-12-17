@@ -74,15 +74,6 @@ struct MenuLink
     s32 unk54;
 };
 
-struct MenuWorld
-{
-    u8 filler0[0x60];
-    struct MenuLink *link60;
-    struct MenuLink *link64;
-    u8 filler68[0x80 - 0x68];
-    struct MenuCell *cells80[0x20];
-};
-
 struct MenuObj;
 
 struct MenuObj
@@ -326,7 +317,7 @@ void obj_place_from_entry(struct MenuObj *obj)
 
     obj->callback = obj_start_if_free;
     obj = obj->owner->target;
-    cursor = &((struct MenuWorld *)gWorld)->cells80[((struct MenuIndex *)obj->entry->scene)->index + 2]->cursor;
+    cursor = &((struct MenuCell *)gWorld->fig[((struct MenuIndex *)obj->entry->scene)->index + 2])->cursor;
     obj->entry = (struct MenuEntry *)cursor;
     sub = cursor->sub;
     place_targets((struct Actor *)obj, sub->unkD8 / 0x100 + 0x1C, sub->unkDC / 0x100 + 1, sub->unkE0 / 0x100 + 0x18, 0x100);

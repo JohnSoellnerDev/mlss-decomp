@@ -262,7 +262,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     if (walking)
         return;
 
-    if (((struct WorldObj *)gWorld->fig[1]) != NULL)
+    if ((struct WorldObj *)gWorld->fig[1] != NULL)
     {
         if ((((struct WorldObj *)gWorld->fig[0])->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
@@ -301,7 +301,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     /* Each walking-stopped figure switches to its stand sprite (Mario's when animIndex is -1, else Luigi's)
      * and gets its sprite flags cleared. */
-    fig = ((struct WorldObj *)gWorld->fig[0]);
+    fig = (struct WorldObj *)gWorld->fig[0];
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
     {
         if (fig->animIndex == -1)
@@ -311,7 +311,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->bit4 = 0;
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
     }
-    fig = ((struct WorldObj *)gWorld->fig[1]);
+    fig = (struct WorldObj *)gWorld->fig[1];
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
     {
         if (fig->animIndex == -1)

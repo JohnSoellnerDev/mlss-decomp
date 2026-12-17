@@ -89,8 +89,8 @@ void obj_spawn_part_start(struct ActorObj *obj)
     child->dx = child->baseX / 0x100;
     child->dy = child->baseY / 0x100;
     child->dh = child->baseH / 0x100;
-    a = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
-    bPart = ((struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8))->part;
+    a = (struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
+    bPart = ((struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8))->part;
     if (bPart->slot >= 0 || a->part->slot >= 0)
     {
         part = a->part;

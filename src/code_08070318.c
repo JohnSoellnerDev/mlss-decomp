@@ -185,7 +185,7 @@ void random_launch_step(struct ActorObj *obj)
             side = mt19937_next() % 2 + 2;
 
         slot = 6;
-        target = (struct ActorObj *)(((struct ActorWorld *)gWorld)->partners[slot | side] + 8);
+        target = (struct ActorObj *)((u8 *)gWorld->slots[slot | side] + 8);
         launched->targetX = target->part->targetX;
         launched->targetY = target->part->targetY;
         launched->dx = launched->baseX / 0x100;

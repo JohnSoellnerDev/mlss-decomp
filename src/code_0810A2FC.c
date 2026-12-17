@@ -306,7 +306,7 @@ void state_status_release(struct Owner *owner)
                 gWorld->table2FC[i] = 0;
             }
         }
-        if (((struct StatusObj *)gWorld->statusObj) != 0)
+        if ((struct StatusObj *)gWorld->statusObj != 0)
         {
             owner->state = 0;
             ((struct WorldView *)gWorld)->statusObj = 0;
@@ -402,7 +402,7 @@ void status_slots_update(struct Owner *owner)
         case 4:
             break;
         case 1:
-            fig = ((struct Obj *)gWorld->fig[0]);
+            fig = (struct Obj *)gWorld->fig[0];
             if ((fig->ctrl & 6) != 2 || (((struct Obj *)gWorld->fig[1])->ctrl & 6) != 2 || gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 || (((struct Obj *)gWorld->fig[1])->bits & 0x300) != 0)
             {
                 state = 1;
@@ -1332,7 +1332,7 @@ void update_voice_message(struct Owner *owner)
     s16 more;
     u16 timerNext;
 
-    timerObj = ((struct Owner *)gWorld->timerObj);
+    timerObj = (struct Owner *)gWorld->timerObj;
     timerNext = timerObj->startY;
     if ((s16)timerObj->startY > 0x7FF)
     {

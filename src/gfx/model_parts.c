@@ -283,7 +283,7 @@ void refresh_sprite_state(void)
                     obj->unk14 = (obj->unk14 & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
-                table = ((u8 *)gWorld->menu248);
+                table = (u8 *)gWorld->menu248;
                 entry = (u8 *)(i * 0x1C + *(u32 *)(table + 0x2C));
                 if ((entry[1] & 0xF) == 0xD && (entry[0] & 3) != 0)
                 {

@@ -157,7 +157,7 @@ void obj_index_zero_count(struct WaveObj *obj)
  * current one) and waits in obj_index_action_1c. */
 void obj_setup_motion_slot(struct WaveObj *obj)
 {
-    struct WaveObj *slotObj = ((struct WaveWorld *)gWorld)->slots[6 + (obj->select & 1)];
+    struct WaveObj *slotObj = (struct WaveObj *)gWorld->slots[HERO_SLOT_A + (obj->select & 1)];
     u8 *flags;
 
     obj->targetX = slotObj->link->targetX + 0x2000;

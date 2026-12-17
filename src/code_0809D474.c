@@ -57,18 +57,6 @@ struct UnkFlagBits
     u8 high : 1;
 };
 
-struct WorldView
-{
-    u8 filler0[0x58];
-    u8 *partners[8];
-    u8 filler78[0x24C - 0x78];
-    void *focus24C;
-};
-
-
-/* gWorld->partners[6] and [7] are the two heroes; their actor body sits 8 bytes in */
-#define HERO_SLOT_A 6
-#define HERO_SLOT_B 7
 /* ActorBody.mode bits 1-2 == 1: the hero is standing on the field */
 #define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)
 
@@ -453,8 +441,8 @@ void place_by_heroes(struct ActorBody *body)
     s32 y;
     s32 sumY;
 
-    heroA = (struct ActorBody *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
-    heroB = (struct ActorBody *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
+    heroA = (struct ActorBody *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
+    heroB = (struct ActorBody *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
     sprite_set_action((struct SpriteObj *)body, 8, 0, 0);
     if (!HERO_ON_FIELD(heroA->mode))
     {
@@ -505,7 +493,7 @@ void hero_helper_spawn(struct ActorBody *body)
     {
         for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
         {
-            hero = (struct ActorBody *)(((struct WorldView *)gWorld)->partners[slot] + 8);
+            hero = (struct ActorBody *)((u8 *)gWorld->slots[slot] + 8);
             if (HERO_ON_FIELD(hero->mode))
             {
                 child = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)hero, 0x208E, (struct PoolObj *)0);
@@ -542,8 +530,8 @@ void hero_pair_link(struct ActorBody *body)
     body->wait = timer;
     if ((s16)timer > 0)
     {
-        heroA = (struct ActorBody *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
-        heroB = (struct ActorBody *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
+        heroA = (struct ActorBody *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
+        heroB = (struct ActorBody *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
         /* keep waiting while an attachment is still growing */
         if (HERO_ON_FIELD(heroA->mode) && (BodyFunc)heroA->child->state != 0)
         {
@@ -557,7 +545,7 @@ void hero_pair_link(struct ActorBody *body)
     sprite_set_action((struct SpriteObj *)body, 0xB, 0, 0);
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
-        hero = (struct ActorBody *)(((struct WorldView *)gWorld)->partners[slot] + 8);
+        hero = (struct ActorBody *)((u8 *)gWorld->slots[slot] + 8);
         if (HERO_ON_FIELD(hero->mode))
         {
             ((struct ModeBits *)&hero->mode)->mode = 0;
@@ -679,7 +667,7 @@ u32 reset_heroes_mode(struct ActorBody *body)
 
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
-        hero = (struct ActorBody *)(((struct WorldView *)gWorld)->partners[slot] + 8);
+        hero = (struct ActorBody *)((u8 *)gWorld->slots[slot] + 8);
         if (HERO_ON_FIELD(hero->mode))
         {
             ((struct ModeBits *)&hero->mode)->mode = 1;
@@ -703,7 +691,7 @@ void spawn_hero_children(struct ActorBody *body)
     body->data->childCount = 0;
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
-        hero = (struct ActorBody *)(((struct WorldView *)gWorld)->partners[i] + 8);
+        hero = (struct ActorBody *)((u8 *)gWorld->slots[i] + 8);
         if (HERO_ON_FIELD(hero->mode))
         {
             child = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x4147, (struct PoolObj *)0);
@@ -1032,7 +1020,7 @@ void approach_heroes_step(struct ActorBody *body)
     arrange_child_nodes(body);
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
-        partner = ((struct WorldView *)gWorld)->partners[i];
+        partner = (u8 *)gWorld->slots[i];
         hero = (struct ActorBody *)(partner + 8);
         if (HERO_ON_FIELD(hero->mode))
         {

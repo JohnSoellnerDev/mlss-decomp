@@ -721,14 +721,14 @@ void state_assign_figure(struct Owner *owner)
             continue;
         clear_map_rect(gWorld->slot4, 0, 0, 0, 0x1E, 0x14);
         clear_map_rect(gWorld->slot4, 1, 0, 0, 0x1E, 0x14);
-        if (((void *)gWorld->marker368) != 0)
+        if ((void *)gWorld->marker368 != 0)
         {
-            obj_release_node(((void *)gWorld->marker368));
+            obj_release_node((void *)gWorld->marker368);
             ((struct WorldView *)gWorld)->menuObj = 0;
         }
-        if (((void *)gWorld->obj36C) != 0)
+        if ((void *)gWorld->obj36C != 0)
         {
-            obj_release_node(((void *)gWorld->obj36C));
+            obj_release_node((void *)gWorld->obj36C);
             ((struct WorldView *)gWorld)->obj36C = 0;
         }
         if (gWorld->digitObj != 0)

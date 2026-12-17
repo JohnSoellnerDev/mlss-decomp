@@ -571,7 +571,7 @@ void refresh_slot_flags(void)
  * it has finished. */
 u8 world_entry_ready(void)
 {
-    if ((u8)sub_obj_running(((void *)gWorld->menu248)) != 0)
+    if ((u8)sub_obj_running((void *)gWorld->menu248) != 0)
         return 1;
     return 0;
 }
@@ -582,11 +582,11 @@ void run_obj_entry(u32 arg)
 {
     struct ObjA *obj;
     u32 n;
-    obj = ((struct ObjA *)gWorld->oldEffect);
+    obj = (struct ObjA *)gWorld->oldEffect;
     n = 0;
     if (obj != 0)
         n = obj->unkA;
-    sub_08115F54(((void *)gWorld->menu248), 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    sub_08115F54((void *)gWorld->menu248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
         struct Sys *base = &gSys;
         base->palMask = -1;
@@ -624,7 +624,7 @@ void clear_ewram_from_obj(void)
     struct ObjA *obj;
     u32 fillValue;
 
-    obj = ((struct ObjA *)gWorld->oldEffect);
+    obj = (struct ObjA *)gWorld->oldEffect;
     fillValue = 0;
     if (obj != 0)
         fillValue = obj->unkA;

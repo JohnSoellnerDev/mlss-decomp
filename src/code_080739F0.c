@@ -1052,8 +1052,8 @@ void spawn_phase_child(struct ActorObj *obj)
             obj->dy = 1;
         else
             obj->dy = 0;
-        first = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
-        second = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
+        first = (struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
+        second = (struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
         if (obj->dx == 0 || obj->dx == 2)
         {
             s32 heightBias;

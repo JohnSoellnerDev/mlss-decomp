@@ -394,8 +394,8 @@ void obj_anim_c_link_pair(struct SceneObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         ((struct SceneSpriteBits *)&obj->sprite->flags12)->mode = 1;
-        first = ((struct SceneObj *)gWorld->fig[0]);
-        second = ((struct SceneObj *)gWorld->fig[1]);
+        first = (struct SceneObj *)gWorld->fig[0];
+        second = (struct SceneObj *)gWorld->fig[1];
         firstMode = first->unk7E & 6;
         if (firstMode == 2)
         {

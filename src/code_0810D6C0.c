@@ -288,7 +288,7 @@ void update_slot_markers(void)
     {
         release_slot_object(0);
     }
-    if (((struct Fig *)gWorld->fig[1]) != 0)
+    if ((struct Fig *)gWorld->fig[1] != 0)
     {
         if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
         {
@@ -466,7 +466,7 @@ void spawn_linked_children(void)
    and frees its tile slots 2 and 3 of slot4Tiles. */
 void clear_world_effect(void)
 {
-    struct Obj *effect = ((struct Obj *)gWorld->effect);
+    struct Obj *effect = (struct Obj *)gWorld->effect;
 
     if (effect != 0)
     {
@@ -679,7 +679,7 @@ void queue_obj_upload_entry(void)
    and clears gWorld->markerObj. Does nothing when there is no marker. */
 void release_marker_object(void)
 {
-    struct Obj *marker = ((struct Obj *)gWorld->obj278);
+    struct Obj *marker = (struct Obj *)gWorld->obj278;
 
     if (marker != 0)
     {
@@ -711,7 +711,7 @@ void release_sprite_state(struct Obj *obj)
  * height, with obj passed on as the placement argument. */
 void place_at_active(struct Obj *obj)
 {
-    struct Obj *active = ((struct Obj *)gWorld->active);
+    struct Obj *active = (struct Obj *)gWorld->active;
 
     place_world_object(active->unk40 / 0x100 - 4, active->unk44 / 0x100, active->unkE0 / 0x100 + 0x18, (s32)obj, 0x7001);
 }
@@ -900,7 +900,7 @@ void status_wait_slot(struct Obj *owner)
     struct Obj *statusSlot;
 
     status_slots_update((struct Owner *)owner);
-    statusSlot = ((struct WorldView *)gWorld)->slotTable[((struct Obj *)gWorld->statusObj)->unk10];
+    statusSlot = gWorld->table2FC[((struct Obj *)gWorld->statusObj)->unk10];
     if (statusSlot->unk4C == 0)
     {
         gWorld->lock &= 0x1F;
@@ -914,7 +914,7 @@ s32 set_status_entry(u32 value, struct Obj *dst, u32 flag)
 {
     struct Obj *obj;
 
-    obj = ((struct Obj *)gWorld->statusObj);
+    obj = (struct Obj *)gWorld->statusObj;
     if (obj == 0)
     {
         obj = task_create_list_4c(0, 0);

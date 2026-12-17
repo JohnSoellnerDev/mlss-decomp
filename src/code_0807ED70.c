@@ -166,7 +166,7 @@ extern u8 gUnk_02000080[];
 u8 sub_obj_running(void *obj);
 void obj_draw_tile_rows(void *disp, void *rows, void *palette, u32 res, u32 height, u32 p30, u32 zero);
 
-static inline __typeof__(((void *)gWorld->menu248)) get_world_display(void)
+static inline __typeof__((void *)gWorld->menu248) get_world_display(void)
 {
     return ((void *)gWorld->menu248);
 }
@@ -178,30 +178,30 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
     if (gWorld->flagsC & 4)
     {
-        if (sub_obj_running(((void *)gWorld->menu248)) == 1)
+        if (sub_obj_running((void *)gWorld->menu248) == 1)
         {
             u16 savedFrames = ((struct DispObj *)((void *)gWorld->menu248))->unk34;
 
-            sub_0811733C(((void *)gWorld->menu248), 1);
+            sub_0811733C((void *)gWorld->menu248, 1);
             ((struct DispObj *)((void *)gWorld->menu248))->unk34 = savedFrames;
         }
         else
         {
-            u8 zero = sub_obj_running(((void *)gWorld->menu248));
+            u8 zero = sub_obj_running((void *)gWorld->menu248);
 
             if (zero != 0)
                 return;
-            sub_08115F54(((void *)gWorld->menu248), 4, 0,
+            sub_08115F54((void *)gWorld->menu248, 4, 0,
                          (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
                          0xFF, zero, zero, zero);
         }
         ((struct DispObj *)((void *)gWorld->menu248))->unk4A = tileRow;
-        obj_draw_tile_rows(((void *)gWorld->menu248), ((struct DispObj *)((void *)gWorld->menu248))->rows, gUnk_02000080,
+        obj_draw_tile_rows((void *)gWorld->menu248, ((struct DispObj *)((void *)gWorld->menu248))->rows, gUnk_02000080,
                            (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)((void *)gWorld->menu248))->unk4A << 5,
                                                                          ((struct DispObj *)((void *)gWorld->menu248))->unk34),
                            ((struct DispObj *)((void *)gWorld->menu248))->unk36, ((struct DispObj *)((void *)gWorld->menu248))->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)((void *)gWorld->menu248))->unk36;
-        sub_08117380(((void *)gWorld->menu248));
+        sub_08117380((void *)gWorld->menu248);
         ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0C)->bit1 = 1;
     }
 }
@@ -761,7 +761,7 @@ void display_flush(void)
 {
     if (gWorld->flagsC & 2)
     {
-        sub_0811733C(((void *)gWorld->menu248), 1);
+        sub_0811733C((void *)gWorld->menu248, 1);
         ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0C)->bit1 = 0;
     }
 }
@@ -898,13 +898,13 @@ void obj_timer_task(struct Task *task)
 /* Pauses the display: sub_08117380 saves the running counter (unk34) into unk44 and clears it. */
 void display_pause(void)
 {
-    sub_08117380(((void *)gWorld->menu248));
+    sub_08117380((void *)gWorld->menu248);
 }
 
 /* Finishes the world display's pending update: hands `fade` to the display routine sub_0811733C. */
 void display_finish(u32 fade, s32 b)
 {
-    sub_0811733C(((void *)gWorld->menu248), fade);
+    sub_0811733C((void *)gWorld->menu248, fade);
 }
 
 /* Draws a sprite block (kind, origin x/y, size w x h) on the world's display through
@@ -915,7 +915,7 @@ void draw_sprite_block(u32 kind, u32 x, u32 y, u32 w, u32 h)
     u16 width = w;
     u16 height = h;
 
-    sub_08115F54(((void *)gWorld->menu248), (u8)kind, left, (u16)y, width, height, 0, 0);
+    sub_08115F54((void *)gWorld->menu248, (u8)kind, left, (u16)y, width, height, 0, 0);
 }
 
 /* Draws a small sprite of the given kind at (x, y) on the world's display (gWorld->display) through the display
@@ -924,7 +924,7 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    sub_08115F54(((void *)gWorld->menu248), (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
+    sub_08115F54((void *)gWorld->menu248, (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */
@@ -1141,7 +1141,7 @@ u32 sprite_node_release(struct SpriteNode *node)
     if (node == NULL)
         return 0;
     rest = (s32)node->next;
-    node->next = ((struct SpriteNode *)gWorld->nodePool);
+    node->next = (struct SpriteNode *)gWorld->nodePool;
     ((struct SpriteState *)gWorld)->nodePool = node;
     return rest;
 }
@@ -1149,7 +1149,7 @@ u32 sprite_node_release(struct SpriteNode *node)
 /* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
-    struct SpriteNode *node = ((struct SpriteNode *)gWorld->nodePool);
+    struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
 
     ((struct SpriteState *)gWorld)->nodePool = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
@@ -1163,7 +1163,7 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
  * routine's fill with 0), and returns it. */
 struct SpriteNode *sprite_node_alloc_default(void)
 {
-    struct SpriteNode *node = ((struct SpriteNode *)gWorld->nodePool);
+    struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
 
     ((struct SpriteState *)gWorld)->nodePool = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);

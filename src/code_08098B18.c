@@ -1208,7 +1208,7 @@ void unknown_code_08099f58(s32 entry, s32 picture)
     u8 *src;
     void (*copy)(u8 *, u8 *, u32);
 
-    paletteMask = ((struct WorldView *)gWorld)->entries[entry]->part->flags;
+    paletteMask = ((struct Entry *)gWorld->slots[entry])->part->flags;
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;

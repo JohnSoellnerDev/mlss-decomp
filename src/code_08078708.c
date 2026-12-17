@@ -336,9 +336,9 @@ void link_actor_if_free(struct SpriteObj *obj)
     s32 pattern;
     s32 left;
 
-    heroA = ((struct SpriteObj *)gWorld->slots[HERO_SLOT_A]);
+    heroA = (struct SpriteObj *)gWorld->slots[HERO_SLOT_A];
     bodyA = (struct SpriteObj *)((u8 *)heroA + 8);
-    heroB = ((struct SpriteObj *)gWorld->slots[HERO_SLOT_B]);
+    heroB = (struct SpriteObj *)gWorld->slots[HERO_SLOT_B];
     bodyB = (struct SpriteObj *)((u8 *)heroB + 8);
     if (obj->mode == 0)
     {
@@ -674,7 +674,7 @@ void pick_side_random_then_anim(struct SpriteObj *obj)
                 tries = (u8)(tries + 1);
                 hero = (u8)(hero + 1);
                 hero &= 1;
-            } while (((struct SpriteWorld *)gWorld)->slots[hero + 6]->child->unkF6 == 0 && tries <= 2);
+            } while (((struct SpriteObj *)gWorld->slots[hero + 6])->child->unkF6 == 0 && tries <= 2);
             if (tries > 2)
                 hero = 0;
             obj->phase = hero;
@@ -1245,7 +1245,7 @@ void snap_to_world_slot(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        struct SpriteObj *hero = ((struct SpriteWorld *)gWorld)->slots[obj->phase + 6]->child;
+        struct SpriteObj *hero = ((struct SpriteObj *)gWorld->slots[obj->phase + 6])->child;
 
         obj->unk10 = hero->unkD8 + 0x3800;
         obj->unk14 = hero->unkDC + 0x200;

@@ -510,7 +510,7 @@ void effect_follow(struct Actor *obj)
         obj_release((struct PoolObj *)obj);
         return;
     }
-    cur = ((struct Rec *)gWorld->layers);
+    cur = (struct Rec *)gWorld->layers;
     for (;;)
     {
         if (cur == NULL)

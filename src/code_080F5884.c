@@ -247,7 +247,7 @@ extern const struct PartTemplate gPartTemplates[];
 static inline u8 *slot_entity(s32 idx)
 {
     if (idx < 8)
-        return ((struct WorldView *)gWorld)->slots[idx] + 8;
+        return ((u8 *)gWorld->slots[idx]) + 8;
     return (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + idx - 8);
 }
 u32 mt19937_next(void);
@@ -270,27 +270,27 @@ u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extr
     {
     case 0:
         if (cmd[2] <= 7)
-            entity = ((struct WorldView *)gWorld)->slots[cmd[2]] + 8;
+            entity = ((u8 *)gWorld->slots[cmd[2]]) + 8;
         else
             entity = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + cmd[2] - 8);
         value = *(s32 *)(entity + 0x10) / 0x100;
         break;
     case 1:
         if (cmd[2] <= 7)
-            entity = ((struct WorldView *)gWorld)->slots[cmd[2]] + 8;
+            entity = ((u8 *)gWorld->slots[cmd[2]]) + 8;
         else
             entity = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + cmd[2] - 8);
         value = *(s32 *)(entity + 0x14) / 0x100;
         break;
     case 2:
         if (cmd[2] <= 7)
-            entity = ((struct WorldView *)gWorld)->slots[cmd[2]] + 8;
+            entity = ((u8 *)gWorld->slots[cmd[2]]) + 8;
         else
             entity = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + cmd[2] - 8);
         value = *(s32 *)(entity + 0x18) / 0x100;
         break;
     case 3:
-        value = *(u16 *)(((struct WorldView *)gWorld)->slots[cmd[2]] + 0xEC);
+        value = *(u16 *)(((u8 *)gWorld->slots[cmd[2]]) + 0xEC);
         break;
     case 4:
         value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].x;
@@ -303,15 +303,15 @@ u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extr
         break;
     case 7:
         value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].x
-              + *(s8 *)(*(u8 **)(((struct WorldView *)gWorld)->slots[cmd[2]] + 0xE4) + 4);
+              + *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 4);
         break;
     case 8:
         value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].y
-              + *(s8 *)(*(u8 **)(((struct WorldView *)gWorld)->slots[cmd[2]] + 0xE4) + 5);
+              + *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 5);
         break;
     case 9:
         value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].z
-              + *(s8 *)(*(u8 **)(((struct WorldView *)gWorld)->slots[cmd[2]] + 0xE4) + 6);
+              + *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 6);
         break;
     }
     set_var(extra, dst + 0x18, (u8 *)owner->unk2C + 0x1794, dst + 0xA8, *(s16 *)cmd, (s16)value);
@@ -425,7 +425,7 @@ u32 cmd_slot_link_list(u32 unused0, u32 unused1, u32 *cmd)
     s32 value;
 
     cursor = cmd;
-    entry = ((struct WorldView *)gWorld)->slots[*cursor++];
+    entry = (u8 *)gWorld->slots[*cursor++];
     obj = entry + 8;
     mode = *cursor++;
     switch (mode)
@@ -496,7 +496,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     s16 matches;
     struct WorldView *world;
 
-    gWorld->active = ((struct WorldView *)gWorld)->slots[((struct SlotByteFD *)thread)->lo];
+    gWorld->active = (u8 *)gWorld->slots[((struct SlotByteFD *)thread)->lo];
     slot = gWorld->active;
     if ((cmd[2] & 4) == 0 && *(u32 *)(slot + 0x54) != 0)
     {
@@ -526,7 +526,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         matches = 0;
         do
         {
-            u8 *other = ((struct WorldView *)gWorld)->slots[i];
+            u8 *other = (u8 *)gWorld->slots[i];
 
             if (other != NULL && ((struct SlotBits7E *)other)->side == wantSide)
             {
@@ -539,9 +539,9 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     }
     ((struct WorldBits2C0 *)gWorld)->spawned = 1;
     if (cmd[2] & 2)
-        obj_attach_entry((struct Actor *)attachObj, (struct Actor *)(((struct WorldView *)gWorld)->slots[cmd[0]] + 8), cmd[1]);
+        obj_attach_entry((struct Actor *)attachObj, (struct Actor *)(((u8 *)gWorld->slots[cmd[0]]) + 8), cmd[1]);
     else
-        obj_attach((struct Actor *)attachObj, (struct Actor *)(((struct WorldView *)gWorld)->slots[cmd[0]] + 8), cmd[1]);
+        obj_attach((struct Actor *)attachObj, (struct Actor *)(((u8 *)gWorld->slots[cmd[0]]) + 8), cmd[1]);
     if (cmd[2] & 1)
     {
         u16 *flags = (u16 *)((u8 *)thread + 0xA0);
@@ -584,7 +584,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     u32 flag;
 
     args = cmd;
-    slot = gWorld->active = ((struct WorldView *)gWorld)->slots[*args++];
+    slot = gWorld->active = (u8 *)gWorld->slots[*args++];
     if ((args[2] & 4) == 0 && *(u32 *)(slot + 0x54) != 0)
     {
         thread->start = (u8 *)thread->cmdStart;
@@ -613,7 +613,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         count = 0;
         do
         {
-            u8 *other = ((struct WorldView *)gWorld)->slots[i];
+            u8 *other = (u8 *)gWorld->slots[i];
 
             if (other != NULL && ((struct SlotBits7E *)other)->side == sideFilter)
             {
@@ -626,9 +626,9 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     }
     ((struct WorldBits2C0 *)gWorld)->spawned = 1;
     if (args[2] & 2)
-        obj_attach_entry((struct Actor *)obj, (struct Actor *)(((struct WorldView *)gWorld)->slots[args[0]] + 8), args[1]);
+        obj_attach_entry((struct Actor *)obj, (struct Actor *)(((u8 *)gWorld->slots[args[0]]) + 8), args[1]);
     else
-        obj_attach((struct Actor *)obj, (struct Actor *)(((struct WorldView *)gWorld)->slots[args[0]] + 8), args[1]);
+        obj_attach((struct Actor *)obj, (struct Actor *)(((u8 *)gWorld->slots[args[0]]) + 8), args[1]);
     if (args[2] & 1)
     {
         u16 *flags = (u16 *)((u8 *)thread + 0xA0);
@@ -840,7 +840,7 @@ u32 cmd_slot_set_bit_pair(u32 unused0, u8 *dst, u32 *cmd)
     {
         cmd[0] = ((struct SlotByteFD *)dst)->lo;
     }
-    slot = ((struct WorldView *)gWorld)->slots[*cmd++];
+    slot = (u8 *)gWorld->slots[*cmd++];
     arg = *cmd;
     mode = arg >> 1;
     switch (mode)
@@ -1222,7 +1222,7 @@ u32 cmd_flags_show(u32 unused0, u32 unused1, u32 *cmd)
         {
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000080, gWorkBuf + 0x3AF0, 0x400);
             ((struct WorldBits2BF *)gWorld)->bit3 = 1;
-            fader = ((u8 *)gWorld->menu248);
+            fader = (u8 *)gWorld->menu248;
             if ((*cmd & 2) != 0)
             {
                 colour = 0x7FFF;
@@ -1266,12 +1266,12 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
         spawn_timer_child();
         sprite_set_action((struct SpriteObj *)(gWorld->active + 8), 0, 0, 0);
         gWorld->mode346 = 0xFF;
-        fig = ((u8 *)gWorld->fig[0]);
+        fig = (u8 *)gWorld->fig[0];
         if (fig != 0 && *(s16 *)(fig + 0xF6) != 0)
         {
             obj_track_target((struct Actor *)(fig + 8));
         }
-        fig = ((u8 *)gWorld->fig[1]);
+        fig = (u8 *)gWorld->fig[1];
         if (fig != 0 && *(s16 *)(fig + 0xF6) != 0)
         {
             obj_track_target((struct Actor *)(fig + 8));

@@ -264,7 +264,7 @@ struct SlotObjectFlags
 /* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0. Returns 1 (done). */
 u32 cmd_slot_flag_20(void *obj, u32 unused, u32 *args)
 {
-    u8 *slot = ((struct WorldSlotTable *)gWorld)->slots[args[1]];
+    u8 *slot = ((u8 *)gWorld->slots[args[1]]);
     u32 flag = 0;
 
     if (args[0] == 0)
@@ -286,7 +286,7 @@ struct CurFlags28
  * at +0xD4 to args[2] with bit 7 set, and its halfword at +0xD2 to args[3]. Returns 1 (done). */
 u32 cmd_slot_set_fields(struct OwnerObj *obj, u32 unused, u32 *p)
 {
-    u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[*(p++)];
+    u8 *entry = (u8 *)gWorld->slots[*(p++)];
     long value = *(p++);
     u32 halfword;
     u16 *dst;
@@ -310,7 +310,7 @@ u32 cmd_slot_set_fields(struct OwnerObj *obj, u32 unused, u32 *p)
  * args[2] to the halfword at +0xD2. Returns 1 (done). */
 u32 obj_slot_set_fields(struct OwnerObj *owner, u8 *node, u32 *args)
 {
-    u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[((u32)node[0xFD] << 28) >> 28];
+    u8 *entry = ((u8 *)gWorld->slots[((u32)node[0xFD] << 28) >> 28]);
     u32 value = *args++;
     u32 field;
     u32 value2;
@@ -366,7 +366,7 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
     {
     case 0:
     {
-        u8 *entry = ((struct WorldSlotTable *)gWorld)->slots[((u32)rec[0xFD] << 28) >> 28] + 8;
+        u8 *entry = ((u8 *)gWorld->slots[((u32)rec[0xFD] << 28) >> 28]) + 8;
         u16 *flags;
         register u16 oldFlags asm("r1");
         register u32 bit asm("r3");
@@ -389,7 +389,7 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
     }
     case 1:
     {
-        u8 *slot = ((struct WorldSlotTable *)gWorld)->slots[((u32)rec[0xFD] << 28) >> 28];
+        u8 *slot = ((u8 *)gWorld->slots[((u32)rec[0xFD] << 28) >> 28]);
 
         if (*(u32 *)(slot + 0x54) != 0)
         {
@@ -440,7 +440,7 @@ u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
     *slotA = oldB;
     *slotB = oldA;
     (*slotA)[0xF4] = indexA;
-    ((struct WorldSlotTable *)gWorld)->slots[args[1]][0xF4] = args[1];
+    ((u8 *)gWorld->slots[args[1]])[0xF4] = args[1];
     return 1;
 }
 
@@ -530,7 +530,7 @@ struct EffectMode
    apply the hero stats again (state_apply_hero_stats). */
 u32 cmd_effect_mode(void *obj, u32 unused, u32 *args)
 {
-    u8 *effect = ((u8 *)gWorld->oldEffect);
+    u8 *effect = (u8 *)gWorld->oldEffect;
     u32 op = *args;
     u32 mode;
 

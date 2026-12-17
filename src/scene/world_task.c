@@ -257,12 +257,12 @@ void owner_release(u8 *owner, u32 mode)
                 obj = *(u8 **)obj;
             } while (obj != NULL);
         }
-        if (((void *)gWorld->cur) != NULL)
-            free_task_state(((void *)gWorld->cur), 3);
+        if ((void *)gWorld->cur != NULL)
+            free_task_state((void *)gWorld->cur, 3);
         if (gWorld->focus24C != NULL)
             destroy_map_obj(gWorld->focus24C, 3);
-        if (((void *)gWorld->menu248) != NULL)
-            menu_obj_free(((void *)gWorld->menu248), 3);
+        if ((void *)gWorld->menu248 != NULL)
+            menu_obj_free((void *)gWorld->menu248, 3);
         if (gWorld->slot4 != NULL)
             restore_display(gWorld->slot4, 3);
         if (WORLD->objHook != NULL)
@@ -318,7 +318,7 @@ void world_init(void)
         WORLD->parts[i] = (struct WorldPart *)(gWorkBuf + i * 0x130);
     WORLD->state = task_init_sprites;
     gUnk_03000FE0 = world_tick;
-    hdr = ((struct WorldUnk2D8 *)gWorld->oldEffect);
+    hdr = (struct WorldUnk2D8 *)gWorld->oldEffect;
     WORLD->unk2B6 = hdr->unk0;
     WORLD->unk2B9 = hdr->unk5_2;
     WORLD->unk2B8 = hdr->unk2;
@@ -480,7 +480,7 @@ void owner_wait_entry(u8 *owner)
 
     if ((u8)world_entry_ready() == 0)
     {
-        entryRec = ((u8 *)gWorld->oldEffect);
+        entryRec = (u8 *)gWorld->oldEffect;
         entryType = entryRec[3];
         level = ((s8 *)entryRec)[3];
         if (level > 0)
@@ -493,7 +493,7 @@ void owner_wait_entry(u8 *owner)
         }
         else
         {
-            entryRec = ((u8 *)gWorld->oldEffect);
+            entryRec = (u8 *)gWorld->oldEffect;
             if (((s8 *)entryRec)[3] == 0)
             {
                 slot_reset(1);

@@ -581,7 +581,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     u16 setupH;
     struct PartObjBits1F bits;
 
-    h = (struct PartRec *)((struct SpriteWorld *)gWorld)->slots[slot];
+    h = (struct PartRec *)((struct SlotHead *)gWorld->slots[slot]);
     ((struct PartWorldState *)gWorld)->obj = h->obj4;
     ((struct PartWorldState *)gWorld)->unkF6 = h->unkF6;
     ((struct PartWorldState *)gWorld)->unkFC = h->unkFC;
@@ -626,7 +626,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             u32 kind;
             u32 pick;
 
-            h->link8 = ((struct PoolObj *)gWorld->layers);
+            h->link8 = (struct PoolObj *)gWorld->layers;
             ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
             obj_setup_load((struct SpriteObj *)obj, *setup);
@@ -675,7 +675,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     }
     else
     {
-        h->link8 = ((struct PoolObj *)gWorld->layers);
+        h->link8 = (struct PoolObj *)gWorld->layers;
         ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
         entry = gPartTemplates + mode * 0x2C;
         entrySp = *(u8 **)(entry + 8);
@@ -751,7 +751,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         gWorld->unk4++;
     else if ((h->state & 6) == 4)
         gWorld->unk5++;
-    set_state_word_1780(((void *)gWorld->cur), gWorld->unk5);
+    set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
     if (mode < 0)
     {
         switch (h->kind)
@@ -809,7 +809,7 @@ void release_object(struct SpriteEntry *obj)
                 child = child->next;
             } while (child != NULL);
         }
-        set_state_word_1780(((void *)gWorld->cur), gWorld->unk5);
+        set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
         bits->mode = 3;
         bits->kind = 0;
         if (obj->type == 0x1D)
@@ -888,7 +888,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code(((struct SlotTable *)gWorld->menu248), (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
+    entryKey = (u16)find_entry_code((struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
     palIndex = 0;
     while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -908,7 +908,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
     while ((((struct SpriteWorld *)gWorld)->unk14 >> freeSlot) & 1)
         freeSlot++;
     ((struct SpriteWorld *)gWorld)->unk14 |= 1 << freeSlot;
-    sprite_alloc(((struct SlotTable *)gWorld->menu248), (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
 
@@ -952,8 +952,8 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
             rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
-                menu_entry_refresh(((struct SlotTable *)gWorld->menu248), (u8)i, 0);
-                sprite_alloc(((struct SlotTable *)gWorld->menu248), (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+                menu_entry_refresh((struct SlotTable *)gWorld->menu248, (u8)i, 0);
+                sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
                 task->callback = NULL;
                 return;
             }
@@ -963,7 +963,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
     while ((((struct SpriteWorld *)gWorld)->unk14 >> freeSlot) & 1)
         freeSlot++;
     ((struct SpriteWorld *)gWorld)->unk14 |= 1 << freeSlot;
-    sprite_alloc(((struct SlotTable *)gWorld->menu248), (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc((struct SlotTable *)gWorld->menu248, (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
 
@@ -986,7 +986,7 @@ void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode)
 
                 if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
                 {
-                    menu_entry_refresh(((struct SlotTable *)gWorld->menu248), (u8)slot, (u8)mode);
+                    menu_entry_refresh((struct SlotTable *)gWorld->menu248, (u8)slot, (u8)mode);
                     break;
                 }
             }
@@ -1054,7 +1054,7 @@ void sprite_entry_update(struct SpriteEnt *ent)
         }
         else
         {
-            found = find_entry_code(((struct SlotTable *)gWorld->menu248), (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
+            found = find_entry_code((struct SlotTable *)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -1168,7 +1168,7 @@ void obj_bind_slots(struct PoolRecord *rec)
             {
                 if (other == NULL)
                 {
-                    menu_entry_refresh(((struct SlotTable *)gWorld->menu248), (u8)i, 0);
+                    menu_entry_refresh((struct SlotTable *)gWorld->menu248, (u8)i, 0);
                     break;
                 }
                 if (!(other->flags12 & 0x20) && other != (struct SpriteEnt *)rec && ((other->mask14 >> firstSlot) & 1))
@@ -1205,7 +1205,7 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
     obj->record = record;
     obj->ring = parent;
-    obj->next = ((struct PoolObj *)gWorld->layers);
+    obj->next = (struct PoolObj *)gWorld->layers;
     ((struct SpriteWorld *)gWorld)->list78 = obj;
     if (group != 0)
     {
@@ -1314,7 +1314,7 @@ none:
     rec = obj->record;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct PoolObj));
     obj->record = rec;
-    obj->next = ((struct PoolObj *)gWorld->layers);
+    obj->next = (struct PoolObj *)gWorld->layers;
     ((struct SpriteWorld *)gWorld)->list78 = obj;
     ((struct PoolFlags *)&obj->flags76)->mode = OBJ_MODE_FIXED;
     obj->unk90 = 0x100;
@@ -1429,7 +1429,7 @@ void obj_release(struct PoolObj *obj)
         }
         {
             struct PoolObj *prev = NULL;
-            struct PoolObj *cur = ((struct PoolObj *)gWorld->layers);
+            struct PoolObj *cur = (struct PoolObj *)gWorld->layers;
 
             for (;;)
             {
@@ -1659,7 +1659,7 @@ u32 emit_active_parts_oam(u32 oam)
     if ((gWorld->mode.byte & 3) == 0)
         return out;
     level = ((u32)gWorld->lock << 27) >> 27;
-    for (obj = ((struct PoolObj *)gWorld->layers); obj != NULL; obj = obj->next)
+    for (obj = (struct PoolObj *)gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->record == NULL)
             continue;

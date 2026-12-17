@@ -423,8 +423,8 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
    gets flags81 bit 2 set, then the object moves on to arbitrate_candidates. */
 void mark_candidate_pair(struct Actor *obj)
 {
-    struct Rec *candA = ((struct Rec *)gWorld->slots[HERO_SLOT_A]);
-    struct Rec *candB = ((struct Rec *)gWorld->slots[HERO_SLOT_B]);
+    struct Rec *candA = (struct Rec *)gWorld->slots[HERO_SLOT_A];
+    struct Rec *candB = (struct Rec *)gWorld->slots[HERO_SLOT_B];
 
     if ((candA->flags7E & 6) == 2)
     {

@@ -219,12 +219,12 @@ void world_links_idle_step(struct Obj *obj)
     struct Obj *linkedA;
     struct Obj *linkedB;
 
-    linkedA = (struct Obj *)(((u8 *)gWorld->slots[2]) + 8);
+    linkedA = (struct Obj *)((u8 *)gWorld->slots[2] + 8);
     if (linkedA->scene->mode != 0)
     {
         return;
     }
-    linkedB = (struct Obj *)(((u8 *)gWorld->slots[3]) + 8);
+    linkedB = (struct Obj *)((u8 *)gWorld->slots[3] + 8);
     if (linkedB->scene->mode != 0)
     {
         return;
@@ -263,7 +263,7 @@ u32 obj_attach_to_scene(struct Obj *obj)
     }
     obj->owner = owner;
     obj->callback = callback_noop_idle;
-    scene = ((struct Scene *)gWorld->slots[0]);
+    scene = (struct Scene *)gWorld->slots[0];
     scene->mode = 2;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
@@ -289,7 +289,7 @@ u32 scene_attach_mode1(struct Obj *obj)
     }
     obj->owner = owner;
     obj->callback = callback_noop_idle;
-    scene = ((struct Scene *)gWorld->slots[0]);
+    scene = (struct Scene *)gWorld->slots[0];
     scene->mode = 1;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
@@ -320,7 +320,7 @@ u32 scene_attach_mode3(struct Obj *obj)
     }
     obj->owner = owner;
     obj->callback = callback_noop_idle;
-    scene = ((struct Scene *)gWorld->slots[0]);
+    scene = (struct Scene *)gWorld->slots[0];
     scene->mode = 3;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;

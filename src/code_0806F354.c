@@ -218,7 +218,7 @@ void obj_spawn_child_from_table(struct ActorObj *obj)
     s32 slot;
 
     slot = gStepSequenceTable[gUnk_03000E7D + gUnk_03000E7C * 6];
-    target = (struct ActorObj *)(((struct ActorWorld *)gWorld)->partners[slot + 6] + 8);
+    target = (struct ActorObj *)((u8 *)gWorld->slots[slot + 6] + 8);
     part = obj->part;
     child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x40E8, target->part->targetX / 0x100,
                       target->part->targetY / 0x100 + 4, target->part->targetH / 0x100,
@@ -276,8 +276,8 @@ void obj_spawn_child_seq(struct ActorObj *obj)
         }
         if (pick != 0)
         {
-            partner_a = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
-            partner_b = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
+            partner_a = (struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
+            partner_b = (struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
             part = obj->part;
             child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                               obj->baseH / 0x100 + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);

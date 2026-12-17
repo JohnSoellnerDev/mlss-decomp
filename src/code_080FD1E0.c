@@ -251,7 +251,7 @@ void world_begin_scene(u32 *task)
     serial_link_enable();
     for (i = 0; i < 8; i++)
     {
-        part = WORLD->parts[i];
+        part = (struct WorldPart *)gWorld->slots[i];
         if (part->unkF6 != 0)
         {
             part->x40 = part->x = part->homeX;
@@ -260,16 +260,16 @@ void world_begin_scene(u32 *task)
         }
         part->unk10E = 0;
     }
-    if (((u8 *)gWorld->fig[1]) != NULL)
+    if ((u8 *)gWorld->fig[1] != NULL)
     {
-        hero = ((u8 *)gWorld->fig[1]);
+        hero = (u8 *)gWorld->fig[1];
         if (hero[0x12B] == 8)
             anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
         if (hero[0x12C] == 0x16)
             anim_set_motion_b((struct AnimObj *)hero, 0x180, 200);
         WORLD->bro2Pose = hero[0x12C] == 0xC ? 1 : hero[0x12C] == 0xD ? 2 : 0;
     }
-    hero = ((u8 *)gWorld->fig[0]);
+    hero = (u8 *)gWorld->fig[0];
     if (hero[0x12B] == 8)
         anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
     if (hero[0x12C] == 0x16)
@@ -396,7 +396,7 @@ void state_select_target(u32 *task)
     luigiBlocked = 0;
     if (WORLD->bro2Pose != 0)
     {
-        cand = ((u8 *)gWorld->fig[0]);
+        cand = (u8 *)gWorld->fig[0];
         luigiBlocked = 0;
         if ((cand[0x7E] & 6) == 2 && ~(*(u16 *)(cand + 0x11E) & 0x300) != 0
             && (((u8 *)gWorld->fig[1])[0x110] & 0x80) == 0)
@@ -406,7 +406,7 @@ void state_select_target(u32 *task)
     }
     for (i = 0; i < 8; i++)
     {
-        cand = (u8 *)WORLD->parts[i];
+        cand = (u8 *)((struct WorldPart *)gWorld->slots[i]);
         ctrl = cand[0x7E] & 6;
         if (ctrl != 2 && ctrl != 4)
             continue;
@@ -438,7 +438,7 @@ void state_select_target(u32 *task)
 
         for (j = 0; j < 8; j++)
         {
-            cand = (u8 *)WORLD->parts[j];
+            cand = (u8 *)((struct WorldPart *)gWorld->slots[j]);
             if ((cand[0x7E] & 6) != 6)
                 cand[0x110] &= 0x7F;
         }
@@ -447,7 +447,7 @@ void state_select_target(u32 *task)
     }
     if (luigiBlocked)
     {
-        bro = ((u8 *)gWorld->fig[1]);
+        bro = (u8 *)gWorld->fig[1];
         if ((bro[0x7E] & 6) == 2)
         {
             switch (WORLD->bro2Pose)

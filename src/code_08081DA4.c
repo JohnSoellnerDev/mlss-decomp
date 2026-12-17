@@ -258,7 +258,7 @@ void move_slots_toward(struct SpriteObj *obj)
 
     for (slot = 0; slot < 6; slot++)
     {
-        slotPart = ((struct SpriteState *)gWorld)->part58[slot];
+        slotPart = (struct SpritePart *)gWorld->slots[slot];
         target = (struct SpriteObj *)((u8 *)slotPart + 8);
         if ((slotPart->mode & 6) == 4)
         {
@@ -290,7 +290,7 @@ void move_slots_toward(struct SpriteObj *obj)
 
 static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
 {
-    struct SpritePart *part = ((struct SpriteState *)gWorld)->part58[index];
+    struct SpritePart *part = (struct SpritePart *)gWorld->slots[index];
     struct SpriteObj *slotObj = (struct SpriteObj *)((u8 *)part + 8);
     s32 objSize;
     s32 slotSize;
@@ -779,7 +779,7 @@ void run_slot_script(s32 slot)
     {
         return;
     }
-    part = ((struct SpriteState *)gWorld)->part58[slot];
+    part = (struct SpritePart *)gWorld->slots[slot];
     if (((struct SpriteRecordBits *)&part->mode)->mode == 2
         || ((struct SpriteRecordBits *)&part->mode)->mode == 1)
     {
@@ -794,7 +794,7 @@ void run_slot_script(s32 slot)
  * switches this task to world_begin_scene and runs it in the same frame. */
 void state_set_flags_and_run(struct SpriteTask *task)
 {
-    set_flags_2_3(((void *)gWorld->cur));
+    set_flags_2_3((void *)gWorld->cur);
     task->next = (TaskFunc)world_begin_scene;
     task->next(task);
 }
@@ -818,7 +818,7 @@ void state_clear_mode_bit(struct SpriteTask *task)
     if (gWorld->flags2BF & 0x20)
     {
         ((struct SpriteModeBits *)&((struct SpriteState *)gWorld)->unk2BF)->bit5 = 0;
-        set_flag_2_2(((void *)gWorld->cur));
+        set_flag_2_2((void *)gWorld->cur);
         task->next = state_wait_idle;
         task->next(task);
     }
@@ -833,7 +833,7 @@ void state_spawn_object(struct SpriteTask *task)
 
     if (busy == 0)
     {
-        u8 *node = ((u8 *)gWorld->scene);
+        u8 *node = (u8 *)gWorld->scene;
 
         release_block(*(void **)(*(u8 **)(node + 0x48) + 8));
         node = (u8 *)create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
@@ -1103,7 +1103,7 @@ void refresh_sprite_display(void)
     s32 mode;
     s32 i;
 
-    if ((u8)sub_obj_running(((void *)gWorld->menu248)) != 0)
+    if ((u8)sub_obj_running((void *)gWorld->menu248) != 0)
     {
         sys = &gSys;
         palMask = (u16 *)&sys->palMask;

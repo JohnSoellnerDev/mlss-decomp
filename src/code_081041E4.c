@@ -468,7 +468,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if (((struct Owner *)((struct WorldView *)gWorld)->entry380[i]->sub)->timer == owner->timer + 1)
+        if (((struct Owner *)((struct DisplayEntry *)gWorld->entry380[i])->sub)->timer == owner->timer + 1)
             copy_map_rect_add(gWorld->slot4, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
@@ -603,7 +603,7 @@ void state_scroll_entry_to_focus(struct Owner *owner)
 void state_select_pose(struct Owner *owner)
 {
     struct Owner *cursor = gWorld->obj278;
-    struct Scroll *arrows = ((struct Scroll *)gWorld->scrollObj37C);
+    struct Scroll *arrows = (struct Scroll *)gWorld->scrollObj37C;
     s32 row = gWorld->cursor342 & 0x7F;
     struct Sys *sys;
     u16 *repeatKeys;
@@ -1015,7 +1015,7 @@ void state_add_points_to_hero(struct Owner *owner)
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        ((struct WorldView *)gWorld)->entry380[statRow]->state = 0;
+        ((struct DisplayEntry *)gWorld->entry380[statRow])->state = 0;
         decimal = owner->index;
         stats = (u8 *)gWorkBuf + LEVELUP_STATS;
         statValue = *(u16 *)(stats + statRowX2);

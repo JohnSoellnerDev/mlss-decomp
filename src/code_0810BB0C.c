@@ -182,7 +182,7 @@ void draw_world_effect_rows(struct EffRow *obj)
     u32 vslot;
 
     kind = obj->flags & 0xF;
-    bank = ((void *)gWorld->tileBank);
+    bank = (void *)gWorld->tileBank;
     row = obj->row;
     items = obj->items;
     switch (kind)
@@ -219,7 +219,7 @@ void draw_world_effect_rows(struct EffRow *obj)
         {
         case 0:
         {
-            struct Fig *active = ((struct Fig *)gWorld->active);
+            struct Fig *active = (struct Fig *)gWorld->active;
             u32 pal;
 
             if ((row == 0 && (active->h11E & 0x1000)) || (row == 1 && (active->h11E & 0x2000))
@@ -236,7 +236,7 @@ void draw_world_effect_rows(struct EffRow *obj)
         }
         case 1:
         {
-            struct Fig *active = ((struct Fig *)gWorld->active);
+            struct Fig *active = (struct Fig *)gWorld->active;
             struct Unit24 *rec = &((struct WorldView *)gWorld)->units[item];
             u32 pal;
             u32 y;
@@ -281,7 +281,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             marked = 0;
             for (slot = 0; slot < 2; slot++)
             {
-                struct Fig *fig = ((struct WorldView *)gWorld)->figs[slot];
+                struct Fig *fig = (struct Fig *)gWorld->fig[slot];
 
                 if (fig == 0)
                 {
@@ -468,7 +468,7 @@ void draw_obj_display(void *obj)
 
             if (idx >= gWorld->count2)
                 idx -= gWorld->count2;
-            entry = (u8 *)gItemTable + ((struct WorldView *)gWorld)->items2[idx] * 16;
+            entry = (u8 *)gItemTable + gWorld->table32C[idx] * 16;
             itemKind = entry[2];
             *oam++ = (y + 0x21) & 0xFF;
             *oam++ = 0x6E;
@@ -690,7 +690,7 @@ struct Obj *spawn_slot_marker(u32 index)
     struct Fig *fig;
     struct Obj *marker;
 
-    fig = ((struct WorldView *)gWorld)->figs[index];
+    fig = (struct Fig *)gWorld->fig[index];
     if (fig == 0)
     {
         return 0;
@@ -701,7 +701,7 @@ struct Obj *spawn_slot_marker(u32 index)
     }
     marker = list_add_task((u8 *)gWorld + 0x48, panel_slide_step);
     marker->unk8 = (struct Child *)fig;
-    if (((struct Fig *)gWorld->fig[1]) == 0)
+    if ((struct Fig *)gWorld->fig[1] == 0)
     {
         marker->unk12 = 0x20;
     }
@@ -1119,7 +1119,7 @@ void update_slot_display(u32 index)
         release_slot_object(index);
         return;
     }
-    fig = ((struct WorldView *)gWorld)->figs[index];
+    fig = (struct Fig *)gWorld->fig[index];
     state = gWorld->stateByte;
     if (state == 2)
     {
@@ -1213,7 +1213,7 @@ void clear_slot_entry(struct Obj *obj)
         {
             return;
         }
-        fig = ((struct WorldView *)gWorld)->figs[slot];
+        fig = (struct Fig *)gWorld->fig[slot];
         sprite = (struct SlotChild *)obj->unk8;
         if ((gWorld->flags2BF & 1) == 0 || (fig->h11E & 0x300) != 0)
         {
@@ -1304,7 +1304,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
 
     for (i = 0; i < 8; i++)
     {
-        cand = ((struct WorldView *)gWorld)->actors[i];
+        cand = (struct Fig *)gWorld->slots[i];
         if ((cand->unk7E & 6) == 4)
         {
             bestAhead = cand;
@@ -1341,16 +1341,16 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0xF0)
         {
-            if (((struct Fig *)gWorld->fig[1]) != 0 && target == fig_handle(((struct Fig *)gWorld->fig[0])))
+            if ((struct Fig *)gWorld->fig[1] != 0 && target == fig_handle((struct Fig *)gWorld->fig[0]))
             {
                 if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
                 {
-                    target = fig_handle(((struct Fig *)gWorld->fig[1]));
+                    target = fig_handle((struct Fig *)gWorld->fig[1]);
                 }
             }
             else if ((((struct Fig *)gWorld->fig[0])->unk7E & 6) == 2)
             {
-                target = fig_handle(((struct Fig *)gWorld->fig[0]));
+                target = fig_handle((struct Fig *)gWorld->fig[0]);
             }
         }
     }
@@ -1369,7 +1369,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     {
         if (gSys.keys[1].fired & 0x10)
         {
-            target = ((struct Fig *)gWorld->target1BC);
+            target = (struct Fig *)gWorld->target1BC;
         }
     }
     else
@@ -1386,7 +1386,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = ((struct WorldView *)gWorld)->actors[k];
+                cand = (struct Fig *)gWorld->slots[k];
                 state = cand->unk7E & 6;
                 if (state == 6)
                 {
@@ -1422,7 +1422,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = ((struct WorldView *)gWorld)->actors[k];
+                cand = (struct Fig *)gWorld->slots[k];
                 state = cand->unk7E & 6;
                 if (state == 6)
                 {
@@ -1456,7 +1456,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0x20)
         {
-            if (target == ((struct Fig *)gWorld->target1BC))
+            if (target == (struct Fig *)gWorld->target1BC)
             {
                 target = 0;
             }
@@ -1464,7 +1464,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
             {
                 for (k = 0; k < 8; k++)
                 {
-                    cand = ((struct WorldView *)gWorld)->actors[k];
+                    cand = (struct Fig *)gWorld->slots[k];
                     state = cand->unk7E & 6;
                     if (state == 6)
                     {
@@ -1501,7 +1501,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = ((struct WorldView *)gWorld)->actors[k];
+                cand = (struct Fig *)gWorld->slots[k];
                 state = cand->unk7E & 6;
                 if (state == 6)
                 {

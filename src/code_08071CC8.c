@@ -56,7 +56,7 @@ void spawn_slot_sprite(struct WaveObj *obj)
         sprite_set_action((struct SpriteObj *)obj->link, 6, 0, 0);
         sound_stop_song(0x6C);
         effect_spawn_at(0x21C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
-        shooter = ((struct WaveObj *)gWorld->slots[0]);
+        shooter = (struct WaveObj *)gWorld->slots[0];
         shot = (struct WaveObj *)((u8 *)shooter + 8);
         sprite_entry_update((struct SpriteEnt *)shot->pose);
         sprite_set_action((struct SpriteObj *)shot, 2, 0x40AE, 0);

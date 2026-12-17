@@ -1714,8 +1714,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = gPartListsA[7][1];
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
             gSys.objPalDirty |= 1 << 15;
-            if (sub_obj_running(((void *)gWorld->menu248)))
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(((u8 *)gWorld->menu248) + 0x1C) + 0x3E0, 0x20);
+            if (sub_obj_running((void *)gWorld->menu248))
+                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
         }
         obj->callback = 0;
         return;
@@ -1825,8 +1825,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = gPartListsA[7][1];
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
         gSys.objPalDirty |= 1 << 15;
-        if (sub_obj_running(((void *)gWorld->menu248)))
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(((u8 *)gWorld->menu248) + 0x1C) + 0x3E0, 0x20);
+        if (sub_obj_running((void *)gWorld->menu248))
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
     }
     obj->callback = 0;
 }

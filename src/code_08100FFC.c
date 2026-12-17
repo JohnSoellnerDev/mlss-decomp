@@ -248,7 +248,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
     u8 locked;
     s32 i;
 
-    bro = ((struct WorldObj *)gWorld->active);
+    bro = (struct WorldObj *)gWorld->active;
     target = bro->target34;
     pick_target_by_input((struct Fig *)bro, gWorld->mode2BD);
     if (target != bro->target34)
@@ -296,8 +296,8 @@ void state_hero_menu_marker(struct StateOwner *owner)
             obj_release_node((struct SpriteObj *)gWorld->marker368);
             gWorld->marker368 = NULL;
         }
-        bro1 = ((struct WorldObj *)gWorld->fig[0]);
-        bro2 = ((struct WorldObj *)gWorld->fig[1]);
+        bro1 = (struct WorldObj *)gWorld->fig[0];
+        bro2 = (struct WorldObj *)gWorld->fig[1];
         /* only useful if a bro still standing is below max HP */
         if (!(((bro1->ctrl7E & 6) == 2 && (s16)bro1->hp < bro1->maxHp)
             || (bro2 != NULL && (bro2->ctrl7E & 6) == 2 && (s16)bro2->hp < bro2->maxHp)))
@@ -309,7 +309,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_stop_menu_obj;
             owner->callback = (u32)state_free_saved_list;
             for (i = 0; i < 8; i++)
-                ((struct FlagBits56 *)&((struct WorldView *)gWorld)->list58[i]->flags122)->b6 = 0;
+                ((struct FlagBits56 *)&((struct WorldObj *)gWorld->slots[i])->flags122)->b6 = 0;
             ((struct FlagBit3 *)&((struct WorldView *)gWorld)->figMode)->b3 = 1;
             state_status_release(gWorld->statusObj);
             release_marker_object();

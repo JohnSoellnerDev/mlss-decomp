@@ -205,7 +205,7 @@ u32 process_object_chain(void)
     u32 shifted;
 
     modes = 0;
-    obj = ((struct WorldObj *)gWorld->layers);
+    obj = (struct WorldObj *)gWorld->layers;
     if (obj != NULL)
     {
         do
@@ -218,7 +218,7 @@ u32 process_object_chain(void)
             obj = obj->next;
         } while (obj != NULL);
     }
-    obj = ((struct WorldObj *)gWorld->layers);
+    obj = (struct WorldObj *)gWorld->layers;
     if (obj != NULL)
     {
         do
@@ -262,7 +262,7 @@ u32 process_object_chain(void)
             obj = obj->next;
         } while (obj != NULL);
     }
-    obj = ((struct WorldObj *)gWorld->layers);
+    obj = (struct WorldObj *)gWorld->layers;
     if (obj != NULL)
     {
         do
@@ -298,7 +298,7 @@ void world_mode_step(struct StateOwner *owner)
         return;
     if (gWorld->flags0B & 4)
         return;
-    curObj = ((struct WorldObj *)gWorld->active);
+    curObj = (struct WorldObj *)gWorld->active;
     actor = (u8 *)curObj + 8;
     ((void (*)(u8 *))((u32 *)*(u32 **)(actor + 0x6C))[1])(actor);
     ((struct FlagBits56 *)&curObj->flags7F)->b6 = 0;
@@ -344,7 +344,7 @@ void state_update_hero_markers(struct StateOwner *owner)
         if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & (KEY_R | KEY_L)))
             set_slot_value(SE_KEY_BLOCKED, -1);
 
-        hero = ((struct WorldObj *)gWorld->slots[HERO_SLOT_A]);
+        hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_A];
         if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
         {
             if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & KEY_A))
@@ -376,7 +376,7 @@ void state_update_hero_markers(struct StateOwner *owner)
             }
         }
 
-        hero = ((struct WorldObj *)gWorld->slots[HERO_SLOT_B]);
+        hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_B];
         if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
         {
             if (!(gWorld->flags2C1 & 8) && (gSys.keys[0].pressed & KEY_B))
@@ -560,7 +560,7 @@ void state_check_slots(struct StateOwner *owner)
     s32 i;
     u32 mode;
 
-    if ((u16)read_entry_half_1a0(((void *)gWorld->cur), ((struct WorldObj *)gWorld->active)->unkF4) != 0)
+    if ((u16)read_entry_half_1a0((void *)gWorld->cur, ((struct WorldObj *)gWorld->active)->unkF4) != 0)
     {
         return;
     }
@@ -646,18 +646,18 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
 
     broIndex = ~((struct WorldObj *)gWorld->fig[0])->animIndex;
     hero = (struct PartyHero *)(gParty + broIndex * 60);
-    hero->hp = ((struct WorldView *)gWorld)->list58[broIndex + 6]->hp;
-    hero->unk14 = ((struct WorldView *)gWorld)->list58[broIndex + 6]->unkFC;
+    hero->hp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->hp;
+    hero->unk14 = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
     if (hero->hp == 0)
     {
         hero->hp = 1;
     }
-    if (((struct WorldObj *)gWorld->fig[1]) != NULL)
+    if ((struct WorldObj *)gWorld->fig[1] != NULL)
     {
         broIndex = ~((struct WorldObj *)gWorld->fig[1])->animIndex;
         hero = (struct PartyHero *)(gParty + broIndex * 60);
-        hero->hp = ((struct WorldView *)gWorld)->list58[broIndex + 6]->hp;
-        hero->unk14 = ((struct WorldView *)gWorld)->list58[broIndex + 6]->unkFC;
+        hero->hp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->hp;
+        hero->unk14 = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
         if (hero->hp == 0)
         {
             hero->hp = 1;
@@ -700,14 +700,14 @@ void state_play_result_effects(struct StateOwner *owner)
     u8 extra;
     s32 i;
 
-    figure = ((struct WorldObj *)gWorld->fig[1]);
+    figure = (struct WorldObj *)gWorld->fig[1];
     if (figure != NULL && (figure->ctrl7E & 6) == 2)
     {
         figure->bits11E = 0;
         kind2 = figure->unk12C;
         item2 = figure->unk12D;
     }
-    figure = ((struct WorldObj *)gWorld->fig[0]);
+    figure = (struct WorldObj *)gWorld->fig[0];
     if (figure != NULL && (figure->ctrl7E & 6) == 2)
     {
         figure->bits11E = 0;
@@ -733,7 +733,7 @@ void state_play_result_effects(struct StateOwner *owner)
 
     for (i = 0; i < 6; i++)
     {
-        enemy = ((struct WorldView *)gWorld)->list58[i];
+        enemy = (struct WorldObj *)gWorld->slots[i];
         if (enemy->partF0 != NULL)
         {
             gWorld->expGain += enemy->partF0->unk24;
@@ -774,12 +774,12 @@ void state_fig_flags_reset(struct StateOwner *owner)
     }
     if (busyModes != 0)
     {
-        struct WorldObj *fig = ((struct WorldObj *)gWorld->fig[0]);
+        struct WorldObj *fig = (struct WorldObj *)gWorld->fig[0];
         if (fig != NULL && fig->unk54 == 0)
         {
             fig->bits11E &= FIG_BITS11E_CLEAR_MASK;
         }
-        fig = ((struct WorldObj *)gWorld->fig[1]);
+        fig = (struct WorldObj *)gWorld->fig[1];
         if (fig != NULL && fig->unk54 == 0)
         {
             fig->bits11E &= FIG_BITS11E_CLEAR_MASK;

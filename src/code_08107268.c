@@ -433,7 +433,7 @@ void menu_open_setup(void)
    reports flag 8, then sets a timer of 8 and hands over to state_heroes_anim_stop. */
 void state_hero_sprite_check(struct Owner *owner)
 {
-    struct Obj *hero = ((struct WorldView *)gWorld)->list58[gWorld->hero33F + 6];
+    struct Obj *hero = (struct Obj *)gWorld->slots[gWorld->hero33F + 6];
 
     if (((struct Sprite *)hero->y)->flags & 8)
     {
@@ -456,7 +456,7 @@ void state_hero_anim_then_notify(struct Owner *owner)
     }
     else
     {
-        sprite_set_action((struct Owner *)((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero33F + 6] + 8), 2, 0, 0);
+        sprite_set_action((struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
         owner->timer = 0x20;
         owner->state = state_marker_gfx_place;
         owner->state(owner);
@@ -770,7 +770,7 @@ void state_clear_hero_flags(struct Owner *owner)
     effect->flags5 = flags;
     for (i = 0; i < 8; i++)
     {
-        u8 *slotFlags = (u8 *)((struct WorldView *)gWorld)->list58[i] + 0x122;
+        u8 *slotFlags = (u8 *)((struct Obj *)gWorld->slots[i]) + 0x122;
 
         *(s8 *)slotFlags &= ~0x40;
     }

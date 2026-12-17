@@ -27,20 +27,6 @@ struct Obj
     u8 unkFD;
 };
 
-struct WorldView
-{
-    u8 filler0[0x58];
-    struct Slot *slots[8];
-    u8 filler78[4];
-    u8 *cur;
-    u8 filler80[0x278 - 0x80];
-    struct Entry *entry278;
-    u8 filler27C[0x284 - 0x27C];
-    struct Entry *entries284[2];
-    u8 filler28C[0x368 - 0x28C];
-    struct Obj *obj368;
-};
-
 struct Cmd
 {
     u32 unk0;
@@ -246,7 +232,7 @@ u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
     cond = *args++;
     if (cond == 0)
     {
-        slot = ((struct WorldView *)gWorld)->slots[slotIdx];
+        slot = (struct Slot *)gWorld->slots[slotIdx];
         entry = (u8 *)slot + 8;
         active = 0;
         if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
@@ -389,17 +375,17 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
         }
         else if (idx == 0x10)
         {
-            entry = ((struct Entry *)gWorld->obj278);
+            entry = (struct Entry *)gWorld->obj278;
             obj = entry->obj8;
         }
         else if (idx <= 0x12)
         {
-            entry = ((struct WorldView *)gWorld)->entries284[idx - 0x11];
+            entry = (struct Entry *)gWorld->slotObjs[idx - 0x11];
             obj = entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = ((struct Obj *)gWorld->marker368);
+            obj = (struct Obj *)gWorld->marker368;
         }
         else
         {
@@ -557,17 +543,17 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x10)
         {
-            entry = ((struct Entry *)gWorld->obj278);
+            entry = (struct Entry *)gWorld->obj278;
             obj = entry->obj8;
         }
         else if (idx <= 0x12)
         {
-            entry = ((struct WorldView *)gWorld)->entries284[idx - 0x11];
+            entry = (struct Entry *)gWorld->slotObjs[idx - 0x11];
             obj = entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = ((struct Obj *)gWorld->marker368);
+            obj = (struct Obj *)gWorld->marker368;
         }
         else
         {
@@ -1012,11 +998,11 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
         }
         else if (slot <= 18)
         {
-            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
+            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = ((struct Obj *)gWorld->marker368);
+            obj = (struct Obj *)gWorld->marker368;
         }
         else
         {
@@ -1040,11 +1026,11 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
         }
         else if (slot <= 18)
         {
-            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
+            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = ((struct Obj *)gWorld->marker368);
+            obj = (struct Obj *)gWorld->marker368;
         }
         else
         {
@@ -1093,11 +1079,11 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
         }
         else if (slot <= 18)
         {
-            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
+            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = ((struct Obj *)gWorld->marker368);
+            obj = (struct Obj *)gWorld->marker368;
         }
         else
         {
@@ -1125,11 +1111,11 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
         }
         else if (slot <= 18)
         {
-            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
+            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = ((struct Obj *)gWorld->marker368);
+            obj = (struct Obj *)gWorld->marker368;
         }
         else
         {

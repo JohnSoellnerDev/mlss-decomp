@@ -116,9 +116,6 @@ void actor_spawn_effect_set_cmd(struct ActorObj *obj)
     }
 }
 
-/* gWorld->partners[6] and [7] are the two heroes; their mode bits (bits 1-2) sit at this offset */
-#define HERO_SLOT_A 6
-#define HERO_SLOT_B 7
 #define HERO_MODE_OFFSET 0x7E
 struct HeroModeBits
 {
@@ -199,9 +196,9 @@ void actor_random_partner_link(struct ActorObj *obj)
     struct ActorObj *baseA;
     struct ActorObj *baseB;
 
-    heroA = ((u8 *)gWorld->slots[HERO_SLOT_A]);
+    heroA = (u8 *)gWorld->slots[HERO_SLOT_A];
     baseA = (struct ActorObj *)(heroA + 8);
-    heroB = ((u8 *)gWorld->slots[HERO_SLOT_B]);
+    heroB = (u8 *)gWorld->slots[HERO_SLOT_B];
     baseB = (struct ActorObj *)(heroB + 8);
     anyOnField = 0;
     modeA = (struct HeroModeBits *)(heroA + HERO_MODE_OFFSET);
@@ -348,11 +345,11 @@ u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32
     }
     if (obj->paramA8 == 0)
     {
-        entry = ((u8 *)gWorld->slots[2]);
+        entry = (u8 *)gWorld->slots[2];
     }
     else
     {
-        entry = ((u8 *)gWorld->slots[1]);
+        entry = (u8 *)gWorld->slots[1];
     }
     partner = (struct ActorObj *)(entry + 8);
     resolve_contact_action((struct PartnerObj *)other, (struct PartnerObj *)partner, partner->posX / 0x100, partner->posH / 0x100,
@@ -563,8 +560,8 @@ void obj_fall_and_launch(struct ActorObj *obj)
     {
         obj->posH = 0;
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        heroA = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
-        heroBPart = *(struct ActorPart **)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 0x30);
+        heroA = (struct ActorObj *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
+        heroBPart = *(struct ActorPart **)((u8 *)gWorld->slots[HERO_SLOT_B] + 0x30);
         if (heroBPart->slot >= 0 || heroA->part->slot >= 0)
         {
             obj->dx = 1;

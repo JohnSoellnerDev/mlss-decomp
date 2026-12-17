@@ -71,7 +71,7 @@ void approach_then_place_a(struct ActorObj *obj)
         }
         else
         {
-            other = ((struct ActorCand *)gWorld->slots[HERO_SLOT_B]);
+            other = (struct ActorCand *)gWorld->slots[HERO_SLOT_B];
             obj->targetX = obj->owner->part->targetX + 0x2000;
             obj->targetY = other->obj.part->targetY;
             obj->targetH = obj->posH;
@@ -153,7 +153,7 @@ void approach_then_place_b(struct ActorObj *obj)
         }
         else
         {
-            other = ((struct ActorCand *)gWorld->slots[HERO_SLOT_A]);
+            other = (struct ActorCand *)gWorld->slots[HERO_SLOT_A];
             obj->targetX = obj->owner->part->targetX + 0x2000;
             obj->targetY = other->obj.part->targetY;
             obj->targetH = obj->posH;
@@ -343,8 +343,8 @@ void periodic_spawn_step(struct ActorObj *obj)
     struct ActorCand *bro1;
     struct ActorCand *bro2;
 
-    bro1 = ((struct ActorCand *)gWorld->slots[HERO_SLOT_A]);
-    bro2 = ((struct ActorCand *)gWorld->slots[HERO_SLOT_B]);
+    bro1 = (struct ActorCand *)gWorld->slots[HERO_SLOT_A];
+    bro2 = (struct ActorCand *)gWorld->slots[HERO_SLOT_B];
     if (bro1->obj.index == 0 && bro2->obj.index == 0)
     {
         obj->targetH--;

@@ -66,7 +66,7 @@ void spawn_child_and_place(struct ActorObj *obj)
 
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        partner = (struct ActorObj *)(((u8 *)gWorld->slots[0]) + 8);
+        partner = (struct ActorObj *)((u8 *)gWorld->slots[0] + 8);
         obj_detach_active(partner->pose);
         /* bit 6 of pose->unk11: facing (mirrored) */
         child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100,
@@ -250,7 +250,7 @@ void anim_track_slot(struct ActorObj *obj)
         obj->timer--;
         if ((s16)obj->timer <= 0)
         {
-            partner = (struct ActorObj *)(((u8 *)gWorld->slots[0]) + 8);
+            partner = (struct ActorObj *)((u8 *)gWorld->slots[0] + 8);
             sprite_entry_update((struct SpriteEnt *)partner->pose);
             partner->posX = obj->posX;
             partner->posY = obj->posY;

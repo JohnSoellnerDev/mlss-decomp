@@ -534,7 +534,7 @@ void task_update(u8 *task)
             {
                 slot_pos_offset(task, hudEntry[0xC], &x, &y, 0);
                 if (hudEntry[0xC] <= 7)
-                    slotObj = ((struct { u8 filler0[0x58]; u8 *slots[8]; } *)((u8 *)gWorld))->slots[hudEntry[0xC]] + 8;
+                    slotObj = ((u8 *)gWorld->slots[hudEntry[0xC]]) + 8;
                 else
                     slotObj = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + hudEntry[0xC] - 8);
                 y -= *(s8 *)(slotObj + 0xC5);
@@ -701,7 +701,7 @@ void cmd_update_kind(u8 *owner, u8 *arg, u8 kind)
     u8 *obj;
 
     if (kind <= 7)
-        entry = ((struct { u8 filler0[0x58]; u8 *slots[8]; } *)((u8 *)gWorld))->slots[kind] + 8;
+        entry = (u8 *)gWorld->slots[kind] + 8;
     else
         entry = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + kind - 8);
     obj = *(u8 **)(entry + 8);
@@ -884,7 +884,7 @@ u32 node_step(u8 *task, u8 *node)
             if ((u8)((*(u8 **)(task + 0x2C))[0x179C] - 1) < 12)
             {
                 if ((*(u8 **)(task + 0x2C))[0x179C] - 1 <= 7)
-                    entry = ((struct { u8 filler0[0x58]; u8 *slots[8]; } *)((u8 *)gWorld))->slots[(*(u8 **)(task + 0x2C))[0x179C] - 1] + 8;
+                    entry = ((u8 *)gWorld->slots[(*(u8 **)(task + 0x2C))[0x179C] - 1]) + 8;
                 else
                     entry = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + ((*(u8 **)(task + 0x2C))[0x179C] - 1) - 8);
                 flags = *(u16 *)(node + 0xA0);
@@ -1124,7 +1124,7 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x8B: return cmd_slot_place(owner, node, buf);
     case 0x8C: return slot_follow_source((struct Owner *)owner, node, buf);
     case 0x8D:
-        (((u16 *)gWorld->oldEffect))[3] = buf[0];
+        ((u16 *)gWorld->oldEffect)[3] = buf[0];
         return 1;
     case 0x8E: return cmd_set_ctx_fields((struct Owner *)owner, node, (s32 *)buf);
     case 0x8F: return owner_state_set(owner, node);

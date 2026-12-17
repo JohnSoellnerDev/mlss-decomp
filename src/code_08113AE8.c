@@ -310,7 +310,7 @@ void obj_place_sprite_part(struct Obj *obj)
     struct Obj *part;
     s32 none;
 
-    item = ((struct WorldSlots *)gWorld)->slots[obj->unk9C];
+    item = (struct ListItem *)gWorld->slots[obj->unk9C];
     part = (struct Obj *)&item->filler8;
     ((struct SpriteFlags11 *)item->sprite)->mirror = ((struct ItemFlags110 *)item)->mirror;
     part->dispX = item->targetX;
@@ -538,7 +538,7 @@ void obj_setup_world_links(struct Obj *obj)
     if (obj->sprite->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x1C, 0, 0);
-        link = (struct Obj *)(((u8 *)gWorld->slots[2]) + 8);
+        link = (struct Obj *)((u8 *)gWorld->slots[2] + 8);
         link->scene->mode = 0;
         zero = 0;
         link->owner = obj->owner;
@@ -549,7 +549,7 @@ void obj_setup_world_links(struct Obj *obj)
         {
             world_link_a_setup(link, obj->scene->mode & 1);
         }
-        link = (struct Obj *)(((u8 *)gWorld->slots[3]) + 8);
+        link = (struct Obj *)((u8 *)gWorld->slots[3] + 8);
         link->scene->mode = zero;
         owner = obj->owner;
         link->owner = owner;

@@ -52,13 +52,6 @@ extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 
-/* gWorld's part table: the 6 enemy parts, then the two heroes ([6] and [7]) */
-struct WorldParts
-{
-    u8 filler0[0x58];
-    u8 *parts[8];
-};
-
 struct ListOwner
 {
     u8 filler0[0x3C];
@@ -192,7 +185,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
     {
     case 0:
     case 1:
-        obj->unk2C = ((struct WorldParts *)gWorld)->parts[followMode + 6] + 8;
+        obj->unk2C = (u8 *)gWorld->slots[followMode + 6] + 8;
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
         obj_list_push_default((struct SpriteObj *)obj);
@@ -214,8 +207,8 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
             u8 *first;
             u8 *second;
 
-            first = ((u8 *)gWorld->slots[HERO_SLOT_A]);
-            second = ((u8 *)gWorld->slots[HERO_SLOT_B]);
+            first = (u8 *)gWorld->slots[HERO_SLOT_A];
+            second = (u8 *)gWorld->slots[HERO_SLOT_B];
             *centreX = (*(s32 *)(first + 0x40) + *(s32 *)(second + 0x40)) / 2;
             obj->unk88 = (*(s32 *)(first + 0x44) + *(s32 *)(second + 0x44)) / 2;
         }

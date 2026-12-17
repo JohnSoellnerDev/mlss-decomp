@@ -568,7 +568,7 @@ void state_pair_setup_motion(struct Actor *obj)
     s32 timer2;
 
     for (i = 0; i < 6; i++) {
-        struct Partner *p = ((struct WorldView *)gWorld)->partners[i];
+        struct Partner *p = (struct Partner *)gWorld->slots[i];
 
         if ((p->flags7E & 6) == 4) {
             sumX += p->unkF5;
@@ -615,7 +615,7 @@ void pair_end_heroes(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
     }
     obj->pose->mode = 1;
-    hero7C = ((struct Hero *)gWorld->active);
+    hero7C = (struct Hero *)gWorld->active;
     if (obj == &hero7C->body) {
         mode = hero7C->body.flags76 & 6;
         if (mode == 2 || mode == 4) {
@@ -1068,7 +1068,7 @@ void pair_sum_offsets(struct Actor *obj)
     u8 *ctx;
 
     for (i = 0; i < 6; i++) {
-        struct Partner *partner = ((struct WorldView *)gWorld)->partners[i];
+        struct Partner *partner = (struct Partner *)gWorld->slots[i];
 
         if ((partner->flags7E & 6) == 4) {
             sumRate += partner->unkF5;

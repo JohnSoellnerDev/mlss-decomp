@@ -302,7 +302,7 @@ void actor_arc_move_step(struct ActorObj *obj)
         countdown = &obj->targetX;
         for (; i < 6; i += 2)
         {
-            entry = ((struct ActorWorld *)gWorld)->partners[i];
+            entry = (u8 *)gWorld->slots[i];
             partner = (struct ActorObj *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {
@@ -310,7 +310,7 @@ void actor_arc_move_step(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)partner, 1, 0, 0);
             }
             odd = i + 1;
-            entry = ((struct ActorWorld *)gWorld)->partners[odd];
+            entry = (u8 *)gWorld->slots[odd];
             partner = (struct ActorObj *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {

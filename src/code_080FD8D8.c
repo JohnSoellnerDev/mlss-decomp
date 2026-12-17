@@ -513,8 +513,8 @@ void state_camera(struct StateOwner *owner)
     {
         if (*(u32 *)(battler + 0xE8) != 0)
         {
-            bro1 = ((u8 *)gWorld->fig[0]);
-            bro2 = ((u8 *)gWorld->fig[1]);
+            bro1 = (u8 *)gWorld->fig[0];
+            bro2 = (u8 *)gWorld->fig[1];
             if (bro1 != 0 && ((struct ObjMode7E *)bro1)->mode == 1)
                 *(u32 *)(bro1 + 0x74) = busy; /* 0 */
             if (bro2 != 0 && ((struct ObjMode7E *)bro2)->mode == 1)
@@ -526,14 +526,14 @@ void state_camera(struct StateOwner *owner)
             owner->callback = (u32)state_menu_open_active;
             off = 0x122;
             mask = ~0x40;
-            *(((u8 *)gWorld->slots[0]) + off) &= mask;
-            *(((u8 *)gWorld->slots[1]) + off) &= mask;
-            *(((u8 *)gWorld->slots[2]) + off) &= mask;
-            *(((u8 *)gWorld->slots[3]) + off) &= mask;
-            *(((u8 *)gWorld->slots[4]) + off) &= mask;
-            *(((u8 *)gWorld->slots[5]) + off) &= mask;
-            *(((u8 *)gWorld->slots[HERO_SLOT_A]) + off) &= mask;
-            *(((u8 *)gWorld->slots[HERO_SLOT_B]) + off) &= mask;
+            *((u8 *)gWorld->slots[0] + off) &= mask;
+            *((u8 *)gWorld->slots[1] + off) &= mask;
+            *((u8 *)gWorld->slots[2] + off) &= mask;
+            *((u8 *)gWorld->slots[3] + off) &= mask;
+            *((u8 *)gWorld->slots[4] + off) &= mask;
+            *((u8 *)gWorld->slots[5] + off) &= mask;
+            *((u8 *)gWorld->slots[HERO_SLOT_A] + off) &= mask;
+            *((u8 *)gWorld->slots[HERO_SLOT_B] + off) &= mask;
             ((struct FigFlags2C0 *)gWorld)->bit3 = 1;
         }
         else
@@ -829,7 +829,7 @@ void state_select_targets(struct FigObj *obj)
     *(u32 *)(cur + 0x34) = 0;
     for (i = 0; i < 8; i++)
     {
-        other = ((struct FigWorld *)gWorld)->list[i];
+        other = (u8 *)gWorld->slots[i];
         if (other + 8 != 0 && ((other[0x7E] & 6) == 2 || (other[0x7E] & 6) == 4))
         {
             anim_ensure_pose((struct AnimObj *)other);
@@ -842,7 +842,7 @@ void state_select_targets(struct FigObj *obj)
     ((struct FigFlags2C0 *)gWorld)->bit3 = 0;
     i = 0;
     gWorld->table31C[i++] = 0;
-    if (((u8 *)gWorld->fig[0]) != 0 && ((u8 *)gWorld->fig[1]) != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))
+    if ((u8 *)gWorld->fig[0] != 0 && (u8 *)gWorld->fig[1] != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))
         gWorld->table31C[i++] = 1;
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x234))
         gWorld->table31C[i++] = 3;
@@ -1035,9 +1035,9 @@ void figure_status_enter(struct StateOwner *owner)
     u32 paletteIndex;
     void (*copy)(u8 *, u8 *, u32);
 
-    if (((u8 *)gWorld->fig[0]) != 0 && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
+    if ((u8 *)gWorld->fig[0] != 0 && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
         return;
-    if (((u8 *)gWorld->fig[1]) != 0 && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
+    if ((u8 *)gWorld->fig[1] != 0 && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
         return;
     for (i = 0; i < 2; i++)
     {
