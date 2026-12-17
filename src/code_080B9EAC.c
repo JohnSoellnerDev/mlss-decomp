@@ -1,0 +1,79 @@
+#include "global.h"
+#include "ram_routines.h"
+#include "struct/hero_sprite.h"
+#include "struct/hero_sprite_bits.h"
+#include "struct/hero_data.h"
+#include "struct/hero_flag_bits.h"
+#include "struct/hero_mirror_bits.h"
+#include "struct/hero_cc_bits.h"
+#include "struct/world.h"
+#include "struct/hero_body.h"
+#include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_anim_start.h"
+#include "hero/pair_arrive.h"
+#include "hero/place_actions.h"
+#include "hero/sprite_fx.h"
+#include "system/agb_main.h"
+
+extern struct World *gWorld;
+extern u8 *gParty;
+
+/* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
+#define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
+
+/* HeroSprite.flags bit set once the sprite's current animation has finished. */
+#define HERO_SPRITE_ANIM_DONE 8
+
+/* HeroBody.flags bit the motion steppers set once the body has reached its target. */
+#define HERO_FLAG_MOTION_DONE 0x20
+
+/* sprite_set_action ids for a hero standing still, without and with a pose. */
+#define HERO_ACTION_STAND 0x2002
+#define HERO_ACTION_STAND_POSED 0x204F
+
+u32 mt19937_next(void);
+s32 rand_below(s32 range, u32 seed);
+
+/* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
+   partner and both heroes the same animation, partner and frame, and resets their counters. Then it
+   hands over to hero_pair_place_mirror and schedules the partner's pose task. Returns 1. */
+s32 hero_pair_start_c(struct HeroBody *body)
+{
+    struct HeroData *data;
+    struct HeroBody *heroA;
+    struct HeroBody *heroB;
+    struct HeroBody *partner;
+    const u8 *anim;
+    s32 pose;
+    u8 *poseRecord;
+    struct World *world;
+    u8 **party = &gParty;
+
+    data = body->data;
+    pose = data->poseIndex;
+    poseRecord = *party - (pose * 60 + 0x3C);
+    data->poseValue = *(u16 *)(poseRecord + 0x2A);
+    world = gWorld;
+    heroA = &world->slots[HERO_SLOT_A]->body;
+    heroB = &world->slots[HERO_SLOT_B]->body;
+    partner = body->partner;
+    heroB->partner = partner;
+    heroA->partner = partner;
+    anim = body->anim;
+    heroB->anim = (void *)anim;
+    heroA->anim = (void *)anim;
+    partner->unk50 = 0;
+    heroB->unk50 = 0;
+    heroA->unk50 = 0;
+    partner->frame = 0x100;
+    heroB->frame = 0x100;
+    heroA->frame = 0x100;
+    body->state = hero_pair_place_mirror;
+    heroB->count = 0;
+    heroA->count = 0;
+    schedule_pose_task((struct Actor *)partner);
+    return 1;
+}

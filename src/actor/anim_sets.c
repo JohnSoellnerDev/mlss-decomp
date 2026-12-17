@@ -1,19 +1,110 @@
+/* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown
+ * steps for their sets. */
+
 #include "global.h"
+#include "struct/actor_cands.h"
+#include "struct/actor_obj.h"
+#include "struct/actor_flags77.h"
+#include "struct/actor_cand.h"
+#include "struct/world.h"
+#include "struct/actor_part.h"
 #include "struct/actor_pose.h"
 #include "struct/flag_bits.h"
 #include "struct/flag_bits5.h"
-#include "struct/world.h"
-#include "struct/actor_obj.h"
-#include "actor/actor_motion.h"
+#include "structs.h"
+#include "actor/actor_candidates.h"
 #include "actor/anim_sets.h"
-#include "actor/link_anim.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-#include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
-#include "actor/actor_candidates.h"
-#include "struct/actor_part.h"
+#include "actor/actor_motion.h"
+#include "battle/partner_contact.h"
+
+extern struct World *gWorld;
+
+/* ActorPose.flags: the current animation has finished. */
+#define POSE_ANIM_DONE 0x08
+
+/* Once the actor's animation is done: plays action 3 and spawns object 0x4047 0x28 above each bro's target
+ * (gWorld->actors[6..7]), with action obj->timer and step_countdown_notify_or_place as its handler, linked into
+ * obj's children, each with effect 0x24C2. Then sound 0x119 and set_anim_04_place_part. */
+void spawn_actor_children(struct ActorObj *obj)
+{
+    struct ActorObj *children[2];
+    struct ActorCand *bro;
+    s32 i;
+
+    if (obj->pose->flags & POSE_ANIM_DONE)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        for (i = 0; i < 2; i++)
+        {
+            bro = (struct ActorCand *)((struct ActorCands *)gWorld)->actors[i + 6];
+            children[i] = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4047, bro->obj.part->targetX / 0x100,
+                                    bro->obj.part->targetY / 0x100, bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
+            sprite_set_action((struct SpriteObj *)children[i], obj->param9C, 0, 0);
+            children[i]->child = obj->child;
+            obj->child = children[i];
+            ((struct ActorFlags79 *)&children[i]->flags)->bit0 = 1;
+            ((struct ActorFlags77 *)&children[i]->flags77)->bit6 = 0;
+            ((struct ActorFlags77 *)&children[i]->flags77)->bit5 = 0;
+            children[i]->handler68 = (void (*)(struct ActorObj *))on_arrive;
+            children[i]->unk6C = obj->unk6C;
+            children[i]->owner = obj->owner;
+            obj_list_push_default((struct SpriteObj *)children[i]);
+            children[i]->handler58 = (void (*))(s32 (*)(struct ActorObj *, u32))step_countdown_notify_or_place;
+            children[i]->timer = obj->param9C;
+            children[i]->state = 0;
+            effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
+                            children[i]->posH / 0x100, children[i]);
+        }
+        set_slot_value(0x119, -1);
+        obj->state = set_anim_04_place_part;
+    }
+}
+
+/* Object type of the number sprite that counts down once a second (its action is the digit shown). */
+#define OBJ_COUNTDOWN_DIGIT 0x8031
+
+/* Once the actor's animation is done: plays action 5 and spawns a countdown digit 0x40 above its part's
+ * target, starting at obj->paramA0 and linked into obj's children; it counts down once a second
+ * (step_timer_anim_then_remove). The actor then waits in step_countdown_place_then_wait until paramA4 is
+ * cleared. */
+void spawn_child_8031(struct ActorObj *obj)
+{
+    s32 digitType = OBJ_COUNTDOWN_DIGIT;
+    struct ActorPart *part;
+    struct ActorObj *digit;
+    s32 x;
+    s32 y;
+    s32 h;
+
+    if ((obj->pose->flags & POSE_ANIM_DONE) != 0)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
+        part = obj->part;
+        x = part->targetX / 0x100;
+        y = part->targetY / 0x100;
+        h = part->targetH / 0x100;
+        digit = (struct ActorObj *)obj_spawn((struct PoolObj *)part, digitType, x, y, h + 0x40, 0, 1);
+        sprite_set_action((struct SpriteObj *)digit, obj->paramA0, 0, 0);
+        digit->child = obj->child;
+        obj->child = digit;
+        ((struct ActorFlags79 *)&digit->flags)->bit0 = 1;
+        ((struct ActorFlags77 *)&digit->flags77)->bit6 = 0;
+        ((struct ActorFlags77 *)&digit->flags77)->bit5 = 0;
+        digit->handler68 = (void (*)(struct ActorObj *))on_arrive;
+        digit->unk6C = obj->unk6C;
+        digit->owner = obj->owner;
+        digit->timer = obj->paramA0;
+        digit->param9C = 60;
+        digit->state = step_timer_anim_then_remove;
+        obj->paramA4 = 1;
+        obj->state = step_countdown_place_then_wait;
+        obj->paramA8 = 10;
+    }
+}
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
@@ -31,8 +122,6 @@ struct Hero
     u8 filler0[0x08];
     struct ActorObj body;
 };
-
-extern struct World *gWorld;
 extern u8 *gMathRoutines;
 extern const s32 gAimTargetX[];
 extern const s32 gAimTargetY[];
@@ -879,24 +968,5 @@ void set_anim_0e_save_timer(struct ActorObj *obj)
         obj->paramA8 = 0;
         obj->dh = 3;
         obj->state = step_link_or_countdown_a;
-    }
-}
-
-/* Once the pose's animation is over (flag 8), counts obj->wait down. When it runs out: takes
-   action 0xB, sets slot 0x89 to -1, places effect 0x2983 at the base, waits 0x3C more and moves
-   on to link_actor_pair_start. */
-void countdown_set_anim_0b_place_part(struct ActorObj *obj)
-{
-    if (obj->pose->flags & 8)
-    {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
-        {
-            sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
-            set_slot_value(0x89, -1);
-            place_effect_at_base(obj, 0x2983);
-            obj->timer = 0x3C;
-            obj->state = link_actor_pair_start;
-        }
     }
 }
