@@ -139,7 +139,6 @@ void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 struct Obj;
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 struct SceneObj;
-u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow);
 
 void obj_halt(struct Obj *obj, u8 entry);
 u32 obj_target_in_reach(struct Obj *obj, struct Obj *target);

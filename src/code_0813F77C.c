@@ -64,7 +64,7 @@ u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 struct MapTile;
 struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
-u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
+u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 
 
 void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
@@ -622,7 +622,7 @@ u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
         }
     }
     load_box_oriented(sensorBox, ent, 0x11, 0x1C);
-    if (boxes_overlap_oriented(sensorBox, ent, partner, sensorBox[4], sensorBox[5]) != 0)
+    if ((u8)boxes_overlap_oriented(sensorBox, (struct SceneObj *)ent, (struct SceneObj *)partner, sensorBox[4], sensorBox[5]) != 0)
     {
         return 1;
     }
@@ -915,7 +915,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
     if (wait->timer == 0)
     {
         load_box_oriented(box, ent, 0x11, 0x1C);
-        if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]) != 0)
         {
             if (sensor[4] != 0 && enemy_sensor_hit(ent, partner) != 0)
             {

@@ -91,7 +91,8 @@ struct Byte56
 
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-u8 boxes_overlap(s16 *bounds, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
+struct SceneObj;
+u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 struct MapTile;
 /* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
 struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
@@ -419,7 +420,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
     else
         target = *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
     obj_box_to_stack(box, (struct Enemy *)ent, 0x11, (u16)(ai->index + 0x22));
-    if (boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
+    if ((u8)boxes_overlap(box, (struct SceneObj *)ent, (struct SceneObj *)target, 0x7FFF, 0x7FFF) == 0)
         return;
     for (k = 0; k < sensor[1]; k++)
     {

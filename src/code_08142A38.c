@@ -178,7 +178,8 @@ s32 rand_below(s32 range, u32 seed);
 void wander_to_edge(struct Enemy *ent, s32 steps, s32 dist);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
-u8 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
+struct SceneObj;
+u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 void enemy_hop_state_runner(void);
 void enemy_hop_start_kick(void);
 void run_state_handler(void);
@@ -281,7 +282,7 @@ static inline u8 touching_partner(struct Owner *owner, struct Enemy *ent, struct
     }
     partner = ((struct Enemy **)owner)[idx + 10];
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if (!boxes_overlap_oriented(box, ent, partner, box[4], box[5]))
+    if (!(u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
     {
         return 0;
     }
@@ -654,7 +655,7 @@ u8 find_touching_partner(struct Owner *owner, struct Enemy *ent, struct Enemy **
     }
     partner = ((struct Enemy **)owner)[activeIdx + 10];
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if (!boxes_overlap_oriented(box, ent, partner, box[4], box[5]))
+    if (!(u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
     {
         return 0;
     }
@@ -957,7 +958,7 @@ u8 find_partner_in_box(struct Owner *owner, struct Enemy *ent, struct Enemy **ou
         *out = partner;
     }
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]))
+    if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
     {
         return 1;
     }
@@ -1171,7 +1172,7 @@ void enemy_contact_check_state(struct Owner *owner, struct Enemy *ent)
         box[1] = rec->detectBox[3] << 4;
         box[3] = rec->detectBox[4] << 4;
         box[5] = rec->detectBox[5] << 4;
-        if (boxes_overlap_oriented(box, ent, hero, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)hero, box[4], box[5]))
         {
             ent->state = enemy_enter_next_state;
             ent->stateNext = enemy_contact_state_handler;
@@ -1212,7 +1213,7 @@ void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out)
             box[1] = (s8)rec[0x39] << 4;
             box[3] = (s8)rec[0x3A] << 4;
             box[5] = (s8)rec[0x3B] << 4;
-            if (boxes_overlap_oriented(box, ent, hero, box[4], box[5]))
+            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)hero, box[4], box[5]))
             {
                 ent->state = enemy_run_handler_advance;
                 ent->stateNext = enemy_enter_contact_state;

@@ -124,7 +124,7 @@ u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
-u8 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
+u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 
 /* Once the sprite's current animation has finished (flags12 bit 3): picks one of four moves at
  * random, its kind from the u16 table at Enemy+0x108 (into unk239 and sprite->unk20) and its
@@ -213,7 +213,7 @@ void enemy_wait_spot_owner(struct Owner *owner, struct Enemy *ent)
                 box[1] = rec->unk1B << 4;
                 box[3] = rec->unk1C << 4;
                 box[5] = rec->unk1D << 4;
-                if (boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
+                if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)target, box[4], box[5]) != 0)
                 {
                     ent->unk198 = (void *)enemy_enter_queued_state;
                     ent->unk19C = (void *)enemy_chase_owner_step;
@@ -294,7 +294,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
             box[3] = *attackBox << 4;
             attackBox++;
             box[5] = *attackBox << 4;
-            if (boxes_overlap_oriented(box, ent, bro, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)bro, box[4], box[5]) != 0)
             {
                 *(void **)(ai + 0x140) = (void *)obj_state_run_advance;
                 *(void **)(ai + 0x144) = (void *)enemy_setup_wait;
@@ -406,7 +406,7 @@ void enemy_walk(struct Owner *owner, struct Enemy *ent, u32 *state_out)
             struct Partner *bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
 
             load_box_oriented(sightBox, ent, 0x11, 0x1C);
-            if (boxes_overlap_oriented(sightBox, ent, bro, sightBox[4], sightBox[5]) != 0)
+            if ((u8)boxes_overlap_oriented(sightBox, (struct SceneObj *)ent, (struct SceneObj *)bro, sightBox[4], sightBox[5]) != 0)
             {
                 ent->unk1D2 = *(u8 *)(ent->unk1D0 + (u32)rec + 0x26);
                 ent->sprite->animSpeed = *(u8 *)(ent->unk1D0 + (u32)rec + 0x22);
@@ -854,7 +854,7 @@ void enemy_wait_b_runner(struct Owner *owner, struct Enemy *ent)
             box[1] = rec->unk1B << 4;
             box[3] = rec->unk1C << 4;
             box[5] = rec->unk1D << 4;
-            if (boxes_overlap_oriented(box, ent, bro, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)bro, box[4], box[5]) != 0)
             {
                 ent->unk198 = (void *)enemy_setup_idle;
                 ent->unk19C = (void *)enemy_idle_runner;
@@ -930,7 +930,7 @@ void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
         sightBox[3] = *boxBytes << 4;
         boxBytes++;
         sightBox[5] = *boxBytes << 4;
-        if (boxes_overlap_oriented(sightBox, ent, bro, sightBox[4], sightBox[5]) != 0)
+        if ((u8)boxes_overlap_oriented(sightBox, (struct SceneObj *)ent, (struct SceneObj *)bro, sightBox[4], sightBox[5]) != 0)
         {
             *(void **)(ai + 0x140) = (void *)enemy_idle_update;
             *(void **)handlerSlot = (void *)obj_find_active_state;
@@ -1048,7 +1048,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
         sightBox[3] = *boxBytes << 4;
         boxBytes++;
         sightBox[5] = *boxBytes << 4;
-        if (boxes_overlap_oriented(sightBox, ent, bro, sightBox[4], sightBox[5]) == 0)
+        if ((u8)boxes_overlap_oriented(sightBox, (struct SceneObj *)ent, (struct SceneObj *)bro, sightBox[4], sightBox[5]) == 0)
         {
             *(void **)(ai + 0x140) = (void *)enemy_setup_idle;
         }

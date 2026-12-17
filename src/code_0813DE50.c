@@ -231,7 +231,7 @@ struct ZoneLocals
     s16 box[8];
 };
 
-u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Partner *b, s32 zAbove, s32 zBelow);
+u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 
 /* Enemy seek state: runs its current sub-state, then, once the unk1D4 countdown is over, looks for an
  * active party member inside the enemy's zone (its box words 4-7, in tiles) that also overlaps its
@@ -274,7 +274,7 @@ void seek_partner(void *ctx, struct Enemy *obj)
         bounds[1] = ((s8 *)rec)[0x1B] * 0x10;
         bounds[3] = ((s8 *)rec)[0x1C] * 0x10;
         bounds[5] = ((s8 *)rec)[0x1D] * 0x10;
-        if (boxes_overlap_oriented(bounds, obj, partner, bounds[4], bounds[5]) == 0)
+        if ((u8)boxes_overlap_oriented(bounds, (struct SceneObj *)obj, (struct SceneObj *)partner, bounds[4], bounds[5]) == 0)
         {
             return;
         }
@@ -325,7 +325,7 @@ void probe_contact_move(struct Owner *owner, struct Enemy *ent)
                 bounds[1] = ((s8 *)rec)[0x1B] * 0x10;
                 bounds[3] = ((s8 *)rec)[0x1C] * 0x10;
                 bounds[5] = ((s8 *)rec)[0x1D] * 0x10;
-                if (boxes_overlap_oriented(bounds, ent, partner, bounds[4], bounds[5]) != 0)
+                if ((u8)boxes_overlap_oriented(bounds, (struct SceneObj *)ent, (struct SceneObj *)partner, bounds[4], bounds[5]) != 0)
                 {
                     move_toward_partner(owner, ent, ent->unk1A0);
                     ent->unk198 = obj_state_run_advance;

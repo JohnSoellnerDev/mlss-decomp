@@ -65,7 +65,8 @@ enum Dir8
 
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-u8 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
+struct SceneObj;
+u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
@@ -482,7 +483,7 @@ void active_hit_state(struct Owner *owner, struct Enemy *ent, void **nextState)
         box[1] = rect[0x1D] << 4;
         box[3] = rect[0x1E] << 4;
         box[5] = rect[0x1F] << 4;
-        if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]) == 0)
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]) == 0)
         {
             *nextState = (void *)setup_random_offset_state;
         }
@@ -972,7 +973,7 @@ void timer_overlap_state(struct Owner *owner, struct Enemy *obj)
             box[1] = rect[0x1B] << 4;
             box[3] = rect[0x1C] << 4;
             box[5] = rect[0x1D] << 4;
-            if (boxes_overlap_oriented(box, obj, target, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)obj, (struct SceneObj *)target, box[4], box[5]) != 0)
             {
                 obj->unk198 = advance_to_next_state;
                 obj->unk19C = aim_and_check_overlap;
@@ -1039,7 +1040,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
         box[3] = hitRect[0] << 4;
         hitRect++;
         box[5] = hitRect[0] << 4;
-        if (boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
+        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)target, box[4], box[5]) != 0)
         {
             sub->update = (void *)random_branch_state;
             sub->update2 = (void *)enter_state_d6dc;
@@ -1100,7 +1101,7 @@ void timer_overlap_state_b(struct Owner *owner, struct Enemy *obj)
                 bp[1] = rect[0x1B] << 4;
                 bp[3] = rect[0x1C] << 4;
                 bp[5] = rect[0x1D] << 4;
-                if (boxes_overlap_oriented(bp, obj, target, bp[4], bp[5]) != 0)
+                if ((u8)boxes_overlap_oriented(bp, (struct SceneObj *)obj, (struct SceneObj *)target, bp[4], bp[5]) != 0)
                 {
                     obj->unk198 = advance_to_next_state;
                     obj->unk19C = aim_and_box_state;
@@ -1177,7 +1178,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
             box[1] = rect[0x33] << 4;
             box[3] = rect[0x34] << 4;
             box[5] = rect[0x35] << 4;
-            if (boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)target, box[4], box[5]) != 0)
             {
                 sub->update = (void *)random_branch_state;
                 sub->update2 = (void *)enter_state_d8f4;
@@ -1220,7 +1221,7 @@ void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
             box[1] = rect[0x1B] << 4;
             box[3] = rect[0x1C] << 4;
             box[5] = rect[0x1D] << 4;
-            if (boxes_overlap_oriented(box, obj, target, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)obj, (struct SceneObj *)target, box[4], box[5]) != 0)
             {
                 ((struct Flags1D6Bits *)&obj->unk1D6)->bit0 = 0;
                 ((struct Flags1D6Bits *)&obj->unk1D6)->bit1 = 1;

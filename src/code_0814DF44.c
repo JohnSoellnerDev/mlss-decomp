@@ -167,7 +167,7 @@ void run_state_handler(void);
 struct Obj;
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 struct SceneObj;
-u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow);
+u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 void tick_store(void);
 void obj_roll_spawn(void);
 u32 cpu_set(void *src, void *dst, u32 control);

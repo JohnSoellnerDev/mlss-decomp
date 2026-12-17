@@ -132,7 +132,8 @@ void enemy_step_wait(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *out);
-u8 boxes_overlap(s16 *box, struct Enemy *ent, struct Partner *other, s32 zAbove, s32 zBelow);
+struct SceneObj;
+u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 void clear_obj_flags(void *obj);
 void enemy_zone_pick(void);
@@ -653,7 +654,7 @@ void enemy_bump_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
         {
             brother = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
             obj_box_mirror_to_stack(box, ent, 0x14, 0x22);
-            if (boxes_overlap(box, ent, brother, 0x7ff, 0x7fff) != 0)
+            if ((u8)boxes_overlap(box, (struct SceneObj *)ent, (struct SceneObj *)brother, 0x7ff, 0x7fff) != 0)
             {
                 if (enemy_companion_hit(owner, ent) != 0)
                 {
@@ -751,7 +752,7 @@ void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
         partnerIdx = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
     partner = ((struct Partner **)((u8 *)owner + 0x28))[partnerIdx];
     obj_box_mirror_to_stack(probe.box, enemy, 0x14, 0x26);
-    if (boxes_overlap(probe.box, enemy, partner, 0x7FFF, 0x7FFF) == 0)
+    if ((u8)boxes_overlap(probe.box, (struct SceneObj *)enemy, (struct SceneObj *)partner, 0x7FFF, 0x7FFF) == 0)
         nextState = (u32)enemy_hop_start;
     else
     {

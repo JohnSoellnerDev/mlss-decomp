@@ -280,7 +280,12 @@ fail:
 /* True when self's box overlaps other in x, y and z. extents holds the box's left, right,
  * front and back reach from self's position (in 8.8 fixed point); zAbove and zBelow are the
  * z margins over self's top and under its bottom (dz is added to z for both). */
-u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow)
+u32 boxes_overlap(extents, self, other, zAbove, zBelow)
+    s16 *extents;
+    struct SceneObj *self;
+    struct SceneObj *other;
+    s16 zAbove;
+    s16 zBelow;
 {
     if (self->x / 0x100 - extents[0] <= other->x / 0x100 && self->x / 0x100 + extents[1] >= other->x / 0x100
         && self->y / 0x100 - extents[3] <= other->y / 0x100 && self->y / 0x100 + extents[2] >= other->y / 0x100
@@ -295,7 +300,12 @@ u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s
 /* True when object a's box, turned to the way a faces, overlaps object b in x, y and z.
  * hitBox holds the four extents in the order the facing table gives; the z test uses
  * zAbove over a's top and zBelow under its bottom (dz is added to z for both). */
-u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s16 zAbove, s16 zBelow)
+u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
+    s16 *hitBox;
+    struct SceneObj *self;
+    struct SceneObj *other;
+    s16 zAbove;
+    s16 zBelow;
 {
     s16 left;
     s16 right;
