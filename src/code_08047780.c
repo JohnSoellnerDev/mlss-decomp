@@ -1,29 +1,13 @@
 #include "global.h"
+#include "menu/menu_objects.h"
 #include "structs.h"
 #include "struct/field_obj.h"
+#include "struct/field_sub.h"
 #include "field/obj_flags.h"
+#include "scene/obj_blocks.h"
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
-
-/* The object's main sprite */
-struct FieldSub
-{
-    u16 x;     /* screen px */
-    u16 y;
-    u8 filler04[0x8];
-    u16 unk0C;
-    u16 depth; /* sort key: (layer << 12) | (0x800 - y px), or 0xFFFF */
-    u8 filler10[0x1];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x1];
-    u16 mask14;    /* bit per sprite slot the object uses */
-    u8 filler16[0x9];
-    u8 unk1F;
-    u8 unk20;
-    u8 unk21; /* record group the sub's sprite attributes are loaded from (obj_load_record) */
-};
 
 struct FieldData
 {
@@ -53,12 +37,8 @@ struct FieldBits212
     u16 high : 7;
 };
 
-struct MenuObj;
-void menu_entry_mark_1(struct MenuObj *obj, u8 index);
-void menu_entry_mark_2(struct MenuObj *obj, u8 index);
 struct MenuTable;
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
-void obj_queue_update();
 struct ObjNode;
 struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
 extern const u8 gObjBaseClass[];
@@ -388,7 +368,7 @@ u32 obj_set_move_params(struct FieldObj *obj, u32 mode, u16 angle, s32 dir, u16 
 {
     if (mode == 2 && angle == 0)
         return 0;
-    obj->axisEBase = obj->sub->unk0C;
+    obj->axisEBase = obj->sub->rotation;
     if (dir >= 0)
         dir = 1;
     else
@@ -654,7 +634,7 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
 /* Syncs the object's sub-sprite when it has an entry (unk222 not 0xFF): sets flags20F |= 2,
  * queues the sub-sprite's update with that flag byte, copies the entry's mode into the sub's
  * unk12 bits, and reallocates the sprite entry when the object's entry key is set (flags20E bit 6). */
-void obj_sync_sprite_link(struct FieldObj *obj, u32 unused1, u32 unused2, u32 c)
+void obj_sync_sprite_link(struct FieldObj *obj)
 {
     u32 mode;
 
@@ -662,7 +642,7 @@ void obj_sync_sprite_link(struct FieldObj *obj, u32 unused1, u32 unused2, u32 c)
     {
         set_u8_bits(&obj->flags20F, 2);
         mode = (((u32)obj->sub->unk12) << 29) >> 30;
-        obj_queue_update(obj->sub, 0x294, &obj->flags20F, c);
+        obj_queue_update((struct ObjNode *)obj->sub);
         ((struct FieldBits12 *)&obj->sub->unk12)->mid2 = mode;
         if (((struct FieldBit6 *)&obj->flags20E)->bit6 != 0)
             obj_alloc_entry(obj, 0xFF);
@@ -908,8 +888,8 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
                 obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
                 sy = (obj->posY - obj->unk14) / 0x100 - (s16)camY - 3;
                 obj->screenY = sy;
-                obj->sub->x = obj->screenX + (s8)obj->unk23A;
-                obj->sub->y = obj->screenY - obj->unk18 / 0x100 + ((s8)obj->unk23B + 4);
+                obj->sub->posX = obj->screenX + (s8)obj->unk23A;
+                obj->sub->posY = obj->screenY - obj->unk18 / 0x100 + ((s8)obj->unk23B + 4);
                 obj->sub->depth = 0xFFFF;
                 obj->unkA = 0;
             }
@@ -924,8 +904,8 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
     {
         if ((obj->unk353 & 1) != 0)
         {
-            obj->attr->x = obj->sub->x + (s8)obj->attrOfsX;
-            obj->attr->y = obj->sub->y + (s8)obj->attrOfsY;
+            obj->attr->x = obj->sub->posX + (s8)obj->attrOfsX;
+            obj->attr->y = obj->sub->posY + (s8)obj->attrOfsY;
             obj->attr->depth = obj->sub->depth + (s8)obj->attrOfsDepth;
             ((struct FieldBits1F *)&obj->attr->unk1F)->lo = (((u32)obj->sub->unk1F << 30) >> 30);
         }
@@ -943,7 +923,7 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16
         obj->attr = (struct FieldAttrEntry *)create_obj_de4(0, obj->attrSpriteId, 1, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, -1, (void (*)(void *, s32))0, 0);
         obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, obj->savedFrame, (void (*)(void *, s32))0, 0);
-        obj_queue_update(obj->attr);
+        obj_queue_update((struct ObjNode *)obj->attr);
         ((struct FieldBit6 *)&obj->attr->unk11)->bit6 = (((u32)obj->savedAttrFlags << 30) >> 31);
         ((struct FieldBits1F *)&obj->attr->unk1F)->lo = (((u32)obj->savedAttrFlags << 28) >> 30);
         ((struct FieldBits1F *)&obj->attr->unk1F)->hi = (((u32)obj->savedAttrFlags << 26) >> 30);

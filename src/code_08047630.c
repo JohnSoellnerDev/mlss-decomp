@@ -1,4 +1,5 @@
 #include "global.h"
+#include "menu/menu_objects.h"
 #include "ram_routines.h"
 #include "struct/obj_class.h"
 #include "struct/sub_bits12.h"
@@ -145,9 +146,6 @@ struct StateBits214
     u8 bit7 : 1;
 } __attribute__((packed));
 
-struct MenuObj;
-void menu_entry_mark_1(struct MenuObj *obj, u8 index);
-void menu_entry_mark_2(struct MenuObj *obj, u8 index);
 struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 

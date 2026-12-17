@@ -48,7 +48,7 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj);
 void obj_reset_move_state(struct FieldObj *obj);
 void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 unk262, u32 unk264, u32 unk266);
 void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
-void obj_sync_sprite_link(struct FieldObj *obj, u32 unused1, u32 unused2, u32 c);
+void obj_sync_sprite_link(struct FieldObj *obj);
 void obj_set_base_table(struct FieldObj *obj, u32 flags);
 struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index);
 void obj_select_state_code(struct FieldObj *obj, u32 mode);

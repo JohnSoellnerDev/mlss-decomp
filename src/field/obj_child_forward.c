@@ -781,12 +781,12 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
 }
 
 // Syncs obj's sprite link, then runs the update of its attached child if the child is active.
-void forward_child_flag_20(u8 *obj, u32 unused1, u32 unused2, u32 c)
+void forward_child_flag_20(u8 *obj)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_sync_sprite_link((struct FieldObj *)obj, unused1, unused2, c);
+    obj_sync_sprite_link((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {

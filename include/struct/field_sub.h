@@ -6,8 +6,8 @@
 /* the sprite drawn for a FieldObj; scales are 8.8 fixed point */
 struct FieldSub
 {
-    s16 posX;
-    s16 posY;
+    u16 posX;
+    u16 posY;
     u16 scaleX; /* sprite scale, applied before the rotation */
     u16 scaleY;
     u16 postScaleX; /* screen scale, applied after the rotation */
