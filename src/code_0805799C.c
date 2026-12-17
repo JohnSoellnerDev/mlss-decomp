@@ -387,7 +387,14 @@ extern const u8 gMapObjBufA8Tag[];
 extern const u8 gMapObjBuf9cTag[];
 extern const u8 gMapObjBufA0Tag[];
 void map_obj_draw_load_map_state(void *obj, u16 cfg);
-struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *extra)
+struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
+    struct MapLayers *obj;
+    u8 kind;
+    u8 *data;
+    u16 selector;
+    u16 x;
+    u16 y;
+    void *extra;
 {
   void **buf94;
   void **buf98;

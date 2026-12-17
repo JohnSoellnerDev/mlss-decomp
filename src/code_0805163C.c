@@ -1,4 +1,7 @@
 #include "global.h"
+#include "field/map_loader.h"
+#include "menu/menu_objects.h"
+#include "struct/obj_lists.h"
 #include "structs.h"
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
@@ -202,11 +205,8 @@ extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
 void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
 struct MenuTable;
-void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-u8 sub_obj_running(void *menu);
 struct MapObj;
 void obj_release_parts(struct MapObj *obj, u32 mode);
-void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 
 
 /* state bits of an object and the link flags that update them */
@@ -259,9 +259,9 @@ extern const u8 gObjAttachedChildClass[];
 extern const u8 gObjFlagsClass[];
 extern const u8 gObjStateClass[];
 
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern u32 (*gUnk_03000D48)();
+extern u32 (*gUnk_03000D4C)();
+extern struct ObjLists gUnk_0203FFB8;
 
 static inline void obj_base_teardown(u8 *obj, u32 flags)
 {
@@ -276,8 +276,6 @@ extern const u16 gSpriteSelectAnimTable[];
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
-struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
-void *map_obj_start(void *obj, u32 a, u8 *table, u32 c, s32 x, s32 y, void *d);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
 extern u8 gWindowCreateBlockTag[];
@@ -328,7 +326,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
     set_flag_2_2(fader);
-    map = map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, (u8 *)gWindowCreateSpriteTag,
+    map = (u8 *)map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, (u8 *)gWindowCreateSpriteTag,
                         window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
     *(struct MapWindow **)(map + 0x14) = window;
@@ -401,7 +399,7 @@ void window_state_step(struct MapWindow *window)
         ((struct WinHead *)window)->state = 3;
         break;
     case 3:
-        if (sub_obj_running(window->fader) == 0) /* faded in */
+        if ((u8)sub_obj_running((struct MenuTable *)window->fader) == 0) /* faded in */
         {
             ((struct WinHead *)window)->state = 4;
         }
@@ -424,7 +422,7 @@ void window_state_step(struct MapWindow *window)
         scene_update_sprites((u8 *)window);
         break;
     case 5:
-        if (sub_obj_running(window->fader) != 0) /* still fading out */
+        if ((u8)sub_obj_running((struct MenuTable *)window->fader) != 0) /* still fading out */
         {
             break;
         }
@@ -506,16 +504,13 @@ void obj_emit_oam(void)
 {
     struct Sys *base;
     u32 *oamPtr;
-    struct ListHeadX *list;
     u32 oam;
 
     base = &gSys;
     oamPtr = (u32 *)&base->oamCur;
     oam = *oamPtr;
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
-        ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
-    list = (struct ListHeadX *)gUnk_0203FFB8;
-    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oam);
+    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
+    oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
     *oamPtr = oam;
 }

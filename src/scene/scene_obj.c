@@ -603,17 +603,17 @@ void obj_teardown_subs(struct SceneObj *obj, u32 flags)
 }
 
 void map_view_transition_step(void *view);
+struct MapLayers *map_obj_start(struct MapLayers *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *extra);
+void obj_set_scroll_target(void *map, u16 x, u16 y);
 void *table_083b0dac(u16 id);
 void init_obj_bg_layers(void *map);
 void set_flags_2_3(void *p);
 struct MapLayers;
-struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *extra);
 void *clear_byte_0a(void *p);
 void copy_track_limits(void *map, u16 track, u16 *outA, u16 *outB);
 u32 read_varlen_plus1(const void *src);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
-void obj_set_scroll_target(void *map, u16 x, u16 y);
 void slot_set_mode(u32 slot, u32 volume, u8 frames);
 void slot_reset(u32 id);
 u8 slot_bit_test(u32 slot);

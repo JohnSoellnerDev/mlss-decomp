@@ -12,7 +12,7 @@ struct TrackObj;
 
 /* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3 edits and palette upload. */
 
-struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *extra);
+struct MapLayers *map_obj_start(struct MapLayers *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *extra);
 void obj_release_parts(struct MapObj *obj, u32 mode);
 void init_obj_bg_layers(u8 *obj);
 u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y);
