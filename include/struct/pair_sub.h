@@ -4,6 +4,8 @@
 #include "global.h"
 #include "structs.h"
 
+struct PairSprite;
+
 /* PairSub.type26: bits 0-1 flags, bits 4-5 the collision layers the object stands on */
 struct PairSubType26Bits
 {
@@ -34,7 +36,9 @@ struct PairSub
     struct DirByte dir24; /* bits 0-2: facing (0-7) */
     u8 filler25;
     union PairSubType26 type26;
-    u8 filler27[0x34 - 0x27];
+    u8 filler27[0x29 - 0x27];
+    s8 unk29;
+    u8 filler2A[0x34 - 0x2A];
     s32 unk34; /* saved X */
     s32 unk38; /* saved Y */
     s32 unk3C;
@@ -102,7 +106,8 @@ struct PairSub
     u8 flags35B;
     u8 filler35C[0x368 - 0x35C];
     u8 *frames;
-    u8 filler36C[0x388 - 0x36C];
+    struct PairSprite *attached36C; /* a sprite drawn with the part */
+    u8 filler370[0x388 - 0x370];
     struct PairSub *partner;
 };
 

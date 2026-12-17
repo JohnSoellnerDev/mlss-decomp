@@ -21,6 +21,7 @@
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
 #include "field/obj_move.h"
+#include "struct/pair_sub.h"
 
 struct ByteBit6
 {
@@ -34,71 +35,6 @@ struct HalfBit7
     u16 lo : 7;
     u16 bit7 : 1;
     u16 hi : 8;
-};
-
-struct PairSub
-{
-    u8 filler0[2];
-    u8 dir2;
-    u8 filler3;
-    u16 state4;
-    u8 filler6[0xC - 6];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;              /* height above posZ */
-    u8 filler1C[0x24 - 0x1C];
-    u16 input24;
-    u16 input26;
-    u8 filler28;
-    s8 unk29;
-    u8 filler2A[0x34 - 0x2A];
-    s32 unk34;              /* saved posX, posY, posZ, unk18 */
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    u8 filler44[0x54 - 0x44];
-    u8 unk54;
-    u8 filler55[0x20B - 0x55];
-    u8 flags20B;
-    u8 flags20C;
-    u8 flags20D;
-    u8 filler20E[0x20F - 0x20E];
-    u8 flags20F;
-    u8 flags210;
-    u8 filler211;
-    u8 flags212;
-    u8 filler213;
-    u8 state214;
-    u8 filler215[0x23B - 0x215];
-    u8 unk23B;
-    u8 filler23C[0x23E - 0x23C];
-    u16 move23E;            /* copies of PairObj.move100 */
-    u8 filler240[0x258 - 0x240];
-    s32 unk258;
-    u8 filler25C[0x260 - 0x25C];
-    u16 move260;
-    u8 filler262[0x294 - 0x262];
-    struct PairSprite *sprite294;
-    u8 filler298[0x338 - 0x298];
-    struct PairVtbl *vt338;
-    u8 filler33C[0x33E - 0x33C];
-    s8 index33E;
-    u8 filler33F[0x351 - 0x33F];
-    u8 flags351;
-    u8 mode352;
-    u8 filler353[0x355 - 0x353];
-    s8 flags355;
-    u8 filler356[0x358 - 0x356];
-    u8 flags358;
-    u8 filler359;
-    u8 flags35A;
-    u8 flags35B;
-    u8 filler35C[0x368 - 0x35C];
-    struct PairFrames *frames368;
-    struct PairSprite *attached36C;
-    u8 filler370[0x388 - 0x370];
-    struct PairSub *partner388;
 };
 
 struct PairObj
@@ -184,7 +120,7 @@ struct Bits3
     u8 rest : 5;
 };
 
-/* PairPart.input24 read as a halfword: a two-bit field at bit 7 */
+/* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */
 struct Input24Half
 {
     u32 lo : 7;
@@ -291,35 +227,35 @@ void pair_state_step(struct PairObj *obj)
         {
             struct PairSub *jumper = *slot;
 
-            if (jumper->posZ + jumper->unk18 < obj->subA->posZ + obj->subA->unk18)
-                jumper->unk18 = obj->subA->posZ + obj->subA->unk18 - jumper->posZ;
+            if (jumper->posZ + jumper->posZB < obj->subA->posZ + obj->subA->posZB)
+                jumper->posZB = obj->subA->posZ + obj->subA->posZB - jumper->posZ;
         }
         slotB = &obj->subB;
-        sprite = (*slotB)->sprite294;
+        sprite = (struct PairSprite *)(*slotB)->sprite;
         if (sprite->unk2A == obj->flagsFB >> 3)
         {
             if (sprite->unk23 == 3)
             {
                 struct PairSub **slotA = &obj->subA;
 
-                ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 4;
+                ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 4;
                 obj_set_id((struct UnitObj *)(*slotA), 0x1042);
             }
-            if ((*slotB)->sprite294->unk23 == 6)
+            if (((struct PairSprite *)(*slotB)->sprite)->unk23 == 6)
             {
                 struct PairSub **slotA = &obj->subA;
 
-                ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 3;
+                ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 3;
                 obj_set_id((struct UnitObj *)(*slotA), 0x1043);
                 ((struct ByteBit6 *)&(*slotA)->mode352)->bit6 = 1;
             }
-            obj->subA->sprite294->half6 = gTableKindHalf[(*slotB)->sprite294->unk23];
+            ((struct PairSprite *)obj->subA->sprite)->half6 = gTableKindHalf[((struct PairSprite *)(*slotB)->sprite)->unk23];
         }
         slot = &obj->subB;
-        if (!((*slot)->sprite294->flags12 & 8))
+        if (!(((struct PairSprite *)(*slot)->sprite)->flags12 & 8))
             break;
         obj->timer26E = 20;
-        obj_load_record((struct RecObj *)(*slot)->sprite294, (*slot)->sprite294->byte21 + 5, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct RecObj *)(struct PairSprite *)(*slot)->sprite, ((struct PairSprite *)(*slot)->sprite)->byte21 + 5, 0, (void (*)(void *, s32))0, 0);
         subB = *slot;
         subA = obj->subA;
         subA->state4 = 0x3C;
@@ -339,7 +275,7 @@ void pair_state_step(struct PairObj *obj)
         if (--obj->timer26E != 0)
             break;
         slotB = &obj->subB;
-        ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
+        ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
         obj_set_id((struct UnitObj *)(*slotB), 0x1001);
         subB = *slotB;
         slotA = &obj->subA;
@@ -350,7 +286,7 @@ void pair_state_step(struct PairObj *obj)
         subA->move260 = move;
         subB->move260 = move;
         ((struct ByteBit6 *)&(*slotB)->flags212)->bit6 = 0;
-        (*slotA)->sprite294->half6 = 0x100;
+        ((struct PairSprite *)(*slotA)->sprite)->half6 = 0x100;
         ((struct ByteBit6 *)&(*slotB)->flags20D)->bit6 = 0;
         if (!(((u8 *)obj)[0x209] & 0x40))
             contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
@@ -366,7 +302,7 @@ void pair_state_step(struct PairObj *obj)
         struct PairSub **slot;
 
         slot = &obj->subB;
-        if ((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slot)) == 0 && (*slot)->unk18 == 0) || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
+        if ((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slot)) == 0 && (*slot)->posZB == 0) || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
         {
             struct PairSub **slotA;
             struct PairSub **slotB;
@@ -442,7 +378,7 @@ void pair_state_step(struct PairObj *obj)
             obj_scan_contacts((struct TileObj *)ledger, (struct TileObj **)((u8 *)obj + 0x30), obj->range10B - 2);
             if (obj_probe_ledge((struct LedgeObj *)ledger) != 0)
             {
-                struct PairFrames *frames = ledger->frames368;
+                struct PairFrames *frames = (struct PairFrames *)ledger->frames;
 
                 if (frames->byte0 != 7)
                     ((struct Lo7Bits *)&frames->byte16)->lo7 |= 1;
@@ -459,7 +395,7 @@ void pair_state_step(struct PairObj *obj)
         pair_call_entry_routine(obj, (struct PairSub *)(*slot));
         obj_advance_motion((struct FieldObj *)(*slot));
         sub = *slot;
-        entry = &sub->vt338->step68;
+        entry = &((struct PairVtbl *)sub->routines)->step68;
         entry->fn((u8 *)sub + entry->offset);
         update_linked_pos((struct Obj *)(*slot), (struct Obj **)obj->entries, 0, 0);
         switch ((s16)(*slot)->state4)
@@ -471,19 +407,19 @@ void pair_state_step(struct PairObj *obj)
 
             slotB = &obj->subB;
             subB = *slotB;
-            if (subB->unk258 < 0)
+            if (subB->moveLeft258 < 0)
             {
                 obj->subA->state4 = 0x41;
                 subB->state4 = 0x41;
             }
             subB = *slotB;
-            if ((((struct Input24Half *)&subB->input24)->b7 & 1) || (((struct Input24Bits *)&subB->input24)->b15 & 1))
+            if ((((struct Input24Half *)&subB->dir24)->b7 & 1) || (((struct Input24Bits *)&subB->dir24)->b15 & 1))
             {
                 obj->subA->state4 = 0x43;
                 subB->state4 = 0x43;
                 obj_finish_move_step((struct FieldObj *)(*slotB));
             }
-            else if (subB->input24 & 0x7878)
+            else if (*(u16 *)&subB->dir24 & 0x7878)
             {
                 obj->subA->state4 = 0x42;
                 subB->state4 = 0x42;
@@ -508,10 +444,10 @@ void pair_state_step(struct PairObj *obj)
             contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)obj->pixX, (s16)obj->pixY, 0,
                 (obj->flagsFB & PAIR_SLOW_JUMP) ? 18 : 12);
             slotA = &obj->subA;
-            (*slotA)->unk23B = 0;
+            (*slotA)->field23B = 0;
             slotB2 = &obj->subB;
             ((struct Move20CBits *)&(*slotB2)->flags20C)->kind = 1;
-            ((struct Lo3Bits *)&(*slotB2)->state214)->lo3 = 2;
+            ((struct Lo3Bits *)&(*slotB2)->stateBits214)->lo3 = 2;
             subB = *slotB2;
             subA = *slotA;
             subA->state4 = 0x44;
@@ -523,7 +459,7 @@ void pair_state_step(struct PairObj *obj)
         {
             struct PairSub *subB = obj->subB;
 
-            if (subB->unk258 < 0)
+            if (subB->moveLeft258 < 0)
             {
                 subB->state4++;
                 obj->subA->state4++;
@@ -546,7 +482,7 @@ void pair_state_step(struct PairObj *obj)
 
             slotB = &obj->subB;
             subB = *slotB;
-            if (subB->unk18 > 0 && subB->unk29 == -1)
+            if (subB->posZB > 0 && subB->unk29 == -1)
                 break;
             slotA = &obj->subA;
             subA = *slotA;
@@ -560,7 +496,7 @@ void pair_state_step(struct PairObj *obj)
             subA3 = *slotA;
             ((struct HalfBit6 *)&subA3->flags351)->bit6 = 0;
             ((struct HalfBit6 *)&subB3->flags351)->bit6 = 0;
-            ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
+            ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
             obj_finish_move_step((struct FieldObj *)(*slotB));
             subB4 = *slotB;
             subA4 = *slotA;
@@ -595,17 +531,17 @@ void pair_state_step(struct PairObj *obj)
  */
 void sub_08034710(struct PairObj *obj, struct PairSub *sub)
 {
-    obj_set_active((struct FieldObj *)obj->entries[sub->index33E], 0);
-    obj_set_sprite_link((struct FieldObj *)obj->entries[sub->index33E], 0);
-    obj->entryIdx26A = sub->index33E;
+    obj_set_active((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
+    obj_set_sprite_link((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
+    obj->entryIdx26A = sub->entryIndex33E;
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    sub->frames368->byte0 = 9;
+    ((struct PairFrames *)sub->frames)->byte0 = 9;
     sub->state4 = 0x46;
     sub->flags351 |= 0x40;
     if ((obj->flags208 & 0x10) != 0)
     {
-        sub->partner388->frames368->byte0 = 9;
-        sub->partner388->flags351 |= 0x40;
+        ((struct PairFrames *)sub->partner->frames)->byte0 = 9;
+        sub->partner->flags351 |= 0x40;
     }
     ((struct BitsB4 *)&sub->flags35B)->bit4 = 0;
     ((struct BitsB4 *)&sub->flags35B)->bit6 = 1;
@@ -615,9 +551,9 @@ void sub_08034710(struct PairObj *obj, struct PairSub *sub)
     sub->flags351 |= 0x80;
     ((u8 *)obj)[0x20B] |= 0x80;
     ((struct BitsLo6 *)&sub->mode352)->bit6 = 0;
-    sub->posX = obj->entries[sub->index33E]->posX;
-    sub->posY = obj->entries[sub->index33E]->posY;
-    sub->flags355 = 4;
+    sub->posX = obj->entries[sub->entryIndex33E]->posX;
+    sub->posY = obj->entries[sub->entryIndex33E]->posY;
+    sub->field355 = 4;
     obj_set_id((struct UnitObj *)sub, 0x1045);
     ((struct BitsMid246 *)&obj->state246)->mid = 4;
     pair_turn_and_sample((struct SceneObj *)obj, 0);
@@ -638,7 +574,7 @@ void sub_08034884(struct PairObj *pair, struct PairSub *part)
         {
             pair_shift_advance(pair, 2);
         }
-        ((struct BitsLo6 *)&part->partner388->flags351)->bit6 = 1;
+        ((struct BitsLo6 *)&part->partner->flags351)->bit6 = 1;
     }
     obj_set_id((struct UnitObj *)part, 0x1002);
     motion_obj_set_move_target((struct FieldObj *)part, 0x18, 0x75, pair->move100);
@@ -682,11 +618,11 @@ void set_sub_pair_state_49(struct PairObj *obj)
     ((struct Bit3Byte *)&subA3->flags358)->bit3 = 1;
     ((struct Bit3Byte *)&subB3->flags358)->bit3 = 1;
     ((struct BitsLo5 *)&(*slotB)->flags20D)->bit5 = 1;
-    ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 4;
+    ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)(*slotB), 0x1025);
-    ((struct ModeBits *)&(*slotB)->sprite294->flags12)->mode = 1;
+    ((struct ModeBits *)&((struct PairSprite *)(*slotB)->sprite)->flags12)->mode = 1;
     ((struct ByteBit6 *)&(*slotB)->flags212)->bit6 = 1;
-    (*slotB)->sprite294->prio20 = (obj->flagsFB >> 3) << ((((u32)((u8 *)obj)[0x20A]) << 30) >> 31);
+    ((struct PairSprite *)(*slotB)->sprite)->prio20 = (obj->flagsFB >> 3) << ((((u32)((u8 *)obj)[0x20A]) << 30) >> 31);
     ((u8 *)obj)[0x20B] |= 0x80;
     set_slot_value(0x3C, -1);
 }
@@ -721,8 +657,8 @@ void sub_08034A70(struct PairObj *obj)
     obj->pixY = (*slotB)->posY / 0x100;
     obj->relX = obj->pixX - (*slotA)->posX / 0x100;
     obj->relY = obj->pixY - (*slotA)->posY / 0x100;
-    framesB = (*slotB)->frames368;
-    framesA = (*slotA)->frames368;
+    framesB = (struct PairFrames *)(*slotB)->frames;
+    framesA = (struct PairFrames *)(*slotA)->frames;
     framesA->byte0 = 10;
     framesB->byte0 = 10;
     subB = *slotB;
@@ -773,17 +709,17 @@ void pair_state_a_49_4c(struct PairObj *obj)
         {
             struct PairSub *jumper = *bSlot;
 
-            if (jumper->posZ + jumper->unk18 < obj->subA->posZ + obj->subA->unk18)
-                jumper->unk18 = obj->subA->posZ + obj->subA->unk18 - jumper->posZ;
+            if (jumper->posZ + jumper->posZB < obj->subA->posZ + obj->subA->posZB)
+                jumper->posZB = obj->subA->posZ + obj->subA->posZB - jumper->posZ;
         }
         slotB = &obj->subB;
-        bSprite = (*slotB)->sprite294;
+        bSprite = (struct PairSprite *)(*slotB)->sprite;
         if (bSprite->unk23 != 3)
             break;
         if (bSprite->unk2A > (u32)(obj->flagsFB >> 3))
             break;
         obj->timer26E = 20;
-        obj_load_record((struct RecObj *)(*slotB)->sprite294, (*slotB)->sprite294->byte21 + 10, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct RecObj *)(struct PairSprite *)(*slotB)->sprite, ((struct PairSprite *)(*slotB)->sprite)->byte21 + 10, 0, (void (*)(void *, s32))0, 0);
         slotA = &obj->subA;
         obj_set_id((struct UnitObj *)(*slotA), 0x1002);
         obj_setup_aux_1045((struct UnitObj *)(*slotA));
@@ -810,11 +746,11 @@ void pair_state_a_49_4c(struct PairObj *obj)
         if ((s16)obj->timer26E > 0)
             break;
         slotB = &obj->subB;
-        ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
+        ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
         obj_set_id((struct UnitObj *)(*slotB), 0x1001);
         ((struct ByteBit6 *)&(*slotB)->flags212)->bit6 = 0;
         slotA = &obj->subA;
-        ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 3;
+        ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 3;
         unlink_d54((struct ObjNode *)(*slotA)->attached36C);
         (*slotA)->flags351 &= 0x7F;
         ((struct ByteBit6 *)&(*slotB)->flags20D)->bit6 = 0;
@@ -838,7 +774,7 @@ void pair_state_a_49_4c(struct PairObj *obj)
         struct PairSub **slot;
 
         slot = &obj->subB;
-        if ((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slot)) == 0 && (*slot)->unk18 == 0) || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
+        if ((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slot)) == 0 && (*slot)->posZB == 0) || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
         {
             struct PairSub **slotA;
             struct PairSub **slotB;
@@ -865,9 +801,9 @@ void pair_state_a_49_4c(struct PairObj *obj)
             ((struct Bits1 *)&(*slotB)->flags35A)->b1 = 0;
             ((u8 *)obj)[0x20B] &= 0x7F;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
-            framesB = (*slotB)->frames368;
+            framesB = (struct PairFrames *)(*slotB)->frames;
             slotA = &obj->subA;
-            framesA = (*slotA)->frames368;
+            framesA = (struct PairFrames *)(*slotA)->frames;
             framesA->byte0 = 0;
             framesB->byte0 = 0;
             subB = *slotB;
@@ -883,8 +819,8 @@ void pair_state_a_49_4c(struct PairObj *obj)
             ((struct HalfBit6 *)&subA3->flags351)->bit6 = 0;
             ((struct HalfBit6 *)&subB3->flags351)->bit6 = 0;
             ((struct BitsB4 *)&(*slotA)->flags35B)->bit6 = 0;
-            (*slotA)->frames368->cnt10 = (*slotA)->frames368->byte12;
-            (*slotA)->frames368->byte12 = 0xFF;
+            ((struct PairFrames *)(*slotA)->frames)->cnt10 = ((struct PairFrames *)(*slotA)->frames)->byte12;
+            ((struct PairFrames *)(*slotA)->frames)->byte12 = 0xFF;
             advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)(*slotA), 0, 0);
         }
         else
@@ -922,7 +858,7 @@ void sub_08034FFC(struct PairObj *obj)
     contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0,
         (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
     slotA = &obj->subA;
-    (*slotA)->unk23B = 0;
+    (*slotA)->field23B = 0;
     slotB = &obj->subB;
     flags = (*slotB)->flags20F;
     flags |= 4;
@@ -981,7 +917,7 @@ void pair_b_state_step(struct PairObj *obj)
         pair_call_entry_routine(obj, (struct PairSub *)(*slotA));
         obj_advance_motion((struct FieldObj *)(*slotA));
         subA = *slotA;
-        entry = &subA->vt338->step68;
+        entry = &((struct PairVtbl *)subA->routines)->step68;
         entry->fn((u8 *)subA + entry->offset);
         update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
     }
@@ -1002,27 +938,27 @@ void pair_b_state_step(struct PairObj *obj)
         if (find_obj_contact((struct TileObj *)(*slotB2), 0, (struct TileObj **)obj->entries, obj->range10B) == 0)
         {
             if (probe_obj_cells((struct TileObj *)(*slotB2), 0) != 0)
-                (*slotB2)->state4 = ((*slotB2)->sprite294->unk23 == 3) ? 6 : 7;
+                (*slotB2)->state4 = (((struct PairSprite *)(*slotB2)->sprite)->unk23 == 3) ? 6 : 7;
         }
         else
         {
-            (*slotB2)->state4 = ((*slotB2)->sprite294->unk23 == 3) ? 8 : 9;
+            (*slotB2)->state4 = (((struct PairSprite *)(*slotB2)->sprite)->unk23 == 3) ? 8 : 9;
         }
         slotB = &obj->subB;
         subB = *slotB;
-        if (subB->sprite294->flags12 & 8)
+        if (((struct PairSprite *)subB->sprite)->flags12 & 8)
             subB->state4 = 7;
         subB2 = *slotB;
         if ((s16)subB2->state4 == 5)
             break;
-        sprite = subB2->sprite294;
+        sprite = (struct PairSprite *)subB2->sprite;
         group = sprite->byte21;
         kind = sprite->unk23;
         record = group + 5;
         if (kind == 3)
             record += 5;
         obj_load_record((struct RecObj *)sprite, record, 0, (void (*)(void *, s32))0, 0);
-        (*slotB)->flags355 = 20;
+        (*slotB)->field355 = 20;
         break;
     }
     case 6:
@@ -1037,7 +973,7 @@ void pair_b_state_step(struct PairObj *obj)
         subB = *slotB;
         if ((s16)subB->state4 > 7)
             subB->state4 -= 2;
-        count = &(*slotB)->flags355;
+        count = &(*slotB)->field355;
         if (*count == 0)
             break;
         if (--*count != 0)
@@ -1053,7 +989,7 @@ void pair_b_state_step(struct PairObj *obj)
         u16 *keys;
         struct PairSub *subB;
 
-        count = &obj->subB->flags355;
+        count = &obj->subB->field355;
         if (*count <= 0x3B)
         {
             const struct CountRecord *rec;
@@ -1063,34 +999,34 @@ void pair_b_state_step(struct PairObj *obj)
             rec = gCountRecordTable;
             for (i = 0; i < 4; i++, rec++)
             {
-                if (rec->count == obj->subB->flags355)
+                if (rec->count == (s8)obj->subB->field355)
                 {
                     obj_load_record((struct RecObj *)obj->subB->attached36C, rec->record, 0, (void (*)(void *, s32))0, 0);
-                    if (obj->subB->flags355 == 0x3B)
+                    if ((s8)obj->subB->field355 == 0x3B)
                     {
-                        sound_stop_song(obj->subB->unk54 == 0 ? 0x157 : 0x87);
-                        set_slot_value(obj->subB->unk54 == 0 ? 0x158 : 0x156, -1);
+                        sound_stop_song(obj->subB->byte54 == 0 ? 0x157 : 0x87);
+                        set_slot_value(obj->subB->byte54 == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
         }
         keys = obj->keysD0;
         slotB = &obj->subB;
-        if (*keys & (*slotB)->frames368->half4)
+        if (*keys & ((struct PairFrames *)(*slotB)->frames)->half4)
             break;
         subB = *slotB;
-        if (subB->flags355 <= 0x3B)
+        if ((s8)subB->field355 <= 0x3B)
         {
             obj_enter_stage3_unlink((struct UnitObj *)subB);
             (*slotB)->state4 = 0x55;
             ((struct ByteBit6 *)&obj->subA->flags351)->bit6 = 0;
             break;
         }
-        sound_stop_song(subB->unk54 == 0 ? 0x158 : 0x156);
+        sound_stop_song(subB->byte54 == 0 ? 0x158 : 0x156);
         (*slotB)->state4 = 0xB;
-        (*slotB)->vt338->step38.fn((u8 *)*slotB + (*slotB)->vt338->step38.offset, 1);
-        ((struct ModeBits *)&(*slotB)->sprite294->flags12)->mode = 1;
-        set_slot_value((*slotB)->unk54 == 0 ? 0x9C : 0x9A, -1);
+        ((struct PairVtbl *)(*slotB)->routines)->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->routines)->step38.offset, 1);
+        ((struct ModeBits *)&((struct PairSprite *)(*slotB)->sprite)->flags12)->mode = 1;
+        set_slot_value((*slotB)->byte54 == 0 ? 0x9C : 0x9A, -1);
         break;
     }
     case 11:
@@ -1100,14 +1036,14 @@ void pair_b_state_step(struct PairObj *obj)
 
         slotB = &obj->subB;
         subB = *slotB;
-        if (!(subB->sprite294->flags12 & 8))
+        if (!(((struct PairSprite *)subB->sprite)->flags12 & 8))
             break;
         if (find_obj_contact((struct TileObj *)subB, 1, (struct TileObj **)obj->entries, obj->range10B) != 0 || probe_obj_cells((struct TileObj *)(*slotB), 1) != 0)
-            (*slotB)->flags355 = 5;
+            (*slotB)->field355 = 5;
         else
-            (*slotB)->flags355 = 0x28;
+            (*slotB)->field355 = 0x28;
         slotB2 = &obj->subB;
-        ((struct Lo3Bits *)&(*slotB2)->state214)->lo3 = 0;
+        ((struct Lo3Bits *)&(*slotB2)->stateBits214)->lo3 = 0;
         (*slotB2)->state4 = 0xC;
         obj_load_record((struct RecObj *)(*slotB2)->attached36C, 5, 0, (void (*)(void *, s32))0, 0);
         ((struct ModeBits *)&(*slotB2)->attached36C->flags12)->mode = 1;
@@ -1122,7 +1058,7 @@ void pair_b_state_step(struct PairObj *obj)
         if (sprite->byte21 == 5 && (sprite->flags12 & 8))
             obj_load_record((struct RecObj *)sprite, 6, 0, (void (*)(void *, s32))0, 0);
         slotB = &obj->subB;
-        count = &(*slotB)->flags355;
+        count = &(*slotB)->field355;
         if (*count == 0)
             break;
         if (--*count != 0)
@@ -1142,7 +1078,7 @@ void pair_b_state_step(struct PairObj *obj)
         pair_call_entry_routine(obj, (struct PairSub *)(*slotB3));
         obj_advance_motion((struct FieldObj *)(*slotB3));
         subB = *slotB3;
-        entry = &subB->vt338->step68;
+        entry = &((struct PairVtbl *)subB->routines)->step68;
         entry->fn((u8 *)subB + entry->offset);
         update_linked_pos((struct Obj *)(*slotB3), (struct Obj **)obj->entries, 0, 0);
 
@@ -1155,19 +1091,19 @@ void pair_b_state_step(struct PairObj *obj)
 
             slot = &obj->subB;
             part = *slot;
-            if (part->unk258 < 0)
+            if (part->moveLeft258 < 0)
             {
                 obj->subA->state4 = 0x52;
                 part->state4 = 0x52;
             }
             part = *slot;
-            if ((((struct Input24Half *)&part->input24)->b7 & 1) || (((struct Input24Bits *)&part->input24)->b15 & 1))
+            if ((((struct Input24Half *)&part->dir24)->b7 & 1) || (((struct Input24Bits *)&part->dir24)->b15 & 1))
             {
                 obj->subA->state4 = 0x54;
                 part->state4 = 0x54;
                 obj_finish_move_step((struct FieldObj *)(*slot));
             }
-            else if (part->input24 & 0x7878)
+            else if (*(u16 *)&part->dir24 & 0x7878)
             {
                 obj->subA->state4 = 0x53;
                 part->state4 = 0x53;
@@ -1184,12 +1120,12 @@ void pair_b_state_step(struct PairObj *obj)
 
             slotB2 = &obj->subB;
             jumper = *slotB2;
-            if (jumper->posZ + jumper->unk18 <= obj->subA->posZ + obj->subA->unk18 + 0x1600)
-                jumper->unk18 = obj->subA->posZ + obj->subA->unk18 + 0x1600 - jumper->posZ;
+            if (jumper->posZ + jumper->posZB <= obj->subA->posZ + obj->subA->posZB + 0x1600)
+                jumper->posZB = obj->subA->posZ + obj->subA->posZB + 0x1600 - jumper->posZ;
             if (obj_flags_2b5_07_set((struct FieldObj *)(*slotB2)) != 0)
                 break;
             obj_reset_move_state((struct FieldObj *)(*slotB2));
-            (*slotB2)->unk18 = obj->subA->unk18 + 0x1700;
+            (*slotB2)->posZB = obj->subA->posZB + 0x1700;
             ((u8 *)obj)[0x20B] &= 0x7F;
             ((struct Bits3 *)&(*slotB2)->flags20F)->b2 = 0;
             *(u32 *)&obj->flags208 = (*(u32 *)&obj->flags208 & 0xFFFE7FFF) | 0x10000;
@@ -1206,7 +1142,7 @@ void pair_b_state_step(struct PairObj *obj)
             obj->subB->posX += obj->subA->posX - obj->subA->unk34;
             obj->subB->posY += obj->subA->posY - obj->subA->unk38;
             obj->subB->posZ += obj->subA->posZ - obj->subA->unk3C;
-            obj->subB->unk18 += obj->subA->unk18 - obj->subA->unk40;
+            obj->subB->posZB += obj->subA->posZB - obj->subA->unk40;
             if (obj->mode12A != 2)
                 break;
             if (obj_test_mode((struct Obj *)obj, 0))
@@ -1214,7 +1150,7 @@ void pair_b_state_step(struct PairObj *obj)
             if (!obj_test_mode((struct Obj *)obj, 1))
                 break;
             part = obj->subB;
-            switch (part->frames368->frame)
+            switch (((struct PairFrames *)part->frames)->frame)
             {
             case 1:
                 obj_enter_stage4_slot((struct UnitObj *)part, (obj->flagsFB >> 2) & 1);
@@ -1235,7 +1171,7 @@ void pair_b_state_step(struct PairObj *obj)
         {
             struct PairSub *part = obj->subB;
 
-            if (part->unk258 < 0)
+            if (part->moveLeft258 < 0)
             {
                 part->state4++;
                 obj->subA->state4++;
@@ -1265,20 +1201,20 @@ void pair_b_state_step(struct PairObj *obj)
                     obj->subB->posX = obj->subB->unk34;
                     obj->subB->posY = obj->subB->unk38;
                     obj->subB->posZ = obj->subB->unk3C;
-                    obj->subB->unk18 = obj->subB->unk40;
+                    obj->subB->posZB = obj->subB->unk40;
                     obj_finish_move_step((struct FieldObj *)obj->subB);
                     ((struct Bits1 *)state)->b1 = 1;
                 }
             }
             slotB4 = &obj->subB;
             part = *slotB4;
-            if (part->unk18 > 0 && part->unk29 == -1)
+            if (part->posZB > 0 && part->unk29 == -1)
                 break;
             obj_finish_move_step((struct FieldObj *)part);
             obj_reset_move_state((struct FieldObj *)(*slotB4));
-            framesB = (*slotB4)->frames368;
+            framesB = (struct PairFrames *)(*slotB4)->frames;
             slotA2 = &obj->subA;
-            framesA = (*slotA2)->frames368;
+            framesA = (struct PairFrames *)(*slotA2)->frames;
             framesA->byte0 = 9;
             framesB->byte0 = 9;
             subB1 = *slotB4;
@@ -1293,7 +1229,7 @@ void pair_b_state_step(struct PairObj *obj)
             subA3 = *slotA2;
             ((struct HalfBit6 *)&subA3->flags351)->bit6 = 0;
             ((struct HalfBit6 *)&subB3->flags351)->bit6 = 0;
-            ((struct Lo3Bits *)&(*slotB4)->state214)->lo3 = 3;
+            ((struct Lo3Bits *)&(*slotB4)->stateBits214)->lo3 = 3;
             obj_set_id((struct UnitObj *)(*slotA2), 0x1046);
             ((u8 *)obj)[0x20B] &= 0x7F;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
