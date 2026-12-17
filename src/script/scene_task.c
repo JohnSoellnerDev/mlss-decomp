@@ -1,31 +1,25 @@
+/* Scene task: its setup, per-frame update, object ticking and move-node commands. */
+
 #include "global.h"
-#include "structs.h"
-#include "ram_routines.h"
-#include "struct/slot_sprite.h"
 #include "struct/obj_flags12.h"
+#include "struct/world.h"
+#include "struct/entry.h"
+#include "struct/slot.h"
+#include "struct/owner.h"
+#include "struct/owner_state.h"
+#include "ram_routines.h"
 #include "effect/particle_points.h"
-#include "field/obj_flags.h"
-#include "field/obj_move.h"
-#include "gfx/sprite_list.h"
-#include "gfx/sprite_parts.h"
-#include "scene/obj_blocks.h"
-#include "scene/scene_modes.h"
-#include "script/object_cmds.h"
 #include "script/scene_task.h"
 #include "script/slot_cmds.h"
 #include "system/agb_main.h"
 #include "text/text_box.h"
 #include "gfx/sprite_objects.h"
 #include "text/text_window.h"
-#include "struct/world.h"
+#include "world_shake.h"
 
 extern struct World *gWorld;
-
-extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
 extern u8 *gWorkBuf;
-extern const u8 gDefaultTaskDesc[];
-extern const u8 gSlotTableTag[];
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];
 extern u32 gTextExtraFlagPtrs[];
@@ -33,7 +27,6 @@ extern u32 gTextCountPtrs[];
 extern u32 gTextKindPtrs[];
 extern u32 gTextModePtrs[];
 extern u32 gTextHalfPtrs[];
-extern u8 *gMemRoutines;
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 void cmd_part_scan(u8 *owner, u8 *node, u32 idx);
@@ -52,20 +45,6 @@ struct ObjTask
     u8 **slotTable;       /* a block whose first word is a block of its own */
     u8 *state;            /* the 0x17A0-byte state owner_init_state allocates */
     u32 unk30;
-};
-
-/* One of the 4 sprite slots of a slot table (init_obj_slot_table). */
-struct SlotEntry
-{
-    struct SlotSprite *obj;
-    u16 baseX;    /* the sprite's position: base + offset */
-    u16 baseY;
-    u16 offsetX;
-    u16 offsetY;
-    u8 objIndex;  /* the slot object the sprite follows while `follow` is set */
-    u8 lifetime;  /* frames left, 0: until cleared */
-    u8 follow;
-    u8 inUse;
 };
 
 /* Sets up an object task (the counterpart of free_task_state): inserts it into the task list, gives
@@ -434,18 +413,8 @@ void cmd_update_kind(u8 *owner, u8 *arg, u8 kind)
         }
     }
 }
-
-/* Straight-line scroll of the world's map object, in gWorld. */
-#define WORLD_MAP_OBJ 0x24C          /* u32: the map object that is scrolled (and shaken) */
-#define WORLD_SCROLL_START_X 0x354   /* s16: where the scroll starts */
-#define WORLD_SCROLL_START_Y 0x356   /* s16 (y grows the other way: the target is start - dy) */
-#define WORLD_SCROLL_DX 0x358        /* s16: the whole move */
-#define WORLD_SCROLL_DY 0x35A        /* s16 */
 #define WORLD_SCROLL_SPEED 0x35C     /* u16, 12.4 fixed point: distance per frame */
 #define WORLD_SCROLL_PROGRESS 0x35E  /* u16, 12.4 fixed point: distance so far */
-
-/* Task flags at obj + 0xA0: 0x100 runs world_scroll_step every frame. */
-#define TASK_FLAG_SCROLL 0x100
 
 /* One frame of the world map object's straight-line scroll: the distance covered grows by the
  * speed, and the target is put that far along (dx, -dy) from the start; at the end it is put on
@@ -495,8 +464,6 @@ void world_scroll_step(u8 *owner, u8 *obj)
         *(u16 *)(obj + 0xA0) &= 0xFAFF; /* ~(TASK_FLAG_SCROLL | 0x400) */
     }
 }
-
-#include "world_shake.h"
 
 /*
  * Shakes the world's map object: each frame its target moves by the amplitude
@@ -845,6 +812,392 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x92: return cmd_set_scroll((u32)owner, node, buf);
     case 0x93: return cmd_flags_show((u32)owner, (u32)node, buf);
     case 0x94: return list_slot_ops_cmd_world_mode((u32)owner, (u32)node, (s32 *)buf);
+    }
+    return 1;
+}
+
+struct Obj
+{
+    u8 filler0[0x12];
+    u8 status;
+    u8 filler13[0x1F - 0x13];
+    u8 unk1F;
+    u8 unk20;
+    u8 unk21;
+    u8 filler22[0xA0 - 0x22];
+    u16 unkA0;
+    u8 fillerA2[0xFD - 0xA2];
+    u8 unkFD;
+};
+
+struct Cmd
+{
+    u32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+    s32 unk10;
+    s32 unk14;
+};
+
+struct StatusBits
+{
+    u8 lo4 : 4;
+    u8 bit4 : 1;
+    u8 hi3 : 3;
+};
+
+/* Byte 0xFD of a slot's 0x100-byte script record (owner->state + 0x700 + slot * 0x100): the
+ * record's own slot in the low nibble, the slot it is linked to in the high one. */
+struct ScriptSlotNibbles
+{
+    u8 filler0[0xFD];
+    u8 ownSlot : 4;
+    u8 linkedSlot : 4;
+};
+
+struct ObjBits1F
+{
+    u8 filler0[0x1F];
+    u8 c : 2;
+    u8 b : 2;
+    u8 a : 2;
+    u8 hi : 2;
+};
+
+struct FlagBit0At79
+{
+    u8 filler0[0x79];
+    u8 bit0 : 1;
+    u8 hi7 : 7;
+};
+
+struct FlagBit7At110
+{
+    u8 filler0[0x110];
+    u8 lo7 : 7;
+    u8 bit7 : 1;
+};
+
+/* The Entry of slot idx: slots 0-7 keep it at +8 of gWorld->slots[idx], slots 8-15 in an
+ * array of 0xD0-byte records at gWorkBuf + 0x980. */
+struct WorkSlot
+{
+    u8 data[0xD0];
+};
+#define WORLD_SLOT_ENTRY(idx) ((struct Entry *)((u8 *)gWorld->slots[idx] + 8))
+#define WORK_SLOT_ENTRY(idx) ((struct Entry *)((struct WorkSlot *)(gWorkBuf + 0x980) + (idx) - 8))
+
+/* Script arguments for a fixed-point value: either a whole number, or ARG_FRACTION | n for n/16. */
+#define ARG_FRACTION 0x40
+#define ARG_FRACTION_MASK 0xF
+void slot_set_bias(struct Owner *owner, u32 idx, s32 value);
+void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
+void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
+
+/* Runs one reset command on a script node: stores the node's own slot number in its slot record,
+ * then resets the slot's parameters from the command's kind (0-1 reset from the node's current
+ * value and store the new one, 2-3 reset to the command value, 4-7 pick the _a or _b reset by
+ * the record's flag). Returns 1 while the node's bit 2 is clear (the reset is not pending). */
+u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, u8 sub)
+{
+    u16 resetMode;
+    u8 *slot;
+
+    slot = (u8 *)owner->unk2C + (cmd->unk4 << 8) + 0x700;
+    resetMode = 1;
+    ((struct ScriptSlotNibbles *)((u8 *)owner->unk2C + (cmd->unk4 << 8) + 0x700))->ownSlot = cmd->unk4;
+    if ((cmd->unk0 & 1) != 0)
+    {
+        node->unkA0 |= 4;
+        resetMode = 9;
+    }
+    switch (cmd->unk0)
+    {
+    case 0:
+    case 1:
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+        *(u32 *)node = cmd->unk8;
+        break;
+    case 2:
+    case 3:
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, cmd->unk8, 0, resetMode, sub);
+        break;
+    case 4:
+    case 5:
+        if (((slot[0xA0] ^ 1) & 1) != 0)
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+        else
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+        *(u32 *)node = cmd->unk8;
+        break;
+    case 6:
+    case 7:
+        if (((slot[0xA0] ^ 1) & 1) != 0)
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, cmd->unk8, 0, resetMode, sub);
+        else
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, cmd->unk8, 0, resetMode, sub);
+        break;
+    }
+    return !(node->unkA0 & 4);
+}
+
+/* Script command 0x4E: reads a condition; for 0, the flag is 1 when the owner's slot is in use
+ * (unkC6 or both flag7F7 and flag80 set) and the object in it has a nonzero unk21, else 0. If the
+ * flag equals the next argument, the one after that is copied into *dst. Returns 1. */
+u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
+{
+    u8 slotIdx;
+    struct Slot *slot;
+    u8 *entry;
+    u32 cond;
+    u32 active;
+    u32 cmp;
+    if (owner->unk2C->slotCode <= 6)
+        slotIdx = owner->unk2C->slotCode - 1;
+    else
+        slotIdx = owner->unk2C->slotCode - 7;
+    cond = *args++;
+    if (cond == 0)
+    {
+        slot = (struct Slot *)gWorld->slots[slotIdx];
+        entry = (u8 *)slot + 8;
+        active = 0;
+        if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
+        {
+            if (((struct Entry *)entry)->obj8->unk21 != 0)
+                active = 1;
+        }
+        cmp = active;
+    }
+    if (cmp == *args)
+        *dst = args[1];
+    return 1;
+}
+
+/* Script command on the running script's own slot: cmd[0] >> 1 picks what to set, bit 0 is the
+ * on/off value. 0: show the sprite again (re-run its current action, keeping status bit 4) or
+ * take it off the active list; 1: clear (on) or set (off) the entry's flag bit at +0x79;
+ * 2: the slot's flag bit 7 at +0x110. */
+u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
+{
+    u8 idx;
+    u32 arg;
+
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
+    arg = cmd->unk0;
+    switch ((s32)arg >> 1)
+    {
+    case 0:
+        if ((arg & 1) != 0)
+        {
+            struct Entry *entry;
+            u32 keepBit4;
+
+            if (idx <= 7)
+                entry = WORLD_SLOT_ENTRY(idx);
+            else
+                entry = WORK_SLOT_ENTRY(idx);
+            keepBit4 = ((u32)entry->obj8->status << 27) >> 31;
+            sprite_set_action((struct SpriteObj *)entry, entry->obj8->unk21, 0, 0);
+            ((struct StatusBits *)&entry->obj8->status)->bit4 = keepBit4;
+        }
+        else
+        {
+            struct Entry *entry;
+
+            if (idx <= 7)
+                entry = WORLD_SLOT_ENTRY(idx);
+            else
+                entry = WORK_SLOT_ENTRY(idx);
+            obj_detach_active(entry->obj8);
+        }
+        break;
+    case 1:
+        {
+            struct Entry *entry;
+
+            if (idx <= 7)
+                entry = WORLD_SLOT_ENTRY(idx);
+            else
+                entry = WORK_SLOT_ENTRY(idx);
+            ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
+        }
+        break;
+    case 2:
+        ((struct FlagBit7At110 *)gWorld->slots[idx])->bit7 = arg & 1;
+        break;
+    }
+    return 1;
+}
+/*
+ * Script command that sets one value of the slot the owner runs on. The first argument picks what:
+ * 0 sets the entry's 8.8 value (unk90), 1 the object's unk20 (a fraction in sixteenths, or a whole
+ * number shifted left 4), 2 the object's three 2-bit fields, 3 the slot's bias, 4 the entry's
+ * direction (unk74: -1, 0 or 1). Slots 0-7 live in gWorld, the rest in the work buffer. Returns 1
+ * so the script carries on.
+ */
+u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
+{
+    u8 idx;
+    s32 op;
+    u32 value;
+
+    idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
+    op = *args++;
+    switch (op)
+    {
+    case 1:
+    {
+        struct Entry *entry;
+
+        if (idx <= 7)
+            entry = WORLD_SLOT_ENTRY(idx);
+        else
+            entry = WORK_SLOT_ENTRY(idx);
+        if (entry->obj8 != 0)
+        {
+            value = *args;
+            if (value & ARG_FRACTION)
+                value &= ARG_FRACTION_MASK;
+            else
+                value <<= 4;
+            entry->obj8->unk20 = value;
+        }
+        break;
+    }
+    case 0:
+        if ((*args & ARG_FRACTION) != 0)
+        {
+            struct Entry *entry;
+
+            if (idx <= 7)
+                entry = WORLD_SLOT_ENTRY(idx);
+            else
+                entry = WORK_SLOT_ENTRY(idx);
+            entry->unk90 = (*args & ARG_FRACTION_MASK) << 4;
+        }
+        else
+        {
+            struct Entry *entry;
+
+            if (idx <= 7)
+                entry = WORLD_SLOT_ENTRY(idx);
+            else
+                entry = WORK_SLOT_ENTRY(idx);
+            entry->unk90 = *args << 8;
+        }
+        break;
+    case 2:
+    {
+        struct Obj *obj;
+        struct Entry *entry;
+
+        if (idx <= 0xF)
+        {
+            if (idx <= 7)
+                entry = WORLD_SLOT_ENTRY(idx);
+            else
+                entry = WORK_SLOT_ENTRY(idx);
+            obj = entry->obj8;
+        }
+        else if (idx == 0x10)
+        {
+            entry = (struct Entry *)gWorld->obj278;
+            obj = entry->obj8;
+        }
+        else if (idx <= 0x12)
+        {
+            entry = (struct Entry *)gWorld->slotObjs[idx - 0x11];
+            obj = entry->obj8;
+        }
+        else if (idx == 0x13)
+        {
+            obj = (struct Obj *)gWorld->marker368;
+        }
+        else
+        {
+            obj = 0;
+        }
+        if (obj != 0)
+        {
+            value = *args & 3;
+            ((struct ObjBits1F *)obj)->a = value;
+            ((struct ObjBits1F *)obj)->b = value;
+            ((struct ObjBits1F *)obj)->c = value;
+        }
+        break;
+    }
+    case 3:
+        slot_set_bias(owner, idx, (s8)*args);
+        break;
+    case 4:
+    {
+        struct Entry *entry;
+
+        if (idx <= 7)
+            entry = WORLD_SLOT_ENTRY(idx);
+        else
+            entry = WORK_SLOT_ENTRY(idx);
+        entry->unk74 = (s32)*args > 1 ? 1 : (*args == 1 ? 0 : -1);
+        break;
+    }
+    }
+    return 1;
+}
+
+/* Script command like entry_flag_command, on the slot cmd[1] names instead of the script's own:
+ * cmd[0] >> 1 picks what to set, bit 0 is the on/off value. 0: show the sprite again (re-run its
+ * current action, keeping status bit 4) or take it off the active list; 1: clear (on) or set (off)
+ * the entry's flag bit at +0x79; 2: the slot's flag bit 7 at +0x110. */
+u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
+{
+    u32 arg;
+    s32 what;
+
+    arg = cmd->unk0;
+    what = (s32)arg >> 1;
+    switch (what)
+    {
+    case 0:
+        if ((arg & 1) != 0)
+        {
+            struct Entry *entry;
+            u32 keepBit4;
+
+            if (cmd->unk4 <= 7)
+                entry = WORLD_SLOT_ENTRY(cmd->unk4);
+            else
+                entry = WORK_SLOT_ENTRY(cmd->unk4);
+            keepBit4 = ((u32)entry->obj8->status << 27) >> 31;
+            sprite_set_action((struct SpriteObj *)entry, entry->obj8->unk21, 0, 0);
+            ((struct StatusBits *)&entry->obj8->status)->bit4 = keepBit4;
+        }
+        else
+        {
+            struct Entry *entry;
+
+            if (cmd->unk4 <= 7)
+                entry = WORLD_SLOT_ENTRY(cmd->unk4);
+            else
+                entry = WORK_SLOT_ENTRY(cmd->unk4);
+            obj_detach_active(entry->obj8);
+        }
+        break;
+    case 1:
+        {
+            struct Entry *entry;
+
+            if (cmd->unk4 <= 7)
+                entry = WORLD_SLOT_ENTRY(cmd->unk4);
+            else
+                entry = WORK_SLOT_ENTRY(cmd->unk4);
+            ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
+        }
+        break;
+    case 2:
+        ((struct FlagBit7At110 *)gWorld->slots[cmd->unk4])->bit7 = arg & 1;
+        break;
     }
     return 1;
 }
