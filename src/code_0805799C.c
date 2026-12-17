@@ -85,7 +85,7 @@ extern u8 gMapSceneClass[];
 extern u8 gObjDigitsClass[];
 extern u8 gMapObjClass[];
 extern void *gUnk_03000DA0;
-extern u8 gUnk_02000080[];
+extern u16 gUnk_02000080;
 void obj_stop_line_scroll(u8 *obj);
 extern u8 gSceneStepClass[];
 extern struct ObjLists gUnk_0203FFB8;
@@ -255,7 +255,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     }
     heap_free_b(gUnk_03000DA0);
     run_pending_obj_callbacks();
-    *(u16 *)gUnk_02000080 = 0x7FFF;
+    gUnk_02000080 = 0x7FFF;
     sys = &gSys;
     oldFlags = sys->bgPalDirty;
     bits = 1;

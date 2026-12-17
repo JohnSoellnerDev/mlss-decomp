@@ -64,7 +64,7 @@ extern const u8 gDescChild[];
 extern const u8 gTextboxTaskClass[];
 extern const u8 gDescTextbox[];
 extern const u8 gTaskDescrTextbox[];
-extern u16 gUnk_02000050;
+extern u16 gUnk_02000050[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
@@ -297,7 +297,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = (void *)gOverlayVtable;
     {
-        register vu16 *p asm("r1") = &gUnk_02000050;
+        register vu16 *p asm("r1") = gUnk_02000050;
 
         *p = 0xFF;
         p += 2;
@@ -538,7 +538,7 @@ done:
     gUnk_02000080 = 0;
     gSys.bgPalDirty |= 1;
     {
-        register vu16 *q asm("r1") = &gUnk_02000050;
+        register vu16 *q asm("r1") = gUnk_02000050;
 
         *q = 0xFF;
         q += 2;

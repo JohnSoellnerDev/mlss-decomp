@@ -1,5 +1,6 @@
 #include "global.h"
 #include "struct/overlay_obj.h"
+#include "struct/obj_lists.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/byte_bits.h"
@@ -114,9 +115,9 @@ struct ObjHead
 };
 
 extern u8 *gParty;
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern u32 (*gUnk_03000D48)();
+extern u32 (*gUnk_03000D4C)();
+extern struct ObjLists gUnk_0203FFB8;
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];
@@ -375,8 +376,8 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     oam = text_sprites_b(oam, (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
                          (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C), *(u16 *)(member + 0x88));
     obj_list_pass_0a8c();
-    ((void (*)(u8 *, u8 *))gUnk_03000D48)(((struct ObjHead *)gUnk_0203FFB8)->unk3C, ((struct ObjHead *)gUnk_0203FFB8)->unk3C + 0xA14);
-    oam = ((u16 *(*)(u8 *, u16 *))gUnk_03000D4C)(((struct ObjHead *)gUnk_0203FFB8)->unk3C, oam);
+    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
+    oam = (u16 *)gUnk_03000D4C(gUnk_0203FFB8.root, oam);
     oam = draw_member_status(oam, statBytes[0], statBytes[1]);
     gSys.oamCur = oam;
 }
@@ -411,8 +412,8 @@ struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind, u8 *data)
     return obj;
 }
 
-extern const u8 gSceneStepClass[];
-extern const u8 gSceneChildClass[];
+extern u8 gSceneStepClass[];
+extern u8 gSceneChildClass[];
 extern const u8 gNintendoLogo[];
 extern const u8 gSceneBgMapA[];
 extern const u8 gSceneBgMapB[];
@@ -431,7 +432,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     u32 fill;
 
     task_insert((struct ListNode *)obj, prio, (u8 *)tag);
-    obj->vtable = (void *)gSceneStepClass;
+    obj->vtable = gSceneStepClass;
     *(u16 *)0x02000080 = 0x7FFF;
     gSys.bgPalDirty = 1;
     *(u16 *)0x02000000 = 0;
@@ -443,7 +444,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     *(struct SceneObj **)(child + 0x14) = obj;
     gUnk_03000C78 = 0;
     init_obj_09a8(0, 0, 0, 0x80);
-    ((struct { u8 lo2 : 2; u8 b2 : 1; u8 rest : 5; } *)gUnk_0203FFB8)->b2 = 1;
+    ((struct { u8 lo2 : 2; u8 b2 : 1; u8 rest : 5; } *)&gUnk_0203FFB8)->b2 = 1;
     obj->sprite40 = (struct SpriteObj *)create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->sprite40, 0xC, -1, (void (*)(void *, s32))0, 0);
     obj->sprite40->x = 0x50;
@@ -615,7 +616,7 @@ void scene_step(struct SceneObj *obj)
         {
             if (obj != NULL)
             {
-                obj->vtable = (void *)gSceneStepClass;
+                obj->vtable = gSceneStepClass;
                 run_pending_obj_callbacks();
                 if (obj->child3C != NULL)
                     task_remove(obj->child3C, 3);
