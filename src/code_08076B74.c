@@ -7,30 +7,13 @@
 #include "actor/anim_sets.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "struct/actor_part.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
 /* Object type of the number sprite that counts down once a second (its action is the digit shown). */
 #define OBJ_COUNTDOWN_DIGIT 0x8031
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 cursorX;
-    s16 cursorY;
-};
-
 
 /* Once the actor's animation is done: plays action 5 and spawns a countdown digit 0x40 above its part's
  * target, starting at obj->paramA0 and linked into obj's children; it counts down once a second

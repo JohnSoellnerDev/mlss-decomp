@@ -22,25 +22,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 partner;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 cursorAX;
-    s16 cursorAY;
-    u8 filler0FA[0xFC - 0xFA];
-    s16 cursorBX;
-    s16 cursorBY;
-    u8 filler100[0x113 - 0x100];
-    u8 heldItem; /* 0x80 | id of the item stolen by obj_random_slot_link_then_next, 0xFF none */
-    u8 filler114[0x130 - 0x114];
-};
+#include "struct/actor_part.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
@@ -79,7 +61,7 @@ static inline void obj_set_pair_target(struct ActorObj *obj)
     struct ActorPart *data;
 
     data = obj->owner->part;
-    if (data->partner == -1)
+    if (data->slot == -1)
     {
         a = data;
         b = data + 1;
@@ -89,9 +71,9 @@ static inline void obj_set_pair_target(struct ActorObj *obj)
         a = data - 1;
         b = data;
     }
-    if (a->partner != 0)
+    if (a->slot != 0)
     {
-        if (b->partner != 0)
+        if (b->slot != 0)
         {
             obj->targetX = (a->targetX + b->targetX) / 2;
             obj->targetY = (a->targetY + b->targetY) / 2;
@@ -131,7 +113,7 @@ void obj_pair_midpoint_move_then_f3b4(struct ActorObj *obj)
 
     part = obj->owner->part;
     /* the hero parts sit side by side; the first one's partner field is -1 */
-    if (part->partner == -1)
+    if (part->slot == -1)
     {
         heroA = part;
         heroB = part + 1;
@@ -141,9 +123,9 @@ void obj_pair_midpoint_move_then_f3b4(struct ActorObj *obj)
         heroA = part - 1;
         heroB = part;
     }
-    if (heroA->partner != 0)
+    if (heroA->slot != 0)
     {
-        if (heroB->partner != 0)
+        if (heroB->slot != 0)
         {
             pTargetX = &obj->targetX;
             *pTargetX = (heroA->targetX + heroB->targetX) / 2;
@@ -235,7 +217,7 @@ void obj_timer_pair_move_then_e640(struct ActorObj *obj)
         sound_stop_song(0x126);
         obj->owner->state = 0;
         data = obj->owner->part;
-        if (data->partner == -1)
+        if (data->slot == -1)
         {
             partA = data;
             partB = data + 1;
@@ -245,9 +227,9 @@ void obj_timer_pair_move_then_e640(struct ActorObj *obj)
             partA = data - 1;
             partB = data;
         }
-        if (partA->partner != 0)
+        if (partA->slot != 0)
         {
-            if (partB->partner != 0)
+            if (partB->slot != 0)
             {
                 targetX = &obj->targetX;
                 *targetX = (partA->targetX + partB->targetX) / 2;
@@ -494,9 +476,9 @@ void obj_rebuild_after_motion(struct ActorObj *item)
         switch (t)
         {
         case 0: /* HP */
-            cursor = menu_cursor_pos(owner->part->cursorAX, owner->part->cursorAY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
-            popup_digit_spawn(cursor - owner->part->cursorAX, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
-            owner->part->cursorAX = cursor;
+            cursor = menu_cursor_pos(owner->part->unkF6, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            popup_digit_spawn(cursor - owner->part->unkF6, owner->baseX / 0x100, owner->baseY / 0x100, owner->unkC5, 1);
+            owner->part->unkF6 = cursor;
             break;
         case 1: /* cure: clear the status ailments */
             anim_stop_mode((struct AnimObj *)owner->part);
@@ -516,9 +498,9 @@ void obj_rebuild_after_motion(struct ActorObj *item)
             cursor = menu_cursor_pos(owner->part->cursorBX, owner->part->cursorBY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
             popup_digit_spawn(cursor - owner->part->cursorBX, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4, owner->unkC5, 1);
             owner->part->cursorBX = cursor;
-            cursor = menu_cursor_pos(owner->part->cursorAX, owner->part->cursorAY, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
-            popup_digit_spawn(cursor - owner->part->cursorAX, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4, owner->unkC5, 1);
-            owner->part->cursorAX = cursor;
+            cursor = menu_cursor_pos(owner->part->unkF6, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            popup_digit_spawn(cursor - owner->part->unkF6, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4, owner->unkC5, 1);
+            owner->part->unkF6 = cursor;
             break;
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posH / 0x100 - 2, owner);

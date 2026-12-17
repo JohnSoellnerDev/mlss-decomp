@@ -15,32 +15,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0x40];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler1[0xB4 - 0x4C];
-    u16 unkB4;
-    u8 filler2[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler3[0xEC - 0xE4];
-    s16 slot;
-    u8 filler4[0xF6 - 0xEE];
-    s16 timerF6;
-    u8 filler0F8[0x102 - 0xF8];
-    s16 power;        /* attack stat used by the contact damage formula */
-    s16 defense;      /* defense stat used by the contact damage formula */
-    u8 filler106[0x10A - 0x106];
-    u16 powerScale;   /* 8.8 multiplier on power (0x100 = 1.0) */
-    u16 defenseScale; /* 8.8 multiplier on defense */
-    u8 filler10E[0x114 - 0x10E];
-    s32 damageScale;  /* 8.8 multiplier on the damage dealt, used only above 1.0 */
-};
+#include "struct/actor_part.h"
 
 /* The battle stats in an actor's part record (see code_0806F354.c), as the damage formula reads them. */
 struct PartStats
@@ -118,14 +93,14 @@ void set_target_from_records(struct ActorObj *obj)
         }
         else
         {
-            obj->targetX = first->baseX + obj->paramA4 * 0x100;
-            obj->targetY = first->baseY + 0x200;
+            obj->targetX = first->sub8.baseX + obj->paramA4 * 0x100;
+            obj->targetY = first->sub8.baseY + 0x200;
         }
     }
     else
     {
-        obj->targetX = second->baseX + obj->paramA4 * 0x100;
-        obj->targetY = second->baseY + 0x200;
+        obj->targetX = second->sub8.baseX + obj->paramA4 * 0x100;
+        obj->targetY = second->sub8.baseY + 0x200;
     }
     obj->targetH = owner->part->targetH;
     *((u8 *)obj + 0x79) |= 0x20; /* flags79 bit 5 */
@@ -227,9 +202,9 @@ void offset_and_move_child(struct ActorObj *obj)
 
     obj->dx = (u16)obj->dx + (u16)obj->dy;
     move_step(&stepX, &stepY, &stepH,
-              owner->part->targetX - part->baseX,
-              owner->part->targetY - part->baseY,
-              owner->part->targetH - (part->baseH + heightOffset),
+              owner->part->targetX - part->sub8.baseX,
+              owner->part->targetY - part->sub8.baseY,
+              owner->part->targetH - (part->sub8.baseH + heightOffset),
               obj->dx);
     obj->posX = obj->baseX + stepX;
     obj->posY = obj->baseY + stepY;
@@ -328,10 +303,10 @@ u32 contact_step_75bc(struct ActorObj *obj, struct ActorObj *other)
         struct ActorPart *attacker = other->part;
         s32 damageScale = attacker->damageScale;
         s32 power = attacker->power;
-        u16 powerScale = attacker->powerScale;
+        u16 powerScale = attacker->powScale;
         struct ActorPart *target = obj->part;
         s32 defense = target->defense;
-        u16 defenseScale = target->defenseScale;
+        u16 defenseScale = target->defScale;
         s32 product;
         s32 damage;
         s32 defense51;
@@ -402,14 +377,14 @@ void tick_timer_then_move(struct ActorObj *obj)
         {
             struct ActorPart *part = obj->part;
 
-            obj->targetX = part->baseX - 0xA00;
-            obj->targetY = part->baseY;
-            obj->targetH = part->baseH + 0xD00;
+            obj->targetX = part->sub8.baseX - 0xA00;
+            obj->targetY = part->sub8.baseY;
+            obj->targetH = part->sub8.baseH + 0xD00;
             ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = flag;
             start_motion((struct MotionObj *)obj);
-            obj->dy = part->baseH + 0x680;
+            obj->dy = part->sub8.baseH + 0x680;
             obj->dh = flag;
             obj->state = height_step_finish;
         }

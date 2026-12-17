@@ -19,24 +19,8 @@
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "structs.h"
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler3[0x11E - 0xF8];
-    u16 unk11E;
-};
+#include "struct/actor_obj.h"
+#include "struct/actor_part.h"
 
 /* The sprite node an object draws with (sprite_node_take). */
 struct ActorNode
@@ -44,59 +28,6 @@ struct ActorNode
     struct ActorNode *next;
     struct ActorPose *pose;
     void **link;
-};
-
-struct ActorObj
-{
-    u8 filler0[0x04];
-    struct ActorNode *node;
-    struct ActorPose *pose;
-    /* the next object's chainNext field (a chain linked through +0xC), NULL at the end; each
-       link's posX/posY/posH follow it (obj_fan_out_children walks it as s32 words) */
-    void *chainNext;
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x54 - 0x50];
-    void (*handler54)(struct ActorObj *);
-    s32 (*handler58)(struct ActorObj *, u32);
-    s32 (*handler5C)(struct ActorObj *, s32, s32);
-    s32 (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    s32 link;
-    u8 filler70[0x74 - 0x70];
-    u8 byte74;
-    u8 byte75;
-    u8 filler76;
-    u8 mode;
-    u8 dir;
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
 };
 
 /* ActorObj.dir (+0x78) as bits. */
@@ -152,12 +83,12 @@ void obj_spawn_part_start(struct ActorObj *obj)
     }
     child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     do {
-        child->link = obj->link;
+        child->unk6C = obj->unk6C;
         child->owner = obj->owner;
     } while (0);
     obj_list_push_default((struct SpriteObj *)child);
     child->byte74 = obj->byte74;
-    child->handler58 = (s32 (*)(struct ActorObj *, u32))obj_link_place_remove;
+    child->handler58 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *, u32))obj_link_place_remove;
     child->handler5C = 0;
     child->handler60 = 0;
     child->dx = child->baseX / 0x100;

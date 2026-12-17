@@ -10,21 +10,10 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/actor_part.h"
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 targetIndex;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
-};
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);

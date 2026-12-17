@@ -14,22 +14,13 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
+#include "struct/actor_part.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
 /* ActorObj.flags79 bit: start_motion's target is an absolute position, not an offset from the actor */
 #define ACTOR_MOTION_ABSOLUTE 0x20
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-};
 
 // The spawned child takes over two flag bits of its parent (kind is set by the caller).
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)

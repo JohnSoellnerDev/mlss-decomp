@@ -14,24 +14,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/actor_part.h"
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0x11E - 0xEE];
-    u16 unk11E;
-};
 
 /* The child takes over bits 5 and 6 of the parent's flag byte at +0x77. */
 static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)
@@ -80,7 +65,7 @@ s32 obj_query_part_start_motion(struct ActorObj *obj)
 /* State step for the effect object: releases it once its part's valueBA counter has run down to 0. */
 void obj_part_ba_zero_finish(struct ActorObj *obj)
 {
-    if (obj->part->valueBA == 0)
+    if (obj->part->sub8.dh == 0)
     {
         obj_release((struct PoolObj *)obj);
     }

@@ -14,18 +14,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xF6 - 0xE4];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-};
+#include "struct/actor_part.h"
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
@@ -124,7 +113,7 @@ void actor_wait_index_action6(struct ActorObj *obj)
 {
     s16 aimMode = obj->dx;
 
-    if (aimMode == 0 && (obj->owner->part->flags111 & 4))
+    if (aimMode == 0 && (obj->owner->part->unk111 & 4))
     {
         obj->state = actor_fall_place_sprite;
         obj->paramA4 = 0x280; /* upward speed */

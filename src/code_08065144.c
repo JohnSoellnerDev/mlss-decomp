@@ -10,18 +10,7 @@
 #include "system/link_window.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u16 unkB4;
-    u8 filler1[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler2[0xEC - 0xE4];
-    s16 slot;
-};
+#include "struct/actor_part.h"
 
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
@@ -110,7 +99,7 @@ void obj_wait_then_slide_and_finish(struct ActorObj *obj)
         }
         if (obj->posX > obj->targetX)
         {
-            obj->part->unkB4 = 1;
+            obj->part->sub8.timer = 1;
             obj_release((struct PoolObj *)obj);
         }
     }
@@ -185,7 +174,7 @@ void obj_glide_step_finish(struct ActorObj *obj)
     }
     if (obj->posX > obj->targetX)
     {
-        obj->part->unkB4 = 1;
+        obj->part->sub8.timer = 1;
         obj_release((struct PoolObj *)obj);
     }
 }
@@ -196,7 +185,7 @@ void obj_wait_flag_then_cull(struct ActorObj *obj)
     obj->pose->unkC += 0x1000;
     if (obj->index == 0)
     {
-        obj->part->unkB4 = 1;
+        obj->part->sub8.timer = 1;
         obj_release((struct PoolObj *)obj);
     }
 }

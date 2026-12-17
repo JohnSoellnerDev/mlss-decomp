@@ -15,6 +15,7 @@
 #include "hero/pair_tracked.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/actor_part.h"
 
 struct PartBits
 {
@@ -48,27 +49,6 @@ struct ActorInfo
     u8 filler0[0x1C];
     u8 flags1C; // 0x80: the root part of a linked actor
     u8 flags1D; // 0x10: can't be knocked back
-};
-
-struct ActorPart
-{
-    struct ActorPart *link; // next part of a multi-part actor
-    u8 filler0[0x84 - 4];
-    u16 unk84;  // motion speed copied from the part that was hit
-    u8 filler0B[0xB0 - 0x86];
-    s32 unkB0;
-    u8 filler1[0xD8 - 0xB4];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler2[0xEC - 0xE4];
-    s16 slot;
-    u8 filler3[0xF0 - 0xEE];
-    struct ActorInfo *info;
-    u8 filler3b[0xF6 - 0xF4];
-    s16 unkF6;  // 0 once the actor is finished (obj_stop_a stops it then)
-    u8 filler4[0x111 - 0xF8];
-    u8 unk111;  // bit 1: being knocked back, bit 3: hit by hero B's first hit
 };
 
 struct Hero
@@ -345,7 +325,7 @@ void hero_b_link_a(struct ActorObj *obj)
             root = root->link;
         }
         obj = (struct ActorObj *)((u8 *)root + 8);
-        root->unk84 = hitObj->motionSpeed;
+        root->sub8.motionSpeed = hitObj->motionSpeed;
     }
     obj->owner = hitObj;
     if (HERO_MODE_ACTIVE(obj->mode))
@@ -618,7 +598,7 @@ void hero_b_link_b(struct ActorObj *target)
             walk = walk->link;
         }
         target = (struct ActorObj *)((u8 *)walk + 8);
-        walk->unk84 = hitObj->motionSpeed;
+        walk->sub8.motionSpeed = hitObj->motionSpeed;
     }
     target->owner = hitObj;
     if ((target->mode & 6) == 2 || (target->mode & 6) == 4)
@@ -959,7 +939,7 @@ void obj_handoff_b(struct ActorObj *obj)
         spawned->body.posY = obj->posY;
         spawned->body.posH = obj->posH;
         spawned->body.state = owner_moves_obj_prepare_b;
-        obj->part->unkB0 = 1;
+        obj->part->sub8.paramA8 = 1;
         obj_release((struct PoolObj *)obj);
     }
 }
@@ -1107,7 +1087,7 @@ void obj_retarget_b(struct ActorObj *obj)
         halfY = (ownerPart->targetY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseH,
                                         0x2800, 0x4CC, 0xFD, 0);
-        obj->part->unkB0 = 1;
+        obj->part->sub8.paramA8 = 1;
         obj->state = obj_retarget_c;
     }
 }

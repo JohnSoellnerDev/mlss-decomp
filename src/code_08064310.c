@@ -13,6 +13,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
+#include "struct/actor_part.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -21,18 +22,6 @@ struct PoseScale
     u8 filler0[0x04];
     u16 scaleX;
     u16 scaleY;
-};
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u16 unkB4;
-    u8 filler1[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler2[0xEC - 0xE4];
-    s16 slot;
 };
 
 // The spawned child takes over the kind and two flag bits of its parent.

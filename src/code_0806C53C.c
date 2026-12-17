@@ -13,21 +13,10 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/actor_part.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 #define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 unkF6;
-};
 
 extern struct ActorWorld *gWorld;
 

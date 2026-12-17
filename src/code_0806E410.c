@@ -11,19 +11,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0x11E - 0xEE];
-    u16 unk11E;
-};
-
+#include "struct/actor_part.h"
 
 /* Once the current pose is done (pose flag 8): lets go of the partner sprite (obj->kind), picks
    one of four sprite actions 0x4126-0x4129 by param9C and paramA0, lifts obj 0x30 pixels onto its

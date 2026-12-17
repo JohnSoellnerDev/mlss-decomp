@@ -12,23 +12,12 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/actor_part.h"
 
 struct ActorDirBits
 {
     u8 low5 : 5;
     u8 kind : 3;
-};
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 targetIndex;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
 };
 
 u32 mt19937_next(void);

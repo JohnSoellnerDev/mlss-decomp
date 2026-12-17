@@ -11,24 +11,7 @@
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 hp;
-    s16 maxHp;
-    u8 filler3[0x104 - 0xFA];
-    s16 defense;     /* subtracted in the damage formula */
-    u8 filler4[0x10A - 0x106];
-    u16 powScale;    /* attack multiplier, 0x100 = 1.0 (status bits 2-3) */
-    u16 defScale;    /* defense multiplier, 0x100 = 1.0 (status bits 4-5) */
-};
+#include "struct/actor_part.h"
 
 struct ObjBits78
 {
@@ -209,11 +192,11 @@ void obj_countdown_place_and_setup(struct ActorObj *obj)
                 damage = 1;
             }
             heal = (((damage << 4) - damage) << 2) / 100; /* 60% */
-            newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
+            newHp = menu_cursor_pos(part->unkF6, part->maxHp, heal);
             popupZ = signed_byte_e4((struct PartObj *)obj->part);
-            gained = newHp - obj->part->hp;
+            gained = newHp - obj->part->unkF6;
             popup_digit_spawn(gained, arc_px(obj->baseX), arc_px(obj->baseY), popupZ, 1);
-            obj->part->hp = newHp;
+            obj->part->unkF6 = newHp;
             obj->state = (void (*)(struct ActorObj *))obj_pose_action_5;
         }
     }

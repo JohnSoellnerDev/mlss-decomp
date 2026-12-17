@@ -20,18 +20,7 @@
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 unkEC;
-    u8 filler2[0xF6 - 0xEE];
-    s16 unkF6;
-};
+#include "struct/actor_part.h"
 
 extern struct ActorWorld *gWorld;
 
@@ -182,7 +171,7 @@ void slide_step(struct ActorObj *obj)
         hitObj = (struct ActorObj *)((u8 *)obj->part + 8);
         hitOwner = hitObj->owner;
         resolve_contact_action((struct PartnerObj *)hitOwner, (struct PartnerObj *)hitObj, hitObj->posX / 0x100, hitObj->posH / 0x100,
-                               hitOwner->part->unkEC != -1 ? 0x13 : 0x12);
+                               hitOwner->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action((struct SpriteObj *)hitObj, 1, 0, 0);
         obj->targetX = 30; /* frames for wait_counter_then_finish */
         obj->state = wait_counter_then_finish;

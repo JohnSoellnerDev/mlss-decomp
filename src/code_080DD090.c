@@ -9,15 +9,7 @@
 #include "actor/fall_states.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
-
+#include "struct/actor_part.h"
 
 /*
  * When the pose's event flag (8) is set: spawn object 0x4138 at (-37, -1, +38) pixels from the base,

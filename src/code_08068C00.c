@@ -12,18 +12,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xF6 - 0xE4];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-};
+#include "struct/actor_part.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)

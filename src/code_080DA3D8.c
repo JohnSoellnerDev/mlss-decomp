@@ -11,20 +11,9 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/actor_part.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 targetIndex;
-    u8 fillerEE[0xF6 - 0xEE];
-    s16 unkF6;
-};
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
@@ -38,7 +27,7 @@ static inline void pose_set_mode_2(struct ActorObj *obj)
  * its pose to hold the last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
 void obj_anim_2_6_step_a(struct ActorObj *obj)
 {
-    sprite_set_action((struct SpriteObj *)obj, obj->owner->part->targetIndex == -1 ? 2 : 6, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, obj->owner->part->slot == -1 ? 2 : 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_anim_3_7_wait_a;
 }
@@ -47,7 +36,7 @@ void obj_anim_2_6_step_a(struct ActorObj *obj)
    switches its pose to mode 2, and moves on to obj_anim_3_7_wait_b. */
 void obj_anim_2_6_step_b(struct ActorObj *obj)
 {
-    sprite_set_action((struct SpriteObj *)obj, obj->owner->part->targetIndex == -1 ? 2 : 6, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, obj->owner->part->slot == -1 ? 2 : 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_anim_3_7_wait_b;
 }
@@ -58,7 +47,7 @@ void obj_anim_3_7_wait_a(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
     {
-        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->targetIndex == -1 ? 3 : 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->slot == -1 ? 3 : 7, 0, 0);
         obj->timer = 0x18;
         obj->state = obj_anim_4_8_wait_a;
     }
@@ -70,7 +59,7 @@ void obj_anim_3_7_wait_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & 0x08)
     {
-        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->targetIndex == -1 ? 3 : 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->slot == -1 ? 3 : 7, 0, 0);
         obj->timer = 0x18;
         obj->state = obj_anim_4_8_wait_b;
     }
@@ -85,7 +74,7 @@ void obj_anim_4_8_wait_a(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->targetIndex == -1 ? 4 : 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->slot == -1 ? 4 : 8, 0, 0);
         pose_set_mode_2(obj);
         obj->state = owner_moves_obj_spawn_child_b;
     }
@@ -100,7 +89,7 @@ void obj_anim_4_8_wait_b(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->targetIndex == -1 ? 4 : 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, obj->owner->part->slot == -1 ? 4 : 8, 0, 0);
         pose_set_mode_2(obj);
         obj->state = obj_spawn_child_a;
     }

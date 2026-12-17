@@ -12,24 +12,7 @@
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
-
-struct ActorPart
-{
-    u8 filler0[0x40];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler1[0xB4 - 0x4C];
-    u16 unkB4;
-    u8 filler2[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler3[0xEC - 0xE4];
-    s16 slot;
-    u8 filler4[0xF6 - 0xEE];
-    s16 timerF6;
-};
+#include "struct/actor_part.h"
 
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
@@ -263,7 +246,7 @@ void height_step_finish(struct ActorObj *obj)
         partner->handler68 = on_arrive;
         partner->unk6C = obj->unk6C;
         obj->unk6C = index;
-        if (partner->part->timerF6 != 0)
+        if (partner->part->unkF6 != 0)
         {
             partner->state = wait_pose_then_index;
             sprite_set_action((struct SpriteObj *)partner, 6, 0, 0);

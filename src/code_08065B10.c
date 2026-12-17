@@ -8,26 +8,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/actor_part.h"
 
 #define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler3[0x11E - 0xF8];
-    u16 unk11E;
-};
 
 // ActorPose.flags: the current animation has finished.
 #define POSE_FLAG_ANIM_DONE 0x08

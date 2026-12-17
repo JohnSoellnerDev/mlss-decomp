@@ -9,19 +9,12 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/actor_part.h"
 
 #define POSE_MIRROR 0x40 /* ActorPose.byte11 bit 6 */
 
 #define SFX_HOP 0x8D       /* set_slot_value id: the obj's hop sound */
 #define HOP_DAMPING 0xFD   /* jump_velocity damp: X/Y offsets shrink by 0xFD/0x100 per frame */
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);

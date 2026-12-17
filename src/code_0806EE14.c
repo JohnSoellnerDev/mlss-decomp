@@ -13,24 +13,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 cursorX;
-    s16 cursorY;
-    u8 filler3[0x104 - 0xFA];
-    s16 unk104;
-    u8 filler4[0x10A - 0x106];
-    u16 unk10A;
-    u16 unk10C;
-};
+#include "struct/actor_part.h"
 
 extern struct ActorWorld *gWorld;
 extern u32 gUnk_03000E3C;

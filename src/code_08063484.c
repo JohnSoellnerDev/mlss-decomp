@@ -11,78 +11,15 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "struct/actor_obj.h"
+#include "struct/actor_part.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-struct ActorObj
-{
-    u8 filler0[0x04];
-    struct ActorDesc *desc;
-    struct ActorPose *pose;
-    u8 filler0C[0x10 - 0x0C];
-    s32 posX;
-    s32 posY;
-    s32 posH;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *part;
-    struct ActorObj *owner;
-    struct ActorObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler44[0x4C - 0x44];
-    void (*state)(struct ActorObj *);
-    u8 filler50[0x58 - 0x50];
-    void (*handler58)(struct ActorObj *);
-    void (*handler5C)(struct ActorObj *);
-    void (*handler60)(struct ActorObj *);
-    u8 filler64[0x68 - 0x64];
-    void (*handler68)(struct ActorObj *);
-    u32 unk6C;
-    u8 filler70[0x74 - 0x70];
-    u8 tag;
-    u8 counter;
-    u8 unk76;
-    u8 flags77;
-    u8 flags78;
-    u8 flags79;
-    s16 motionStart;
-    s16 motionSpeed;
-    s32 index;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler90[0x9C - 0x90];
-    s32 param9C;
-    s32 paramA0;
-    s32 paramA4;
-    s32 paramA8;
-    u16 timer;
-    s16 dx;
-    s16 dy;
-    s16 dh;
-};
-
-/* The part holds a nested object at +0x08 with the same layout as struct ActorObj. */
-struct ActorPart
-{
-    u8 filler0[0x08];
-    struct ActorObj sub8;
-    u8 filler0BC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-};
-
 static inline void set_rebuild_flag(struct ActorObj *obj)
 {
-    u8 *flags = &obj->flags79;
+    u8 *flags = &obj->flags;
 
     *flags = *flags | 0x20;
 }
@@ -90,7 +27,7 @@ static inline void set_rebuild_flag(struct ActorObj *obj)
 // The spawned child takes over the kind and two flag bits of its parent.
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
 {
-    ((struct Flags78Bits *)&child->flags78)->kind = kind >> 5;
+    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
@@ -104,7 +41,7 @@ void obj_chain_cull(struct ActorObj *obj)
 {
     s32 t;
 
-    if (((obj->owner->unk76 & 0x80) == 0) && obj->owner->posH == 0)
+    if (((obj->owner->mode & 0x80) == 0) && obj->owner->posH == 0)
     {
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
     }
@@ -327,12 +264,12 @@ void obj_spawn_child_11c(struct ActorObj *obj)
         obj->child = child;
         obj_child_flags(obj, child, 0x20);
         child->handler68 = (void (*)(struct ActorObj *))on_arrive;
-        child->unk6C = obj->unk6C;
+        child->unk6C = (u32)obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
         child->handler58 = (void (*)(struct ActorObj *))obj_unlink_end;
         child->handler5C = (void (*)(struct ActorObj *))obj_query_part3;
-        child->tag = obj->tag;
+        child->byte74 = obj->byte74;
         child->timer = 0;
         child->paramA8 = obj->paramA8;
         child->state = obj_alloc_anim;

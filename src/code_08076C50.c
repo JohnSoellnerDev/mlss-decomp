@@ -13,24 +13,10 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
+#include "struct/actor_part.h"
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
-
-struct ActorPart
-{
-    u8 filler0[0xAC];
-    s32 unkAC;
-    s32 unkB0;
-    u8 fillerB4[0xD8 - 0xB4];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 hp;
-};
 
 struct Bits77
 {
@@ -95,7 +81,7 @@ void link_actors_when_ready(struct ActorObj *obj)
     struct ActorObj *hero;
 
     hero = &gWorld->heroA->body;
-    if (hero->part->hp != 0 && hero->posH <= 0)
+    if (hero->part->unkF6 != 0 && hero->posH <= 0)
     {
         if (obj->dx == 0)
         {
@@ -104,7 +90,7 @@ void link_actors_when_ready(struct ActorObj *obj)
         }
     }
     hero = &gWorld->heroB->body;
-    if (hero->part->hp != 0 && hero->posH <= 0)
+    if (hero->part->unkF6 != 0 && hero->posH <= 0)
     {
         if (obj->dy == 0)
         {
@@ -352,7 +338,7 @@ void step_move_and_finish(struct ActorObj *obj)
     {
         place_effect_at_base(obj, 0x25C7);
         obj_release((struct PoolObj *)obj);
-        obj->part->unkB0 = 1;
+        obj->part->sub8.paramA8 = 1;
         set_slot_value(0xCC, -1);
     }
 }
@@ -559,7 +545,7 @@ void step_countdown_then_select(struct ActorObj *obj)
     obj->dx--;
     if (obj->dx <= 0)
     {
-        if (obj->part->hp == 0)
+        if (obj->part->unkF6 == 0)
         {
             obj_stop((struct Actor *)obj);
         }
@@ -663,7 +649,7 @@ void step_timer_anim_then_remove(struct ActorObj *obj)
         wait = obj->timer;
         if (wait == 0)
         {
-            obj->part->unkAC = wait;
+            obj->part->sub8.paramA4 = wait;
             obj_release((struct PoolObj *)obj);
             set_slot_value(0x10A, -1);
         }

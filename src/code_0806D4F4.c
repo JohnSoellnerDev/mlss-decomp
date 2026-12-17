@@ -8,19 +8,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0x11E - 0xEE];
-    u16 unk11E;
-};
-
+#include "struct/actor_part.h"
 
 /*
  * Once the pose's flags bit 3 is set, counts timer down; at 0 plays action 5 and sound 0xD2,

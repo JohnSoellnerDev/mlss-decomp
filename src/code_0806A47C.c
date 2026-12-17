@@ -8,17 +8,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-};
-
+#include "struct/actor_part.h"
 
 /*
  * One frame of a jump arc. If the child was hit it drops away and the jump falls

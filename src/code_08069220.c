@@ -4,19 +4,7 @@
 #include "struct/actor_obj.h"
 #include "actor/slide_drop.h"
 #include "gfx/sprite_objects.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xF6 - 0xE4];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-};
-
+#include "struct/actor_part.h"
 
 /* When the actor's pose has flag 0x8 set, starts its action: action 0xC when paramA8 (the jump's
  * distance in Y) is 0, else action 0xF. The timer is set to 1 and the next state waits for it. */

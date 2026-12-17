@@ -7,14 +7,7 @@
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-};
+#include "struct/actor_part.h"
 
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);

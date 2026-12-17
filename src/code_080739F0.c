@@ -16,20 +16,7 @@
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xA8];
-    s32 countA8;
-    u8 fillerAC[0xB0 - 0xAC];
-    s32 radiusB0;
-    u8 fillerB4[0xD8 - 0xB4];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-};
+#include "struct/actor_part.h"
 
 extern struct SceneWorld *gWorld;
 extern u16 gUnk_03000E80[];
@@ -469,7 +456,7 @@ void wait_scene_objects_then_timer(struct ActorObj *obj)
 void orbit_step_action1(struct ActorObj *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->radiusB0;
+    s32 radius = part->sub8.paramA8;
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
     s32 *angle = &obj->paramA4;
@@ -501,7 +488,7 @@ void orbit_step_action1(struct ActorObj *obj)
     }
     sine = value >> 6;
     obj->posY = *centerY - sine * (radius / 3);
-    if (part->countA8 != 0) {
+    if (part->sub8.paramA0 != 0) {
         nextAngle = *angle + 0x100;
     } else {
         nextAngle = *angle + 0xE0;
@@ -522,7 +509,7 @@ void orbit_step_action1(struct ActorObj *obj)
 void orbit_step_action2(struct ActorObj *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->radiusB0;
+    s32 radius = part->sub8.paramA8;
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
     s32 *angle = &obj->paramA4;
@@ -554,13 +541,13 @@ void orbit_step_action2(struct ActorObj *obj)
     }
     sine = value >> 6;
     obj->posY = *centerY - sine * (radius / 3);
-    if (part->countA8 != 0) {
+    if (part->sub8.paramA0 != 0) {
         nextAngle = *angle + 0x100;
     } else {
         nextAngle = *angle + 0xE0;
     }
     *angle = nextAngle;
-    if (obj->part->radiusB0 == 0) {
+    if (obj->part->sub8.paramA8 == 0) {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = (void (*))orbit_step_finish;
     }
@@ -607,7 +594,7 @@ void orbit_step_finish(struct ActorObj *obj)
         value += 0x3F;
     }
     obj->posY = *centerY - (value >> 6) * radiusY;
-    if (obj->part->countA8 != 0) {
+    if (obj->part->sub8.paramA0 != 0) {
         nextAngle = *angle + 0x100;
     } else {
         nextAngle = *angle + 0xE0;

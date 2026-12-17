@@ -12,6 +12,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/actor_part.h"
 
 /* ActorPose.flags: the animation has reached its end */
 #define POSE_ANIM_DONE 8
@@ -23,25 +24,6 @@ struct PoseFacingBits
     u8 mirrored : 1; /* facing the other way */
     u8 high : 1;
 };
-
-struct ActorPart
-{
-    u8 filler0[0x40];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler1[0xB4 - 0x4C];
-    u16 unkB4;
-    u8 filler2[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler3[0xEC - 0xE4];
-    s16 slot;
-    u8 filler4[0xF6 - 0xEE];
-    s16 timerF6;
-};
-
 
 /* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the

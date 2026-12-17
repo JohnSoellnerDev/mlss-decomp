@@ -14,22 +14,7 @@
 #include "system/link_window.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0x11E - 0xEE];
-    u16 unk11E;
-};
+#include "struct/actor_part.h"
 
 // The spawned child takes over two flag bits of its parent (kind is set by the caller).
 static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)

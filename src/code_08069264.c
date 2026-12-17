@@ -10,18 +10,7 @@
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xF6 - 0xE4];
-    s16 unkF6;
-    u8 filler0F8[0x111 - 0xF8];
-    u8 flags111;
-};
+#include "struct/actor_part.h"
 
 void wait_for_index(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);

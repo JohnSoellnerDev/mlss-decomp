@@ -6,23 +6,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0x11E - 0xEE];
-    u16 unk11E;
-};
-
+#include "struct/actor_part.h"
 
 /* One frame of a jump along an arc: x and y go linearly from the start point by (paramA4,
  * paramA8) over paramA0 frames, the height follows a parabola around its middle frame. When the

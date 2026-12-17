@@ -18,18 +18,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 partner;
-    u8 filler0EE[0x113 - 0xEE];
-    u8 unk113;
-};
+#include "struct/actor_part.h"
 
 // ActorPose.byte11
 struct PoseMirrorBits

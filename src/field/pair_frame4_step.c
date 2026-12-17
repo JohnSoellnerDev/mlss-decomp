@@ -23,6 +23,7 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
+#include "struct/hit_entry.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -106,18 +107,6 @@ struct PairSub
     u8 *frames;
     u8 filler36C[0x388 - 0x36C];
     struct PairSub *partner;
-};
-
-/* A block on the map that can be hit from below. */
-struct HitEntry
-{
-    u8 flags;       /* bit 0: stays solid after a hit, bit 1: already hit */
-    u8 tileX;
-    u8 tileY;
-    u8 tileZ;
-    u16 half4;      /* its "hit" flag is 0x1360 + half4 */
-    u8 filler6[2];
-    u8 *data;       /* [0]: drop kind, [6..7]: drop table index */
 };
 
 struct PairObj
