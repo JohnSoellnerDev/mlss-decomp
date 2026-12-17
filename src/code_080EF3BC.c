@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/task_desc.h"
+#include "scene/scene_modes.h"
 #include "structs.h"
 #include "struct/bit1_bits.h"
 #include "struct/motion_slot.h"
@@ -26,7 +28,7 @@ extern u8 *gCurObj;
 extern const u8 gEffectPoolTag[];
 extern u8 gTaskTemplate[];
 extern u8 gClaimKindTable[];
-extern const u8 gDefaultTaskDesc[];
+extern const struct TaskDesc gDefaultTaskDesc;
 
 /* The part of gEffectState that register_effect_entry fills in, per effect thread (1, 2): the
    scene member it was started for and that member's byte +2. */
@@ -743,7 +745,7 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
         baseTask = self + 4;
         *(u8 **)self = baseTask;
         task_insert((struct ListNode *)baseTask, prio, data);
-        *(const u8 **)(baseTask + 0x18) = gDefaultTaskDesc;
+        *(const struct TaskDesc **)(baseTask + 0x18) = &gDefaultTaskDesc;
     }
     task = *(u8 **)self;
     *(u8 **)(task + 0x18) = gTaskTemplate;
@@ -825,7 +827,7 @@ void update_object_effects(u8 **obj)
     }
 }
 
-extern u16 gTextWidthTable[];
+extern u8 gTextWidthTable[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
 
@@ -836,7 +838,7 @@ void cpu_fast_set(const void *src, void *dst, u32 control);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
-    u16 lines = gTextWidthTable[0];
+    u16 lines = *(u16 *)gTextWidthTable;
     s32 x;
     const u8 *pal;
 
@@ -917,7 +919,6 @@ void update_effect_slots(u8 **task)
     }
 }
 
-void apply_key_filter(u8 *list);
 /* Starts effect script `script` for a task: clears gEffectState's flag bits 1 and 3-5 (+0x55A),
  * zeroes its halfwords at +0x554/+0x556/+0x558 and sets the counter at +0x549 to 16, applies the
  * key filter to the task's scene, restarts each of the scene's members on its own script (member +0x58,
@@ -939,7 +940,7 @@ void start_effect(u8 **task, u32 script)
         *(u16 *)(state + 0x554) = 0;
         state[0x549] = 0x10;
     }
-    apply_key_filter(*(u8 **)(*task + 0x14));
+    ((void (*)(u8 *))apply_key_filter)(*(u8 **)(*task + 0x14)); /* called without its key mask */
     scene = *(u8 **)(*task + 0x14);
     left = scene[0x10B]; /* member count */
     member = (u8 **)(scene + 0x28);
@@ -1481,7 +1482,7 @@ void teardown_effect_task(u8 *handle, u32 flags)
     if (flags & 2)
     {
         owner = *(u8 **)handle;
-        *(const u8 **)(owner + 0x18) = gDefaultTaskDesc;
+        *(const struct TaskDesc **)(owner + 0x18) = &gDefaultTaskDesc;
         task_remove((struct ListNode *)owner, 0);
     }
     if (flags & 1)

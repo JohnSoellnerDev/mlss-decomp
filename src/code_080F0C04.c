@@ -85,8 +85,8 @@ void set_scene_flag_20(struct SceneObj *obj);
 void obj_release_entry(struct FieldObj *obj, u8 restorePalette);
 void obj_entry_release(struct FieldObj *obj);
 void obj_entry_activate(struct FieldObj *obj);
-void obj_set_move_params(void *obj, u32 a, u32 b, s32 c, u32 d);
-void set_object_mode(struct ObjList *list, u32 mode, u32 a, u32 packed, u32 x, u32 y);
+u32 obj_set_move_params(struct FieldObj *obj, u32 mode, s32 angle, s32 dir, s32 stepOrFrames);
+void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo, s32 blockMaskHi);
 void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
 void obj_set_motion_b(void *obj, u32 a, u32 b, s32 c, u32 d);
 u16 obj_has_pending_bits(struct SceneObj *obj);
@@ -116,10 +116,11 @@ struct FieldObj;
 void set_half_23e(struct FieldObj *obj, s16 speed);
 void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY);
 void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed);
-void object_setup_wipe(void *list, u32 mode, u32 a, s32 x, s32 y);
+void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, s32 x, s32 y);
 
 typedef u32 (*KindHandler)(struct ObjList *list, void *slot);
-extern const u32 gKindHandlerTable[];
+struct EffectWatch;
+extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
@@ -652,7 +653,7 @@ u32 set_object_mode_block(struct OwnerObj *owner, void *unused, u32 *block)
     drawArgB |= block[4] << 10;
     drawArgB <<= 16;
     drawArgB >>= 16;
-    set_object_mode(list, mode, drawArgA, drawArgB, ((u16 *)block)[10], ((u16 *)block)[12]);
+    set_object_mode((struct SceneObj *)list, mode, drawArgA, drawArgB, ((u16 *)block)[10], ((u16 *)block)[12]);
     return 1;
 }
 
@@ -673,7 +674,7 @@ u32 set_object_mode_limit(struct OwnerObj *owner, void *unused, u32 *block)
     mode = 1;
     if (modeFlag)
         mode = 2;
-    set_object_mode(list, mode, block[1], limit, ((u16 *)block)[4], ((u16 *)block)[6]);
+    set_object_mode((struct SceneObj *)list, mode, block[1], limit, ((u16 *)block)[4], ((u16 *)block)[6]);
     return 1;
 }
 
@@ -707,13 +708,13 @@ u32 obj_display_command(struct OwnerObj *owner, void *unused, u32 *args)
         mode = 1;
     case 4:
         entity_camera_offset((struct SceneObj *)owner->list, (*(u8 **)((u8 *)owner->list + 0x200))[ENTITY_LIST_INDEX], &x, &y);
-        object_setup_wipe(owner->list, mode + 6, *args, (s16)x, (s16)(y - 16));
+        object_setup_wipe((struct SceneObj *)owner->list, mode + 6, *args, (s16)x, (s16)(y - 16));
         return 1;
     default:
         mode = *args;
         break;
     }
-    set_object_mode(owner->list, mode, *args, limit, 0xFFFF, 0xFFFF);
+    set_object_mode((struct SceneObj *)owner->list, mode, *args, limit, 0xFFFF, 0xFFFF);
     return 1;
 }
 
@@ -1307,5 +1308,4 @@ u32 scale_and_probe_block(struct OwnerObj *owner, void *obj, void *rec, s32 *blo
     return result;
 }
 
-void object_setup_wipe(void *list, u32 mode, u32 a, s32 x, s32 y);
 

@@ -448,7 +448,13 @@ extern u16 gUnk_02000272;
    4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
    is none), flush them, restore the display, save gUnk_02000272 and set flagsFD bit 3; then as
    3 and 5: set up the background view (view mode = mode - 3). */
-void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB, u16 blockMaskLo, u16 blockMaskHi)
+void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
+    struct SceneObj *obj;
+    u32 mode;
+    u32 drawArgA;
+    u16 drawArgB;
+    u16 blockMaskLo;
+    u16 blockMaskHi;
 {
     switch (mode)
     {
@@ -498,7 +504,12 @@ extern const u8 gTagWipe[];
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
  * object. The radius is the distance from (x, y) to the farthest screen corner. */
-void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 y)
+void object_setup_wipe(obj, mode, duration, x, y)
+    struct SceneObj *obj;
+    u32 mode;
+    u32 duration;
+    u16 x;
+    u16 y;
 {
     s16 pos;
     u16 dist_x;

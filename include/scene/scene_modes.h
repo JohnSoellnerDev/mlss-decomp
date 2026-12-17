@@ -11,8 +11,10 @@ struct SceneObj;
 /* Scene display modes, circle wipe, teardown, screen starts for party, flag, sign and battle, and the camera and scroll code. */
 
 void apply_display_state(struct SceneObj *obj);
-void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB, u16 blockMaskLo, u16 blockMaskHi);
-void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 y);
+/* Old-style definition: callers pass the arguments as full words. */
+void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo, s32 blockMaskHi);
+/* Old-style definition: callers pass the arguments as full words. */
+void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, s32 x, s32 y);
 u32 object_mode_check(struct SceneObj *obj);
 void object_teardown(struct SceneObj *obj);
 void object_start_kind(struct SceneObj *obj);

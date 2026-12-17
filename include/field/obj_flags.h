@@ -30,7 +30,8 @@ s32 obj_flags_2b6_03_set(struct FieldObj *obj);
 u8 obj_flags_2b5_c0_set(struct FieldObj *obj);
 /* Nonzero while the horizontal scale tween runs */
 u8 obj_flags_2b5_30_set(struct FieldObj *obj);
-u32 obj_set_move_params(struct FieldObj *obj, u32 mode, u16 angle, s32 dir, u16 stepOrFrames);
+/* Old-style definition: callers pass the arguments as full words. */
+u32 obj_set_move_params(struct FieldObj *obj, u32 mode, s32 angle, s32 dir, s32 stepOrFrames);
 u32 flag_2b5_bit3(struct FieldObj *obj);
 void obj_set_move(struct FieldObj *obj, u32 mode, u32 value);
 void obj_set_limit(struct FieldObj *obj, s32 limit);
