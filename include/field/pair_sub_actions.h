@@ -3,11 +3,11 @@
 
 #include "global.h"
 
+struct Obj;
 struct PairObj;
 struct PairSub;
 struct SceneObj;
 struct TileCtx;
-struct Obj;
 
 /* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of both members. */
 

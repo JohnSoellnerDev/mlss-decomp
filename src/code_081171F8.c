@@ -14,6 +14,7 @@
 #include "scene/scene_obj.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "script/party_rewards.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
@@ -44,7 +45,6 @@ extern const u8 gDropRollTable[];
 extern struct ItemRec gItemTable[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void give_reward(u32 item, u32 amount, u32 flag);
 
 /* unk34: the menu's running counter. unk44: its saved copy while the menu is paused (menu_pause's sub_08117380). */
 struct MenuObj
@@ -629,7 +629,6 @@ enum ItemKind
     ITEM_KIND_HEAL_HP_BP = 12,
 };
 
-void recalc_char_stats(u8 bro);
 
 extern const u8 gCharMenuEntryCounts[];
 

@@ -25,6 +25,7 @@ struct ObjParams;
 struct ObjStripRec;
 struct OwnerObj;
 struct Particle;
+struct PartnerObj;
 struct PosObj;
 struct Rec;
 struct ScrollObj;
@@ -37,7 +38,6 @@ struct StreamObj;
 struct StripObj;
 struct StripRec;
 struct ViewModel;
-struct PartnerObj;
 
 /* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris window effect and 3D point lists. */
 

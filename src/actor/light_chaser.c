@@ -12,6 +12,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
+#include "actor/light_chaser.h"
 
 struct InitRecord;
 struct TileObj;

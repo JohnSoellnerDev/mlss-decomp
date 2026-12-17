@@ -13,6 +13,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
+#include "enemy/enemy_motion.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -131,21 +132,11 @@ struct Enemy
     struct Enemy *body;
 };
 
-void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
-void reset_record_fields(struct Enemy *ent);
-void run_state_handler(void);
-void tick_store(void);
-u8 step_pos_xyz(struct Enemy *ent);
-u8 z_approach(struct Enemy *ent);
-s8 zone_point_code(struct Owner *owner, struct Enemy *ent, u32 zero);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
 extern u8 *gMathRoutines;
-void wander_to_edge(void *obj, u32 a, s32 b);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
-void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-void collide_react(struct Owner *owner, struct Enemy *ent, void *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
 extern const u8 gFrameAttrTable[];
 
 /* One frame of a bump-attack enemy's 3D move: the position orbits its base point on the two
@@ -307,7 +298,7 @@ void enemy_z_fall_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     u8 moving;
 
     rec = ent->rec;
-    moving = step_pos_xyz(ent);
+    moving = step_pos_xyz((struct Obj *)ent);
     if (moving == 0)
     {
         ent->unk2EC = ent->posZ + ent->unk18;
@@ -327,7 +318,7 @@ void enemy_fall_pos(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 
     ent->posX = ent->posX + ent->vx;
     ent->posY = ent->posY + ent->vy;
-    done = z_approach(ent);
+    done = z_approach((struct Obj *)ent);
     if (done == 0)
     {
         ent->unk2EC = ent->posZ + ent->unk18;
@@ -427,7 +418,7 @@ void enemy_zone_pick(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     s8 zoneHit;
     u8 pick;
 
-    zoneHit = zone_point_code(owner, ent, 0);
+    zoneHit = zone_point_code((struct Obj *)owner, (struct Obj *)ent, 0);
     if (zoneHit != -1)
     {
         pick = rand_below(4, mt19937_next());

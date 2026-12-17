@@ -10,6 +10,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
+#include "effect/point_model_height_turn.h"
 
 // Single point drawn with a pulsing zoom (the sprite's width and height scale): obj->data holds the
 // zoom and its step, then 1 x/y/z point. Each frame the zoom moves by the step; above 384 the step

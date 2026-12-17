@@ -3,13 +3,13 @@
 
 #include "global.h"
 
+struct ChaseLine;
 struct ChaseObj;
 struct ChildObj;
 struct DigitPair;
 struct DigitPanel;
 struct EffectObj;
 struct StageObj;
-struct ChaseLine;
 
 /* Stack minigame: stacking parts, spread and chase states, and the stage object with its counter. */
 

@@ -6,6 +6,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_bounce_turn.h"
 
 // Four-point object that bounces like a ball: each point is zoomed (8.8 fixed point), turned by the
 // fixed table angles 40 (around the vertical axis) and 16 (tilt), lifted by the bounce height and

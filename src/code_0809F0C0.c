@@ -19,7 +19,7 @@
    target is stunned for 8 frames. Returns query_contact's result. */
 s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
 {
-    s32 contact = query_contact(target, attacker, arg);
+    s32 contact = query_contact((struct Actor *)target, (struct Actor *)attacker, arg);
 
     if (contact == 0)
     {
@@ -87,7 +87,7 @@ s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
    1.0, at least 1. Then body goes back to its counter state for 8 frames. Returns lookup_slot's result. */
 s32 slot_contact_effect(struct Body *body, struct Body *other)
 {
-    s32 slot = lookup_slot(body, other);
+    s32 slot = lookup_slot((struct Actor *)body, (struct Actor *)other);
 
     if (slot == 0)
     {

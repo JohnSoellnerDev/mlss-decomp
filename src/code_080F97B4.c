@@ -14,6 +14,9 @@
 #include "script/part_cmds.h"
 #include "script/scene_task.h"
 #include "system/agb_main.h"
+#include "battle/battle_display.h"
+#include "script/slot_cmds.h"
+#include "script/slot_values.h"
 
 struct ScriptObj;
 
@@ -264,34 +267,13 @@ extern u8 *gCurObj;
 void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
 extern u8 gSys[];
 extern u8 *gWorkBuf;
-void slot_read_pos(void *obj, s32 idx, s16 *a, s16 *b, s16 *c);
-void slot_set_pos_abs(void *obj, u32 idx, s32 x, s32 y, s32 z);
-void refresh_slot_view(void *obj, s32 idx);
-void slot_reload_record(void *obj, s32 idx, s32 value);
-void slot_set_flag6(void *obj, s32 idx, s32 flag);
 void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
-void start_timer_display(void);
-void voice_message_step(void);
-u32 slot_find_max_key(void *unused0, s32 threshold);
-u32 slot_find_min_key(void *unused0, s32 threshold);
-u32 slot_widest_span(void *unused0, s32 threshold);
-s32 slot_get_field(void *obj, s32 idx, s32 field);
 
 void *init_text_obj(void *mem, u32 a, u32 b, u32 c);
 u32 load_u32(void *p);
 void reset_obj_params_b(void *ctx, void *obj, u32 a, u32 b, u16 s5, u8 s6);
 u32 restore_obj_word0(void *ctx, void *obj);
-void change_item_count(u8 item, s16 count);
 void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
-void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
-void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
-void slot_start_motion(u32 idx, u32 flag);
-void set_mark_callbacks(void);
-void spawn_slot_markers(void);
-void set_world_flag0(u8 flag);
-void update_slot_markers(void);
-void release_slot_objects(void);
-void release_timer_tiles(void);
 extern u8 *gUnk_03000FC0;
 void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u8 *advanced);
 
@@ -388,14 +370,7 @@ struct EffectMode
 u32 cmd_update_and_store(u8 *dst, u32 arg, u32 *p, u32 arg3);
 
 void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
-void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
-void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
-void slot_start_motion(u32 idx, u32 flag);
 
-u32 slot_find_max_key(void *unused0, s32 threshold);
-u32 slot_find_min_key(void *unused0, s32 threshold);
-u32 slot_widest_span(void *unused0, s32 threshold);
-s32 slot_get_field(void *obj, s32 idx, s32 field);
 
 /* a slot object's word at 0x80: its flags (set by the slot flag commands) */
 struct SlotObjFlags80
@@ -419,12 +394,6 @@ struct PartLevelFE
     u8 hi5 : 5;
 };
 
-void set_mark_callbacks(void);
-void spawn_slot_markers(void);
-void set_world_flag0(u8 flag);
-void update_slot_markers(void);
-void release_slot_objects(void);
-void release_timer_tiles(void);
 
 struct Owner;
 struct ScriptThread;

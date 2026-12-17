@@ -5,9 +5,9 @@
 
 struct CmdRec;
 struct Owner;
+struct ScriptObj;
 struct ScriptThread;
 struct SlotTimer;
-struct ScriptObj;
 
 /* Script owner: its per-frame step, script records and record commands, and create/destroy. */
 

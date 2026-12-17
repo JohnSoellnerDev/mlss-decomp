@@ -3,9 +3,9 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 struct FxTask;
-struct Actor;
 
 /* Drop, fall and spawn-child states of actors, including the aimed child trail and the recoil from a slot. */
 

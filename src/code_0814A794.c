@@ -13,6 +13,7 @@
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
+#include "enemy/enemy_motion.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -131,21 +132,11 @@ struct Enemy
     struct Enemy *body;
 };
 
-void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
-void reset_record_fields(struct Enemy *ent);
-void run_state_handler(void);
-void tick_store(void);
-u8 step_pos_xyz(struct Enemy *ent);
-u8 z_approach(struct Enemy *ent);
-s8 zone_point_code(struct Owner *owner, struct Enemy *ent, u32 zero);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
 extern u8 *gMathRoutines;
-void wander_to_edge(void *obj, u32 a, s32 b);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
-void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-void collide_react(struct Owner *owner, struct Enemy *ent, void *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
 extern const u8 gFrameAttrTable[];
 
 struct Mode2At1
@@ -164,8 +155,8 @@ void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *st
 
     if (find_active_entry((u8 *)owner, &idx) == 0)
     {
-        wander_to_edge(ent, 0x40, wanderDist);
-        start_axis_move(ent, height, 0, 1);
+        wander_to_edge((struct Obj *)ent, 0x40, wanderDist);
+        start_axis_move((struct Actor *)ent, height, 0, 1);
         ((struct Mode3 *)&ent->unk214)->mode = 4;
         ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
         ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
@@ -187,7 +178,7 @@ void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *st
         dy = ((dy / scale) * 5) << 5;
         zTarget = partner->posZ + partner->unk18 + 0x2000;
         start_move_2d(ent, dx, dy, 0x28, one);
-        start_axis_move(ent, zTarget, 0x28, 1);
+        start_axis_move((struct Actor *)ent, zTarget, 0x28, 1);
         do
         {
             ((struct Mode3 *)&ent->unk214)->mode = 4;
@@ -320,7 +311,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
         {
             ((struct Mode3 *)&ent->unk214)->mode = 5;
         }
-        if (step_pos_xyz(ent) == 0)
+        if (step_pos_xyz((struct Obj *)ent) == 0)
         {
             *stateOut = (u32)enemy_aim_at_entry;
         }

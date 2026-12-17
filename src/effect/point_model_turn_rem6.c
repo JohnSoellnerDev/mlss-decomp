@@ -10,6 +10,7 @@
 #include "gfx/sprite_objects.h"
 #include "ram_routines.h"
 #include "point1_obj.h"
+#include "effect/point_model_turn_rem6.h"
 
 /*
  * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X

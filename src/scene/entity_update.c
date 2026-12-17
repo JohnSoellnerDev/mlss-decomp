@@ -10,6 +10,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
 #include "gfx/sprite_parts.h"
+#include "scene/entity_update.h"
 
 struct SubObj
 {

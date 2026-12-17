@@ -10,6 +10,7 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
+#include "field/pair_state_80_8f.h"
 
 /* The routine table of a part: +0x68 is the per-frame routine and the offset of its argument. */
 struct PairVtbl

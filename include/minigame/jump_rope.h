@@ -12,6 +12,7 @@ struct GridObj;
 struct GridPart;
 struct ObjChildren;
 struct ObjFlagPair;
+struct ObjList;
 struct ObjWithVt;
 struct Orbiter;
 struct OrbiterHub;
@@ -21,7 +22,6 @@ struct PhaseScreen;
 struct PosXY;
 struct ProjObj;
 struct TimeBar;
-struct ObjList;
 
 /* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and brothers, shots and orbiters, and the screen state machine. */
 

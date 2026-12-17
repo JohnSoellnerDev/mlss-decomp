@@ -10,6 +10,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_zoom_fall.h"
 
 /* Draws one frame of the zoom-and-slide model: the object's 8 points (its data holds the zoom, the zoom
    speed and the slide offset, each as 3 words) are scaled by zoom/0x100, turned 90 degrees, placed

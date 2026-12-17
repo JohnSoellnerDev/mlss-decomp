@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct HeroBody;
 struct Actor;
+struct HeroBody;
 
 /* Companion item hop: a thrown body's hop toward its target pose, its pose choice and its removal once off screen. */
 

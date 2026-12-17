@@ -3,9 +3,9 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 struct PartnerObj;
-struct Actor;
 
 /* Place-step actors: phase-based placements, approach and slide-fire states, random child throws and placement moves. */
 

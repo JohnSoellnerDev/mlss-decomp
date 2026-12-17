@@ -22,6 +22,7 @@
 #include "text/text_window.h"
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
@@ -79,11 +80,6 @@ extern u8 *gWorld;
 extern u8 *gMemRoutines;
 extern void (*gUnk_03000FE0)(void);
 void vcount_store(u8 *out);
-void run_task_list(void *list);
-void refresh_sprite_display(u8 mode);
-void obj_list_remove(void *obj);
-void clear_list_entries(void);
-void destroy_map_obj(void *obj, u32 kind);
 extern u16 gUnk_02000010[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
 struct FlagBit6
 {
@@ -228,15 +224,12 @@ extern u32 gUnk_03000FC0;
 void cpu_set(const void *src, void *dst, u32 ctl);
 
 extern u8 gUnk_0203FFB8[];
-void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
 
 extern u8 *gModelCtx;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-void sync_obj_impulse(void *mapObj);
-void update_active_objs(void);
 
 extern u8 *gParty;
 
@@ -351,7 +344,7 @@ void world_objects_tick(u32 *owner)
         /* WorldPart.gfx: the actor has a sprite */
         if (*(void **)(part + 0x10) != 0)
         {
-            obj_list_remove(part + 8);
+            obj_list_remove((struct SpriteObj *)(part + 8));
             *(u16 *)(part + 0xB6) = zero;
             *(u16 *)(part + 0xB8) = zero;
             *(u16 *)(part + 0xBA) = zero;

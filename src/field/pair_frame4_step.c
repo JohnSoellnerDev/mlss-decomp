@@ -24,6 +24,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
 #include "struct/hit_entry.h"
+#include "field/pair_frame4_step.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP

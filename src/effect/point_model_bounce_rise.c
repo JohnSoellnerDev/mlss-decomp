@@ -10,6 +10,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "ram_routines.h"
+#include "effect/point_model_bounce_rise.h"
 
 extern struct ModelCtx *gModelCtx;
 

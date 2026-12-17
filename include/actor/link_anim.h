@@ -3,10 +3,10 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 struct SpriteEntry;
 struct SpriteObj;
-struct Actor;
 
 /* Link-animation actors: the pair-link shots and their hit handlers, plus the sprite callbacks that drive them. */
 

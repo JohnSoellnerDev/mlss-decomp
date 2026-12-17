@@ -559,7 +559,7 @@ s32 slot_step_or_remove(struct SpriteObj *shot, struct Actor *hero)
     s32 result;
     s32 t;
 
-    result = lookup_slot(shot, hero);
+    result = lookup_slot((struct Actor *)shot, hero);
     if (result != 0)
         return result;
     t = shot->timer - 1;
@@ -751,7 +751,7 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
     s32 *posH;
     u16 *wait;
 
-    found = lookup_slot(obj, (struct Actor *)other);
+    found = lookup_slot((struct Actor *)obj, (struct Actor *)other);
     if (found != 0)
         return found;
     gUnk_03000F64 = other;

@@ -6,6 +6,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_zoom_accel.h"
 
 // Zoom burst at 5 model points: each frame the zoom grows, the sprite shrinks and spins faster,
 // and the shrink speed accelerates.

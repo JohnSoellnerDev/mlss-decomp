@@ -8,6 +8,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "effect/point_model_drift_grow.h"
 
 struct PointObj
 {

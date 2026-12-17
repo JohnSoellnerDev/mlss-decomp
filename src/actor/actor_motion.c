@@ -7,6 +7,7 @@
 #include "struct/pose.h"
 #include "ram_routines.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
 
 /* Solves a jump from height startH over the offset (targetX, targetY): from the air time, the
  * gravity and the per-frame damping, it works out the number of frames and the damped step sum, and

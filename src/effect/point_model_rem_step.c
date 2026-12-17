@@ -6,6 +6,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_rem_step.h"
 
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn

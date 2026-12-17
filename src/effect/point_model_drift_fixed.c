@@ -5,6 +5,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_drift_fixed.h"
 
 /* One point that drifts at a constant speed, drawn at 3/4 size (record x/y scale 0xC0, 8.8).
  * State is 4 words in obj->data (offset x, speed x, offset y, speed y), then the point's 3 offset

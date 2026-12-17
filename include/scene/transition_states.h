@@ -14,6 +14,7 @@ struct Pair;
 struct RecObj;
 struct SceneObj;
 struct SceneStep;
+struct TileObj;
 struct TransDf00;
 struct TransGame;
 struct TransIris;
@@ -22,7 +23,6 @@ struct TransRec;
 struct TransRecC;
 struct TransRecD;
 struct TransStep;
-struct TileObj;
 
 /* Transition state machines and their transition object classes: setup, per-frame steps, sprites and state changes. */
 

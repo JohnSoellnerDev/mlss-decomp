@@ -22,6 +22,7 @@
 #include "system/save_game.h"
 #include "menu/party_stats.h"
 #include "text/text_window.h"
+#include "system/link_window.h"
 
 struct WindowObj;
 
@@ -233,8 +234,6 @@ extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
-void *clear_anim_record(void *block);
-u32 poll_spline_path(void *buf, void *x, void *h);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
 extern u16 gUnk_02000008;   /* BG0CNT shadow */

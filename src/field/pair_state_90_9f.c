@@ -16,6 +16,7 @@
 #include "field/obj_flags.h"
 #include "system/agb_main.h"
 #include "field/obj_move.h"
+#include "field/pair_state_90_9f.h"
 
 /* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
 struct PairVt

@@ -10,6 +10,7 @@
 #include "scene/object_defs.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "scene/scene_entries.h"
 
 struct SubObj
 {

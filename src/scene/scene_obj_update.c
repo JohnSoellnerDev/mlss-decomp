@@ -24,6 +24,7 @@
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
 #include "field/obj_boxes.h"
+#include "scene/scene_obj_update.h"
 
 struct AttrBits
 {

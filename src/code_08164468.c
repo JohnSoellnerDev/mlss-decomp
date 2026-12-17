@@ -7,6 +7,7 @@
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
+#include "text/text_window.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -1010,8 +1011,6 @@ extern const u8 gHeapTagWindowBig[];
 extern u8 iwram_overlay[];
 extern u32 gDriverParams[];
 extern const u8 gUnk_08002D2C[];
-void text_state_alloc(void);
-void text_stream_step(void);
 void driver_tables_init(void *block, const void *params);
 void set_03001074(void *fn);
 
@@ -1066,4 +1065,3 @@ extern const u8 *gDialogJumpTargetFlagZero;
 extern void frame_9slice_tiles_routine(void);
 u32 track_run(void *track);
 void *memcpy(void *dst, const void *src, unsigned long n);
-u32 layout_text_run();

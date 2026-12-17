@@ -1,6 +1,7 @@
 /* Returns the index of the driver parameter table gDriverParams, which the font code reads. */
 
 #include "global.h"
+#include "system/driver_params.h"
 
 extern u32 gDriverParams[];
 

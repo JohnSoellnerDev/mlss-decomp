@@ -11,6 +11,7 @@
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_zoom_grow_spin.h"
 
 extern s16 gSineTable[];
 extern s16 gCosineTable[];

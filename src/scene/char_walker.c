@@ -5,6 +5,7 @@
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "gfx/sprite_parts.h"
+#include "scene/char_walker.h"
 
 struct Char {
     u8 filler0[4];

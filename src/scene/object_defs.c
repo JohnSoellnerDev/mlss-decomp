@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "field/obj_flags.h"
+#include "scene/object_defs.h"
 
 /* A field object as load_object_def fills it from its record and init_object_from_def copies it
    from another object: the flag bytes at 0x20C-0x20F (with a 3-bit field in bits 15-17 of the

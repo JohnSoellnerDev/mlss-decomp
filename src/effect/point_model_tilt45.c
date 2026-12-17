@@ -10,6 +10,7 @@
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_tilt45.h"
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
    flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.

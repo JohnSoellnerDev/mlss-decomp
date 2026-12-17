@@ -3,9 +3,9 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 struct PartnerObj;
-struct Actor;
 
 /* Side-walk actors: walks by side, the pair motion and partner pose, fall and launch steps, and drifts off the left edge. */
 

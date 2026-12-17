@@ -361,7 +361,7 @@ u32 check_and_place(struct SpriteObj *obj, struct Actor *slot)
 {
     u32 result;
 
-    result = lookup_slot(obj, slot);
+    result = lookup_slot((struct Actor *)obj, slot);
     if (result != 0)
     {
         return result;

@@ -11,6 +11,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_glide_sink.h"
 
 // Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
 // back by a fixed angle. The zoom grows each frame while its speed decays.

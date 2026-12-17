@@ -8,6 +8,8 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 #include "structs.h"
+#include "actor/pickup_collect.h"
+#include "scene/transition_states.h"
 
 struct TileObj;
 
@@ -33,7 +35,6 @@ struct SubObj *obj_get_sprite(void *obj);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
 void obj_release_sprite(void *obj);
-void obj_add_value(void *a, s32 b);
 
 /* Messages an object's behavior gets besides the per-frame update (0). */
 enum {

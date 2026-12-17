@@ -13,6 +13,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "system/link_window.h"
+#include "field/obj_motion.h"
 
 /*
  * Sprite tweens: axis A moves sub->scaleX, B scaleY, C postScaleX, D postScaleY, E rotation
@@ -32,8 +33,6 @@ static inline u32 round_to_pixel(u32 v)
 
 extern u16 gUnk_0203FFC4[];
 extern const u8 gFrameAttrTable[];
-void obj_update_special_flag(struct FieldObj *obj);
-void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
 
 struct ModeBits45
 {
@@ -80,7 +79,6 @@ struct ShapeRef
     s32 a18;
 };
 
-void motion_obj_step_motion(struct FieldObj *obj);
 u32 arc_tan2(s32 x, s32 y);
 
 struct MoveBitsP

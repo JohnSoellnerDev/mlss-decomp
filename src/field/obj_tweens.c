@@ -5,6 +5,7 @@
 #include "struct/field_obj.h"
 #include "struct/field_sub.h"
 #include "ram_routines.h"
+#include "field/obj_tweens.h"
 
 /*
  * Sprite tweens: axis A moves sub->scaleX, B scaleY, C postScaleX, D postScaleY, E rotation

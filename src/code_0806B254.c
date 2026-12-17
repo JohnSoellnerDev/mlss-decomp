@@ -316,7 +316,7 @@ void obj_timer_move_part_target(struct ActorObj *obj)
  * moves on to obj_timer_move_part_target, returning 0. */
 u32 obj_lookup_part_b_then_state(struct ActorObj *obj, struct Actor *b)
 {
-    register u32 found asm("r4") = lookup_link_slot(obj, b);
+    register u32 found asm("r4") = lookup_link_slot((struct Actor *)obj, b);
 
     if (found != 0)
         return found;
@@ -370,7 +370,7 @@ void obj_timer_place_sprite_index_zero(struct ActorObj *obj)
 /* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the part releases itself and returns 0. */
 u32 obj_query_part_finish(struct ActorObj *obj, struct Actor *other, u32 kind)
 {
-    u32 result = query_contact(obj, other, kind);
+    u32 result = query_contact((struct Actor *)obj, other, kind);
 
     if (result != 0)
     {
@@ -424,7 +424,7 @@ void actor_idle_reset_alt(struct ActorObj *obj)
  * position, release the actor and stop song 0x58. */
 u32 actor_lookup_or_remove(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot((struct Actor *)obj, slot);
 
     if (found != 0)
     {

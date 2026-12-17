@@ -281,7 +281,7 @@ u32 move_to_target_if_found(struct ActorObj *obj, struct Actor *partner)
     s32 dy;
     s32 curve;
 
-    result = lookup_slot(obj, partner);
+    result = lookup_slot((struct Actor *)obj, partner);
     if (result != 0)
     {
         return result;

@@ -9,6 +9,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
+#include "effect/point_model_tilt_zoom.h"
 
 extern s16 gSineTable[];
 extern s16 gCosineTable[];

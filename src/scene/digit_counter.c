@@ -4,6 +4,8 @@
 #include "struct/sprite.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
+#include "scene/digit_counter.h"
+#include "scene/transition_states.h"
 
 /* A three-digit counter on screen (obj_create_digits, obj_add_value, obj_update_digits). */
 struct DigitObj {
@@ -23,7 +25,6 @@ struct DigitObj {
     u32 unk34; /* blink: frames until the colour flips */
 };
 
-void obj_update_digits(struct DigitObj *obj);
 
 /* Sets up a three-digit counter at 0: clears its state and creates one sprite per digit, 8 pixels
  * apart from (0xD8, 0x10), then shows the value. */
@@ -54,7 +55,7 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
         (*digit)->y = 0x10;
     }
 
-    obj_update_digits(obj);
+    obj_update_digits((struct TransObj *)obj);
     return obj;
 }
 
@@ -97,13 +98,13 @@ blink:
         obj->unk34 = 0;
         obj->unk30 = 0;
         obj->unk20 = 0;
-        obj_update_digits(obj);
+        obj_update_digits((struct TransObj *)obj);
     } else {
         obj->unk34 -= 1;
         if ((s32)obj->unk34 < 0) {
             obj->unk30 = 0xA - obj->unk30;
             obj->unk34 = 5;
-            obj_update_digits(obj);
+            obj_update_digits((struct TransObj *)obj);
         }
         obj->unk2C += 1;
     }

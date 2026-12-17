@@ -9,8 +9,10 @@
 #include "script/part_cmds.h"
 #include "script/scene_task.h"
 #include "system/agb_main.h"
+#include "script/slot_values.h"
+#include "text/text_box.h"
+#include "text/text_window.h"
 
-u32 restore_obj_word0(void *, void *);
 
 struct SlotEntry
 {
@@ -47,20 +49,9 @@ extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
-void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
 extern u8 *gWorkBuf;
-void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
 
-void *init_text_obj(void *mem, u32 a, u32 b, u32 c);
-u32 load_u32(void *p);
-void reset_obj_params_b(void *ctx, void *obj, u32 a, u32 b, u16 s5, u8 s6);
-u32 restore_obj_word0(void *ctx, void *obj);
-void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
-void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
-void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
-void slot_start_motion(u32 idx, u32 flag);
 extern u8 *gUnk_03000FC0;
-void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u8 *advanced);
 
 struct CurFlags28
 {
@@ -318,7 +309,7 @@ u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 slot)
     {
     case 0:
         part = obj->state;
-        reset_obj_params_b((u8 *)obj + 0x1C, part, *params, 0, 1, 0xFF);
+        reset_obj_params_b((u8 *)obj + 0x1C, (struct ScriptObj *)part, *params, 0, 1, 0xFF);
         break;
     case 1:
         if (slot <= 5)
@@ -326,7 +317,7 @@ u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 slot)
             part = obj->state + ((slot << 8) + 0x100);
             if (((part[0xA0] ^ 1) & 1) != 0)
             {
-                reset_obj_params_b((u8 *)obj + 0x1C, part, *params, 0, 1, 0xFF);
+                reset_obj_params_b((u8 *)obj + 0x1C, (struct ScriptObj *)part, *params, 0, 1, 0xFF);
                 ((struct SlotIdxLo4 *)part)->lo4 = slot;
             }
         }
@@ -415,7 +406,7 @@ u32 cmd_node_stream(struct OwnerObj *obj, u8 *rec)
     }
     while ((u8)node_step((u8 *)obj, rec) == 0)
     {
-        decode_stream_run(rec, args, gUnk_03000FC0, obj->state + 0x1700, obj->state + 0x1794, rec + 0xA8);
+        decode_stream_run(rec, args, gUnk_03000FC0, obj->state + 0x1700, obj->state + 0x1794, (u32)(rec + 0xA8));
         if ((u8)run_node_command((u8 *)obj, rec, args) == 0)
         {
             return 1;
@@ -568,7 +559,7 @@ void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u
     entries = obj->textEntries;
     entry = *(u8 **)((u8 *)entries + off);
     obj->bgEntry = entry;
-    flags_vars_setup_bg_layer(entry, layer, pal, gfx, 2, bgArg, state + 0x1790, (void *)zero, (void *)zero);
+    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, (u32)gfx, 2, bgArg, (u32)(state + 0x1790), (u32)(void *)zero, (u32)(void *)zero);
     mem = heap_alloc2(4, 0, gLayerEntryTag, 0);
     obj->slotTable = init_obj_slot_table((u8 **)mem);
 }
@@ -586,7 +577,7 @@ u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 rec
     holder = heap_alloc2(8, 0, gTextEntryTag, 0);
     holder = init_text_obj(holder, regionBase, regionSize, recordCount);
     *slot = (u32)holder;
-    return load_u32(holder);
+    return load_u32((u32 *)holder);
 }
 
 /* Returns the halfword at offset 0x1A0 of entry idx of the owner's state block (entries are 0x100 bytes apart). */
@@ -665,7 +656,7 @@ void reset_entry_part(struct OwnerObj *obj, u8 idx, u32 arg)
 /* Resets the root parameter block of owner (at +0x1C, on owner's state) for a new use, with arg as its first word. */
 void reset_root_params(struct OwnerObj *owner, u32 arg)
 {
-    reset_obj_params_b((u8 *)owner + 0x1C, owner->state, arg, 0, 1, 0xFF);
+    reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)owner->state, arg, 0, 1, 0xFF);
 }
 
 /* Places slot idx's sprite: its first position word is unk4 + unk8, its second is unkA + unk6, and its

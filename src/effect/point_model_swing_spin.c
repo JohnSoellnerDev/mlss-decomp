@@ -10,6 +10,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_swing_spin.h"
 
 /* Effect update: draws one piece at its offset (x, y, z) plus a hop offset (x mirrored when flags
    bit 7 is set), then moves the hop: x by its speed, y by a speed that drops by 0x18 a frame and,

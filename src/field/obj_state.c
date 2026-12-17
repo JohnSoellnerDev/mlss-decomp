@@ -5,6 +5,7 @@
 #include "struct/field_obj.h"
 #include "struct/field_sub.h"
 #include "gfx/sprite_parts.h"
+#include "field/obj_state.h"
 
 extern u16 gUnk_0203FFC4[];
 extern const u8 gFrameAttrTable[];

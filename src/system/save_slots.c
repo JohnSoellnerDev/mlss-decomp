@@ -1,6 +1,7 @@
 /* Copies the live game state to and from the selected save slot. */
 
 #include "global.h"
+#include "system/save_slots.h"
 
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;

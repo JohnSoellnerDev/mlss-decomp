@@ -64,7 +64,7 @@ void obj_prepare_when_index_clear(struct ActorObj *obj)
    sets slot value 0x40 to -1 and returns 0; otherwise returns the found slot. */
 u32 obj_lookup_slot_step(struct ActorObj *obj, struct Actor *slot)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot((struct Actor *)obj, slot);
 
     if (found == 0)
     {

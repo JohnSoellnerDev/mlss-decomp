@@ -3,9 +3,9 @@
 
 #include "global.h"
 
+struct Actor;
 struct HeroBody;
 struct LayerTileTask;
-struct Actor;
 
 /* Hero focus follow: the orbit-node and animation chain around the focus, and the walk toward the partner with its focus drops. */
 

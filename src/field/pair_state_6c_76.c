@@ -26,6 +26,7 @@
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
 #include "field/obj_move.h"
+#include "field/pair_state_6c_76.h"
 
 /* The helper sprite attached to a part (PairSub.attached36C). */
 struct PairAux

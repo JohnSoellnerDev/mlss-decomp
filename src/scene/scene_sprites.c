@@ -9,6 +9,7 @@
 #include "scene/object_defs.h"
 #include "system/agb_main.h"
 #include "effect/effect_state.h"
+#include "scene/scene_sprites.h"
 
 struct SubObj
 {

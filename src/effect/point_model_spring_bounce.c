@@ -6,6 +6,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "effect/point_model_spring_bounce.h"
 
 extern struct ModelCtx *gModelCtx;
 

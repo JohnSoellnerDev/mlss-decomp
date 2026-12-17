@@ -20,6 +20,8 @@
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
+#include "scene/transition_scene.h"
+#include "scene/transition_states.h"
 
 struct InitRecord;
 
@@ -70,7 +72,6 @@ struct TrackObj {
 };
 
 extern const u8 gTransitionClassE080[];
-struct SubObj *obj_get_sprite(void *obj);
 
 struct SubFlagBits {
     u8 f0 : 2;
@@ -82,13 +83,7 @@ struct SubFlagBits {
 extern const u8 gClassE380[];
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void obj_init_from_record(void *obj, struct InitRecord *arg);
-void obj_create_sprite(void *obj, u32 zero);
 
-void obj_update_digits(struct DigitObj *obj);
-void obj_set_sprite_kind(void *obj, u32 kind);
-void obj_release_sprite(void *obj);
-void obj_add_value(void *a, s32 b);
 
 /* Messages an object's behavior gets besides the per-frame update (0). */
 enum {
@@ -133,7 +128,6 @@ enum HomingState {
 extern s16 gCosineTable[];
 extern s16 gSineTable[];
 s32 atan2_angle(s32 x, s32 y);
-void obj_enter_state4(void *obj);
 
 /* Behaviour of a homing object (the thing that chases hero A): waits near the hero, then chases it, is
  * knocked away when hit, and is done once it leaves the view. Returns 1 when the object is finished. */
@@ -165,14 +159,14 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 if (obj->x - HOMING_TARGET->x < -0x3200)
                 {
                     obj->heading = 0x4000;
-                    obj_set_sprite_kind(obj, 4);
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj_set_sprite_kind((struct TransObj *)obj, 4);
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
                     obj->bobPhase += 4;
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
                 }
             }
             else
@@ -180,14 +174,14 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 if (obj->x - HOMING_TARGET->x < 0x6400)
                 {
                     obj->heading = 0x4000;
-                    obj_set_sprite_kind(obj, 4);
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj_set_sprite_kind((struct TransObj *)obj, 4);
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
                     obj->bobPhase += 4;
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
                 }
             }
             break;
@@ -222,11 +216,11 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
             obj->vy = gSineTable[obj->heading >> 8] / 64;
             /* face hero A */
             if (obj->x - HOMING_TARGET->x > 0)
-                ((struct HomingSprite *)obj_get_sprite(obj))->flipX = 0;
+                ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->flipX = 0;
             else
-                ((struct HomingSprite *)obj_get_sprite(obj))->flipX = 1;
+                ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->flipX = 1;
             if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->x, &HOMING_TARGET->x) != 0)
-                obj_enter_state4(obj);
+                obj_enter_state4((struct TransObj *)obj);
             if ((obj->unk2E & 1) == 0)
             {
                 obj->x = 0;
@@ -244,10 +238,10 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                     obj->vx = 0xFE00;
                 obj->heading = 0;
                 obj->vy = 0;
-                if (obj_get_sprite(obj) != 0)
+                if (obj_get_sprite((struct TransObj *)obj) != (struct SpriteObj *)0)
                 {
-                    obj_set_sprite_kind(obj, 1);
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj_set_sprite_kind((struct TransObj *)obj, 1);
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                 }
                 obj->state = HOMING_KNOCKED;
             }
@@ -514,7 +508,3 @@ extern u8 gUnk_02000048[];
 extern u8 gUnk_02000050[];
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionBasic[];
-void *obj_init_find_type13(void *obj);
-void *obj_init_basic(void *obj);
-void irq_copy_tilemaps(void);
-void irq_hblank_line(void);

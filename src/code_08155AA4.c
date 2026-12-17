@@ -20,6 +20,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
+#include "scene/transition_scene.h"
 
 struct InitRecord;
 
@@ -70,7 +71,6 @@ struct TrackObj {
 };
 
 extern const u8 gTransitionClassE080[];
-struct SubObj *obj_get_sprite(void *obj);
 
 struct SubFlagBits {
     u8 f0 : 2;
@@ -82,12 +82,8 @@ struct SubFlagBits {
 extern const u8 gClassE380[];
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void obj_init_from_record(void *obj, struct InitRecord *arg);
-void obj_create_sprite(void *obj, u32 zero);
 
 void obj_update_digits(struct DigitObj *obj);
-void obj_set_sprite_kind(void *obj, u32 kind);
-void obj_release_sprite(void *obj);
 void obj_add_value(void *a, s32 b);
 
 /* Messages an object's behavior gets besides the per-frame update (0). */

@@ -203,7 +203,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct ActorObj *obj, struct Actor *part
     u32 found;
     struct ActorObj *owner;
 
-    found = lookup_slot(obj, partner);
+    found = lookup_slot((struct Actor *)obj, partner);
     if (found != 0)
     {
         return found;

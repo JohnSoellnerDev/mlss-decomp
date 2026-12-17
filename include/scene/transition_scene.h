@@ -20,6 +20,7 @@ struct GrowGroup5;
 struct HblankFxState;
 struct HomingObj;
 struct InitObj;
+struct InitRecord;
 struct MotionObj;
 struct Obj;
 struct Obj9;
@@ -28,13 +29,12 @@ struct Pickup;
 struct SceneObj;
 struct SpriteGroup;
 struct SpriteObj;
+struct TileObj;
 struct TransEndStep;
 struct TransFadeStep;
 struct TransIrisStep;
 struct TransObj;
 struct TransScene;
-struct TileObj;
-struct InitRecord;
 
 /* Transition scene: camera and water effects, the transition scene task with its spawned objects, banners and children, plus sprite helpers and near-screen flags. */
 

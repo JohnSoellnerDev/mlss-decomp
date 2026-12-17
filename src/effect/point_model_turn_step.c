@@ -10,6 +10,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_turn_step.h"
 
 /*
  * Effect update: four sprites whose offsets (8.8 fixed point) are scaled by a

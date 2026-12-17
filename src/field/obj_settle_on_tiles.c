@@ -9,6 +9,7 @@
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
 #include "field/obj_motion.h"
+#include "field/obj_settle_on_tiles.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 

@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-struct ActorObj;
 struct Actor;
+struct ActorObj;
 struct PartnerObj;
 
 /* Actor jump, fall and pose-animation steps for owner-moved objects and timed motions. */

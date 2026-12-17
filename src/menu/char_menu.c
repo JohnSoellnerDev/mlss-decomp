@@ -24,6 +24,7 @@
 #include "system/save_game.h"
 #include "menu/party_stats.h"
 #include "text/text_window.h"
+#include "script/party_rewards.h"
 
 extern u8 *gParty;
 extern struct GearRow gRowTable[];
@@ -45,7 +46,6 @@ struct BroStatsBlock
 #define ITEM_AMOUNT_HALF 0xFFFE
 #define ITEM_AMOUNT_FULL 0xFFFF
 
-void recalc_char_stats(u8 bro);
 /* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
 u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {

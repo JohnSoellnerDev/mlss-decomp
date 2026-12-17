@@ -26,6 +26,8 @@
 #include "text/text_window.h"
 #include "text/window.h"
 #include "field/obj_flags.h"
+#include "field/map_loader.h"
+#include "menu/menu_objects.h"
 
 struct ObjVtable
 {
@@ -228,11 +230,6 @@ struct WinHead
 extern u8 gUnk_03000C80[];
 extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
-void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
-void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-u8 sub_obj_running(void *menu);
-void obj_release_parts(void *parts, u32 mode);
-void menu_obj_free(void *obj, u32 kind);
 
 
 /* state bits of an object and the link flags that update them */
@@ -658,8 +655,6 @@ extern const u16 gSpriteSelectAnimTable[];
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
-void *menu_obj_init(void *obj, u32 a, const void *table, u32 c);
-void *map_obj_start(void *obj, u32 a, u8 *table, u32 c, s32 x, s32 y, void *d);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
 extern u8 gWindowCreateBlockTag[];

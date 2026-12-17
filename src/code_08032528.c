@@ -26,6 +26,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
 #include "struct/hit_entry.h"
+#include "menu/item_use.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -236,7 +237,6 @@ enum MoveKind
 #define PAIR_SLOW_JUMP 4
 /* the gravity of a pair jump, halved by PAIR_SLOW_JUMP */
 #define PAIR_JUMP_GRAVITY 0xEE
-u16 drop_roll(u32 item, u32 kind, u32 group);
 void obj_draw_desc_entries(void *obj, s32 x, s32 y, s32 z, s32 w, u32 amount, ByteArg flag, ByteArg one);
 extern u8 *gUnk_03000FC0;
 

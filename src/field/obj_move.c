@@ -9,6 +9,7 @@
 #include "ram_routines.h"
 #include "field/obj_move.h"
 #include "system/link_window.h"
+#include "field/obj_motion.h"
 
 /* flags20D: the object moves on the ground plane only, its height is left alone */
 #define MOVEOBJ_FLAT 0x40
@@ -240,7 +241,6 @@ struct ShapeRef
     s32 a18;
 };
 
-void motion_obj_step_motion(struct FieldObj *obj);
 u32 arc_tan2(s32 x, s32 y);
 
 struct MoveBitsP

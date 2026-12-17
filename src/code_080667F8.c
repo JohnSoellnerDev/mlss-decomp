@@ -334,7 +334,7 @@ void obj_fan_out_children(struct ActorObj *obj)
  * on owner, play action 1, and start the 8-tick timer that ends in obj_child_timer_finish. */
 s32 obj_query_contact_action1(struct ActorObj *obj, struct ActorObj *owner, s32 kind)
 {
-    s32 result = query_contact(obj, owner, kind);
+    s32 result = query_contact((struct Actor *)obj, (struct Actor *)owner, kind);
     if (result != 0)
     {
         return result;

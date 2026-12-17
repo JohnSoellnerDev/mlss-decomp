@@ -17,6 +17,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "math/matrix.h"
 struct MotionObj
 {
     u8 filler0[0x10];

@@ -8,6 +8,7 @@
 #include "ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
+#include "actor/leaper.h"
 
 struct InitRecord;
 

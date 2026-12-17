@@ -8,6 +8,7 @@
 #include "gfx/sprite_objects.h"
 #include "ram_routines.h"
 #include "structs.h"
+#include "effect/point_model_quarter_turn.h"
 
 struct FallRecord
 {

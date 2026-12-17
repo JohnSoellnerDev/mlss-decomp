@@ -4,8 +4,8 @@
 #include "global.h"
 
 struct ActorObj;
-struct WaveObj;
 struct PartnerObj;
+struct WaveObj;
 
 /* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of the anchor slide. */
 

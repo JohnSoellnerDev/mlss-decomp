@@ -5,6 +5,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model_accel_tilt.h"
 
 // Model of 9 points tilted about the X axis that flies off sideways. Each frame the zoom
 // grows, the height (the OAM size is 0x140 minus it) and the Y offset rise with speeds that

@@ -3,9 +3,9 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 struct PartnerObj;
-struct Actor;
 
 /* Hero B's last hit and knock-back of an actor, and the owner-moved object's jump, move and spawn steps. */
 

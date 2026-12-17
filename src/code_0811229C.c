@@ -360,7 +360,7 @@ u32 obj_lookup_slot_or_place(struct SceneObj *part, struct SceneObj *hitter)
 {
     u32 result;
 
-    result = lookup_slot(part, hitter);
+    result = lookup_slot((struct Actor *)part, (struct Actor *)hitter);
     if (result == 0)
     {
         struct SceneData *data = part->data;
