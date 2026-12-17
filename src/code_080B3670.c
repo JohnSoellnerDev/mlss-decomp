@@ -53,7 +53,7 @@ static inline s32 arc_mark(s32 dist, s32 total)
 /* step_reached without the clamps, for a mark already in range. */
 static inline u32 step_reached_at(struct Actor *a, s32 x)
 {
-    register u32 r asm("r1");
+    u32 r;
     s32 t;
 
     if (HERO_WORK(a)->step <= x)

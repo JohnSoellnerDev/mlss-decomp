@@ -261,8 +261,8 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
     struct OwnerObj *self = owner;
     register s32 *cursor asm("r3") = args;
     u8 **state = &gEffectState;
-    register s32 offset asm("r0") = *cursor++ * 44 + 800;
-    register u8 *baseState asm("r1") = *state;
+    s32 offset = *cursor++ * 44 + 800;
+    u8 *baseState = *state;
     u8 *record = baseState + offset;
     u32 flags = *cursor++;
     u32 one = 1;
