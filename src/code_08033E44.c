@@ -22,6 +22,7 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "struct/pair_sub.h"
+#include "struct/pair_obj.h"
 
 struct ByteBit6
 {
@@ -35,44 +36,6 @@ struct HalfBit7
     u16 lo : 7;
     u16 bit7 : 1;
     u16 hi : 8;
-};
-
-struct PairObj
-{
-    u8 filler0[0x28];
-    struct PairEntry *entries[12];
-    u8 filler58[0xD0 - 0x58];
-    u16 *keysD0;
-    u8 fillerD4[0xFB - 0xD4];
-    u8 flagsFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x10B - 0x102];
-    u8 range10B;
-    u8 filler10C[0x12A - 0x10C];
-    u8 mode12A;
-    u8 filler12B[0x200 - 0x12B];
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A; /* bit 1: draws at double size */
-    u8 select20B; /* bit 7: selected */
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;
-    u8 filler247[0x248 - 0x247];
-    u16 pixX;
-    u16 pixY;
-    s16 relX;
-    s16 relY;
-    u8 filler250[0x26A - 0x250];
-    u16 flags26A : 7;
-    u16 entryIdx26A : 6; /* bits 7-12: an entry index */
-    u16 flags26A_hi : 3;
-    u8 filler26C[0x26E - 0x26C];
-    u16 timer26E;
-    u8 filler270[0x272 - 0x270];
-    u16 timer272;
 };
 
 /* A 24.8 fixed-point position word: its fraction byte and whole pixels. */
@@ -254,7 +217,7 @@ void pair_state_step(struct PairObj *obj)
         slot = &obj->subB;
         if (!(((struct PairSprite *)(*slot)->sprite)->flags12 & 8))
             break;
-        obj->timer26E = 20;
+        obj->field26E = 20;
         obj_load_record((struct RecObj *)(struct PairSprite *)(*slot)->sprite, ((struct PairSprite *)(*slot)->sprite)->byte21 + 5, 0, (void (*)(void *, s32))0, 0);
         subB = *slot;
         subA = obj->subA;
@@ -272,7 +235,7 @@ void pair_state_step(struct PairObj *obj)
         struct PairSub *subB2;
         s32 move;
 
-        if (--obj->timer26E != 0)
+        if (--obj->field26E != 0)
             break;
         slotB = &obj->subB;
         ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
@@ -375,7 +338,7 @@ void pair_state_step(struct PairObj *obj)
         ledger = obj->subA;
         if (ledger->flags35B & 0x10)
         {
-            obj_scan_contacts((struct TileObj *)ledger, (struct TileObj **)((u8 *)obj + 0x30), obj->range10B - 2);
+            obj_scan_contacts((struct TileObj *)ledger, (struct TileObj **)((u8 *)obj + 0x30), obj->entryCount - 2);
             if (obj_probe_ledge((struct LedgeObj *)ledger) != 0)
             {
                 struct PairFrames *frames = (struct PairFrames *)ledger->frames;
@@ -441,7 +404,7 @@ void pair_state_step(struct PairObj *obj)
             if (stuck != 0)
                 break;
             motion_obj_set_move_target((struct FieldObj *)(*slotB), 0x14, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)obj->pixX, (s16)obj->pixY, 0,
+            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)(u16)obj->pixX, (s16)(u16)obj->pixY, 0,
                 (obj->flagsFB & PAIR_SLOW_JUMP) ? 18 : 12);
             slotA = &obj->subA;
             (*slotA)->field23B = 0;
@@ -655,8 +618,8 @@ void sub_08034A70(struct PairObj *obj)
     slotB = &obj->subB;
     obj->pixX = (*slotB)->posX / 0x100;
     obj->pixY = (*slotB)->posY / 0x100;
-    obj->relX = obj->pixX - (*slotA)->posX / 0x100;
-    obj->relY = obj->pixY - (*slotA)->posY / 0x100;
+    obj->relX = (u16)obj->pixX - (*slotA)->posX / 0x100;
+    obj->relY = (u16)obj->pixY - (*slotA)->posY / 0x100;
     framesB = (struct PairFrames *)(*slotB)->frames;
     framesA = (struct PairFrames *)(*slotA)->frames;
     framesA->byte0 = 10;
@@ -718,7 +681,7 @@ void pair_state_a_49_4c(struct PairObj *obj)
             break;
         if (bSprite->unk2A > (u32)(obj->flagsFB >> 3))
             break;
-        obj->timer26E = 20;
+        obj->field26E = 20;
         obj_load_record((struct RecObj *)(struct PairSprite *)(*slotB)->sprite, ((struct PairSprite *)(*slotB)->sprite)->byte21 + 10, 0, (void (*)(void *, s32))0, 0);
         slotA = &obj->subA;
         obj_set_id((struct UnitObj *)(*slotA), 0x1002);
@@ -739,11 +702,11 @@ void pair_state_a_49_4c(struct PairObj *obj)
         struct PairSub *subB2;
         u16 timer;
 
-        timer = obj->timer26E;
-        obj->timer26E = timer - 1;
+        timer = (u16)obj->field26E;
+        obj->field26E = timer - 1;
         if (((u8 *)obj)[0x20A] & 2)
-            obj->timer26E = timer - 2;
-        if ((s16)obj->timer26E > 0)
+            obj->field26E = timer - 2;
+        if ((s16)(u16)obj->field26E > 0)
             break;
         slotB = &obj->subB;
         ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
@@ -935,7 +898,7 @@ void pair_b_state_step(struct PairObj *obj)
         u32 record;
 
         slotB2 = &obj->subB;
-        if (find_obj_contact((struct TileObj *)(*slotB2), 0, (struct TileObj **)obj->entries, obj->range10B) == 0)
+        if (find_obj_contact((struct TileObj *)(*slotB2), 0, (struct TileObj **)obj->entries, obj->entryCount) == 0)
         {
             if (probe_obj_cells((struct TileObj *)(*slotB2), 0) != 0)
                 (*slotB2)->state4 = (((struct PairSprite *)(*slotB2)->sprite)->unk23 == 3) ? 6 : 7;
@@ -1038,7 +1001,7 @@ void pair_b_state_step(struct PairObj *obj)
         subB = *slotB;
         if (!(((struct PairSprite *)subB->sprite)->flags12 & 8))
             break;
-        if (find_obj_contact((struct TileObj *)subB, 1, (struct TileObj **)obj->entries, obj->range10B) != 0 || probe_obj_cells((struct TileObj *)(*slotB), 1) != 0)
+        if (find_obj_contact((struct TileObj *)subB, 1, (struct TileObj **)obj->entries, obj->entryCount) != 0 || probe_obj_cells((struct TileObj *)(*slotB), 1) != 0)
             (*slotB)->field355 = 5;
         else
             (*slotB)->field355 = 0x28;
@@ -1143,7 +1106,7 @@ void pair_b_state_step(struct PairObj *obj)
             obj->subB->posY += obj->subA->posY - obj->subA->unk38;
             obj->subB->posZ += obj->subA->posZ - obj->subA->unk3C;
             obj->subB->posZB += obj->subA->posZB - obj->subA->unk40;
-            if (obj->mode12A != 2)
+            if (obj->byte12A != 2)
                 break;
             if (obj_test_mode((struct Obj *)obj, 0))
                 reset_slot_50((struct SceneObj *)obj);

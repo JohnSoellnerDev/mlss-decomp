@@ -1202,8 +1202,8 @@ void pair_state_2e_3a(struct PairObj *obj)
                     obj->subA->sprite->unk6 = gSpriteAnimTable2e3a[bSprite[0x23]];
                     if (((u8 *)obj->subB->sprite)[0x23] == 4)
                     {
-                        ((struct Hi3 *)&obj->flags26B)->hi3--;
-                        obj_init_from_table(obj->slots[((struct Hi3 *)&obj->flags26B)->hi3], 3, (struct TileObj *)obj->subA, 0);
+                        obj->count26A--;
+                        obj_init_from_table(obj->slots[obj->count26A], 3, (struct TileObj *)obj->subA, 0);
                         set_slot_value(0x57, -1);
                     }
                 }
@@ -1238,7 +1238,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                 b->state4 = 0x39;
             }
             ((struct Bits352 *)&obj->subB->flags212)->bit6 = 0;
-            if (((struct Hi3 *)&obj->flags26B)->hi3 != 0)
+            if (obj->count26A != 0)
                 return;
             obj_set_id((struct UnitObj *)obj->subA, 0x1001);
             obj->subA->sprite->unk6 = 0x100;
@@ -1276,7 +1276,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                 ((struct Bit1Bits *)&obj->subB->flags35A)->bit1 = 0;
                 pair_turn_and_sample((struct SceneObj *)obj, 0);
                 ((struct Bit7 *)&obj->select20B)->bit7 = 0;
-                if (((struct Hi3 *)&obj->flags26B)->hi3 == 0)
+                if (obj->count26A == 0)
                 {
                     {
                         u8 *bState = *(u8 **)((u8 *)obj->subB + 0x368);
@@ -1431,7 +1431,7 @@ void pair_state_2e_3a(struct PairObj *obj)
             obj->subA->state4 = 0x33;
             b->state4 = 0x33;
         }
-        ((struct Hi3 *)&obj->flags26B)->hi3 = 0;
+        obj->count26A = 0;
         obj->field26E = 0x3C;
         break;
     case 5:
@@ -1449,8 +1449,8 @@ void pair_state_2e_3a(struct PairObj *obj)
             }
             break;
         }
-        obj_init_from_table(obj->slots[((struct Hi3 *)&obj->flags26B)->hi3], 2, (struct TileObj *)obj->subA, obj->field26E / 4);
-        ((struct Hi3 *)&obj->flags26B)->hi3++;
+        obj_init_from_table(obj->slots[obj->count26A], 2, (struct TileObj *)obj->subA, obj->field26E / 4);
+        obj->count26A++;
         break;
     case 6:
         if (obj->step250 != 8)
@@ -1517,7 +1517,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                 (*(u8 **)((u8 *)obj->subA + 0x368))[0x10] = (*(u8 **)((u8 *)obj->subA + 0x368))[0x12];
                 (*(u8 **)((u8 *)obj->subA + 0x368))[0x12] = 0xFF;
                 advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
-                ((struct Hi3 *)&obj->flags26B)->hi3 = 0;
+                obj->count26A = 0;
                 ((struct Mid3 *)&obj->state246)->mid3 = 0;
                 turn = 1;
             }

@@ -52,7 +52,8 @@ struct PairObj
     u8 filler247;
     s16 pixX;
     s16 pixY;
-    u8 filler24C[0x250 - 0x24C];
+    s16 relX;
+    s16 relY;
     s8 step250;
     u8 count251;
     u8 field252;
@@ -63,8 +64,10 @@ struct PairObj
     u8 field25C;
     u8 filler25D[0x264 - 0x25D];
     u32 unk264;
-    u8 filler268[0x26B - 0x268];
-    u8 flags26B;
+    u8 filler268[0x26A - 0x268];
+    u16 flags26A : 7;
+    u16 entryIdx26A : 6; /* an entry index */
+    u16 count26A : 3; /* how many of the slots are in use */
     u8 filler26C[0x26E - 0x26C];
     s16 field26E;
     u8 filler270[0x272 - 0x270];
