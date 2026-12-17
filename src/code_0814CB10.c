@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/record.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/flags8.h"
@@ -12,81 +13,7 @@
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
 #include "scene/zone_hits.h"
-
-struct Enemy
-{
-    u8 filler0[0x2 - 0x0];
-    u8 unk2;
-    u8 filler3[0xC - 0x3];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 dz;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 filler25[0x28 - 0x25];
-    struct Enemy *unk28[16];
-    u8 filler68[0x100 - 0x68];
-    s16 unk100[4];
-    u16 unk108[4];
-    struct Cell *unk110;
-    u8 filler114[0x130 - 0x114];
-    u16 unk130[2];
-    u8 filler134[0x198 - 0x134];
-    u32 unk198;
-    u8 filler19C[0x1A0 - 0x19C];
-    u32 unk1A0;
-    u32 unk1A4;
-    u8 filler1A8[0x1B0 - 0x1A8];
-    u8 *unk1B0;
-    u8 filler1B4[0x1D4 - 0x1B4];
-    u16 unk1D4;
-    u8 unk1D6;
-    u8 filler1D7;
-    u8 unk1D8;
-    u8 filler1D9[0x1DC - 0x1D9];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDZ;
-    u8 filler1EC[0x200 - 0x1EC];
-    struct Enemy *unk200;
-    struct Enemy *unk204;
-    u8 unk208;
-    u8 filler209[0x20C - 0x209];
-    u8 unk20C_0;
-    u8 unk20D;
-    u8 unk20E;
-    u8 unk20F;
-    u8 filler210[0x212 - 0x210];
-    u16 unk212;
-    u8 unk214;
-    u8 filler215;
-    u8 unk216;
-    u8 filler217[0x242 - 0x217];
-    s16 vx; /* added to posX each frame */
-    s16 vy;
-    u8 filler246[0x248 - 0x246];
-    s32 unk248; /* ai_hop_fall: fall speed, taken from dz each frame */
-    u8 filler24C[0x272 - 0x24C];
-    u16 unk272[6];
-    u8 filler27E[0x282 - 0x27E];
-    u8 unk282;
-    u8 filler283[0x294 - 0x283];
-    struct Cell *cell;
-    u8 filler298[0x2C4 - 0x298];
-    s32 unk2C4;
-    u8 filler2C8[0x2D4 - 0x2C8];
-    s32 unk2D4;
-    u8 filler2D8[0x2DC - 0x2D8];
-    s16 unk2DC;
-    u8 filler2DE[0x338 - 0x2DE];
-    void *unk338;
-    u8 filler33C[0x33E - 0x33C];
-    u8 unk33E;
-    u8 filler33F[0x344 - 0x33F];
-    struct Enemy *unk344;
-};
+#include "struct/enemy.h"
 
 struct Seq212
 {
@@ -134,7 +61,7 @@ void hit_active_entry(struct Enemy *owner, struct Enemy *ent, u32 *out)
     {
         partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
         obj_box_to_stack(box, ent, 0x22, 0);
-        z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->dz, 0x100);
+        z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->unk18, 0x100);
         if (point_in_box(box, (struct SceneObj *)partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
             *out = (u32)enemy_pick_entry_sprite;
@@ -149,8 +76,8 @@ void start_fall_to_target(struct Enemy *parent, struct Enemy *obj, u32 *stateOut
 {
     struct BitsFlag1D6 *bits;
 
-    obj->unk2C4 = obj->posZ + obj->dz;
-    obj->unk2D4 = parent->unk200->posZ + parent->unk200->dz;
+    obj->unk2C4 = obj->posZ + obj->unk18;
+    obj->unk2D4 = parent->unk200->posZ + parent->unk200->unk18;
     obj->unk2DC = 0x300;
     ((struct BitsMode *)&obj->unk214)->low = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
@@ -177,8 +104,8 @@ void start_fall_to_target_alt(struct Enemy *parent, struct Enemy *ent, u32 *next
 {
     struct BitsFlag1D6 *bits;
 
-    ent->unk2C4 = ent->posZ + ent->dz;
-    ent->unk2D4 = parent->unk200->posZ + parent->unk200->dz;
+    ent->unk2C4 = ent->posZ + ent->unk18;
+    ent->unk2D4 = parent->unk200->posZ + parent->unk200->unk18;
     ent->unk2DC = 0x300;
     ((struct BitsMode *)&ent->unk214)->low = 4;
     bits = (struct BitsFlag1D6 *)&ent->unk1D6;
@@ -207,12 +134,12 @@ void fall_landing_check_1d8(struct Enemy *parent, struct Enemy *obj, u32 *slot)
 {
     s32 dz;
 
-    if (obj->cell->unk12 & 8)
+    if (((struct Cell *)obj->sprite)->unk12 & 8)
     {
         ((struct BitsMode *)&obj->unk214)->low = 0;
     }
-    dz = obj->dz - obj->unk2DC;
-    obj->dz = dz;
+    dz = obj->unk18 - obj->unk2DC;
+    obj->unk18 = dz;
     if (!(*(u32 *)&obj->unk24 & 0x18000) && obj->posZ + dz > obj->unk2D4)
     {
         return;
@@ -243,7 +170,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
     u8 heroIdx;
     struct Enemy *hero;
 
-    obj->dz = obj->dz - obj->unk2DC;
+    obj->unk18 = obj->unk18 - obj->unk2DC;
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
         if ((u8)entry_box_check((struct Owner *)owner, obj))
@@ -262,7 +189,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
         return;
     }
     hero = *(struct Enemy **)((u8 *)owner + heroIdx * 4 + 0x28); /* owner->unk28[heroIdx] */
-    if (obj->posZ + obj->dz > hero->posZ + hero->dz + 0x2D00)
+    if (obj->posZ + obj->unk18 > hero->posZ + hero->unk18 + 0x2D00)
     {
         return;
     }
@@ -284,12 +211,12 @@ void fall_landing_check_1d8_alt(struct Enemy *parent, struct Enemy *ent, u32 *st
 {
     s32 dz;
 
-    if (ent->cell->unk12 & 8)
+    if (((struct Cell *)ent->sprite)->unk12 & 8)
     {
         ((struct BitsMode *)&ent->unk214)->low = 0;
     }
-    dz = ent->dz - ent->unk2DC;
-    ent->dz = dz;
+    dz = ent->unk18 - ent->unk2DC;
+    ent->unk18 = dz;
     if (!(*(u32 *)&ent->unk24 & 0x18000) && ent->posZ + dz > ent->unk2D4)
     {
         return;
@@ -317,7 +244,7 @@ void snap_to_linked(struct Enemy *ent)
 {
     struct Enemy *linked;
 
-    linked = ent->unk344;
+    linked = ent->body;
     obj_set_or_add_pos((struct FieldObj *)linked, ent->posX, ent->posY, ent->posZ, 0, 0);
     ((struct Flags8 *)&linked->unk20E)->bit2 = 0;
     ((struct Flags8 *)&linked->unk20D)->bit3 = 1;
@@ -352,7 +279,7 @@ void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot)
 
         wander_to_edge((struct Obj *)obj, distance, ((s16 *)params)[rand_below(4, mt19937_next())]);
     }
-    obj->cell->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
+    ((struct Cell *)obj->sprite)->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     /* facing (low 3 bits of unk24) and bits 2-3 of unk216 pick the frame */
     frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
@@ -373,7 +300,7 @@ void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot)
 }
 
 /* Enemy AI step while walking (set by random_cell_walk). If the owner's active entry (a hero)
-   overlaps the enemy's reach box (six s8 values at unk1B0 + 0x28, in 16ths), the enemy turns to
+   overlaps the enemy's reach box (six s8 values at rec + 0x28, in 16ths), the enemy turns to
    face it (face_entry). Otherwise, once the walk step is done (step_pos_xy_c returns 0), it aims
    at the entry if it is inside a zone, else picks a new random walk. */
 void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
@@ -381,14 +308,14 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     s16 box[8];
     u8 idx;
     struct Enemy *target;
-    u8 **paramsPtr;
+    struct Record **paramsPtr;
     u8 *params;
 
-    paramsPtr = &obj->unk1B0;
+    paramsPtr = &obj->rec;
     if ((u8)find_active_entry((u8 *)owner, &idx))
     {
         target = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
-        params = *paramsPtr;
+        params = (u8 *)*paramsPtr;
         {
             s32 v = params[0x28];
             box[0] = (s8)v << 4;
@@ -488,7 +415,7 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     ((struct Flags8 *)(motion + 0x17E))->bit2 = 0;
     ((struct Flags8 *)(motion + 0x17E))->bit3 = 0;
     start_move_to((struct Obj *)obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
-    obj->cell->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
+    ((struct Cell *)obj->sprite)->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
     ((struct BitsMode *)&obj->unk214)->low = 3;
@@ -500,7 +427,7 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
 }
 
 /* Enemy AI step while walking. If the owner's active entry (a hero) overlaps the enemy's reach box
-   (six s8 values at unk1B0 + 0x28, in 16ths), it clears unk20D bit 2 and turns to face it
+   (six s8 values at rec + 0x28, in 16ths), it clears unk20D bit 2 and turns to face it
    (face_entry). Otherwise the collision bits at byte 0x4D (bits 3-6) are latched into unk1D6
    bits 2/3; either one set picks a new random walk. When the walk step is done
    (step_pos_xy_plain returns 0), it aims at the entry if it is inside a zone, else walks again. */
@@ -516,7 +443,7 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     if ((u8)find_active_entry((u8 *)owner, &idx))
     {
         target = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
-        params = obj->unk1B0;
+        params = (u8 *)obj->rec;
         {
             s32 v = params[0x28];
             box[0] = (s8)v << 4;
@@ -677,7 +604,7 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
         }
         ((struct BitsMode *)((u8 *)obj + 0x4C))->low = ((u32)*facingBits << 29) >> 29;
     }
-    if (*(u16 *)(ai + 0x17C) == 4 && obj->cell->unk23 == 1 && obj->cell->unk2A <= obj->cell->unk20)
+    if (*(u16 *)(ai + 0x17C) == 4 && ((struct Cell *)obj->sprite)->unk23 == 1 && ((struct Cell *)obj->sprite)->unk2A <= ((struct Cell *)obj->sprite)->unk20)
     {
         roll = rand_below(100, mt19937_next());
         aiParams = *(u8 **)(ai + 0x158);
@@ -694,17 +621,17 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
             *(u16 *)(ai + 0x178) = wait;
         }
         obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 8, 0);
-        obj->cell->unk20 = (*(u8 **)(ai + 0x158) + 0x2E)[rand_below(2, mt19937_next())];
+        ((struct Cell *)obj->sprite)->unk20 = (*(u8 **)(ai + 0x158) + 0x2E)[rand_below(2, mt19937_next())];
         *(u16 *)(ai + 0x17C) = 8;
     }
-    else if ((obj->cell->unk12 & 8) && *(u16 *)(ai + 0x17C) == 8)
+    else if ((((struct Cell *)obj->sprite)->unk12 & 8) && *(u16 *)(ai + 0x17C) == 8)
     {
         if (--*(u16 *)(ai + 0x17A) == 0)
         {
             if (*(u16 *)(ai + 0x178) == (s8)(*(u8 **)(ai + 0x158))[0x37])
             {
-                obj->cell->unk21 = 0xC;
-                obj_load_record((struct RecObj *)obj->cell, obj->cell->unk21, -1, (void (*)(void *, s32))0, 0);
+                ((struct Cell *)obj->sprite)->unk21 = 0xC;
+                obj_load_record((struct RecObj *)(struct Cell *)obj->sprite, ((struct Cell *)obj->sprite)->unk21, -1, (void (*)(void *, s32))0, 0);
                 *(u16 *)(ai + 0x17C) = 0xC;
             }
             else
@@ -714,12 +641,12 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
             }
         }
     }
-    else if (obj->cell->unk21 != 0xC && *(u16 *)(ai + 0x17C) == 0xC && obj->cell->unk23 == 1 && obj->cell->unk2A <= obj->cell->unk20)
+    else if (((struct Cell *)obj->sprite)->unk21 != 0xC && *(u16 *)(ai + 0x17C) == 0xC && ((struct Cell *)obj->sprite)->unk23 == 1 && ((struct Cell *)obj->sprite)->unk2A <= ((struct Cell *)obj->sprite)->unk20)
     {
-        ((struct CellMode12 *)&obj->cell->unk12)->mode = 1;
+        ((struct CellMode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 1;
         *nextAi = (u32)ai_start_dash;
     }
-    else if (obj->cell->unk21 == 0xC && *(u16 *)(ai + 0x17C) == 0xC && obj->cell->unk23 == 2 && obj->cell->unk2A <= obj->cell->unk20)
+    else if (((struct Cell *)obj->sprite)->unk21 == 0xC && *(u16 *)(ai + 0x17C) == 0xC && ((struct Cell *)obj->sprite)->unk23 == 2 && ((struct Cell *)obj->sprite)->unk2A <= ((struct Cell *)obj->sprite)->unk20)
     {
         *nextAi = (u32)ai_start_hop;
     }
@@ -739,11 +666,11 @@ void ai_start_dash(struct Enemy *unused, struct Enemy *obj, u32 *slot)
     s32 z;
     s32 pad[4];
 
-    child = obj->unk344;
+    child = obj->body;
     /* facing (low 3 bits of unk24) to one of four directions: 0 up, 1 right, 2 down, 3 left */
     dir = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     pick = rand_below(2, mt19937_next());
-    speed = ((u16 *)(obj->unk1B0 + 0x30))[pick];
+    speed = ((u16 *)((u8 *)obj->rec + 0x30))[pick];
     ((struct Flags8 *)&obj->unk20D)->bit2 = 0;
     switch (dir)
     {
@@ -786,7 +713,7 @@ void ai_start_dash(struct Enemy *unused, struct Enemy *obj, u32 *slot)
         break;
     }
     z = obj->posZ + 0x600;
-    z += obj->dz;
+    z += obj->unk18;
     obj_set_or_add_pos((struct FieldObj *)child, x, y, z, 1, 0);
     child->unk272[3] = 0x800;
     child->unk272[0] = 0x800;
@@ -794,8 +721,8 @@ void ai_start_dash(struct Enemy *unused, struct Enemy *obj, u32 *slot)
     child->unk272[1] = 0x800;
     child->unk272[5] = 0x800;
     child->unk272[2] = 0x800;
-    obj_load_record((struct RecObj *)child->cell, 0xD, -1, (void (*)(void *, s32))0, 0);
-    ((struct CellMode12 *)&obj->cell->unk12)->mode = 1;
+    obj_load_record((struct RecObj *)(struct Cell *)child->sprite, 0xD, -1, (void (*)(void *, s32))0, 0);
+    ((struct CellMode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 1;
     *slot = (u32)ai_dash_step;
 }
 /* AI state after ai_start_dash: moves obj's projectile (obj->unk344) by its speed each frame
@@ -809,9 +736,9 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     struct VtblEntry *method;
     u8 hit;
 
-    shot = obj->unk344;
+    shot = obj->body;
     MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk282, 2); /* result unused */
-    if (obj->cell->unk12 & 8)
+    if (((struct Cell *)obj->sprite)->unk12 & 8)
     {
         ((struct BitsMode *)&obj->unk214)->low = 0;
     }
@@ -819,7 +746,7 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     shot->posY += shot->vy;
     if (!(shot->unk216 & 0x20))
     {
-        method = (struct VtblEntry *)((u8 *)shot->unk338 + 0x68);
+        method = (struct VtblEntry *)((u8 *)shot->methods + 0x68);
         hit = ((u8 (*)(void *))method->fn)((u8 *)shot + method->off);
         /* 0x20C: the layers it is on */
         if (!hit && !(*(u32 *)&shot->unk24 & 0x18000) && (*(u32 *)((u8 *)shot + 0x20C) & (u32)gUnk_02000001) == (u32)gUnk_02000001)
@@ -849,11 +776,11 @@ void ai_start_hop(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     s32 z;
 
     body = (u8 *)obj + 0x58;
-    shot = obj->unk344;
+    shot = obj->body;
     ((struct Flags8 *)&obj->unk20D)->bit2 = 0;
     obj_set_active((struct FieldObj *)shot, 1);
     obj_set_sprite_link((struct FieldObj *)shot, 1);
-    if (obj->cell->flip & 0x40)
+    if (((struct Cell *)obj->sprite)->flip & 0x40)
     {
         offsetX = -0x300;
         x = obj->posX + offsetX;
@@ -865,7 +792,7 @@ void ai_start_hop(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     }
     y = obj->posY;
     z = obj->posZ + 0x1900;
-    z += obj->dz;
+    z += obj->unk18;
     obj_set_or_add_pos((struct FieldObj *)shot, x, y, z, 1, 0);
     shot->unk272[3] = 0x1000;
     shot->unk272[0] = 0x1000;
@@ -876,8 +803,8 @@ void ai_start_hop(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     roll = rand_below(2, mt19937_next());
     params = *(u8 **)(body + 0x158);
     shot->unk2DC = ((u16 *)(params + 0x38))[roll];
-    ((struct CellMode12 *)&obj->cell->unk12)->mode = 1;
-    obj_load_record((struct RecObj *)shot->cell, 0xE, -1, (void (*)(void *, s32))0, 0);
+    ((struct CellMode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 1;
+    obj_load_record((struct RecObj *)(struct Cell *)shot->sprite, 0xE, -1, (void (*)(void *, s32))0, 0);
     ((struct Flags8 *)&obj->unk20E)->bit2 = 1;
     *slot = (u32)ai_airborne;
 }
@@ -902,18 +829,18 @@ void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     s32 roll;
 
     body = (u8 *)obj + 0x58;
-    shot = obj->unk344;
+    shot = obj->body;
     heroA = parent->unk200;
-    heroAZ = heroA->posZ + heroA->dz;
+    heroAZ = heroA->posZ + heroA->unk18;
     heroB = parent->unk204;
-    heroBZ = heroB->posZ + heroB->dz;
+    heroBZ = heroB->posZ + heroB->unk18;
     higher = heroB;
     if (heroAZ >= heroBZ)
     {
         higher = heroA;
     }
-    shot->dz = shot->dz + shot->unk2DC;
-    cell = obj->cell;
+    shot->unk18 = shot->unk18 + shot->unk2DC;
+    cell = (struct Cell *)obj->sprite;
     if (cell->unk23 > 4)
     {
         timer = cell->unk2A - (s8)cell->unk20;
@@ -927,7 +854,7 @@ void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     if ((shot->unk216 & 0x20)
         || (((u8 *)shot)[0x25] & 0x78)
         || (*(u32 *)((u8 *)shot + 0x20C) & (u32)gUnk_02000001) != (u32)gUnk_02000001
-        || shot->posZ + shot->dz >= higher->posZ + higher->dz + 0xF000
+        || shot->posZ + shot->unk18 >= higher->posZ + higher->unk18 + 0xF000
         || *(s16 *)((u8 *)shot + 0x52) < 0
         || *(s16 *)((u8 *)shot + 0x52) > 0x9F)
     {
@@ -967,7 +894,7 @@ void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     s32 roll2;
 
     body = (u8 *)obj + 0x58;
-    shot = obj->unk344;
+    shot = obj->body;
     if ((u8)find_active_entry((u8 *)parent, &idx))
     {
         target = *(struct Enemy **)((u8 *)parent + idx * 4 + 0x28);
@@ -1004,9 +931,9 @@ void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
         shot->posX = obj->posX + 0x2000;
         shot->posY = obj->posY;
         shot->posZ = obj->posZ;
-        dz = obj->dz + 0xF000;
+        dz = obj->unk18 + 0xF000;
     }
-    shot->dz = dz;
+    shot->unk18 = dz;
     obj_set_sprite_link((struct FieldObj *)shot, 1);
     roll = rand_below(2, mt19937_next());
     /* obj->unk1B0: u16 fall speeds at +0x3E, u8 gravities at +0x42 */
@@ -1028,23 +955,23 @@ void ai_hop_fall(u32 unused, struct Enemy *obj, u32 *slot)
     struct Vtbl80 *vt;
     u16 sequence;
 
-    shot = obj->unk344;
-    if (shot->unk20C_0 & 1)
+    shot = obj->body;
+    if (shot->unk20C & 1)
     {
-        shot->dz = shot->dz - shot->unk248;
+        shot->unk18 = shot->unk18 - shot->unk248;
         shot->unk248 += shot->unk2DC;
-        if (shot->dz > 0)
+        if (shot->unk18 > 0)
         {
             return;
         }
-        shot->dz = 0;
+        shot->unk18 = 0;
         obj_set_active((struct FieldObj *)shot, 0);
-        vt = (struct Vtbl80 *)((u8 *)shot->unk338 + 0x80);
+        vt = (struct Vtbl80 *)((u8 *)shot->methods + 0x80);
         vt->fn((u8 *)shot + vt->off, 2);
     }
     else
     {
-        sequence = shot->unk212 & 0x180;
+        sequence = *(u16 *)&shot->unk212 & 0x180;
         if (sequence != 0)
         {
             return;
@@ -1053,7 +980,7 @@ void ai_hop_fall(u32 unused, struct Enemy *obj, u32 *slot)
         shot->posX = obj->posX;
         shot->posY = obj->posY;
         shot->posZ = obj->posZ;
-        shot->dz = obj->dz;
+        shot->unk18 = obj->unk18;
         ((struct Seq212 *)&shot->unk212)->active = 0;
         obj->unk2DC = sequence;
         ((struct Flags8 *)&obj->unk20E)->bit2 = 0;
