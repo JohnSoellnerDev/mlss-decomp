@@ -18,7 +18,7 @@
 struct PairObj
 {
     u8 filler0[0x28];
-    u8 *entries[0x20];
+    struct PairSub *entries[0x20];
     void *slots[8];
     u8 filler0C8[0xFB - 0xC8];
     u8 flagsFB;
@@ -390,7 +390,7 @@ void pair_b_state_10_1c(struct PairObj *obj)
         {
             s8 c = ((s8 *)obj->subA)[1];
 
-            if (c != -1 && (obj->entries[c][0x20E] & 0x38) == 0x18)
+            if (c != -1 && (obj->entries[c]->state20E & 0x38) == 0x18)
                 break;
         }
         obj->subA->posX &= 0xFFFFFF00;

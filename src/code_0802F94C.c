@@ -123,7 +123,7 @@ struct PairObj
     u8 filler0[0x1C];
     struct PairAnim *anim;
     u8 filler20[0x28 - 0x20];
-    u32 entries[32];
+    struct PairSub *entries[32];
     u8 filler0A8[0xE0 - 0xA8];
     u32 e0;
     u32 e4;
@@ -314,14 +314,14 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
             pair->subB->unk40 = pair->subA->unk40;
         }
         {
-            struct PairSub *second = (struct PairSub *)pair->entries[1];
+            struct PairSub *second = pair->entries[1];
             u16 state = second->state4;
             if (!((u16)(state - 0x40) <= 5 || (u16)(state - 0x3B) <= 2))
                 sub_08033BAC(pair, second);
         }
-        if ((((struct PairSub *)pair->entries[0])->flags20C & 1) != 0)
+        if (((pair->entries[0])->flags20C & 1) != 0)
         {
-            u16 firstState = ((struct PairSub *)pair->entries[0])->state4;
+            u16 firstState = (pair->entries[0])->state4;
             if ((u16)(firstState - 5) <= 4)
                 obj_start_state((void *)pair->entries[0]);
             else if ((u16)(firstState - 0xA) <= 2)
