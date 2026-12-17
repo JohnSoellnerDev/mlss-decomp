@@ -91,35 +91,91 @@ struct ListNode
 
 struct WorldView
 {
-    u8 filler0[0x07];
+    struct Scene *scene;
+    u8 unk4;
+    u8 unk5;
+    u8 filler6;
     u8 digitCtr;
     u8 spriteMode;
-    u8 filler9[0x16 - 0x09];
-    u16 expGain;  /* EXP won, added to each hero's experience */
-    u16 coinGain; /* coins won */
-    u8 filler1A[0x48 - 0x1A];
-    u8 list48[0x10];
-    u8 filler58[0x80 - 0x58];
-    struct Figure *fig[2];
-    u8 filler88[0x1F0 - 0x88];
+    u8 unk9;
+    u8 fillerA;
+    u8 flags0B;
+    u8 flags0C;
+    u8 fillerD[0x16 - 0xD];
+    u16 unk16;
+    u16 unk18;
+    u8 filler1A[0x40 - 0x1A];
+    u32 unk40;
+    u32 unk44;
+    u8 list48[16];
+    struct Obj *list58[8];
+    struct WorldObj *chain;
+    u8 *curObj;
+    struct Obj *fig80[2];
+    u8 filler88[0x1B8 - 0x88];
+    u8 *table1B8;
+    u8 filler1BC[0x1F0 - 0x1BC];
     u8 *tileBank;
-    u8 filler1F4[0x24C - 0x1F4];
-    void *focus24C;
-    void *slot4;
-    u8 filler254[0x2BE - 0x254];
+    u8 filler1F4[0x244 - 0x1F4];
+    u32 unk244;
+    struct Menu *menu248;
+    void *focus24C; /* the camera: offset_three_words makes positions screen-relative to it */
+    void *mapSrc250;
+    u8 filler254[0x278 - 0x254];
+    struct Owner *obj278; /* the stat row cursor */
+    u32 unk27C;
+    u32 unk280;
+    u8 filler284[0x290 - 0x284];
+    u32 unk290;
+    u8 filler294[0x2B0 - 0x294];
+    u32 word2B0;
+    u8 filler2B4[0x2BD - 0x2B4];
+    u8 mode2BD;
     u8 unk2BE_0 : 3;
     u8 statusCount : 3; /* status icons in gWorkBuf + 0x8E4E */
     u8 unk2BE_6 : 2;
-    u8 filler2BF[0x2D4 - 0x2BF];
-    u16 timer2D4;
-    u8 filler2D6[0x368 - 0x2D6];
-    void *menuObj;
-    void *obj36C;
-    struct ListNode *digitObj;
-    struct ListNode *listOut;
+    u8 flags2BF; /* bit 5 (0x20): menu flag, cleared when a menu state ends */
+    u8 figMode2C0;
+    u8 flags2C1;
+    u8 filler2C2[0x2C4 - 0x2C2];
+    u8 slot2C4[2][3];
+    u8 slot2CA[2][3];
+    u8 slot2D0[2][3];
+    s16 timer2D6;
+    struct Effect *oldEffect;
+    u8 filler2DC[0x2F9 - 0x2DC];
+    u8 unk2F9;
+    u8 filler2FA[0x310 - 0x2FA];
+    void *task310;
+    u8 filler314[0x31C - 0x314];
+    u8 entry31C[34];
+    u8 entry33E;
+    u8 hero33F;
+    u8 heroSel340;
+    u8 filler341;
+    u8 pose342; /* stat row picked for the level-up bonus (0-5) */
+    u8 filler343[0x345 - 0x343];
+    u8 entry345;
+    u8 menuMode346;
+    u8 counter347;
+    u8 heroSel;
+    u8 unk349;
+    u8 filler34A[0x34E - 0x34A];
+    u8 order34E[2];
+    u8 filler350[0x364 - 0x350];
+    void *savedList;
+    struct Widget *menuObj;
+    struct Widget *obj36C;
+    struct Widget *digitObj;
+    void *listOut374;
     void *spriteChain;
-    void *scrollObj;
-    struct ListNode *entry380[6];
+    struct Scroll *scrollObj37C; /* the up/down scroll arrows beside the stat rows */
+    struct DisplayEntry *entry380[6];
+    u32 unk398[3];
+    u8 state3A4;
+    u8 unk3A5;
+    u8 unk3A6;
+    u8 filler3A7;
 };
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
