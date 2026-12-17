@@ -3,6 +3,9 @@
 
 #include "global.h"
 
+/* An enemy behaviour handler. */
+typedef void (*EnemyFn)();
+
 struct Enemy
 {
     u8 filler0[0x2 - 0x0];
@@ -42,11 +45,11 @@ struct Enemy
     u8 unk140;
     u8 unk141;
     u8 filler142[0x198 - 0x142];
-    void (*unk198)();
-    void (*unk19C)();
-    void (*unk1A0[2])();
+    EnemyFn unk198;
+    EnemyFn unk19C;
+    EnemyFn unk1A0[2];
     u8 filler1A8[0x1AC - 0x1A8];
-    void (*unk1AC)(); /* the handler to go on to once the wait (unk1D2) is over */
+    EnemyFn unk1AC; /* the handler to go on to once the wait (unk1D2) is over */
     struct Record *rec;
     s16 *sensor;
     s16 vecX; /* unk1B8/unk1BA: point of a move back (obj_random_pose_short), pixels */
@@ -81,7 +84,8 @@ struct Enemy
     u8 unk20F;
     u8 unk210;
     u8 filler211;
-    u16 unk212;
+    u8 unk212;
+    u8 unk213;
     u8 unk214;
     u8 unk215;
     u8 unk216;
