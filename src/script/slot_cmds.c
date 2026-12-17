@@ -348,7 +348,7 @@ u32 cmd_slot_set_step(struct Owner *owner, void *dst, s32 *args)
     speed = args[0];
     divisor = speed + distance * 512;
     entry->unk94 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-speed * speed + divisor / 2, divisor);
-    task_spawn_wait_idle((struct SpriteObj *)entry);
+    task_spawn_wait_idle((struct Actor *)entry);
     return 1;
 }
 

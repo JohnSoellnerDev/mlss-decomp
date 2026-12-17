@@ -332,7 +332,7 @@ void state_random_step(struct SpriteTask *task)
     s32 *homeX;
     s32 (*div)(s32, s32);
 
-    sprite_sum_parts(obj);
+    sprite_sum_parts((struct Actor *)obj);
     damage = rand_below(3, mt19937_next()) + 1;
     if (gWorld->flags.byte & 1)
     {
@@ -506,7 +506,7 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     s32 x;
     s32 y;
 
-    sprite_sum_parts(obj);
+    sprite_sum_parts((struct Actor *)obj);
     head = (struct SpriteHead *)obj->ring;
     x = head->unkD8 / 0x100;
     y = head->unkDC / 0x100;

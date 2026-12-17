@@ -21,6 +21,10 @@
 #include "effect/particle_points.h"
 #include "gfx/tile_slots.h"
 #include "struct/sys.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/sprite.h"
+#include "struct/sprite_obj.h"
 
 extern struct Sys gSys;
 
@@ -136,14 +140,6 @@ struct RingNode
     u16 *part;
 };
 
-struct RingHead
-{
-    u8 filler0[0xEC];
-    s16 kind;
-    u8 filler2[0x111 - 0xEE];
-    u8 flags;
-};
-
 struct SlideData
 {
     u8 filler0[4];
@@ -153,34 +149,6 @@ struct SlideData
     s16 step;
     u8 filler14[0x16 - 0x14];
     u16 count;
-};
-
-struct SpriteObj
-{
-    u8 filler0[8];
-    struct SpriteRec *rec;
-    u8 filler0C[0x10 - 0x0C];
-    s32 unk10;
-    s32 unk14;
-    s32 zSum;
-    u8 filler1C[0x28 - 0x1C];
-    struct RingHead *ring;
-    u8 filler2C[0x38 - 0x2C];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    void *stateFn;
-    u8 filler50[0x79 - 0x50];
-    u8 flags;
-    u8 filler7A[0x80 - 0x7A];
-    u32 checkA;
-    u8 filler84[0x94 - 0x84];
-    u32 checkB;
-    u8 filler98[0x9C - 0x98];
-    u32 unk9C;
-    u8 filler0A0[0xB2 - 0xA0];
-    u16 stepZ;
 };
 
 extern struct TaskState *gWorld;
@@ -205,7 +173,7 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void task_begin_obj(struct TaskNode *task);
 void task_wait_idle(struct TaskNode *task);
-void obj_finish_anim(struct SpriteObj *obj);
+void obj_finish_anim(struct Actor *obj);
 void task_slide_back(struct TaskNode *task);
 void popup_wave_step(void);
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
@@ -340,7 +308,7 @@ void task_list_remove(struct RingNode *head)
 
 /* Puts the sprite object into the idle-wait state: sets flag 0x10 and queues a task node running
    task_wait_idle on the list4C list, taken from the pool of free nodes. */
-void task_spawn_wait_idle(struct SpriteObj *obj)
+void task_spawn_wait_idle(struct Actor *obj)
 {
     u8 *flags = &obj->flags;
     struct TaskState *world;
@@ -364,21 +332,21 @@ void task_spawn_wait_idle(struct SpriteObj *obj)
 void task_wait_idle(struct TaskNode *task)
 {
     u8 *flags;
-    struct SpriteObj *obj = task->obj;
+    struct Actor *obj = task->obj;
     u8 busy;
 
     flags = &obj->flags;
     ((struct TwBit4 *)flags)->b4 = 0;
-    if (obj->checkA != 0)
+    if (obj->motionLeft != 0)
     {
         if (motion_step((struct MotionObj *)obj) == 0)
         {
             ((struct TwBit4 *)flags)->b4 = 1;
         }
     }
-    if (obj->checkB != 0)
+    if (obj->dhStep != 0)
     {
-        if (advance_height((struct Actor *)obj) == 0)
+        if (advance_height(obj) == 0)
         {
             ((struct TwBit4 *)&obj->flags)->b4 = 1;
         }
@@ -541,13 +509,13 @@ void run_task_list(struct TaskNode **list)
  * its ring kind (kind -1 has its own), sets the record's mode to 1, spawns effect 0x33 at the
  * sprite's position, and hands over to obj_finish_anim.
  */
-void obj_start_anim(struct SpriteObj *obj)
+void obj_start_anim(struct Actor *obj)
 {
     u32 anim;
 
-    if (step_motion((struct Actor *)obj) == 0)
+    if (step_motion(obj) == 0)
     {
-        s32 kind = obj->ring->kind;
+        s32 kind = obj->part->slot;
 
         if (kind == -1)
         {
@@ -557,10 +525,10 @@ void obj_start_anim(struct SpriteObj *obj)
         {
             anim = 0x2068;
         }
-        sprite_set_action(obj, 0xC, anim, 0);
-        ((struct RecBits *)&obj->rec->bits12)->mode = 1;
-        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
-        obj->stateFn = (void *)obj_finish_anim;
+        sprite_set_action((struct SpriteObj *)obj, 0xC, anim, 0);
+        obj->sprite->flags.bits.mode = 1;
+        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->state = obj_finish_anim;
     }
 }
 
@@ -569,34 +537,34 @@ void obj_start_anim(struct SpriteObj *obj)
  * value, clears the record's mode and the ring's bit 0, and drops the task's state function. */
 void task_finish_anim(struct TaskNode *task)
 {
-    struct SpriteObj *obj = task->obj;
+    struct Actor *obj = task->obj;
 
-    if ((obj->rec->bits12 & 8) != 0)
+    if ((obj->sprite->flags.byte & 8) != 0)
     {
-        if (obj->ring->kind == -1)
+        if (obj->part->slot == -1)
         {
-            sprite_set_action(obj, 1, 0x2039, 0);
+            sprite_set_action((struct SpriteObj *)obj, 1, 0x2039, 0);
             set_slot_value(0x14A, -1);
         }
         else
         {
-            sprite_set_action(obj, 1, 0x2068, 0);
+            sprite_set_action((struct SpriteObj *)obj, 1, 0x2068, 0);
             set_slot_value(0x14E, -1);
         }
-        ((struct RecBits *)&obj->rec->bits12)->mode = 0;
+        obj->sprite->flags.bits.mode = 0;
         set_cur_flags_pending(0x80000);
-        ((struct RecBits *)&obj->ring->flags)->unk0 = 0;
+        ((struct RecBits *)&obj->part->unk111)->unk0 = 0;
         task->fn = 0;
     }
 }
 
 /* One frame of vertical motion: returns 1 while the object is in the air. Each frame the z step drops by
    0x5E and zSum = posZ + step; when zSum reaches the ground the step and zSum are cleared and it returns 0. */
-u8 obj_step_z(struct SpriteObj *obj)
+u8 obj_step_z(struct Actor *obj)
 {
     u8 inAir;
 
-    if (obj->posZ <= 0)
+    if (obj->baseZ <= 0)
     {
         inAir = 0;
     }
@@ -604,13 +572,13 @@ u8 obj_step_z(struct SpriteObj *obj)
     {
         s32 newZ;
 
-        obj->stepZ -= 0x5E;
-        newZ = obj->posZ + (s16)obj->stepZ;
-        obj->zSum = newZ;
+        obj->dh -= 0x5E;
+        newZ = obj->baseZ + obj->dh;
+        obj->posZ = newZ;
         if (newZ <= 0)
         {
-            obj->stepZ = 0;
-            obj->zSum = 0;
+            obj->dh = 0;
+            obj->posZ = 0;
             inAir = 0;
         }
         else
@@ -655,20 +623,20 @@ void task_slide_step(struct TaskNode *task)
 /* Ends the object's current animation once bit 3 of its record state is set: plays the
  * idle action for this ring kind (-1 has its own), then clears the record's mode and the
  * object's state callback. */
-void obj_finish_anim(struct SpriteObj *obj)
+void obj_finish_anim(struct Actor *obj)
 {
-    if ((obj->rec->bits12 & 8) != 0)
+    if ((obj->sprite->flags.byte & 8) != 0)
     {
-        if (obj->ring->kind == -1)
+        if (obj->part->slot == -1)
         {
-            sprite_set_action(obj, 1, 0x2039, 0);
+            sprite_set_action((struct SpriteObj *)obj, 1, 0x2039, 0);
         }
         else
         {
-            sprite_set_action(obj, 1, 0x2068, 0);
+            sprite_set_action((struct SpriteObj *)obj, 1, 0x2068, 0);
         }
-        ((struct RecBits *)&obj->rec->bits12)->mode = 0;
-        obj->stateFn = 0;
+        obj->sprite->flags.bits.mode = 0;
+        obj->state = 0;
     }
 }
 
@@ -1248,10 +1216,10 @@ void task_state_machine(struct TaskNode *task)
     {
         struct SpritePart *part;
         u8 *partObj;
-        struct SpriteObj *obj;
+        struct Actor *obj;
         u8 stateIndex;
         u32 animValue;
-        u32 *animSlot;
+        s32 *animSlot;
 
         ((struct Lo2Bits *)&gWorld->unkA)->lo2 = 1;
         task->obj = (void *)(u32)busy; /* NULL */
@@ -1282,18 +1250,18 @@ void task_state_machine(struct TaskNode *task)
                 task_create_list_4c(owner_wait_entry, 0);
                 break;
             case 1:
-                animSlot = &obj->unk9C;
+                animSlot = &obj->param9C;
                 animValue = 0;
                 goto anim_store;
             case 2:
                 task->fn = (void *)state_show_and_scale;
                 break;
             case 3:
-                obj->unk9C = 0;
+                obj->param9C = 0;
                 task->fn = (void *)state_random_step;
                 break;
             case 5:
-                animSlot = &obj->unk9C;
+                animSlot = &obj->param9C;
                 animValue = 1;
             anim_store:
                 *animSlot = animValue;
@@ -1357,7 +1325,7 @@ void sprite_load_active_tables(void)
 
 /* Centers obj on the world's six parts that are in mode 4 ((mode & 6) == 4): x and y become their
    average position, z the highest top among them (pose z plus the part's unkCD pixels). */
-void sprite_sum_parts(struct SpriteObj *obj)
+void sprite_sum_parts(struct Actor *obj)
 {
     s32 sumX = 0;
     s32 sumY = 0;
@@ -1368,15 +1336,15 @@ void sprite_sum_parts(struct SpriteObj *obj)
     for (i = 0; i < 6; i++)
     {
         struct SpritePart *part = gWorld->parts[i];
-        struct SpriteObj *pose = (struct SpriteObj *)((u8 *)part + 8);
+        struct Actor *pose = (struct Actor *)((u8 *)part + 8);
 
         if ((part->mode & 6) == 4)
         {
             s32 partTop;
 
-            sumX += pose->posX;
-            sumY += pose->posY;
-            partTop = pose->posZ + ((s32)part->unkCD << 8);
+            sumX += pose->baseX;
+            sumY += pose->baseY;
+            partTop = pose->baseZ + ((s32)part->unkCD << 8);
             if (top < partTop)
             {
                 top = partTop;
@@ -1386,10 +1354,10 @@ void sprite_sum_parts(struct SpriteObj *obj)
     }
     sumX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, count);
     sumY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumY, count);
-    obj->unk10 = sumX;
     obj->posX = sumX;
-    obj->unk14 = sumY;
+    obj->baseX = sumX;
     obj->posY = sumY;
-    obj->zSum = top;
+    obj->baseY = sumY;
     obj->posZ = top;
+    obj->baseZ = top;
 }

@@ -862,7 +862,7 @@ void obj_update_pose(struct Task *task)
 void obj_step_task(struct Task *task)
 {
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
-    u8 inAir = obj_step_z(obj);
+    u8 inAir = obj_step_z((struct Actor *)obj);
 
     if (obj->record->unk12 & 8)
     {
