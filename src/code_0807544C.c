@@ -18,11 +18,13 @@
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */
 
 u32 lookup_part();
@@ -69,7 +71,7 @@ void approach_then_place_a(struct ActorObj *obj)
         }
         else
         {
-            other = gWorld->cand74;
+            other = ((struct ActorCand *)gWorld->slots[HERO_SLOT_B]);
             obj->targetX = obj->owner->part->targetX + 0x2000;
             obj->targetY = other->obj.part->targetY;
             obj->targetH = obj->posH;
@@ -151,7 +153,7 @@ void approach_then_place_b(struct ActorObj *obj)
         }
         else
         {
-            other = gWorld->cand70;
+            other = ((struct ActorCand *)gWorld->slots[HERO_SLOT_A]);
             obj->targetX = obj->owner->part->targetX + 0x2000;
             obj->targetY = other->obj.part->targetY;
             obj->targetH = obj->posH;
@@ -341,8 +343,8 @@ void periodic_spawn_step(struct ActorObj *obj)
     struct ActorCand *bro1;
     struct ActorCand *bro2;
 
-    bro1 = gWorld->cand70;
-    bro2 = gWorld->cand74;
+    bro1 = ((struct ActorCand *)gWorld->slots[HERO_SLOT_A]);
+    bro2 = ((struct ActorCand *)gWorld->slots[HERO_SLOT_B]);
     if (bro1->obj.index == 0 && bro2->obj.index == 0)
     {
         obj->targetH--;
@@ -570,7 +572,7 @@ void loop_targets_then_move(struct ActorObj *obj)
             candToggle = &obj->paramA8;
             do
             {
-                world = gWorld;
+                world = (struct ActorCands *)gWorld;
                 candIdx = (*candToggle + 1) & 1;
                 *candToggle = candIdx;
                 target = &((struct ActorCand *)world->actors[candIdx + 6])->obj;

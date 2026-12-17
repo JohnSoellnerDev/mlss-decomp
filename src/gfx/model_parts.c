@@ -14,6 +14,9 @@
 #include "scene/obj_blocks.h"
 #include "system/driver_params.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -33,7 +36,6 @@ struct ActiveMgr
 extern struct ActiveMgr *gModelCtx;
 extern const s16 gOffsetRows[];
 extern u8 *gWorkBuf;
-extern u8 *gWorld;
 extern u8 gUnk_02000420[];
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
@@ -261,9 +263,9 @@ void refresh_sprite_state(void)
     u8 *table;
     u8 *entry;
 
-    if (gWorld[0xC] & 1)
+    if (gWorld->flagsC & 1)
     {
-        ((struct Bits0 *)&gWorld[0xC])->bit0 = 0;
+        ((struct Bits0 *)&((u8 *)gWorld)[0xC])->bit0 = 0;
         i = 13;
         while (gModelCtx->palSlots[i] != 0xFFFF)
         {
@@ -281,7 +283,7 @@ void refresh_sprite_state(void)
                     obj->unk14 = (obj->unk14 & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
-                table = *(u8 **)(gWorld + 0x248);
+                table = ((u8 *)gWorld->menu248);
                 entry = (u8 *)(i * 0x1C + *(u32 *)(table + 0x2C));
                 if ((entry[1] & 0xF) == 0xD && (entry[0] & 3) != 0)
                 {
@@ -303,7 +305,7 @@ void sprite_refresh_display(void)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gWorkBuf + 0x3C90, 0x20);
     gModelCtx->unk26 = 0xFFFF;
-    gWorld[0xC] |= 1;
+    ((u8 *)gWorld)[0xC] |= 1;
 }
 
 /* Head height of a sprite part in pixels: the signed byte at state[6] of its state block. */

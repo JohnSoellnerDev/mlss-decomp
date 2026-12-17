@@ -18,8 +18,10 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "struct/world.h"
 
-extern struct ActorWorld *gWorld;
+extern struct World *gWorld;
+
 extern u32 gUnk_03000E3C;
 
 /* ActorPose.flags: the current animation has ended */
@@ -300,7 +302,7 @@ void actor_arc_move_step(struct ActorObj *obj)
         countdown = &obj->targetX;
         for (; i < 6; i += 2)
         {
-            entry = gWorld->partners[i];
+            entry = ((struct ActorWorld *)gWorld)->partners[i];
             partner = (struct ActorObj *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {
@@ -308,7 +310,7 @@ void actor_arc_move_step(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)partner, 1, 0, 0);
             }
             odd = i + 1;
-            entry = gWorld->partners[odd];
+            entry = ((struct ActorWorld *)gWorld)->partners[odd];
             partner = (struct ActorObj *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {

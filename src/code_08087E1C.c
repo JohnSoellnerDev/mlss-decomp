@@ -9,6 +9,9 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct Pose
 {
@@ -106,7 +109,6 @@ struct Actor
     s16 dh;
 };
 
-extern struct CandMgr *gWorld;
 
 
 /* Tries every frame entry of self against every frame entry of other until contact_face reports a
@@ -137,7 +139,7 @@ u32 search_frame_pairs(struct Actor *self, struct Actor *other)
  * while the manager has no target. */
 struct Rec *candidate_for_slot(struct Rec *obj)
 {
-    struct CandMgr *mgr = gWorld;
+    struct CandMgr *mgr = (struct CandMgr *)gWorld;
 
     if (mgr->target != NULL)
         return mgr->slotTab[obj->slot + 8];
@@ -148,7 +150,7 @@ struct Rec *candidate_for_slot(struct Rec *obj)
    is rec itself. Only a candidate whose flags7E bits 1-2 equal 2 counts as active; otherwise returns NULL. */
 struct Rec *active_candidate(struct Rec *rec)
 {
-    struct CandMgr *mgr = gWorld;
+    struct CandMgr *mgr = (struct CandMgr *)gWorld;
     struct Rec *cand = mgr->cur;
 
     if (cand == rec)
@@ -421,8 +423,8 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
    gets flags81 bit 2 set, then the object moves on to arbitrate_candidates. */
 void mark_candidate_pair(struct Actor *obj)
 {
-    struct Rec *candA = gWorld->candA;
-    struct Rec *candB = gWorld->candB;
+    struct Rec *candA = ((struct Rec *)gWorld->slots[HERO_SLOT_A]);
+    struct Rec *candB = ((struct Rec *)gWorld->slots[HERO_SLOT_B]);
 
     if ((candA->flags7E & 6) == 2)
     {

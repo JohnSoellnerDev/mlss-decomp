@@ -20,6 +20,9 @@
 #include "text/text_window.h"
 #include "battle/battle_inline.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -80,7 +83,7 @@ struct HeroActor
     u8 flags77;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[4];
     u8 unk4;
@@ -180,7 +183,6 @@ struct WorldPart
     s16 fc;
 };
 
-extern struct World *gWorld;
 extern u8 *gWorkBuf;
 
 extern const struct PartTemplate gPartTemplates[];
@@ -222,15 +224,6 @@ extern const u16 gEffectCodeTable[];
 extern u8 **gHeroMenuTextA[];
 extern u8 **gStatusTextTable[];
 
-/* gWorld->flags2BE as bitfields */
-struct WorldBits2BE
-{
-    u8 filler0[0x2BE];
-    u8 lo : 3;
-    u8 mid : 3;
-    u8 hi : 2;
-};
-
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
     sprite_set_action((struct SpriteObj *)&fig->sprite8, 0, action, 0);
@@ -255,7 +248,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
     u8 locked;
     s32 i;
 
-    bro = gWorld->curObj;
+    bro = ((struct WorldObj *)gWorld->active);
     target = bro->target34;
     pick_target_by_input((struct Fig *)bro, gWorld->mode2BD);
     if (target != bro->target34)
@@ -266,7 +259,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         {
             show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
             place_at_active((struct Obj *)0xF);
-            ((struct FlagBit3 *)&gWorld->curObj->flags7F)->b3 = 0;
+            ((struct FlagBit3 *)&((struct WorldObj *)gWorld->active)->flags7F)->b3 = 0;
             if (gWorld->marker368 != NULL)
                 obj_detach_active(gWorld->marker368);
         }
@@ -274,13 +267,13 @@ void state_hero_menu_marker(struct StateOwner *owner)
         {
             show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
             refresh_world_object(target->owner28, 0x11);
-            ((struct FlagBit3 *)&gWorld->curObj->flags7F)->b3 = 1;
+            ((struct FlagBit3 *)&((struct WorldObj *)gWorld->active)->flags7F)->b3 = 1;
             if (gWorld->marker368 != NULL)
             {
                 sprite_entry_update((struct SpriteEnt *)gWorld->marker368);
                 gWorld->marker368[0x23] = 0;
                 /* draw the marker just above the leader's sprite */
-                *(u16 *)(gWorld->marker368 + 0x2A) = *(u16 *)(gWorld->leader278->pose + 0x2A) + 1;
+                *(u16 *)(gWorld->marker368 + 0x2A) = *(u16 *)(((struct HeroActor *)gWorld->obj278)->pose + 0x2A) + 1;
             }
         }
         hero_marker_sync();
@@ -291,20 +284,20 @@ void state_hero_menu_marker(struct StateOwner *owner)
     else
         hero_actor_stand((struct HeroActor *)&bro->sprite8);
     broActor = (struct HeroActor *)&bro->sprite8;
-    if ((gWorld->flags2BE & 0x40) && target != NULL)
+    if ((((struct WorldView *)gWorld)->flags2BE & 0x40) && target != NULL)
     {
         /* confirmed: remember the chosen command for this bro */
-        broIndex = ~gWorld->curObj->animIndex;
-        gWorld->order34E[broIndex] = gWorld->order349[0];
-        gWorld->slot2CA[broIndex][0] = gWorld->slot2C4[0][0];
-        gWorld->slot2D0[broIndex][0] = gWorld->slot2C4[1][0];
+        broIndex = ~((struct WorldObj *)gWorld->active)->animIndex;
+        gWorld->pick34A[2][broIndex] = gWorld->item349;
+        ((struct WorldView *)gWorld)->slot2CA[broIndex][0] = gWorld->cmd2C2[0][2];
+        ((struct WorldView *)gWorld)->slot2D0[broIndex][0] = gWorld->cmd2C2[1][2];
         if (gWorld->marker368 != NULL)
         {
             obj_release_node((struct SpriteObj *)gWorld->marker368);
             gWorld->marker368 = NULL;
         }
-        bro1 = gWorld->fig1;
-        bro2 = gWorld->fig2;
+        bro1 = ((struct WorldObj *)gWorld->fig[0]);
+        bro2 = ((struct WorldObj *)gWorld->fig[1]);
         /* only useful if a bro still standing is below max HP */
         if (!(((bro1->ctrl7E & 6) == 2 && (s16)bro1->hp < bro1->maxHp)
             || (bro2 != NULL && (bro2->ctrl7E & 6) == 2 && (s16)bro2->hp < bro2->maxHp)))
@@ -316,9 +309,9 @@ void state_hero_menu_marker(struct StateOwner *owner)
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_stop_menu_obj;
             owner->callback = (u32)state_free_saved_list;
             for (i = 0; i < 8; i++)
-                ((struct FlagBits56 *)&gWorld->list58[i]->flags122)->b6 = 0;
-            ((struct FlagBit3 *)&gWorld->figMode)->b3 = 1;
-            state_status_release(gWorld->status310);
+                ((struct FlagBits56 *)&((struct WorldView *)gWorld)->list58[i]->flags122)->b6 = 0;
+            ((struct FlagBit3 *)&((struct WorldView *)gWorld)->figMode)->b3 = 1;
+            state_status_release(gWorld->statusObj);
             release_marker_object();
             spawn_linked_children();
             spawn_timer_child();
@@ -329,7 +322,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
     {
         hero_select_input();
         blockResult = slot_marker_step(0);
-        locked = gWorld->level2BF & 0x10;
+        locked = gWorld->flags2BF & 0x10;
         if (locked == 0 && (blockResult < 0 || (gSys.keys[1].pressed & (KEY_R | KEY_L))))
         {
             /* back out to the command blocks */
@@ -341,14 +334,14 @@ void state_hero_menu_marker(struct StateOwner *owner)
             hero_actor_stand(broActor);
             broActor->target2C = NULL;
             ((struct FlagBit3 *)&broActor->flags77)->b3 = 1;
-            gWorld->entry345 |= 0x80;
+            gWorld->unk345 |= 0x80;
             set_world_mode_byte(6);
             set_world_effect(2);
             status_anim_wait();
-            set_status_entry(gWorld->entry33E, (struct Obj *)gWorld->entry31C, 0);
+            set_status_entry(gWorld->cursorB33E, (struct Obj *)((struct WorldView *)gWorld)->entry31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
             owner->callback = (u32)state_free_saved_list;
-            if (gWorld->flags342 & 0x80)
+            if (gWorld->cursor342 & 0x80)
                 setup_status_panel();
             set_slot_value(0x61, -1);
         }

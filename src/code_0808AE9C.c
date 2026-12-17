@@ -17,6 +17,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -117,7 +120,6 @@ static inline s32 part_jump_overshoot(struct Actor *obj)
     return off;
 }
 
-extern u8 *gWorld;
 
 // Once the current animation has ended: switch to action 5, play sound 0x85 and launch a shot
 // (object 0x4068, with effect 0xC52) from just in front of the actor toward a fixed point near

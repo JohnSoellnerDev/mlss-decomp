@@ -17,6 +17,9 @@
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
 #include "system/driver_params.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct ActiveMgr
 {
@@ -35,7 +38,6 @@ extern struct ActiveMgr *gModelCtx;
 extern const s16 gOffsetRows[];
 extern const u8 gMapObjDescriptor[];
 extern u8 *gWorkBuf;
-extern u8 *gWorld;
 extern u8 gUnk_02000420[];
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
@@ -145,15 +147,6 @@ struct SpriteNode
     s16 size;
     u8 fillerFA[0x11E - 0xFA];
     u16 flags;
-};
-
-struct SpriteWorld
-{
-    u8 filler0[0x0C];
-    u8 active;
-    u8 filler0D[0x70 - 0x0D];
-    struct SpriteNode *listHead;
-    struct SpriteNode *listSecond;
 };
 
 struct ModeBits76
@@ -271,7 +264,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
                 }
             }
 
-            if (((struct SpriteWorld *)gWorld)->active & 0x80) {
+            if (gWorld->flagsC & 0x80) {
                 switch (image) {
                 case 0x2000: image = 0x203A; break;
                 case 0x204D: image = 0x2069; break;
@@ -284,10 +277,10 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 
-                if (obj != (struct SpriteObj *)((u8 *)((struct SpriteWorld *)gWorld)->listHead + 8)) {
-                    part = ((struct SpriteWorld *)gWorld)->listHead->part;
+                if (obj != (struct SpriteObj *)((u8 *)((struct SpriteNode *)gWorld->slots[HERO_SLOT_A]) + 8)) {
+                    part = ((struct SpriteNode *)gWorld->slots[HERO_SLOT_A])->part;
                 } else {
-                    part = ((struct SpriteWorld *)gWorld)->listSecond->part;
+                    part = ((struct SpriteNode *)gWorld->slots[HERO_SLOT_B])->part;
                 }
 
                 defImage = part->recImage | ((((u32)part->palette1E << 28) >> 16) + 0x1000);

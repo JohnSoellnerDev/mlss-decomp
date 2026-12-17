@@ -18,13 +18,15 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct Actor;
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
-extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C;
 
 s32 mt19937_next(void);
@@ -244,7 +246,7 @@ void set_anim_by_phase_b(struct ActorObj *obj)
  * counts obj->phase down, and once it reaches 0 hands the object over to periodic_spawn_step. */
 void wait_phase_world_update(struct ActorObj *obj)
 {
-    add_obj_target_offset((struct MapObj *)gWorld->item, -1, 0);
+    add_obj_target_offset((struct MapObj *)((struct ActorCands *)gWorld)->item, -1, 0);
     obj->dx--;
     if (obj->dx <= 0)
     {
@@ -266,7 +268,7 @@ void spawn_actor_children(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
         {
-            bro = (struct ActorCand *)gWorld->actors[i + 6];
+            bro = (struct ActorCand *)((struct ActorCands *)gWorld)->actors[i + 6];
             children[i] = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4047, bro->obj.part->targetX / 0x100,
                                     bro->obj.part->targetY / 0x100, bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
             sprite_set_action((struct SpriteObj *)children[i], obj->param9C, 0, 0);

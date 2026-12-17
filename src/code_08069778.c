@@ -15,12 +15,14 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
 
 u32 mt19937_next(void);
-extern struct ActorCands *gWorld;
 
 /* The hop actor_wait_ready_then_fly starts (height speed paramA4, gravity paramA8). On landing it
  * plays action 3 and walks at speed 0x100 to where it attacks from: param9C px beside the owner's
@@ -165,7 +167,7 @@ void actor_link_partners_jump(struct ActorObj *obj)
         }
         else
         {
-            struct ActorCands *world = gWorld;
+            struct ActorCands *world = (struct ActorCands *)gWorld;
             struct ActorObj *heroA = (struct ActorObj *)((u8 *)world->cand70 + 8);
             struct ActorObj *heroB = (struct ActorObj *)((u8 *)world->cand74 + 8);
 

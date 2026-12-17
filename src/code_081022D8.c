@@ -20,6 +20,9 @@
 #include "text/text_window.h"
 #include "battle/battle_inline.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -80,7 +83,7 @@ struct HeroActor
     u8 flags77;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[4];
     u8 unk4;
@@ -180,7 +183,6 @@ struct WorldPart
     s16 fc;
 };
 
-extern struct World *gWorld;
 extern u8 *gWorkBuf;
 
 extern const struct PartTemplate gPartTemplates[];
@@ -222,15 +224,6 @@ extern const u16 gEffectCodeTable[];
 extern u8 **gHeroMenuTextA[];
 extern u8 **gStatusTextTable[];
 
-/* gWorld->flags2BE as bitfields */
-struct WorldBits2BE
-{
-    u8 filler0[0x2BE];
-    u8 lo : 3;
-    u8 mid : 3;
-    u8 hi : 2;
-};
-
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
     sprite_set_action((struct SpriteObj *)&fig->sprite8, 0, action, 0);
@@ -241,7 +234,7 @@ extern u8 *gUnk_03000FC0;
 
 void state_heroes_walk_to_end(struct StateOwner *owner)
 {
-    struct World *world;
+    struct WorldView *world;
     struct WorldObj *fig;
     s32 walking;
     s32 i;
@@ -255,7 +248,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     walking = 0;
     for (i = 0; i < 2; i++)
     {
-        world = gWorld;
+        world = (struct WorldView *)gWorld;
         fig = (&world->fig1)[i];
         if (fig != NULL && (fig->ctrl7E & 6) == 2)
         {
@@ -269,18 +262,18 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     if (walking)
         return;
 
-    if (gWorld->fig2 != NULL)
+    if (((struct WorldObj *)gWorld->fig[1]) != NULL)
     {
-        if ((gWorld->fig1->ctrl7E & 6) == 2)
+        if ((((struct WorldObj *)gWorld->fig[0])->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                 (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
-        if ((gWorld->fig2->ctrl7E & 6) == 2)
+        if ((((struct WorldObj *)gWorld->fig[1])->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
                 (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
     }
     else
     {
-        anim = gWorld->fig1->animIndex;
+        anim = ((struct WorldObj *)gWorld->fig[0])->animIndex;
         if (anim == -1)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                 (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
@@ -291,8 +284,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     /* Portrait and text rows; n is the number of rows, from the world's mid count (WorldBits2BE). */
     n = 3;
-    if (((struct WorldBits2BE *)gWorld)->mid != 0)
-        n = (((struct WorldBits2BE *)gWorld)->mid * 11 + 1) / 8 + 2;
+    if (gWorld->statusCount != 0)
+        n = (gWorld->statusCount * 11 + 1) / 8 + 2;
     copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1,
         (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0xE), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1,
@@ -308,7 +301,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     /* Each walking-stopped figure switches to its stand sprite (Mario's when animIndex is -1, else Luigi's)
      * and gets its sprite flags cleared. */
-    fig = gWorld->fig1;
+    fig = ((struct WorldObj *)gWorld->fig[0]);
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
     {
         if (fig->animIndex == -1)
@@ -318,7 +311,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->bit4 = 0;
         ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
     }
-    fig = gWorld->fig2;
+    fig = ((struct WorldObj *)gWorld->fig[1]);
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
     {
         if (fig->animIndex == -1)

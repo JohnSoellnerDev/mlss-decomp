@@ -10,6 +10,9 @@
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct AngleStep
 {
@@ -20,7 +23,6 @@ extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
 extern const u16 gLevelLimitTable[][4];
-extern u8 *gWorld;
 
 /* Once the orbit progress passes the current slot's limit, stops that slot's song, moves on to the
    next slot (starting its song) and takes the next slot's angle step, signed by the direction. */
@@ -73,7 +75,7 @@ void obj_wave_step_a(struct ActionObj *obj)
             obj->level = 0;
             obj->counter = 0;
             obj->accum = (obj->scale * 2 - 1) * 0x300;
-            ((struct ActionFlagBits *)&gWorld[0x2BF])->bit0 = 0;
+            ((struct ActionFlagBits *)&gWorld->flags2BF)->bit0 = 0;
             obj->state = (void (*)(struct ActionObj *))obj_wave_step_b;
             set_slot_value(0x116, -1);
         }

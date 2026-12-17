@@ -11,6 +11,9 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -73,7 +76,6 @@ struct OamHalf
     u16 v;
 } __attribute__((packed, aligned(2)));
 
-extern struct WorldRef *gWorld;
 extern u8 *gMemRoutines;
 extern u8 gShadowShapes083a16c8[];
 extern u8 *gWorkBuf;
@@ -109,12 +111,12 @@ struct SpinTask *sub_080E3870(s32 n)
     struct SpinTask *task;
     sub_080E377C(n);
     {
-        void **slot = &gWorld->unk260;
+        void **slot = &((struct WorldRef *)gWorld)->unk260;
         struct Sys *sys = &gSys;
         *slot = *(void **)&sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
-    ((struct FlagsB *)&gWorld->flagsB)->bit5 = 0;
+    ((struct FlagsB *)&((struct WorldRef *)gWorld)->flagsB)->bit5 = 0;
     task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, 0);
     task->unk12 = (n > 0) ? 0 : 0x4000;
     task->unk14 = n;
@@ -134,7 +136,7 @@ struct SpinTask *sub_080E3870(s32 n)
 // Byte offset of the half of the scanline scroll table that flagsB bit 5 selects (0 or 0xA00).
 static inline u32 scroll_bank_offset(void)
 {
-    u32 bank = ((u32)gWorld->flagsB << 26) >> 31;
+    u32 bank = ((u32)gWorld->flags0B << 26) >> 31;
     return ((bank << 2) + bank) << 9;
 }
 
@@ -146,8 +148,8 @@ void copy_scroll_and_start_dma(void)
     void (*copy)(u8 *, u8 *, u32);
     u8 **workBuf;
     u8 *dma0;
-    if (gWorld->unk260 != 0)
-        ((void (*)(void))gWorld->unk260)();
+    if (((struct WorldRef *)gWorld)->unk260 != 0)
+        ((void (*)(void))((struct WorldRef *)gWorld)->unk260)();
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     workBuf = &gWorkBuf;
     copy(*workBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE), (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
@@ -171,10 +173,10 @@ void apply_bg_scroll_shadows(void)
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & (u16)~DMA_ENABLE;
     (void)*(vu16 *)(dma0 + 0xA);
-    set_irq_callback(2, gWorld->unk260);
+    set_irq_callback(2, ((struct WorldRef *)gWorld)->unk260);
     gUnk_0200001A = 0;
-    load_vram_tiles(gWorld->unk250);
-    gWorld->unk260 = 0;
+    load_vram_tiles(gWorld->slot4);
+    ((struct WorldRef *)gWorld)->unk260 = 0;
     REG_BG0HOFS = gUnk_02000010;
     REG_BG1HOFS = gUnk_02000014;
     REG_BG2HOFS = gUnk_02000018;
@@ -461,7 +463,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     struct PendingCtx *ctx;
     struct OamRec *oam;
 
-    offset_three_words(gWorld->camera, &x, &y, &z, 0);
+    offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
     /* BG control and scroll shadows, written as plain EWRAM addresses. */
     bgcnt = ((u16 *)0x02000008)[layer];
     {
@@ -569,7 +571,7 @@ void refresh_slot_flags(void)
  * it has finished. */
 u8 world_entry_ready(void)
 {
-    if ((u8)sub_obj_running(gWorld->entry248) != 0)
+    if ((u8)sub_obj_running(((void *)gWorld->menu248)) != 0)
         return 1;
     return 0;
 }
@@ -580,11 +582,11 @@ void run_obj_entry(u32 arg)
 {
     struct ObjA *obj;
     u32 n;
-    obj = gWorld->obj2D8;
+    obj = ((struct ObjA *)gWorld->oldEffect);
     n = 0;
     if (obj != 0)
         n = obj->unkA;
-    sub_08115F54(gWorld->entry248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    sub_08115F54(((void *)gWorld->menu248), 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
         struct Sys *base = &gSys;
         base->palMask = -1;
@@ -622,7 +624,7 @@ void clear_ewram_from_obj(void)
     struct ObjA *obj;
     u32 fillValue;
 
-    obj = gWorld->obj2D8;
+    obj = ((struct ObjA *)gWorld->oldEffect);
     fillValue = 0;
     if (obj != 0)
         fillValue = obj->unkA;

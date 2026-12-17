@@ -12,13 +12,15 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct PartnerObj;
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-extern struct ActorCands *gWorld;
 
 u32 lookup_part();
 u32 lookup_link_slot();
@@ -268,11 +270,11 @@ void pose_action5_prep_then_effect(struct ActorObj *obj)
  * down. When the count runs out it puts the item back at the origin and clears obj's state. */
 void phase_wait_idle(struct ActorObj *obj)
 {
-    add_obj_target_offset((struct MapObj *)gWorld->item, 1, 0);
+    add_obj_target_offset((struct MapObj *)((struct ActorCands *)gWorld)->item, 1, 0);
     obj->dx--;
     if (obj->dx <= 0)
     {
-        set_obj_target((struct MapObj *)gWorld->item, 0, 0);
+        set_obj_target((struct MapObj *)((struct ActorCands *)gWorld)->item, 0, 0);
         obj->state = 0;
     }
 }

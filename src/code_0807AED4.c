@@ -13,6 +13,9 @@
 #include "text/text_window.h"
 #include "gfx/gfx_inline.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -255,7 +258,6 @@ struct PalMode
 
 extern u32 gUnk_03000FC0;
 extern u8 gUnk_03000BD4;
-extern struct SlotWorld *gWorld;
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000280[];
@@ -276,14 +278,14 @@ void sprite_frame_update(void)
     /* Per-frame pass over the sprite world: refreshes record flags, binds slots,
        moves grouped actors with their group leader, syncs the paired pair of heroes,
        then writes screen entries and advances the animation step table. */
-    FRAME_WORLD->heldA &= ~FRAME_WORLD->heldB;
-    FRAME_WORLD->heldB = 0;
+    gWorld->mode.bits.m2 &= ~gWorld->mode.bits.f45;
+    gWorld->mode.bits.f45 = 0;
 
     for (i = 0; i < 8; i++)
     {
         u32 bit = 1 << i;
 
-        if (!(FRAME_WORLD->recTable->recs[i].flags & 3))
+        if (!(((struct FrameRecTable *)gWorld->menu248)->recs[i].flags & 3))
             FRAME_WORLD->recMask &= ~bit;
         else
             FRAME_WORLD->recMask |= bit;
@@ -339,9 +341,9 @@ void sprite_frame_update(void)
         }
     }
 
-    if (FRAME_WORLD->flagsC & 0x80)
+    if (gWorld->flagsC & 0x80)
     {
-        struct FrameHero *leadHero = FRAME_WORLD->groups[6];
+        struct FrameHero *leadHero = ((struct FrameHero *)gWorld->slots[HERO_SLOT_A]);
         struct FrameActor *src;
         struct FrameActor *dst;
         struct FrameSpr *spr;
@@ -351,7 +353,7 @@ void sprite_frame_update(void)
             struct FrameHero *followHero;
 
             src = &leadHero->actor;
-            followHero = FRAME_WORLD->groups[7];
+            followHero = ((struct FrameHero *)gWorld->slots[HERO_SLOT_B]);
             dst = &followHero->actor;
             spr = dst->spr;
             if ((spr->anim | ((spr->bank + 1) << 12)) == 0x206D)
@@ -381,7 +383,7 @@ void sprite_frame_update(void)
         {
             struct FrameHero *followHero;
 
-            followHero = FRAME_WORLD->groups[7];
+            followHero = ((struct FrameHero *)gWorld->slots[HERO_SLOT_B]);
             src = &followHero->actor;
             dst = &leadHero->actor;
             spr = dst->spr;
@@ -423,7 +425,7 @@ void sprite_frame_update(void)
         dst->spr->b20 = src->spr->b20;
     }
 
-    for (node = FRAME_WORLD->list78; node != NULL; node = node->next)
+    for (node = ((struct FrameActor *)gWorld->layers); node != NULL; node = node->next)
     {
         struct FrameSpr *spr;
         struct FrameHero *owner;
@@ -444,12 +446,12 @@ void sprite_frame_update(void)
         owner = node->owner;
         if (owner == NULL || &owner->actor != node)
         {
-            write_screen_entry(FRAME_WORLD->screen24C, (struct SpriteObj *)node);
+            write_screen_entry(gWorld->focus24C, (struct SpriteObj *)node);
             continue;
         }
         if (*owner->actor.stateDC == 0)
             continue;
-        write_screen_entry(FRAME_WORLD->screen24C, (struct SpriteObj *)node);
+        write_screen_entry(gWorld->focus24C, (struct SpriteObj *)node);
         hero = node->owner;
         if (hero == NULL || &hero->actor != node || hero->actor.sE4 < 0)
             continue;
@@ -541,12 +543,12 @@ void update_slot_sprites(void)
     }
     for (i = 0; i < 2; i++)
     {
-        obj = gWorld->slots[i];
+        obj = ((struct SlotWorld *)gWorld)->slots[i];
         if (obj == NULL || (obj->unk13 & 3) != 0)
         {
             continue;
         }
-        gWorld->slots[i] = NULL;
+        ((struct SlotWorld *)gWorld)->slots[i] = NULL;
         bit = 0;
         mask = obj->palMask;
         while (((mask >> bit) & 1) == 0)
@@ -554,10 +556,10 @@ void update_slot_sprites(void)
             bit++;
         }
         pal = (u8 *)((bit << 5) + palBase);
-        hero = gWorld->heroA;
+        hero = ((struct SlotHero *)gWorld->slots[HERO_SLOT_A]);
         if (hero->sprite != obj)
         {
-            hero = gWorld->heroB;
+            hero = ((struct SlotHero *)gWorld->slots[HERO_SLOT_B]);
             if (hero->unk11E & 2)
             {
                 copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);

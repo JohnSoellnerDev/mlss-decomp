@@ -12,8 +12,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
 
-extern struct ActorWorld *gWorld;
+extern struct World *gWorld;
 
 u32 mt19937_next(void);
 
@@ -24,7 +25,7 @@ u32 mt19937_next(void);
  */
 void obj_link_then_finish(struct ActorObj *obj)
 {
-    struct ActorObj *partner = (struct ActorObj *)(gWorld->partners[obj->targetX + 5] + 8);
+    struct ActorObj *partner = (struct ActorObj *)(((struct ActorWorld *)gWorld)->partners[obj->targetX + 5] + 8);
 
     if (*(s32 *)((u8 *)partner + 0x18) == 0)
     {
@@ -208,8 +209,8 @@ void obj_land_random_target(struct ActorObj *obj)
         obj->posH = 0;
         sprite_set_action((struct SpriteObj *)obj, 3, 0x40E7, 0);
         /* gWorld->partners[6] and [7] are the two heroes; their actor body sits 8 bytes in */
-        heroA = (struct ActorObj *)(gWorld->partners[6] + 8);
-        heroB = (struct ActorObj *)(gWorld->partners[7] + 8);
+        heroA = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
+        heroB = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
         if (mt19937_next() & 1)
         {
             obj->targetY = heroA->part->targetY;

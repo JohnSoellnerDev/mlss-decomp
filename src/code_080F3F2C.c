@@ -7,6 +7,9 @@
 #include "gfx/sprite_objects.h"
 #include "script/scene_task.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -24,7 +27,7 @@ struct Obj
     u8 unkFD;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x58];
     struct Slot *slots[8];
@@ -141,7 +144,6 @@ struct FlagBit7At110
     u8 bit7 : 1;
 };
 
-extern struct World *gWorld;
 extern u8 *gWorkBuf;
 
 /* The Entry of slot idx: slots 0-7 keep it at +8 of gWorld->slots[idx], slots 8-15 in an
@@ -244,7 +246,7 @@ u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
     cond = *args++;
     if (cond == 0)
     {
-        slot = gWorld->slots[slotIdx];
+        slot = ((struct WorldView *)gWorld)->slots[slotIdx];
         entry = (u8 *)slot + 8;
         active = 0;
         if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
@@ -387,17 +389,17 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
         }
         else if (idx == 0x10)
         {
-            entry = gWorld->entry278;
+            entry = ((struct Entry *)gWorld->obj278);
             obj = entry->obj8;
         }
         else if (idx <= 0x12)
         {
-            entry = gWorld->entries284[idx - 0x11];
+            entry = ((struct WorldView *)gWorld)->entries284[idx - 0x11];
             obj = entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = gWorld->obj368;
+            obj = ((struct Obj *)gWorld->marker368);
         }
         else
         {
@@ -555,17 +557,17 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x10)
         {
-            entry = gWorld->entry278;
+            entry = ((struct Entry *)gWorld->obj278);
             obj = entry->obj8;
         }
         else if (idx <= 0x12)
         {
-            entry = gWorld->entries284[idx - 0x11];
+            entry = ((struct WorldView *)gWorld)->entries284[idx - 0x11];
             obj = entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = gWorld->obj368;
+            obj = ((struct Obj *)gWorld->marker368);
         }
         else
         {
@@ -1006,15 +1008,15 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
         }
         else if (slot == 16)
         {
-            obj = gWorld->entry278->obj8;
+            obj = ((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->entries284[slot - 17]->obj8;
+            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
         }
         else if (slot == 19)
         {
-            obj = gWorld->obj368;
+            obj = ((struct Obj *)gWorld->marker368);
         }
         else
         {
@@ -1034,15 +1036,15 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
         }
         else if (slot == 16)
         {
-            obj = gWorld->entry278->obj8;
+            obj = ((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->entries284[slot - 17]->obj8;
+            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
         }
         else if (slot == 19)
         {
-            obj = gWorld->obj368;
+            obj = ((struct Obj *)gWorld->marker368);
         }
         else
         {
@@ -1087,15 +1089,15 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->entry278->obj8;
+            obj = ((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->entries284[slot - 17]->obj8;
+            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
         }
         else if (slot == 19)
         {
-            obj = gWorld->obj368;
+            obj = ((struct Obj *)gWorld->marker368);
         }
         else
         {
@@ -1119,15 +1121,15 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->entry278->obj8;
+            obj = ((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = gWorld->entries284[slot - 17]->obj8;
+            obj = ((struct WorldView *)gWorld)->entries284[slot - 17]->obj8;
         }
         else if (slot == 19)
         {
-            obj = gWorld->obj368;
+            obj = ((struct Obj *)gWorld->marker368);
         }
         else
         {
@@ -1228,7 +1230,7 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         break;
     case 1: /* the actor's id: an enemy's own, a hero's party index + 6 */
         {
-            s16 *actorIndex = (s16 *)((u8 *)gWorld->cur + 0xEC);
+            s16 *actorIndex = (s16 *)((u8 *)gWorld->active + 0xEC);
             if (*actorIndex >= 0)
                 value = *actorIndex;
             else
@@ -1236,19 +1238,19 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         }
         break;
     case 2: /* a hero's low 5 bits at +0x110, -1 for an enemy */
-        if (*(s16 *)((u8 *)gWorld->cur + 0xEC) < 0)
-            value = ((u32)*((u8 *)gWorld->cur + 0x110) << 27) >> 27;
+        if (*(s16 *)((u8 *)gWorld->active + 0xEC) < 0)
+            value = ((u32)*((u8 *)gWorld->active + 0x110) << 27) >> 27;
         else
             value = -1;
         break;
     case 3: /* byte +0xF4 of the object linked at +0x34 (through its +0x28), or -1 */
-        if (*(u8 **)((u8 *)gWorld->cur + 0x34) != 0)
-            value = *(*(u8 **)(*(u8 **)((u8 *)gWorld->cur + 0x34) + 0x28) + 0xF4);
+        if (*(u8 **)((u8 *)gWorld->active + 0x34) != 0)
+            value = *(*(u8 **)(*(u8 **)((u8 *)gWorld->active + 0x34) + 0x28) + 0xF4);
         else
             value = -1;
         break;
     case 4:
-        value = *((u8 *)gWorld->cur + 0xF4);
+        value = *((u8 *)gWorld->active + 0xF4);
         break;
     case 5:
         value = *(u16 *)((u8 *)gWorld + 0x2B6);
@@ -1260,10 +1262,10 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         value = world_frame_index_b(owner);
         break;
     case 8:
-        value = *((u8 *)gWorld->cur + 0x113);
+        value = *((u8 *)gWorld->active + 0x113);
         break;
     case 9: /* bit 1 of gWorld's contact flags at +0x2C1 */
-        value = ((u32)*((u8 *)gWorld + 0x2C1) << 30) >> 31;
+        value = ((u32)gWorld->flags2C1 << 30) >> 31;
         break;
     }
     set_var(frame, thread + 0x18, (u8 *)owner->unk2C + 0x1794, thread + 0xA8, *(s16 *)cmd, value);

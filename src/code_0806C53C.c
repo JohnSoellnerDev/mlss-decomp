@@ -14,11 +14,13 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 #define POSE_FLAG_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 #define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
 
-extern struct ActorWorld *gWorld;
 
 u32 lookup_slot();
 void obj_stop(struct ActorObj *obj);
@@ -244,9 +246,9 @@ u32 actor_unlink_partners_and_release(struct ActorObj *obj)
     part = obj->owner->part;
     effect_spawn_at(0x1C19, part->targetX / 0x100, part->targetY / 0x100, part->targetH / 0x100, obj);
     set_slot_value(0x40, -1);
-    entryA = gWorld->partners[HERO_SLOT_A];
+    entryA = ((u8 *)gWorld->slots[HERO_SLOT_A]);
     heroA = entryA + PARTNER_BODY_OFFSET;
-    entryB = gWorld->partners[HERO_SLOT_B];
+    entryB = ((u8 *)gWorld->slots[HERO_SLOT_B]);
     heroB = entryB + PARTNER_BODY_OFFSET;
     if ((entryA[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
     {
@@ -279,7 +281,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
     {
         for (i = 0; i < PARTY_SLOT_COUNT; i += 2)
         {
-            entry = gWorld->partners[i];
+            entry = ((struct ActorWorld *)gWorld)->partners[i];
             partner = (struct ActorObj *)(entry + PARTNER_BODY_OFFSET);
             if ((entry[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_SHAKEN)
             {
@@ -293,7 +295,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
                 }
             }
             odd = i + 1;
-            entry = gWorld->partners[odd];
+            entry = ((struct ActorWorld *)gWorld)->partners[odd];
             partner = (struct ActorObj *)(entry + PARTNER_BODY_OFFSET);
             if ((entry[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_SHAKEN)
             {

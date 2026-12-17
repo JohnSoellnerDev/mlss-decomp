@@ -14,6 +14,9 @@
 #include "hero/focus_follow.h"
 #include "hero/pair_setup.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 /* sprite flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -159,7 +162,7 @@ struct Part
     u16 flags; /* bit n set: OBJ palette n belongs to this part */
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x0C];
     u8 flags;
@@ -185,7 +188,6 @@ struct LayerTileTask
     struct HeroBody *owner;
 };
 
-extern struct World *gWorld;
 extern u8 gSys[];
 extern struct LayerCtx *gModelCtx;
 extern u8 *gWorkBuf;
@@ -196,7 +198,7 @@ extern const u8 gUnk_089F46B0[];   /* picture archive: u32 offsets (from its sta
 
 static inline void *focus_obj(void)
 {
-    return gWorld->focus;
+    return gWorld->focus24C;
 }
 
 
@@ -208,7 +210,7 @@ s32 rand_below(s32 range, u32 seed);
  * airborne. Then resets the body's follow state. */
 void follow_spawn_child(struct HeroBody *body)
 {
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct HeroBody *child;
     s32 childMode;
 
@@ -237,7 +239,7 @@ void follow_spawn_child(struct HeroBody *body)
  */
 void follow_focus_x(struct HeroBody *body)
 {
-    struct World *world = gWorld;
+    struct WorldView *world = (struct WorldView *)gWorld;
     struct HeroBody *hero_a = &world->heroA->body;
     struct HeroBody *hero_b = &world->heroB->body;
     s32 particleDelay;
@@ -312,7 +314,7 @@ void prepare_follow_focus(struct HeroBody *body)
     };
 
     obj_free_parts((struct SpriteObj *)body);
-    if (body == &gWorld->heroA->body)
+    if (body == &gWorld->slots[HERO_SLOT_A]->body)
     {
         sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
     }
@@ -348,8 +350,8 @@ static inline void set_hero_anim(struct HeroBody *body, u32 anim)
 // 0x2056 hero B), its limit restarts at targetX, and it goes back to pushing (follow_focus_x).
 void follow_focus_wait(struct HeroBody *body)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 delay;
 
     state_stack_advance_progress((struct Actor *)body);
@@ -381,7 +383,7 @@ void follow_focus_wait(struct HeroBody *body)
             }
         }
         {
-            struct World *world = gWorld;
+            struct WorldView *world = (struct WorldView *)gWorld;
             struct HeroBody *hero_a = &world->heroA->body;
             struct HeroBody *hero_b = &world->heroB->body;
 
@@ -432,8 +434,8 @@ void set_follow_handle(struct HeroBody *body)
  * moves on to follow_focus_settle. */
 void follow_focus_end(struct HeroBody *body)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress((struct Actor *)body);
     if (body->flags & 0x20)
@@ -460,8 +462,8 @@ void follow_focus_end(struct HeroBody *body)
  * cleared to 0, and the body starts follow_focus_x from its targetX. */
 void reset_follow_state(struct HeroBody *body)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body == hero_a)
     {
@@ -485,8 +487,8 @@ void reset_follow_state(struct HeroBody *body)
  */
 void release_other_hero(struct HeroBody *body)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
@@ -527,8 +529,8 @@ void release_other_hero(struct HeroBody *body)
  * body has arrived (flags 0x20) it resets the hero's action to 0 and goes on to follow_spawn_child. */
 void end_hero_follow(struct HeroBody *body)
 {
-    struct HeroBody *hero_a = &gWorld->heroA->body;
-    struct HeroBody *hero_b = &gWorld->heroB->body;
+    struct HeroBody *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct HeroBody *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion((struct Actor *)body);
     if (body->flags & 0x20)
@@ -1159,7 +1161,7 @@ void drop_to_focus(struct HeroBody *body)
     }
     if ((s16)body->sprite->unk0 < -0x30)
     {
-        body->posX = ((s32)(s16)obj_last_x(gWorld->focus) << 8) + (0x120 << 8);
+        body->posX = ((s32)(s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
         body->posY = body->data->unkDC;
         /* the parts form a ring that ends at the body's own record */
         node = body->data->first;
@@ -1206,7 +1208,7 @@ void unknown_code_08099f58(s32 entry, s32 picture)
     u8 *src;
     void (*copy)(u8 *, u8 *, u32);
 
-    paletteMask = gWorld->entries[entry]->part->flags;
+    paletteMask = ((struct WorldView *)gWorld)->entries[entry]->part->flags;
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
@@ -1322,7 +1324,7 @@ void drop_to_focus_b(struct HeroBody *body)
     }
     if ((s16)body->sprite->unk0 < -0x30)
     {
-        body->posX = ((s32)(s16)obj_last_x(gWorld->focus) << 8) + (0x120 << 8);
+        body->posX = ((s32)(s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
         body->posY = body->data->unkDC;
         /* the parts form a ring that ends at the body's own record */
         node = body->data->first;

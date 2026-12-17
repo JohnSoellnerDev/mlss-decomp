@@ -16,6 +16,9 @@
 #include "system/agb_main.h"
 #include "menu/menu_objects.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -120,7 +123,6 @@ struct MenuObj
 #define PALETTE_FADE_NO_BG  2 /* no BG rows to fade */
 #define PALETTE_FADE_OUT    4 /* fade from the colours to the fade colour (else from the colour back) */
 
-extern struct MenuWorld *gWorld;
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000280[];
 extern const u8 gMenuVtable[];
@@ -244,12 +246,12 @@ void world_links_release(struct MenuObj *obj)
 
     sprite_set_action((struct SpriteObj *)obj, 0x1D, 0, 0);
     ((struct MenuTaskBits *)obj->task)->mode = 1;
-    cursor = &gWorld->link60->cursor;
+    cursor = &((struct MenuLink *)gWorld->slots[2])->cursor;
     while (cursor->entry30 != NULL) {
         obj_release(cursor->entry30);
     }
     ((struct MenuTaskBits *)cursor->task)->mode = 1;
-    cursor = &gWorld->link64->cursor;
+    cursor = &((struct MenuLink *)gWorld->slots[3])->cursor;
     while (cursor->entry30 != NULL) {
         obj_release(cursor->entry30);
     }
@@ -324,7 +326,7 @@ void obj_place_from_entry(struct MenuObj *obj)
 
     obj->callback = obj_start_if_free;
     obj = obj->owner->target;
-    cursor = &gWorld->cells80[((struct MenuIndex *)obj->entry->scene)->index + 2]->cursor;
+    cursor = &((struct MenuWorld *)gWorld)->cells80[((struct MenuIndex *)obj->entry->scene)->index + 2]->cursor;
     obj->entry = (struct MenuEntry *)cursor;
     sub = cursor->sub;
     place_targets((struct Actor *)obj, sub->unkD8 / 0x100 + 0x1C, sub->unkDC / 0x100 + 1, sub->unkE0 / 0x100 + 0x18, 0x100);
@@ -337,8 +339,8 @@ void obj_place_from_entry(struct MenuObj *obj)
 void obj_unlink_if_flagged(struct MenuObj *obj)
 {
     if ((obj->task->flags12 & 8) != 0) {
-        gWorld->link60->unk54 = 0;
-        gWorld->link64->unk54 = 0;
+        ((struct MenuLink *)gWorld->slots[2])->unk54 = 0;
+        ((struct MenuLink *)gWorld->slots[3])->unk54 = 0;
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->callback = NULL;
     }

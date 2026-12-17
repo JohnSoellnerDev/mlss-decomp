@@ -11,10 +11,12 @@
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
-extern struct WorldMode *gWorld;
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 
@@ -99,7 +101,7 @@ void hold_wait_b(struct HoldActor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld->mode & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;

@@ -10,6 +10,9 @@
 #include "hero/bros_orbit.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -86,7 +89,6 @@ extern const u8 gAnim278[];
 extern const u8 gAnim284[];
 extern const u8 gAnim374[];
 extern u8 *gParty;
-extern u8 *gWorld;
 
 #define SYS_HELD_KEYS 0x3C      /* gSys: u16, the keys held this frame */
 #define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
@@ -348,7 +350,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
     {
         if (*(u8 *)(obj->data + 0x12D) == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 obj->pose->mode = 1;
@@ -585,7 +587,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
     {
         if (*(u8 *)(obj->data + 0x12D) == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 obj->pose->mode = 1;

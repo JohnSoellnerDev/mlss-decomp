@@ -17,6 +17,9 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -110,7 +113,6 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
 }
 
-extern u8 *gWorld;
 
 /* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
    base and starts the count again. Object 0 also stops song 0x81, sets the timer to 8
@@ -315,7 +317,7 @@ void obj_begin_chain(struct ActorObj *obj)
         child->desc = (struct ActorDesc *)sprite_node_take();
         child->desc->pose = child->pose;
         child->desc->node = nextLink;
-        ((struct Lo5Bits *)&child->desc->order)->lo5 = ((struct Lo5Bits *)((u8 *)gWorld + 7))->lo5--;
+        ((struct Lo5Bits *)&child->desc->order)->lo5 = ((struct Lo5Bits *)&gWorld->lock)->lo5--;
         for (i = 0; i < 11; i++)
         {
             node = (struct ChainNode *)sprite_node_alloc(child->posX, child->posY, child->posH);

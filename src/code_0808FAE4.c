@@ -10,6 +10,9 @@
 #include "hero/bros_orbit.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -21,7 +24,6 @@ struct LockBits
 };
 
 
-extern struct WorldMode *gWorld;
 
 extern const u8 gAnim284[];
 
@@ -102,7 +104,7 @@ void hold_wait_a(struct HoldActor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld->mode & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;

@@ -12,6 +12,9 @@
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 /* WavePose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -27,7 +30,6 @@ u32 mt19937_next(void);
 
 extern const u8 gStepSequenceTable[];
 extern u32 gUnk_03000E3C;
-extern struct WaveWorld *gWorld;
 u32 lookup_slot();
 void on_arrive(struct WaveObj *obj);
 
@@ -714,7 +716,7 @@ void spawn_child_and_arm(struct WaveObj *obj)
         child->state = 0;
         sprite_set_action((struct SpriteObj *)obj, 2, 0x40B4, 0);
         sprite_set_action((struct SpriteObj *)obj->link, 2, 0, 0);
-        obj_detach_active((void *)gWorld->slots[0]->x);
+        obj_detach_active((void *)((struct WaveObj *)gWorld->slots[0])->x);
         obj->state = start_move_to_part_target;
     }
 }

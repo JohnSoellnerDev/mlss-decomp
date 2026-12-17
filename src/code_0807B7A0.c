@@ -17,6 +17,9 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -321,7 +324,6 @@ struct SpriteFlags13
     u8 rest : 6;
 };
 
-extern struct SpriteWorld *gWorld;
 extern const u8 gRomMotionTable[];
 
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
@@ -335,7 +337,7 @@ void menu_entry_refresh(void *entry, u32 idx, u32 arg);
 void update_sprite_list(void)
 {
     s32 visible;
-    struct SpriteNode *node = gWorld->spriteList;
+    struct SpriteNode *node = ((struct SpriteWorld *)gWorld)->spriteList;
     struct SpriteEntry *entry;
     u32 linkFlags;
 
@@ -579,7 +581,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     u16 setupH;
     struct PartObjBits1F bits;
 
-    h = (struct PartRec *)gWorld->slots[slot];
+    h = (struct PartRec *)((struct SpriteWorld *)gWorld)->slots[slot];
     ((struct PartWorldState *)gWorld)->obj = h->obj4;
     ((struct PartWorldState *)gWorld)->unkF6 = h->unkF6;
     ((struct PartWorldState *)gWorld)->unkFC = h->unkFC;
@@ -624,8 +626,8 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             u32 kind;
             u32 pick;
 
-            h->link8 = gWorld->list78;
-            gWorld->list78 = (struct PoolObj *)&h->link8;
+            h->link8 = ((struct PoolObj *)gWorld->layers);
+            ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
             obj_setup_load((struct SpriteObj *)obj, *setup);
             obj_load_record((struct RecObj *)obj, 0, -1, (void (*)(void *, s32))0, 0);
@@ -669,12 +671,12 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         h->unk12D = entry[0x38] + 1;
         part_add_bonus(h);
         if (h->unk12D == 0x1D)
-            ((struct Bit0Byte *)&gWorld->unkD)->bit0 = 1;
+            ((struct Bit0Byte *)&((struct SpriteWorld *)gWorld)->unkD)->bit0 = 1;
     }
     else
     {
-        h->link8 = gWorld->list78;
-        gWorld->list78 = (struct PoolObj *)&h->link8;
+        h->link8 = ((struct PoolObj *)gWorld->layers);
+        ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
         entry = gPartTemplates + mode * 0x2C;
         entrySp = *(u8 **)(entry + 8);
         ((struct PartSlotBits7E *)&h->state)->mode = 2;
@@ -723,7 +725,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             ((struct PartObjScale *)obj)->scaleX = 0x100;
             h->obj10 = obj;
         }
-        if ((gWorld->unkA & 3) != 0 && *(void **)(entry + 0x10) != NULL)
+        if ((gWorld->mode.byte & 3) != 0 && *(void **)(entry + 0x10) != NULL)
         {
             ((void (*)(void *))*(void **)(entry + 0x10))(h);
             while (h->hook != NULL)
@@ -746,10 +748,10 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         anim_copy_state((struct AnimObj *)((struct PartWorldState *)gWorld)->anim, (struct AnimObj *)h);
     }
     if ((h->state & 6) == 2)
-        gWorld->counter4++;
+        gWorld->unk4++;
     else if ((h->state & 6) == 4)
-        gWorld->counter5++;
-    set_state_word_1780(gWorld->resource244, gWorld->counter5);
+        gWorld->unk5++;
+    set_state_word_1780(((void *)gWorld->cur), gWorld->unk5);
     if (mode < 0)
     {
         switch (h->kind)
@@ -792,11 +794,11 @@ void release_object(struct SpriteEntry *obj)
 
         if (modeBits == 2)
         {
-            gWorld->counter4--;
+            gWorld->unk4--;
         }
         else if (modeBits == 4)
         {
-            gWorld->counter5--;
+            gWorld->unk5--;
         }
         child = &obj->link8;
         if (child != NULL)
@@ -807,12 +809,12 @@ void release_object(struct SpriteEntry *obj)
                 child = child->next;
             } while (child != NULL);
         }
-        set_state_word_1780(gWorld->resource244, gWorld->counter5);
+        set_state_word_1780(((void *)gWorld->cur), gWorld->unk5);
         bits->mode = 3;
         bits->kind = 0;
         if (obj->type == 0x1D)
         {
-            ((struct Bit0Byte *)&gWorld->unkD)->bit0 = 0;
+            ((struct Bit0Byte *)&((struct SpriteWorld *)gWorld)->unkD)->bit0 = 0;
         }
     }
 }
@@ -824,7 +826,7 @@ void release_object(struct SpriteEntry *obj)
  * 0 when the slot is empty. */
 u32 place_from_table(s32 slot, s32 mode, s32 flag)
 {
-    struct SpriteWorld *world = gWorld;
+    struct SpriteWorld *world = (struct SpriteWorld *)gWorld;
     struct SlotHead *head = world->slots[slot];
     u32 result;
 
@@ -846,7 +848,7 @@ u32 place_from_table(s32 slot, s32 mode, s32 flag)
             }
         }
         {
-            u32 layout = gWorld->info->unk1;
+            u32 layout = ((struct SpriteInfo *)gWorld->unk1C)->unk1;
             u8 *motion = (u8 *)gRomMotionTable + (((layout << 1) + layout) << 3) + (slot << 2);
             result = place_part_in_slot(slot, mode,
                 ((s32)(*(u16 *)motion << 22)) >> 22,
@@ -879,22 +881,22 @@ void alloc_slot_for_node(struct SpriteNode *task)
     }
     if (ent->flags13 & 3)
         return;
-    if ((((u32)gWorld->unkA << 30) >> 30) <= 1)
+    if ((((u32)gWorld->mode.byte << 30) >> 30) <= 1)
         return;
     if (ent->mask14 == 0)
     {
         task->callback = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code(gWorld->table248, (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
+    entryKey = (u16)find_entry_code(((struct SlotTable *)gWorld->menu248), (u16)(((((u32)ent->byte1E << 28) >> 16) + 0x1000) | ent->unk16));
     palIndex = 0;
     while (((((u16)(ent->mask14 >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->unk14 >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(((struct SpriteWorld *)gWorld)->unk14 >> i)) ^ 1) & 1) == 0)
         {
-            rec = (u8 *)(i * 0x1C + (u32)gWorld->table248->records);
+            rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
                 task->callback = NULL;
@@ -903,10 +905,10 @@ void alloc_slot_for_node(struct SpriteNode *task)
         }
     }
     freeSlot = 0;
-    while ((gWorld->unk14 >> freeSlot) & 1)
+    while ((((struct SpriteWorld *)gWorld)->unk14 >> freeSlot) & 1)
         freeSlot++;
-    gWorld->unk14 |= 1 << freeSlot;
-    sprite_alloc(gWorld->table248, (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    ((struct SpriteWorld *)gWorld)->unk14 |= 1 << freeSlot;
+    sprite_alloc(((struct SlotTable *)gWorld->menu248), (u8)freeSlot, (u16)entryKey, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
 
@@ -932,7 +934,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
     }
     if (ent->flags13 & 3)
         return;
-    if ((((u32)gWorld->unkA << 30) >> 30) <= 1)
+    if ((((u32)gWorld->mode.byte << 30) >> 30) <= 1)
         return;
     if (ent->mask14 == 0)
     {
@@ -945,23 +947,23 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->unk14 >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(((struct SpriteWorld *)gWorld)->unk14 >> i)) ^ 1) & 1) == 0)
         {
-            rec = (u8 *)(i * 0x1C + (u32)gWorld->table248->records);
+            rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
-                menu_entry_refresh(gWorld->table248, (u8)i, 0);
-                sprite_alloc(gWorld->table248, (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+                menu_entry_refresh(((struct SlotTable *)gWorld->menu248), (u8)i, 0);
+                sprite_alloc(((struct SlotTable *)gWorld->menu248), (u8)i, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
                 task->callback = NULL;
                 return;
             }
         }
     }
     freeSlot = 0;
-    while ((gWorld->unk14 >> freeSlot) & 1)
+    while ((((struct SpriteWorld *)gWorld)->unk14 >> freeSlot) & 1)
         freeSlot++;
-    gWorld->unk14 |= 1 << freeSlot;
-    sprite_alloc(gWorld->table248, (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
+    ((struct SpriteWorld *)gWorld)->unk14 |= 1 << freeSlot;
+    sprite_alloc(((struct SlotTable *)gWorld->menu248), (u8)freeSlot, (u16)key, (u8)(palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->callback = NULL;
 }
 
@@ -980,11 +982,11 @@ void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode)
 
             for (slot = 0; slot <= 7; slot++)
             {
-                u8 *entry = (u8 *)(slot * 0x1C + (u32)gWorld->table248->records);
+                u8 *entry = (u8 *)(slot * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
 
                 if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
                 {
-                    menu_entry_refresh(gWorld->table248, (u8)slot, (u8)mode);
+                    menu_entry_refresh(((struct SlotTable *)gWorld->menu248), (u8)slot, (u8)mode);
                     break;
                 }
             }
@@ -1034,25 +1036,25 @@ void sprite_entry_update(struct SpriteEnt *ent)
         newMask = ent->mask14;
         if (oldMask != newMask)
         {
-            dirtyMask = gWorld->unk12;
-            gWorld->unk12 = dirtyMask | newMask;
+            dirtyMask = gWorld->flags12;
+            gWorld->flags12 = dirtyMask | newMask;
         }
         code = ent->half1C;
         bankBits = (u32)ent->byte1E << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
-            if (gWorld->slot220 == NULL)
+            if (((struct SpriteWorld *)gWorld)->slot220 == NULL)
             {
-                gWorld->slot220 = ent;
+                ((struct SpriteWorld *)gWorld)->slot220 = ent;
             }
-            else if (gWorld->slot220 != ent)
+            else if (((struct SpriteWorld *)gWorld)->slot220 != ent)
             {
-                gWorld->slot224 = ent;
+                ((struct SpriteWorld *)gWorld)->slot224 = ent;
             }
         }
         else
         {
-            found = find_entry_code(gWorld->table248, (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
+            found = find_entry_code(((struct SlotTable *)gWorld->menu248), (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -1071,7 +1073,7 @@ void sprite_entry_update(struct SpriteEnt *ent)
                 } while (other != NULL);
             }
             taskFn = (void (*)(void *))alloc_slot_for_node;
-            world = gWorld;
+            world = (struct SpriteWorld *)gWorld;
             task = world->freeNodes;
             world->freeNodes = task->next;
             task->next = world->list4C;
@@ -1157,7 +1159,7 @@ void obj_bind_slots(struct PoolRecord *rec)
 
     for (i = 0; i <= 7; i++)
     {
-        u8 *entry = (u8 *)(i * 0x1C + (u32)gWorld->table248->records);
+        u8 *entry = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
 
         // entry: byte 0 bits 0-1 in use, byte 1 bits 0-3 the slot it is loaded into
         if (((((u32)entry[1]) << 28) >> 28) == firstSlot && (entry[0] & 3) != 0)
@@ -1166,7 +1168,7 @@ void obj_bind_slots(struct PoolRecord *rec)
             {
                 if (other == NULL)
                 {
-                    menu_entry_refresh(gWorld->table248, (u8)i, 0);
+                    menu_entry_refresh(((struct SlotTable *)gWorld->menu248), (u8)i, 0);
                     break;
                 }
                 if (!(other->flags12 & 0x20) && other != (struct SpriteEnt *)rec && ((other->mask14 >> firstSlot) & 1))
@@ -1203,8 +1205,8 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
     obj->record = record;
     obj->ring = parent;
-    obj->next = gWorld->list78;
-    gWorld->list78 = obj;
+    obj->next = ((struct PoolObj *)gWorld->layers);
+    ((struct SpriteWorld *)gWorld)->list78 = obj;
     if (group != 0)
     {
         obj_bind_slots(record);
@@ -1312,8 +1314,8 @@ none:
     rec = obj->record;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct PoolObj));
     obj->record = rec;
-    obj->next = gWorld->list78;
-    gWorld->list78 = obj;
+    obj->next = ((struct PoolObj *)gWorld->layers);
+    ((struct SpriteWorld *)gWorld)->list78 = obj;
     ((struct PoolFlags *)&obj->flags76)->mode = OBJ_MODE_FIXED;
     obj->unk90 = 0x100;
     rec->unk20 = 0x10;
@@ -1427,7 +1429,7 @@ void obj_release(struct PoolObj *obj)
         }
         {
             struct PoolObj *prev = NULL;
-            struct PoolObj *cur = gWorld->list78;
+            struct PoolObj *cur = ((struct PoolObj *)gWorld->layers);
 
             for (;;)
             {
@@ -1442,7 +1444,7 @@ void obj_release(struct PoolObj *obj)
                 if (prev != NULL)
                     prev->next = obj->next;
                 else
-                    gWorld->list78 = obj->next;
+                    ((struct SpriteWorld *)gWorld)->list78 = obj->next;
                 goto unlinked;
             }
         unlinked:;
@@ -1480,8 +1482,8 @@ void draw_sprite_nodes(void)
     u32 oamCursor;
 
     prev = NULL;
-    oamLayer = ((u32)gWorld->oamRow << 27) >> 27;
-    for (node = gWorld->nodeUsed; node != NULL; node = next)
+    oamLayer = ((u32)gWorld->lock << 27) >> 27;
+    for (node = ((struct SpriteWorld *)gWorld)->nodeUsed; node != NULL; node = next)
     {
         next = node->next;
         obj = node->obj;
@@ -1497,9 +1499,9 @@ void draw_sprite_nodes(void)
             if (prev != NULL)
                 prev->next = next;
             else
-                gWorld->nodeUsed = next;
-            node->next = gWorld->nodeFree;
-            gWorld->nodeFree = node;
+                ((struct SpriteWorld *)gWorld)->nodeUsed = next;
+            node->next = ((struct SpriteWorld *)gWorld)->nodeFree;
+            ((struct SpriteWorld *)gWorld)->nodeFree = node;
             continue;
         }
         if (oamCount == 0)
@@ -1522,7 +1524,7 @@ void draw_sprite_nodes(void)
             x = child->x / 256;
             y = child->y / 256;
             z = child->z / 256;
-            offset_three_words((u8 *)gWorld->camera, &x, &y, &z, hidden);
+            offset_three_words((u8 *)((s32 *)gWorld->focus24C), &x, &y, &z, hidden);
             oamAttr = (((u32)child->flags << 26) >> 30) << 10;
             oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr, ((u32)child->flags << 25) >> 31);
             if (!anyPlaced)
@@ -1534,7 +1536,7 @@ void draw_sprite_nodes(void)
         if (anyPlaced)
             gModelCtx->unk38 = oamCursor;
     }
-    ((struct OamRowBits *)&gWorld->oamRow)->layer = oamLayer;
+    ((struct OamRowBits *)&((struct SpriteWorld *)gWorld)->oamRow)->layer = oamLayer;
 }
 
 /* Writes `count` sprite parts into the OAM entry list at *oamList (each entry links to the next at +0x10,
@@ -1654,10 +1656,10 @@ u32 emit_active_parts_oam(u32 oam)
     s32 offY;
     struct OamAffineQuad *affine;
 
-    if ((gWorld->unkA & 3) == 0)
+    if ((gWorld->mode.byte & 3) == 0)
         return out;
-    level = ((u32)gWorld->oamRow << 27) >> 27;
-    for (obj = gWorld->list78; obj != NULL; obj = obj->next)
+    level = ((u32)gWorld->lock << 27) >> 27;
+    for (obj = ((struct PoolObj *)gWorld->layers); obj != NULL; obj = obj->next)
     {
         if (obj->record == NULL)
             continue;
@@ -1680,10 +1682,10 @@ u32 emit_active_parts_oam(u32 oam)
                 screenX = child->x / 256;
                 screenY = child->y / 256;
                 screenZ = 0;
-                offset_three_words((u8 *)gWorld->camera, &screenX, &screenY, &screenZ, 0);
+                offset_three_words((u8 *)((s32 *)gWorld->focus24C), &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = (u16 *)gWorld->frames[obj->frame78 >> 5];
+                src = (u16 *)((struct SpriteWorld *)gWorld)->frames[obj->frame78 >> 5];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -1704,10 +1706,10 @@ u32 emit_active_parts_oam(u32 oam)
         entryX = obj->posX / 256 + obj->biasX;
         entryY = obj->posY / 256;
         entryZ = 0;
-        offset_three_words((u8 *)gWorld->camera, &entryX, &entryY, &entryZ, 0);
+        offset_three_words((u8 *)((s32 *)gWorld->focus24C), &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = (u16 *)gWorld->frames[obj->frame78 >> 5];
+        frame = (u16 *)((struct SpriteWorld *)gWorld)->frames[obj->frame78 >> 5];
         quadCount = *frame++;
         if (obj->posZ == 0 || (noScale = obj->flags79 & 2) != 0)
         {
@@ -1759,6 +1761,6 @@ u32 emit_active_parts_oam(u32 oam)
         }
         level--;
     }
-    ((struct OamRowBits *)&gWorld->oamRow)->layer = level;
+    ((struct OamRowBits *)&((struct SpriteWorld *)gWorld)->oamRow)->layer = level;
     return out;
 }

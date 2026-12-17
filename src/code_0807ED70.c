@@ -21,6 +21,9 @@
 #include "gfx/sprite_objects.h"
 #include "battle/partner_contact.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -88,7 +91,6 @@ struct SpriteObj
    ring + 0xEC (-1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) (*(s16 *)((u8 *)(obj)->ring + 0xEC) + 2)
 
-extern struct SpriteState *gWorld;
 extern u8 *gWorkBuf;
 extern u8 *gMemRoutines;
 extern u8 *gParty;
@@ -164,9 +166,9 @@ extern u8 gUnk_02000080[];
 u8 sub_obj_running(void *obj);
 void obj_draw_tile_rows(void *disp, void *rows, void *palette, u32 res, u32 height, u32 p30, u32 zero);
 
-static inline __typeof__(gWorld->display) get_world_display(void)
+static inline __typeof__(((void *)gWorld->menu248)) get_world_display(void)
 {
-    return gWorld->display;
+    return ((void *)gWorld->menu248);
 }
 
 /* Draws the world display's palette fade into the BG palette shadow for this frame. A fade that is running
@@ -174,33 +176,33 @@ static inline __typeof__(gWorld->display) get_world_display(void)
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
-    if (gWorld->flags0C & 4)
+    if (gWorld->flagsC & 4)
     {
-        if (sub_obj_running(gWorld->display) == 1)
+        if (sub_obj_running(((void *)gWorld->menu248)) == 1)
         {
-            u16 savedFrames = ((struct DispObj *)gWorld->display)->unk34;
+            u16 savedFrames = ((struct DispObj *)((void *)gWorld->menu248))->unk34;
 
-            sub_0811733C(gWorld->display, 1);
-            ((struct DispObj *)gWorld->display)->unk34 = savedFrames;
+            sub_0811733C(((void *)gWorld->menu248), 1);
+            ((struct DispObj *)((void *)gWorld->menu248))->unk34 = savedFrames;
         }
         else
         {
-            u8 zero = sub_obj_running(gWorld->display);
+            u8 zero = sub_obj_running(((void *)gWorld->menu248));
 
             if (zero != 0)
                 return;
-            sub_08115F54(gWorld->display, 4, 0,
+            sub_08115F54(((void *)gWorld->menu248), 4, 0,
                          (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
                          0xFF, zero, zero, zero);
         }
-        ((struct DispObj *)gWorld->display)->unk4A = tileRow;
-        obj_draw_tile_rows(gWorld->display, ((struct DispObj *)gWorld->display)->rows, gUnk_02000080,
-                           (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)gWorld->display)->unk4A << 5,
-                                                                         ((struct DispObj *)gWorld->display)->unk34),
-                           ((struct DispObj *)gWorld->display)->unk36, ((struct DispObj *)gWorld->display)->unk30, 0);
-        gSys.bgPalDirty |= ((struct DispObj *)gWorld->display)->unk36;
-        sub_08117380(gWorld->display);
-        ((struct Bits0C *)&gWorld->flags0C)->bit1 = 1;
+        ((struct DispObj *)((void *)gWorld->menu248))->unk4A = tileRow;
+        obj_draw_tile_rows(((void *)gWorld->menu248), ((struct DispObj *)((void *)gWorld->menu248))->rows, gUnk_02000080,
+                           (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)((void *)gWorld->menu248))->unk4A << 5,
+                                                                         ((struct DispObj *)((void *)gWorld->menu248))->unk34),
+                           ((struct DispObj *)((void *)gWorld->menu248))->unk36, ((struct DispObj *)((void *)gWorld->menu248))->unk30, 0);
+        gSys.bgPalDirty |= ((struct DispObj *)((void *)gWorld->menu248))->unk36;
+        sub_08117380(((void *)gWorld->menu248));
+        ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0C)->bit1 = 1;
     }
 }
 
@@ -240,10 +242,10 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     s32 aim_dir;
     s32 mode;
 
-    side_part = gWorld->partsA[HERO_PART_SLOT(body)];
+    side_part = ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
-        s32 flags = gWorld->flags0A & 0xC0;
+        s32 flags = gWorld->mode.byte & 0xC0;
 
         if (flags == 0x80)
             kind &= 0x00FFFFFF;
@@ -280,14 +282,14 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     {
         side_part->x = body->record->x;
         side_part->y = body->record->y;
-        gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
+        ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(body)] = side_part;
     }
-    if ((gWorld->flags0C & 0x10) == 0)
+    if ((gWorld->flagsC & 0x10) == 0)
         return;
-    pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
+    pose_part = ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
-        mode = gWorld->flags0A & 0xC0;
+        mode = gWorld->mode.byte & 0xC0;
         if (mode == 0x80)
             kind &= 0x00FFFFFF;
         else
@@ -405,7 +407,7 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
     }
     pose_part->x = body->record->x + dx;
     pose_part->y = body->record->y + dy;
-    gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
+    ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(body)] = pose_part;
 }
 
 /* Frees the part sprites set_body_part attached to obj's hero (gWorld->partsA and partsB at
@@ -415,7 +417,7 @@ void obj_free_parts(struct SpriteObj *obj)
 {
     struct SpriteObj *part;
 
-    part = gWorld->partsA[HERO_PART_SLOT(obj)];
+    part = ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
@@ -423,9 +425,9 @@ void obj_free_parts(struct SpriteObj *obj)
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
         list_push_active((struct PartObj *)part);
         release_obj_131c((struct ObjNode *)part);
-        gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
+        ((struct SpriteState *)gWorld)->partsA[HERO_PART_SLOT(obj)] = NULL;
     }
-    part = gWorld->partsB[HERO_PART_SLOT(obj)];
+    part = ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
@@ -433,7 +435,7 @@ void obj_free_parts(struct SpriteObj *obj)
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
         list_push_active((struct PartObj *)part);
         release_obj_131c((struct ObjNode *)part);
-        gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
+        ((struct SpriteState *)gWorld)->partsB[HERO_PART_SLOT(obj)] = NULL;
     }
 }
 
@@ -472,7 +474,7 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     s32 xLimit;
     struct Sys *sys = &gSys;
 
-    part = gWorld->partsByUnit[((u8 *)body->data)[0xF4]];
+    part = ((struct SpriteState *)gWorld)->partsByUnit[((u8 *)body->data)[0xF4]];
     if (art == 6 && (part->flags12 & 0x20) == 0)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);
@@ -483,7 +485,7 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     x += body->posX / 0x100;
     y = body->posY / 0x100 + 0x40;
     xLimit = limitByArt[art];
-    offset_three_words(gWorld->camera, &x, &y, &z, 0);
+    offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
     if (x < xLimit)
         x = xLimit;
     else if (0xF0 - xLimit < x)
@@ -512,10 +514,10 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
-        ((struct Bits0C *)&gWorld->flags0B)->bit0 = 1;
-        if ((gWorld->flags0A & 0xC0) == 0xC0)
+        ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0B)->bit0 = 1;
+        if ((gWorld->mode.byte & 0xC0) == 0xC0)
         {
-            switch (gWorld->poseSlot)
+            switch (gWorld->unk0E)
             {
             case 0:
                 ((struct PartyHero *)gParty)->done0 |= 1;
@@ -581,9 +583,9 @@ u32 hero_select_index(void)
     memcpy(thresholds, gHeroThresholdTable, 8);
     memcpy(indices, gHeroIndexTable, 8);
     count = 0;
-    if (*(s16 *)((u8 *)gWorld->hero7C + 0xEC) == -1)
+    if (*(s16 *)((u8 *)((void *)gWorld->active) + 0xEC) == -1)
     {
-        switch (gWorld->modeA)
+        switch (gWorld->pick34A[1][0])
         {
         case 0:
             count = (u16)inc_counter(counterIds[0] + 0x1CD8);
@@ -601,7 +603,7 @@ u32 hero_select_index(void)
     }
     else
     {
-        switch (gWorld->modeB)
+        switch (gWorld->pick34A[1][1])
         {
         case 0:
             count = (u16)inc_counter(counterIds[4] + 0x1CD8);
@@ -619,9 +621,9 @@ u32 hero_select_index(void)
     }
     if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x22F))
         return 0;
-    if (*(s16 *)((u8 *)gWorld->hero7C + 0xEC) == -1)
+    if (*(s16 *)((u8 *)((void *)gWorld->active) + 0xEC) == -1)
     {
-        switch (gWorld->modeA)
+        switch (gWorld->pick34A[1][0])
         {
         case 0:
             if (indices[0] != 0 && !(((struct PartyHero *)gParty)->open0 & 1)
@@ -659,7 +661,7 @@ u32 hero_select_index(void)
     }
     else
     {
-        switch (gWorld->modeB)
+        switch (gWorld->pick34A[1][1])
         {
         case 0:
             if (indices[4] != 0 && !(((struct PartyHero *)gParty)[1].open0 & 1)
@@ -757,10 +759,10 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
    (flags0C bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
-    if (gWorld->flags0C & 2)
+    if (gWorld->flagsC & 2)
     {
-        sub_0811733C(gWorld->display, 1);
-        ((struct Bits0C *)&gWorld->flags0C)->bit1 = 0;
+        sub_0811733C(((void *)gWorld->menu248), 1);
+        ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0C)->bit1 = 0;
     }
 }
 
@@ -896,13 +898,13 @@ void obj_timer_task(struct Task *task)
 /* Pauses the display: sub_08117380 saves the running counter (unk34) into unk44 and clears it. */
 void display_pause(void)
 {
-    sub_08117380(gWorld->display);
+    sub_08117380(((void *)gWorld->menu248));
 }
 
 /* Finishes the world display's pending update: hands `fade` to the display routine sub_0811733C. */
 void display_finish(u32 fade, s32 b)
 {
-    sub_0811733C(gWorld->display, fade);
+    sub_0811733C(((void *)gWorld->menu248), fade);
 }
 
 /* Draws a sprite block (kind, origin x/y, size w x h) on the world's display through
@@ -913,7 +915,7 @@ void draw_sprite_block(u32 kind, u32 x, u32 y, u32 w, u32 h)
     u16 width = w;
     u16 height = h;
 
-    sub_08115F54(gWorld->display, (u8)kind, left, (u16)y, width, height, 0, 0);
+    sub_08115F54(((void *)gWorld->menu248), (u8)kind, left, (u16)y, width, height, 0, 0);
 }
 
 /* Draws a small sprite of the given kind at (x, y) on the world's display (gWorld->display) through the display
@@ -922,7 +924,7 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    sub_08115F54(gWorld->display, (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
+    sub_08115F54(((void *)gWorld->menu248), (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */
@@ -1096,7 +1098,7 @@ struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc)
     struct SpriteNode *node;
 
     /* Takes a node off the free list, moves it to the used list, and links it to desc and its value. */
-    state = gWorld;
+    state = (struct SpriteState *)gWorld;
     node = state->nodeFree;
     state->nodeFree = node->next;
     node->next = state->nodeUsed;
@@ -1111,7 +1113,7 @@ struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc)
 /* Takes the first node off the free list, pushes it onto the used list, clears its low 5 flag bits and returns it. */
 struct SpriteNode *sprite_node_take(void)
 {
-    struct SpriteState *state = gWorld;
+    struct SpriteState *state = (struct SpriteState *)gWorld;
     struct SpriteNode *node = state->nodeFree;
 
     state->nodeFree = node->next;
@@ -1139,17 +1141,17 @@ u32 sprite_node_release(struct SpriteNode *node)
     if (node == NULL)
         return 0;
     rest = (s32)node->next;
-    node->next = gWorld->nodePool;
-    gWorld->nodePool = node;
+    node->next = ((struct SpriteNode *)gWorld->nodePool);
+    ((struct SpriteState *)gWorld)->nodePool = node;
     return rest;
 }
 
 /* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
-    struct SpriteNode *node = gWorld->nodePool;
+    struct SpriteNode *node = ((struct SpriteNode *)gWorld->nodePool);
 
-    gWorld->nodePool = node->next;
+    ((struct SpriteState *)gWorld)->nodePool = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
     node->unk4 = x;
     node->unk8 = y;
@@ -1161,9 +1163,9 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
  * routine's fill with 0), and returns it. */
 struct SpriteNode *sprite_node_alloc_default(void)
 {
-    struct SpriteNode *node = gWorld->nodePool;
+    struct SpriteNode *node = ((struct SpriteNode *)gWorld->nodePool);
 
-    gWorld->nodePool = node->next;
+    ((struct SpriteState *)gWorld)->nodePool = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
     return node;
 }
@@ -1206,26 +1208,26 @@ void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
 void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w)
 {
-    offset_words_by_camera(gWorld->camera, x, y, z, w);
+    offset_words_by_camera(gWorld->focus24C, x, y, z, w);
 }
 
 /* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera (gWorld->camera); hide is passed through. */
 void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 hide)
 {
-    offset_three_words(gWorld->camera, x, y, z, hide);
+    offset_three_words(gWorld->focus24C, x, y, z, hide);
 }
 
 /* Writes value as a screen entry through the world's camera (gWorld->camera). */
 void unknown_code_08080474(struct SpriteObj *value)
 {
-    write_screen_entry(gWorld->camera, value);
+    write_screen_entry(gWorld->focus24C, value);
 }
 
 /* Writes the entry's screen offsets for the world camera (see write_entry_offsets). The fifth argument is
  * passed on unchanged: write_entry_offsets does not read it. */
 void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused)
 {
-    write_entry_offsets(gWorld->camera, entry, x, y, z, unused);
+    write_entry_offsets(gWorld->focus24C, entry, x, y, z, unused);
 }
 
 struct SlotFlags
@@ -1274,7 +1276,7 @@ s32 find_slot_by_kind(s32 kind)
     u8 *part;
     s32 i;
 
-    world = gWorld;
+    world = (struct SpriteState *)gWorld;
     i = 0;
     /* 4 bytes of flags per slot; the mode sits in byte 2 */
     slotFlags = world->slotFlags + 8;

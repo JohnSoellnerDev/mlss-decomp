@@ -11,6 +11,9 @@
 #include "text/text_window.h"
 #include "actor/actor_candidates.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -215,7 +218,6 @@ struct FigObj
     u16 unk10;
 };
 
-extern struct FigWorld *gWorld;
 extern u8 *gWorkBuf;
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
@@ -242,7 +244,7 @@ void state_start(struct StateOwner *owner)
     u32 next;
     s32 kind;
 
-    battler = gWorld->cur;
+    battler = gWorld->active;
     sprite_load_active_tables();
     kind = owner->unk18;
     next = (u32)state_wait_menu;
@@ -289,7 +291,7 @@ void state_ready_check(struct StateOwner *owner)
     u16 *statusB;
     void (*fn)(struct StateOwner *);
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     if (((struct Battler *)world->cur)->slot < 0 && (world->flags0C & 0x80))
     {
         statusA = &((struct Battler *)world->fig[0])->status;
@@ -318,7 +320,7 @@ void state_move(struct StateOwner *owner)
     struct BattlerBody *body;
     s32 kind;
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     if (world->unk40 != 0)
         return;
     bro = (struct Battler *)world->cur;
@@ -364,7 +366,7 @@ void state_wait_menu(struct StateOwner *owner)
     u16 *statusA;
     u16 *statusB;
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     battler = world->cur;
     if (((struct Battler *)battler)->slot < 0 && (world->flags0C & 0x80))
     {
@@ -401,7 +403,7 @@ void state_update_bits(struct StateOwner *owner)
     struct FigWorld *world;
     u8 *battler;
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     battler = world->cur;
     if ((world->flags2C0 & 3) != 1 || (world->flags0C & 0x80) || ((*(u16 *)(world->fig[0] + 0x11E) | *(u16 *)(world->fig[1] + 0x11E)) & 0x300))
         owner->callback = (u32)state_camera;
@@ -503,7 +505,7 @@ void state_camera(struct StateOwner *owner)
     s32 off;
     void (*next)(struct StateOwner *);
 
-    battler = gWorld->cur;
+    battler = gWorld->active;
     busy = is_state_busy();
     if (busy != 0)
         return;
@@ -511,8 +513,8 @@ void state_camera(struct StateOwner *owner)
     {
         if (*(u32 *)(battler + 0xE8) != 0)
         {
-            bro1 = gWorld->fig[0];
-            bro2 = gWorld->fig[1];
+            bro1 = ((u8 *)gWorld->fig[0]);
+            bro2 = ((u8 *)gWorld->fig[1]);
             if (bro1 != 0 && ((struct ObjMode7E *)bro1)->mode == 1)
                 *(u32 *)(bro1 + 0x74) = busy; /* 0 */
             if (bro2 != 0 && ((struct ObjMode7E *)bro2)->mode == 1)
@@ -524,14 +526,14 @@ void state_camera(struct StateOwner *owner)
             owner->callback = (u32)state_menu_open_active;
             off = 0x122;
             mask = ~0x40;
-            *(gWorld->list[0] + off) &= mask;
-            *(gWorld->list[1] + off) &= mask;
-            *(gWorld->list[2] + off) &= mask;
-            *(gWorld->list[3] + off) &= mask;
-            *(gWorld->list[4] + off) &= mask;
-            *(gWorld->list[5] + off) &= mask;
-            *(gWorld->list[6] + off) &= mask;
-            *(gWorld->list[7] + off) &= mask;
+            *(((u8 *)gWorld->slots[0]) + off) &= mask;
+            *(((u8 *)gWorld->slots[1]) + off) &= mask;
+            *(((u8 *)gWorld->slots[2]) + off) &= mask;
+            *(((u8 *)gWorld->slots[3]) + off) &= mask;
+            *(((u8 *)gWorld->slots[4]) + off) &= mask;
+            *(((u8 *)gWorld->slots[5]) + off) &= mask;
+            *(((u8 *)gWorld->slots[HERO_SLOT_A]) + off) &= mask;
+            *(((u8 *)gWorld->slots[HERO_SLOT_B]) + off) &= mask;
             ((struct FigFlags2C0 *)gWorld)->bit3 = 1;
         }
         else
@@ -560,15 +562,15 @@ void state_message(struct StateOwner *owner)
 
     if (is_state_busy())
         return;
-    if (gWorld->unkB & 4)
+    if (gWorld->flags0B & 4)
         return;
-    sound = (gWorld->flags2C0 & 4) ? 3 : 0x15;
+    sound = (gWorld->figMode2C0 & 4) ? 3 : 0x15;
     set_slot_value(sound, -1);
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     figPart = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     msgText = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
     sprite_set_action(figPart, 2, msgText, 0);
-    ((struct FigBits *)&gWorld->flags2C0)->mode = 2;
+    ((struct FigBits *)&((struct FigWorld *)gWorld)->flags2C0)->mode = 2;
     owner->callback = (u32)state_fig_active_call;
 }
 
@@ -586,10 +588,10 @@ void state_setup_menu(struct StateOwner *owner)
     u32 images;
     void (*next)(struct StateOwner *);
 
-    if (gWorld->unkB & 4)
+    if (gWorld->flags0B & 4)
         return;
     release_slot_objects();
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     if (world->flags2C0 & 4)
     {
         body = world->fig[0] + 8;
@@ -633,7 +635,7 @@ void figure_sync_step(struct FigObj *obj)
     u32 home_y;
     u32 home_h;
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     fig_other = world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2];
     part_other = (struct FigPart *)(fig_other + 8);
     fig_active = world->fig[((struct FigBits *)&world->flags2C0)->bit2];
@@ -646,16 +648,16 @@ void figure_sync_step(struct FigObj *obj)
     if (part_other->unk8[0x12] & 8)
     {
         {
-            s32 flags = gWorld->flags0C;
+            s32 flags = gWorld->flagsC;
             flags |= 0x80;
-            gWorld->flags0C = flags;
+            gWorld->flagsC = flags;
         }
-        second_bro = gWorld->flags2C0 & 4;
+        second_bro = gWorld->figMode2C0 & 4;
         anim = 0x2069;
         if (second_bro)
             anim -= 0x2F;
         sprite_set_action(part_other, 0, anim, 0);
-        second_bro = gWorld->flags2C0 & 4;
+        second_bro = gWorld->figMode2C0 & 4;
         anim = 0x203B;
         if (second_bro)
             anim += 0x2F;
@@ -684,16 +686,16 @@ void figure_pair_begin(struct StateOwner *owner)
     u32 image;
     s32 hero_b_active;
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     part_other = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     part_active = (struct FigPart *)(world->fig[((struct FigBits *)&world->flags2C0)->bit2] + 8);
     world->flags0C &= 0x7F;
-    hero_b_active = gWorld->flags2C0 & 4;
+    hero_b_active = gWorld->figMode2C0 & 4;
     image = 0x2068;
     if (hero_b_active)
         image -= 0x2F;
     sprite_set_action(part_other, 5, image, 0);
-    hero_b_active = gWorld->flags2C0 & 4;
+    hero_b_active = gWorld->figMode2C0 & 4;
     image = 0x2039;
     if (hero_b_active)
         image += 0x2F;
@@ -720,14 +722,14 @@ void figure_pair_place(struct StateOwner *owner)
     u8 hero_b_active;
     void (*next)(struct StateOwner *);
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     part_other = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     if (part_other->unk8[0x12] & 8)
     {
         part_active = (struct FigPart *)(world->fig[((struct FigBits *)&world->flags2C0)->bit2] + 8);
         sprite_set_action(part_other, 6, 0, 0);
         sprite_set_action(part_active, 1, 0, 0);
-        hero_b_active = gWorld->flags2C0 & 4;
+        hero_b_active = gWorld->figMode2C0 & 4;
         dest_x = 0x28;
         if (hero_b_active != 0)
             dest_x = 0x36;
@@ -758,7 +760,7 @@ void figure_pair_step(struct FigObj *obj)
     u32 active;
     u32 bit2;
 
-    world = gWorld;
+    world = (struct FigWorld *)gWorld;
     bit2 = ((u32)world->flags2C0 << 29) >> 31;
     active = 1;
     active ^= bit2;
@@ -772,7 +774,7 @@ void figure_pair_step(struct FigObj *obj)
         *(u32 *)dstY = part->unk14;
         dstH = dstY + 4;
         *(u32 *)dstH = part->unk18;
-        ((struct FigBits *)&gWorld->flags2C0)->mode = 2;
+        ((struct FigBits *)&((struct FigWorld *)gWorld)->flags2C0)->mode = 2;
         obj->unk4 = *(u32 *)(gWorkBuf + 0x8E58);
         obj->unk10 = 0xA;
     }
@@ -820,14 +822,14 @@ void state_select_targets(struct FigObj *obj)
         obj->unk10 = timer - 1;
         return;
     }
-    cur = gWorld->cur;
+    cur = gWorld->active;
     has_hero_a = 0;
     has_hero_b = 0;
     side = ~((struct Battler *)cur)->slot;
     *(u32 *)(cur + 0x34) = 0;
     for (i = 0; i < 8; i++)
     {
-        other = gWorld->list[i];
+        other = ((struct FigWorld *)gWorld)->list[i];
         if (other + 8 != 0 && ((other[0x7E] & 6) == 2 || (other[0x7E] & 6) == 4))
         {
             anim_ensure_pose((struct AnimObj *)other);
@@ -839,29 +841,29 @@ void state_select_targets(struct FigObj *obj)
     }
     ((struct FigFlags2C0 *)gWorld)->bit3 = 0;
     i = 0;
-    gWorld->status31C[i++] = 0;
-    if (gWorld->fig[0] != 0 && gWorld->fig[1] != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))
-        gWorld->status31C[i++] = 1;
+    gWorld->table31C[i++] = 0;
+    if (((u8 *)gWorld->fig[0]) != 0 && ((u8 *)gWorld->fig[1]) != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))
+        gWorld->table31C[i++] = 1;
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x234))
-        gWorld->status31C[i++] = 3;
+        gWorld->table31C[i++] = 3;
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x233))
-        gWorld->status31C[i++] = 2;
-    gWorld->unk33E = i;
+        gWorld->table31C[i++] = 2;
+    gWorld->cursorB33E = i;
     i = 0;
-    gWorld->list0[i++] = 0;
+    gWorld->table320[i++] = 0;
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203))
-        gWorld->list0[i++] = 1;
+        gWorld->table320[i++] = 1;
     if (side == 0)
     {
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x208))
-            gWorld->list0[i++] = 2;
+            gWorld->table320[i++] = 2;
     }
     else
     {
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x209))
-            gWorld->list0[i++] = 2;
+            gWorld->table320[i++] = 2;
     }
-    gWorld->count[0] = i;
+    gWorld->hero33F = i;
     party_entry = (struct PartyBits *)(gParty + side * 0x3C);
     rows = gStatusRowA;
     if (side != 0)
@@ -877,9 +879,9 @@ void state_select_targets(struct FigObj *obj)
             {
                 if (party_entry->bitsA & bit)
                 {
-                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->active)->bp)
                         n_unaffordable++;
-                    gWorld->list1[n_list1++] = i;
+                    gWorld->table323[n_list1++] = i;
                 }
                 bit <<= 1;
             }
@@ -887,9 +889,9 @@ void state_select_targets(struct FigObj *obj)
             {
                 if (party_entry->bitsB & bit)
                 {
-                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->active)->bp)
                         n_unaffordable++;
-                    gWorld->list1[n_list1++] = i;
+                    gWorld->table323[n_list1++] = i;
                 }
                 bit <<= 1;
             }
@@ -897,9 +899,9 @@ void state_select_targets(struct FigObj *obj)
             {
                 if (party_entry->bitsC & bit)
                 {
-                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->active)->bp)
                         n_unaffordable++;
-                    gWorld->list1[n_list1++] = i;
+                    gWorld->table323[n_list1++] = i;
                 }
                 bit <<= 1;
             }
@@ -910,9 +912,9 @@ void state_select_targets(struct FigObj *obj)
             {
                 if (party_entry->bitsA & bit)
                 {
-                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->active)->bp)
                         n_unaffordable++;
-                    gWorld->list1[n_list1++] = i;
+                    gWorld->table323[n_list1++] = i;
                 }
                 bit <<= 1;
             }
@@ -920,9 +922,9 @@ void state_select_targets(struct FigObj *obj)
             {
                 if (party_entry->bitsB & bit)
                 {
-                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->active)->bp)
                         n_unaffordable++;
-                    gWorld->list1[n_list1++] = i;
+                    gWorld->table323[n_list1++] = i;
                 }
                 bit <<= 1;
             }
@@ -930,15 +932,15 @@ void state_select_targets(struct FigObj *obj)
             {
                 if (party_entry->bitsC & bit)
                 {
-                    if (rows[i].cost > (s16)((struct Battler *)gWorld->cur)->bp)
+                    if (rows[i].cost > (s16)((struct Battler *)gWorld->active)->bp)
                         n_unaffordable++;
-                    gWorld->list1[n_list1++] = i;
+                    gWorld->table323[n_list1++] = i;
                 }
                 bit <<= 1;
             }
         }
     }
-    gWorld->count[1] = (n_list1 > n_unaffordable) ? n_list1 : 0;
+    gWorld->hero340 = (n_list1 > n_unaffordable) ? n_list1 : 0;
     obj->unk4 = (u32)figure_vectors_setup;
     set_cur_flags_pending(2);
 }
@@ -959,7 +961,7 @@ void figure_vectors_setup(struct StateOwner *owner)
 
     for (i = 0; i < 2; i++)
     {
-        world = gWorld;
+        world = (struct FigWorld *)gWorld;
         bro = (struct Battler *)world->fig[i];
         if (bro == 0)
             continue;
@@ -1033,13 +1035,13 @@ void figure_status_enter(struct StateOwner *owner)
     u32 paletteIndex;
     void (*copy)(u8 *, u8 *, u32);
 
-    if (gWorld->fig[0] != 0 && (gWorld->fig[0][0x81] & 0x10) != 0)
+    if (((u8 *)gWorld->fig[0]) != 0 && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
         return;
-    if (gWorld->fig[1] != 0 && (gWorld->fig[1][0x81] & 0x10) != 0)
+    if (((u8 *)gWorld->fig[1]) != 0 && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
         return;
     for (i = 0; i < 2; i++)
     {
-        world = gWorld;
+        world = (struct FigWorld *)gWorld;
         bro = (struct Battler *)world->fig[i];
         if (bro != 0 && bro->mode == 1)
         {
@@ -1066,19 +1068,19 @@ void hero_select_begin(struct StateOwner *owner)
   s32 hero;
   s32 k;
   place_at_active((struct Obj *)0xF);
-  hero = ~((struct Battler *) gWorld->cur)->slot;
-  gWorld->unk342 = 0x80;
+  hero = ~((struct Battler *) gWorld->active)->slot;
+  gWorld->cursor342 = 0x80;
   {
-    register u32 pick asm("r3") = gWorld->pick0[hero];
+    register u32 pick asm("r3") = gWorld->pick34A[0][hero];
     s32 i;
-    gWorld->sel[0] = 0x80;
+    gWorld->count343 = 0x80;
     if (pick != 0xFF)
     {
-      for (i = 0; i < gWorld->count[0]; i++)
+      for (i = 0; i < gWorld->hero33F; i++)
       {
-        if (gWorld->list0[i] == pick)
+        if (gWorld->table320[i] == pick)
         {
-          gWorld->sel[0] = i | 0x80;
+          gWorld->count343 = i | 0x80;
           break;
         }
       }
@@ -1086,47 +1088,47 @@ void hero_select_begin(struct StateOwner *owner)
     }
   }
   {
-    register u32 pick asm("r3") = gWorld->pick1[hero];
+    register u32 pick asm("r3") = gWorld->pick34A[1][hero];
     s32 i;
-    gWorld->sel[1] = 0x80;
+    gWorld->cursor344 = 0x80;
     if (pick != 0xFF)
     {
-      for (i = 0; i < gWorld->count[1]; i++)
+      for (i = 0; i < gWorld->hero340; i++)
       {
-        if (gWorld->list1[i] == pick)
+        if (gWorld->table323[i] == pick)
         {
-          gWorld->sel[1] = i | 0x80;
+          gWorld->cursor344 = i | 0x80;
           break;
         }
       }
 
     }
   }
-  gWorld->tierBits = *((u32 *) ((new_var = gParty) - (-(hero * 0x3C))));
+  gWorld->levels318 = *((u32 *) ((new_var = gParty) - (-(hero * 0x3C))));
   {
-    register u32 pick asm("r3") = gWorld->pick2[hero];
+    register u32 pick asm("r3") = gWorld->pick34A[2][hero];
     s32 i;
-    gWorld->sel[2] = 0x80;
+    gWorld->unk345 = 0x80;
     if (pick != 0xFF)
     {
       s32 sel;
       s32 row;
-      for (i = 0; i < gWorld->count[2]; i++)
+      for (i = 0; i < gWorld->count2; i++)
       {
-        if (gWorld->list2[i] >= pick)
+        if (gWorld->table32C[i] >= pick)
         {
-          gWorld->sel[2] = i | 0x80;
+          gWorld->unk345 = i | 0x80;
           break;
         }
       }
 
-      sel = gWorld->sel[2] & 0x7F;
-      row = gWorld->savedRow[hero][2];
+      sel = gWorld->unk345 & 0x7F;
+      row = ((struct FigWorld *)gWorld)->savedRow[hero][2];
       if ((sel - row) < 0)
       {
-        sel += gWorld->count[2];
+        sel += gWorld->count2;
       }
-      if (gWorld->count[2] > 5)
+      if (gWorld->count2 > 5)
       {
         sel -= row;
       }
@@ -1135,23 +1137,23 @@ void hero_select_begin(struct StateOwner *owner)
         row = sel;
         sel = 0;
       }
-      gWorld->savedScroll[hero][2] = sel;
-      gWorld->savedRow[hero][2] = row;
-      gWorld->unk349 = 0xFF;
+      ((struct FigWorld *)gWorld)->savedScroll[hero][2] = sel;
+      ((struct FigWorld *)gWorld)->savedRow[hero][2] = row;
+      gWorld->item349 = 0xFF;
     }
   }
   for (k = 0; k < 3; k++)
   {
-    gWorld->scroll[k] = gWorld->savedScroll[hero][k];
-    gWorld->cursorRow[k] = gWorld->savedRow[hero][k];
+    ((struct FigWorld *)gWorld)->scroll[k] = ((struct FigWorld *)gWorld)->savedScroll[hero][k];
+    ((struct FigWorld *)gWorld)->cursorRow[k] = ((struct FigWorld *)gWorld)->savedRow[hero][k];
   }
 
-  gWorld->unk352 = gWorld->unk350[hero];
-  gWorld->unk314 = 0;
-  gWorld->unk316 = 0x7F;
+  ((struct FigWorld *)gWorld)->unk352 = gWorld->slot350[hero];
+  gWorld->counter314 = 0;
+  gWorld->scroll316 = 0x7F;
   setup_status_panel();
-  set_status_entry(gWorld->unk33E, (struct Obj *)gWorld->status31C, 0);
+  set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
   gWorld->unk3A5 = 0;
-  ((struct ObjFlags7F *) gWorld->cur)->bit3 = 0;
+  ((struct ObjFlags7F *) gWorld->active)->bit3 = 0;
   owner->callback = (u32) hero_select_step;
 }

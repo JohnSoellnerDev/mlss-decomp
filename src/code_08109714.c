@@ -6,6 +6,9 @@
 #include "battle/battle_display.h"
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 /* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
 #define POSE_ANIM_ID(pose) ((pose)->unk16 | ((((u32)(pose)->unk1E << 28) >> 16) + 0x1000))
@@ -59,7 +62,7 @@ struct Flags78Hi3
     u8 hi3 : 3;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x07];
     u8 lock;   /* bits 5-7: the status slot picked, plus 1 */
@@ -148,7 +151,6 @@ enum AnimStatusBits
 #define FIGURE_KIND_OWN_BIT400 0x14
 
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-extern struct World *gWorld;
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void ensure_code_entry(u32 key);
@@ -522,7 +524,7 @@ void anim_clear_flag_bits(struct AnimObj *obj, u32 clearMask)
  * Luigi 0x204D): it sets flags0B bit 2 and starts the jump task (state_figure_wait) on his body. */
 void figure_select_action(s32 slot)
 {
-    struct AnimObj *hero = gWorld->fig80[slot];
+    struct AnimObj *hero = ((struct WorldView *)gWorld)->fig80[slot];
     struct AnimPose *pose;
     u8 kind;
     s16 heroIndex;
@@ -546,7 +548,7 @@ void figure_select_action(s32 slot)
         && ((heroIndex = hero->index) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE)
         && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(pose) == LUIGI_ANIM_BASE))
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+        ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 1;
         task_create_list_4c(state_figure_wait, (u8 *)hero + 8);
     }
 }
@@ -561,7 +563,7 @@ void state_figure_wait(struct AnimTask *owner)
     u8 kind;
     s16 heroIndex;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 1;
     sprite = obj->pic.sprite;
     kind = sprite->kind21;
     if (!((kind == 0 || kind == 0xE || kind == 1)
@@ -570,7 +572,7 @@ void state_figure_wait(struct AnimTask *owner)
           && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->state = 0;
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 0;
     }
     else
     {
@@ -588,10 +590,10 @@ void state_figure_begin(struct AnimTask *owner)
     struct AnimObj *obj = owner->obj;
     u32 (*isqrt)(u32);
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -617,10 +619,10 @@ void state_figure_move(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -647,10 +649,10 @@ void state_figure_limit(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -678,10 +680,10 @@ void state_figure_end(struct AnimTask *owner)
 {
     struct AnimObj *obj = owner->obj;
 
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 1;
+    ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 1;
     if (obj->unk4C != 0)
     {
-        ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+        ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 0;
         owner->state = 0;
         return;
     }
@@ -701,7 +703,7 @@ void state_figure_end(struct AnimTask *owner)
         }
         sprite_set_action(obj, 0, 0, 0);
     }
-    ((struct WorldFlags *)&gWorld->flags0B)->bit2 = 0;
+    ((struct WorldFlags *)&((struct WorldView *)gWorld)->flags0B)->bit2 = 0;
     owner->state = 0;
 }
 
@@ -725,7 +727,7 @@ void status_slots_setup(struct StatusTask *task)
     if (gWorld->lock & 0xE0)
     {
         /* lock slots 1-4 are slots[0-3], 5 is held[0] */
-        picked = gWorld->held[(gWorld->lock >> 5) - 5];
+        picked = ((struct WorldView *)gWorld)->held[(gWorld->lock >> 5) - 5];
         for (i = 0;; i++)
         {
             if (kinds != NULL)
@@ -739,21 +741,21 @@ void status_slots_setup(struct StatusTask *task)
             if (kind == picked->kind)
                 break;
         }
-        if (gWorld->slots[i] != NULL)
-            obj_release((struct PoolObj *)gWorld->slots[i]);
-        gWorld->slots[i] = picked;
-        gWorld->held[(gWorld->lock >> 5) - 5] = NULL;
-        ((struct Flags78Hi3 *)&gWorld->lock)->hi3 = i + 1;
+        if (((struct WorldView *)gWorld)->slots[i] != NULL)
+            obj_release((struct PoolObj *)((struct WorldView *)gWorld)->slots[i]);
+        ((struct WorldView *)gWorld)->slots[i] = picked;
+        ((struct WorldView *)gWorld)->held[(gWorld->lock >> 5) - 5] = NULL;
+        ((struct Flags78Hi3 *)&((struct WorldView *)gWorld)->lock)->hi3 = i + 1;
     }
     for (i = 0; i < count; i++)
     {
-        slot = gWorld->slots[i];
+        slot = ((struct WorldView *)gWorld)->slots[i];
         if (slot == NULL)
         {
             slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
             slot->listSlot = 0xFF;
             ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
-            gWorld->slots[i] = slot;
+            ((struct WorldView *)gWorld)->slots[i] = slot;
         }
         if (kinds != NULL)
             kind = kinds[i];
@@ -768,12 +770,12 @@ void status_slots_setup(struct StatusTask *task)
     }
     for (i = count; i < 4; i++)
     {
-        if (gWorld->slots[i] != NULL)
-            obj_release((struct PoolObj *)gWorld->slots[i]);
-        gWorld->slots[i] = NULL;
+        if (((struct WorldView *)gWorld)->slots[i] != NULL)
+            obj_release((struct PoolObj *)((struct WorldView *)gWorld)->slots[i]);
+        ((struct WorldView *)gWorld)->slots[i] = NULL;
     }
     task->shown = count;
     gWorld->counter314 = 0;
-    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(gWorld->statusObj->index << 8, count);
+    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct StatusMarker *)gWorld->statusObj)->index << 8, count);
     task->state = (void (*)(struct StatusTask *))state_status_wait_slot;
 }

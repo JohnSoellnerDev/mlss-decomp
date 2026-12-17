@@ -12,7 +12,9 @@
 #include "script/slot_values.h"
 #include "text/text_box.h"
 #include "text/text_window.h"
+#include "struct/world.h"
 
+extern struct World *gWorld;
 
 struct SlotEntry
 {
@@ -44,7 +46,6 @@ struct WorldSlotTable
     u8 *slots[8];
 };
 
-extern u8 *gWorld;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
@@ -156,7 +157,7 @@ u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *rec, u32 *p, u32 flag)
     switch ((s32)*p)
     {
     case 0:
-        flag = *(u32 *)(gWorld + 0x40);
+        flag = gWorld->unk40;
         break;
     case 1:
     {
@@ -210,7 +211,7 @@ u8 cmd_restore_word0(void *owner, void *rec, u32 *args)
 {
     if (args[0] != 0)
     {
-        gWorld[0x2BF] |= 2;
+        ((u8 *)gWorld)[0x2BF] |= 2;
     }
     return restore_obj_word0((u8 *)owner + 0x1C, rec);
 }

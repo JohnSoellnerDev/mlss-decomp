@@ -12,6 +12,9 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct ModeBits
 {
@@ -20,7 +23,6 @@ struct ModeBits
     u8 rest : 2;
 };
 
-extern struct ActorWorld *gWorld;
 extern u32 gUnk_03000E3C;
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
@@ -183,7 +185,7 @@ void random_launch_step(struct ActorObj *obj)
             side = mt19937_next() % 2 + 2;
 
         slot = 6;
-        target = (struct ActorObj *)(gWorld->partners[slot | side] + 8);
+        target = (struct ActorObj *)(((struct ActorWorld *)gWorld)->partners[slot | side] + 8);
         launched->targetX = target->part->targetX;
         launched->targetY = target->part->targetY;
         launched->dx = launched->baseX / 0x100;

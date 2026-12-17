@@ -16,6 +16,9 @@
 #include "actor/actor_candidates.h"
 #include "field/map_loader.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -186,7 +189,6 @@ struct SpriteState
     u8 unk349;
 };
 
-extern struct SpriteState *gWorld;
 extern const u8 gMapObjDescriptor[];
 
 void run_obj_entry();
@@ -256,7 +258,7 @@ void move_slots_toward(struct SpriteObj *obj)
 
     for (slot = 0; slot < 6; slot++)
     {
-        slotPart = gWorld->part58[slot];
+        slotPart = ((struct SpriteState *)gWorld)->part58[slot];
         target = (struct SpriteObj *)((u8 *)slotPart + 8);
         if ((slotPart->mode & 6) == 4)
         {
@@ -265,7 +267,7 @@ void move_slots_toward(struct SpriteObj *obj)
                 damage *= 2;
             if (obj->head->unk12B == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
-            if (gWorld->unkD & 1)
+            if (gWorld->flags & 1)
                 damage *= 2;
             if (target->head->timerF6 <= damage)
             {
@@ -288,7 +290,7 @@ void move_slots_toward(struct SpriteObj *obj)
 
 static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
 {
-    struct SpritePart *part = gWorld->part58[index];
+    struct SpritePart *part = ((struct SpriteState *)gWorld)->part58[index];
     struct SpriteObj *slotObj = (struct SpriteObj *)((u8 *)part + 8);
     s32 objSize;
     s32 slotSize;
@@ -322,7 +324,7 @@ void state_show_and_scale(struct SpriteTask *task)
     s32 anim;
     s32 part;
 
-    variant = gWorld->unk2BE & 1;
+    variant = ((struct SpriteState *)gWorld)->unk2BE & 1;
     anim = 0x2054;
     if (variant == 0)
     {
@@ -362,7 +364,7 @@ void state_random_step(struct SpriteTask *task)
 
     sprite_sum_parts(obj);
     damage = rand_below(3, mt19937_next()) + 1;
-    if (gWorld->unkD & 1)
+    if (gWorld->flags & 1)
     {
         damage <<= 1;
     }
@@ -378,7 +380,7 @@ void state_random_step(struct SpriteTask *task)
     *hp = hpLeft;
     number_popup(damage, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100 + obj->unkC5, 1, 0xB, 0);
     anim = gActionCodes[5];
-    if ((1 & gWorld->unk2BE) != 0)
+    if ((1 & ((struct SpriteState *)gWorld)->unk2BE) != 0)
     {
         anim++;
     }
@@ -450,8 +452,8 @@ void state_wait_arrival(struct SpriteTask *task)
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = hp;
-        ((struct SpriteLo2Bits *)&gWorld->unk2C0)->lo2 = 1;
-        world = gWorld;
+        ((struct SpriteLo2Bits *)&((struct SpriteState *)gWorld)->unk2C0)->lo2 = 1;
+        world = (struct SpriteState *)gWorld;
         notOdd = ~obj->head->unkEC & 1;
         ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
     }
@@ -481,7 +483,7 @@ void state_draw_pose(struct SpriteTask *task)
     s32 flag;
 
     anim_bit200_step((struct AnimObj *)obj->head, 0xC8);
-    flag = gWorld->unk2BE & 1;
+    flag = ((struct SpriteState *)gWorld)->unk2BE & 1;
     effectType = 0x166;
     if (flag == 0)
     {
@@ -509,7 +511,7 @@ void state_start_motion(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
-    gWorld->unk10 = 4;
+    ((struct SpriteState *)gWorld)->unk10 = 4;
     gSys.oamHold = 1;
     task->next = state_timed_motion;
 }
@@ -520,7 +522,7 @@ void state_start_wait(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
-    gWorld->unk10 = 4;
+    ((struct SpriteState *)gWorld)->unk10 = 4;
     gSys.oamHold = 1;
     task->next = state_countdown_reset;
 }
@@ -718,9 +720,9 @@ void sprite_load_tables(u32 index)
     u16 *preload;
     u16 resId;
 
-    effectIndex = gWorld->unk2DC[2];
+    effectIndex = ((u8 *)gWorld->curEntry)[2];
     ensure_code_entry(effectIndex + 0x4188);
-    effectIndex = gWorld->unk349;
+    effectIndex = gWorld->item349;
     load_table_entries(gEffectCodeTable[effectIndex]);
     load_table_entries(gEffectCodeTable[effectIndex]);
     preload = gSpriteLoadList;
@@ -765,7 +767,7 @@ void run_slot_script(s32 slot)
 {
     struct SpritePart *part;
 
-    if (gWorld->list1F4 == 0)
+    if (((struct SpriteState *)gWorld)->list1F4 == 0)
     {
         return;
     }
@@ -777,7 +779,7 @@ void run_slot_script(s32 slot)
     {
         return;
     }
-    part = gWorld->part58[slot];
+    part = ((struct SpriteState *)gWorld)->part58[slot];
     if (((struct SpriteRecordBits *)&part->mode)->mode == 2
         || ((struct SpriteRecordBits *)&part->mode)->mode == 1)
     {
@@ -792,7 +794,7 @@ void run_slot_script(s32 slot)
  * switches this task to world_begin_scene and runs it in the same frame. */
 void state_set_flags_and_run(struct SpriteTask *task)
 {
-    set_flags_2_3(gWorld->unk244);
+    set_flags_2_3(((void *)gWorld->cur));
     task->next = (TaskFunc)world_begin_scene;
     task->next(task);
 }
@@ -813,10 +815,10 @@ void state_wait_idle(struct SpriteTask *task)
    and moves the task on to state_wait_idle, which runs at once. */
 void state_clear_mode_bit(struct SpriteTask *task)
 {
-    if (gWorld->unk2BF & 0x20)
+    if (gWorld->flags2BF & 0x20)
     {
-        ((struct SpriteModeBits *)&gWorld->unk2BF)->bit5 = 0;
-        set_flag_2_2(gWorld->unk244);
+        ((struct SpriteModeBits *)&((struct SpriteState *)gWorld)->unk2BF)->bit5 = 0;
+        set_flag_2_2(((void *)gWorld->cur));
         task->next = state_wait_idle;
         task->next(task);
     }
@@ -831,12 +833,12 @@ void state_spawn_object(struct SpriteTask *task)
 
     if (busy == 0)
     {
-        u8 *node = gWorld->unk0;
+        u8 *node = ((u8 *)gWorld->scene);
 
         release_block(*(void **)(*(u8 **)(node + 0x48) + 8));
         node = (u8 *)create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)node, 0, -1, (void (*)(void *, s32))0, busy);
-        gWorld->unk0 = node;
+        ((struct SpriteState *)gWorld)->unk0 = node;
         task->next = (TaskFunc)task_free_blocks;
     }
 }
@@ -853,11 +855,11 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
     {
         for (i = 0; i < 8; i++)
         {
-            gWorld->unk200[i] = spawn_obj_by_id(0x2084, 0, 2, 1);
+            ((struct SpriteState *)gWorld)->unk200[i] = spawn_obj_by_id(0x2084, 0, 2, 1);
         }
         sceneObj = (u8 *)create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)sceneObj, 0, -1, (void (*)(void *, s32))0, 0);
-        gWorld->unk0 = sceneObj;
+        ((struct SpriteState *)gWorld)->unk0 = sceneObj;
         task->next = state_spawn_object;
     }
 }
@@ -886,7 +888,7 @@ void state_start_idle(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
     task_create_list_4c(owner_wait_entry, 0);
-    gWorld->unk10 = 4;
+    ((struct SpriteState *)gWorld)->unk10 = 4;
     gSys.oamHold = 1;
     task->next = state_countdown_next;
 }
@@ -921,7 +923,7 @@ void state_countdown_start(struct SpriteTask *task)
         task->timer = 1;
     run_obj_entry();
     task_create_list_4c(owner_wait_entry, 0);
-    gWorld->unk10 = 4;
+    ((struct SpriteState *)gWorld)->unk10 = 4;
     gSys.oamHold = 1;
     task->next = state_move_then_check;
 }
@@ -1039,9 +1041,9 @@ void state_wait_mode_bit1(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    else if (gWorld->unkB & 2)
+    else if (gWorld->flags0B & 2)
     {
-        ((struct SpriteStateBits *)&gWorld->unkB)->bit1 = 0;
+        ((struct SpriteStateBits *)&((struct SpriteState *)gWorld)->unkB)->bit1 = 0;
     }
     else
     {
@@ -1101,16 +1103,16 @@ void refresh_sprite_display(void)
     s32 mode;
     s32 i;
 
-    if ((u8)sub_obj_running(gWorld->palFade) != 0)
+    if ((u8)sub_obj_running(((void *)gWorld->menu248)) != 0)
     {
         sys = &gSys;
         palMask = (u16 *)&sys->palMask;
         dirty = palMask[1];          /* OBJ half of the palette mask */
         dirty &= sys->objPalDirty;        /* OBJ palettes enabled */
-        dirty &= gWorld->objPalDirty;
+        dirty &= gWorld->flags12;
         palDst = gUnk_02000280;
         /* the fader's working palette: BG at +0, OBJ at +0x200 */
-        palSrc = *(u8 **)((u8 *)gWorld->palFade + 0x1C) + 0x200;
+        palSrc = *(u8 **)((u8 *)((void *)gWorld->menu248) + 0x1C) + 0x200;
         if (dirty != 0)
         {
             do
@@ -1125,8 +1127,8 @@ void refresh_sprite_display(void)
             } while (dirty != 0);
         }
     }
-    gWorld->objPalDirty = 0;
-    upload = gWorld->uploadTop;
+    gWorld->flags12 = 0;
+    upload = ((struct SpriteState *)gWorld)->uploadTop;
     if (upload != 0)
     {
         state = upload->unpackState;
@@ -1153,20 +1155,20 @@ void refresh_sprite_display(void)
             }
             if (upload == (struct DispEntry *)(gWorkBuf + 0x3668))
             {
-                gWorld->uploadTop = 0;
+                ((struct SpriteState *)gWorld)->uploadTop = 0;
             }
             else
             {
-                gWorld->uploadTop = gWorld->uploadTop - 1;
+                ((struct SpriteState *)gWorld)->uploadTop = ((struct SpriteState *)gWorld)->uploadTop - 1;
             }
         }
     }
-    ((struct WorldUnpackBits *)&gWorld->unkB)->unpackBusy = 0;
+    ((struct WorldUnpackBits *)&((struct SpriteState *)gWorld)->unkB)->unpackBusy = 0;
     for (i = 0; i < 0x20; i++)
     {
         if (gUnk_03000C88[i] != 0)
         {
-            ((struct WorldUnpackBits *)&gWorld->unkB)->unpackBusy = 1;
+            ((struct WorldUnpackBits *)&((struct SpriteState *)gWorld)->unkB)->unpackBusy = 1;
             break;
         }
     }
@@ -1260,7 +1262,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     u32 sizeBits;
     u16 tileInfo;
 
-    top = &gWorld->uploadTop;
+    top = &((struct SpriteState *)gWorld)->uploadTop;
     next = *top;
     if (next != 0)
     {
@@ -1271,7 +1273,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
         next = (struct DispEntry *)(gWorkBuf + 0x3668);
     }
     *top = next;
-    ent = gWorld->uploadTop;
+    ent = ((struct SpriteState *)gWorld)->uploadTop;
     ((struct DispKindBits *)ent)->kind = mode;
     ent->dstAddr = (u32)dst;
     ent->srcOffset = srcOffset;
@@ -1292,7 +1294,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     {
         if (unpackBuf == 0)
         {
-            ent->unpackBuf = gWorld->defaultUnpackBuf;
+            ent->unpackBuf = ((struct SpriteState *)gWorld)->defaultUnpackBuf;
         }
         else
         {
@@ -1380,7 +1382,7 @@ void load_table_entries_typed(u16 code)
    downwards in memory and ends at the first entry with a 0 code, which is left alone. */
 void clear_list_entries(void)
 {
-    struct ListEntry *entry = gWorld->list1F4;
+    struct ListEntry *entry = ((struct SpriteState *)gWorld)->list1F4;
 
     if (entry != 0 && entry->unk0 != 0)
     {
@@ -1409,7 +1411,7 @@ s32 unknown_code_0808320c(void)
 s32 list_remove_key(u32 code)
 {
     struct ListEntry *entry;
-    struct ListEntry *head = gWorld->list1F4;
+    struct ListEntry *head = ((struct SpriteState *)gWorld)->list1F4;
 
     if (head != 0)
     {
@@ -1442,7 +1444,7 @@ s32 set_free_list_head(void)
 {
     struct ListEntry *freeEntry;
 
-    if (gWorld->unkB & 0x10)
+    if (gWorld->flags0B & 0x10)
     {
         return 1;
     }
@@ -1451,7 +1453,7 @@ s32 set_free_list_head(void)
     {
         freeEntry--;
     }
-    gWorld->list1F4 = freeEntry;
+    ((struct SpriteState *)gWorld)->list1F4 = freeEntry;
     return 0;
 }
 
@@ -1506,7 +1508,7 @@ void ensure_code_entry(u32 key)
 /* Returns 1 while the world still has decompression jobs queued (unpackBusy, bit 4 of unkB), else 0. */
 u32 is_state_busy(void)
 {
-    struct SpriteState *state = gWorld;
+    struct SpriteState *state = (struct SpriteState *)gWorld;
 
     if (state->unkB & 0x10)
     {

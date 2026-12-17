@@ -17,8 +17,10 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
 
-extern struct SceneWorld *gWorld;
+extern struct World *gWorld;
+
 extern u16 gUnk_03000E80[];
 extern u16 gUnk_03000E98[];
 extern s16 gSineTable[];
@@ -428,7 +430,7 @@ void spawn_child_chain(struct ActorObj *obj)
  * timer_down_then_step. */
 void wait_scene_objects_then_timer(struct ActorObj *obj)
 {
-    struct SceneWorld *world = gWorld;
+    struct SceneWorld *world = (struct SceneWorld *)gWorld;
     u8 *hero_a = world->cand70;
     u8 *hero_b = world->cand74;
     s32 remaining;
@@ -1050,8 +1052,8 @@ void spawn_phase_child(struct ActorObj *obj)
             obj->dy = 1;
         else
             obj->dy = 0;
-        first = (struct ActorObj *)(gWorld->cand70 + 8);
-        second = (struct ActorObj *)(gWorld->cand74 + 8);
+        first = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
+        second = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8);
         if (obj->dx == 0 || obj->dx == 2)
         {
             s32 heightBias;

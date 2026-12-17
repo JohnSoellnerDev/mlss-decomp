@@ -23,6 +23,9 @@
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
@@ -76,7 +79,6 @@ extern u8 gSys[];
 void mt19937_seed(u32 state, u32 seed);
 
 
-extern u8 *gWorld;
 extern u8 *gMemRoutines;
 extern void (*gUnk_03000FE0)(void);
 void vcount_store(u8 *out);
@@ -258,16 +260,16 @@ void world_begin_scene(u32 *task)
         }
         part->unk10E = 0;
     }
-    if (WORLD->bro2 != NULL)
+    if (((u8 *)gWorld->fig[1]) != NULL)
     {
-        hero = WORLD->bro2;
+        hero = ((u8 *)gWorld->fig[1]);
         if (hero[0x12B] == 8)
             anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
         if (hero[0x12C] == 0x16)
             anim_set_motion_b((struct AnimObj *)hero, 0x180, 200);
         WORLD->bro2Pose = hero[0x12C] == 0xC ? 1 : hero[0x12C] == 0xD ? 2 : 0;
     }
-    hero = WORLD->bro1;
+    hero = ((u8 *)gWorld->fig[0]);
     if (hero[0x12B] == 8)
         anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
     if (hero[0x12C] == 0x16)
@@ -283,7 +285,7 @@ void world_begin_scene(u32 *task)
             listCount++;
         }
     }
-    WORLD->unk341 = listCount;
+    gWorld->count2 = listCount;
     WORLD->unk2BB = 1;
     task[1] = (u32)state_prepare_world;
 }
@@ -299,19 +301,19 @@ void state_prepare_world(u32 *task)
     ready = world_entry_ready();
     if (ready == 0)
     {
-        load_vram_tiles(WORLD->slotBlocks);
+        load_vram_tiles(gWorld->slot4);
         set_text_ptrs(0);
         for (bro = 0; bro < 2; bro++)
         {
-            WORLD->unk34A[bro] = 0xFF;
-            WORLD->unk34C[bro] = 0xFF;
-            WORLD->unk34E[bro] = 0xFF;
-            WORLD->unk350[bro] = 0x80;
+            gWorld->pick34A[0][bro] = 0xFF;
+            gWorld->pick34A[1][bro] = 0xFF;
+            gWorld->pick34A[2][bro] = 0xFF;
+            gWorld->slot350[bro] = 0x80;
         }
         ((void (*)(u32, void *, u32))gMemRoutines)(0x33333333, (void *)0x06017600, 0x200);
-        WORLD->modeA = 2;
+        gWorld->mode.bits.lo2 = 2;
         set_cur_flags_both(1);
-        WORLD->unk2D8->unkA = ready;
+        ((struct WorldUnk2D8 *)gWorld->oldEffect)->unkA = ready;
         task[1] = (u32)world_objects_tick; /* the task's state */
     }
 }
@@ -332,7 +334,7 @@ void world_objects_tick(u32 *owner)
 
     for (i = 0, zero = 0; i < 8; i++)
     {
-        parts = gWorld;
+        parts = (u8 *)gWorld;
         off = i << 2;
         parts = parts + 0x58; /* WORLD->parts */
         part = *(u8 **)(parts + off);
@@ -356,7 +358,7 @@ void world_objects_tick(u32 *owner)
         }
     }
     clear_list_entries();
-    if (gWorld[4] == 0 || gWorld[5] == 0)
+    if (gWorld->unk4 == 0 || gWorld->unk5 == 0)
     {
         next = (void (*)(void))state_wait_free_slots;
     }
@@ -394,10 +396,10 @@ void state_select_target(u32 *task)
     luigiBlocked = 0;
     if (WORLD->bro2Pose != 0)
     {
-        cand = WORLD->bro1;
+        cand = ((u8 *)gWorld->fig[0]);
         luigiBlocked = 0;
         if ((cand[0x7E] & 6) == 2 && ~(*(u16 *)(cand + 0x11E) & 0x300) != 0
-            && (WORLD->bro2[0x110] & 0x80) == 0)
+            && (((u8 *)gWorld->fig[1])[0x110] & 0x80) == 0)
         {
             luigiBlocked = 1;
         }
@@ -410,7 +412,7 @@ void state_select_target(u32 *task)
             continue;
         if (cand[0x110] & 0x80)
             continue;
-        if (*(s16 *)(cand + 0xEC) == -2 && luigiBlocked && (WORLD->bro1[0x110] & 0x80) == 0)
+        if (*(s16 *)(cand + 0xEC) == -2 && luigiBlocked && (((u8 *)gWorld->fig[0])[0x110] & 0x80) == 0)
             continue;
         if (cand[0x12C] != 0xE)
             score = *(s16 *)(cand + 0x106) * *(u16 *)(cand + 0x11C) / 256;
@@ -445,13 +447,13 @@ void state_select_target(u32 *task)
     }
     if (luigiBlocked)
     {
-        bro = WORLD->bro2;
+        bro = ((u8 *)gWorld->fig[1]);
         if ((bro[0x7E] & 6) == 2)
         {
             switch (WORLD->bro2Pose)
             {
             case 1:
-                if (WORLD->bro1[0x110] & 0x80)
+                if (((u8 *)gWorld->fig[0])[0x110] & 0x80)
                     target = bro;
                 break;
             case 2:

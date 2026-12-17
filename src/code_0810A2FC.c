@@ -14,6 +14,9 @@
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct Owner
 {
@@ -128,7 +131,7 @@ struct WorldEffect
     s16 unk14;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x07];
     u8 lock;
@@ -164,14 +167,6 @@ struct World
     u8 list341;
 };
 
-struct SlotMarkers
-{
-    u8 filler0[0x2C2];
-    u8 lo[3];
-    u8 hi[3];
-};
-
-extern struct World *gWorld;
 extern u8 *gWorkBuf;
 extern struct OamList *gModelCtx;
 extern u8 gOamTileTable[];
@@ -260,17 +255,17 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
    object is still occupied; when that slot is free, it clears the lock bits and returns to the slot update. */
 void state_status_wait_slot(struct Owner *owner)
 {
-    struct World *world;
+    struct WorldView *world;
     struct Obj *statusSlot;
     s32 progress;
 
     status_slots_update(owner);
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     progress = world->counter314 += 0x400;
     if ((s32)(progress << 16) > 0x1FFF0000)
     {
         world->counter314 = 0x2000;
-        statusSlot = gWorld->slots[gWorld->statusObj->index];
+        statusSlot = gWorld->table2FC[((struct StatusObj *)gWorld->statusObj)->index];
         if (statusSlot->owner != 0)
         {
             owner->state = (void (*)(struct Owner *))status_wait_slot;
@@ -288,7 +283,7 @@ void state_status_wait_slot(struct Owner *owner)
    key repeat goes back to its normal rate (4). */
 void state_status_release(struct Owner *owner)
 {
-    struct World *world;
+    struct WorldView *world;
     struct Obj *slot;
     s32 counter;
     s32 i;
@@ -297,24 +292,24 @@ void state_status_release(struct Owner *owner)
         ;
     status_slots_update(owner);
     owner->state = state_status_release;
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     counter = world->counter314 -= 0x400;
     if ((s32)(counter << 16) <= 0)
     {
         for (i = 0; i < 5; i++)
         {
-            slot = gWorld->slots[i];
+            slot = gWorld->table2FC[i];
             if (slot != 0)
             {
                 slot->owner->state = 0;
                 obj_release((struct PoolObj *)slot);
-                gWorld->slots[i] = 0;
+                gWorld->table2FC[i] = 0;
             }
         }
-        if (gWorld->statusObj != 0)
+        if (((struct StatusObj *)gWorld->statusObj) != 0)
         {
             owner->state = 0;
-            gWorld->statusObj = 0;
+            ((struct WorldView *)gWorld)->statusObj = 0;
         }
         ((struct KeyRepeat *)gSys)->rate = 4;
     }
@@ -325,7 +320,7 @@ void state_status_release(struct Owner *owner)
    status object's index lifts while it is idle. */
 void status_slots_update(struct Owner *owner)
 {
-    struct World *world;
+    struct WorldView *world;
     struct ActiveObj *active;
     struct Obj *slot;
     struct Obj *fig;
@@ -347,7 +342,7 @@ void status_slots_update(struct Owner *owner)
     s32 dy;
     s32 limit;
 
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     active = world->active;
     activeX = ((struct Obj *)active)->z;
     activeY = *(s32 *)((u8 *)active + 0x1C);
@@ -395,7 +390,7 @@ void status_slots_update(struct Owner *owner)
 
     for (i = 0; i < 4; i++)
     {
-        slot = gWorld->slots[i];
+        slot = gWorld->table2FC[i];
         if (slot == 0)
         {
             continue;
@@ -407,28 +402,28 @@ void status_slots_update(struct Owner *owner)
         case 4:
             break;
         case 1:
-            fig = gWorld->fig1;
-            if ((fig->ctrl & 6) != 2 || (gWorld->fig2->ctrl & 6) != 2 || gWorld->flag340 == 0 || (fig->bits & 0x300) != 0 || (gWorld->fig2->bits & 0x300) != 0)
+            fig = ((struct Obj *)gWorld->fig[0]);
+            if ((fig->ctrl & 6) != 2 || (((struct Obj *)gWorld->fig[1])->ctrl & 6) != 2 || gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 || (((struct Obj *)gWorld->fig[1])->bits & 0x300) != 0)
             {
                 state = 1;
             }
             break;
         case 2:
-            if (gWorld->list341 == 0 || (((struct Obj *)active)->bits & 0x8000) != 0)
+            if (gWorld->count2 == 0 || (((struct Obj *)active)->bits & 0x8000) != 0)
             {
                 state = 1;
             }
             break;
         case 3:
-            if ((*gWorld->flagPtr1C & 0x80) != 0
-                || ((gWorld->fig1->ctrl & 6) == 2 && (gWorld->fig1->bits & 0x300) != 0)
-                || ((gWorld->fig2->ctrl & 6) == 2 && (gWorld->fig2->bits & 0x300) != 0))
+            if ((*gWorld->unk1C & 0x80) != 0
+                || ((((struct Obj *)gWorld->fig[0])->ctrl & 6) == 2 && (((struct Obj *)gWorld->fig[0])->bits & 0x300) != 0)
+                || ((((struct Obj *)gWorld->fig[1])->ctrl & 6) == 2 && (((struct Obj *)gWorld->fig[1])->bits & 0x300) != 0))
             {
                 state = 1;
             }
             break;
         case 5:
-            gWorld->statusObj->index = 0;
+            ((struct StatusObj *)gWorld->statusObj)->index = 0;
             statusSlot = 0;
             if (*(s32 *)((u8 *)active + 0x34) != 0)
             {
@@ -537,7 +532,7 @@ void oam_link_slot_entries(void)
     entry = gModelCtx->head;
     for (i = 0; i < 5; i++)
     {
-        slot = gWorld->slots[i];
+        slot = gWorld->table2FC[i];
         if (slot != 0)
         {
             pic = slot->pic;
@@ -699,9 +694,9 @@ s32 status_cursor_step(u32 cursor, u32 count)
     sel = cursor & 0x7F;
     if ((gWorld->lock & 0xE0) == 0)
     {
-        if (gWorld->slots[sel] == NULL || gWorld->slots[sel]->owner == 0)
+        if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->owner == 0)
         {
-            if (gWorld->active->action48 == 0)
+            if (((struct ActiveObj *)gWorld->active)->action48 == 0)
             {
                 if ((((struct PadState *)gSys)->held & DPAD_LEFT) != 0 && count != 1)
                 {
@@ -724,7 +719,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
             }
         }
     }
-    gWorld->statusObj->index = sel;
+    ((struct StatusObj *)gWorld->statusObj)->index = sel;
     return sel;
 }
 
@@ -736,7 +731,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
  */
 s32 slot_marker_step(u32 slot)
 {
-    struct World *world;
+    struct WorldView *world;
     struct Obj *block;
     struct ActiveObj *bro;
     struct SpriteBox *sprite;
@@ -746,7 +741,7 @@ s32 slot_marker_step(u32 slot)
     s32 topZ;
     s32 speed;
 
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     block = world->slots[slot];
     if ((world->lock & WORLD_LOCK_INPUT) != 0)
     {
@@ -1053,7 +1048,7 @@ struct PicBits1F
    its motion restarts and its state-release task is queued. */
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
-    struct World *world;
+    struct WorldView *world;
     struct Obj *obj;
     struct PicBits1F *picBits;
     s32 action;
@@ -1065,7 +1060,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     s32 *posX;
 
     action = mode;
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     slotOfs = 0x278;
     obj = *(struct Obj **)((u8 *)world + slotOfs);
     if ((s32)world->active == world->unk74)
@@ -1211,13 +1206,13 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     switch (slot)
     {
     case 0:
-        count = *((u8 *)gWorld + 0x33F);
+        count = gWorld->hero33F;
         break;
     case 1:
-        count = *((u8 *)gWorld + 0x340);
+        count = gWorld->hero340;
         break;
     case 2:
-        count = *((u8 *)gWorld + 0x341);
+        count = gWorld->count2;
         break;
     default:
         break;
@@ -1225,8 +1220,8 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     count = (s16)count;
     if (count > 5)
     {
-        top = (s8)((struct SlotMarkers *)gWorld)->hi[slot];
-        index = index - (s8)((struct SlotMarkers *)gWorld)->lo[slot];
+        top = (s8)gWorld->cmd2C2[1][slot];
+        index = index - (s8)gWorld->cmd2C2[0][slot];
         if (index < 0)
         {
             index += count;
@@ -1240,7 +1235,7 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
             index = top;
         }
     }
-    ((struct SlotMarkers *)gWorld)->hi[slot] = index;
+    gWorld->cmd2C2[1][slot] = index;
     if (highlighted != 0)
     {
         mode = modeBase + 9;
@@ -1249,8 +1244,8 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->unk24C);
-    y = obj_last_y(gWorld->unk24C);
+    x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->focus24C);
+    y = obj_last_y(gWorld->focus24C);
     rowOffset = index * 0xB + (gSlotTableZ[slot] << 3);
     z = (s16)y - rowOffset - 0x18;
     place_world_object(x, 0, z, (s16)mode, 0x7001);
@@ -1269,10 +1264,10 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
  * other 8 tiles. */
 void tile_upload_step(u16 block)
 {
-    struct World *world;
+    struct WorldView *world;
     u8 countdown;
 
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     countdown = world->uploadState;
     if (countdown == 0)
     {
@@ -1299,10 +1294,10 @@ void start_voice_message(struct Owner *owner)
 
     owner->startY = 0x40;
     owner->timer = 0;
-    set_tile_slot(gWorld->slot250, 4, 0, 0xf, 0x11, 0x11, 2);
-    draw_slot_frame(gWorld->slot250, 5, 4, 4);
-    fill_slot(gWorld->slot250, 4, 0x90);
-    tiles = slot_block_ptr(gWorld->slot250, 4);
+    set_tile_slot(gWorld->slot4, 4, 0, 0xf, 0x11, 0x11, 2);
+    draw_slot_frame(gWorld->slot4, 5, 4, 4);
+    fill_slot(gWorld->slot4, 4, 0x90);
+    tiles = slot_block_ptr(gWorld->slot4, 4);
     voice = &gWorld->voice29C;
     voice_setup_params(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
@@ -1319,7 +1314,7 @@ void start_voice_message(struct Owner *owner)
             break;
         more = track_run(voice);
     } while (more != 0);
-    *(s8 *)&gWorld->flags0B &= ~0x40;
+    *(s8 *)&((struct WorldView *)gWorld)->flags0B &= ~0x40;
     owner->state = (void (*)(struct Owner *))scroll_text_step;
     owner->timer = 90;
 }
@@ -1337,14 +1332,14 @@ void update_voice_message(struct Owner *owner)
     s16 more;
     u16 timerNext;
 
-    timerObj = gWorld->timerObj;
+    timerObj = ((struct Owner *)gWorld->timerObj);
     timerNext = timerObj->startY;
     if ((s16)timerObj->startY > 0x7FF)
     {
         timerNext -= 0x800;
         zero = 0;
         timerObj->startY = timerNext;
-        buf = slot_block_ptr(gWorld->slot250, 4);
+        buf = slot_block_ptr(gWorld->slot4, 4);
         MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(buf + 0x20, buf, 0x420);
         *(s32 *)(buf + 0x200) = zero;
         *(s32 *)(buf + 0x204) = zero;
@@ -1392,7 +1387,7 @@ void update_voice_message(struct Owner *owner)
    or 0x32C) and records the kind with bit 31 set. */
 void set_world_effect(s32 kind)
 {
-    struct World *world;
+    struct WorldView *world;
     struct WorldEffect *effect;
 
     effect = gWorld->effect;
@@ -1405,7 +1400,7 @@ void set_world_effect(s32 kind)
         effect = (struct WorldEffect *)task_create_list_48(draw_world_effect_rows, 0);
         effect->kind = -1;
     }
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     world->effect = effect;
     effect->unk14 = 0;
     effect->unk10 = 0;

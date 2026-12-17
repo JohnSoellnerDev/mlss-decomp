@@ -13,6 +13,9 @@
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -71,7 +74,6 @@ struct Actor
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
 extern u8 *gParty;
-extern u8 *gWorld;
 extern const u8 gAnim284[];
 extern const u8 gAnim278[];
 extern const u8 gAnim374[];
@@ -113,7 +115,7 @@ void hold_then_orbit_b(struct Actor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
@@ -760,7 +762,7 @@ void jump_orbit_hold_a(struct Actor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
@@ -986,7 +988,7 @@ void jump_orbit_hold_b(struct Actor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;

@@ -7,10 +7,13 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct Obj;
 
-struct World
+struct WorldView
 {
     u8 filler0[0x0C];
     u8 flags;
@@ -74,7 +77,6 @@ struct Obj
     u16 timerLong;
 };
 
-extern struct World *gWorld;
 extern const u32 gSlotMotion[];
 
 void screen_helpers_obj_show_at(struct Obj *obj);
@@ -217,12 +219,12 @@ void world_links_idle_step(struct Obj *obj)
     struct Obj *linkedA;
     struct Obj *linkedB;
 
-    linkedA = (struct Obj *)(gWorld->linkA + 8);
+    linkedA = (struct Obj *)(((u8 *)gWorld->slots[2]) + 8);
     if (linkedA->scene->mode != 0)
     {
         return;
     }
-    linkedB = (struct Obj *)(gWorld->linkB + 8);
+    linkedB = (struct Obj *)(((u8 *)gWorld->slots[3]) + 8);
     if (linkedB->scene->mode != 0)
     {
         return;
@@ -253,7 +255,7 @@ u32 obj_attach_to_scene(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -261,7 +263,7 @@ u32 obj_attach_to_scene(struct Obj *obj)
     }
     obj->owner = owner;
     obj->callback = callback_noop_idle;
-    scene = gWorld->scene;
+    scene = ((struct Scene *)gWorld->slots[0]);
     scene->mode = 2;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
@@ -279,7 +281,7 @@ u32 scene_attach_mode1(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -287,7 +289,7 @@ u32 scene_attach_mode1(struct Obj *obj)
     }
     obj->owner = owner;
     obj->callback = callback_noop_idle;
-    scene = gWorld->scene;
+    scene = ((struct Scene *)gWorld->slots[0]);
     scene->mode = 1;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
@@ -310,7 +312,7 @@ u32 scene_attach_mode3(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)gWorld->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -318,7 +320,7 @@ u32 scene_attach_mode3(struct Obj *obj)
     }
     obj->owner = owner;
     obj->callback = callback_noop_idle;
-    scene = gWorld->scene;
+    scene = ((struct Scene *)gWorld->slots[0]);
     scene->mode = 3;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;

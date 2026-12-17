@@ -22,6 +22,9 @@
 #include "struct/actor_obj.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 /* The sprite node an object draws with (sprite_node_take). */
 struct ActorNode
@@ -38,15 +41,6 @@ struct ActorFlags78
     u8 kind : 3;
 };
 
-/* gWorld's two heroes; each hero's ActorObj starts at +8. */
-struct ActorHeroWorld
-{
-    u8 filler0[0x70];
-    u8 *heroA;
-    u8 *heroB;
-};
-
-extern struct ActorHeroWorld *gWorld;
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
 
@@ -95,8 +89,8 @@ void obj_spawn_part_start(struct ActorObj *obj)
     child->dx = child->baseX / 0x100;
     child->dy = child->baseY / 0x100;
     child->dh = child->baseH / 0x100;
-    a = (struct ActorObj *)(gWorld->heroA + 8);
-    bPart = ((struct ActorObj *)(gWorld->heroB + 8))->part;
+    a = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
+    bPart = ((struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 8))->part;
     if (bPart->slot >= 0 || a->part->slot >= 0)
     {
         part = a->part;

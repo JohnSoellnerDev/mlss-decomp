@@ -11,6 +11,9 @@
 #include "system/agb_main.h"
 #include "actor/actor_motion.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -66,7 +69,7 @@ struct Flags0B
     u8 high : 1;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[7];
     u8 modeByte;
@@ -186,7 +189,6 @@ struct PartnerObj
     u8 unkCC_7 : 1;
 };
 
-extern struct World *gWorld;
 extern u16 gUnk_0200001A;
 extern u16 gUnk_0200001E;
 extern u16 gUnk_02000048;
@@ -278,7 +280,7 @@ struct Obj *unknown_thumb_0810d74c(u32 index)
    is no fig2. */
 void update_slot_markers(void)
 {
-    if ((gWorld->fig1->unk7E & 6) == 2)
+    if ((((struct Fig *)gWorld->fig[0])->unk7E & 6) == 2)
     {
         update_slot_display(0);
     }
@@ -286,9 +288,9 @@ void update_slot_markers(void)
     {
         release_slot_object(0);
     }
-    if (gWorld->fig2 != 0)
+    if (((struct Fig *)gWorld->fig[1]) != 0)
     {
-        if ((gWorld->fig2->unk7E & 6) == 2)
+        if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
         {
             update_slot_display(1);
         }
@@ -464,14 +466,14 @@ void spawn_linked_children(void)
    and frees its tile slots 2 and 3 of slot4Tiles. */
 void clear_world_effect(void)
 {
-    struct Obj *effect = gWorld->effect;
+    struct Obj *effect = ((struct Obj *)gWorld->effect);
 
     if (effect != 0)
     {
-        gWorld->effect = 0;
+        ((struct WorldView *)gWorld)->effect = 0;
         effect->unk4 = 0;
-        release_tile_slot(gWorld->slot4Tiles, 2);
-        release_tile_slot(gWorld->slot4Tiles, 3);
+        release_tile_slot(gWorld->slot4, 2);
+        release_tile_slot(gWorld->slot4, 3);
     }
 }
 
@@ -489,7 +491,7 @@ void copy_gauge_tiles(struct Obj *obj)
     {
         rows = 5;
     }
-    slot = gWorld->slot4Tiles;
+    slot = gWorld->slot4;
     height = (rows * 11 + 8) / 8;
     tileCount = gGaugeTableC[(u32)obj->unkC & 0xF] * height;
     copy_slot_tiles(slot, 2, bank, 0, tileCount);
@@ -509,8 +511,8 @@ void release_timer_tiles(void)
 {
     if (gWorld->timerObj != 0)
     {
-        release_tile_slot(gWorld->slot4Tiles, 4);
-        release_tile_slot(gWorld->slot4Tiles, 5);
+        release_tile_slot(gWorld->slot4, 4);
+        release_tile_slot(gWorld->slot4, 5);
         gWorld->timerObj->unk4 = timer_object_state_db08;
     }
 }
@@ -592,7 +594,7 @@ void start_timer_display(void)
     {
         timerTask = task_create_list_4c((u32)scroll_text_step, 0);
         gWorld->timerObj = timerTask;
-        ((struct Flags0B *)&gWorld->flags0B)->bit6 = 1;
+        ((struct Flags0B *)&((struct WorldView *)gWorld)->flags0B)->bit6 = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, (u32)update_voice_message);
         gWorld->timerObj->unkC = windowLine;
         windowLine->unk16 = gUnk_0200001A;
@@ -607,8 +609,8 @@ void start_timer_display(void)
 
 static inline void release_slot4_pair(void)
 {
-    release_tile_slot(gWorld->slot4Tiles, 0);
-    release_tile_slot(gWorld->slot4Tiles, 1);
+    release_tile_slot(gWorld->slot4, 0);
+    release_tile_slot(gWorld->slot4, 1);
 }
 
 /* Shows a text line centred on the screen in the frame of slot 4: clears the slot pair, sets up the
@@ -619,18 +621,18 @@ void show_slot4_text_centered(void *text)
     void *window;
 
     release_slot4_pair();
-    set_tile_slot(gWorld->slot4Tiles, 0, 0, 0, 0, 0xE, 3);
-    draw_slot_frame(gWorld->slot4Tiles, 1, 0, 1);
+    set_tile_slot(gWorld->slot4, 0, 0, 0, 0, 0xE, 3);
+    draw_slot_frame(gWorld->slot4, 1, 0, 1);
     width = measure_text(3, text, 0);
-    window = gWorld->slot4Tiles;
+    window = gWorld->slot4;
     draw_slot_text(window, 0, 0x60 - width, 6, text, 0x91);
 }
 
 /* Frees tile slots 0 and 1 of the world's slot-4 window (the text frame). */
 void release_slot4_tiles(void)
 {
-    release_tile_slot(gWorld->slot4Tiles, 0);
-    release_tile_slot(gWorld->slot4Tiles, 1);
+    release_tile_slot(gWorld->slot4, 0);
+    release_tile_slot(gWorld->slot4, 1);
 }
 
 /* Shows a text line at the left of the screen in the frame of slot 4: clears the slot pair, sets up the
@@ -638,9 +640,9 @@ void release_slot4_tiles(void)
 void show_slot4_text_left(void *text)
 {
     release_slot4_tiles();
-    set_tile_slot(gWorld->slot4Tiles, 0, 0, 0xD, 0, 0x12, 3);
-    draw_slot_frame(gWorld->slot4Tiles, 1, 0, 0);
-    draw_slot_text(gWorld->slot4Tiles, 0, 7, 6, text, 0x91);
+    set_tile_slot(gWorld->slot4, 0, 0, 0xD, 0, 0x12, 3);
+    draw_slot_frame(gWorld->slot4, 1, 0, 0);
+    draw_slot_text(gWorld->slot4, 0, 7, 6, text, 0x91);
 }
 
 /* Uploads the OBJ tile frame of block `block` that the animation countdown shows now: the block's first
@@ -677,13 +679,13 @@ void queue_obj_upload_entry(void)
    and clears gWorld->markerObj. Does nothing when there is no marker. */
 void release_marker_object(void)
 {
-    struct Obj *marker = gWorld->markerObj;
+    struct Obj *marker = ((struct Obj *)gWorld->obj278);
 
     if (marker != 0)
     {
         marker->unk80 = 0;
         obj_release((struct PoolObj *)marker);
-        gWorld->markerObj = 0;
+        ((struct WorldView *)gWorld)->markerObj = 0;
     }
 }
 
@@ -709,7 +711,7 @@ void release_sprite_state(struct Obj *obj)
  * height, with obj passed on as the placement argument. */
 void place_at_active(struct Obj *obj)
 {
-    struct Obj *active = gWorld->active;
+    struct Obj *active = ((struct Obj *)gWorld->active);
 
     place_world_object(active->unk40 / 0x100 - 4, active->unk44 / 0x100, active->unkE0 / 0x100 + 0x18, (s32)obj, 0x7001);
 }
@@ -718,7 +720,7 @@ void place_at_active(struct Obj *obj)
  * in both of the marker's position copies (the 0x10.. and the 0x84.. fields). */
 void set_marker_position(s32 x, s32 y, s32 z)
 {
-    struct MarkerPos *marker = (struct MarkerPos *)gWorld->markerObj;
+    struct MarkerPos *marker = (struct MarkerPos *)((struct Obj *)gWorld->obj278);
 
     marker->unk84 = x << 8;
     marker->unk10 = x << 8;
@@ -854,13 +856,13 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    u32 value = gWorld->statusValue;
+    u32 value = ((struct WorldView *)gWorld)->statusValue;
 
-    gWorld->modeByte = (gWorld->modeByte & 0x1F) | 0xA0;
+    gWorld->lock = (gWorld->lock & 0x1F) | 0xA0;
     while (value == 0)
     {
     }
-    return (u32)obj_motion_start((struct Obj *)value, gWorld->active->unk40, gWorld->active->unk44, 0x3000, 0x3800);
+    return (u32)obj_motion_start((struct Obj *)value, ((struct Obj *)gWorld->active)->unk40, ((struct Obj *)gWorld->active)->unk44, 0x3000, 0x3800);
 }
 
 /* Takes the object out of the status slot (slotTable[statusObj->unk10]), keeps it in statusValue and
@@ -868,7 +870,7 @@ u32 status_anim_wait(void)
    status_anim_wait then sends it on to the active object. */
 u32 status_anim_start(void)
 {
-    struct World *world = gWorld;
+    struct WorldView *world = (struct WorldView *)gWorld;
     s32 offset = world->statusObj->unk10 * sizeof(struct Obj *);
     struct Obj **entry = world->slotTable;
     struct Obj *obj, *active, *empty;
@@ -887,7 +889,7 @@ u32 status_anim_start(void)
 /* Sets the status display's word (unk18 of gWorld->statusObj) to 0x241. */
 void set_status_word(void)
 {
-    gWorld->statusObj->unk18 = 0x241;
+    ((struct Obj *)gWorld->statusObj)->unk18 = 0x241;
 }
 
 /* Per-frame state while the status display waits for its slot object: updates the slots, then once the
@@ -898,10 +900,10 @@ void status_wait_slot(struct Obj *owner)
     struct Obj *statusSlot;
 
     status_slots_update((struct Owner *)owner);
-    statusSlot = gWorld->slotTable[gWorld->statusObj->unk10];
+    statusSlot = ((struct WorldView *)gWorld)->slotTable[((struct Obj *)gWorld->statusObj)->unk10];
     if (statusSlot->unk4C == 0)
     {
-        gWorld->modeByte &= 0x1F;
+        gWorld->lock &= 0x1F;
         owner->unk4 = status_slots_update;
     }
 }
@@ -912,11 +914,11 @@ s32 set_status_entry(u32 value, struct Obj *dst, u32 flag)
 {
     struct Obj *obj;
 
-    obj = gWorld->statusObj;
+    obj = ((struct Obj *)gWorld->statusObj);
     if (obj == 0)
     {
         obj = task_create_list_4c(0, 0);
-        gWorld->statusObj = obj;
+        ((struct WorldView *)gWorld)->statusObj = obj;
         obj->unk12 = value;
         obj->unk14 = flag;
         obj->unkC = dst;
@@ -938,7 +940,7 @@ void hero_select_input(void)
 {
     if (gSys.keys[1].pressed & A_BUTTON)
     {
-        if (gWorld->fig1->unkEC == -1)
+        if (((struct Fig *)gWorld->fig[0])->unkEC == -1)
         {
             figure_select_action(0);
         }
@@ -949,7 +951,7 @@ void hero_select_input(void)
     }
     if (gSys.keys[1].pressed & B_BUTTON)
     {
-        if (gWorld->fig1->unkEC == -2)
+        if (((struct Fig *)gWorld->fig[0])->unkEC == -2)
         {
             figure_select_action(0);
         }
@@ -1008,7 +1010,7 @@ void child_slide_to_bg2(struct Obj *obj)
    status slots are updated; when it runs out it is reset, the status slots are set up again and updated. */
 void countdown_world_counter(struct Obj *obj)
 {
-    s16 *counter = (s16 *)&gWorld->counter314;
+    s16 *counter = (s16 *)&((struct WorldView *)gWorld)->counter314;
 
     if ((*counter -= 0x400) > 0)
     {
@@ -1533,7 +1535,7 @@ u32 hero_random_offset(struct PartnerObj *obj)
         amount = rand_below(5, mt19937_next()) + 2;
     else
         amount = rand_below(9, mt19937_next()) + 4;
-    if (gWorld->flags0D & 1)
+    if (gWorld->flags & 1)
         amount *= 2;
     if (state->unkF6 - amount < 0)
         state->unkF6 = 0;
@@ -1558,8 +1560,8 @@ u32 hero_random_offset(struct PartnerObj *obj)
         obj->unkB8 = 0x2020;
         if (state->unkF6 == 0)
         {
-            gWorld->figMode = 1;
-            gWorld->figLead2 = ~state->unkEC;
+            ((struct WorldView *)gWorld)->figMode = 1;
+            ((struct WorldView *)gWorld)->figLead2 = ~state->unkEC;
         }
         set_slot_value(state->unkEC == -1 ? 0xE7 : 0x14D, -1);
     }
@@ -1603,16 +1605,16 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
 
     if (target->unk28 == NULL)
     {
-        ((struct ContactBits *)((u8 *)gWorld + 0x2C1))->running = 0;
+        ((struct ContactBits *)&gWorld->flags2C1)->running = 0;
         return;
     }
     if (target->unk28->unkEC < 0)
     {
-        ((struct ContactBits *)((u8 *)gWorld + 0x2C1))->running = 0;
+        ((struct ContactBits *)&gWorld->flags2C1)->running = 0;
         attach_marker_to_part((struct ActionObj *)attacker, (struct ActionObj *)target, amount, code_idx, pos_x, pos_z, 0);
         return;
     }
-    if (!((struct ContactBits *)((u8 *)gWorld + 0x2C1))->running)
+    if (!((struct ContactBits *)&gWorld->flags2C1)->running)
     {
         attacker_stats = attacker->unk28;
         if (attacker_stats->unk124 != 0)
@@ -1623,8 +1625,8 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
         if (attacker->unk28->unk12B == 9)
             amount = (amount > 0) ? party_gear_apply(amount, 0) : party_gear_apply(amount, 1);
     }
-    ((struct ContactBits *)((u8 *)gWorld + 0x2C1))->running = 0;
-    if (gWorld->flags0D & 1)
+    ((struct ContactBits *)&gWorld->flags2C1)->running = 0;
+    if (gWorld->flags & 1)
         amount *= 2;
     ((struct Flags0B *)&target->unk76)->high = 1;
     if (!(target->unk77 & 0x80))
@@ -1647,7 +1649,7 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
         attacker->unkCC = 0;
         attacker->unkCA = 0;
     }
-    if (gWorld->active->unkEC < 0)
+    if (((struct Obj *)gWorld->active)->unkEC < 0)
     {
         set_cur_flags_both(0x20);
         obj_task_attach_idx((struct TaskObj *)target->unk28);

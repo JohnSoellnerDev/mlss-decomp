@@ -16,13 +16,15 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct PartnerObj;
 
 /* pose->flags: the current animation has finished */
 #define POSE_ANIM_DONE 8
 
-extern struct ActorWorld *gWorld;
 
 u32 lookup_slot();
 void on_arrive(struct ActorObj *obj);
@@ -145,7 +147,7 @@ void actor_spawn_lift_child(struct ActorObj *obj)
 
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        world = gWorld;
+        world = (struct ActorWorld *)gWorld;
         heroA = world->partners[HERO_SLOT_A];
         heroB = world->partners[HERO_SLOT_B];
         if (!(((struct HeroModeBits *)(heroB + HERO_MODE_OFFSET))->mode == HERO_MODE_ON_FIELD
@@ -197,9 +199,9 @@ void actor_random_partner_link(struct ActorObj *obj)
     struct ActorObj *baseA;
     struct ActorObj *baseB;
 
-    heroA = gWorld->partners[HERO_SLOT_A];
+    heroA = ((u8 *)gWorld->slots[HERO_SLOT_A]);
     baseA = (struct ActorObj *)(heroA + 8);
-    heroB = gWorld->partners[HERO_SLOT_B];
+    heroB = ((u8 *)gWorld->slots[HERO_SLOT_B]);
     baseB = (struct ActorObj *)(heroB + 8);
     anyOnField = 0;
     modeA = (struct HeroModeBits *)(heroA + HERO_MODE_OFFSET);
@@ -346,11 +348,11 @@ u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32
     }
     if (obj->paramA8 == 0)
     {
-        entry = gWorld->partners[2];
+        entry = ((u8 *)gWorld->slots[2]);
     }
     else
     {
-        entry = gWorld->partners[1];
+        entry = ((u8 *)gWorld->slots[1]);
     }
     partner = (struct ActorObj *)(entry + 8);
     resolve_contact_action((struct PartnerObj *)other, (struct PartnerObj *)partner, partner->posX / 0x100, partner->posH / 0x100,
@@ -561,8 +563,8 @@ void obj_fall_and_launch(struct ActorObj *obj)
     {
         obj->posH = 0;
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        heroA = (struct ActorObj *)(gWorld->partners[HERO_SLOT_A] + 8);
-        heroBPart = *(struct ActorPart **)(gWorld->partners[HERO_SLOT_B] + 0x30);
+        heroA = (struct ActorObj *)(((u8 *)gWorld->slots[HERO_SLOT_A]) + 8);
+        heroBPart = *(struct ActorPart **)(((u8 *)gWorld->slots[HERO_SLOT_B]) + 0x30);
         if (heroBPart->slot >= 0 || heroA->part->slot >= 0)
         {
             obj->dx = 1;

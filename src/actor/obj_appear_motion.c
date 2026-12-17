@@ -17,6 +17,9 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -48,7 +51,6 @@ extern const s32 gZoneTable[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-extern u8 *gWorld;
 
 /* gWorld's part table: the 6 enemy parts, then the two heroes ([6] and [7]) */
 struct WorldParts
@@ -212,8 +214,8 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
             u8 *first;
             u8 *second;
 
-            first = *(u8 **)(gWorld + 0x70);
-            second = *(u8 **)(gWorld + 0x74);
+            first = ((u8 *)gWorld->slots[HERO_SLOT_A]);
+            second = ((u8 *)gWorld->slots[HERO_SLOT_B]);
             *centreX = (*(s32 *)(first + 0x40) + *(s32 *)(second + 0x40)) / 2;
             obj->unk88 = (*(s32 *)(first + 0x44) + *(s32 *)(second + 0x44)) / 2;
         }

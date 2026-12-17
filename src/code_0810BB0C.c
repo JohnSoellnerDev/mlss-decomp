@@ -13,6 +13,9 @@
 #include "gfx/sprite_parts.h"
 #include "gfx/tile_slots.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -32,7 +35,7 @@ struct Unit24
     u8 filler12[0x18 - 0x12];
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x0A];
     u8 modeByte;
@@ -117,7 +120,6 @@ struct SlotChild
     u8 unk1F;
 };
 
-extern struct World *gWorld;
 
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
 static inline struct Fig *fig_handle(struct Fig *f)
@@ -156,7 +158,7 @@ extern u16 gUnk_02000048;
 
 static inline void *world_slot4(void)
 {
-    return gWorld->slot4Tiles;
+    return gWorld->slot4;
 }
 
 /* Pixel height of `rows` list rows (11 pixels each), stored in `dst`. */
@@ -180,17 +182,17 @@ void draw_world_effect_rows(struct EffRow *obj)
     u32 vslot;
 
     kind = obj->flags & 0xF;
-    bank = gWorld->tileBank;
+    bank = ((void *)gWorld->tileBank);
     row = obj->row;
     items = obj->items;
     switch (kind)
     {
     case 0:
-        count = gWorld->count0;
+        count = gWorld->hero33F;
         obj->count = count;
         break;
     case 1:
-        count = gWorld->count1;
+        count = gWorld->hero340;
         obj->count = count;
         break;
     case 2:
@@ -202,7 +204,7 @@ void draw_world_effect_rows(struct EffRow *obj)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, bank, 0x10E0);
     }
-    scroll = gWorld->scroll[kind];
+    scroll = ((struct WorldView *)gWorld)->scroll[kind];
 
     do
     {
@@ -217,7 +219,7 @@ void draw_world_effect_rows(struct EffRow *obj)
         {
         case 0:
         {
-            struct Fig *active = gWorld->active;
+            struct Fig *active = ((struct Fig *)gWorld->active);
             u32 pal;
 
             if ((row == 0 && (active->h11E & 0x1000)) || (row == 1 && (active->h11E & 0x2000))
@@ -234,13 +236,13 @@ void draw_world_effect_rows(struct EffRow *obj)
         }
         case 1:
         {
-            struct Fig *active = gWorld->active;
-            struct Unit24 *rec = &gWorld->units[item];
+            struct Fig *active = ((struct Fig *)gWorld->active);
+            struct Unit24 *rec = &((struct WorldView *)gWorld)->units[item];
             u32 pal;
             u32 y;
             u32 frame;
 
-            if ((gWorld->tierBits >> (item << 1)) & 2)
+            if ((gWorld->levels318 >> (item << 1)) & 2)
             {
                 frame = rec->unk11;
             }
@@ -279,7 +281,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             marked = 0;
             for (slot = 0; slot < 2; slot++)
             {
-                struct Fig *fig = gWorld->figs[slot];
+                struct Fig *fig = ((struct WorldView *)gWorld)->figs[slot];
 
                 if (fig == 0)
                 {
@@ -374,7 +376,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, gWorld->count0);
+                    LIST_PIXELS(pixels, ((struct WorldView *)gWorld)->count0);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -383,7 +385,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, gWorld->count1);
+                    LIST_PIXELS(pixels, ((struct WorldView *)gWorld)->count1);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -392,16 +394,16 @@ void draw_world_effect_rows(struct EffRow *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, gWorld->count2);
+                    LIST_PIXELS(pixels, ((struct WorldView *)gWorld)->count2);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
                 }
                 }
-                set_tile_slot(gWorld->slot4Tiles, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind],
+                set_tile_slot(gWorld->slot4, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind],
                               gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
-                draw_slot_frame(gWorld->slot4Tiles, 3, 2, 2);
-                fill_slot(gWorld->slot4Tiles, 2, 0x90);
+                draw_slot_frame(gWorld->slot4, 3, 2, 2);
+                fill_slot(gWorld->slot4, 2, 0x90);
                 obj->unk4 = (void (*)(void *))copy_gauge_tiles;
             }
             else
@@ -426,21 +428,21 @@ void draw_obj_display(void *obj)
     s32 sel;
 
     kind = list->flags & 0xF;
-    scroll = &gWorld->scroll[kind];
+    scroll = &((struct WorldView *)gWorld)->scroll[kind];
     switch (kind)
     {
     case 0:
-        sel = gWorld->sel[0] & 0x7F;
+        sel = gWorld->count343 & 0x7F;
         break;
     case 1:
     {
         u16 *oam;
         s32 top;
 
-        sel = gWorld->sel[1] & 0x7F;
+        sel = gWorld->cursor344 & 0x7F;
         oam = gSys.oamCur;
         top = gSlotTableZ[1] * 8;
-        *oam++ = ((gWorld->cursorRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
+        *oam++ = ((((struct WorldView *)gWorld)->cursorRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
         *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
@@ -466,7 +468,7 @@ void draw_obj_display(void *obj)
 
             if (idx >= gWorld->count2)
                 idx -= gWorld->count2;
-            entry = (u8 *)gItemTable + gWorld->items2[idx] * 16;
+            entry = (u8 *)gItemTable + ((struct WorldView *)gWorld)->items2[idx] * 16;
             itemKind = entry[2];
             *oam++ = (y + 0x21) & 0xFF;
             *oam++ = 0x6E;
@@ -474,7 +476,7 @@ void draw_obj_display(void *obj)
             oam += 2;
         }
         gSys.oamCur = oam;
-        sel = gWorld->sel[2] & 0x7F;
+        sel = gWorld->unk345 & 0x7F;
         break;
     }
     }
@@ -496,7 +498,7 @@ void draw_obj_display(void *obj)
         *oam++ = 0xB0A7;
         oam++;
         gSys.oamCur = oam;
-        if (gWorld->cursorRow[kind] == 0)
+        if (((struct WorldView *)gWorld)->cursorRow[kind] == 0)
         {
             if (*scroll == (s16)list->count - 1 && sel == 0)
                 return;
@@ -511,7 +513,7 @@ void draw_obj_display(void *obj)
                 set_world_effect(list->flags);
             }
         }
-        else if (gWorld->cursorRow[kind] == 4)
+        else if (((struct WorldView *)gWorld)->cursorRow[kind] == 4)
         {
             if (sel < *scroll && sel + (s16)list->count - 5 == *scroll)
             {
@@ -688,7 +690,7 @@ struct Obj *spawn_slot_marker(u32 index)
     struct Fig *fig;
     struct Obj *marker;
 
-    fig = gWorld->figs[index];
+    fig = ((struct WorldView *)gWorld)->figs[index];
     if (fig == 0)
     {
         return 0;
@@ -699,7 +701,7 @@ struct Obj *spawn_slot_marker(u32 index)
     }
     marker = list_add_task((u8 *)gWorld + 0x48, panel_slide_step);
     marker->unk8 = (struct Child *)fig;
-    if (gWorld->figs[1] == 0)
+    if (((struct Fig *)gWorld->fig[1]) == 0)
     {
         marker->unk12 = 0x20;
     }
@@ -857,7 +859,7 @@ void draw_panel_values(struct Obj *obj)
         u16 idx;
         s32 sel;
 
-        if ((gWorld->unk2B0 & 0x3F) == 0x20)
+        if ((gWorld->word2B0 & 0x3F) == 0x20)
         {
             do
             {
@@ -879,7 +881,7 @@ void draw_panel_values(struct Obj *obj)
             u32 tileAttr;
 
             oam++;
-            if ((gWorld->unk2B0 & 0x3F) < 0x20)
+            if ((gWorld->word2B0 & 0x3F) < 0x20)
                 bob = 1;
             bobAttr = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
             *p = bobAttr;
@@ -1009,7 +1011,7 @@ void panel_slide_step(struct Obj *obj)
     struct Child *child;
     u16 prevSlide;
 
-    if ((((u32)gWorld->modeByte << 30) >> 30) > 1)
+    if ((((u32)gWorld->mode.byte << 30) >> 30) > 1)
     {
         draw_panel_values(obj);
         prevSlide = obj->unk14;
@@ -1075,7 +1077,7 @@ void update_slot_display(u32 index)
     struct Obj *obj;
     struct Obj *slot;
     struct Obj *created;
-    struct World *world;
+    struct WorldView *world;
     struct Fig *fig;
     struct SlotChild *rec;
     s32 frame;
@@ -1085,7 +1087,7 @@ void update_slot_display(u32 index)
     u8 *slotBase;
     u8 state;
 
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     slotOffset = index << 2;
     if ((world->flags0B & 8) != 0)
     {
@@ -1117,7 +1119,7 @@ void update_slot_display(u32 index)
         release_slot_object(index);
         return;
     }
-    fig = gWorld->figs[index];
+    fig = ((struct WorldView *)gWorld)->figs[index];
     state = gWorld->stateByte;
     if (state == 2)
     {
@@ -1211,7 +1213,7 @@ void clear_slot_entry(struct Obj *obj)
         {
             return;
         }
-        fig = gWorld->figs[slot];
+        fig = ((struct WorldView *)gWorld)->figs[slot];
         sprite = (struct SlotChild *)obj->unk8;
         if ((gWorld->flags2BF & 1) == 0 || (fig->h11E & 0x300) != 0)
         {
@@ -1302,7 +1304,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
 
     for (i = 0; i < 8; i++)
     {
-        cand = gWorld->actors[i];
+        cand = ((struct WorldView *)gWorld)->actors[i];
         if ((cand->unk7E & 6) == 4)
         {
             bestAhead = cand;
@@ -1339,16 +1341,16 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0xF0)
         {
-            if (gWorld->figs[1] != 0 && target == fig_handle(gWorld->figs[0]))
+            if (((struct Fig *)gWorld->fig[1]) != 0 && target == fig_handle(((struct Fig *)gWorld->fig[0])))
             {
-                if ((gWorld->figs[1]->unk7E & 6) == 2)
+                if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
                 {
-                    target = fig_handle(gWorld->figs[1]);
+                    target = fig_handle(((struct Fig *)gWorld->fig[1]));
                 }
             }
-            else if ((gWorld->figs[0]->unk7E & 6) == 2)
+            else if ((((struct Fig *)gWorld->fig[0])->unk7E & 6) == 2)
             {
-                target = fig_handle(gWorld->figs[0]);
+                target = fig_handle(((struct Fig *)gWorld->fig[0]));
             }
         }
     }
@@ -1367,7 +1369,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     {
         if (gSys.keys[1].fired & 0x10)
         {
-            target = gWorld->defaultTarget;
+            target = ((struct Fig *)gWorld->target1BC);
         }
     }
     else
@@ -1384,7 +1386,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = gWorld->actors[k];
+                cand = ((struct WorldView *)gWorld)->actors[k];
                 state = cand->unk7E & 6;
                 if (state == 6)
                 {
@@ -1420,7 +1422,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = gWorld->actors[k];
+                cand = ((struct WorldView *)gWorld)->actors[k];
                 state = cand->unk7E & 6;
                 if (state == 6)
                 {
@@ -1454,7 +1456,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0x20)
         {
-            if (target == gWorld->defaultTarget)
+            if (target == ((struct Fig *)gWorld->target1BC))
             {
                 target = 0;
             }
@@ -1462,7 +1464,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
             {
                 for (k = 0; k < 8; k++)
                 {
-                    cand = gWorld->actors[k];
+                    cand = ((struct WorldView *)gWorld)->actors[k];
                     state = cand->unk7E & 6;
                     if (state == 6)
                     {
@@ -1499,7 +1501,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             for (k = 0; k < 8; k++)
             {
-                cand = gWorld->actors[k];
+                cand = ((struct WorldView *)gWorld)->actors[k];
                 state = cand->unk7E & 6;
                 if (state == 6)
                 {

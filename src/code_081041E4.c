@@ -18,6 +18,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -91,7 +94,7 @@ struct Owner
     void *block;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x48];
     void *taskList48;
@@ -113,7 +116,6 @@ struct World
     struct DisplayEntry *entry380[6];
 };
 
-extern struct World *gWorld;
 
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
 struct ResultGlyphIndex
@@ -199,7 +201,7 @@ void state_figure_land(struct Owner *owner)
         }
         ((struct SpriteFlags12 *)&fig->link->flags)->mode = 1;
         widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
-        gWorld->menuObj = (struct Widget *)widget;
+        ((struct WorldView *)gWorld)->menuObj = (struct Widget *)widget;
         sprite_entry_update((struct SpriteEnt *)widget);
         widget->unk00 = 0x78;
         widget->y = 0x1C;
@@ -235,14 +237,14 @@ void state_figure_land(struct Owner *owner)
             s32 raw = (s8)*(volatile u8 *)&fig->points;
             points = raw;
         }
-        task = (struct Task *)list_add_task((void *)&gWorld->taskList48, task_countdown_digits);
+        task = (struct Task *)list_add_task((void *)&((struct WorldView *)gWorld)->taskList48, task_countdown_digits);
         task->unk12 = 0x78;
         if (points <= 9)
             task->unk12 = 0x74;
         task->unk14 = 0x3A;
         task->unk16 = to_bcd(points);
         task->timer = 0;
-        gWorld->digitObj = (struct Widget *)task;
+        ((struct WorldView *)gWorld)->digitObj = (struct Widget *)task;
         owner->state = state_tally_hero_stats;
     }
 }
@@ -334,11 +336,11 @@ void state_slide_back(struct Owner *owner)
     }
     else
     {
-        struct World *world;
+        struct WorldView *world;
 
         owner->timer = 0x40;
         owner->fig->x += -0x300;
-        world = gWorld;
+        world = (struct WorldView *)gWorld;
         world->menuObj->unk0 -= 3;
         world->digitObj->unk12 -= 3;
         world->obj36C->unk0 -= 3;
@@ -354,7 +356,7 @@ extern u16 gUnk_0200001C[]; /* BG3 scroll shadow (x, y) */
 void state_create_result_entries(struct Owner *owner)
 {
     struct Figure *fig = owner->fig;
-    struct World *world;
+    struct WorldView *world;
     s32 overshoot;
     s32 i;
     s32 gain_x;
@@ -364,7 +366,7 @@ void state_create_result_entries(struct Owner *owner)
     s32 width;
 
     fig->x += -0x300;
-    world = gWorld;
+    world = (struct WorldView *)gWorld;
     world->menuObj->unk0 -= 3;
     world->digitObj->unk12 -= 3;
     world->obj36C->unk0 -= 3;
@@ -384,12 +386,12 @@ void state_create_result_entries(struct Owner *owner)
     }
     owner->timer = 0;
     gUnk_0200001C[0] = 0;
-    clear_map_rect(gWorld->mapSrc250, 1, 8, 4, 0xE, 0xD);
+    clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
     if (fig->anim == -1)
-        copy_map_rect_add(gWorld->mapSrc250, 1, 3, 4, 0xE, 0xD,
+        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
                           (void *)(*(u32 *)(((u32)gGlyphIndexTable.resultMapA << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     else
-        copy_map_rect_add(gWorld->mapSrc250, 1, 3, 4, 0xE, 0xD,
+        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
                           (void *)(*(u32 *)(((u32)gGlyphIndexTable.resultMapB << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     width = 0xA8;
     i = 0;
@@ -399,7 +401,7 @@ void state_create_result_entries(struct Owner *owner)
     row_y2 = 0x20;
     for (; i < 6; i++)
     {
-        gWorld->entry380[i] = create_display_entry(owner,
+        ((struct WorldView *)gWorld)->entry380[i] = create_display_entry(owner,
             ((struct LevelUpBuf *)gWorkBuf)->stats[i] - ((struct LevelUpBuf *)gWorkBuf)->before[i],
             ((struct LevelUpBuf *)gWorkBuf)->before[i], 0x999,
             row_y2, row_y, row_y, 0xC, 0xC0, stat_x, width, gain_x, width);
@@ -466,8 +468,8 @@ void state_hero_entry_timeline(struct Owner *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if (((struct Owner *)gWorld->entry380[i]->sub)->timer == owner->timer + 1)
-            copy_map_rect_add(gWorld->mapSrc250, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
+        if (((struct Owner *)((struct WorldView *)gWorld)->entry380[i]->sub)->timer == owner->timer + 1)
+            copy_map_rect_add(gWorld->slot4, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
         row = next;
@@ -480,7 +482,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         if (gSys.keys[1].pressed & 1)
         {
             owner->timer = 0x5C;
-            copy_map_rect_add(gWorld->mapSrc250, 0, 0xC, 5, 6, 0xC,
+            copy_map_rect_add(gWorld->slot4, 0, 0xC, 5, 6, 0xC,
                               (void *)(*(u32 *)(((u32)gGlyphIndexTable.unk4C << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8200);
         }
     }
@@ -519,19 +521,19 @@ void state_hero_entry_timeline(struct Owner *owner)
         hero->c26 = *(u16 *)(wb + LEVELUP_STATS + 10);
         arrows = (struct Owner *)obj_spawn(0, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                            (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
-        gWorld->scrollObj37C = (struct Scroll *)arrows;
+        ((struct WorldView *)gWorld)->scrollObj37C = (struct Scroll *)arrows;
         ((struct SpriteBits1F *)arrows->sprite)->a = 0;
         ((struct SpriteBits1F *)arrows->sprite)->b = 0;
         ((struct SpriteBits1F *)arrows->sprite)->c = 0;
         ((struct SpriteBits1F *)arrows->sprite)->d = 0;
         ((struct ObjFlags76 *)arrows)->bit6 = 1;
         ((struct ObjFlags76 *)arrows)->mode = 3;
-        gWorld->unk7C = 0;
+        ((struct WorldView *)gWorld)->unk7C = 0;
         place_world_object(arrows->baseX / 0x100, arrows->baseY / 0x100, 0x70 - (s16)obj_last_y(gWorld->focus24C), 3, 0x7003);
         cursor = gWorld->obj278;
         rowY = 0x1C;
         sprite = cursor->sprite;
-        task = (struct Owner *)list_add_task((struct TaskNode **)(&gWorld->taskList48), task_draw_sprite_row);
+        task = (struct Owner *)list_add_task((struct TaskNode **)(&((struct WorldView *)gWorld)->taskList48), task_draw_sprite_row);
         task->posY = rowY;
         task->sprite = sprite;
         ((struct ObjFlags76 *)arrows)->mode = 3;
@@ -558,7 +560,7 @@ void state_hero_entry_timeline(struct Owner *owner)
  */
 void state_scroll_entry_to_focus(struct Owner *owner)
 {
-    struct World *world = gWorld;
+    struct WorldView *world = (struct WorldView *)gWorld;
     struct Scroll *arrows = world->scrollObj37C;
     struct Owner *cursor = world->obj278;
     s32 x;
@@ -587,7 +589,7 @@ void state_scroll_entry_to_focus(struct Owner *owner)
         arrows->pos10 = stopX;
         ((struct Scroll *)cursor)->pos10 = stopX;
         sprite_set_action((struct SpriteObj *)cursor, 4, 0, 0);
-        gWorld->pose342 = 0;
+        gWorld->cursor342 = 0;
         owner->state = state_obj_anim_5_when_active;
     }
 }
@@ -601,8 +603,8 @@ void state_scroll_entry_to_focus(struct Owner *owner)
 void state_select_pose(struct Owner *owner)
 {
     struct Owner *cursor = gWorld->obj278;
-    struct Scroll *arrows = gWorld->scrollObj37C;
-    s32 row = gWorld->pose342 & 0x7F;
+    struct Scroll *arrows = ((struct Scroll *)gWorld->scrollObj37C);
+    s32 row = gWorld->cursor342 & 0x7F;
     struct Sys *sys;
     u16 *repeatKeys;
 
@@ -639,7 +641,7 @@ void state_select_pose(struct Owner *owner)
         y = cursor->baseY / 0x100;
         set_marker_position(x, y, 0x70 - (s16)obj_last_y(gWorld->focus24C));
     }
-    if (row != gWorld->pose342)
+    if (row != gWorld->cursor342)
     {
         s32 z;
         s32 x;
@@ -648,7 +650,7 @@ void state_select_pose(struct Owner *owner)
         s32 rowY;
 
         /* the cursor slides to the new row, 16 pixels per row from y 0x30 */
-        gWorld->pose342 = row;
+        gWorld->cursor342 = row;
         cameraY = (s16)obj_last_y(gWorld->focus24C);
         rowY = row << 4;
         rowY += 0x30;
@@ -870,7 +872,7 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
  */
 void state_show_hero_panel(struct Owner *owner)
 {
-    struct World *world = gWorld;
+    struct WorldView *world = (struct WorldView *)gWorld;
     struct Owner *cursor = world->obj278;
 
     if (cursor->sprite->flags & SPRITE_FLAG_ANIM_DONE)
@@ -930,7 +932,7 @@ u32 draw_digit_cycle(struct Owner *owner, s32 framesPerDigit)
     {
         prevBcd = to_bcd(*(gWorkBuf + (HERO_PANEL_DIGITS + HERO_PANEL_DIGIT_COUNT - 1)));
     }
-    rowY = gWorld->pose342 * 0x10 + 0x28;
+    rowY = gWorld->cursor342 * 0x10 + 0x28;
     /* roll progress: 0..63 is a quarter turn of the sine table */
     angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(frame << 6, framesPerDigit);
     draw_number_rotated(owner->index, prevBcd, number_right_edge(owner->index, 0xB8), rowY, angle);
@@ -966,7 +968,7 @@ void state_digit_input_wait(struct Owner *owner)
  * sprite that goes next to the digits, stops the song and moves to the free-draw state. */
 void state_draw_value_step(struct Owner *owner)
 {
-    s32 rowY = ((gWorld->pose342 << 1) + 5) << 3;
+    s32 rowY = ((gWorld->cursor342 << 1) + 5) << 3;
     s32 value = owner->index;
     s32 rightEdge = number_right_edge(value, 0xB8);
     struct Sprite *sprite;
@@ -993,7 +995,7 @@ void state_draw_value_step(struct Owner *owner)
  * moves on to state_entry_countdown. */
 void state_add_points_to_hero(struct Owner *owner)
 {
-    u8 statRow = gWorld->pose342;
+    u8 statRow = gWorld->cursor342;
     s32 statRowX2 = statRow << 1;
     s32 rowSlot = (statRowX2 + 5) << 3;
     s32 points = owner->index;
@@ -1013,16 +1015,16 @@ void state_add_points_to_hero(struct Owner *owner)
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        gWorld->entry380[statRow]->state = 0;
+        ((struct WorldView *)gWorld)->entry380[statRow]->state = 0;
         decimal = owner->index;
         stats = (u8 *)gWorkBuf + LEVELUP_STATS;
         statValue = *(u16 *)(stats + statRowX2);
         entry = create_display_entry(owner, decimal, statValue, 0x999, 0, 0, 0x20, 0xC,
                                      (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8,
                                      (statRow << 4) + 0x2A, 0xA8);
-        gWorld->entry380[statRow] = entry;
+        ((struct WorldView *)gWorld)->entry380[statRow] = entry;
         hero = (struct Hero *)(gParty + owner->posX * PARTY_HERO_SIZE);
-        switch (gWorld->pose342)
+        switch (gWorld->cursor342)
         {
         case 0:
             hero->c10 += owner->index;

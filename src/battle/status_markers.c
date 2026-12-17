@@ -8,6 +8,9 @@
 #include "struct/obj.h"
 #include "battle/status_markers.h"
 #include "actor/actor_candidates.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct ModeBlock
 {
@@ -30,7 +33,7 @@ struct Owner
     struct ModeBlock *block;
 };
 
-struct World
+struct WorldView
 {
     struct Scene *scene;
     u8 filler4[0xB - 0x4];
@@ -158,7 +161,6 @@ struct MarkerPool
     struct MarkerNode *free;
 };
 
-extern struct World *gWorld;
 extern void *gModelCtx;
 extern s8 gTable400Timer[];
 extern s8 gTable400Y[];
@@ -185,7 +187,7 @@ void update_world_objects(void)
     struct MarkerObj *unit;
     s32 i;
 
-    slot = (struct MarkerObj **)gWorld->list58;
+    slot = (struct MarkerObj **)((struct WorldView *)gWorld)->list58;
     for (i = 6; i > 0; slot++, i--)
     {
         unit = *slot;

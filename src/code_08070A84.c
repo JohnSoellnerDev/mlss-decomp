@@ -11,10 +11,11 @@
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
 
+extern struct World *gWorld;
 
 extern u32 gUnk_03000E3C;
-extern struct WaveWorld *gWorld;
 
 u32 lookup_link_slot();
 u32 mt19937_next(void);
@@ -156,7 +157,7 @@ void obj_index_zero_count(struct WaveObj *obj)
  * current one) and waits in obj_index_action_1c. */
 void obj_setup_motion_slot(struct WaveObj *obj)
 {
-    struct WaveObj *slotObj = gWorld->slots[6 + (obj->select & 1)];
+    struct WaveObj *slotObj = ((struct WaveWorld *)gWorld)->slots[6 + (obj->select & 1)];
     u8 *flags;
 
     obj->targetX = slotObj->link->targetX + 0x2000;

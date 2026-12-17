@@ -19,6 +19,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE    0x20 // Pose.flags12: the record has been released
@@ -57,7 +60,6 @@ struct FlagBits81
     u8 rest : 5;
 };
 
-extern struct CandMgr *gWorld;
 extern const u16 gActionCodes[];
 
 u32 arc_tan2(s32 x, s32 y);
@@ -131,7 +133,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 
     if ((obj->flags76 & 6) != 4)
         return;
-    *((u8 *)gWorld + 0x2BF) |= 1; /* gWorld->unk2BF */
+    *((u8 *)&gWorld->flags2BF) |= 1; /* gWorld->unk2BF */
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
@@ -209,7 +211,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 
     if ((obj->flags76 & 6) != 4)
         return;
-    *((u8 *)gWorld + 0x2BF) |= 1; /* gWorld->unk2BF */
+    *((u8 *)&gWorld->flags2BF) |= 1; /* gWorld->unk2BF */
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
@@ -400,16 +402,16 @@ void obj_slot_update(struct Actor *obj)
     if (*slot == -1)
     {
         second = (struct Rec *)obj->data;
-        if ((s32)gWorld->target != 0)
-            first = gWorld->slotTab[*slot + 8];
+        if ((s32)((struct Rec *)gWorld->fig[1]) != 0)
+            first = ((struct CandMgr *)gWorld)->slotTab[*slot + 8];
         else
             first = NULL;
     }
     else
     {
         first = (struct Rec *)obj->data;
-        if ((s32)gWorld->target != 0)
-            second = gWorld->slotTab[*slot + 8];
+        if ((s32)((struct Rec *)gWorld->fig[1]) != 0)
+            second = ((struct CandMgr *)gWorld)->slotTab[*slot + 8];
         else
             second = NULL;
     }
@@ -420,7 +422,7 @@ void obj_slot_update(struct Actor *obj)
         {
             if (first->unk48 <= 0)
                 obj_track_target((struct Actor *)((u8 *)first + 8));
-            else if (gWorld->flags0C & 0x40)
+            else if (gWorld->flagsC & 0x40)
                 ((struct Actor *)((u8 *)first + 8))->state = start_placement;
         }
     }
@@ -430,11 +432,11 @@ void obj_slot_update(struct Actor *obj)
         {
             if (second->unk48 <= 0)
                 obj_track_target((struct Actor *)((u8 *)second + 8));
-            else if (gWorld->flags0C & 0x40)
+            else if (gWorld->flagsC & 0x40)
                 ((struct Actor *)((u8 *)second + 8))->state = start_placement;
         }
     }
-    ((struct PoseFlags11 *)&gWorld->flags0C)->bit6 = 0;
+    ((struct PoseFlags11 *)&((struct CandMgr *)gWorld)->flags0C)->bit6 = 0;
     obj->state = obj_place_start;
 }
 
@@ -508,7 +510,7 @@ void effect_follow(struct Actor *obj)
         obj_release((struct PoolObj *)obj);
         return;
     }
-    cur = gWorld->list78;
+    cur = ((struct Rec *)gWorld->layers);
     for (;;)
     {
         if (cur == NULL)
@@ -621,12 +623,12 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
     set_slot_value(0x2A, -1);
     if (((struct Rec *)other->data)->slot == -1)
     {
-        mgr = gWorld;
+        mgr = (struct CandMgr *)gWorld;
         ((struct CandBits *)&mgr->status08)->low = 1;
     }
     if (((struct Rec *)other->data)->slot == -2)
     {
-        mgr = gWorld;
+        mgr = (struct CandMgr *)gWorld;
         ((struct CandBits *)&mgr->status08)->low = 4;
     }
     return 0;
@@ -676,7 +678,7 @@ u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind)
     }
 link:
     obj->index = 0;
-    if (gWorld->unk2F9 == 1)
+    if (gWorld->stateByte == 1)
     {
         obj->state = wait_pose_flag;
         return 0;
@@ -720,12 +722,12 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     set_slot_value(0x7D, -1);
     if (((struct Rec *)partner->data)->slot == -1)
     {
-        mgr = gWorld;
+        mgr = (struct CandMgr *)gWorld;
         ((struct CandBits *)&mgr->status08)->low = 1;
     }
     if (((struct Rec *)partner->data)->slot == -2)
     {
-        mgr = gWorld;
+        mgr = (struct CandMgr *)gWorld;
         ((struct CandBits *)&mgr->status08)->low = 4;
     }
     return 0;
@@ -784,7 +786,7 @@ void arbitrate_candidates(struct Actor *owner)
     u32 zero;
 
     ownerPose = owner->pose;
-    mgr = gWorld;
+    mgr = (struct CandMgr *)gWorld;
     candA = mgr->candA;
     actorA = (struct Actor *)((u8 *)candA + 8);
     candB = mgr->candB;
@@ -827,7 +829,7 @@ void arbitrate_candidates(struct Actor *owner)
    (flags81 bit 2) are cleared and obj's routine is dropped. */
 void clear_candidate_pair(struct Actor *obj)
 {
-    struct CandMgr *mgr = gWorld;
+    struct CandMgr *mgr = (struct CandMgr *)gWorld;
     struct Rec *recA = mgr->candA;
     struct Actor *actorA = (struct Actor *)((u8 *)recA + 8);
     struct Rec *recB = mgr->candB;
@@ -948,12 +950,12 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
     set_slot_value(0x2A, -1);
     if (((struct Rec *)other->data)->slot == -1)
     {
-        cands = gWorld;
+        cands = (struct CandMgr *)gWorld;
         ((struct CandBits *)&cands->status08)->low = 1;
     }
     if (((struct Rec *)other->data)->slot == -2)
     {
-        cands = gWorld;
+        cands = (struct CandMgr *)gWorld;
         ((struct CandBits *)&cands->status08)->low = 4;
     }
     return 0;
@@ -1022,7 +1024,7 @@ void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets)
 /* Starts the pair setup for the chosen candidate: the second variant when flags0C bit 7 (pending joint move) is set. */
 void candidate_dispatch(void)
 {
-    struct CandMgr *cands = gWorld;
+    struct CandMgr *cands = (struct CandMgr *)gWorld;
 
     if (cands->flags0C & 0x80)
         pair_begin_setup_b((struct Actor *)((u8 *)cands->cand7C + 8));

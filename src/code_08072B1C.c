@@ -16,10 +16,12 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct PartnerObj;
 
-extern struct ActorWorld *gWorld;
 
 extern u16 gUnk_03000E80[];
 extern u16 gUnk_03000E98[];
@@ -196,7 +198,7 @@ s32 arm_slot_anim_2f_then_step_2e0d(struct ActorObj *obj)
  * slot_follow_move. */
 void slot_anim_2f_then_follow(struct ActorObj *obj)
 {
-    struct ActorObj *slot = (struct ActorObj *)(gWorld->partners[0] + 8);
+    struct ActorObj *slot = (struct ActorObj *)(((u8 *)gWorld->slots[0]) + 8);
 
     sprite_set_action((struct SpriteObj *)slot, 0x2F, 0, 0);
     obj->state = slot_follow_move;
@@ -206,7 +208,7 @@ void slot_anim_2f_then_follow(struct ActorObj *obj)
    then moves the object on to slide_to_anchor_start. */
 void slot_anim_2f_then_step_2e0d(struct ActorObj *obj)
 {
-    sprite_set_action((struct SpriteObj *)(gWorld->partners[0] + 8), 0x2F, 0, 0);
+    sprite_set_action((struct SpriteObj *)(((u8 *)gWorld->slots[0]) + 8), 0x2F, 0, 0);
     obj->state = slide_to_anchor_start;
 }
 
@@ -215,7 +217,7 @@ void slot_anim_2f_then_step_2e0d(struct ActorObj *obj)
    action 0x30 and obj to action 2, and obj then waits in action16_when_index_zero. */
 void slot_follow_move(struct ActorObj *obj)
 {
-    struct ActorObj *slot = (struct ActorObj *)(gWorld->partners[0] + 8);
+    struct ActorObj *slot = (struct ActorObj *)(((u8 *)gWorld->slots[0]) + 8);
     s32 flags;
 
     if (slot->pose->flags & 8)
@@ -240,7 +242,7 @@ void slot_follow_move(struct ActorObj *obj)
  * waits in begin_fx_wait. */
 void slide_to_anchor_start(struct ActorObj *obj)
 {
-    struct ActorObj *partner = (struct ActorObj *)(gWorld->partners[0] + 8);
+    struct ActorObj *partner = (struct ActorObj *)(((u8 *)gWorld->slots[0]) + 8);
     s32 flags;
 
     if (partner->pose->flags & 8)
@@ -298,7 +300,7 @@ void advance_offset_then_notify(struct ActorObj *obj)
     }
     if (obj->pose->flags & 8)
     {
-        struct ActorObj *partner = (struct ActorObj *)(gWorld->partners[0] + 8);
+        struct ActorObj *partner = (struct ActorObj *)(((u8 *)gWorld->slots[0]) + 8);
 
         sprite_set_action((struct SpriteObj *)obj, 0x14, 0, 0);
         sprite_set_action((struct SpriteObj *)partner, 0, 0x40AE, 0);

@@ -13,6 +13,9 @@
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct Bits7F
 {
@@ -27,7 +30,6 @@ u32 mt19937_next(void);
 
 extern const u8 gStepSequenceTable[];
 extern u32 gUnk_03000E3C;
-extern struct WaveWorld *gWorld;
 
 /* When obj's pose has flag 8 set, launches the slot sprite: the link sprite and obj switch to their
    hit poses, the song stops, and the first world slot's child (shot) is set up to fly from obj
@@ -54,7 +56,7 @@ void spawn_slot_sprite(struct WaveObj *obj)
         sprite_set_action((struct SpriteObj *)obj->link, 6, 0, 0);
         sound_stop_song(0x6C);
         effect_spawn_at(0x21C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
-        shooter = gWorld->slots[0];
+        shooter = ((struct WaveObj *)gWorld->slots[0]);
         shot = (struct WaveObj *)((u8 *)shooter + 8);
         sprite_entry_update((struct SpriteEnt *)shot->pose);
         sprite_set_action((struct SpriteObj *)shot, 2, 0x40AE, 0);
@@ -99,7 +101,7 @@ void spawn_slot_sprite(struct WaveObj *obj)
    at speed 0x200, then waits in wait_for_index. */
 void handle_group_mode(struct WaveObj *obj)
 {
-    s32 result = gWorld->slots[0]->param4;
+    s32 result = ((struct WaveObj *)gWorld->slots[0])->param4;
     u8 *flags;
 
     if (result != 0)

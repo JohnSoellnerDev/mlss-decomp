@@ -8,6 +8,9 @@
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct SceneObj
 {
@@ -61,7 +64,6 @@ struct SceneObj
     u16 unkB8;
 };
 
-extern struct SceneWorld *gWorld;
 
 void place_targets(struct SceneObj *obj, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct SceneObj *obj, u32 speed);
@@ -250,12 +252,12 @@ void obj_anim1_for_slot(struct SceneObj *obj)
  * (bits 1-2 of unk7E); the others keep their callback. */
 void world_set_link_callback(void (*callback)(struct SceneObj *obj))
 {
-    struct SceneObj *linked = gWorld->unk80;
+    struct SceneObj *linked = ((struct SceneObj *)gWorld->fig[0]);
     if ((linked->unk7E & 6) == 2)
     {
         linked->link54 = callback;
     }
-    linked = gWorld->unk84;
+    linked = ((struct SceneObj *)gWorld->fig[1]);
     if (linked != 0 && (linked->unk7E & 6) == 2)
     {
         linked->link54 = callback;
@@ -507,7 +509,7 @@ void obj_detach_from_scene(struct SceneObj *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
     obj->state = 0;
-    partner_link_update((struct PartnerObj *)(gWorld->unk58 + 8), (struct PartnerObj *)obj, 0xFF);
+    partner_link_update((struct PartnerObj *)(((u8 *)gWorld->slots[0]) + 8), (struct PartnerObj *)obj, 0xFF);
 }
 
 /* Steps the object's motion; once the motion has finished, drops its sprite action and state. */

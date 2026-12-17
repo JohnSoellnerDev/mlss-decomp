@@ -11,6 +11,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct PartnerObj;
 
@@ -34,15 +37,6 @@ struct Hero
     struct ActorObj body;
 };
 
-struct ActorWorld
-{
-    u8 filler0[0x70];
-    struct Hero *heroA;
-    struct Hero *heroB;
-};
-
-extern struct ActorWorld *gWorld;
-
 /* Falls one frame (targetX is the height speed, phase the gravity). On landing: plays action 3,
    walks to x 0x8000 if either hero's part has a slot (dx 1) or else to 0x6800 (dx 0), at y 0x6C00,
    starts sound 0x81 and waits in side_walk_obj_index_zero_action4 for the walk to end. */
@@ -58,8 +52,8 @@ void obj_fall_and_launch_b(struct ActorObj *obj)
     {
         obj->posH = 0;
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-        heroA = &gWorld->heroA->body;
-        heroB = &gWorld->heroB->body;
+        heroA = &gWorld->slots[HERO_SLOT_A]->body;
+        heroB = &gWorld->slots[HERO_SLOT_B]->body;
         if (heroB->part->slot >= 0 || heroA->part->slot >= 0)
         {
             obj->dx = 1;

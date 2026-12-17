@@ -7,6 +7,9 @@
 #include "hero/partner_chase.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 #define ANIM_SET_HERO_A 0x2022
 #define ANIM_SET_HERO_B 0x2051
@@ -153,7 +156,7 @@ struct MapEntry
     u8 kind;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0xC];
     u8 flags;
@@ -169,7 +172,6 @@ struct World
     struct MapEntry *curEntry;
 };
 
-extern struct World *gWorld;
 extern u8 *gParty;
 extern u8 *gWorkBuf;
 
@@ -218,7 +220,7 @@ void pair_children_end(struct Actor *obj)
             struct Actor *partner = child->partner;
 
             if ((child->flags76 & 6) == 2 || (child->flags76 & 6) == 4) {
-                sprite_set_action((struct SpriteObj *)child, 1, gWorld->curEntry->kind + 0x4188, 0);
+                sprite_set_action((struct SpriteObj *)child, 1, ((struct MapEntry *)gWorld->curEntry)->kind + 0x4188, 0);
                 child->pose->mode = 1;
             }
             if (obj == partner) {
@@ -243,7 +245,7 @@ void pair_children_end(struct Actor *obj)
  * to state_partner_action8. */
 void child_hold_settle(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = obj->partner;
     s32 inWindow;
     register s32 window asm("r2");
@@ -298,7 +300,7 @@ window_done:
    pair_partner_swap. */
 void spawn_marker_child(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *marker;
 
     if ((obj->flags76 & 6) == 2) {
@@ -379,7 +381,7 @@ void release_partner_when_visible(struct Actor *obj)
  * (0x3C) and hands over to wait_countdown_heroes_anim. */
 void motion_done_start_wait(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
 
     if (step_motion(obj) == 0) {
         u32 action = 0x2050;
@@ -398,8 +400,8 @@ void motion_done_start_wait(struct Actor *obj)
    the object's pose mode becomes 1, and it moves on to hero_a_anim_when_visible. */
 void wait_countdown_heroes_anim(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     u16 step = obj->step;
 
     if ((s16)obj->step > 0) {
@@ -416,7 +418,7 @@ void wait_countdown_heroes_anim(struct Actor *obj)
    mode 1, and moves obj on to hero_b_anim_and_mode. */
 void hero_a_anim_when_visible(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
 
     if (obj->pose->visible) {
         set_slot_value(6, -1);
@@ -430,7 +432,7 @@ void hero_a_anim_when_visible(struct Actor *obj)
  * heroes_release_anim_when_visible. */
 void hero_b_anim_and_mode(struct Actor *obj)
 {
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0x18, -1);
     sprite_set_action((struct SpriteObj *)heroB, 8, 0x2068, 0);
@@ -442,8 +444,8 @@ void hero_b_anim_and_mode(struct Actor *obj)
    (action -1) and obj drops its state, so the hero animation is no longer driven from here. */
 void heroes_release_anim_when_visible(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (obj->pose->visible) {
         sprite_set_action((struct SpriteObj *)heroA, -1, -1, 0);
@@ -466,9 +468,9 @@ u32 pair_begin_setup(struct Actor *obj)
     const u8 *anim;
 
     obj->data->slotValue = *(u16 *)(record + 0x2A);
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
-    heroB = gWorld->heroB;
+    heroB = gWorld->slots[HERO_SLOT_B];
     bodyB = &heroB->body;
     partner = obj->partner;
     bodyB->partner = partner;
@@ -554,8 +556,8 @@ static inline void pair_setup_tuning(struct Actor *obj)
    start_random_handle and continues with pair_end_heroes. */
 void state_pair_setup_motion(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     s32 count = 0;
     s32 sumX = 0;
     s32 sumW = 0;
@@ -566,7 +568,7 @@ void state_pair_setup_motion(struct Actor *obj)
     s32 timer2;
 
     for (i = 0; i < 6; i++) {
-        struct Partner *p = gWorld->partners[i];
+        struct Partner *p = ((struct WorldView *)gWorld)->partners[i];
 
         if ((p->flags7E & 6) == 4) {
             sumX += p->unkF5;
@@ -601,8 +603,8 @@ void state_pair_setup_motion(struct Actor *obj)
    0x200. Then sets slot 0x2B and waits in hero_motion_done. */
 void pair_end_heroes(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Hero *hero7C;
     u8 mode;
 
@@ -613,7 +615,7 @@ void pair_end_heroes(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
     }
     obj->pose->mode = 1;
-    hero7C = gWorld->unk7C;
+    hero7C = ((struct Hero *)gWorld->active);
     if (obj == &hero7C->body) {
         mode = hero7C->body.flags76 & 6;
         if (mode == 2 || mode == 4) {
@@ -640,7 +642,7 @@ void pair_end_heroes(struct Actor *obj)
  * random walk. */
 void spawn_child_on_visible(struct Actor *obj)
 {
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *child;
     u32 mode;
 
@@ -661,7 +663,7 @@ void spawn_child_on_visible(struct Actor *obj)
 
 static inline void *walk_focus(void)
 {
-    return gWorld->unk24C;
+    return gWorld->focus24C;
 }
 
 /* One frame of a hero walking on its own (the random walk before it detaches): drops dust particles at
@@ -669,7 +671,7 @@ static inline void *walk_focus(void)
    object's position, then sets it to wait for detach. */
 void hero_random_walk(struct Actor *hero)
 {
-    struct World *world = gWorld;
+    struct WorldView *world = (struct WorldView *)gWorld;
     struct Actor *heroA = &world->heroA->body;
     struct Actor *heroB = &world->heroB->body;
     s32 particleDelay;
@@ -743,7 +745,7 @@ void pair_finish_handle(struct Actor *obj)
     u8 mode;
 
     obj_free_parts((struct SpriteObj *)obj);
-    if (obj == &gWorld->heroA->body)
+    if (obj == &gWorld->slots[HERO_SLOT_A]->body)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
     }
@@ -782,8 +784,8 @@ static inline void play_sound(u32 id)
 // walking) to pair_finish_handle, and sends this hero back to hero_random_walk.
 void pair_repeat_countdown(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(obj);
     if (obj->repeats != 0) {
@@ -801,8 +803,8 @@ void pair_repeat_countdown(struct Actor *obj)
             heroA->state = pair_finish_handle;
         }
         {
-            struct Actor *curA = &gWorld->heroA->body;
-            struct Actor *curB = &gWorld->heroB->body;
+            struct Actor *curA = &gWorld->slots[HERO_SLOT_A]->body;
+            struct Actor *curB = &gWorld->slots[HERO_SLOT_B]->body;
 
             if (obj == curA) {
                 hero_play_anim(obj, HERO_A_WALK_ANIM);
@@ -911,8 +913,8 @@ void spawn_fall_particle(struct Actor *obj)
    still walking randomly) is sent to pair_finish_handle, and this object moves on to pair_end_heroes. */
 void pair_switch_wait(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(obj);
     if (obj->flags79 & 0x20) {
@@ -931,8 +933,8 @@ void pair_switch_wait(struct Actor *obj)
  * walk time from targetX, and moves to hero_random_walk. */
 void hero_random_walk_reset(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (obj == heroA)
     {
@@ -955,8 +957,8 @@ void hero_random_walk_reset(struct Actor *obj)
  * has a child, otherwise the pair ends. Afterwards the actor waits for its child to be released. */
 void hero_detach_wait(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(obj);
     if (obj->flags79 & 0x20) {
@@ -984,8 +986,8 @@ void hero_detach_wait(struct Actor *obj)
  * spawn_child_on_visible. */
 void hero_motion_done(struct Actor *body)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
     if (body->flags79 & 0x20) {
@@ -1024,9 +1026,9 @@ u32 pair_begin_setup_b(struct Actor *obj)
     const u8 *anim;
 
     obj->data->slotValue = *(u16 *)(member + 0x2A);
-    heroA = gWorld->heroA;
+    heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
-    heroB = gWorld->heroB;
+    heroB = gWorld->slots[HERO_SLOT_B];
     bodyB = &heroB->body;
     partner = obj->partner;
     bodyB->partner = partner;
@@ -1053,8 +1055,8 @@ u32 pair_begin_setup_b(struct Actor *obj)
 // starts it gets set_follow_handle.
 void pair_sum_offsets(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     s32 partnerCount = 0;
     s32 sumRate = 0;
     s32 sumUnk1E = 0;
@@ -1066,7 +1068,7 @@ void pair_sum_offsets(struct Actor *obj)
     u8 *ctx;
 
     for (i = 0; i < 6; i++) {
-        struct Partner *partner = gWorld->partners[i];
+        struct Partner *partner = ((struct WorldView *)gWorld)->partners[i];
 
         if ((partner->flags7E & 6) == 4) {
             sumRate += partner->unkF5;
@@ -1104,8 +1106,8 @@ void pair_sum_offsets(struct Actor *obj)
    waits in end_hero_follow. */
 void follow_focus_settle(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->heroA->body;
-    struct Actor *heroB = &gWorld->heroB->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *hero7C;
     s32 mode;
 
@@ -1116,7 +1118,7 @@ void follow_focus_settle(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
     }
     obj->pose->mode = 1;
-    hero7C = &gWorld->unk7C->body;
+    hero7C = &((struct Hero *)gWorld->active)->body;
     if (obj == hero7C) {
         mode = hero7C->flags76 & 6;
         if (mode == 2 || mode == 4) {

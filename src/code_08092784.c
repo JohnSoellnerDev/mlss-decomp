@@ -13,6 +13,9 @@
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -66,7 +69,6 @@ struct Obj
 };
 
 extern u8 *gParty;
-extern u8 *gWorld;
 extern u8 gAnim278[];
 extern u8 gAnim374[];
 extern u8 gAnim284[];
@@ -358,7 +360,7 @@ void charge_release_hold_idle_a(struct Obj *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
@@ -589,7 +591,7 @@ void charge_release_hold_idle_b(struct Obj *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
@@ -1177,7 +1179,7 @@ void hold_decay_hold_idle_a(struct Obj *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;

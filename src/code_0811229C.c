@@ -10,6 +10,9 @@
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 struct SpriteUnk11Bits
 {
@@ -76,7 +79,6 @@ struct SceneSignedCount
     s8 count;
 };
 
-extern struct SceneWorld *gWorld;
 
 extern u32 gNodeChainStepTable[];
 extern u32 gNodeChainSceneScale[];
@@ -392,8 +394,8 @@ void obj_anim_c_link_pair(struct SceneObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         ((struct SceneSpriteBits *)&obj->sprite->flags12)->mode = 1;
-        first = gWorld->unk80;
-        second = gWorld->unk84;
+        first = ((struct SceneObj *)gWorld->fig[0]);
+        second = ((struct SceneObj *)gWorld->fig[1]);
         firstMode = first->unk7E & 6;
         if (firstMode == 2)
         {

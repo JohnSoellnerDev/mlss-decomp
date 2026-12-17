@@ -12,6 +12,9 @@
 #include "hero/bros_random_pause.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -28,7 +31,6 @@ struct PoseMode
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
 extern u8 *gParty;
-extern u8 *gWorld;
 
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
@@ -167,7 +169,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseMode *)obj->pose)->mode = 1;

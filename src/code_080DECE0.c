@@ -17,6 +17,9 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -233,7 +236,6 @@ u32 lookup_part();
 u32 lookup_link_slot();
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void on_arrive(struct ActorObj *obj);
-extern u8 *gWorld;
 extern u8 gItemTable[];
 void sprite_load_tables(u32 index);
 void ensure_code_entry(u32 id);
@@ -800,8 +802,8 @@ void obj_select_code_entry_world(struct ActorObj *obj)
     else
     {
         itemIndex = itemIndex & 0x7F;
-        gWorld[0x349] = itemIndex;
-        *(u8 **)(gWorld + 0x2DC) = gItemTable + (itemIndex << 4);
+        gWorld->item349 = itemIndex;
+        *(u8 **)&gWorld->curEntry = gItemTable + (itemIndex << 4);
         sprite_load_tables(itemIndex);
         obj->motionSpeed = 0x100;
         next = obj_action10_pose_mode;
@@ -1149,11 +1151,11 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         case FX_OP_TIMED_SPRITE:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DISPLAY_FINISH */
-            if (!(gWorld[0xC] & 2))
+            if (!(gWorld->flagsC & 2))
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
                 task_create_list_40((void (*)(void))count_down_then_stop)->delay10 = args[2];
-                gWorld[0xC] |= 2;
+                gWorld->flagsC |= 2;
             }
             args += 3;
             break;
@@ -1656,7 +1658,7 @@ void start_obj_frame(struct FrameObj *obj)
     copy((u8 *)(gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (*(u16 *)((u8 *)entries + palEntryOfs) << 2))), gUnk_02000460, 0x20);
     gSys.objPalDirty |= 1 << 15;
     zero = 0;
-    ((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4++;
+    ((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)((u8 *)gWorld))->lo4++;
     obj->pose = (struct FramePose *)zero;
     obj->delay = rec->delay;
     obj->zero18 = zero;
@@ -1701,8 +1703,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
             sprite_node_release(node);
             node = nx;
         }
-        if (((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4 != 0
-            && --((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4 == 0)
+        if (((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)((u8 *)gWorld))->lo4 != 0
+            && --((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)((u8 *)gWorld))->lo4 == 0)
         {
             u8 *pal;
 
@@ -1712,8 +1714,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = gPartListsA[7][1];
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
             gSys.objPalDirty |= 1 << 15;
-            if (sub_obj_running(*(void **)(gWorld + 0x248)))
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(*(u8 **)(gWorld + 0x248) + 0x1C) + 0x3E0, 0x20);
+            if (sub_obj_running(((void *)gWorld->menu248)))
+                MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(((u8 *)gWorld->menu248) + 0x1C) + 0x3E0, 0x20);
         }
         obj->callback = 0;
         return;
@@ -1813,7 +1815,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
     gSys.oamCur = oam;
     if (obj->nodes != NULL)
         return;
-    if (--((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4 == 0)
+    if (--((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)((u8 *)gWorld))->lo4 == 0)
     {
         u8 *pal;
 
@@ -1823,8 +1825,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = gPartListsA[7][1];
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
         gSys.objPalDirty |= 1 << 15;
-        if (sub_obj_running(*(void **)(gWorld + 0x248)))
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(*(u8 **)(gWorld + 0x248) + 0x1C) + 0x3E0, 0x20);
+        if (sub_obj_running(((void *)gWorld->menu248)))
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(((u8 *)gWorld->menu248) + 0x1C) + 0x3E0, 0x20);
     }
     obj->callback = 0;
 }

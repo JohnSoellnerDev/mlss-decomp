@@ -18,6 +18,9 @@
 #include "text/text_box.h"
 #include "text/text_window.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -185,7 +188,6 @@ struct WorldSlotTable
     u8 *slots[8];
 };
 
-extern u8 *gWorld;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
@@ -330,7 +332,7 @@ u32 obj_slot_set_fields(struct OwnerObj *owner, u8 *node, u32 *args)
  * goes to set_targets_from_record. Always returns 1. */
 u32 cmd_call_cf0(void *obj, u32 unused, s32 *args)
 {
-    u8 *world = gWorld;
+    u8 *world = (u8 *)gWorld;
     u8 *cur = *(u8 **)(world + 0x7C);
 
     if (cur != 0)
@@ -403,7 +405,7 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
 /* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld + 0x2C1. Always returns 1. */
 u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
 {
-    u8 *world = gWorld;
+    u8 *world = (u8 *)gWorld;
     u32 value = args[0];
 
     *(u16 *)(world + 0x2B4) = value;
@@ -426,7 +428,7 @@ u32 cmd_key_word(void *obj, u32 unused, u32 *args)
  * and stores each object's new slot index at its byte 0xF4. */
 u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
 {
-    u8 *world = gWorld;
+    u8 *world = (u8 *)gWorld;
     u32 indexA = args[0];
     u32 off = indexA << 2;
     u8 **table = (u8 **)(world + 0x58);
@@ -451,13 +453,6 @@ struct SlotIdxLo4
 {
     u8 filler0[0xFD];
     u8 lo4 : 4;
-};
-
-struct WorldFlagsB
-{
-    u8 filler0[0xB];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
 };
 
 struct WorldBit3
@@ -497,7 +492,7 @@ u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *args)
         set_world_flag0((u8)args[0]);
         break;
     case 2:
-        ((struct WorldBit3 *)(gWorld + 0xB))->bit3 = (args[0] == 0);
+        ((struct WorldBit3 *)&gWorld->flags0B)->bit3 = (args[0] == 0);
         if (args[0] != 0)
         {
             update_slot_markers();
@@ -535,7 +530,7 @@ struct EffectMode
    apply the hero stats again (state_apply_hero_stats). */
 u32 cmd_effect_mode(void *obj, u32 unused, u32 *args)
 {
-    u8 *effect = *(u8 **)(gWorld + 0x2D8);
+    u8 *effect = ((u8 *)gWorld->oldEffect);
     u32 op = *args;
     u32 mode;
 
@@ -554,7 +549,7 @@ u32 cmd_effect_mode(void *obj, u32 unused, u32 *args)
         mode = 0;
     }
     ((struct EffectMode *)effect)->mode = mode;
-    *(void **)(gWorld + 0x24) = state_apply_hero_stats;
+    *(void **)&gWorld->callback24 = state_apply_hero_stats;
     return 1;
 }
 
@@ -624,7 +619,7 @@ u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
     {
     case 0:
     {
-        u8 *world = gWorld;
+        u8 *world = (u8 *)gWorld;
 
         if (world[0x2F8] == 0)
         {
@@ -641,7 +636,7 @@ u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
         break;
     case 2:
         set_text_ptrs(p[0]);
-        if (*(u32 *)(gWorld + 0x290) != 0)
+        if (*(u32 *)&gWorld->timerObj != 0)
         {
             voice_message_step();
         }
@@ -664,11 +659,11 @@ u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *args)
     switch (args[0])
     {
     case 0:
-        dst = gWorld + 0x2F8;
+        dst = ((u8 *)gWorld) + 0x2F8;
         val = 1;
         break;
     case 1:
-        dst = gWorld + 0x2F8;
+        dst = ((u8 *)gWorld) + 0x2F8;
         val = 0;
         break;
     default:

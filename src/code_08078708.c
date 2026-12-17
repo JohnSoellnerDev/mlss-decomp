@@ -14,6 +14,9 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -136,7 +139,6 @@ struct EntryBit4
     u8 high3 : 3;
 };
 
-extern struct SpriteWorld *gWorld;
 extern u8 gUnk_03000ED0;
 extern u32 gUnk_03000F6C;
 extern u8 gUnk_03000F68;
@@ -181,9 +183,9 @@ void unlink_actor_pair(struct SpriteObj *shot)
     if (shot->child != 0)
         return;
     set_slot_fields(1, 0xFF, 0);
-    ((u8 *)gWorld->camera)[0x770] = zero;
-    bodyA = (struct SpriteObj *)((u8 *)gWorld->slots[6] + 8);
-    bodyB = (struct SpriteObj *)((u8 *)gWorld->slots[7] + 8);
+    ((u8 *)((s32 *)gWorld->focus24C))[0x770] = zero;
+    bodyA = (struct SpriteObj *)((u8 *)((struct SpriteObj *)gWorld->slots[HERO_SLOT_A]) + 8);
+    bodyB = (struct SpriteObj *)((u8 *)((struct SpriteObj *)gWorld->slots[HERO_SLOT_B]) + 8);
     if (bodyA->callback == actor_link_anim_steps)
     {
         bodyA->callback = gUnk_03000ED4;
@@ -334,9 +336,9 @@ void link_actor_if_free(struct SpriteObj *obj)
     s32 pattern;
     s32 left;
 
-    heroA = gWorld->slots[6];
+    heroA = ((struct SpriteObj *)gWorld->slots[HERO_SLOT_A]);
     bodyA = (struct SpriteObj *)((u8 *)heroA + 8);
-    heroB = gWorld->slots[7];
+    heroB = ((struct SpriteObj *)gWorld->slots[HERO_SLOT_B]);
     bodyB = (struct SpriteObj *)((u8 *)heroB + 8);
     if (obj->mode == 0)
     {
@@ -672,7 +674,7 @@ void pick_side_random_then_anim(struct SpriteObj *obj)
                 tries = (u8)(tries + 1);
                 hero = (u8)(hero + 1);
                 hero &= 1;
-            } while (gWorld->slots[hero + 6]->child->unkF6 == 0 && tries <= 2);
+            } while (((struct SpriteWorld *)gWorld)->slots[hero + 6]->child->unkF6 == 0 && tries <= 2);
             if (tries > 2)
                 hero = 0;
             obj->phase = hero;
@@ -716,7 +718,7 @@ void spawn_child_4030_with_nodes(struct SpriteObj *obj)
         child->desc = (struct SpriteDesc *)node;
         node->unk4 = child->entry;
         node->unk8 = slot;
-        ((struct Lo5Bits *)&node->unkC)->lo5 = ((struct Lo5Bits *)((u8 *)gWorld + 7))->lo5--;
+        ((struct Lo5Bits *)&node->unkC)->lo5 = ((struct Lo5Bits *)&gWorld->lock)->lo5--;
         for (i = 0; i < 3; i++)
         {
             *slot = (struct ScrollNode *)sprite_node_alloc(child->unk10, child->unk14, child->unk18);
@@ -1243,7 +1245,7 @@ void snap_to_world_slot(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        struct SpriteObj *hero = gWorld->slots[obj->phase + 6]->child;
+        struct SpriteObj *hero = ((struct SpriteWorld *)gWorld)->slots[obj->phase + 6]->child;
 
         obj->unk10 = hero->unkD8 + 0x3800;
         obj->unk14 = hero->unkDC + 0x200;

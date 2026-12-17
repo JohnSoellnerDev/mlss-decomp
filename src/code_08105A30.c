@@ -20,6 +20,9 @@
 #include "system/agb_main.h"
 #include "gfx/screen_wipe.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -142,7 +145,7 @@ struct OrbitNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 s32 obj_last_x(void *obj);
 s32 obj_last_y(void *obj);
 
-struct World
+struct WorldView
 {
     void *scene;
     u8 unk4;
@@ -186,7 +189,6 @@ struct World
     u8 unk3A5;
 };
 
-extern struct World *gWorld;
 extern u8 *gParty;
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: language index 0-4 */
 extern u16 gGlyphIndexTable[];
@@ -247,7 +249,7 @@ void state_hero_select_confirm(struct Owner *owner)
     {
         if ((struct Obj *)owner->fig != figure)
         {
-            task = list_add_task(&gWorld->listHead, state_move_to_target);
+            task = list_add_task(&((struct WorldView *)gWorld)->listHead, state_move_to_target);
             task->target = figure;
             display_finish(1, -1);
             gWorld->menu248->unk34 = 0x20;
@@ -266,9 +268,9 @@ void state_hero_select_confirm(struct Owner *owner)
  * (+0x8000), then lets state_toggle_map_tiles flip between its two frames (posX), timer from 0. */
 void state_init_map_tiles(struct Owner *owner)
 {
-    copy_map_rect_add(gWorld->mapSrc250, 1, 0, 0, 0x1E, 2,
+    copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2,
                       (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[0x27] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
-    copy_map_rect_add(gWorld->mapSrc250, 1, 0, 0x12, 0x1E, 2,
+    copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2,
                       (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[0x27] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     owner->posX = 0; /* border frame */
     owner->timer = 0;
@@ -287,8 +289,8 @@ void state_toggle_map_tiles(struct Owner *owner)
     {
         owner->timer = 0;
         owner->posX = (u16)owner->posX ^ 1;
-        copy_map_rect_add(gWorld->mapSrc250, 1, 0, 0, 0x1E, 2, (u16 *)(MAP_TABLE_FRAME(gGlyphIndexTable[0x27], owner->posX)), 0x8000);
-        copy_map_rect_add(gWorld->mapSrc250, 1, 0, 0x12, 0x1E, 2, (u16 *)(MAP_TABLE_FRAME(gGlyphIndexTable[0x27], owner->posX)), 0x8000);
+        copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2, (u16 *)(MAP_TABLE_FRAME(gGlyphIndexTable[0x27], owner->posX)), 0x8000);
+        copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2, (u16 *)(MAP_TABLE_FRAME(gGlyphIndexTable[0x27], owner->posX)), 0x8000);
     }
 }
 
@@ -350,8 +352,8 @@ void state_draw_pose_digits(struct Owner *owner)
         heroIdx = owner->posX;
         hero = gParty + heroIdx * 0x3C;
         digits = to_bcd(hero[0x30]);
-        gWorld->digit370->unk8 = digits;
-        gWorld->digit370->unk10 = 0x1E;
+        ((struct Sprite *)gWorld->digitObj)->unk8 = digits;
+        ((struct Sprite *)gWorld->digitObj)->unk10 = 0x1E;
         memRoutines = &gMemRoutines;
         vramBase = 0x06010000;
         ((void (*)(u32, void *, u32))*memRoutines)(0, (void *)0x06017200, 0x400);
@@ -381,22 +383,22 @@ void state_build_hero_sprites(struct Owner *owner)
     s32 x;
     s32 y;
 
-    if ((s16)gWorld->digit370->unk10 > 0)
+    if ((s16)((struct Sprite *)gWorld->digitObj)->unk10 > 0)
     {
         return;
     }
     if (((struct CurObj *)owner->fig)->notPartyIndex == -1)
     {
-        copy_map_rect_add(gWorld->mapSrc250, 1, 8, 4, 0xE, 0xD,
+        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
                           (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     }
     else
     {
-        copy_map_rect_add(gWorld->mapSrc250, 1, 8, 4, 0xE, 0xD,
+        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
                           (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[0x25] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     }
-    x = (s16)obj_last_x(gWorld->obj24C) + 0x78;
-    y = (s16)obj_last_y(gWorld->obj24C) + 0xA0;
+    x = (s16)obj_last_x(((struct Obj *)gWorld->focus24C)) + 0x78;
+    y = (s16)obj_last_y(((struct Obj *)gWorld->focus24C)) + 0xA0;
     orbit = (struct OrbitRoot *)obj_spawn(0, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action(orbit, 2, 0, 0);
     flags = (s8 *)&orbit->sprite->unk1F;
@@ -421,7 +423,7 @@ void state_build_hero_sprites(struct Owner *owner)
         node->next = orbit->head.next;
         orbit->head.next = node;
     }
-    gWorld->orbit378 = orbit;
+    ((struct WorldView *)gWorld)->orbit378 = orbit;
     owner->state = state_orbit_sprites;
     set_slot_value(0x3E, -1);
 }
@@ -439,13 +441,13 @@ void state_orbit_sprites(struct Owner *owner)
     u32 angle;
     s32 centerX;
 
-    chain = gWorld->orbit378;
+    chain = ((struct OrbitRoot *)gWorld->spriteChain);
     chain->scale += 6;
     for (node = &chain->head, i = 0; i < 12; i++)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
         scale = &chain->scale;
-        centerX = ((s32)(obj_last_x(gWorld->obj24C) << 16) >> 8) + 0x7800;
+        centerX = ((s32)(obj_last_x(((struct Obj *)gWorld->focus24C)) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
         node->y = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
         node = node->next;
@@ -453,7 +455,7 @@ void state_orbit_sprites(struct Owner *owner)
     if (chain->scale > 159)
     {
         obj_release((struct PoolObj *)chain);
-        gWorld->orbit378 = 0;
+        ((struct WorldView *)gWorld)->orbit378 = 0;
         owner->timer = 0x28;
         owner->state = 0;
     }
@@ -470,7 +472,7 @@ void state_apply_hero_stats(struct Owner *owner)
     u16 partyHp;
 
     // The figure keeps ~index, so -notPartyIndex records in is the end of the hero's record.
-    fig = gWorld->fig80[0];
+    fig = ((struct Obj *)gWorld->fig[0]);
     recordEnd = gParty - ((struct CurObj *)fig)->notPartyIndex * 0x3C;
     member = (struct PartyMember *)(recordEnd - 0x3C);
     ((struct MsBits *)&fig->unk7E)->mode = 1;
@@ -493,7 +495,7 @@ void state_apply_hero_stats(struct Owner *owner)
     fig->unk12C = ((struct PartyMember *)recordEnd)[-1].unk37 + 1;
     fig->unk12D = ((struct PartyMember *)recordEnd)[-1].unk38 + 1;
 
-    fig = gWorld->fig80[1];
+    fig = ((struct Obj *)gWorld->fig[1]);
     if (fig != 0)
     {
         recordEnd = gParty - ((struct CurObj *)fig)->notPartyIndex * 0x3C;
@@ -546,20 +548,20 @@ void state_menu_open_wait(struct Owner *owner)
         if ((gWorld->flags2BF & 0x20) == 0)
         {
             slot_reset(1);
-            partyIndex = ~((struct CurObj *)gWorld->fig80[0])->notPartyIndex;
+            partyIndex = ~((struct CurObj *)((struct Obj *)gWorld->fig[0]))->notPartyIndex;
             member = (struct PartyMember *)(gParty + partyIndex * 0x3C);
-            member->hp = gWorld->list58[partyIndex + 6]->hp;
-            member->bp = gWorld->list58[partyIndex + 6]->bp;
+            member->hp = ((struct WorldView *)gWorld)->list58[partyIndex + 6]->hp;
+            member->bp = ((struct WorldView *)gWorld)->list58[partyIndex + 6]->bp;
             if (member->hp == 0)
             {
                 member->hp = 1;
             }
-            if (gWorld->fig80[1] != 0)
+            if (((struct Obj *)gWorld->fig[1]) != 0)
             {
-                partyIndex = ~((struct CurObj *)gWorld->fig80[1])->notPartyIndex;
+                partyIndex = ~((struct CurObj *)((struct Obj *)gWorld->fig[1]))->notPartyIndex;
                 member = (struct PartyMember *)(gParty + partyIndex * 0x3C);
-                member->hp = gWorld->list58[partyIndex + 6]->hp;
-                member->bp = gWorld->list58[partyIndex + 6]->bp;
+                member->hp = ((struct WorldView *)gWorld)->list58[partyIndex + 6]->hp;
+                member->bp = ((struct WorldView *)gWorld)->list58[partyIndex + 6]->bp;
                 if (member->hp == 0)
                 {
                     member->hp = 1;
@@ -576,7 +578,7 @@ void state_menu_open_wait(struct Owner *owner)
  * cycle (state3A4) first when unk290 is set. */
 void set_text_ptrs(u32 entry)
 {
-    if (gWorld->unk290 != 0)
+    if (((struct WorldView *)gWorld)->unk290 != 0)
     {
         gWorld->state3A4 = 0;
     }
@@ -611,14 +613,14 @@ u32 next_text_id(void)
     /* the text just taken was the second one */
     if (gWorld->state3A4 == 2)
     {
-        if (gWorld->unk33E <= 1)
+        if (gWorld->cursorB33E <= 1)
         {
             if (text == gLangTextA[gSys.lang])
             {
                 text = gLangTextB[gSys.lang];
             }
         }
-        if (gWorld->curObj->notPartyIndex == ~1)
+        if (((struct CurObj *)gWorld->active)->notPartyIndex == ~1)
         {
             text = ((u32 *)text)[gWorld->unk3A5 + 8];
         }
@@ -658,7 +660,7 @@ u8 world_list_idle(void)
     }
     /* the slot table, four slots per pass */
     i = 0;
-    slot = &gWorld->list58[0];
+    slot = &((struct WorldView *)gWorld)->list58[0];
     for (; i < 8; i += 4)
     {
         if (slot[0]->unk111 & 1)
@@ -789,7 +791,7 @@ void state_marker_show(struct Owner *owner)
     }
     else if (!is_state_busy())
     {
-        struct Obj *hero = gWorld->list58[gWorld->hero33F + 6];
+        struct Obj *hero = ((struct WorldView *)gWorld)->list58[gWorld->hero33F + 6];
         /* the hero's body, at Obj + 8 */
         struct Pos38 *pose = (struct Pos38 *)((u8 *)hero + 8);
         struct Sprite *marker;
@@ -843,7 +845,7 @@ void state_marker_reset(struct Owner *owner)
     else
     {
         obj_detach_active(owner->sprite);
-        sprite_set_action((u8 *)gWorld->list58[gWorld->hero340 + 6] + 8,
+        sprite_set_action((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero340 + 6] + 8,
                           gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
         owner->timer = 0x10;
         owner->state = state_marker_place_hero;
@@ -865,7 +867,7 @@ void state_marker_place_hero(struct Owner *owner)
     }
     else
     {
-        struct Obj *hero = gWorld->list58[gWorld->hero340 + 6];
+        struct Obj *hero = ((struct WorldView *)gWorld)->list58[gWorld->hero340 + 6];
         /* the hero's body, at Obj + 8 */
         struct Pos38 *pose = (struct Pos38 *)((u8 *)hero + 8);
         struct Sprite *marker = owner->sprite;
@@ -919,7 +921,7 @@ void state_marker_text_place(struct Owner *owner)
     else
     {
         /* the hero's body, at Obj + 8 */
-        struct Owner *body = (struct Owner *)((u8 *)gWorld->list58[gWorld->hero33F + 6] + 8);
+        struct Owner *body = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero33F + 6] + 8);
         struct Sprite *marker = owner->sprite;
         s32 keep;
         s32 x;
@@ -983,7 +985,7 @@ void state_marker_gfx_place(struct Owner *owner)
     }
     else
     {
-        struct Obj *hero = gWorld->list58[gWorld->hero340 + 6];
+        struct Obj *hero = ((struct WorldView *)gWorld)->list58[gWorld->hero340 + 6];
         /* the hero's body, at Obj + 8 */
         struct Pos38 *pose = (struct Pos38 *)((u8 *)hero + 8);
         struct Sprite *marker = owner->sprite;
@@ -1041,7 +1043,7 @@ void state_hero_anim_notify(struct Owner *owner)
         s32 newFlags;
 
         obj_release_node(owner->sprite);
-        hero = (struct Owner *)((u8 *)gWorld->list58[gWorld->hero340 + 6] + 8);
+        hero = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero340 + 6] + 8);
         sprite_set_action(hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
         spriteFlags = hero->sprite->flags;
         newFlags = ~6;
@@ -1063,11 +1065,11 @@ void state_hero_anim_when_active(struct Owner *owner)
     struct Owner *body;
 
     heroIndex = gWorld->hero340;
-    body = (struct Owner *)((u8 *)gWorld->list58[heroIndex + 6] + 8);
+    body = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->list58[heroIndex + 6] + 8);
     if ((body->sprite->flags & 8) != 0)
     {
         sprite_set_action(body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
-        body = (struct Owner *)((u8 *)gWorld->list58[gWorld->hero33F + 6] + 8);
+        body = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero33F + 6] + 8);
         sprite_set_action(body, 3, 0, 0);
         ((struct MsBits *)&body->sprite->flags)->mode = 1;
         owner->state = state_hero_sprite_check;
@@ -1091,8 +1093,8 @@ void state_heroes_anim_stop(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        sprite_set_action((u8 *)gWorld->list58[gWorld->hero33F + 6] + 8, -1, -1, 0);
-        sprite_set_action((u8 *)gWorld->list58[gWorld->hero340 + 6] + 8, -1, -1, 0);
+        sprite_set_action((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero33F + 6] + 8, -1, -1, 0);
+        sprite_set_action((u8 *)((struct WorldView *)gWorld)->list58[gWorld->hero340 + 6] + 8, -1, -1, 0);
         flags = gWorld->flags0B;
         mask = ~1;
         mask &= flags;
@@ -1147,18 +1149,18 @@ void state_menu_build(struct Owner *owner)
         } while (1);
 
         menu = (struct Sprite *)spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
-        gWorld->menu368 = menu;
+        ((struct WorldView *)gWorld)->menu368 = menu;
         sprite_entry_update((struct SpriteEnt *)menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
         menu->unk0E = 0;
         ((struct MsBits *)&menu->flags)->b4 = 1;
         bgMask = 0xFFFF;
-        heroMask = gWorld->fig80[0]->link->unk14;
+        heroMask = ((struct Obj *)gWorld->fig[0])->link->unk14;
         menuMask = menu->unk14;
-        if (gWorld->fig80[1] != 0)
+        if (((struct Obj *)gWorld->fig[1]) != 0)
         {
-            objMask = ~(gWorld->fig80[1]->link->unk14 | heroMask | menuMask);
+            objMask = ~(((struct Obj *)gWorld->fig[1])->link->unk14 | heroMask | menuMask);
         }
         else
         {
@@ -1185,7 +1187,7 @@ void state_menu_slide_in(struct Owner *owner)
     }
     else
     {
-        struct Sprite *menu = gWorld->menu368;
+        struct Sprite *menu = ((struct Sprite *)gWorld->marker368);
         s32 newY;
 
         newY = *(u16 *)&menu->y + 0x10;
@@ -1216,7 +1218,7 @@ void state_menu_alloc_scene(struct Owner *owner)
     }
     else
     {
-        struct World *world = gWorld;
+        struct WorldView *world = (struct WorldView *)gWorld;
         u32 heroIdx;
         struct Obj *hero;
         struct Pos38 *pose;

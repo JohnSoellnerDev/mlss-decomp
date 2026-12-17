@@ -18,6 +18,9 @@
 #include "menu/result_screen.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -81,7 +84,7 @@ struct ListNode
     u32 unk4;
 };
 
-struct World
+struct WorldView
 {
     u8 filler0[0x07];
     u8 digitCtr;
@@ -121,7 +124,6 @@ struct WorldDigitBits
     u8 digitHi : 3;
 };
 
-extern struct World *gWorld;
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue (a u8 * to the next free entry). */
@@ -239,7 +241,7 @@ struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 m
     u32 valueBcd;
     u32 statBcd;
 
-    entry = (struct DisplayEntry *)list_add_task((struct TaskNode **)gWorld->list48, state_display_entry_draw);
+    entry = (struct DisplayEntry *)list_add_task((struct TaskNode **)((struct WorldView *)gWorld)->list48, state_display_entry_draw);
     sub = (struct DisplaySub *)sprite_node_alloc_default();
     valueBcd = to_bcd(value);
     statBcd = to_bcd(stat);
@@ -339,9 +341,9 @@ void state_display_entry_draw(struct DisplayEntry *entry)
             {
                 drawW = limit;
             }
-            if (*(u16 *)((u8 *)gWorld + 0x2D4) != pos)
+            if (gWorld->timer2D4 != pos)
             {
-                *(u16 *)((u8 *)gWorld + 0x2D4) = pos;
+                gWorld->timer2D4 = pos;
             }
         }
         if (dataY < (s32)splitTop)
@@ -437,7 +439,7 @@ void state_create_display_entries(struct Owner *owner)
         gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
             (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0x6C, 0x5A, 0x6C, 0x70, -1234);
         n++;
-        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->coinGain, *(u16 *)(gParty + 0x88), -2,
+        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
             (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     else
@@ -460,7 +462,7 @@ void state_create_display_entries(struct Owner *owner)
                 (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0x6C, 0x5A, 0x6C, 0x70, -1234);
             n++;
         }
-        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->coinGain, *(u16 *)(gParty + 0x88), -2,
+        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
             (HalfArg){ 0 }, (HalfArg){ 0x3C }, (HalfArg){ 0x3C }, (HalfArg){ 0x14 }, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     owner->timer = 0;
@@ -499,7 +501,7 @@ void obj_apply_world_mode(struct Figure *fig)
         return;
     if ((fig->ctrl & 6) != 2)
         return;
-    modeBits = ((u32)gWorld->spriteMode) << 28;
+    modeBits = ((u32)((struct WorldView *)gWorld)->spriteMode) << 28;
     lowNibble = modeBits >> 28;
     action = 3;
     action &= lowNibble;
@@ -560,7 +562,7 @@ static inline void party_add_score(struct Figure *fig)
     struct PartyMember *m;
 
     m = &((struct PartyMember *)gParty)[~fig->anim];
-    m->exp += *(u16 *)((u8 *)gWorld + 0x16);
+    m->exp += gWorld->expGain;
     if (m->exp > 999999U)
     {
         m->exp = 999999;
@@ -673,7 +675,7 @@ void state_result_wait_confirm(struct Owner *owner)
         if (((gSys.keys[1].pressed ^ 1) & 1) == 0)
         {
             party_coins = (u16 *)(gParty + 0x88);
-            *party_coins += *(u16 *)((u8 *)gWorld + 0x18);
+            *party_coins += gWorld->unk18;
             if (*party_coins > 9999)
                 *party_coins = 9999;
             for (i = 0; i < 2; i++)
@@ -719,25 +721,25 @@ void state_assign_figure(struct Owner *owner)
             continue;
         clear_map_rect(gWorld->slot4, 0, 0, 0, 0x1E, 0x14);
         clear_map_rect(gWorld->slot4, 1, 0, 0, 0x1E, 0x14);
-        if (gWorld->menuObj != 0)
+        if (((void *)gWorld->marker368) != 0)
         {
-            obj_release_node(gWorld->menuObj);
-            gWorld->menuObj = 0;
+            obj_release_node(((void *)gWorld->marker368));
+            ((struct WorldView *)gWorld)->menuObj = 0;
         }
-        if (gWorld->obj36C != 0)
+        if (((void *)gWorld->obj36C) != 0)
         {
-            obj_release_node(gWorld->obj36C);
-            gWorld->obj36C = 0;
+            obj_release_node(((void *)gWorld->obj36C));
+            ((struct WorldView *)gWorld)->obj36C = 0;
         }
         if (gWorld->digitObj != 0)
         {
             gWorld->digitObj->unk4 = 0;
             gWorld->digitObj = 0;
         }
-        if (gWorld->scrollObj != 0)
+        if (gWorld->scrollObj37C != 0)
         {
-            obj_release(gWorld->scrollObj);
-            gWorld->scrollObj = 0;
+            obj_release(gWorld->scrollObj37C);
+            gWorld->scrollObj37C = 0;
         }
         if (gWorld->spriteChain != 0)
         {

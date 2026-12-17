@@ -21,6 +21,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -85,7 +88,6 @@ struct Actor
 typedef s32 (*MathFunc)(s32, s32);
 
 extern const u8 gAnim284[];
-extern u8 *gWorld;
 
 struct WorldSlots
 {
@@ -850,9 +852,9 @@ void wait_then_act5_b(struct Actor *obj)
  */
 s32 dispatch_slot_by_flags(struct Actor *hero)
 {
-    if ((gWorld[0xC] & 0x80) != 0)
+    if ((gWorld->flagsC & 0x80) != 0)
     {
-        if ((gWorld[0xC] & 0x10) != 0)
+        if ((gWorld->flagsC & 0x10) != 0)
         {
             if ((hero->data->unk11E & 0x400) != 0)
                 return dispatch_slot_random_jump_b(hero);
@@ -866,7 +868,7 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
             return hold_decay_dispatch_slot_pause_jump(hero);
         return random_jump_dispatch_slot_random_jump(hero);
     }
-    if ((gWorld[0xC] & 0x10) != 0)
+    if ((gWorld->flagsC & 0x10) != 0)
     {
         if ((hero->data->unk11E & 0x400) != 0)
             return dispatch_slot_list((struct HoldActor *)hero);
@@ -956,7 +958,7 @@ void slot_wait_then_resume(struct Actor *hero)
  */
 s32 setup_slot_by_flags(struct Actor *hero)
 {
-    if ((gWorld[0xC] & 0x80) != 0)
+    if ((gWorld->flagsC & 0x80) != 0)
     {
         if ((hero->data->unk11E & 0x400) != 0)
             return charge_release_setup_slot_state((struct Obj *)hero);
@@ -1150,7 +1152,7 @@ void hold_then_orbit(struct Actor *obj)
     {
         if (obj->data->kind == 0x1E)
         {
-            if ((gWorld[9] & 0xF0) == 0x10)
+            if ((gWorld->unk9 & 0xF0) == 0x10)
             {
                 sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;

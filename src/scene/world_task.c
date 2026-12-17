@@ -16,6 +16,9 @@
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "struct/world.h"
+
+extern struct World *gWorld;
 
 extern struct Sys gSys;
 
@@ -42,7 +45,6 @@ extern const u8 gEffectIndexTable[];
 void mt19937_seed(u32 state, u32 seed);
 
 
-extern u8 *gWorld;
 extern u8 *gMemRoutines;
 extern void (*gUnk_03000FE0)(void);
 void vcount_store(u8 *out);
@@ -240,7 +242,7 @@ void owner_release(u8 *owner, u32 mode)
     ((struct TaskOwner *)owner)->type = (void *)gTypeB;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
-    if (gWorld != NULL)
+    if (((u8 *)gWorld) != NULL)
     {
         release_timer_tiles();
         world = WORLD;
@@ -255,14 +257,14 @@ void owner_release(u8 *owner, u32 mode)
                 obj = *(u8 **)obj;
             } while (obj != NULL);
         }
-        if (WORLD->taskState != NULL)
-            free_task_state(WORLD->taskState, 3);
-        if (WORLD->mapObj != NULL)
-            destroy_map_obj(WORLD->mapObj, 3);
-        if (WORLD->menuObj != NULL)
-            menu_obj_free(WORLD->menuObj, 3);
-        if (WORLD->slotBlocks != NULL)
-            restore_display(WORLD->slotBlocks, 3);
+        if (((void *)gWorld->cur) != NULL)
+            free_task_state(((void *)gWorld->cur), 3);
+        if (gWorld->focus24C != NULL)
+            destroy_map_obj(gWorld->focus24C, 3);
+        if (((void *)gWorld->menu248) != NULL)
+            menu_obj_free(((void *)gWorld->menu248), 3);
+        if (gWorld->slot4 != NULL)
+            restore_display(gWorld->slot4, 3);
         if (WORLD->objHook != NULL)
             reset_obj_hook(WORLD->objHook, 3);
         scroll = gUnk_02000010;
@@ -274,8 +276,8 @@ void owner_release(u8 *owner, u32 mode)
         *scroll++ = 0;
         *scroll++ = 0;
         *scroll++ = 0;
-        heap_free(gWorld);
-        gWorld = NULL;
+        heap_free(((u8 *)gWorld));
+        ((u8 *)gWorld) = NULL;
         run_pending_obj_callbacks();
     }
     if (gWorkBuf != NULL)
@@ -305,18 +307,18 @@ void world_init(void)
     s32 i;
     struct WorldUnk2D8 *hdr;
 
-    gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorld, 0x3A8);
+    ((u8 *)gWorld) = heap_alloc_raw(0, 0x3A8, gWorldTag);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, ((u8 *)gWorld), 0x3A8);
     WORLD->unk2D8 = (struct WorldUnk2D8 *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, 0x8E5C, gEffectTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, 0x8E5C);
-    WORLD->unk2D8->unk6 = 0xFFFE;
-    WORLD->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
+    ((struct WorldUnk2D8 *)gWorld->oldEffect)->unk6 = 0xFFFE;
+    gWorld->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
     for (i = 0; i < 8; i++)
         WORLD->parts[i] = (struct WorldPart *)(gWorkBuf + i * 0x130);
     WORLD->state = task_init_sprites;
     gUnk_03000FE0 = world_tick;
-    hdr = WORLD->unk2D8;
+    hdr = ((struct WorldUnk2D8 *)gWorld->oldEffect);
     WORLD->unk2B6 = hdr->unk0;
     WORLD->unk2B9 = hdr->unk5_2;
     WORLD->unk2B8 = hdr->unk2;
@@ -344,11 +346,11 @@ void world_main_frame(void)
     vcount_store(&vcount);
     poll_keys();
     WORLD_SYS->busy79 = 1;
-    if (gSys.keys[0].pressed & WORLD->buzzKeys)
+    if (gSys.keys[0].pressed & gWorld->unk2B4)
         set_slot_value(SE_KEY_BLOCKED, -1);
-    if ((WORLD->flags2C1 & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
+    if ((gWorld->flags2C1 & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
         set_slot_value(SE_KEY_BLOCKED, -1);
-    gWorld[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
+    ((u8 *)gWorld)[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
     if (gSys.palMask != 0 && WORLD->holdTimer != 0)
     {
         WORLD->holdTimer--;
@@ -357,10 +359,10 @@ void world_main_frame(void)
         else if (gSys.oamHold)
             return;
     }
-    if (WORLD->mapObj != NULL)
-        sync_obj_impulse(WORLD->mapObj);
-    if (WORLD->slotBlocks != NULL)
-        free_slot_blocks(WORLD->slotBlocks);
+    if (gWorld->focus24C != NULL)
+        sync_obj_impulse(gWorld->focus24C);
+    if (gWorld->slot4 != NULL)
+        free_slot_blocks(gWorld->slot4);
     sprite_frame_update();
     run_task_list(&WORLD->taskLists[0]);
     update_sprite_list();
@@ -383,7 +385,7 @@ void world_main_frame(void)
     WORLD_SYS->oamCur = emit_active_parts_oam(WORLD_SYS->oamCur);
     update_obj_list();
     update_slot_sprites();
-    if (WORLD->paused == 0)
+    if (gWorld->flag2F8 == 0)
     {
         struct WorldPart **parts;
         u16 scale;
@@ -392,7 +394,7 @@ void world_main_frame(void)
         bit = gSys.keys[1].pressed & 1;
         WORLD->keyBit0 = bit;
         WORLD->keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
-        if (WORLD->unk7C->unkEC == -2)
+        if (((struct WorldUnk7C *)gWorld->active)->unkEC == -2)
         {
             u32 tmp = WORLD->keyBit0;
 
@@ -420,7 +422,7 @@ void world_main_frame(void)
             parts[7]->gfx->scale = scale;
         WORLD->state(&WORLD->stateTask);
         update_active_objs();
-        WORLD->frameCount++;
+        gWorld->word2B0++;
     }
     run_task_list(&WORLD->taskLists[3]);
     refresh_sprite_display(vcount);
@@ -441,13 +443,13 @@ void world_tick(void)
     void (*state)(u8 *);
 
     vcount_store(&vcount);
-    world = gWorld;
+    world = (u8 *)gWorld;
     stateObj = world + 0x20;
     state = *(void (**)(u8 *))(world + 0x24);
     state(stateObj);
-    run_task_list(gWorld + 0x4C);
+    run_task_list(((u8 *)gWorld) + 0x4C);
     refresh_sprite_display(vcount);
-    if (*(u32 *)(gWorld + 0x24C) != 0)
+    if (*(u32 *)&gWorld->focus24C != 0)
     {
         gUnk_03000FE0 = world_main_frame;
     }
@@ -478,7 +480,7 @@ void owner_wait_entry(u8 *owner)
 
     if ((u8)world_entry_ready() == 0)
     {
-        entryRec = *(u8 **)(gWorld + 0x2D8);
+        entryRec = ((u8 *)gWorld->oldEffect);
         entryType = entryRec[3];
         level = ((s8 *)entryRec)[3];
         if (level > 0)
@@ -491,7 +493,7 @@ void owner_wait_entry(u8 *owner)
         }
         else
         {
-            entryRec = *(u8 **)(gWorld + 0x2D8);
+            entryRec = ((u8 *)gWorld->oldEffect);
             if (((s8 *)entryRec)[3] == 0)
             {
                 slot_reset(1);
