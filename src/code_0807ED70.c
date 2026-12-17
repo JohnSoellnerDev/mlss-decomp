@@ -121,7 +121,7 @@ struct SysHalves
 };
 
 extern u8 gUnk_02000080[];
-u8 sub_obj_running(void *obj);
+u32 sub_obj_running(struct MenuTable *menu);
 void obj_draw_tile_rows(void *disp, void *rows, void *palette, u32 res, u32 height, u32 p30, u32 zero);
 
 static inline __typeof__((void *)gWorld->menu248) get_world_display(void)
@@ -136,7 +136,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
     if (gWorld->flagsC.byte & 4)
     {
-        if (sub_obj_running((void *)gWorld->menu248) == 1)
+        if ((u8)sub_obj_running((void *)gWorld->menu248) == 1)
         {
             u16 savedFrames = ((struct DispObj *)((void *)gWorld->menu248))->unk34;
 
