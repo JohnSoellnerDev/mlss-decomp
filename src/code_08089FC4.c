@@ -16,8 +16,8 @@
 
 struct PartnerObj;
 
-u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
+u32 lookup_link_slot();
+u32 lookup_part();
 void motion_timed(struct ActorObj *obj, u32 kind, u32 value);
 void on_arrive(struct ActorObj *obj);
 void spawn_pose_child(struct ActorObj *obj);
@@ -28,8 +28,8 @@ void obj_stop(struct ActorObj *obj);
 void start_jump(struct ActorObj *obj);
 void approach_target(struct ActorObj *obj);
 s32 move_step(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 query_contact(struct ActorObj *obj, u32 other, u32 kind);
+u32 lookup_slot();
+u32 query_contact();
 void fly_step_cull(struct ActorObj *obj);
 
 void timed_move_3800(struct ActorObj *obj);

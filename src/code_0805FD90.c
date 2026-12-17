@@ -347,7 +347,7 @@ void obj_drift_slow(struct ActorObj *obj)
    Otherwise it passes query_contact's code back unchanged. */
 s32 obj_query_part_settle(struct ActorObj *obj, struct Actor *other, u32 kind)
 {
-    s32 contact = query_contact((struct Actor *)obj, other, kind);
+    s32 contact = query_contact(obj, other, kind);
     s32 result;
 
     if (contact == 0)

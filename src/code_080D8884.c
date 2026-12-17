@@ -79,7 +79,7 @@ extern struct World *gWorld;
 extern u8 gRoom149Layer0[];
 extern u8 gText[];
 
-u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
+u32 lookup_link_slot();
 u8 step_motion(struct ActorObj *obj);
 void step_motion_checked(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);

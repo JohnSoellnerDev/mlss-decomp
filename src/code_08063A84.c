@@ -40,14 +40,14 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
 }
 
 void wait_for_index(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj);
+u32 query_contact();
 extern u8 gSys[];
 extern s32 gUnk_03000E40;
 extern s32 gUnk_03000E44;
 void obj_stop(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
 extern u32 gUnk_03000E18;
-u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
+u32 lookup_slot();
 u32 mt19937_next(void);
 
 void obj_poll_anim(struct ActorObj *obj)

@@ -30,7 +30,7 @@ extern u8 gUnk_02000460[];
 extern u8 gSys[];
 extern struct TileMap *gModelCtx;
 
-u32 query_contact(struct Part *obj);
+u32 query_contact();
 void wait_for_index(struct Part *obj);
 
 

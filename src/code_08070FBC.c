@@ -21,14 +21,14 @@ extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 
 void wait_for_index(struct WaveObj *obj);
-u32 query_contact(struct WaveObj *obj);
-u32 lookup_link_slot(struct Actor *a, struct Actor *b);
+u32 query_contact();
+u32 lookup_link_slot();
 u32 mt19937_next(void);
 
 extern const u8 gStepSequenceTable[];
 extern u32 gUnk_03000E3C;
 extern struct WaveWorld *gWorld;
-u32 lookup_slot(struct WaveObj *obj);
+u32 lookup_slot();
 void on_arrive(struct WaveObj *obj);
 
 /* Queues the wave object's next step, obj_motion_start_23 (its motion start), and returns 1 (step done). */
@@ -637,7 +637,7 @@ void wait_slot_then_place(struct WaveObj *obj)
    its owner to wait_for_index. Returns the slot otherwise. */
 u32 obj_cb_link_or_wait(struct WaveObj *obj, struct Actor *b)
 {
-    u32 slot = lookup_link_slot((struct Actor *)obj, b);
+    u32 slot = lookup_link_slot(obj, b);
 
     if (slot == 0)
     {

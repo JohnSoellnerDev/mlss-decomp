@@ -12,10 +12,10 @@
 #include "struct/actor_part.h"
 
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot(struct Actor *obj, struct Actor *partner);
+u32 lookup_slot();
 void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
-u32 query_contact(struct ActorObj *obj);
+u32 query_contact();
 
 
 void on_arrive(struct ActorObj *obj);
@@ -141,7 +141,7 @@ void obj_pose_active_effect_b(struct ActorObj *obj)
    obj_place_sprite_finish_b and returns 0. */
 u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj, struct Actor *partner)
 {
-    u32 slot = lookup_slot((struct Actor *)obj, partner);
+    u32 slot = lookup_slot(obj, partner);
 
     if (slot != 0)
     {

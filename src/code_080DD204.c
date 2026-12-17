@@ -44,7 +44,7 @@ void set_motion_offsets(struct ActorObj *obj, u32 offsets);
 extern u8 *gParty;
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-u32 lookup_slot(struct ActorObj *obj, u32 slot, ...);
+u32 lookup_slot();
 
 static inline void pose_set_mode_one(struct ActorObj *obj)
 {

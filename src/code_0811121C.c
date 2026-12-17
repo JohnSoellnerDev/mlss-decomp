@@ -25,8 +25,8 @@ void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
 void set_motion_from_value(struct ActionObj *obj, s32 value);
 u8 candidates_advance_progress(struct ActionObj *obj);
-u32 lookup_part(struct ActionObj *obj);
-u32 lookup_link_slot(struct Actor *a, struct Actor *b);
+u32 lookup_part();
+u32 lookup_link_slot();
 
 /*
  * One frame of the object's throw: it flies along a parabola from (unk1C, unk1E), speeding up
@@ -414,7 +414,7 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
  * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
 u32 obj_lookup_link_or_move(struct ActionObj *obj, struct Actor *b)
 {
-    register u32 slot asm("r4") = lookup_link_slot((struct Actor *)obj, b);
+    register u32 slot asm("r4") = lookup_link_slot(obj, b);
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);

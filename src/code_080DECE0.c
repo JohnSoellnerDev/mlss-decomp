@@ -240,8 +240,8 @@ extern u8 gUnk_02000460[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 
 void wait_for_index(struct ActorObj *obj);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
+u32 lookup_part();
+u32 lookup_link_slot();
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void on_arrive(struct ActorObj *obj);
 extern u8 *gWorld;

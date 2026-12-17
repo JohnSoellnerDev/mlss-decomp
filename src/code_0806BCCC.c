@@ -31,11 +31,11 @@ static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *chil
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
+u32 lookup_slot();
 void obj_stop(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 query_contact(struct ActorObj *obj, struct ActorObj *other, u32 arg);
+u32 query_contact();
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
 

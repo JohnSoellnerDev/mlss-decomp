@@ -23,8 +23,8 @@
 #define CHILD_SEQ_STEP_SPAWN 0x00 /* obj_respawn_child_6 */
 #define CHILD_SEQ_STEP_MOVE 0x10  /* obj_respawn_child_7_move */
 
-u32 lookup_slot(struct ActorObj *obj);
-u32 lookup_link_slot(struct ActorObj *obj);
+u32 lookup_slot();
+u32 lookup_link_slot();
 void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 void on_arrive(struct ActorObj *obj);

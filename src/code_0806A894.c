@@ -16,10 +16,10 @@ extern u32 gUnk_03000E3C;
 
 u32 mt19937_next(void);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj, u32 a, u32 b);
+u32 lookup_slot();
+u32 lookup_part();
+u32 lookup_link_slot();
+u32 query_contact();
 void wait_for_index(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
 

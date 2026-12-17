@@ -342,7 +342,7 @@ u32 obj_query_contact_step(struct Obj *obj, struct Actor *other, u32 kind)
     u32 contact;
     s32 dist;
 
-    contact = query_contact((struct Actor *)obj, other, kind);
+    contact = query_contact(obj, other, kind);
     if (contact != 0)
     {
         return contact;
@@ -409,7 +409,7 @@ u32 obj_link_flag_set(struct Obj *obj, struct Obj *other)
     u32 slot;
     u8 *scene;
 
-    slot = lookup_link_slot((struct Actor *)obj, (struct Actor *)other);
+    slot = lookup_link_slot(obj, other);
     if (slot == 0)
     {
         scene = (u8 *)other->scene;

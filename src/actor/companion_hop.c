@@ -279,7 +279,7 @@ void apply_velocity_step(struct HeroBody *body)
    cleared, and it leaves the object list. Returns 0 in either case. */
 u32 try_lookup_slot(struct HeroBody *body, struct Actor *arg)
 {
-    u32 found = lookup_slot((struct Actor *)body, arg);
+    u32 found = lookup_slot(body, arg);
 
     if (found == 0)
     {

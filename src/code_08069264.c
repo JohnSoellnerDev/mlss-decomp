@@ -14,7 +14,7 @@
 
 void wait_for_index(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind);
+u32 lookup_part();
 u32 mt19937_next(void);
 extern u32 gUnk_03000E3C;
 
@@ -251,7 +251,7 @@ u32 actor_link_owner_scroll(struct ActorObj *obj)
 /* Looks up obj's part. If there is none, obj goes to actor_fire_event_idle and 0 is returned. */
 u32 actor_lookup_part_then_idle(struct ActorObj *obj, struct Actor *partner, u32 kind)
 {
-    u32 part = lookup_part((struct Actor *)obj, partner, kind);
+    u32 part = lookup_part(obj, partner, kind);
 
     if (part == 0)
     {

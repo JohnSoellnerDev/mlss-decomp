@@ -137,7 +137,7 @@ void obj_wait_timer_sprite_notify(struct ActorObj *obj)
    has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
 u32 obj_try_link_slot(struct ActorObj *obj, struct ActorObj *partner)
 {
-    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)partner);
+    u32 found = lookup_slot(obj, partner);
 
     if (found != 0)
     {

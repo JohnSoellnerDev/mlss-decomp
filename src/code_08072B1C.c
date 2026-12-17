@@ -24,7 +24,7 @@ extern struct ActorWorld *gWorld;
 extern u16 gUnk_03000E80[];
 extern u16 gUnk_03000E98[];
 
-u32 lookup_link_slot(struct ActorObj *obj);
+u32 lookup_link_slot();
 u32 mt19937_next(void);
 void wait_for_index(struct ActorObj *obj);
 

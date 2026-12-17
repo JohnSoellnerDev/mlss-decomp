@@ -16,7 +16,7 @@
 extern u32 gUnk_03000E3C;
 extern struct WaveWorld *gWorld;
 
-u32 lookup_link_slot(struct WaveObj *obj);
+u32 lookup_link_slot();
 u32 mt19937_next(void);
 
 /*

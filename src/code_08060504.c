@@ -35,8 +35,8 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
 }
 
 void wait_for_index(struct ActorObj *obj);
-u32 lookup_link_slot(struct ActorObj *obj);
-s32 query_contact(struct ActorObj *obj);
+u32 lookup_link_slot();
+s32 query_contact();
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 extern u32 gUnk_03000E3C;
 void on_arrive(struct ActorObj *obj);

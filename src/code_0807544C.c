@@ -31,10 +31,10 @@ static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *chil
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */
 
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj);
+u32 lookup_part();
+u32 lookup_link_slot();
 void on_arrive(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
+u32 lookup_slot();
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 s32 mt19937_next(void);
 

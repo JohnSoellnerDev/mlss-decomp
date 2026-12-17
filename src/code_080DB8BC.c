@@ -23,8 +23,8 @@ u32 rand_below(u32 n, u32 r);
 void move_step(s16 *x, s16 *y, s16 *h, s32 dX, s32 dY, s32 dH, s32 tempo);
 void on_arrive(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
+u32 lookup_part();
+u32 lookup_link_slot();
 void release_object_data(struct ActorPart *data);
 
 

@@ -20,8 +20,8 @@ struct PartnerObj;
 
 extern struct ActorCands *gWorld;
 
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj);
+u32 lookup_part();
+u32 lookup_link_slot();
 void on_arrive(struct ActorObj *obj);
 
 /* State: once obj's animation ends (pose flag 8), lifts it 12 px (posH += 0xC00), starts action 0xB

@@ -13,8 +13,8 @@
 #include "struct/actor_part.h"
 
 void wait_for_index(struct ActorObj *obj);
-u32 lookup_link_slot(struct ActorObj *obj);
-s32 query_contact(struct ActorObj *obj);
+u32 lookup_link_slot();
+s32 query_contact();
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 /* The effect object most recently started by effect_from_table_obj (kept by the pose and jump states). */
 extern u32 gUnk_03000E3C;

@@ -19,7 +19,7 @@
 // (read and cleared by start_motion).
 #define ACTOR_FLAG_ABS_TARGET 0x20
 
-s32 query_contact(struct ActorObj *obj, s32 a, s32 b);
+s32 query_contact();
 void wait_for_index(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 /* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */

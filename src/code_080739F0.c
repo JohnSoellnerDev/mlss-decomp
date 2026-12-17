@@ -24,7 +24,7 @@ extern u16 gUnk_03000E98[];
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
-u32 lookup_slot(struct ActorObj *obj);
+u32 lookup_slot();
 u32 mt19937_next(void);
 void on_arrive();
 
