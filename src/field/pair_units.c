@@ -1,57 +1,30 @@
+/* Pair unit setup: scripted poses, unit jumps and moves, and release of a unit's OAM blocks. */
+
 #include "global.h"
-#include "structs.h"
-#include "ram_routines.h"
 #include "struct/pair_sprite.h"
-#include "struct/sprite_mode12.h"
-#include "struct/oam_shadow.h"
-#include "field/hit_block.h"
-#include "field/map_loader.h"
-#include "field/obj_boxes.h"
+#include "struct/bits35_b.h"
+#include "structs.h"
+#include "field/obj_flags.h"
+#include "gfx/sprite_parts.h"
+#include "hero/hero_follow.h"
+#include "system/agb_main.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_collision.h"
-#include "field/obj_entry_update.h"
-#include "field/obj_flags.h"
 #include "field/obj_motion.h"
-#include "field/pair_steps.h"
-#include "field/pair_units.h"
-#include "gfx/sprite_parts.h"
-#include "gfx/triangle_raster.h"
-#include "hero/hero_follow.h"
-#include "menu/menu_objects.h"
-#include "scene/scene_obj.h"
-#include "scene/scene_obj_state.h"
-#include "system/agb_main.h"
-#include "text/text_window.h"
-#include "effect/effect_state.h"
-#include "field/pair_sub_actions.h"
-#include "scene/entity_update.h"
-#include "scene/scene_sprites.h"
-#include "struct/sys.h"
-#include "scene/scene_modes.h"
-#include "system/link_window.h"
 
-extern struct Sys gSys;
-
-struct Flag351Bits
+struct PairFrames
 {
-    u8 lo6 : 6;
-    u8 b6 : 1;
-    u8 rest : 1;
-};
-
-struct SubTable338
-{
-    u8 filler0[0x38];
-    s16 off38;
-    u8 filler3A[0x3C - 0x3A];
-    void (*func3C)(void *, u32);
-};
-
-struct SubTable80
-{
-    s16 off0;
-    u8 filler2[2];
-    void (*func4)(void *, u32);
+    u8 count;
+    u8 filler1;
+    u8 frame;
+    u8 filler3;
+    u16 keys4;
+    u8 filler6[0x10 - 0x6];
+    u8 cnt10;
+    u8 cnt11;
+    u8 filler12[0x16 - 0x12];
+    u8 lo16 : 7;
+    u8 bit16_7 : 1;
 };
 
 struct PairSub
@@ -124,12 +97,6 @@ struct PairSub
     struct PairSub *part388;
 };
 
-struct GfxTask
-{
-    u8 filler0[0x18];
-    const u8 *klass;
-};
-
 struct PairObj
 {
     u8 filler0[0x28 - 0x0];
@@ -177,83 +144,82 @@ struct PairObj
     void **slotRef31C;
 };
 
-/* Low byte of PairObj.word208. */
-struct Word208Bits
-{
-    u8 lo2 : 2;
-    u8 b2 : 1;
-    u8 rest : 5;
-} __attribute__((packed));
+extern const u8 gUnk_083A1538[];
+extern const u16 gUnk_083A1544[];
 
-/* PairSub+0x33C / +0x33D: bits 0-6 a signed index into PairObj.entries (-1: none). */
-struct EntryIndex7
+/* One frame of a scripted pose on `unit`: field355 / 4 picks a step of the byte script
+ * gUnk_083A1538. The step's low 7 bits index the (object id, sprite half6) pairs of gUnk_083A1544,
+ * moved on one pair for each step of field359's top 3 bits (the variant); the unit takes that id,
+ * its sprite reloads its record and gets the half6 value. A step with bit 7 set is the last one:
+ * it clears owner->byte290 and sets owner->byte246 bit 0; otherwise field355 counts on. */
+void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
 {
-    s8 idx : 7;
-    u8 rest : 1;
-} __attribute__((packed));
+    u8 step = gUnk_083A1538[unit->field355 / 4];
+    u32 last = step & 0x80;
+    u8 recA = unit->sprite->byte21;
+    u8 recB = unit->sprite->unk23;
+    u32 entry = step & 0x7F;
+    u16 id = gUnk_083A1544[entry + ((unit->field359 >> 5) << 1)];
+    obj_set_id((struct UnitObj *)unit, id);
+    obj_load_record((struct RecObj *)unit->sprite, recA, recB, (void (*)(void *, s32))0, 0);
+    unit->sprite->half6 = gUnk_083A1544[(entry + ((unit->field359 >> 5) << 1)) + 1];
+    if (last != 0)
+    {
+        owner->byte290 = 0;
+        ((struct Bit0Only *)&owner->byte246)->b0 = 1;
+    }
+    else
+    {
+        unit->field355++;
+    }
+}
 
-/* A byte of flags, bit by bit. */
-struct ByteBits
+/* Makes one brother of the pair jump (state 0x3E, like sub_08033BAC without the block check):
+   stops the pair's movement, sets flags210 bits 1-2 and flags351 bit 6, clears field23B and
+   mode352 bit 6, puts stateWord214 in mode 4, takes object id 0x1044 (the jump) with sprite mode 1
+   and plays sound 0x38. */
+void setup_sub_unit(struct PairObj *obj, struct PairSub *brother)
 {
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    ((struct Bits35B *)&brother->flags35B)->bit4 = 0;
+    brother->flags210 |= 2;
+    brother->flags210 |= 4;
+    brother->state = 0x3E;
+    ((struct Bits352 *)&brother->flags351)->bit6 = 1;
+    brother->field23B = 0;
+    ((struct Bits352 *)&brother->mode352)->bit6 = 0;
+    ((struct StateLo3 *)&brother->stateWord214)->lo3 = 4;
+    obj_set_id((struct UnitObj *)brother, 0x1044);
+    ((struct ModeBits12 *)&brother->sprite->flags12)->mode = 1;
+    set_slot_value(0x38, -1);
+}
+
+struct Flag351Bits
+{
+    u8 lo6 : 6;
     u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-/* PairObj.field2A9: bits 2-4 pick the sound in a gSlotValueTable row. */
-struct Field2A9Bits
-{
-    u8 lo2 : 2;
-    u8 slot : 3;
-    u8 b5 : 1;
-    u8 rest : 2;
-} __attribute__((packed));
-
-/* A 9-bit scroll offset in a halfword. */
-struct Ofs9
-{
-    u16 ofs : 9;
-    u16 rest : 7;
-} __attribute__((packed, aligned(2)));
-
-/* The parts of gSys used by update_obj_gfx_state. */
-struct SysRam
-{
-    u8 filler0[2];
-    u16 half2;
-    u8 filler4[0x80 - 0x4];
-    volatile struct OamShadow oam[128]; /* the OAM shadow (first bank) */
-    u8 filler480[0x884 - 0x480];
-    u32 word884;
-    struct ByteBits flags888;
-    u8 filler889[0x8C1 - 0x889];
-    u8 speed8C1;
+    u8 rest : 1;
 };
 
-struct SysGfx
+struct SubTable338
 {
-    u8 filler0[2];
-    u16 half2;
-    u8 filler4[0x80 - 0x4];
-    struct OamShadow oam[128];
-    u8 filler480[0x884 - 0x480];
-    u32 word884;
-    u8 flags888;
-    u8 filler889[0x8C1 - 0x889];
-    u8 speed8C1;
+    u8 filler0[0x38];
+    s16 off38;
+    u8 filler3A[0x3C - 0x3A];
+    void (*func3C)(void *, u32);
 };
 
-/* A vertex of the spinning point model drawn by update_obj_gfx_state (gUnk_03000D8C). */
-struct PointVertex
+struct SubTable80
 {
-    s16 x;
-    s16 y;
-    s16 z;
+    s16 off0;
+    u8 filler2[2];
+    void (*func4)(void *, u32);
+};
+
+struct GfxTask
+{
+    u8 filler0[0x18];
+    const u8 *klass;
 };
 
 extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in status359 bits 5-7 */
@@ -450,82 +416,3 @@ void release_unit(struct PairObj *obj, struct PairSub *unit)
         set_slot_value(0x49, noValue); /* plays sound 0x49 */
     }
 }
-
-extern u8 *gBgRequestPtr;
-extern const u8 gEntryUpdateTaskClass[];
-extern struct AnimGfx *gUnk_03000D88; /* the point model's bitmap */
-extern s16 (*gUnk_03000D8C)[3];   /* its 20 vertices, x y z */
-extern u8 *gUnk_03000D90;         /* its 26 faces, sorted by depth */
-extern s16 *gUnk_03000D94;        /* the depth of each face */
-extern u8 gUnk_03000D98;          /* rotation angles about x, y and z */
-extern u8 gUnk_03000D99;
-extern u8 gUnk_03000D9A;
-extern s16 gUnk_03000D9C;         /* scale */
-extern u8 gUnk_03000D9E;
-extern const u8 gPointModelAnimTag[];
-extern const u8 gPointModelVertsTag[];
-extern const u8 gPointModelOrderTag[];
-extern const u8 gPointModelDepthTag[];
-extern u16 gUnk_02000008;
-extern const u16 gGradientPaletteTable[];
-extern u16 gUnk_02000260[];
-extern const u16 gSlotValueTable[]; /* rows of 6 */
-extern u8 gUnk_02000080[];
-extern const s16 gPointModelVertices[][3];
-extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
-void cpu_set(const void *src, void *dst, u32 ctl);
-void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
-void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
-
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-
-/* Byte 0x20A of the pair: bits 5-6 say which unit an effect is pending for. */
-struct PairFlags20A
-{
-    u8 lo5 : 5;
-    u8 pending : 2;
-    u8 b7 : 1;
-};
-
-/* Byte 0xFC of the pair: bits 3-6 say what to undo before the next update. */
-struct PairModeFC
-{
-    u8 lo3 : 3;
-    u8 mode : 4;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-/* The unaligned script word at +7 of an effect table entry. */
-static inline u32 effect_entry_script(u8 *entry)
-{
-    return (entry[10] << 24) | (entry[9] << 16) | (entry[8] << 8) | entry[7];
-}
-
-/* One of the pair's two effect table entries (+0xE8, +0xEC), by byte offset. */
-static inline u8 *pair_effect_entry(u8 *obj, u32 ofs)
-{
-    u8 *table = obj + 0xE8;
-
-    return *(u8 **)(table + ofs);
-}
-
-/* Two halfwords of the pair that obj_update_entry copies each frame. */
-struct PairHalves
-{
-    u8 filler0[0x27A];
-    u16 h27A;
-    u8 filler27C[0x282 - 0x27C];
-    u16 h282;
-};
-
-/* PairSub byte 0x214, bits 0-2. */
-struct SubLo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
-void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
-extern u8 *gParty;
-extern u8 *gUnk_03000FC0;

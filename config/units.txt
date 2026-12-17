@@ -33,8 +33,7 @@
 0803A44C 0803AAF8 field/pair_state_4d_64
 0803AAF8 0803C438 field/pair_setup
 0803C438 0803DB20 field/pair_sub_actions
-0803DB20 0803DC9C code_0803DB20
-0803DC9C 0803E084 code_0803DC9C
+0803DB20 0803E084 field/pair_units
 0803E084 0803FECC field/obj_entry_update
 0803FECC 08044644 field/obj_motion
 08044644 08045AA8 field/obj_settle_on_tiles
