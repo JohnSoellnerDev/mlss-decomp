@@ -21,6 +21,7 @@
 #include "hero/world_mode.h"
 #include "struct/sys.h"
 #include "struct/actor.h"
+#include "hero/body_steps.h"
 
 extern struct Sys gSys;
 
@@ -92,56 +93,6 @@ static inline void pair_mode_set(u32 bits)
 static inline u32 pair_mode_other(u32 bits)
 {
     return (gWorld->mode.bits.m2 & ~bits) != 0;
-}
-
-/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
-static inline u32 pair_step_reached(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (HERO_WORK(a)->step <= x)
-    {
-        t = a->progress;
-        r = 1;
-        if (t >= x)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
-/* Progress at least lo and step length within hi (both clamped, lo at most hi). */
-static inline u32 pair_step_in_window(struct Actor *a, s32 lo, s32 hi)
-{
-    u32 r;
-    s32 t;
-
-    if (lo < 0)
-        lo = 0;
-    if (hi < 0)
-        hi = 0;
-    if (lo > 0x4000)
-        lo = 0x4000;
-    if (hi > 0x7FFF)
-        hi = 0x7FFF;
-    if (hi < lo)
-        lo = hi;
-    if (a->progress >= lo)
-    {
-        t = HERO_WORK(a)->step;
-        r = 1;
-        if (t <= hi)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
 }
 
 /* Soft frame values (0x66) for the three body chains, 6 for every listed sprite. */
@@ -248,7 +199,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
     if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
-    if (pair_step_reached(a_body, lead_far))
+    if (step_reached(a_body, lead_far))
     {
         if ((gWorld->flagsC.byte & 8) != 0)
             pair_frames_soft(a_body, b_body, partner);
@@ -257,7 +208,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
-    if (pair_step_in_window(a_body, lead_near, end))
+    if (step_in_window(a_body, lead_near, end))
     {
         u32 kind;
 
@@ -305,7 +256,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
     if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
-    if (pair_step_reached(a_body, end))
+    if (step_reached(a_body, end))
     {
         pair_mode_set(2);
         HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
@@ -343,7 +294,7 @@ after_zero:
     {
         s32 tmode = HERO_WORK(a_body)->timing >> 12;
 
-        if (tmode != 0 && pair_step_in_window(a_body, full, end))
+        if (tmode != 0 && step_in_window(a_body, full, end))
         {
             if (tmode == 2)
             {
@@ -362,7 +313,7 @@ after_zero:
         }
     }
 
-    if (pair_step_reached(a_body, 0x4000))
+    if (step_reached(a_body, 0x4000))
     {
         if (HERO_MODE_ACTIVE(a_body->mode))
         {
@@ -679,54 +630,6 @@ void hero_a_place_jump_arc(struct Actor *body)
 
 /* Actor.progress at which a jump lands. */
 #define STEP_LANDING 0x4000
-
-/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
-static inline u32 step_reached(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (HERO_WORK(a)->step <= x)
-    {
-        t = a->progress;
-        r = 1;
-        if (t >= x)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
-/* Progress at least lo and step length within hi (both clamped, lo at most hi). */
-static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
-{
-    u32 r;
-    s32 t;
-
-    if (lo < 0)
-        lo = 0;
-    if (lo > 0x4000)
-        lo = 0x4000;
-    if (hi > 0x7FFF)
-        hi = 0x7FFF;
-    if (hi < lo)
-        lo = hi;
-    if (a->progress >= lo)
-    {
-        t = HERO_WORK(a)->step;
-        r = 1;
-        if (t <= hi)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
 
 /* Slow frame values for the three body chains, 8 for every listed sprite. */
 static inline void frames_slow(struct Actor *a, struct Actor *b, struct Actor *partner)
