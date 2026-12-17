@@ -119,7 +119,7 @@ struct PairAnim
     struct PairAnimSrc *src10;
 };
 
-void obj_enter_stage3_unlink(void *sub);
+void obj_enter_stage3_unlink(struct UnitObj *obj);
 
 static inline u32 test_flag_level(void)
 {
