@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/enemy_fn.h"
 #include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/partner.h"
@@ -118,7 +119,6 @@ struct Enemy
 extern u8 gUnk_02000001[];
 void move_step_handler(void);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg zero);
-void setup_random_offset_state(void);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 extern const u8 gFrameAttrTable[];
 u32 mt19937_next(void);

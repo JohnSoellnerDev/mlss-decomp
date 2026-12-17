@@ -2,9 +2,7 @@
 #define GUARD_STRUCT_ENEMY_H
 
 #include "global.h"
-
-/* An enemy behaviour handler. */
-typedef void (*EnemyFn)();
+#include "struct/enemy_fn.h"
 
 struct Enemy
 {

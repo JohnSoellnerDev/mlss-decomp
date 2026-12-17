@@ -60,12 +60,9 @@ u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 
 void body_timer_tick(void *ctx, struct Enemy *ent, EnemyFn *out);
-void tick_body_timer(void *ctx, struct Enemy *ent, EnemyFn *out);
 void set_flags_1d6_copy(void *ctx, struct Enemy *obj, EnemyFn *out);
 void advance_handler_slot(void *ctx, struct Enemy *obj, EnemyFn *out);
-void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void move_step_handler(void *ctx, struct Enemy *obj, EnemyFn *out);
-void setup_random_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_pick_next_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_owner_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_handler_random_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
@@ -74,7 +71,6 @@ void obj_callback_apply_and_run(void *ctx, struct Enemy *obj, EnemyFn *slot);
 void setup_random_offset_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_handler_timed_callback(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_offset_target_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void move_handler_timed_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_random_offset_short(void *ctx, struct Enemy *obj, EnemyFn *out);
 void cpu_set(const void *src, void *dst, u32 ctl);
 

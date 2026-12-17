@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/enemy_fn.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/owner.h"
@@ -122,7 +123,7 @@ void run_state_handler(void);
 void tick_store(void);
 void start_z_move(struct Enemy *ent, s32 z, u32 a, u32 b, u32 c);
 void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
-void setup_random_offset_state(struct Owner *owner, struct Enemy *ent);
+void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
 void load_record_fields(struct Enemy *ent, u32 mode);
 void load_record_fields_scaled(struct Enemy *ent, u32 mode);
 void load_hit_box_words(struct Enemy *ent, u32 mode);

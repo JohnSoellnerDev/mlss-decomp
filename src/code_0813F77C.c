@@ -68,7 +68,7 @@ u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 
 
-void enemy_hop_fall_to_tile(u32 r0, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 /* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
    velocity, lands at the partner's height and turns ent to face the target. If ent is already level
@@ -88,7 +88,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     hop->hopStartDz = ent->unk18;
     if (ent->posZ + ent->unk18 <= partner->posZ + partner->unk18)
     {
-        *out = (EnemyFn)enemy_hop_fall_to_tile;
+        *out = enemy_hop_fall_to_tile;
         return;
     }
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -97,28 +97,28 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     case 0:
         if (ent->posY <= partner->posY)
         {
-            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            *out = enemy_hop_fall_to_tile;
             return;
         }
         break;
     case 1:
         if (ent->posX >= partner->posX)
         {
-            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            *out = enemy_hop_fall_to_tile;
             return;
         }
         break;
     case 2:
         if (ent->posY >= partner->posY)
         {
-            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            *out = enemy_hop_fall_to_tile;
             return;
         }
         break;
     case 3:
         if (ent->posX <= partner->posX)
         {
-            *out = (EnemyFn)enemy_hop_fall_to_tile;
+            *out = enemy_hop_fall_to_tile;
             return;
         }
         break;
@@ -157,10 +157,10 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     }
     obj_set_cell_coord((struct FieldObj *)ent, ((u32)ent->unk24 << 29) >> 30, 0);
     ent->sprite->animSpeed = rec[hop->index + 0x38];
-    *out = (EnemyFn)enemy_hop_land_next;
+    *out = enemy_hop_land_next;
 }
 
-void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     s32 h0;
@@ -173,7 +173,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     {
         ent->unk2F4 = 0;
         ent->unk2EC = ent->posZ + ent->unk18;
-        *out = (EnemyFn)enemy_hop_fall_to_tile;
+        *out = enemy_hop_fall_to_tile;
         return;
     }
     ent->posX += ent->vx;
@@ -503,15 +503,15 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     default:
         return;
     }
-    out[0] = (EnemyFn)enemy_hop_prepare_fall;
-    out[1] = (EnemyFn)enemy_hop_fall_to_tile;
+    out[0] = enemy_hop_prepare_fall;
+    out[1] = enemy_hop_fall_to_tile;
 }
 
 // Starts the enemy's fall after a hop: movement mode 1 with its falling cell (the movement cell
 // + 4), the falling flag (0x33E bit 3), the record's sprite value for its index (rec + 0x44), a
 // fall time picked at random from the record's 4 (rec + 0x48), the record's starting fall speed
 // (rec + 0x4C) and acceleration (rec + 0x54); then falls in enemy_hop_fall_then_next.
-void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 *rec;
     struct Sprite *sprite;
@@ -535,7 +535,7 @@ void enemy_hop_prepare_fall(u32 owner, struct Enemy *ent, EnemyFn *out)
 // Starts the enemy moving straight up or down to 0x3000 above the floor of the tile it is on (the
 // tile's upper floor when it has one), at one of the record's 4 speeds (rec + 0x58, picked at
 // random), with movement mode 4 and its movement cell; then goes on to enemy_after_fall_check_box.
-void enemy_hop_fall_to_tile(u32 r0, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 zero = 0;
     s32 floorH;
@@ -907,7 +907,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
                 ent->posY -= ent->vy;
                 ent->vx = -ent->vx;
                 ent->vy = -ent->vy;
-                *out = (EnemyFn)enemy_kick_after_probe;
+                *out = enemy_kick_after_probe;
                 return;
             }
         }
@@ -923,7 +923,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
                 pick = rand_below(4, mt19937_next());
                 wait->timerB = ((u16 *)timer_table)[pick + 0x14];
                 out[0] = (EnemyFn)tick_store;
-                out[3] = (EnemyFn)enemy_kick_after_probe;
+                out[3] = enemy_kick_after_probe;
                 return;
             }
             *out = (EnemyFn)enemy_start_approach;
@@ -940,7 +940,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
         pick = rand_below(4, mt19937_next());
         wait->timerB = ((u16 *)timer_table)[pick + 0x14];
         out[0] = (EnemyFn)tick_store;
-        out[3] = (EnemyFn)enemy_kick_after_probe;
+        out[3] = enemy_kick_after_probe;
     }
 }
 

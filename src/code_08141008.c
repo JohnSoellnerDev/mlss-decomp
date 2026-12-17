@@ -98,7 +98,6 @@ u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 void start_move_to_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 speed, ByteArg zero);
-void enemy_kick_after_probe(void);
 
 /* Enemy AI step: turn toward the active hero and walk to it at the variant's speed (or, if its
  * sensor already sees the hero, wait a random time and kick); once the walk ends, wait the

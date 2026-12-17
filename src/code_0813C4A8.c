@@ -63,14 +63,12 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-void setup_random_offset_state(void);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
-void link_to_owner_entry(void);
 struct FieldObj;
 void obj_set_stage(struct FieldObj *obj, u8 stage);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
@@ -495,7 +493,6 @@ void active_hit_state(struct Owner *owner, struct Enemy *ent, void **nextState)
     }
 }
 
-void move_handler_timed_settle(void);
 /* Steps the actor along the dominant axis towards the active partner (step_toward gives the
  * step). If the box the step sweeps (plus 16 pixels around) holds the partner, it steps anyway
  * only on an odd roll above 90, else sidesteps the same distance along the other axis, in a
@@ -1243,8 +1240,6 @@ void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
-void tick_body_timer(void);
-void move_toward_partner(void);
 /* Puts ent's child (its aim part) just outside ent, on the side ent's sector faces, and picks one of the
  * child's four modes and speeds at random. Its wait (waitTimes[pick]) runs first: with none the child's
  * next update runs at once, otherwise it moves toward its partner when the wait is over. */

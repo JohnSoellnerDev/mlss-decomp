@@ -2,6 +2,7 @@
 #define GUARD_ENEMY_ENEMY_MOTION_H
 
 #include "global.h"
+#include "struct/enemy_fn.h"
 
 struct Enemy;
 struct Box6;
@@ -195,5 +196,16 @@ void enemy_timer_then_cell(u8 *owner, struct Enemy *ent, void **out);
 void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void **out);
 void enemy_step_or_bump_update(struct Owner *owner, struct Enemy *ent);
 void enemy_prepare_move_to_partner(struct Owner *owner, struct Enemy *ent, void **state);
+
+void tick_body_timer(void *ctx, struct Enemy *obj, EnemyFn *next);
+void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
+void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
+void move_handler_timed_settle(void *ctx, struct Enemy *obj, EnemyFn *handlers);
+void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot);
+void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 
 #endif /* GUARD_ENEMY_ENEMY_MOTION_H */

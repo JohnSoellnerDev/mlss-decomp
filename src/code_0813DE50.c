@@ -101,7 +101,6 @@ struct EnemyMoveTable
     u8 chanceY; /* +0x41: same for Y */
 };
 
-void setup_random_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
@@ -115,10 +114,6 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u32 speed, ByteArg flag);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
-void enemy_hop_prepare_fall(void);
-void enemy_hop_land_on_partner(void);
-void enemy_hop_land_next(void);
-void enemy_hop_fall_to_tile(void);
 void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void finish_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot);

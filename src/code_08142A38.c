@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/enemy_fn.h"
 #include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/owner.h"
@@ -156,16 +157,17 @@ struct Flag2B6
 
 struct Obj;
 u8 step_pos_xyz(struct Obj *obj);
-void enemy_hop_land_on_partner(void);
+struct Owner;
+void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 u8 step_pos_xy_c(struct Enemy *ent);
 void collide_react(struct Owner *owner, struct Enemy *ent, struct Enemy *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
 void enemy_run_move(void);
 void load_record_fields(struct Enemy *ent, u32 mode);
 void load_hit_box_words(struct Enemy *ent, u32 mode);
-void setup_random_offset_state(void);
+void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
 void aim_and_start_move(void);
 void start_move_to_3d(struct Enemy *ent, s32 x, s32 y, s32 z, s32 speed, ByteArg zero);
-void link_to_owner_entry(void);
+void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
 void load_record_fields_scaled(struct Enemy *ent, u32 mode);
 void obj_state_run_advance(void);
 void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, ByteArg zero);
@@ -187,7 +189,7 @@ void obj_advance_axes(struct FieldObj *obj);
 void tick_store(void);
 void start_wander_b(void);
 void enemy_hop_return_home(void);
-void enemy_kick_after_probe(void);
+void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void random_collide(void);
 void load_record_state_b(void);
 void start_wander(void);
