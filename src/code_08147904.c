@@ -541,7 +541,7 @@ void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
     ent->speed = *(u16 *)((u8 *)rs.rec + 0x30);
     wait = *(u16 *)((u8 *)rs.rec + 0x2E);
     *(u16 *)(ai + 0x17A) = wait;
-    blocked = tile_blocks_move((struct Actor *)owner, ent->posX, ent->posY, ent->posZ, ent->unk27A, 1, (u16 *)0);
+    blocked = tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk27A, 1, (u16 *)0);
     if (blocked != 0)
     {
         out[0] = (u32)enemy_fall_end_state;
@@ -1118,7 +1118,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
     }
     target = *(struct Partner **)((u8 *)owner + targetIdx * 4 + 0x28);
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
-    if (widths_overlap_x((struct Actor *)body, (struct Actor *)target) != 0 && heights_overlap_y((struct Actor *)body, (struct Actor *)target) != 0 && target->unk4 == 5)
+    if (widths_overlap_x(body, (struct Enemy *)target) != 0 && heights_overlap_y(body, (struct Enemy *)target) != 0 && target->unk4 == 5)
     {
         body->unk30E = 0x500;
         body->unk310 = 0x500;

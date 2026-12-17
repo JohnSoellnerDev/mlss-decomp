@@ -58,7 +58,7 @@ void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *st
     if (find_active_entry((u8 *)owner, &idx) == 0)
     {
         wander_to_edge((struct Obj *)ent, 0x40, wanderDist);
-        start_axis_move((struct Actor *)ent, height, 0, 1);
+        start_axis_move(ent, height, 0, 1);
         ((struct Mode3 *)&ent->unk214)->mode = 4;
         ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
         ((struct Flags8 *)&ent->unk1D6)->bit1 = 1;
@@ -80,7 +80,7 @@ void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *st
         dy = ((dy / scale) * 5) << 5;
         zTarget = partner->posZ + partner->unk18 + 0x2000;
         start_move_2d(ent, dx, dy, 0x28, one);
-        start_axis_move((struct Actor *)ent, zTarget, 0x28, 1);
+        start_axis_move(ent, zTarget, 0x28, 1);
         do
         {
             ((struct Mode3 *)&ent->unk214)->mode = 4;

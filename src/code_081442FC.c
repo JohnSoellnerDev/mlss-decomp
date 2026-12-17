@@ -812,7 +812,7 @@ void enemy_stop_tracking(struct Owner *owner, struct Enemy *ent)
     ((struct Flags8 *)&ent->unk210)->bit3 = 0;
     ((struct Flags8 *)&ent->unk210)->bit6 = 0;
     ((struct Flags8 *)&ent->unk2B6)->bit6 = 1;
-    enemy_contact_engage(owner, (struct Actor *)ent);
+    enemy_contact_engage(owner, ent);
 }
 
 /* Wait state set by enemy_setup_wait_b: runs the enemy's movement handler (ai + 0x148, i.e. unk1A0)

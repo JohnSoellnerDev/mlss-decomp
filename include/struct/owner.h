@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct Enemy;
+
 /* A script owner (struct Owner in code_080FB4E0.c): the object list, the slot table of the
  * text box's sprites (aux), the script state and the text entry. */
 struct Owner
@@ -36,7 +38,7 @@ struct Owner
     u16 unk124; /* map id? (0x81, 0x83, 0x157, ... pick per-map edge rules) */
     u8 filler126[0x200 - 0x126];
     void *unk200;
-    struct Actor *tgtB;
+    struct Enemy *tgtB;
     u8 flags208;
     u8 filler209[0x246 - 0x209];
     u8 unk246;

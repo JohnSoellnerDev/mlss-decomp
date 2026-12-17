@@ -164,7 +164,7 @@ void start_axis_wander(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot
     struct BitsFlag1D6 *bits;
 
     wander_to_edge((struct Obj *)obj, 0x40, 0x200);
-    start_axis_move((struct Actor *)obj, 0x6C00, 0, 1);
+    start_axis_move(obj, 0x6C00, 0, 1);
     ((struct BitsMode *)&obj->unk214)->low = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
     bits->b0 = 0;
@@ -268,7 +268,7 @@ void start_axis_wander_alt(struct Enemy *parent, struct Enemy *obj, u32 *handler
     struct BitsFlag1D6 *bits;
 
     wander_to_edge((struct Obj *)obj, 0x40, 0x200);
-    start_axis_move((struct Actor *)obj, 0x6C00, 0, 1);
+    start_axis_move(obj, 0x6C00, 0, 1);
     ((struct BitsMode *)&obj->unk214)->low = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
     bits->b0 = 0;

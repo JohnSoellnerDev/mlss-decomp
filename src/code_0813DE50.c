@@ -995,7 +995,7 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out)
     u16 waitTime;
 
     if (ent->unk1D4 == 0) {
-        if (find_partner_in_box(ctx, (struct Actor *)ent, (struct Actor **)(&partner))) {
+        if (find_partner_in_box(ctx, ent, (struct Enemy **)&partner)) {
             if (((u16 *)ent->sensor)[4] == 0) {
                 out[0] = load_record_state;
                 return;

@@ -917,7 +917,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
         load_box_oriented(box, ent, 0x11, 0x1C);
         if (boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
         {
-            if (sensor[4] != 0 && enemy_sensor_hit((struct Actor *)ent, (struct Actor *)partner) != 0)
+            if (sensor[4] != 0 && enemy_sensor_hit(ent, partner) != 0)
             {
                 pick = rand_below(4, mt19937_next());
                 wait->timerB = ((u16 *)timer_table)[pick + 0x14];

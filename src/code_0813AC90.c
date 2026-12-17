@@ -219,27 +219,27 @@ u8 probe_body_hit(struct Obj *ctx, struct Obj *obj, s32 x, s32 y, s32 z, u8 dir,
     s32 cornerX;
     u32 hit;
 
-    hit = tile_blocks_move((struct Actor *)ctx, x, y, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Enemy *)ctx, x, y, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = x - cornerX;
-    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Enemy *)ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = cornerX + x;
-    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Enemy *)ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = x - cornerX;
-    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Enemy *)ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = cornerX + x;
-    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Enemy *)ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
     return (u8)hit;
 }
 
