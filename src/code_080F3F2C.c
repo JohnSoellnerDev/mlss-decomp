@@ -164,8 +164,9 @@ void slot_reload_record(struct Owner *owner, s32 idx, s32 value);
 void slot_set_flag6(struct Owner *owner, s32 idx, s32 flag);
 void slot_set_bias(struct Owner *owner, u32 idx, s32 value);
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
-void reset_obj_params_a(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
-void reset_obj_params_b(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
+struct ScriptObj;
+void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
+void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 
 /* Runs one reset command on a script node: stores the node's own slot number in its slot record,
  * then resets the slot's parameters from the command's kind (0-1 reset from the node's current
@@ -173,7 +174,7 @@ void reset_obj_params_b(void *ctx, void *rec, u32 a, u32 b, u32 mode, u32 sub);
  * the record's flag). Returns 1 while the node's bit 2 is clear (the reset is not pending). */
 u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, u8 sub)
 {
-    u32 resetMode;
+    u16 resetMode;
     u8 *slot;
 
     slot = (u8 *)owner->unk2C + (cmd->unk4 << 8) + 0x700;
@@ -188,27 +189,27 @@ u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, 
     {
     case 0:
     case 1:
-        reset_obj_params_b((u8 *)owner + 0x1C, slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
         *(u32 *)node = cmd->unk8;
         break;
     case 2:
     case 3:
-        reset_obj_params_b((u8 *)owner + 0x1C, slot, cmd->unk8, 0, resetMode, sub);
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, cmd->unk8, 0, resetMode, sub);
         break;
     case 4:
     case 5:
         if (((slot[0xA0] ^ 1) & 1) != 0)
-            reset_obj_params_b((u8 *)owner + 0x1C, slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
         *(u32 *)node = cmd->unk8;
         break;
     case 6:
     case 7:
         if (((slot[0xA0] ^ 1) & 1) != 0)
-            reset_obj_params_b((u8 *)owner + 0x1C, slot, cmd->unk8, 0, resetMode, sub);
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, cmd->unk8, 0, resetMode, sub);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, slot, cmd->unk8, 0, resetMode, sub);
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, cmd->unk8, 0, resetMode, sub);
         break;
     }
     return !(node->unkA0 & 4);
