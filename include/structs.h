@@ -976,7 +976,8 @@ struct RopePoint
 
 struct RowEntry
 {
-    u8 filler0[0x6];
+    u8 ***names;
+    u8 filler4[0x2];
     u8 unk6;
     u8 filler7;
     u16 unk8;

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "struct/task_node.h"
 #include "structs.h"
+#include "ram_routines.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/scene.h"
 #include "struct/effect.h"
@@ -261,7 +262,7 @@ struct MarkerPool
     struct MarkerNode *free;
 };
 
-extern struct Work *gWorkBuf;
+extern u8 *gWorkBuf;
 extern const u16 gEffectCodeTable[];
 extern void *gModelCtx;
 extern s8 gTable400Timer[];
@@ -290,14 +291,13 @@ void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
 void ensure_code_entry(u32 id);
 void alloc_code_entry(u32 id);
 struct TaskNode *task_create_list_4c(void *fn, void *obj);
-extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gUnk_02000080;
 extern u8 gUnk_02000280;
 extern u16 gUnk_0200000C;
-extern u16 gUnk_0200001C;
+extern u16 gUnk_0200001C[];
 extern u16 gUnk_0200001E;
-extern const u16 gGlyphIndexTable[];
-extern const u32 gMapTable[];
+extern u16 gGlyphIndexTable[];
+extern u32 gMapTable[];
 u32 sprite_node_release(struct SpriteNode *node);
 struct SpriteObj;
 void obj_release_node(struct SpriteObj *obj);
@@ -342,8 +342,8 @@ void state_menu_scroll_wait(struct Owner *owner)
 void menu_init_clear(void)
 {
     gWorld->menu248->unk44 = 0;
-    gMemRoutines(0, &gUnk_02000080, 0x200);
-    gMemRoutines(0, &gUnk_02000280, 0x200);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gUnk_02000080, 0x200);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gUnk_02000280, 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
     task_create_list_4c(state_clear_menu_flag_and_end, 0)->timer = 0x20;
@@ -424,7 +424,7 @@ void state_menu_clear_vram(struct Owner *owner)
     bg += 8;
     *(vu16 *)&gUnk_0200001E = 0;
     *bg = *(vu16 *)&gUnk_0200001E;
-    gMemRoutines(0x11111111, (void *)0x06008000, 0x20);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x11111111, (void *)0x06008000, 0x20);
     owner->timer = 0x40;
     owner->scrollStep = 0;
     owner->state = state_menu_scroll_wait;
@@ -463,7 +463,7 @@ void menu_open_setup(void)
     ((struct SpriteModeBits *)&world->flags2BF)->bit5 = 1;
     ensure_code_entry(0x7009);
     alloc_code_entry(0x7009);
-    gMemRoutines(0x80008000, (void *)0x0600F800, 0x500);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x80008000, (void *)0x0600F800, 0x500);
     task_create_list_4c(state_menu_build, 0)->timer = 0;
 }
 
@@ -725,7 +725,7 @@ void state_map_copy_and_list(struct Owner *owner)
 {
     void *mapSrc;
 
-    gUnk_0200001C = 0;
+    gUnk_0200001C[0] = 0;
     mapSrc = gWorld->slot4;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
                       (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9200);
@@ -946,7 +946,7 @@ void state_free_saved_list(struct Owner *owner)
     obj_release_node(((struct SavedList *)*slot)->unk4);
     ((struct SavedList *)*slot)->unk4 = 0;
     *slot = 0;
-    owner->state = gWorkBuf->savedState;
+    owner->state = ((struct Work *)gWorkBuf)->savedState;
 }
 
 /* Opens the menu from the active state, once the game is no longer busy: the owner waits for the menu
@@ -1024,7 +1024,7 @@ void state_call_active_callback(struct Owner *owner)
     }
     else
     {
-        owner->state = gWorkBuf->savedState;
+        owner->state = ((struct Work *)gWorkBuf)->savedState;
         owner->state(owner);
     }
 }
@@ -1037,7 +1037,7 @@ void state_call_saved_if_flag(struct Owner *owner)
 
     if ((*curFlags & 0x20) == 0)
     {
-        owner->state = gWorkBuf->savedState;
+        owner->state = ((struct Work *)gWorkBuf)->savedState;
         owner->state(owner);
     }
 }
@@ -1087,7 +1087,7 @@ void state_restore_saved_when_flag(struct Owner *owner)
     }
     else
     {
-        owner->state = gWorkBuf->savedState;
+        owner->state = ((struct Work *)gWorkBuf)->savedState;
     }
 }
 

@@ -806,8 +806,8 @@ void symbol_add(s32 icon, s32 amount)
     gWorld->status.bits.count++;
 }
 
-extern const u8 gRowTable[];
-extern u8 gItemTable[];
+extern const struct RowEntry gRowTable[];
+extern const struct ItemEntry gItemTable[];
 void oam_add_status_icons(void)
 {
     struct Sys *sys;
@@ -828,13 +828,13 @@ void oam_add_status_icons(void)
             icon = 0xC;
             break;
         case 2:
-            icon = ((const struct RowEntry *)gRowTable)[((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F].icon + 0xC;
+            icon = (gRowTable + (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F))->icon + 0xC;
             break;
         case 3:
             icon = (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F) + 8;
             break;
         case 4:
-            icon = ((struct ItemEntry *)gItemTable)[((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F].icon;
+            icon = (gItemTable + (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F))->icon;
             break;
         }
         *dst++ = (i * 11 + 0x32) & 0xFF;

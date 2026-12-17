@@ -1,10 +1,12 @@
 #include "global.h"
 #include "structs.h"
+#include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/party_member.h"
 #include "struct/sprite_bits1_f.h"
 #include "struct/sprite_flags.h"
 #include "struct/figure.h"
+#include "struct/item_entry.h"
 #include "struct/level_up_buf.h"
 #include "struct/display_entry.h"
 #include "struct/text_row12.h"
@@ -172,25 +174,13 @@ extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 
 /* Table records that start with (or hold) a per-language list of text pointers. */
-struct TextRow20
-{
-    u32 **names;
-    u8 filler4[0x14 - 0x4];
-};
-
-struct ItemText
-{
-    u8 filler0[0xC];
-    u32 **names;
-};
-
 extern u8 gSysLang;
 extern u8 *gWorkBuf;
-extern const struct TextRow20 gRowTable[];
-extern const struct TextRow20 gRowTableC[];
+extern const struct RowEntry gRowTable[];
+extern const struct RowEntry gRowTableC[];
 extern const struct TextRow12 gStringTable12[];
-extern const struct ItemText gItemTable[];
-extern u32 *gStatusDefaultTextTable[];
+extern const struct ItemEntry gItemTable[];
+extern u8 **gStatusDefaultTextTable[];
 u8 vcount_store(u32 *out);
 /* Draws the status rows (each 0xB lines apart, starting at owner->timer) with their icon, value
    and name, until the rows are done or the frame's scanline passes 0x8C. It then copies the rows'
@@ -202,7 +192,7 @@ void state_draw_rows(struct Owner *owner)
     s32 firstTile;
     s32 rowCount;
     s32 icon;
-    u32 text;
+    u8 *text;
     u32 vcount;
 
     tiles = gWorld->tileBank;
@@ -233,7 +223,7 @@ void state_draw_rows(struct Owner *owner)
             text = *gRowTable[0x7F & icon].names[gSysLang];
             break;
         case 3:
-            text = *((u32 **)gStringTable12[0x7F & icon].names)[gSysLang];
+            text = *gStringTable12[0x7F & icon].names[gSysLang];
             break;
         case 4:
             text = *gItemTable[0x7F & icon].names[gSysLang];
@@ -242,7 +232,7 @@ void state_draw_rows(struct Owner *owner)
             text = *gStatusDefaultTextTable[gSysLang];
             break;
         }
-        draw_text(tiles, 0xF, 8, (u16)(row * 0xB + 1), (u8 *)text, 1);
+        draw_text(tiles, 0xF, 8, (u16)(row * 0xB + 1), text, 1);
         row++;
         if (rowCount <= row || (vcount_store(&vcount) & 0xFF) > 0x8C)
         {
@@ -255,8 +245,6 @@ void state_draw_rows(struct Owner *owner)
         }
     }
 }
-
-typedef struct { u16 value; } HalfArg;
 
 /* DisplaySub.unk1A: a 12-bit value under 4 other bits. */
 struct Low12
@@ -468,36 +456,36 @@ void state_create_display_entries(struct Owner *owner)
     if (gWorld->fig[1] != 0 && (gWorld->fig[0]->ctrl & 6) == 2 && (gWorld->fig[1]->ctrl & 6) == 2)
     {
         gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
-            (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+            0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
         n++;
         gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
-            (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0x6C, 0x5A, 0x6C, 0x70, -1234);
+            0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
         n++;
         gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
-            (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0xA4, 0x6E, 0xCC, 0x70, -1234);
+            0, 0x5A, 0x5A, 0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     else
     {
         if (gWorld->fig[1] == 0)
         {
             gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
-                (HalfArg){ 0 }, (HalfArg){ 0x28 }, (HalfArg){ 0x28 }, (HalfArg){ 0x14 }, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+                0, 0x28, 0x28, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else if ((gWorld->fig[0]->ctrl & 6) == 2)
         {
             gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
-                (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+                0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else
         {
             gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
-                (HalfArg){ 0 }, (HalfArg){ 0x5A }, (HalfArg){ 0x5A }, (HalfArg){ 0x14 }, 0x6C, 0x5A, 0x6C, 0x70, -1234);
+                0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
             n++;
         }
         gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
-            (HalfArg){ 0 }, (HalfArg){ 0x3C }, (HalfArg){ 0x3C }, (HalfArg){ 0x14 }, 0xA4, 0x6E, 0xCC, 0x70, -1234);
+            0, 0x3C, 0x3C, 0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     owner->timer = 0;
     owner->state = state_result_wait_confirm;

@@ -185,16 +185,9 @@ struct WorldView
 
 
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
-struct ResultGlyphIndex
-{
-    u16 filler0[0x24];
-    u16 resultMapA; /* result panel map when the figure's anim is -1 */
-    u16 resultMapB; /* otherwise */
-    u16 unk4C;
-};
 extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 
-extern struct ResultGlyphIndex gGlyphIndexTable;
+extern u16 gGlyphIndexTable[]; /* gMapTable indices: 0x24/0x25 result panel (figure anim -1 / otherwise), 0x26 */
 extern u32 gMapTable[]; /* offsets from its own start to the map data */
 
 extern u8 *gParty;
@@ -216,7 +209,6 @@ extern u8 *gWorkBuf;
 #define ROULETTE_DIGIT_SHIFT 11
 
 extern const u8 gLevelExpTable[];
-struct DisplayEntry *create_display_entry(struct Owner *owner, s32 value, u32 stat, u32 c, s32 s0, s32 s1, s32 s2, s32 s3, s32 s4, s32 s5, s32 s6, s32 s7, s32 s8);
 extern const u8 gStatTable[];
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 mt19937_next(void);
@@ -456,10 +448,10 @@ void state_create_result_entries(struct Owner *owner)
     clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
     if (fig->anim == -1)
         copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
-                          (void *)(*(u32 *)(((u32)gGlyphIndexTable.resultMapA << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
+                          (void *)(*(u32 *)(((u32)gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     else
         copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
-                          (void *)(*(u32 *)(((u32)gGlyphIndexTable.resultMapB << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
+                          (void *)(*(u32 *)(((u32)gGlyphIndexTable[0x25] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8000);
     width = 0xA8;
     i = 0;
     gain_x = 0x2A;
@@ -550,7 +542,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         {
             owner->timer = 0x5C;
             copy_map_rect_add(gWorld->slot4, 0, 0xC, 5, 6, 0xC,
-                              (void *)(*(u32 *)(((u32)gGlyphIndexTable.unk4C << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8200);
+                              (void *)(*(u32 *)(((u32)gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8200);
         }
     }
     else if (signedTimer == 0x5C)
