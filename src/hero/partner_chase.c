@@ -1,25 +1,28 @@
+/* Hero partner chase and item throw: the thrown body flies to its partner, the pose switch, and
+ * the item's effect on the target. */
+
 #include "global.h"
 #include "struct/hero_work.h"
-#include "ram_routines.h"
-#include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/hero_span.h"
 #include "struct/flags78_bits.h"
 #include "struct/flags77_bits.h"
-#include "struct/sprite_mode_bits.h"
 #include "struct/world_flag_bits.h"
+#include "struct/actor.h"
+#include "struct/world.h"
+#include "struct/sprite.h"
+#include "struct/hero_span.h"
+#include "struct/actor_flags77_byte.h"
+#include "ram_routines.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
-#include "hero/bros_random_pause.h"
 #include "hero/partner_chase.h"
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
-#include "struct/actor.h"
-#include "struct/world.h"
+#include "gfx/sprite_list.h"
 
 struct PartnerObj;
 
@@ -70,8 +73,6 @@ struct ActionEntry
 // menu_cursor_pos(points, max, amount) adds amount to points, at most max, or for these amounts
 // sets them to a part of max (rounded up).
 #define AMOUNT_FULL    0xFFFF
-#define AMOUNT_HALF    0xFFFE
-#define AMOUNT_QUARTER 0xFFFD
 
 // HeroData.slot of the brothers: ~ their index (in World.list and the byte table at World + 0x34E)
 #define SLOT_HERO_A -1
@@ -108,7 +109,6 @@ struct Actor;
 struct PoolObj;
 void obj_release(struct PoolObj *obj);
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
-struct PoolObj;
 struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 seed);
@@ -1249,5 +1249,291 @@ void pair_partner_swap(struct Actor *body)
             }
         }
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))pair_children_end;
+    }
+}
+
+
+
+// Actor.flags79: the motion has finished (state_stack_advance_progress went past 0x3FFF).
+#define ACTOR_MOTION_DONE 0x20
+
+struct MapEntry
+{
+    u8 filler0[0x2];
+    u8 kind;
+};
+
+
+static inline void child_place(struct Actor *child, struct Actor *src, struct Actor *partner)
+{
+    s32 px = src->baseX / 0x100 + (s8)(u8)src->ofsX + 4;
+    s32 py = src->baseY / 0x100 + (s8)(u8)src->ofsY;
+    s32 offZ;
+
+    place_targets(child, px, py, src->baseZ / 0x100 + (s8)(u8)src->ofsZ - 8, -1);
+    if (src == (struct Actor *)((u8 *)src->part + 8)) {
+        offZ = (s8)(u8)src->ofsZ;
+    } else {
+        find_frame_entry((struct FrameObj *)src, 0);
+        offZ = (s8)src->unk47;
+    }
+    offZ += partner->baseZ / 0x100;
+    offZ += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x640, (offZ * offZ) / 0x40 + 0x28);
+    child->arcHeight = offZ;
+    set_motion_offsets(child, 0x480);
+}
+
+// Waits for the pair's motion to finish, then releases the last actor of the child chain and sends
+// every other child to its next pose: each one is placed relative to its partner (to this actor when
+// it is the partner) and left to child_hold_settle. This actor's state ends there.
+void pair_children_end(struct Actor *obj)
+{
+    struct Actor *child;
+
+    state_stack_advance_progress(obj);
+    if (obj->flags & ACTOR_MOTION_DONE) {
+        struct Actor *last = obj->child;
+
+        while (last->child != 0) {
+            last = last->child;
+        }
+        obj_release((struct PoolObj *)last);
+        set_slot_value(0xAE, -1);
+        child = obj->child;
+        while (child != 0) {
+            struct Actor *partner = child->owner;
+
+            if ((child->mode & 6) == 2 || (child->mode & 6) == 4) {
+                sprite_set_action((struct SpriteObj *)child, 1, ((struct MapEntry *)gWorld->curEntry)->kind + 0x4188, 0);
+                child->sprite->flags.bits.mode = 1;
+            }
+            if (obj == partner) {
+                if ((child->mode & 6) == 2 || (child->mode & 6) == 4) {
+                    child_place(child, obj, partner);
+                }
+            } else {
+                if ((child->mode & 6) == 2 || (child->mode & 6) == 4) {
+                    child_place(child, partner, partner);
+                }
+            }
+            child->state = child_hold_settle;
+            child = child->child;
+        }
+        obj->state = 0;
+    }
+}
+
+/* Settles a child actor after its hold: steps its motion, and while the motion is inside its
+ * window (step and phase against speedLo / speedHi) sets its pose to action 2. When the motion is
+ * done, it lets go of the pose and the data body, returns the partner to its pose, and moves on
+ * to state_partner_action8. */
+void child_hold_settle(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *partner = obj->owner;
+    s32 inWindow;
+    register s32 window asm("r2");
+    s32 speedLo;
+    s32 speedHi;
+    s32 phase;
+
+    step_motion(obj);
+    speedLo = obj->dhStep;
+    speedHi = obj->ground;
+    window = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speedHi << 14, speedLo);
+    if ((s16)obj->timer <= window) {
+        phase = (s16)(u16)obj->progress;
+        inWindow = 1;
+        if (phase >= window)
+            goto window_done;
+    }
+    inWindow = 0;
+window_done:
+    if (inWindow) {
+        if ((obj->mode & 6) == 2 || (obj->mode & 6) == 4) {
+            sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+            obj->sprite->flags.bits.mode = 1;
+        }
+    }
+    if (obj->flags & 0x20) {
+        struct Actor *dataBody;
+
+        set_slot_value(0x9F, -1);
+        obj_detach_active(obj->sprite);
+        dataBody = (struct Actor *)((u8 *)obj->part + 8);
+        if ((dataBody->mode & 6) == 2 || (dataBody->mode & 6) == 4) {
+            sprite_set_action((struct SpriteObj *)dataBody, -1, -1, 0);
+            dataBody->sprite->flags.bits.mode = 0;
+        }
+        if ((partner->part->unk11E & 0x300) == 0 && (partner->mode & 6) == 2) {
+            u32 action = 0x2051;
+
+            if (partner == heroA) {
+                action -= 0x2F;
+            }
+            sprite_set_action((struct SpriteObj *)partner, 8, action, 0);
+            partner->sprite->flags.bits.mode = 1;
+        }
+        obj->state = (void (*)(struct Actor *))state_partner_action8;
+    }
+}
+
+/* Starts the marker child of an actor: a body in the (flags76 & 6) == 2 mode first takes its hero
+   animation, ANIM_SET_HERO_B (ANIM_SET_HERO_A for hero A, 0x2F lower), in pose mode 1. Then the
+   marker child is spawned, plays 0x208D and gets flags78 mode 1; the actor moves on to
+   pair_partner_swap. */
+void spawn_marker_child(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *marker;
+
+    if ((obj->mode & 6) == 2) {
+        u32 action = ANIM_SET_HERO_B;
+
+        if (obj == heroA) {
+            action -= 0x2F;
+        }
+        sprite_set_action((struct SpriteObj *)obj, 1, action, 0);
+        obj->sprite->flags.bits.mode = 1;
+    }
+    marker = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0, (struct PoolObj *)0);
+    sprite_set_action((struct SpriteObj *)marker, 1, 0x208D, 0);
+    marker->flags78 = (marker->flags78 & 0x1F) | 0x20;
+    obj->state = (void (*)(struct Actor *))pair_partner_swap;
+}
+
+/* Each frame advances the actor's motion. Once its height z has reached targetZ, it
+   plays action 6 (the landing pose), sets the pose mode to 1 and moves on to
+   motion_done_start_wait. */
+void land_at_target_height(struct Actor *obj)
+{
+    step_motion(obj);
+    if (obj->baseZ >= obj->posZ) {
+        sprite_set_action((struct SpriteObj *)obj, 6, -1, 0);
+        obj->sprite->flags.bits.mode = 1;
+        obj->state = motion_done_start_wait;
+    }
+}
+
+/* Move-end state (set by pose_switch): steps the motion each frame. Once step_motion reports it has
+ * stopped, clears the sprite action (-1, -1) and drops the state. */
+void wait_motion_end(struct Actor *obj)
+{
+    u8 moving = step_motion(obj);
+    if (moving == 0) {
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
+        obj->state = 0;
+    }
+}
+
+// Counts obj->step down one frame at a time. When it runs out, spawns the child object 0x208C
+// under obj, gives the child one count less, starts its action 0, and hands obj over to
+// child_visible_check.
+void pair_countdown_spawn(struct Actor *obj)
+{
+    u16 frames = (s16)obj->timer;
+
+    if ((s16)(s16)obj->timer > 0) {
+        obj->timer = frames - 1;
+    } else {
+        obj_spawn_linked((struct PoolObj *)obj, 0x208C, (struct PoolObj *)0);
+        obj->child->drawDepth = obj->drawDepth - 1;
+        sprite_set_action((struct SpriteObj *)obj->child, 0, 0, 0);
+        obj->state = (void (*)(struct Actor *))child_visible_check;
+    }
+}
+
+/* Once the partner is on screen, stops its animation if it is in motion mode 2 or 4 and clears
+   its pose mode, then releases this actor. */
+void release_partner_when_visible(struct Actor *obj)
+{
+    struct Actor *partner = obj->owner;
+
+    if (partner->sprite->flags.bits.animDone) {
+        u32 motionMode = partner->mode & 6;
+
+        if (motionMode == 2 || motionMode == 4) {
+            sprite_set_action((struct SpriteObj *)partner, -1, -1, 0);
+            partner->sprite->flags.bits.mode = 0;
+        }
+        obj_release((struct PoolObj *)obj);
+    }
+}
+
+/* Once the actor's motion has finished, starts its wait: sprite action 0 with animation 0x2050
+ * (0x2003 for hero A, whose body is gWorld->heroA), clears the pose mode, sets a 60-step countdown
+ * (0x3C) and hands over to wait_countdown_heroes_anim. */
+void motion_done_start_wait(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+
+    if (step_motion(obj) == 0) {
+        u32 action = 0x2050;
+
+        if (obj == heroA) {
+            action -= 0x4D;
+        }
+        sprite_set_action((struct SpriteObj *)obj, 0, action, 0);
+        obj->sprite->flags.bits.mode = 0;
+        obj->timer = 0x3C;
+        obj->state = wait_countdown_heroes_anim;
+    }
+}
+
+/* Counts the object's step down to 0; then both heroes switch to sprite action 7 (0x2039 and 0x2068),
+   the object's pose mode becomes 1, and it moves on to hero_a_anim_when_visible. */
+void wait_countdown_heroes_anim(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    u16 step = (s16)obj->timer;
+
+    if ((s16)(s16)obj->timer > 0) {
+        obj->timer = step - 1;
+    } else {
+        sprite_set_action((struct SpriteObj *)heroA, 7, 0x2039, 0);
+        sprite_set_action((struct SpriteObj *)heroB, 7, 0x2068, 0);
+        obj->sprite->flags.bits.mode = 1;
+        obj->state = hero_a_anim_when_visible;
+    }
+}
+
+/* Once obj's pose is visible: clears slot 6, puts hero A on action 8 (image 0x2039) in
+   mode 1, and moves obj on to hero_b_anim_and_mode. */
+void hero_a_anim_when_visible(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+
+    if (obj->sprite->flags.bits.animDone) {
+        set_slot_value(6, -1);
+        sprite_set_action((struct SpriteObj *)heroA, 8, 0x2039, 0);
+        heroA->sprite->flags.bits.mode = 1;
+        obj->state = hero_b_anim_and_mode;
+    }
+}
+
+/* Clears slot 0x18, puts hero B on sprite action 8 (image 0x2068) in mode 1, and moves obj on to
+ * heroes_release_anim_when_visible. */
+void hero_b_anim_and_mode(struct Actor *obj)
+{
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+
+    set_slot_value(0x18, -1);
+    sprite_set_action((struct SpriteObj *)heroB, 8, 0x2068, 0);
+    heroB->sprite->flags.bits.mode = 1;
+    obj->state = heroes_release_anim_when_visible;
+}
+
+/* State: waits until obj's pose is visible. Then both heroes' sprite actions are released
+   (action -1) and obj drops its state, so the hero animation is no longer driven from here. */
+void heroes_release_anim_when_visible(struct Actor *obj)
+{
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+
+    if (obj->sprite->flags.bits.animDone) {
+        sprite_set_action((struct SpriteObj *)heroA, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)heroB, -1, -1, 0);
+        obj->state = 0;
     }
 }
