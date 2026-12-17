@@ -1,5 +1,7 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/status_scroll.h"
+#include "struct/status_obj_rec.h"
 #include "struct/spline_path.h"
 #include "structs.h"
 #include "gfx/model_parts.h"
@@ -122,17 +124,6 @@ extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 
 /* One of the status screen's 0x38 sprites: its graphics, record and priority. */
-struct StatusObjRec
-{
-    u16 id;
-    u16 withSize;
-    u16 record;
-    u8 prio;
-    u8 filler7;
-    u16 attrE;
-    u16 fillerA;
-};
-
 struct StatusPos
 {
     s16 x;
@@ -154,7 +145,8 @@ struct MenuTileInfo
     u8 filler5[3];
 };
 
-void *init_map_obj(void *obj, u32 a, const void *tag, u32 layout, s32 x, s32 y, void *menu);
+struct MapLoaderObj;
+struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, u32 extra);
 
 /* One language's strings for a menu screen (an entry of gLangTblA..D). */
 struct MenuStrings
@@ -714,7 +706,7 @@ void menu_screen_open(u32 flags_bd, u32 flags_be)
 
 extern const u8 gClassStatusObj[];
 
-extern u8 *gUnk_03001008;
+extern struct StatusScroll *gUnk_03001008;
 extern const u8 gTagIwramPtr[];
 extern u8 iwram_overlay[];
 extern const u8 gTagDriver082135c4[];
@@ -737,14 +729,13 @@ extern u16 gLangTileBytes[];
 extern u16 gLangEntryIds[];
 extern u16 gStatusLookupGroups[];
 extern u16 gRomObjSlotIds[];
-extern const struct StatusObjRec gRomObjRecords[];
+extern const u16 gRomObjRecords[];
 extern const struct StatusPos gStatusObjPos[];
 void sub_0800063C(void);
 extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
 extern const u8 gTagMap[];
-void *init_map_obj(void *obj, u32 a, const void *tag, u32 layout, s32 x, s32 y, void *menu);
 extern const u8 gRomPaletteStatus[];
 extern u16 gUnk_02000260[];
 extern u16 gUnk_0300100C;
@@ -781,7 +772,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     frame_update();
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
     gUnk_03001008 = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
-    *gUnk_03001008 |= 1;
+    gUnk_03001008->flags.bits.on = 1;
     SET_FIELD(obj->driver, heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
     driver_tables_init(obj->driver, gDriverParams);
     SET_FIELD(obj->small, heap_alloc2(0x14, 0, gTagSmall, 1));
@@ -834,12 +825,12 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     for (i = 0; i < 0x38; i++)
     {
         if (i == 0)
-            obj->objs[0] = (struct StatusSprite *)create_obj_de4(9, gLangEntryIds[gSys.lang], gRomObjRecords[0].withSize, -1, -1, -1, -1);
+            obj->objs[0] = (struct StatusSprite *)create_obj_de4(9, gLangEntryIds[gSys.lang], ((const struct StatusObjRec *)gRomObjRecords)[0].withSize, -1, -1, -1, -1);
         else
-            obj->objs[i] = (struct StatusSprite *)create_obj_de4(9, gRomObjRecords[i].id, gRomObjRecords[i].withSize, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)obj->objs[i], gRomObjRecords[i].record, -1, (void (*)(void *, s32))0, 0);
-        obj->objs[i]->prio = gRomObjRecords[i].prio;
-        obj->objs[i]->attrE = gRomObjRecords[i].attrE;
+            obj->objs[i] = (struct StatusSprite *)create_obj_de4(9, ((const struct StatusObjRec *)gRomObjRecords)[i].id, ((const struct StatusObjRec *)gRomObjRecords)[i].withSize, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->objs[i], ((const struct StatusObjRec *)gRomObjRecords)[i].record, -1, (void (*)(void *, s32))0, 0);
+        obj->objs[i]->prio = ((const struct StatusObjRec *)gRomObjRecords)[i].prio;
+        obj->objs[i]->attrE = ((const struct StatusObjRec *)gRomObjRecords)[i].attrE;
         obj->objs[i]->x = gRomObjPairs[i * 2];
         obj->objs[i]->y = gRomObjPairs[i * 2 + 1];
         obj->objX[i] = gRomObjPairs[i * 2] << 8;
@@ -857,7 +848,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     SET_FIELD(obj->menu, menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8));
     *(struct StatusObj **)((u8 *)obj->menu + 0x14) = obj;
     set_flag_2_2(obj->menu);
-    SET_FIELD(obj->map, init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, gTagMap, 0x207, 0, 0, obj->menu));
+    SET_FIELD(obj->map, init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, (u32)obj->menu));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.linkMode)

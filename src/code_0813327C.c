@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/status_scroll.h"
 #include "structs.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
@@ -21,7 +22,7 @@
 struct StatusChild
 {
     u8 filler0[0x18];
-    u8 *classData;
+    const u8 *classData;
 };
 
 // The spawned child takes over two flag bits of its parent.
@@ -31,9 +32,9 @@ static inline void part_child_flags(struct Part *obj, struct Part *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-extern u8 gClassStatusChild[];
-extern u8 gClassStatusObj[];
-extern void *gUnk_03001008;
+extern const u8 gClassStatusChild[];
+extern const u8 gClassStatusObj[];
+extern struct StatusScroll *gUnk_03001008;
 
 
 

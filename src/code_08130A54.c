@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/status_scroll.h"
+#include "struct/status_obj_rec.h"
 #include "struct/spline_path.h"
 #include "ram_routines.h"
 #include "struct/status_sprite.h"
@@ -85,17 +87,6 @@ struct IoShadow
 };
 
 /* Per-scanline scroll of the status screen (fed to the registers by HBlank DMA). */
-struct StatusScroll
-{
-    u8 on : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 mode3 : 2;
-    u8 rest : 3;
-    u8 filler1;
-    u16 top;
-};
-
 /* One command of the status screen's script: at tick `time`, run `cmd` with its arguments. */
 struct StatusRec
 {
@@ -493,17 +484,17 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj->flag1 = 0;
                     break;
                 case 11:
-                    gUnk_03001008->on = 1;
-                    gUnk_03001008->b1 = 0;
-                    gUnk_03001008->b2 = 1;
-                    gUnk_03001008->mode3 = 1;
+                    gUnk_03001008->flags.bits.on = 1;
+                    gUnk_03001008->flags.bits.b1 = 0;
+                    gUnk_03001008->flags.bits.b2 = 1;
+                    gUnk_03001008->flags.bits.mode3 = 1;
                     set_irq_callback(2, status_hblank_scroll_irq);
                     break;
                 case 12:
                     ((struct StatusScrollFlags *)gUnk_03001008)->b1 ^= 1;
                     break;
                 case 13:
-                    gUnk_03001008->on = 0;
+                    gUnk_03001008->flags.bits.on = 0;
                     break;
                 case 14:
                     obj->flag0 = 1;
@@ -569,9 +560,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     }
                     }
                     if (bg == 1)
-                        gUnk_03001008->b2 = 0;
+                        gUnk_03001008->flags.bits.b2 = 0;
                     else if (bg == 2)
-                        gUnk_03001008->mode3 = 0;
+                        gUnk_03001008->flags.bits.mode3 = 0;
                     ((u16 *)0x02000008)[bg] = gStatusBgSetupTable[obj->curRec->a * 4 + 3];
                     *(u16 *)0x02000000 |= 0x100 << bg;
                     break;
@@ -790,7 +781,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         obj->trackWait--;
     }
 
-    if (gUnk_03001008->on && (*(u16 *)0x02000000 & 0x800))
+    if (gUnk_03001008->flags.bits.on && (*(u16 *)0x02000000 & 0x800))
     {
         s32 v = obj->unk260;
 
@@ -938,7 +929,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj->objs[i]->mode12 = 1;
                     break;
                 case 4:
-                    if (!gUnk_03001008->on)
+                    if (!gUnk_03001008->flags.bits.on)
                         obj->objX[i] -= 0x80;
                     obj->objY[i] += 0x40;
                     if (obj->objY[i] > 0x77FF)

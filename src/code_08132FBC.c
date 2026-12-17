@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/oam_node.h"
+#include "struct/obj_lists.h"
 #include "struct/status_scroll.h"
 #include "menu/menu_screen.h"
 #include "scene/sprite_nodes.h"
@@ -14,33 +16,14 @@ struct GaugeGroup
     u8 filler3;
 };
 
-struct GaugeSprite
-{
-    u16 x;
-    u16 y;
-    u16 attr;
-    u16 zero;
-    u32 one;
-    u8 filler0C[0x10 - 0x0C];
-    struct GaugeSprite *next;
-};
-
 struct GaugeCtx
 {
     u8 filler0[0x14];
     u8 *view;
 };
 
-struct GaugeLists
-{
-    u8 filler0[0x38];
-    struct GaugeSprite *sprites;
-    void *root;
-};
-
-/* The object list (shared with the other object files; its sprite pool is at +0x38 and its
- * root at +0x3C). */
-extern struct GaugeLists gUnk_0203FFB8;
+/* The object list (shared with the other object files): its free OAM node pool and its root. */
+extern struct ObjLists gUnk_0203FFB8;
 /* Copied object-list routines in IWRAM: the sort pass (head, head + 0xA14) and the OAM emit
  * pass that returns the next free OAM slot. */
 extern u32 (*gUnk_03000D48)();
@@ -64,9 +47,9 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     u8 *view = ctx->view;
     struct Sys *sys;
     u32 oamPos;
-    struct GaugeLists *list;
+    struct ObjLists *list;
     struct GaugeGroup *group;
-    struct GaugeSprite *sprite;
+    struct OamNode *sprite;
     s32 i;
 
     obj_list_pass_0a8c();
@@ -74,21 +57,21 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     oamPos = *(u32 *)&sys->oamCur;
     group = (struct GaugeGroup *)(view + 0x30C);
     list = &gUnk_0203FFB8;
-    sprite = list->sprites;
+    sprite = list->oamCur;
     for (i = 0; i < 48; i++, group++)
     {
         if (group->count != 0)
         {
             group->count--;
-            sprite->x = group->x;
-            sprite->y = group->y;
-            sprite->attr = (0x16 - (u8)(group->count / 6)) | 0x1000;
-            sprite->zero = 0;
-            sprite->one = 1;
+            sprite->attr0 = group->x;
+            sprite->attr1 = group->y;
+            sprite->attr2 = (0x16 - (u8)(group->count / 6)) | 0x1000;
+            sprite->attr3 = 0;
+            sprite->key = 1;
             sprite = sprite->next;
         }
     }
-    list->sprites = sprite;
+    list->oamCur = sprite;
     gUnk_03000D48(gUnk_0203FFB8.root, (u8 *)gUnk_0203FFB8.root + 0xA14);
     oamPos = gUnk_03000D4C(gUnk_0203FFB8.root, oamPos);
     sys = &gSys;
@@ -117,9 +100,9 @@ void status_hblank_scroll_irq(void)
         gUnk_02000012 = (*(vu16 *)&gUnk_0300100C >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;
-    if (gUnk_03001008->flags & 1)
+    if (gUnk_03001008->flags.byte & 1)
     {
-        if (!(gUnk_03001008->flags & 2))
+        if (!(gUnk_03001008->flags.byte & 2))
         {
             gUnk_03001008->scroll[0] -= 0x40;
             gUnk_03001008->scroll[1] -= 0x20;
@@ -137,8 +120,8 @@ void status_hblank_scroll_irq(void)
     for (band = 0; band < 4; band++)
     {
         bandScroll = gUnk_03001008->scroll[band] / 256;
-        bg1Hofs = !(gUnk_03001008->flags & 4) ? gUnk_02000014 : bandScroll;
-        bg2Hofs = !(gUnk_03001008->flags & 0x18) ? gUnk_02000018 : bandScroll;
+        bg1Hofs = !(gUnk_03001008->flags.byte & 4) ? gUnk_02000014 : bandScroll;
+        bg2Hofs = !(gUnk_03001008->flags.byte & 0x18) ? gUnk_02000018 : bandScroll;
         bandEnd = (gUnk_083C9D16 + 1)[band] - gUnk_03001008->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
