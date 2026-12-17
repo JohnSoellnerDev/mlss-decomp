@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/sensor.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/mode_bits.h"
@@ -13,11 +14,6 @@
 #include "text/text_window.h"
 #include "enemy/enemy_motion.h"
 
-struct Sensor
-{
-    u8 filler0[8];
-    u16 unk8;
-};
 
 struct Obj
 {
@@ -134,7 +130,7 @@ void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
     }
     partner = *(struct Obj **)((u8 *)parent + ownerIdx * 4 + 0x28);
     obj->zNext = obj->z + obj->dz;
-    height = sensor->unk8;
+    height = *(u16 *)&sensor->unk8; /* unk8 and kind read as one halfword */
     obj->zNextAdj = partner->z + (height << 8);
     obj->zspeed = *(u16 *)(tab + *(u16 *)(ai + 0x178) * 2 + 0x2C);
     ((struct ModeBits *)&obj->mode)->low3 = 4;
@@ -322,7 +318,7 @@ void enemy_approach_target_step(struct Obj *parent, struct Obj *obj)
         set_state(parent, obj, 0);
         return;
     }
-    if ((s16)obj->sensor->unk8 != 0 && (u8)target_in_box(parent, obj) != 0)
+    if (*(s16 *)&obj->sensor->unk8 != 0 && (u8)target_in_box(parent, obj) != 0)
     {
         if (((s16 *)parent->tgtA)[2] == 2 || ((s16 *)parent->tgtB)[2] == 2)
         {
@@ -577,7 +573,7 @@ to_wait:
 chase:
     if ((*((u8 *)parent + 0x246) & 0x1C) != 0x0C)
     {
-        if ((s16)obj->sensor->unk8 != 0 && (u8)target_in_box(parent, obj) != 0)
+        if (*(s16 *)&obj->sensor->unk8 != 0 && (u8)target_in_box(parent, obj) != 0)
         {
             set_state(parent, obj, 2);
             return;
