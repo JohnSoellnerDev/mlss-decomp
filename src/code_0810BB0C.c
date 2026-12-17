@@ -99,8 +99,8 @@ struct WorldView
 
 struct Obj
 {
-    u8 filler0[4];
-    void (*unk4)(struct Obj *);
+    u8 filler0[0x4 - 0x0];
+    void *unk4;
     struct Child *unk8;
     struct Obj *unkC;
     u16 unk10;
@@ -108,6 +108,20 @@ struct Obj
     u16 unk14;
     u16 unk16;
     u16 unk18;
+    u8 filler1A[0x40 - 0x1A];
+    s32 unk40;
+    s32 unk44;
+    u8 filler48[0x4C - 0x48];
+    void *unk4C;
+    u8 filler50[0x79 - 0x50];
+    u8 unk79;
+    u8 filler7A[0x80 - 0x7A];
+    void *unk80;
+    u8 filler84[0xE0 - 0x84];
+    s32 unkE0;
+    u8 fillerE4[0xEC - 0xE4];
+    s16 unkEC;
+    u8 fillerEE[0xF0 - 0xEE];
 };
 
 struct Child

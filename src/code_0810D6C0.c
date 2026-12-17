@@ -19,11 +19,11 @@ extern struct Sys gSys;
 
 struct Obj
 {
-    u8 filler0[4];
+    u8 filler0[0x4 - 0x0];
     void *unk4;
-    struct Obj *unk8;
+    struct Child *unk8;
     struct Obj *unkC;
-    s16 unk10;
+    u16 unk10;
     u16 unk12;
     u16 unk14;
     u16 unk16;
@@ -41,6 +41,7 @@ struct Obj
     s32 unkE0;
     u8 fillerE4[0xEC - 0xE4];
     s16 unkEC;
+    u8 fillerEE[0xF0 - 0xEE];
 };
 
 struct MarkerPos
@@ -253,14 +254,14 @@ void release_slot_objects(void)
 
     if (slot != 0)
     {
-        obj_release_node((struct SpriteObj *)slot->unk8);
+        obj_release_node((struct SpriteObj *)(struct Obj *)slot->unk8);
         gWorld->slotObjs[0] = 0;
         slot->unk4 = 0;
     }
     slot = gWorld->slotObjs[1];
     if (slot != 0)
     {
-        obj_release_node((struct SpriteObj *)slot->unk8);
+        obj_release_node((struct SpriteObj *)(struct Obj *)slot->unk8);
         gWorld->slotObjs[1] = 0;
         slot->unk4 = 0;
     }
@@ -273,7 +274,7 @@ void release_slot_object(u32 index)
 
     if (slot != 0)
     {
-        obj_release_node((struct SpriteObj *)slot->unk8);
+        obj_release_node((struct SpriteObj *)(struct Obj *)slot->unk8);
         gWorld->slotObjs[index] = 0;
         slot->unk4 = 0;
     }
@@ -297,7 +298,7 @@ struct Obj *unknown_thumb_0810d74c(u32 index)
         return slot;
     }
     node = (struct Obj *)list_add_task((struct TaskNode **)((u8 *)gWorld + 0x48), step_slot_object);
-    node->unk8 = slot;
+    node->unk8 = (struct Child *)slot;
     node->unk16 = (u32)slot;
     gWorld->slotObjs[index] = node;
     return node;
@@ -416,7 +417,7 @@ void spawn_slot_markers(void)
    hardware registers; once it is idle, clears this object's handler (unk4). */
 void bg_restore_while_busy(struct Obj *obj)
 {
-    if (obj->unk8->unk4 == 0)
+    if (((struct Obj *)obj->unk8)->unk4 == 0)
     {
         obj->unk4 = 0;
     }
@@ -432,7 +433,7 @@ void bg_restore_while_busy(struct Obj *obj)
    values (minus 0x18); once it passes that, the slide is over and unk4 is cleared. */
 void bg_slide_timer(struct Obj *obj)
 {
-    s32 remaining = 0x19 - obj->unk8->unk14;
+    s32 remaining = 0x19 - ((struct Obj *)obj->unk8)->unk14;
 
     obj->unk10 = remaining;
     if ((s16)remaining > 0x17)
@@ -487,7 +488,7 @@ void spawn_linked_children(void)
     struct Obj *first = raster_line_add(bg_slide_in, 0, 0);
 
     first->unk14 = 0;
-    raster_line_add(bg_restore_after_sprite, 0x18, 0)->unk8 = first;
+    raster_line_add(bg_restore_after_sprite, 0x18, 0)->unk8 = (struct Child *)first;
 }
 
 /* Clears the world's effect object if one is running: unlinks it, clears its state pointer
@@ -722,7 +723,7 @@ void release_marker_object(void)
  * (unk4) is cleared. */
 void release_sprite_state(struct Obj *obj)
 {
-    struct Obj *sprite = obj->unk8;
+    struct Obj *sprite = (struct Obj *)obj->unk8;
 
     ((struct Flags79 *)&sprite->unk79)->bit4 = 0;
     if (sprite->unk80 != 0)
@@ -899,7 +900,7 @@ u32 status_anim_wait(void)
 u32 status_anim_start(void)
 {
     struct WorldView *world = (struct WorldView *)gWorld;
-    s32 offset = world->statusObj->unk10 * sizeof(struct Obj *);
+    s32 offset = (s16)world->statusObj->unk10 * sizeof(struct Obj *);
     struct Obj **entry = world->slots;
     struct Obj *obj, *active, *empty;
     s32 targetY;
@@ -928,7 +929,7 @@ void status_wait_slot(struct Obj *owner)
     struct Obj *statusSlot;
 
     status_slots_update((struct Owner *)owner);
-    statusSlot = gWorld->table2FC[((struct Obj *)gWorld->statusObj)->unk10];
+    statusSlot = gWorld->table2FC[((s16)((struct Obj *)gWorld->statusObj)->unk10)];
     if (statusSlot->unk4C == 0)
     {
         gWorld->affine.byte &= 0x1F;
@@ -994,7 +995,7 @@ void hero_select_input(void)
  * the handler (obj->unk4). Either way it restores BG2 and BG3 vertical offsets from their RAM copies. */
 void bg_restore_after_sprite(struct Obj *obj)
 {
-    if (obj->unk8->unk4 == 0)
+    if (((struct Obj *)obj->unk8)->unk4 == 0)
     {
         obj->unk4 = 0;
     }
