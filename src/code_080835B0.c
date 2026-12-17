@@ -114,9 +114,11 @@ struct SpriteBlock
     u8 flags;
 };
 
-struct SpriteNode
+/* An actor's part (Actor.part, struct ActorPart) as the pose code reads it: the parts are chained
+   through next, and each part's sprite record sits at 0x10 (its body's sprite). */
+struct PosePart
 {
-    struct SpriteNode *next;
+    struct PosePart *next;
     u8 filler04[0x10 - 0x04];
     struct SpriteRec *part;
     u8 filler14[0x38 - 0x14];
@@ -163,8 +165,8 @@ static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, 
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
 {
     struct SpriteRec *part;
-    struct SpriteNode *node;
-    struct SpriteNode *scan;
+    struct PosePart *node;
+    struct PosePart *scan;
     struct SpriteObj *child;
     s32 poseAnim;
     s32 defImage;
@@ -175,10 +177,10 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     s32 altA;
     s32 altB;
     s32 state;
-    struct SpriteNode *ring;
+    struct PosePart *ring;
 
     if (obj->flags76 & 0x38) {
-        if (((struct SpriteNode *)obj->ring)->anim < 0) {
+        if (((struct PosePart *)obj->ring)->anim < 0) {
             return;
         }
     }
@@ -189,12 +191,12 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     defMode = obj->defMode;
     bit4 = 0;
     flip = ((u32)part->flags11 << 25) >> 31;
-    if ((struct SpriteNode *)obj->ring == 0 || obj != (struct SpriteObj *)((u8 *)obj->ring + 8)) {
+    if ((struct PosePart *)obj->ring == 0 || obj != (struct SpriteObj *)((u8 *)obj->ring + 8)) {
         headImage = 0;
     } else {
-        headImage = ((struct SpriteNode *)obj->ring)->imgEntry->image;
+        headImage = ((struct PosePart *)obj->ring)->imgEntry->image;
         if (headImage == 0) {
-            scan = ((struct SpriteNode *)obj->ring)->next;
+            scan = ((struct PosePart *)obj->ring)->next;
             while (!(scan->block->flags & 0x80)) {
                 scan = scan->next;
             }
@@ -219,14 +221,14 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
 
             /* Looks up the ring head and its first child; both are set again before the ring
              * walk below, so this leaves no code. */
-            if ((struct SpriteNode *)obj->ring != 0) {
-                node = (struct SpriteNode *)obj->ring;
+            if ((struct PosePart *)obj->ring != 0) {
+                node = (struct PosePart *)obj->ring;
                 child = node->children;
             } else {
                 node = 0;
                 child = 0;
             }
-            anim = ((struct SpriteNode *)obj->ring)->anim;
+            anim = ((struct PosePart *)obj->ring)->anim;
             if (anim == -1) {
                 altA = 0x2029;
                 altB = 0x2028;
@@ -236,14 +238,14 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
             }
             if (image == headImage) {
                 if (mode == 0) {
-                    if (((struct SpriteNode *)obj->ring)->flags & 0x200) {
+                    if (((struct PosePart *)obj->ring)->flags & 0x200) {
                         image = altA;
-                    } else if (((struct SpriteNode *)obj->ring)->flags & 0x100) {
+                    } else if (((struct PosePart *)obj->ring)->flags & 0x100) {
                         image = altB;
                     }
                 }
                 if (image == headImage) {
-                    if (((struct SpriteNode *)obj->ring)->speed * 100 < ((struct SpriteNode *)obj->ring)->size * 15 && mode == 0) {
+                    if (((struct PosePart *)obj->ring)->speed * 100 < ((struct PosePart *)obj->ring)->size * 15 && mode == 0) {
                         mode = 0xE;
                     }
                 }
@@ -262,10 +264,10 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 
-                if (obj != (struct SpriteObj *)((u8 *)((struct SpriteNode *)gWorld->slots[HERO_SLOT_A]) + 8)) {
-                    part = ((struct SpriteNode *)gWorld->slots[HERO_SLOT_A])->part;
+                if (obj != (struct SpriteObj *)((u8 *)((struct PosePart *)gWorld->slots[HERO_SLOT_A]) + 8)) {
+                    part = ((struct PosePart *)gWorld->slots[HERO_SLOT_A])->part;
                 } else {
-                    part = ((struct SpriteNode *)gWorld->slots[HERO_SLOT_B])->part;
+                    part = ((struct PosePart *)gWorld->slots[HERO_SLOT_B])->part;
                 }
 
                 defImage = part->recImage | ((((u32)part->palette1E << 28) >> 16) + 0x1000);
@@ -327,8 +329,8 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
             }
         } else if (state == 4) {
             if (image == headImage && mode == 0) {
-                if (((struct SpriteNode *)obj->ring)->flags & 0x100) {
-                    mode = ((struct SpriteNode *)obj->ring)->imgEntry->mode8;
+                if (((struct PosePart *)obj->ring)->flags & 0x100) {
+                    mode = ((struct PosePart *)obj->ring)->imgEntry->mode8;
                     if (mode == -1) {
                         mode = 1;
                     }
@@ -342,7 +344,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     if (image != defImage) {
         obj_setup_load((struct SpriteObj *)part, image);
     }
-    ring = (struct SpriteNode *)obj->ring;
+    ring = (struct PosePart *)obj->ring;
     if (ring == 0) {
         goto update;
     }
@@ -397,8 +399,8 @@ static inline void sprite_copy_pose(struct SpriteRec *p, s32 a, s32 b, s32 c, s3
 void apply_pose_to_parts(struct SpriteObj *obj)
 {
     struct SpriteRec *part;
-    struct SpriteNode *ring;
-    struct SpriteNode *node;
+    struct PosePart *ring;
+    struct PosePart *node;
     struct SpriteObj *child;
     s32 a;
     s32 b;
@@ -420,7 +422,7 @@ void apply_pose_to_parts(struct SpriteObj *obj)
     mid = ((u32)part->bits12 << 29) >> 30;
     bit4 = ((u32)part->bits12 << 27) >> 31;
     anim = (s8)part->anim20;
-    ring = (struct SpriteNode *)obj->ring;
+    ring = (struct PosePart *)obj->ring;
     if (ring == 0)
         return;
     if ((struct SpriteObj *)((u8 *)ring + 8) != obj)
