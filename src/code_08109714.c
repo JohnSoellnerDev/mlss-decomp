@@ -772,7 +772,7 @@ void status_slots_setup(struct StatusTask *task)
     {
         if ((struct StatusSlot *)gWorld->table2FC[i] != NULL)
             obj_release((struct PoolObj *)((struct StatusSlot *)gWorld->table2FC[i]));
-        ((struct WorldView *)gWorld)->slots[i] = NULL;
+        gWorld->table2FC[i] = NULL;
     }
     task->shown = count;
     gWorld->counter314 = 0;

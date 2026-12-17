@@ -309,7 +309,7 @@ void state_status_release(struct Owner *owner)
         if ((struct StatusObj *)gWorld->statusObj != 0)
         {
             owner->state = 0;
-            ((struct WorldView *)gWorld)->statusObj = 0;
+            gWorld->statusObj = 0;
         }
         ((struct KeyRepeat *)gSys)->rate = 4;
     }

@@ -716,12 +716,12 @@ void state_assign_figure(struct Owner *owner)
         if ((void *)gWorld->marker368 != 0)
         {
             obj_release_node((void *)gWorld->marker368);
-            ((struct WorldView *)gWorld)->menuObj = 0;
+            gWorld->marker368 = 0;
         }
         if ((void *)gWorld->obj36C != 0)
         {
             obj_release_node((void *)gWorld->obj36C);
-            ((struct WorldView *)gWorld)->obj36C = 0;
+            gWorld->obj36C = 0;
         }
         if (gWorld->digitObj != 0)
         {

@@ -237,7 +237,7 @@ void state_figure_land(struct Owner *owner)
             s32 raw = (s8)*(volatile u8 *)&fig->points;
             points = raw;
         }
-        task = (struct Task *)list_add_task((void *)&((struct WorldView *)gWorld)->taskList48, task_countdown_digits);
+        task = (struct Task *)list_add_task((void *)&gWorld->taskList, task_countdown_digits);
         task->unk12 = 0x78;
         if (points <= 9)
             task->unk12 = 0x74;
@@ -521,7 +521,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         hero->c26 = *(u16 *)(wb + LEVELUP_STATS + 10);
         arrows = (struct Owner *)obj_spawn(0, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                            (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
-        ((struct WorldView *)gWorld)->scrollObj37C = (struct Scroll *)arrows;
+        gWorld->scrollObj37C = (struct Scroll *)arrows;
         ((struct SpriteBits1F *)arrows->sprite)->a = 0;
         ((struct SpriteBits1F *)arrows->sprite)->b = 0;
         ((struct SpriteBits1F *)arrows->sprite)->c = 0;
@@ -533,7 +533,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         cursor = gWorld->obj278;
         rowY = 0x1C;
         sprite = cursor->sprite;
-        task = (struct Owner *)list_add_task((struct TaskNode **)(&((struct WorldView *)gWorld)->taskList48), task_draw_sprite_row);
+        task = (struct Owner *)list_add_task((struct TaskNode **)(&gWorld->taskList), task_draw_sprite_row);
         task->posY = rowY;
         task->sprite = sprite;
         ((struct ObjFlags76 *)arrows)->mode = 3;

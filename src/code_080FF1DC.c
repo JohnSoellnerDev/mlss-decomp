@@ -254,7 +254,7 @@ void hero_select_step(struct MenuOwner *owner)
         ((struct FigFlags7F *)&((struct Fig *)gWorld->active)->flags7F)->bit3 = 1;
         set_world_mode_byte(3);
         set_world_effect(1);
-        gWorld->unk1B8 = ((struct Fig *)gWorld->active == (struct Fig *)gWorld->slots[HERO_SLOT_A]) ? ((u32)gStatusRowA) : ((u32)gStatusRowB);
+        gWorld->unk1B8 = ((struct Fig *)gWorld->active == (struct Fig *)gWorld->slots[6]) ? ((u32)gStatusRowA) : ((u32)gStatusRowB);
         queue_obj_upload_entry();
         owner->state = hero_select_pick_step;
         break;
@@ -343,7 +343,7 @@ void hero_select_target(void)
         newFlags &= oldFlags;
         newFlags |= animRow;
         *flags110 = newFlags;
-        if (hero == (struct Fig *)gWorld->slots[HERO_SLOT_A])
+        if (hero == (struct Fig *)gWorld->slots[6])
             anim = gAnim278 + (((u32)newFlags << 27) >> 27) * 12;
         else
             anim = gAnim374 + (((u32)newFlags << 27) >> 27) * 12;

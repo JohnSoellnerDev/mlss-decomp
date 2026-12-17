@@ -368,7 +368,7 @@ void world_main_frame(void)
     update_sprite_list();
     obj_list_pass_0a8c();
     run_task_list(&WORLD->taskLists[1]);
-    run_task_list(&WORLD->taskLists[2]);
+    run_task_list(&gWorld->taskList);
     draw_sprite_nodes();
     if (gModelCtx[2] != 0)
         gUnk_03000D48(*(u32 *)(gModelCtx + 0x3C), *(u32 *)(gModelCtx + 0x38));
@@ -424,7 +424,7 @@ void world_main_frame(void)
         update_active_objs();
         gWorld->word2B0++;
     }
-    run_task_list(&WORLD->taskLists[3]);
+    run_task_list(&gWorld->list4C);
     refresh_sprite_display(vcount);
     if (WORLD->state == NULL)
     {

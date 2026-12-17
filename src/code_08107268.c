@@ -691,7 +691,7 @@ void state_map_copy_and_list(struct Owner *owner)
     mapSrc = gWorld->slot4;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
                       (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9200);
-    ((struct WorldView *)gWorld)->listOut374 = list_add_task(&((struct WorldView *)gWorld)->listHead, state_init_map_tiles);
+    ((struct WorldView *)gWorld)->listOut374 = list_add_task(&gWorld->list4C, state_init_map_tiles);
     owner->state = state_hero_entry_timeline;
     set_slot_value(0x36, -1);
 }
@@ -709,7 +709,7 @@ void state_spawn_list_entry(struct Owner *owner)
 {
     if (!is_state_busy())
     {
-        struct Entry *entry = list_add_task(&((struct WorldView *)gWorld)->listHead, state_wait_result_then_close);
+        struct Entry *entry = list_add_task(&gWorld->list4C, state_wait_result_then_close);
 
         s32 posX = owner->posX;
 
@@ -1129,7 +1129,7 @@ void state_cursor_anim_step(struct Owner *owner)
     owner->timer++;
     if ((s16)owner->timer > 9)
     {
-        list_add_task(&((struct WorldView *)gWorld)->listHead, state_scroll_clamp_then_finish);
+        list_add_task(&gWorld->list4C, state_scroll_clamp_then_finish);
         owner->timer = 0;
         owner->state = state_add_points_to_hero;
     }

@@ -249,7 +249,7 @@ void state_hero_select_confirm(struct Owner *owner)
     {
         if ((struct Obj *)owner->fig != figure)
         {
-            task = list_add_task(&((struct WorldView *)gWorld)->listHead, state_move_to_target);
+            task = list_add_task(&gWorld->list4C, state_move_to_target);
             task->target = figure;
             display_finish(1, -1);
             gWorld->menu248->unk34 = 0x20;
@@ -423,7 +423,7 @@ void state_build_hero_sprites(struct Owner *owner)
         node->next = orbit->head.next;
         orbit->head.next = node;
     }
-    ((struct WorldView *)gWorld)->orbit378 = orbit;
+    gWorld->spriteChain = orbit;
     owner->state = state_orbit_sprites;
     set_slot_value(0x3E, -1);
 }
@@ -455,7 +455,7 @@ void state_orbit_sprites(struct Owner *owner)
     if (chain->scale > 159)
     {
         obj_release((struct PoolObj *)chain);
-        ((struct WorldView *)gWorld)->orbit378 = 0;
+        gWorld->spriteChain = 0;
         owner->timer = 0x28;
         owner->state = 0;
     }

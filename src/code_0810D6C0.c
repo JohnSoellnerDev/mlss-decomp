@@ -470,7 +470,7 @@ void clear_world_effect(void)
 
     if (effect != 0)
     {
-        ((struct WorldView *)gWorld)->effect = 0;
+        gWorld->effect = 0;
         effect->unk4 = 0;
         release_tile_slot(gWorld->slot4, 2);
         release_tile_slot(gWorld->slot4, 3);
@@ -685,7 +685,7 @@ void release_marker_object(void)
     {
         marker->unk80 = 0;
         obj_release((struct PoolObj *)marker);
-        ((struct WorldView *)gWorld)->markerObj = 0;
+        gWorld->obj278 = 0;
     }
 }
 
@@ -918,7 +918,7 @@ s32 set_status_entry(u32 value, struct Obj *dst, u32 flag)
     if (obj == 0)
     {
         obj = task_create_list_4c(0, 0);
-        ((struct WorldView *)gWorld)->statusObj = obj;
+        gWorld->statusObj = obj;
         obj->unk12 = value;
         obj->unk14 = flag;
         obj->unkC = dst;
