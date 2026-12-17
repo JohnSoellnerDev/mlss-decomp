@@ -648,7 +648,7 @@ void frame_copy_fade_clear(void)
 
 /* Turns the pair (*a, *b) by angle (0-255) in its plane. The table values are used at 1/64, so the
  * result is 64 times as large. */
-static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
+static inline void rotate_pair_x64(s32 *a, s32 *b, s32 angle)
 {
     s32 a0 = *a;
 
@@ -684,22 +684,22 @@ void unknown_thumb_080e16b8(void)
     vy = 0x800;
     vz = 0;
 
-    rotate_pair(&ox, &oy, spin);
-    rotate_pair(&ux, &uy, spin);
-    rotate_pair(&vx, &vy, spin);
+    rotate_pair_x64(&ox, &oy, spin);
+    rotate_pair_x64(&ux, &uy, spin);
+    rotate_pair_x64(&vx, &vy, spin);
 
-    rotate_pair(&oy, &oz, tilt);
-    rotate_pair(&uy, &uz, tilt);
-    rotate_pair(&vy, &vz, tilt);
+    rotate_pair_x64(&oy, &oz, tilt);
+    rotate_pair_x64(&uy, &uz, tilt);
+    rotate_pair_x64(&vy, &vz, tilt);
 
     turn -= spin;
-    rotate_pair(&ox, &oy, turn);
-    rotate_pair(&ux, &uy, turn);
-    rotate_pair(&vx, &vy, turn);
+    rotate_pair_x64(&ox, &oy, turn);
+    rotate_pair_x64(&ux, &uy, turn);
+    rotate_pair_x64(&vx, &vy, turn);
 
-    rotate_pair(&oz, &ox, yaw);
-    rotate_pair(&uz, &ux, yaw);
-    rotate_pair(&vz, &vx, yaw);
+    rotate_pair_x64(&oz, &ox, yaw);
+    rotate_pair_x64(&uz, &ux, yaw);
+    rotate_pair_x64(&vz, &vx, yaw);
 
     {
         s32 a, b, c, d, det;

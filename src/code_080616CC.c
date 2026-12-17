@@ -15,15 +15,9 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 struct PartnerObj;
-
-// The spawned child takes over two flag bits of its parent (kind is set by the caller).
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
 
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
@@ -610,7 +604,7 @@ void obj_spawn_child_sprite(struct ActorObj *obj)
         }
         obj->child = shot;
         ((struct Flags78Bits *)&shot->dir)->kind = 1;
-        obj_child_flags(obj, shot);
+        copy_flags77_bits(obj, shot);
         shot->handler68 = (void (*)(struct ActorObj *))on_arrive;
         shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
@@ -678,7 +672,7 @@ void obj_spawn_child_glide(struct ActorObj *obj)
                           obj->baseH / 0x100 + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 1;
-        obj_child_flags(obj, child);
+        copy_flags77_bits(obj, child);
         child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
@@ -751,7 +745,7 @@ void obj_spawn_child_when_none(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)spawned, 0xC, 0, 0);
         obj->child = spawned;
         ((struct Flags78Bits *)&spawned->dir)->kind = 1;
-        obj_child_flags(obj, spawned);
+        copy_flags77_bits(obj, spawned);
         spawned->handler68 = (void (*)(struct ActorObj *))on_arrive;
         spawned->owner = obj->owner;
         spawned->unk6C = (s32)thrown; /* 0 */

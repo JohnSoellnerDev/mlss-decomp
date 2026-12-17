@@ -18,6 +18,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "menu/draw_sprite_inline.h"
 
 extern struct Sys gSys;
 
@@ -224,7 +225,7 @@ extern const u8 gTimeTemplate[];
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
  * next one, unless the sprite is entirely above the screen (y negative and below its height
  * from gTimeTemplate[shape][size]). */
-static inline u16 *draw_sprite_inline(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
 {
     u8 heights[3][4];
     u16 attrY;
@@ -243,22 +244,6 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, u16 y, u8 mode, u8 shape,
     oam += 4;
     return oam;
 }
-
-/* draw_sprite_inline with a signed y and the attributes built in place (as in code_081233BC.c). */
-static inline u16 *draw_sprite_inline_s(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
-{
-    u8 heights[3][4];
-
-    memcpy(heights, gTimeTemplate, sizeof(heights));
-    if (y < 0 && y < heights[shape][size])
-        return oam;
-    oam[0] = (y & 0xFF) | (shape << 14 | mode << 10);
-    oam[1] = (x & 0x1FF) | (size << 14 | (u8)(flipV << 4 | flipH << 3) << 9);
-    oam[2] = (palette << 12 | prio << 10) | tile;
-    oam += 4;
-    return oam;
-}
-
 
 extern const u8 gWindowWaveTable[];
 extern u16 gUnk_02000050[];
@@ -1040,9 +1025,9 @@ u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
             oam = (u16 *)draw_decimal_sprites(2, 0, (u32)oam, 0xC8, 0x28, 1, -1, -1);
         oam = (u16 *)draw_decimal_sprites(0x12, minutes, (u32)oam, 0xC8, 0x28, 2, -1, 6);
     }
-    oam = draw_sprite_inline_s(oam, 0xC5, 0x28, 0, 2, 0, 0x4A, 2, 1, 0, 0);
-    oam = draw_sprite_inline_s(oam, 0x7C, 0x20, 0, 1, 3, 0xAC, 2, 1, 0, 0);
-    oam = draw_sprite_inline_s(oam, 0xBC, 0x20, 0, 0, 2, 0xCC, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 0xC5, 0x28, 0, 2, 0, 0x4A, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 0x7C, 0x20, 0, 1, 3, 0xAC, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 0xBC, 0x20, 0, 0, 2, 0xCC, 2, 1, 0, 0);
     return oam;
 }
 
@@ -1058,8 +1043,8 @@ u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
   flip = 0;
   for (i = 0; i < 2; i++)
   {
-    oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
-    oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
+    oam = draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
+    oam = draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
   }
 
   return oam;
@@ -1081,7 +1066,7 @@ u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
         if (i != 0 && onlyFirst)
             break;
         y = 0x60;
-        oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
+        oam = draw_sprite_inline_u(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
         oam = (u16 *)draw_decimal_sprites(0x10, values[i], (u32)oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
     }
     return (u32)oam;
@@ -1115,7 +1100,7 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
         oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].unk1C, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     }
-    oam = draw_sprite_inline_s(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+    oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
     return oam;
 }
 // Draws the stats screen's two numbers for one bro in a gear row: max HP and the unk22 stat, each
@@ -1143,11 +1128,11 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     {
         oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
         if (PARTY->members[bro].hpMax < value)
-            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+            oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (PARTY->members[bro].hpMax > value)
-            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
+            oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
-            oam = draw_sprite_inline_s(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
+            oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
 
     if (gRowTable[gear].stat1 == GEAR_STAT_UNK22)
@@ -1162,11 +1147,11 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     {
         oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
         if (PARTY->members[bro].unk24 < value)
-            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+            oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (PARTY->members[bro].unk24 > value)
-            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
+            oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
-            oam = draw_sprite_inline_s(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
+            oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
 
     oam = draw_markers(oam, gRowTable[prevGear].stat2, gRowTable[gear].stat2);

@@ -94,41 +94,8 @@ static inline void frames_dim(struct HeroBody *a, struct HeroBody *b, struct Her
             s->sprite->frame = 4;
 }
 
-/* Full frame values for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct HeroBody *partner)
-{
-    struct HeroBody *p;
-    struct SpriteListItem *s;
-
-    p = a;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->frame = 0x100;
-        p = p->child;
-    }
-    s = (struct SpriteListItem *)gWorld->layers;
-    while (s != 0)
-    {
-        if (s->sprite != 0)
-            s->sprite->frame = 0x10;
-        s = s->next;
-    }
-}
-
 /* step_reached without the clamps, for a mark already in range. */
-static inline u8 step_reached_at(struct HeroBody *a, s32 x)
+static inline u8 step_reached_in_range(struct HeroBody *a, s32 x)
 {
     u32 r;
     s32 t;
@@ -423,7 +390,7 @@ void hero_b_arrive_59a8(struct HeroBody *body)
         }
     }
 
-    if (step_reached_at(b, arc_mark((s32)b->arcSpeed, b->unk98)) && BODY_ON_FIELD(b))
+    if (step_reached_in_range(b, arc_mark((s32)b->arcSpeed, b->unk98)) && BODY_ON_FIELD(b))
     {
         if (b->data->poseIndex == -1)
             sprite_set_action((struct SpriteObj *)b, 6, 0x2000, 0);

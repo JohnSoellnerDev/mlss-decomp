@@ -15,19 +15,13 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
 /* ActorObj.flags79 bit: start_motion's target is an absolute position, not an offset from the actor */
 #define ACTOR_MOTION_ABSOLUTE 0x20
-
-// The spawned child takes over two flag bits of its parent (kind is set by the caller).
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
 
 
 u32 mt19937_next(void);
@@ -101,7 +95,7 @@ void unknown_code_0806b3ba(struct ActorObj *obj)
                               ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child = child;
             ((struct Flags78Bits *)&child->dir)->kind = 4;
-            obj_child_flags(obj, child);
+            copy_flags77_bits(obj, child);
             child->handler68 = (void (*)(struct ActorObj *))on_arrive;
             child->unk6C = obj->unk6C;
             child->owner = obj->owner;

@@ -19,6 +19,7 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 
 extern struct World *gWorld;
 
@@ -233,12 +234,6 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void obj_list_push_default(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
-static inline void copy_child_flags(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
 static inline void obj_copy_target(struct ActorObj *obj, struct ActorData *src)
 {
     obj->targetX = src->targetX;
@@ -306,7 +301,7 @@ void obj_state_spawn_child(struct ActorObj *obj)
                              ((u32)pose->unk11 << 25) >> 31, 1); /* bit 6: flipped */
             obj->child = item;
             item->dir = item->dir & 0x1F;
-            copy_child_flags(obj, item);
+            copy_flags77_bits(obj, item);
             item->state = obj_begin_jump_to_data;
             item->handler68 = (void (*)(struct ActorObj *))on_arrive;
             item->unk6C = obj->unk6C;
