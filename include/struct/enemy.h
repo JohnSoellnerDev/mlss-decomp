@@ -46,7 +46,7 @@ struct Enemy
     EnemyFn unk198;
     EnemyFn unk19C;
     EnemyFn unk1A0[2];
-    u8 filler1A8[0x1AC - 0x1A8];
+    EnemyFn prep; /* a wander set-up step (start_wander_b) */
     EnemyFn unk1AC; /* the handler to go on to once the wait (unk1D2) is over */
     struct Record *rec;
     s16 *sensor;
@@ -134,10 +134,11 @@ struct Enemy
     u32 unk2F0;
     u32 unk2F4;
     s16 unk2F8;
-    u8 filler2FA[0x304 - 0x2FA];
+    s16 swayPhase; /* 8.8: the sprite frame while swaying */
+    u8 filler2FC[0x304 - 0x2FC];
     void *map;
     u8 filler308[0x30A - 0x308];
-    u16 unk30A;
+    u16 unk30A; /* swaying: added to swayPhase each frame; hovering: the rise step */
     u16 unk30C;
     u16 unk30E;
     u16 unk310;

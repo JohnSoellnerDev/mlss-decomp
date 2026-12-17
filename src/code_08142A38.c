@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/record.h"
 #include "struct/enemy_fn.h"
 #include "stack_arg.h"
 #include "ram_routines.h"
@@ -15,6 +16,7 @@
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
 #include "field/obj_flags.h"
+#include "struct/enemy.h"
 
 
 struct Bits2
@@ -34,7 +36,7 @@ struct Flag210
 struct Home
 {
     u8 filler0[0x158];
-    struct Rec *rec;
+    struct EnemyAiRecord *rec;
     u8 filler15C[0x178 - 0x15C];
     u16 index;
     u16 timerB; /* the actor's timerB: frames left to wait (e.g. before a charge) */
@@ -56,7 +58,8 @@ struct Bits1
 
 struct Enemy;
 
-struct Rec
+/* The enemy record (struct Record) as the AI states read it. */
+struct EnemyAiRecord
 {
     u8 filler0[0x1A];
     s8 detectBox[6]; /* box (x0, y0, z0, x1, y1, z1, in 16s) that sets the enemy on a hero */
@@ -67,78 +70,6 @@ struct Rec
     u8 unk27;
     u8 filler28[0x38 - 0x28];
     u16 unk38;
-};
-
-struct Enemy
-{
-    u8 filler0[0x2];
-    u8 angle02;
-    u8 filler3[0xC - 0x3];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 dz;
-    u8 filler1C[0x100 - 0x1C];
-    u16 wanderDist[4];
-    u8 filler108[0x140 - 0x108];
-    u8 filler140[0x198 - 0x140];
-    void *state;
-    void *stateNext;
-    void *handler;
-    void *handlerNext;
-    void *prep;
-    void *callback;
-    struct Rec *rec;
-    s16 *sensor;
-    s16 vecX;
-    s16 vecY;
-    s16 vecZ;
-    u8 filler1BE[0x1D0 - 0x1BE];
-    u16 index;
-    u16 timerB;
-    u16 timer;
-    u8 flags1D6;
-    u8 filler1D7[0x1DC - 0x1D7];
-    s32 homeX;
-    s32 homeY;
-    s32 homeZ;
-    s32 homeDz;
-    u8 filler1EC[0x20D - 0x1EC];
-    u8 flags20D;
-    u8 flags20E;
-    u8 filler20F[0x210 - 0x20F];
-    u8 flags210;
-    u8 filler211[0x214 - 0x211];
-    u8 mode;
-    u8 filler215[0x239 - 0x215];
-    u8 byte239;
-    u8 filler23A[0x23E - 0x23A];
-    s16 speed2;
-    u8 filler240[0x242 - 0x240];
-    s16 vx;
-    s16 vy;
-    u8 filler246[0x248 - 0x246];
-    s32 accel;
-    u8 filler24C[0x274 - 0x24C];
-    u16 scale;
-    u8 filler276[0x294 - 0x276];
-    struct Sprite *sprite;
-    u8 filler298[0x2B6 - 0x298];
-    u8 flags2B6;
-    u8 filler2B7[0x2D4 - 0x2B7];
-    s32 tgtZ;
-    u8 filler2D8[0x2DC - 0x2D8];
-    s16 zspeed;
-    u8 filler2DE[0x2EC - 0x2DE];
-    s32 landZ;
-    u8 filler2F0[0x2F4 - 0x2F0];
-    u32 phase;
-    s16 hopStep;
-    s16 swayPhase; /* 8.8: the sprite frame while swaying */
-    u8 filler2FC[0x30A - 0x2FC];
-    u16 swayStep; /* added to swayPhase each frame */
-    u8 filler30C[0x33E - 0x30C];
-    u8 flags33E;
 };
 
 struct Flag33E
@@ -227,7 +158,7 @@ static inline s32 facing_towards(struct Enemy *ent, struct Enemy *target)
 void enemy_start_return_home(void *owner, struct Enemy *ent, void **out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     s32 dx;
     s32 dy;
     s32 facing;
@@ -236,17 +167,17 @@ void enemy_start_return_home(void *owner, struct Enemy *ent, void **out)
     u16 speed;
     u8 zero = 0;
 
-    ((struct Bits3 *)&ent->mode)->field0 = 4;
+    ((struct Bits3 *)&ent->unk214)->field0 = 4;
     ent->sprite->animSpeed = rec[ent->index + 0x42];
     dx = ent->homeX - ent->posX;
     dy = ent->homeY - ent->posY;
     if ((dx | dy) != 0)
     {
-        ent->angle02 = ((u32)(u16)angle_of_vector16(dx, dy) + 0x10) >> 8;
+        ent->unk2 = ((u32)(u16)angle_of_vector16(dx, dy) + 0x10) >> 8;
     }
     else
     {
-        ent->angle02 = 0xFF;
+        ent->unk2 = 0xFF;
     }
     div = (s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt));
     /* eight-way facing towards home, -1 when already there */
@@ -300,7 +231,7 @@ static inline u8 touching_partner(struct Owner *owner, struct Enemy *ent, struct
 void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
 {
     u16 *table = ent->wanderDist;
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     u8 activeIdx;
     u32 partnerIdx;
     u32 speed;
@@ -312,9 +243,9 @@ void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
     s32 cell;
 
     ent->index = rand_below(4, mt19937_next());
-    if (((struct Flags1D6 *)&ent->flags1D6)->bit4)
+    if (((struct Flags1D6 *)&ent->unk1D6)->bit4)
     {
-        ((struct Bits3 *)&ent->mode)->field0 = 2;
+        ((struct Bits3 *)&ent->unk214)->field0 = 2;
         ent->sprite->animSpeed = rec[ent->index + 0x28];
         speed = *(u16 *)(rec + ent->index * 2 + 0x2C);
         kick = rec[rand_below(2, mt19937_next()) + 0x34];
@@ -324,12 +255,12 @@ void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
     }
     else
     {
-        ((struct Bits3 *)&ent->mode)->field0 = 4;
+        ((struct Bits3 *)&ent->unk214)->field0 = 4;
         ent->sprite->animSpeed = table[ent->index + 4];
         speed = table[ent->index];
         kick = table[rand_below(2, mt19937_next()) + 0x18];
-        offX = ent->filler140[0];
-        offY = ent->filler140[1];
+        offX = ent->unk140;
+        offY = ent->unk141;
         cellOffset = 0;
     }
     if (find_active_entry((u8 *)owner, &activeIdx))
@@ -343,7 +274,7 @@ void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
     partner = ((struct Enemy **)owner)[partnerIdx + 10]; // owner->entries[partnerIdx]
     collide_react(owner, ent, partner, kick, speed, (s8)offX, (s8)offY, 0x22, 0);
     // facing (Facing3.dir at 0x24) / 2
-    cell = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->filler1C[0x24 - 0x1C] << 29) >> 29, 2);
+    cell = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->unk24 << 29) >> 29, 2);
     obj_set_cell_coord((struct FieldObj *)ent, cell + (s8)cellOffset, 0);
     *out = enemy_idle_handler;
 }
@@ -355,7 +286,7 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
     u16 *table = ent->wanderDist;
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     struct Enemy *hero;
     u32 cell;
 
@@ -387,8 +318,8 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
     {
         if (--home->timerB == 0)
         {
-            ((struct Bits3 *)&ent->mode)->field0 = 2;
-            cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct Facing3 *)&ent->filler1C[0x24 - 0x1C])->dir, 2);
+            ((struct Bits3 *)&ent->unk214)->field0 = 2;
+            cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct Facing3 *)&ent->unk24)->dir, 2);
             obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
             home->countdown = *(u16 *)(rec + 0x3A);
             ((struct Flags1D6 *)&home->flags)->bit4 = 0;
@@ -405,8 +336,8 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
     if (!(home->flags & 0x10) && home->countdown == 0
         && (u8)rand_below(100, mt19937_next()) < *(u16 *)(rec + 0x22))
     {
-        ((struct Bits3 *)&ent->mode)->field0 = 2;
-        cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct Facing3 *)&ent->filler1C[0x24 - 0x1C])->dir, 2);
+        ((struct Bits3 *)&ent->unk214)->field0 = 2;
+        cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct Facing3 *)&ent->unk24)->dir, 2);
         obj_set_cell_coord((struct FieldObj *)ent, cell + 4, 0);
         ((struct Flags1D6 *)&home->flags)->bit4 = 1;
         *state_out = enemy_begin_motion;
@@ -431,7 +362,7 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
 void enemy_engage_setup(struct Owner *owner, struct Enemy *ent, void **out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     u8 activeIdx;
     u32 partnerIdx;
     struct Enemy *partner;
@@ -448,10 +379,10 @@ void enemy_engage_setup(struct Owner *owner, struct Enemy *ent, void **out)
         partnerIdx = (u32)(owner->flags208 << 30) >> 31; /* flags208 bit 1 */
     }
     partner = ((struct Enemy **)owner)[partnerIdx + 10]; /* owner->entries[partnerIdx] */
-    ((struct Bits3 *)&ent->mode)->field0 = 1;
-    ent->byte239 = rec[home->index + 0x40];
+    ((struct Bits3 *)&ent->unk214)->field0 = 1;
+    ent->unk239 = rec[home->index + 0x40];
     facing = facing_towards(ent, partner);
-    face = (struct Facing3 *)&ent->filler1C[0x24 - 0x1C];
+    face = (struct Facing3 *)&ent->unk24;
     face->dir = facing;
     cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(face->dir, 2);
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
@@ -473,7 +404,7 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
 {
     u8 zero = 0;
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     s16 box[8];
     u8 partnerIdx;
     struct Enemy *partner;
@@ -482,11 +413,11 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
     u32 cell;
     u16 speed;
 
-    if (ent->timerB != 0)
+    if (ent->unk1D2 != 0)
     {
-        s32 left = ent->timerB - 1;
+        s32 left = ent->unk1D2 - 1;
 
-        ent->timerB = left;
+        ent->unk1D2 = left;
         if ((left << 16) != 0)
         {
             return;
@@ -497,9 +428,9 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
             return;
         }
         partner = ((struct Enemy **)owner)[partnerIdx + 10];
-        ((struct Bits3 *)&ent->mode)->field0 = 1;
+        ((struct Bits3 *)&ent->unk214)->field0 = 1;
         facing = facing_towards(ent, partner);
-        face = (struct Facing3 *)&ent->filler1C[0x24 - 0x1C];
+        face = (struct Facing3 *)&ent->unk24;
         face->dir = facing;
         cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(face->dir, 2);
         obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
@@ -512,7 +443,7 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
         obj_box_to_stack(box, (struct Enemy *)ent, 0x12, 0);
         if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
         {
-            ent->timerB = rec[home->index + 0x58];
+            ent->unk1D2 = rec[home->index + 0x58];
             out[0] = tick_store;
             out[3] = start_wander_b;
             out[1] = enemy_collide_then_idle;
@@ -533,14 +464,14 @@ void enemy_sway_then_check(void *owner, struct Enemy *ent, void **out)
     s16 box[8];
 
     ent->sprite->animSpeed = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(ent->swayPhase, 0x100);
-    ent->swayPhase += ent->swayStep;
-    if (--ent->timerB == 0)
+    ent->swayPhase += ent->unk30A;
+    if (--ent->unk1D2 == 0)
     {
-        s8 *mode = (s8 *)&ent->mode;
+        s8 *mode = (s8 *)&ent->unk214;
 
         *mode = (*mode & -8) | 1; /* mode = 1 */
         /* facing (Facing3.dir at 0x24) / 2 */
-        obj_set_cell_coord((struct FieldObj *)ent, ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->filler1C[0x24 - 0x1C] << 29) >> 29, 2), 0);
+        obj_set_cell_coord((struct FieldObj *)ent, ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->unk24 << 29) >> 29, 2), 0);
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
         {
@@ -560,7 +491,7 @@ void enemy_sway_then_check(void *owner, struct Enemy *ent, void **out)
 void contact_states_enemy_return_home(void *owner, struct Enemy *ent, void **out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     s32 dx;
     s32 dy;
     s32 facing;
@@ -569,17 +500,17 @@ void contact_states_enemy_return_home(void *owner, struct Enemy *ent, void **out
     u16 speed;
     u8 zero = 0;
 
-    ((struct Bits3 *)&ent->mode)->field0 = 4;
+    ((struct Bits3 *)&ent->unk214)->field0 = 4;
     ent->sprite->animSpeed = rec[ent->index + 0x4C];
     dx = ent->homeX - ent->posX;
     dy = ent->homeY - ent->posY;
     if ((dx | dy) != 0)
     {
-        ent->angle02 = ((u32)(u16)angle_of_vector16(dx, dy) + 0x10) >> 8;
+        ent->unk2 = ((u32)(u16)angle_of_vector16(dx, dy) + 0x10) >> 8;
     }
     else
     {
-        ent->angle02 = 0xFF;
+        ent->unk2 = 0xFF;
     }
     div = (s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt));
     /* eight-way facing towards home, -1 when already there */
@@ -605,11 +536,11 @@ void contact_states_enemy_return_home(void *owner, struct Enemy *ent, void **out
  * timerB and sets the next states to tick_store, enemy_collide_then_idle and start_wander_b. */
 void enemy_wait_after_step(void *owner, struct Enemy *ent, void **out)
 {
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
     if (!step_pos_xy_plain(ent))
     {
-        ent->timerB = rec[ent->index + 0x58];
+        ent->unk1D2 = rec[ent->index + 0x58];
         out[0] = tick_store;
         out[3] = start_wander_b;
         out[1] = enemy_collide_then_idle;
@@ -620,11 +551,11 @@ void enemy_wait_after_step(void *owner, struct Enemy *ent, void **out)
    advances its axes, clears flags1D6 bit0, and makes enemy_start_motion_if_free the next handler. */
 void enemy_begin_motion(void *owner, struct Enemy *ent, void **handlers)
 {
-    struct Rec *rec = ent->rec;
+    struct EnemyAiRecord *rec = (struct EnemyAiRecord *)ent->rec;
 
     obj_set_motion_a_08046AA4(ent, 2, 0, rec->unk24, rec->unk26);
     obj_advance_axes((struct FieldObj *)ent);
-    ((struct Flags1D6 *)&ent->flags1D6)->bit0 = 0;
+    ((struct Flags1D6 *)&ent->unk1D6)->bit0 = 0;
     handlers[0] = enemy_start_motion_if_free;
 }
 
@@ -633,13 +564,13 @@ void enemy_begin_motion(void *owner, struct Enemy *ent, void **handlers)
  * handler. */
 void contact_states_enemy_reset_idle(void *owner, struct Enemy *ent, void **out)
 {
-    ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
+    ((struct Flag33E *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
-    ent->timer = 0;
-    ((struct Flags1D6 *)&ent->flags1D6)->bit4 = 0;
-    ent->homeDz = 0;
-    ent->state = run_state_handler;
-    ent->handler = enemy_collide_then_idle;
+    ent->unk1D4 = 0;
+    ((struct Flags1D6 *)&ent->unk1D6)->bit4 = 0;
+    ent->homeDZ = 0;
+    ent->unk198 = run_state_handler;
+    ent->unk1A0[0] = enemy_collide_then_idle;
 }
 
 /* Looks up the owner's active entry and tests its oriented box against ent's box (format 0x11,
@@ -671,11 +602,11 @@ u8 find_touching_partner(struct Owner *owner, struct Enemy *ent, struct Enemy **
  * the record's table at +0x4E, and sets the next handlers (out[0], out[1], out[3]) for the wait. */
 void enemy_wait_after_step_b(void *owner, struct Enemy *ent, void **out)
 {
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
     if (!step_pos_xy_plain(ent))
     {
-        ent->timerB = rec[ent->index + 0x4E];
+        ent->unk1D2 = rec[ent->index + 0x4E];
         out[0] = tick_store;
         out[3] = start_wander_b;
         out[1] = enemy_collide_random_kick;
@@ -688,9 +619,9 @@ void enemy_wait_sprite_timer(void *owner, struct Enemy *ent, void **out)
 {
     if (ent->sprite->flags.byte & 8)
     {
-        s32 framesLeft = ent->timerB - 1;
+        s32 framesLeft = ent->unk1D2 - 1;
 
-        ent->timerB = framesLeft;
+        ent->unk1D2 = framesLeft;
         if ((framesLeft << 16) == 0)
         {
             out[0] = enemy_start_partner_walk;
@@ -703,15 +634,15 @@ void enemy_wait_sprite_timer(void *owner, struct Enemy *ent, void **out)
  * contact_states_enemy_reset_idle it leaves the timer and homeDz alone. */
 void enemy_reset_state_b(void *owner, struct Enemy *ent, void **out)
 {
-    ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
+    ((struct Flag33E *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
-    ent->state = run_state_handler;
-    ent->handler = enemy_collide_random_kick;
+    ent->unk198 = run_state_handler;
+    ent->unk1A0[0] = enemy_collide_random_kick;
 }
 
 void enemy_z_step_done_wait(void *owner, struct Enemy *ent, void **next)
 {
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     u8 done = step_pos_xyz((struct Obj *)ent);
 
     /* A fall or hop step that has run out of steps: land at the current height,
@@ -719,9 +650,9 @@ void enemy_z_step_done_wait(void *owner, struct Enemy *ent, void **next)
        and random-edge states. */
     if (!done)
     {
-        ent->landZ = ent->posZ + ent->dz;
-        ent->phase = done;
-        ent->timerB = rec[ent->index + 0x44];
+        ent->unk2EC = ent->posZ + ent->unk18;
+        ent->unk2F4 = done;
+        ent->unk1D2 = rec[ent->index + 0x44];
         next[0] = tick_store;
         next[3] = start_wander_b;
         next[1] = enemy_wander_random_edge;
@@ -730,7 +661,7 @@ void enemy_z_step_done_wait(void *owner, struct Enemy *ent, void **next)
 
 void enemy_move_home_3d(void *owner, struct Enemy *ent, void **next)
 {
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
     u16 speed;
     u8 relative;
 
@@ -739,7 +670,7 @@ void enemy_move_home_3d(void *owner, struct Enemy *ent, void **next)
     ent->sprite->animSpeed = rec[ent->index + 0x38];
     speed = *(u16 *)(rec + ent->index * 2 + 0x3C);
     relative = 0;
-    start_move_to_3d((struct Obj *)ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDz, speed, relative);
+    start_move_to_3d((struct Obj *)ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDZ, speed, relative);
     next[0] = enemy_z_step_done_wait;
 }
 
@@ -760,28 +691,28 @@ void enemy_wander_random_edge(void *owner, struct Enemy *ent, void **out)
    its current Z plus dz, takes the record's hop step and sends it to the wander-run state. */
 void enemy_start_wander_setup(void *owner, struct Enemy *ent, void **out)
 {
-    struct Rec *rec = ent->rec;
+    struct EnemyAiRecord *rec = (struct EnemyAiRecord *)ent->rec;
 
-    ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
+    ((struct Flag33E *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
-    ent->landZ = ent->posZ + ent->dz;
-    ent->phase = 0;
-    ent->hopStep = rec->unk23;
-    ent->timer = 0;
-    ent->state = enemy_state_wander_run;
-    ent->handler = enemy_wander_random_edge;
+    ent->unk2EC = ent->posZ + ent->unk18;
+    ent->unk2F4 = 0;
+    ent->unk2F8 = rec->unk23;
+    ent->unk1D4 = 0;
+    ent->unk198 = enemy_state_wander_run;
+    ent->unk1A0[0] = enemy_wander_random_edge;
 }
 
 /* Picks one of the record's four variants at random and loads its sprite frame and wait timer. */
 void enemy_rand_setup(struct Enemy *ent)
 {
-    struct Rec **recField = &ent->rec;
+    struct Record **recField = &ent->rec;
     u8 *recBytes = (u8 *)*recField;
 
     ent->index = rand_below(4, mt19937_next());
     ent->sprite->animSpeed = recBytes[ent->index + 0x1A];
-    ent->timerB = ((u8 *)*recField)[ent->index + 0x16];
-    ent->handler = enemy_timer_then_cell;
+    ent->unk1D2 = ((u8 *)*recField)[ent->index + 0x16];
+    ent->unk1A0[0] = enemy_timer_then_cell;
 }
 
 /* Returns 1 if target is inside any of ent's sensor boxes, else 0. The sensor table's box count is
@@ -815,26 +746,26 @@ void enemy_sibling_noop_state(void)
 void enemy_activate(void *owner, struct Enemy *ent, void **out)
 {
     reset_record_fields(ent);
-    ((struct Flags20D *)&ent->flags20D)->bit2 = 0;
-    ((struct Flag210 *)&ent->flags210)->bit4 = 1;
-    ent->timer = 0;
+    ((struct Flags20D *)&ent->unk20D)->bit2 = 0;
+    ((struct Flag210 *)&ent->unk210)->bit4 = 1;
+    ent->unk1D4 = 0;
     obj_set_sprite_link((struct FieldObj *)ent, 1);
-    ((struct Bits3 *)&ent->mode)->field0 = 1;
+    ((struct Bits3 *)&ent->unk214)->field0 = 1;
     obj_load_record((struct RecObj *)ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
-    ent->state = run_state_handler;
-    ent->handler = enemy_run_move;
+    ent->unk198 = run_state_handler;
+    ent->unk1A0[0] = enemy_run_move;
 }
 
 /* Puts the enemy back to its reset state: sets flags33E bit 4, clears its record fields and timer, then
  * runs run_state_handler as its state and enemy_kick_after_probe as its handler. */
 void enemy_reset_timer(void *owner, struct Enemy *ent, void **out)
 {
-    ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
+    ((struct Flag33E *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
-    ent->timer = 0;
-    ent->state = run_state_handler;
-    ent->handler = enemy_kick_after_probe;
+    ent->unk1D4 = 0;
+    ent->unk198 = run_state_handler;
+    ent->unk1A0[0] = enemy_kick_after_probe;
 }
 
 /* One frame of a fall: gravity adds 0x100 to the vertical speed dz. Once the enemy's height reaches
@@ -842,10 +773,10 @@ void enemy_reset_timer(void *owner, struct Enemy *ent, void **out)
  * enemy_hop_start_kick. */
 void enemy_fall_step(void *owner, struct Enemy *ent, void **out)
 {
-    ent->dz += 0x100;
-    if (ent->posZ + ent->dz >= ent->tgtZ)
+    ent->unk18 += 0x100;
+    if (ent->posZ + ent->unk18 >= ent->unk2D4)
     {
-        ent->state = enemy_hop_state_runner;
+        ent->unk198 = enemy_hop_state_runner;
         out[0] = enemy_hop_start_kick;
     }
 }
@@ -856,7 +787,7 @@ void enemy_land_reload_sprite(void *owner, struct Enemy *ent, void **nextFn)
 {
     obj_load_record((struct RecObj *)ent->sprite, ent->sprite->anim, 2, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
-    ent->dz = 0;
+    ent->unk18 = 0;
     nextFn[0] = enemy_partner_in_box_check;
 }
 
@@ -865,11 +796,11 @@ void enemy_land_reload_sprite(void *owner, struct Enemy *ent, void **nextFn)
  * enemy_hop_start_kick and start_wander_b as the next states. */
 void enemy_wait_after_step_c(void *owner, struct Enemy *ent, void **handlers)
 {
-    u8 *record = (u8 *)ent->rec;
+    u8 *record = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
     if (!step_pos_xy_plain(ent))
     {
-        ent->timerB = record[ent->index + 0x6C];
+        ent->unk1D2 = record[ent->index + 0x6C];
         handlers[0] = tick_store;
         handlers[3] = start_wander_b;
         handlers[1] = enemy_hop_start_kick;
@@ -885,8 +816,8 @@ void enemy_after_fall_check_box(void *owner, struct Enemy *ent, void **handlers)
 
     if (!moving)
     {
-        ent->landZ = ent->posZ + ent->dz;
-        ent->phase = 0;
+        ent->unk2EC = ent->posZ + ent->unk18;
+        ent->unk2F4 = 0;
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
         {
@@ -907,16 +838,16 @@ void enemy_hop_fall_then_next(void *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *behavior = (struct Behavior *)((u8 *)ent + 0x58);
 
-    if (ent->dz > 0)
+    if (ent->unk18 > 0)
     {
-        ent->dz -= ent->zspeed;
-        if (ent->dz <= 0)
+        ent->unk18 -= ent->unk2DC;
+        if (ent->unk18 <= 0)
         {
-            ent->dz = 0;
+            ent->unk18 = 0;
         }
         else
         {
-            ent->zspeed += ent->accel;
+            ent->unk2DC += ent->unk248;
         }
     }
     {
@@ -925,7 +856,7 @@ void enemy_hop_fall_then_next(void *owner, struct Enemy *ent, void **out)
         behavior->timerB = timer;
         if ((timer << 16) == 0)
         {
-            ((struct Flag33E *)&ent->flags33E)->bit3 = 0;
+            ((struct Flag33E *)&ent->unk33E)->bit3 = 0;
             out[0] = out[1];
         }
     }
@@ -999,7 +930,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Enemy *ent, void **o
     target = owner->unk200;
     self->homeX = (pos = self, pos->posX);
     self->homeY = pos->posY;
-    speed = *(u16 *)((u8 *)self->rec + self->index * 2 + 0x2A);
+    speed = *(u16 *)((u8 *)(struct EnemyAiRecord *)self->rec + self->index * 2 + 0x2A);
     start_move_to(self, target->posX + (target->vx << 4), target->posY + (target->vy << 4), speed, zero);
     *nextState = enemy_after_step_box_check;
 }
@@ -1010,8 +941,8 @@ void enemy_wait_sprite_flag_then_load(void *owner, struct Enemy *ent, void **out
 {
     if (ent->sprite->flags.byte & 8)
     {
-        ent->scale = 0x600;
-        ((struct Bits3 *)&ent->mode)->field0 = 0;
+        ent->unk272[1] = 0x600;
+        ((struct Bits3 *)&ent->unk214)->field0 = 0;
         out[0] = load_record_state_b;
     }
 }
@@ -1020,11 +951,11 @@ void enemy_wait_sprite_flag_then_load(void *owner, struct Enemy *ent, void **out
  * fields, clears its timer, then makes run_state_handler the state and random_collide the handler. */
 void enemy_reset_collide(void *owner, struct Enemy *ent, void **out)
 {
-    ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
+    ((struct Flag33E *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
-    ent->timer = 0;
-    ent->state = run_state_handler;
-    ent->handler = random_collide;
+    ent->unk1D4 = 0;
+    ent->unk198 = run_state_handler;
+    ent->unk1A0[0] = random_collide;
 }
 
 /* Empty handler for entity mode 46: does nothing. */
@@ -1036,11 +967,11 @@ void entity_mode_46_noop(void)
    start_wander_b as its prep step, speed2 0x200, and start_wander as its callback. */
 void enemy_set_default_handlers(void *owner, struct Enemy *ent)
 {
-    ent->timerB = 0x1E;
-    ent->handler = tick_store;
+    ent->unk1D2 = 0x1E;
+    ent->unk1A0[0] = tick_store;
     ent->prep = start_wander_b;
-    ent->speed2 = 0x200;
-    ent->callback = start_wander;
+    ent->unk23E = 0x200;
+    ent->unk1AC = start_wander;
 }
 
 /* When the enemy is not busy: the first call starts its motion (mode 2, speed rec->unk27) and sets
@@ -1048,22 +979,22 @@ void enemy_set_default_handlers(void *owner, struct Enemy *ent)
  * the enemy over to enemy_collide_then_idle through nextState. */
 void enemy_start_motion_if_free(void *owner, struct Enemy *ent, void **nextState)
 {
-    struct Rec *rec = ent->rec;
+    struct EnemyAiRecord *rec = (struct EnemyAiRecord *)ent->rec;
 
-    if (!((struct Flags1D6 *)&ent->flags1D6)->bit0)
+    if (!((struct Flags1D6 *)&ent->unk1D6)->bit0)
     {
         if (!obj_flags_2b5_30_set((struct FieldObj *)ent))
         {
             obj_set_motion_a_08046AA4(ent, 2, 0, 0x100, rec->unk27);
             obj_advance_axes((struct FieldObj *)ent);
-            ((struct Flags1D6 *)&ent->flags1D6)->bit0 = 1;
+            ((struct Flags1D6 *)&ent->unk1D6)->bit0 = 1;
         }
     }
     else
     {
         if (!obj_flags_2b5_30_set((struct FieldObj *)ent))
         {
-            ent->timerB = rec->unk38;
+            ent->unk1D2 = rec->unk38;
             nextState[0] = enemy_collide_then_idle;
         }
     }
@@ -1100,7 +1031,7 @@ void enemy_after_step_box_check(void *owner, struct Enemy *ent, void **handlers)
     if (!step_pos_xy_plain(ent))
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
-        ent->timerB = (s8)((u8 *)ent->rec)[0x42];
+        ent->unk1D2 = (s8)((u8 *)(struct EnemyAiRecord *)ent->rec)[0x42];
         if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
         {
             handlers[0] = tick_store;
@@ -1122,10 +1053,10 @@ void enemy_after_step_box_check(void *owner, struct Enemy *ent, void **handlers)
    handler. */
 void enemy_load_frame_wait(void *owner, struct Enemy *ent, void **handlers)
 {
-    u8 *rec = (u8 *)ent->rec;
+    u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
     ent->sprite->animSpeed = rec[ent->index + 0x32];
-    ((struct Bits3 *)&ent->mode)->field0 = 1;
+    ((struct Bits3 *)&ent->unk214)->field0 = 1;
     ent->sprite->flags.bits.mode = 1;
     obj_load_record((struct RecObj *)ent->sprite, 5, 0, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
@@ -1139,10 +1070,10 @@ void enemy_sprite_scale_check(void *owner, struct Enemy *ent, void **handlers)
 {
     if (ent->sprite->unk2C > 0x18F)
     {
-        ent->scale = 0x1200;
+        ent->unk272[1] = 0x1200;
         obj_load_record((struct RecObj *)ent->sprite, 5, 7, (void (*)(void *, s32))0, 0);
         sprite_step_e6a0(ent->sprite);
-        ((struct Bits3 *)&ent->mode)->field0 = 0;
+        ((struct Bits3 *)&ent->unk214)->field0 = 0;
         handlers[0] = handlers[2];
     }
 }
@@ -1152,18 +1083,18 @@ void enemy_sprite_scale_check(void *owner, struct Enemy *ent, void **handlers)
  * enemy_contact_state_handler. */
 void enemy_contact_check_state(struct Owner *owner, struct Enemy *ent)
 {
-    void **handler = &ent->handler;
+    EnemyFn *handler = &ent->unk1A0[0];
     u8 heroIdx;
     struct Enemy *hero;
-    struct Rec *rec;
+    struct EnemyAiRecord *rec;
 
-    ((void (*)(void *, struct Enemy *, void **))*handler)(owner, ent, handler);
+    (*handler)(owner, ent, handler);
     if (!find_active_entry((u8 *)owner, &heroIdx))
     {
         return;
     }
     hero = ((struct Enemy **)owner)[heroIdx + 10]; /* owner->entries[heroIdx] */
-    rec = ent->rec;
+    rec = (struct EnemyAiRecord *)ent->rec;
     {
         s16 box[8];
 
@@ -1175,8 +1106,8 @@ void enemy_contact_check_state(struct Owner *owner, struct Enemy *ent)
         box[5] = rec->detectBox[5] << 4;
         if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)hero, box[4], box[5]))
         {
-            ent->state = enemy_enter_next_state;
-            ent->stateNext = enemy_contact_state_handler;
+            ent->unk198 = enemy_enter_next_state;
+            ent->unk19C = enemy_contact_state_handler;
         }
     }
 }
@@ -1188,12 +1119,12 @@ void enemy_contact_check_state(struct Owner *owner, struct Enemy *ent)
 void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;     /* ai + 0x140 is ent->state */
-    void **handler = &ent->handler;
+    EnemyFn *handler = &ent->unk1A0[0];
     u8 heroIdx;
     struct Enemy *hero;
 
-    ((void (*)(void *, struct Enemy *, void **))*handler)(owner, ent, handler);
-    if (!(ent->flags1D6 & 1))
+    (*handler)(owner, ent, handler);
+    if (!(ent->unk1D6 & 1))
     {
         return;
     }
@@ -1205,7 +1136,7 @@ void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out)
             u8 *rec;
             u8 *contactBox;
 
-            rec = (u8 *)ent->rec;
+            rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
             contactBox = rec + 0x36;
             box[0] = (s8)*contactBox << 4;
@@ -1216,10 +1147,10 @@ void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out)
             box[5] = (s8)rec[0x3B] << 4;
             if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)hero, box[4], box[5]))
             {
-                ent->state = enemy_run_handler_advance;
-                ent->stateNext = enemy_enter_contact_state;
+                ent->unk198 = enemy_run_handler_advance;
+                ent->unk19C = enemy_enter_contact_state;
                 *handler = link_to_owner_entry;
-                ent->handlerNext = link_to_owner_entry;
+                ent->unk1A0[1] = link_to_owner_entry;
                 return;
             }
         }
@@ -1231,11 +1162,11 @@ void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out)
  * is done: flags1D6 bit 0 set, or bits 2 and 3 both set. Otherwise the enemy stays in this state. */
 void enemy_run_handler_advance(void *owner, struct Enemy *ent)
 {
-    void **slot = &ent->handler;
+    EnemyFn *slot = &ent->unk1A0[0];
     u8 flags;
 
-    ((void (*)(void *, struct Enemy *, void **))*slot)(owner, ent, slot);
-    flags = ent->flags1D6;
+    (*slot)(owner, ent, slot);
+    flags = ent->unk1D6;
     if (!(flags & 1))
     {
         u32 bit2 = ((u32)flags << 29) >> 31;
@@ -1245,7 +1176,7 @@ void enemy_run_handler_advance(void *owner, struct Enemy *ent)
             return;
         }
     }
-    ent->state = ent->stateNext;
+    ent->unk198 = ent->unk19C;
 }
 
 /* AI state the enemy enters after the contact check. Loads record fields 0x10, makes stateNext the
@@ -1254,12 +1185,12 @@ void enemy_run_handler_advance(void *owner, struct Enemy *ent)
 void enemy_enter_next_state(void *owner, struct Enemy *ent)
 {
     load_record_fields(ent, 0x10);
-    ent->state = ent->stateNext;
-    ent->handler = obj_random_target_b;
-    ent->handlerNext = obj_random_target_b;
-    ((struct Bits3 *)&ent->mode)->field0 = 1;
+    ent->unk198 = ent->unk19C;
+    ent->unk1A0[0] = obj_random_target_b;
+    ent->unk1A0[1] = obj_random_target_b;
+    ((struct Bits3 *)&ent->unk214)->field0 = 1;
     obj_set_cell_coord((struct FieldObj *)ent, 4, 0);
-    ((void (*)(void *, struct Enemy *))ent->state)(owner, ent);
+    ((void (*)(void *, struct Enemy *))ent->unk198)(owner, ent);
 }
 
 /* AI state entered when a contact check starts again (see enemy_contact_state_handler). Loads record
@@ -1269,18 +1200,18 @@ void enemy_enter_contact_state(void *owner, struct Enemy *ent)
 {
     load_record_fields(ent, 0);
     load_hit_box_words(ent, 0);
-    ((struct Bits3 *)&ent->mode)->field0 = 3;
-    ent->state = enemy_contact_check_state;
-    ent->handler = setup_random_offset_state;
-    ent->handlerNext = setup_random_offset_state;
+    ((struct Bits3 *)&ent->unk214)->field0 = 3;
+    ent->unk198 = enemy_contact_check_state;
+    ent->unk1A0[0] = setup_random_offset_state;
+    ent->unk1A0[1] = setup_random_offset_state;
     enemy_contact_check_state(owner, ent);
 }
 
 /* Sets flags33E bit 4 and flags2B6 bit 6 on the enemy, then enters its contact state. */
 void enemy_mark_and_enter_contact(void *owner, struct Enemy *ent)
 {
-    ((struct Flag33E *)&ent->flags33E)->bit4 = 1;
-    ((struct Flag2B6 *)&ent->flags2B6)->bit6 = 1;
+    ((struct Flag33E *)&ent->unk33E)->bit4 = 1;
+    ((struct Flag2B6 *)&ent->unk2B6)->bit6 = 1;
     enemy_enter_contact_state(owner, ent);
 }
 
@@ -1317,21 +1248,21 @@ void enemy_contact_engage(struct Owner *owner, struct Enemy *ent)
     load_record_fields_scaled(ent, 0);
     *(u32 *)((u8 *)ent + 0x20C) = (*(u32 *)((u8 *)ent + 0x20C) & 0xFFFC7FFF) | 0x8000;
     {
-        s32 flags = ent->flags20D;
+        s32 flags = ent->unk20D;
 
-        ent->flags20D = flags | 0x40;
+        ent->unk20D = flags | 0x40;
     }
-    ent->dz += 1;
+    ent->unk18 += 1;
     {
-        s32 flags = ent->flags20E;
+        s32 flags = ent->unk20E;
 
-        ent->flags20E = flags | 4;
+        ent->unk20E = flags | 4;
     }
-    ((struct Flags1D6 *)&ent->flags1D6)->bit1 = 1;
-    ((struct Flags1D6 *)&ent->flags1D6)->bit0 = 0;
-    ent->state = state = (void (*)(void *, struct Enemy *))obj_state_run_advance;
-    ent->stateNext = enemy_setup_wait;
-    ent->handler = enemy_end_countdown;
-    ent->handlerNext = enemy_end_countdown;
+    ((struct Flags1D6 *)&ent->unk1D6)->bit1 = 1;
+    ((struct Flags1D6 *)&ent->unk1D6)->bit0 = 0;
+    ent->unk198 = state = (void (*)(void *, struct Enemy *))obj_state_run_advance;
+    ent->unk19C = enemy_setup_wait;
+    ent->unk1A0[0] = enemy_end_countdown;
+    ent->unk1A0[1] = enemy_end_countdown;
     state(owner, ent);
 }
