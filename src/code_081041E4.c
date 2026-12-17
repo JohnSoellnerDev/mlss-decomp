@@ -113,10 +113,10 @@ struct WorldView
     u32 unk40;
     u32 unk44;
     u8 list48[16];
-    struct Obj *list58[8];
+    struct Figure *list58[8];
     struct WorldObj *chain;
     u8 *curObj;
-    struct Obj *fig80[2];
+    struct Figure *fig80[2];
     u8 filler88[0x1B8 - 0x88];
     u8 *table1B8;
     u8 filler1BC[0x1F0 - 0x1BC];
