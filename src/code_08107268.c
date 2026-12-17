@@ -272,7 +272,7 @@ void run_sequence_of_obj_b(void *obj);
 void state_menu_scroll_wait(struct Owner *owner)
 {
     struct WorldView *world = (struct WorldView *)gWorld;
-    u16 *scrollPos = &world->scene->scroll;
+    u16 *scrollPos = &world->scene->pos40.scroll;
     s32 scrollBase = *scrollPos - 1;
     s32 pixels = owner->scrollStep;
 
@@ -336,7 +336,7 @@ void state_menu_scroll_stop(struct Owner *owner)
 {
     register struct Owner *menu asm("r2") = owner;
     struct WorldView *world = (struct WorldView *)gWorld;
-    u16 *scrollPtr = &world->scene->scroll;
+    u16 *scrollPtr = &world->scene->pos40.scroll;
     s32 pos = *scrollPtr - 1;
     s32 speed = menu->scrollStep, newPos;
     if (speed < 0)
@@ -345,7 +345,7 @@ void state_menu_scroll_stop(struct Owner *owner)
     pos = 0;
     *scrollPtr = newPos;
     menu->scrollStep += 25;
-    scrollPtr = &world->scene->scroll;
+    scrollPtr = &world->scene->pos40.scroll;
     if ((s16)*scrollPtr <= 0)
     {
         *scrollPtr = pos;
@@ -361,7 +361,7 @@ void state_menu_scroll_begin(struct Owner *owner)
 
     if (timer != 0)
     {
-        gWorld->scene->scroll++;
+        gWorld->scene->pos40.scroll++;
         owner->timer--;
     }
     else

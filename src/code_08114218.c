@@ -17,6 +17,7 @@
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
 #include "struct/obj.h"
+#include "struct/scene.h"
 
 extern struct World *gWorld;
 
@@ -24,36 +25,6 @@ extern struct World *gWorld;
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
 
 struct Obj;
-
-struct Scene
-{
-    u8 filler0[0x34];
-    struct Owner *entry;
-    struct Obj *main;
-    u8 filler3C[0x40 - 0x3C];
-    s32 unk40;
-    u8 filler44[0x54 - 0x44];
-    void (*cb54)(struct Obj *);
-    u8 filler58[0x04];
-    void (*cb5C)(struct Obj *);
-    u8 filler60[0x1E];
-    u8 unk7E;
-    u8 unk7F;
-    u8 filler80[0x24];
-    s32 copyA4;
-    s32 copyA8;
-    s32 copyAC;
-    u8 filler[0x28];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 fillerE4[0x08];
-    u16 slot;
-    u8 fillerEE[0x08];
-    s16 unkF6;
-    u8 fillerF8[0x1B];
-    u8 mode;
-};
 
 struct WorldEntry
 {
@@ -481,7 +452,7 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     {
         return 1;
     }
-    if (obj->posX < other->scene->unk40)
+    if (obj->posX < other->scene->pos40.x)
     {
         return -1;
     }
