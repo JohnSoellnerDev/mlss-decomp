@@ -662,7 +662,7 @@ void obj_wait_then_slide_and_finish(struct Actor *obj)
         }
         if (obj->posX > obj->targetX)
         {
-            obj->part->sub8.timer = 1;
+            obj->part->body.timer = 1;
             obj_release((struct PoolObj *)obj);
         }
     }
@@ -737,7 +737,7 @@ void obj_glide_step_finish(struct Actor *obj)
     }
     if (obj->posX > obj->targetX)
     {
-        obj->part->sub8.timer = 1;
+        obj->part->body.timer = 1;
         obj_release((struct PoolObj *)obj);
     }
 }
@@ -748,7 +748,7 @@ void obj_wait_flag_then_cull(struct Actor *obj)
     obj->sprite->rotation += 0x1000;
     if (obj->motionLeft == 0)
     {
-        obj->part->sub8.timer = 1;
+        obj->part->body.timer = 1;
         obj_release((struct PoolObj *)obj);
     }
 }

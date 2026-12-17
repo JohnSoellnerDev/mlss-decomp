@@ -329,7 +329,7 @@ void obj_handoff_b(struct Actor *obj)
         spawned->body.posY = obj->posY;
         spawned->body.posZ = obj->posZ;
         spawned->body.state = (void (*)(struct Actor *))owner_moves_obj_prepare_b;
-        obj->part->sub8.paramA8 = 1;
+        obj->part->body.paramA8 = 1;
         obj_release((struct PoolObj *)obj);
     }
 }
@@ -477,7 +477,7 @@ void obj_retarget_b(struct Actor *obj)
         halfY = (ownerPart->targetY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ,
                                         0x2800, 0x4CC, 0xFD, 0);
-        obj->part->sub8.paramA8 = 1;
+        obj->part->body.paramA8 = 1;
         obj->state = (void (*)(struct Actor *))obj_retarget_c;
     }
 }

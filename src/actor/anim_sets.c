@@ -427,7 +427,7 @@ void step_move_and_finish(struct Actor *obj)
     {
         place_effect_at_base(obj, 0x25C7);
         obj_release((struct PoolObj *)obj);
-        obj->part->sub8.paramA8 = 1;
+        obj->part->body.paramA8 = 1;
         set_slot_value(0xCC, -1);
     }
 }
@@ -738,7 +738,7 @@ void step_timer_anim_then_remove(struct Actor *obj)
         wait = obj->timer;
         if (wait == 0)
         {
-            obj->part->sub8.paramA4 = wait;
+            obj->part->body.paramA4 = wait;
             obj_release((struct PoolObj *)obj);
             set_slot_value(0x10A, -1);
         }

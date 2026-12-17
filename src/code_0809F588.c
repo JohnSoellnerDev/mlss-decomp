@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
+#include "struct/actor.h"
 
 /* Sprite.flags: the current animation has finished */
 #define SPRITE_FLAG_ANIM_DONE 0x08
@@ -22,58 +23,6 @@ struct FlagBit1
     u8 lo : 1;
     u8 bit1 : 1;
     u8 hi : 6;
-};
-
-struct Body
-{
-    u8 filler0[0x4];
-    void *unk4;
-    struct Sprite *sprite;
-    void *unkC;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler1C[0x28 - 0x1C];
-    struct ActorPart *data;
-    struct Body *partner;
-    struct Body *child;
-    u8 filler34[0x38 - 0x34];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler44[0x4C - 0x44];
-    void *state;
-    void *unk50;
-    void *unk54;
-    void *unk58;
-    void *unk5C;
-    void *unk60;
-    u8 filler64[0x68 - 0x64];
-    void *unk68;
-    u32 unk6C;
-    u8 filler70[0x78 - 0x70];
-    u8 flags78;
-    u8 flags;
-    u16 unk7A;
-    u16 unk7C;
-    u16 unk7E;
-    u32 unk80;
-    s32 landX;
-    s32 landY;
-    s32 landZ;
-    u8 filler90[0x92 - 0x90];
-    u16 unk92;
-    u8 filler94[0x9C - 0x94];
-    s32 unk9C;
-    u32 unkA0;
-    u32 unkA4;
-    s32 unkA8;
-    u16 counter;
-    s16 jumpDX;
-    s16 jumpDY;
-    u16 unkB2;
-    u8 fillerB4[0xB8 - 0xB4];
-    u16 unkB8;
 };
 
 struct MemberData
@@ -93,9 +42,9 @@ struct ChainMember
 
 extern void wait_for_index(void);
 extern void on_arrive(void);
-extern s32 step_motion(struct Body *body);
-extern void obj_stop(struct Body *body);
-extern void motion_timed(struct Body *body, s32 frames, s32 zero);
+extern s32 step_motion(struct Actor *body);
+extern void obj_stop(struct Actor *body);
+extern void motion_timed(struct Actor *body, s32 frames, s32 zero);
 s32 lookup_slot();
 s32 query_contact();
 struct Actor;
@@ -103,10 +52,10 @@ void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
 void set_motion_offsets(struct Actor *obj, u32 value);
 extern void move_step(s16 *x, s16 *y, s16 *z, s32 dx, s32 dy, s32 dz, s32 speed);
 u32 state_stack_advance_progress(struct Actor *obj);
-extern s32 candidates_advance_progress(struct Body *body);
-extern void set_motion_start(struct Body *body, u32 speed);
+extern s32 candidates_advance_progress(struct Actor *body);
+extern void set_motion_start(struct Actor *body, u32 speed);
 
-/* Body.flags: step_motion has reached the end of its motion */
+/* Actor.flags: step_motion has reached the end of its motion */
 #define BODY_FLAG_MOTION_DONE 0x20
 
 /* Ellipse radii in 1/256 pixel units, and the table index of each orbit slot. */
@@ -122,20 +71,20 @@ extern s8 gScriptA[];
 /* Once the sprite's flag 8 is set, stops the slot-0x116 effect, plays action 4 and clears the sprite's mode.
    If the part has a timed effect (unkF6), it starts a 0x4000 / 60 step rate and clears the flag bit 5.
    Then it clears the counter and hands over to advance_and_fx_when_ready. */
-void anim4_with_effect_rate(struct Body *body)
+void anim4_with_effect_rate(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
     {
         set_slot_value(0x116, -1);
         sprite_set_action((struct SpriteObj *)body, 4, 0, 0);
         body->sprite->flags.bits.mode = 0;
-        if (body->data->hp != 0)
+        if (body->part->hp != 0)
         {
-            body->unk7A = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x3C);
-            body->unk7E = 0;
+            body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x3C);
+            body->progress = 0;
             ((struct FlagBit5 *)&body->flags)->bit5 = 0;
         }
-        body->unkA8 = 0;
+        body->paramA8 = 0;
         body->state = advance_and_fx_when_ready;
     }
 }
@@ -144,15 +93,15 @@ void anim4_with_effect_rate(struct Body *body)
  * every 13 frames (unkA8 counts them) spawns effect 0x2622 at its position plus its
  * (landX, landY, landZ) pixel offset. Once the motion is done (flags bit 5) it plays sound 0x85,
  * starts action 5 in sprite mode 1 and goes on to spawn_effect_child. */
-void advance_and_fx_when_ready(struct Body *body)
+void advance_and_fx_when_ready(struct Actor *body)
 {
-    state_stack_advance_progress((struct Actor *)body);
-    body->unkA8 += 1;
-    if (body->unkA8 > 12)
+    state_stack_advance_progress(body);
+    body->paramA8 += 1;
+    if (body->paramA8 > 12)
     {
-        body->unkA8 = 0;
-        effect_spawn_at(0x2622, body->posX / 0x100 + body->landX, body->posY / 0x100 + body->landY,
-                        body->posZ / 0x100 + body->landZ, (struct Actor *)body);
+        body->paramA8 = 0;
+        effect_spawn_at(0x2622, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
+                        body->posZ / 0x100 + body->targetZ, body);
     }
     if ((body->flags & 0x20) != 0)
     {
@@ -177,21 +126,21 @@ void advance_and_fx_when_ready(struct Body *body)
  * (landX, landY, landZ) pixel offset, and a linked object 0x4040 moved to the same point, with
  * flags78 bits 5-7 = 2, that runs setup_group_motion (it flies to the partner). The body then plays
  * action 6 in sprite mode 1 and waits in anim7_when_shown. */
-void spawn_effect_child(struct Body *body)
+void spawn_effect_child(struct Actor *body)
 {
     if ((body->sprite->flags.byte & 8) != 0)
     {
-        struct Body *shot;
+        struct Actor *shot;
         s32 bits;
         s32 flags;
         struct Sprite *sprite;
 
-        effect_spawn_at(0x263A, body->posX / 0x100 + body->landX, body->posY / 0x100 + body->landY,
-                        body->posZ / 0x100 + body->landZ, (struct Actor *)body);
-        shot = (struct Body *)obj_spawn_linked((struct PoolObj *)body, 0x4040, (struct PoolObj *)0);
-        shot->posX += body->landX << 8;
-        shot->posY += body->landY << 8;
-        shot->posZ += body->landZ << 8;
+        effect_spawn_at(0x263A, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
+                        body->posZ / 0x100 + body->targetZ, body);
+        shot = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4040, (struct PoolObj *)0);
+        shot->posX += body->targetX << 8;
+        shot->posY += body->targetY << 8;
+        shot->posZ += body->targetZ << 8;
         shot->flags78 = (shot->flags78 & 0x1F) | 0x40;
         shot->state = (void *)setup_group_motion;
         sprite_set_action((struct SpriteObj *)body, 6, 0, 0);
@@ -208,20 +157,20 @@ void spawn_effect_child(struct Body *body)
 
 /* Sets a body up as a member of a moving group: its removal and detach callbacks, then, when the
    member has targets, places them on the partner's position and starts the group's motion. */
-void setup_group_motion(struct Body *body)
+void setup_group_motion(struct Actor *body)
 {
-    struct Body *partner = body->partner;
+    struct Actor *partner = body->owner;
 
     obj_list_push_default((struct SpriteObj *)body);
-    body->unk58 = (void *)link_partner_effect_remove;
-    body->unk60 = (void *)slot_effect_then_detach;
-    if (body->data->hp != 0)
+    body->handler58 = (void *)link_partner_effect_remove;
+    body->handler60 = (void *)slot_effect_then_detach;
+    if (body->part->hp != 0)
     {
-        s32 height = body->unk9C;
+        s32 height = body->param9C;
 
-        place_targets((struct Actor *)body, partner->targetX / 0x100, partner->targetY / 0x100, height, -1);
-        body->unk92 = body->unkA4;
-        set_motion_offsets((struct Actor *)body, body->unkA0 << 8);
+        place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
+        body->arcHeight = body->paramA4;
+        set_motion_offsets(body, body->paramA0 << 8);
     }
     body->state = (void *)step_then_remove_if_flagged;
 }
@@ -230,36 +179,36 @@ void setup_group_motion(struct Body *body)
  * it arrives (flags bit 5) plays sound 0xAD, makes the data's member resolve the hit on the partner
  * (contact code 0x13 if the member's pose is set, else 0x12), sets the partner's unkB8 to 0x193,
  * spawns effect 0x2659 at the partner, hides its own sprite and waits in remove_when_group_idle. */
-void step_and_detach_child(struct Body *body)
+void step_and_detach_child(struct Actor *body)
 {
-    struct Body *partner = body->partner;
+    struct Actor *partner = body->owner;
 
     step_motion(body);
     if ((body->flags & 0x20) != 0)
     {
-        struct Body *member = (struct Body *)body->data->sub8.owner;
+        struct Actor *member = body->part->body.owner;
         s32 minusOne = -1;
 
         set_slot_value(0xAD, minusOne);
-        resolve_contact_action((struct PartnerObj *)member, (struct PartnerObj *)partner, 0, 0, (member->data->slot != minusOne) ? 0x13 : 0x12);
-        partner->unkB8 = 0x193;
-        effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, (struct Actor *)partner);
+        resolve_contact_action((struct PartnerObj *)member, (struct PartnerObj *)partner, 0, 0, (member->part->slot != minusOne) ? 0x13 : 0x12);
+        partner->jumpInit = 0x193;
+        effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, partner);
         obj_detach_active(body->sprite);
         body->state = (void *)remove_when_group_idle;
     }
 }
 
 /* Releases the body once its data group has gone idle (group state 0). */
-void remove_when_group_idle(struct Body *body)
+void remove_when_group_idle(struct Actor *body)
 {
-    if (((struct Sprite *)body->data->sub8.sprite)->anim == 0)
+    if (((struct Sprite *)body->part->body.sprite)->anim == 0)
     {
         obj_release((struct PoolObj *)body);
     }
 }
 
 /* Steps the body's motion one frame. Once the motion is done (BODY_FLAG_MOTION_DONE), the body is released. */
-void step_then_remove_if_flagged(struct Body *body)
+void step_then_remove_if_flagged(struct Actor *body)
 {
     step_motion(body);
     if ((body->flags & BODY_FLAG_MOTION_DONE) != 0)
@@ -271,15 +220,15 @@ void step_then_remove_if_flagged(struct Body *body)
 /* Looks up body's slot against other. When the slot is 0 the body is done with its slot: it plays
    effect 0x2661 at its position (in whole pixels), leaves the object list and moves on to
    group_targets_then_step. Returns the slot. */
-s32 slot_effect_then_detach(struct Body *body, struct Body *other)
+s32 slot_effect_then_detach(struct Actor *body, struct Actor *other)
 {
     s32 slot = lookup_slot(body, other);
 
     if (slot == 0)
     {
-        effect_spawn_at(0x2661, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
+        effect_spawn_at(0x2661, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
         obj_list_remove((struct SpriteObj *)body);
-        body->partner = (struct Body *)((u8 *)body->data + 8);
+        body->owner = (struct Actor *)((u8 *)body->part + 8);
         body->state = (void *)group_targets_then_step;
     }
     return slot;
@@ -287,10 +236,10 @@ s32 slot_effect_then_detach(struct Body *body, struct Body *other)
 
 /* Links the body to its partner, spawns effect 0x2651 at the body's position (in whole pixels),
    then releases the body. Returns the partner link's result. */
-s32 link_partner_effect_remove(struct Body *body, struct PartnerObj *partner, u32 mode)
+s32 link_partner_effect_remove(struct Actor *body, struct PartnerObj *partner, u32 mode)
 {
     s32 result = partner_link_update((struct PartnerObj *)body, partner, mode);
-    effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
+    effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     obj_release((struct PoolObj *)body);
     return result;
 }
@@ -298,7 +247,7 @@ s32 link_partner_effect_remove(struct Body *body, struct PartnerObj *partner, u3
 /* Once the body's sprite has finished its animation, starts action 7 (the
  * follow-on animation), switches the sprite back to mode 0 and returns the
  * body to state 0. */
-void anim7_when_shown(struct Body *body)
+void anim7_when_shown(struct Actor *body)
 {
     if (body->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
     {
@@ -310,28 +259,28 @@ void anim7_when_shown(struct Body *body)
 
 /* Hands the body over to anim_by_sprite_key: clears its counter (unk50), sets unk7C to 0x100 and
    returns 1 for the caller. */
-s32 enter_anim_by_sprite_key(struct Body *body)
+s32 enter_anim_by_sprite_key(struct Actor *body)
 {
-    body->unk50 = 0;
+    body->savedState = 0;
     body->state = (void *)anim_by_sprite_key;
-    body->unk7C = 0x100;
+    body->motionSpeed = 0x100;
     return 1;
 }
 
 /* If the body's data flag unkF6 is set, places the body's targets at the partner's target point
    (16 px up, then sets the motion offsets). Then the body goes on to step_and_detach_child. */
-void group_targets_then_step(struct Body *body)
+void group_targets_then_step(struct Actor *body)
 {
-    struct Body *partner = body->partner;
+    struct Actor *partner = body->owner;
 
-    if (body->data->hp != 0)
+    if (body->part->hp != 0)
     {
         u16 offset;
 
-        place_targets((struct Actor *)body, partner->targetX / 0x100, partner->targetY / 0x100, 0x10, -1);
+        place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
         offset = 0x10;
-        body->unk92 = offset;
-        set_motion_offsets((struct Actor *)body, 0x600);
+        body->arcHeight = offset;
+        set_motion_offsets(body, 0x600);
     }
     body->state = (void *)step_and_detach_child;
 }
@@ -340,43 +289,43 @@ void group_targets_then_step(struct Body *body)
    0x4032, 0x4031 and 0x4033. The first gets the arrange_group_on_ellipse state, the third
    gets a chain of eight sprite nodes and the place_chain_nodes state, and one more 0x4033
    part is added. Then slot 0xD5 is set to -1 and the body's state is cleared. */
-void build_part_chain(struct Body *body)
+void build_part_chain(struct Actor *body)
 {
-    struct Body *part;
+    struct Actor *part;
     struct SpriteNode *chainHead;
     struct SpriteNode *node;
-    void **link;
+    struct SpriteNode **link;
     s32 i;
 
     if ((body->sprite->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
-        part = (struct Body *)obj_spawn_linked((struct PoolObj *)body, 0x4032, (struct PoolObj *)0);
+        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4032, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
         part->state = (void *)arrange_group_on_ellipse;
-        part = (struct Body *)obj_spawn_linked((struct PoolObj *)part, 0x4031, (struct PoolObj *)0);
+        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4031, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
-        part = (struct Body *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
+        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
         obj_list_push_default((struct SpriteObj *)part);
-        link = &part->unkC;
+        link = &part->nodes;
         chainHead = sprite_node_take();
-        part->unk4 = chainHead;
+        part->node = chainHead;
         chainHead->callback = (void (*))part->sprite;
-        chainHead->unk8 = (struct SpriteNode **)link;
+        chainHead->unk8 = link;
         for (i = 0; i < 8; i++)
         {
             node = sprite_node_alloc(part->posX, part->posY, part->posZ);
             *link = node;
-            link = (void **)node;
+            link = &node->next;
         }
         node->next = 0;
         part->state = (void *)place_chain_nodes;
-        part = (struct Body *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
+        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
         obj_list_push_default((struct SpriteObj *)part);
@@ -387,23 +336,23 @@ void build_part_chain(struct Body *body)
 
 /* Puts the body and its child on the two orbit slots of an ellipse around the group's
  * position, starts both moving there, then hands the body to settle_members_then_orbit. */
-void arrange_group_on_ellipse(struct Body *body)
+void arrange_group_on_ellipse(struct Actor *body)
 {
-    place_targets((struct Actor *)body, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
-                  body->data->sub8.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A),
+    place_targets(body, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
+                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A),
                   0x3C, 0x100);
-    place_targets((struct Actor *)body->child, body->data->sub8.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
-                  body->data->sub8.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B),
+    place_targets(body->child, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
+                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B),
                   0x3C, 0x100);
     set_motion_start(body, 0x200);
     set_motion_start(body->child, 0x200);
     body->state = (void *)settle_members_then_orbit;
 }
 
-void orbit_parts_step(struct Body *body)
+void orbit_parts_step(struct Actor *body)
 {
-    struct Body *group;
-    struct Body *child;
+    struct Actor *group;
+    struct Actor *child;
     s16 *cb;
     s16 *sb;
     s32 t;
@@ -414,33 +363,33 @@ void orbit_parts_step(struct Body *body)
     s16 byte;
     s32 cmd;
 
-    group = (struct Body *)((u8 *)body->data + 8);
-    t = body->landX * 0xCC + 0x270000;
+    group = (struct Actor *)((u8 *)body->part + 8);
+    t = body->targetX * 0xCC + 0x270000;
     if (t < 0)
         t += 0xFF;
-    body->landX = t >> 8;
+    body->targetX = t >> 8;
     cb = gCosineTable;
-    body->posX = group->targetX - (cb[(body->landX / 0x100) & 0xFF] / 0x40) * 0xA0;
+    body->posX = group->baseX - (cb[(body->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
     sb = gSineTable;
-    body->posY = group->targetY - ((sb[(body->landX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
+    body->posY = group->baseY - ((sb[(body->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
     child = body->child;
-    t = child->landX * 0xCC + 0xD0000;
+    t = child->targetX * 0xCC + 0xD0000;
     if (t < 0)
         t += 0xFF;
-    child->landX = t >> 8;
-    child->posX = group->targetX - (cb[(child->landX / 0x100) & 0xFF] / 0x40) * 0xA0;
-    child->posY = group->targetY - ((sb[(child->landX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
+    child->targetX = t >> 8;
+    child->posX = group->baseX - (cb[(child->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
+    child->posY = group->baseY - ((sb[(child->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
     if ((candidates_advance_progress(body) << 24) != 0)
         return;
     pos = 0;
-    for (count = body->unk9C; count > 0; count--)
+    for (count = body->param9C; count > 0; count--)
     {
         while ((byte = gScriptA[pos++]) != 0)
             ;
     }
-    body->unkA8 = pos;
-    body->landY = 0;
-    cmd = gScriptA[body->unkA8 + 1];
+    body->paramA8 = pos;
+    body->targetY = 0;
+    cmd = gScriptA[body->paramA8 + 1];
     switch (cmd)
     {
     case 1:
@@ -456,8 +405,8 @@ void orbit_parts_step(struct Body *body)
         modeA = 0x50;
         break;
     }
-    body->unkB2 = modeA;
-    cmd = gScriptA[body->unkA8 + 1];
+    body->dh = modeA;
+    cmd = gScriptA[body->paramA8 + 1];
     switch (cmd)
     {
     case 1:
@@ -473,30 +422,30 @@ void orbit_parts_step(struct Body *body)
         modeB = 0x50;
         break;
     }
-    body->child->unkB2 = modeB;
-    body->jumpDY = gScriptA[body->unkA8] << 4;
-    body->unkA8 += 2;
-    if (body->jumpDY < 0)
-        body->jumpDX = (u8)(body->landX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
+    (body->child)->dh = modeB;
+    body->dy = gScriptA[body->paramA8] << 4;
+    body->paramA8 += 2;
+    if (body->dy < 0)
+        body->dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
-        body->jumpDX = (u8)(body->landX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
+        body->dx = (u8)(body->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
     body->state = (void *)orbit_parts_sway;
 }
 
-static inline struct Body *sway_group(struct Body *body)
+static inline struct Actor *sway_group(struct Actor *body)
 {
-    return (struct Body *)((u8 *)body->data + 8);
+    return (struct Actor *)((u8 *)body->part + 8);
 }
 
 /* One frame of a body that sways on its jump arc (landX is its angle, landY its swing speed):
    moves the swing, plays the swing sound when it crosses the middle, picks the animation of the
    member that faces the arc, places the body and its child on the group's ellipse, and when the
    arc ends, starts the next jump from the script (or lands the group). */
-void orbit_parts_sway(struct Body *body)
+void orbit_parts_sway(struct Actor *body)
 {
     s32 poseA;
     s32 poseB;
-    struct Body *group;
+    struct Actor *group;
     struct ChainMember *member;
     u16 angle;
     s32 velocity;
@@ -504,18 +453,18 @@ void orbit_parts_sway(struct Body *body)
     u16 oldOffset;
 
     group = sway_group(body);
-    velocity = body->landY * 31;
-    velocity = (body->jumpDY + velocity) * 8;
-    body->landY = velocity / 0x100;
+    velocity = body->targetY * 31;
+    velocity = (body->dy + velocity) * 8;
+    body->targetY = velocity / 0x100;
 
-    angle = body->landX;
-    body->landX += body->landY;
-    offset = body->landX - 0x2000;
+    angle = body->targetX;
+    body->targetX += body->targetY;
+    offset = body->targetX - 0x2000;
     oldOffset = angle - 0x2000;
     if ((offset < 0 && (s16)oldOffset > 0) || (offset > 0 && (s16)oldOffset < 0))
         set_slot_value(0x47, -1);
 
-    member = (struct ChainMember *)body->data;
+    member = (struct ChainMember *)body->part;
     if ((member->mdata->flags & 0x80) == 0)
     {
         do
@@ -524,10 +473,10 @@ void orbit_parts_sway(struct Body *body)
         } while ((member->mdata->flags & 0x80) == 0);
     }
 
-    angle = body->landX;
-    if ((u16)(angle - 1) <= 0x57FE && body->jumpDY < 0)
+    angle = body->targetX;
+    if ((u16)(angle - 1) <= 0x57FE && body->dy < 0)
     {
-        if ((s16)body->unkB2 < 30)
+        if ((s16)body->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
@@ -539,9 +488,9 @@ void orbit_parts_sway(struct Body *body)
         }
     }
 
-    if ((u16)(angle - 0x2801) <= 0x57FE && body->jumpDY > 0)
+    if ((u16)(angle - 0x2801) <= 0x57FE && body->dy > 0)
     {
-        if ((s16)body->child->unkB2 < 30)
+        if ((s16)(body->child)->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
@@ -553,9 +502,9 @@ void orbit_parts_sway(struct Body *body)
         }
     }
 
-    if (angle > 0xA800 && body->jumpDY > 0)
+    if (angle > 0xA800 && body->dy > 0)
     {
-        if ((s16)body->unkB2 < 30)
+        if ((s16)body->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
@@ -567,9 +516,9 @@ void orbit_parts_sway(struct Body *body)
         }
     }
 
-    if ((u16)(angle + 0x7FFF) <= 0x67FE && body->jumpDY < 0)
+    if ((u16)(angle + 0x7FFF) <= 0x67FE && body->dy < 0)
     {
-        if ((s16)body->child->unkB2 < 30)
+        if ((s16)(body->child)->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
@@ -581,35 +530,35 @@ void orbit_parts_sway(struct Body *body)
         }
     }
 
-    body->posX = group->targetX - gCosineTable[(body->landX / 0x100) & 0xFF] / 0x40 * 160;
-    body->posY = group->targetY - gSineTable[(body->landX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
-    body->posZ = (body->posZ * 0xF3 + (s16)body->unkB2 * 0xD00) / 0x100;
+    body->posX = group->baseX - gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 160;
+    body->posY = group->baseY - gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
+    body->posZ = (body->posZ * 0xF3 + (s16)body->dh * 0xD00) / 0x100;
 
-    body->child->landX = (body->child->landX * 0xCC + (body->landX - 0x8000) * 0x34) / 0x100;
-    body->child->posX = group->targetX - gCosineTable[(body->child->landX / 0x100) & 0xFF] / 0x40 * 160;
-    body->child->posY = group->targetY - gSineTable[(body->child->landX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
-    body->child->posZ = (body->child->posZ * 0xF3 + (s16)body->child->unkB2 * 0xD00) / 0x100;
+    (body->child)->targetX = ((body->child)->targetX * 0xCC + (body->targetX - 0x8000) * 0x34) / 0x100;
+    (body->child)->posX = group->baseX - gCosineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 160;
+    (body->child)->posY = group->baseY - gSineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
+    (body->child)->posZ = ((body->child)->posZ * 0xF3 + (s16)(body->child)->dh * 0xD00) / 0x100;
 
-    if (body->jumpDY < 0)
+    if (body->dy < 0)
     {
-        if (((s16)body->jumpDX << 8) < body->landX)
+        if (((s16)body->dx << 8) < body->targetX)
             return;
     }
     else
     {
-        if (body->landX < ((s16)body->jumpDX << 8))
+        if (body->targetX < ((s16)body->dx << 8))
             return;
     }
 
-    body->jumpDY = *(gScriptA + body->unkA8) << 4;
-    if (body->jumpDY != 0)
+    body->dy = *(gScriptA + body->paramA8) << 4;
+    if (body->dy != 0)
     {
-        if (body->jumpDY > 0)
-            body->jumpDX += 0x100;
+        if (body->dy > 0)
+            body->dx += 0x100;
         else
-            body->jumpDX -= 0x100;
+            body->dx -= 0x100;
 
-        switch (gScriptA[body->unkA8 + 1])
+        switch (gScriptA[body->paramA8 + 1])
         {
         case 1:
             poseA = 0;
@@ -624,8 +573,8 @@ void orbit_parts_sway(struct Body *body)
             poseA = 0x50;
             break;
         }
-        body->unkB2 = poseA;
-        switch (gScriptA[body->unkA8 + 1])
+        body->dh = poseA;
+        switch (gScriptA[body->paramA8 + 1])
         {
         case 1:
             poseB = 0;
@@ -640,13 +589,13 @@ void orbit_parts_sway(struct Body *body)
             poseB = 0x50;
             break;
         }
-        body->child->unkB2 = poseB;
-        body->unkA8 += 2;
+        (body->child)->dh = poseB;
+        body->paramA8 += 2;
     }
     else
     {
-        place_targets((struct Actor *)body, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
-        place_targets((struct Actor *)body->child, body->data->sub8.baseX / 0x100, body->data->sub8.baseY / 0x100, 0x20, 0x100);
+        place_targets(body, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
+        place_targets(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
         set_motion_start(body, 0x400);
         set_motion_start(body->child, 0x400);
         body->state = (void *)land_group_with_effect;
@@ -657,7 +606,7 @@ void orbit_parts_sway(struct Body *body)
    and its chain of three children, and the object that owns them (data + 8) plays action 0x18
    with its sprite mode cleared, spawns effect 0x2AB7 where it stands and waits in
    end_anim_when_active_b. */
-void land_group_with_effect(struct Body *body)
+void land_group_with_effect(struct Actor *body)
 {
     s32 bodyMoving = step_motion(body);
     s32 childMoving = step_motion(body->child);
@@ -673,19 +622,19 @@ void land_group_with_effect(struct Body *body)
         s32 flags;
         struct Sprite *sprite;
 
-        obj_release((struct PoolObj *)body->child->child->child);
-        obj_release((struct PoolObj *)body->child->child);
+        obj_release((struct PoolObj *)((body->child)->child)->child);
+        obj_release((struct PoolObj *)(body->child)->child);
         obj_release((struct PoolObj *)body->child);
         obj_release((struct PoolObj *)body);
         /* from here on `body` is the group's owner */
-        body = (struct Body *)((u8 *)body->data + 8);
+        body = (struct Actor *)((u8 *)body->part + 8);
         sprite_set_action((struct SpriteObj *)body, 0x18, 0, 0);
         sprite = body->sprite;
         flags = sprite->flags.byte;
         bits = ~6; /* SpriteModeBits.mode = 0 */
         bits &= flags;
         sprite->flags.byte = bits;
-        effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
+        effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
         body->state = (void *)end_anim_when_active_b;
     }
 }

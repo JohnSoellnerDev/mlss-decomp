@@ -889,7 +889,7 @@ void wait_scene_objects_then_timer(struct Actor *obj)
 void orbit_step_action1(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->sub8.paramA8;
+    s32 radius = part->body.paramA8;
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
     s32 *angle = &obj->paramA4;
@@ -921,7 +921,7 @@ void orbit_step_action1(struct Actor *obj)
     }
     sine = value >> 6;
     obj->posY = *centerY - sine * (radius / 3);
-    if (part->sub8.paramA0 != 0) {
+    if (part->body.paramA0 != 0) {
         nextAngle = *angle + 0x100;
     } else {
         nextAngle = *angle + 0xE0;
@@ -942,7 +942,7 @@ void orbit_step_action1(struct Actor *obj)
 void orbit_step_action2(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->sub8.paramA8;
+    s32 radius = part->body.paramA8;
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
     s32 *angle = &obj->paramA4;
@@ -974,13 +974,13 @@ void orbit_step_action2(struct Actor *obj)
     }
     sine = value >> 6;
     obj->posY = *centerY - sine * (radius / 3);
-    if (part->sub8.paramA0 != 0) {
+    if (part->body.paramA0 != 0) {
         nextAngle = *angle + 0x100;
     } else {
         nextAngle = *angle + 0xE0;
     }
     *angle = nextAngle;
-    if (obj->part->sub8.paramA8 == 0) {
+    if (obj->part->body.paramA8 == 0) {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = (void (*)(struct Actor *))(void (*))orbit_step_finish;
     }
@@ -1027,7 +1027,7 @@ void orbit_step_finish(struct Actor *obj)
         value += 0x3F;
     }
     obj->posY = *centerY - (value >> 6) * radiusY;
-    if (obj->part->sub8.paramA0 != 0) {
+    if (obj->part->body.paramA0 != 0) {
         nextAngle = *angle + 0x100;
     } else {
         nextAngle = *angle + 0xE0;

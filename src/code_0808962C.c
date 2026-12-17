@@ -93,14 +93,14 @@ void set_target_from_records(struct Actor *obj)
         }
         else
         {
-            obj->targetX = first->sub8.baseX + obj->paramA4 * 0x100;
-            obj->targetY = first->sub8.baseY + 0x200;
+            obj->targetX = first->body.baseX + obj->paramA4 * 0x100;
+            obj->targetY = first->body.baseY + 0x200;
         }
     }
     else
     {
-        obj->targetX = second->sub8.baseX + obj->paramA4 * 0x100;
-        obj->targetY = second->sub8.baseY + 0x200;
+        obj->targetX = second->body.baseX + obj->paramA4 * 0x100;
+        obj->targetY = second->body.baseY + 0x200;
     }
     obj->targetZ = owner->part->targetH;
     *((u8 *)obj + 0x79) |= 0x20; /* flags79 bit 5 */
@@ -202,9 +202,9 @@ void offset_and_move_child(struct Actor *obj)
 
     obj->dx = (u16)obj->dx + (u16)obj->dy;
     move_step(&stepX, &stepY, &stepH,
-              owner->part->targetX - part->sub8.baseX,
-              owner->part->targetY - part->sub8.baseY,
-              owner->part->targetH - (part->sub8.baseZ + heightOffset),
+              owner->part->targetX - part->body.baseX,
+              owner->part->targetY - part->body.baseY,
+              owner->part->targetH - (part->body.baseZ + heightOffset),
               obj->dx);
     obj->posX = obj->baseX + stepX;
     obj->posY = obj->baseY + stepY;
@@ -377,14 +377,14 @@ void tick_timer_then_move(struct Actor *obj)
         {
             struct ActorPart *part = obj->part;
 
-            obj->targetX = part->sub8.baseX - 0xA00;
-            obj->targetY = part->sub8.baseY;
-            obj->targetZ = part->sub8.baseZ + 0xD00;
+            obj->targetX = part->body.baseX - 0xA00;
+            obj->targetY = part->body.baseY;
+            obj->targetZ = part->body.baseZ + 0xD00;
             ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = flag;
             start_motion((struct MotionObj *)obj);
-            obj->dy = part->sub8.baseZ + 0x680;
+            obj->dy = part->body.baseZ + 0x680;
             obj->dh = flag;
             obj->state = (void (*)(struct Actor *))height_step_finish;
         }

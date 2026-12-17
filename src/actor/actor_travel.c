@@ -248,8 +248,8 @@ static inline struct AffineSet *oam_affine_group_of(struct Actor *obj)
 // A spawned part takes over bits 5 and 6 of the template flags.
 static inline void copy_template_flags(struct Actor *part, struct ActorPart *data)
 {
-    part->flags77.bits.unk77_6 = data->sub8.flags77.bits.unk77_6;
-    part->flags77.bits.unk77_5 = data->sub8.flags77.bits.unk77_5;
+    part->flags77.bits.unk77_6 = data->body.flags77.bits.unk77_6;
+    part->flags77.bits.unk77_5 = data->body.flags77.bits.unk77_5;
 }
 
 // How far (in pixels) a jumping part lands past its owner, by its mode.
@@ -514,9 +514,9 @@ s32 travel_aim_at_target(struct Actor *obj)
     }
     else
     {
-        toX = obj->part->sub8.targetX / 0x100;
-        toY = obj->part->sub8.targetY / 0x100;
-        toH = obj->part->sub8.targetZ / 0x100;
+        toX = obj->part->body.targetX / 0x100;
+        toY = obj->part->body.targetY / 0x100;
+        toH = obj->part->body.targetZ / 0x100;
     }
     offset_three_words_camera(&fromX, &fromY, &fromH, 0);
     offset_three_words_camera(&toX, &toY, &toH, 0);
@@ -667,7 +667,7 @@ void travel_then_spawn_home(struct Actor *obj)
     {
         data = obj->part;
         template = (struct Template *)((u8 *)data + 8);
-        spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4066, data->sub8.targetX / 0x100, data->sub8.targetY / 0x100, data->sub8.targetZ / 0x100, 0, 1);
+        spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100, data->body.targetZ / 0x100, 0, 1);
         sprite_set_action((struct SpriteObj *)spawned, 1, 0, 0);
         spawned->drawGroup = 0xFF;
         ((struct Flags79Bit0 *)&spawned->flags)->bit0 = 1;
@@ -700,8 +700,8 @@ void settle_aim_then_finish(struct Actor *obj)
     *step = *step - 1;
     if ((s16)*step <= 0x12)
     {
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dx * 18, (s16)*step);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dy * 18, (s16)*step);
+        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx * 18, (s16)*step);
+        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, (s16)*step);
         group = oam_affine_group_of(obj);
         group->pa = cosScaled;
         group->pb = sinScaled;
@@ -709,7 +709,7 @@ void settle_aim_then_finish(struct Actor *obj)
         group->pd = cosScaled;
         if ((s16)*step == 1)
         {
-            obj->part->sub8.timer = 0;
+            obj->part->body.timer = 0;
             sound_stop_song(0x5E);
             obj_release((struct PoolObj *)obj);
         }
@@ -818,7 +818,7 @@ void walk_then_spawn_home(struct Actor *obj)
         return;
     data = obj->part;
     template = (struct Template *)((u8 *)data + 8);
-    spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4066, data->sub8.targetX / 0x100, data->sub8.targetY / 0x100, data->sub8.targetZ / 0x100, 0, 1);
+    spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100, data->body.targetZ / 0x100, 0, 1);
     sprite_set_action((struct SpriteObj *)spawned, 1, 0, 0);
     spawned->sprite->flags.bits.mode = 0;
     spawned->drawGroup = 0xFF;
@@ -852,8 +852,8 @@ void settle_aim_then_remove(struct Actor *obj)
     if (*(s16 *)step != 0)
     {
         *step = before - 1;
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dx << 4, (s16)*step);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dy << 4, (s16)*step);
+        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx << 4, (s16)*step);
+        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy << 4, (s16)*step);
         group = oam_affine_group_of(obj);
         group->pa = cosScaled;
         group->pb = sinScaled;
@@ -862,7 +862,7 @@ void settle_aim_then_remove(struct Actor *obj)
         if ((s16)*step <= 1)
         {
             sound_stop_song(0x5E);
-            obj->part->sub8.timer = 0;
+            obj->part->body.timer = 0;
             obj_release((struct PoolObj *)obj->child);
             obj_release((struct PoolObj *)obj);
         }
@@ -1316,9 +1316,9 @@ void wait_then_remove_part(struct Actor *obj)
     obj->timer = timer - 1;
     if ((s16)timer <= 0)
     {
-        v = (s32)(struct Actor *)obj->part->sub8.child;
+        v = (s32)(struct Actor *)obj->part->body.child;
         if (v == 0)
-            obj->part->sub8.timer = v;
+            obj->part->body.timer = v;
         sound_stop_song(0x5E);
         obj_release((struct PoolObj *)obj);
     }
@@ -1536,7 +1536,7 @@ void clear_record_b4(struct Actor *obj)
     if (index == 0)
     {
         sound_stop_song(0x5E);
-        obj->part->sub8.timer = index;
+        obj->part->body.timer = index;
         obj->state = state_advance_pos_by_vel;
     }
 }

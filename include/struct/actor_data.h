@@ -10,7 +10,7 @@ struct ActorData
     s32 y;
     s32 z;
     u8 filler24[0x38 - 0x24];
-    struct ActorBody *members;
+    struct Actor *members;
     u8 filler3C[0x44 - 0x3C];
     s32 unk44;
     u8 filler48[0x7E - 0x48];

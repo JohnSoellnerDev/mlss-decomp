@@ -43,8 +43,8 @@ struct HalfBits1_2
 /* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 {
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->sub8)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
+    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->body)->bit6;
+    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->body)->bit5;
 }
 
 /* When the actor's pose has flag 8, starts its chain: plays action 0xC, spawns the chain-link child
@@ -136,7 +136,7 @@ s32 chain_metric(struct Actor *obj)
     s32 startH;
     s32 weight;
 
-    partObj = &obj->part->sub8;
+    partObj = &obj->part->body;
     fromX = obj->targetX / 0x100;
     fromY = obj->targetY / 0x100;
     fromH = obj->targetZ / 0x100;
@@ -148,9 +148,9 @@ s32 chain_metric(struct Actor *obj)
     }
     else
     {
-        toX = obj->part->sub8.targetX / 0x100;
-        toY = obj->part->sub8.targetY / 0x100;
-        toH = obj->part->sub8.targetZ / 0x100;
+        toX = obj->part->body.targetX / 0x100;
+        toY = obj->part->body.targetY / 0x100;
+        toH = obj->part->body.targetZ / 0x100;
     }
     offset_three_words_camera(&fromX, &fromY, &fromH, 0);
     offset_three_words_camera(&toX, &toY, &toH, 0);
@@ -230,9 +230,9 @@ void chain_link_step(struct Actor *obj)
     if (((s16)obj->dx << 1) < metric)
         return;
     part = obj->part;
-    partObj = &part->sub8;
-    child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x40D9, part->sub8.targetX / 0x100, part->sub8.targetY / 0x100,
-                      part->sub8.targetZ / 0x100, 0, 1);
+    partObj = &part->body;
+    child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
+                      part->body.targetZ / 0x100, 0, 1);
     sprite_set_action((struct SpriteObj *)child, 1, 0, 0);
     child->drawGroup = 0xFF;
     ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;
@@ -263,8 +263,8 @@ void chain_link_end(struct Actor *obj)
     obj->timer--;
     if ((s16)obj->timer <= 0x12)
     {
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dx * 18, (s16)obj->timer);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->sub8.dy * 18, (s16)obj->timer);
+        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx * 18, (s16)obj->timer);
+        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, (s16)obj->timer);
                   matrix = (u8 *)chain_oam_matrix(obj);
           ((struct OamAffineParams *)matrix)->pa = cosScaled;
         ((struct OamAffineParams *)matrix)->pb = sinScaled;
@@ -272,7 +272,7 @@ void chain_link_end(struct Actor *obj)
         ((struct OamAffineParams *)matrix)->pd = cosScaled;
         if ((s16)obj->timer == 1)
         {
-            obj->part->sub8.timer = 0;
+            obj->part->body.timer = 0;
             obj_release((struct PoolObj *)obj);
         }
     }
@@ -305,9 +305,9 @@ void obj_chain_cull(struct Actor *obj)
     obj->timer = t - 1;
     if ((t << 16) <= 0)
     {
-        if (obj->part->sub8.child == 0)
+        if (obj->part->body.child == 0)
         {
-            obj->part->sub8.timer = 0;
+            obj->part->body.timer = 0;
         }
         obj_release((struct PoolObj *)obj);
     }
@@ -958,7 +958,7 @@ void obj_counter_release(struct Actor *obj)
     obj->targetX = counter;
     if (counter <= 0)
     {
-        struct Actor *sub = &obj->part->sub8;
+        struct Actor *sub = &obj->part->body;
 
         sub->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
         sub->anim = (const u8 *)(u32)(s32)obj->anim;

@@ -287,7 +287,7 @@ s32 obj_query_part_start_motion(struct Actor *obj)
 /* State step for the effect object: releases it once its part's valueBA counter has run down to 0. */
 void obj_part_ba_zero_finish(struct Actor *obj)
 {
-    if (obj->part->sub8.dh == 0)
+    if (obj->part->body.dh == 0)
     {
         obj_release((struct PoolObj *)obj);
     }

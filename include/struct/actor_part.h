@@ -8,8 +8,9 @@
 struct ActorPart
 {
     struct ActorPart *link; /* next part of a multi-part actor */
-    u8 filler4[0x8 - 0x4];
-    struct Actor sub8;
+    u32 exp : 24;
+    u32 hi4 : 8;
+    struct Actor body;
     s32 targetX;
     s32 targetY;
     s32 targetH;

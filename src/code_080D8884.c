@@ -310,7 +310,7 @@ void hero_b_link_a(struct Actor *obj)
             root = root->link;
         }
         obj = (struct Actor *)((u8 *)root + 8);
-        root->sub8.motionSpeed = hitObj->motionSpeed;
+        root->body.motionSpeed = hitObj->motionSpeed;
     }
     obj->owner = hitObj;
     if (HERO_MODE_ACTIVE(obj->mode))
@@ -583,7 +583,7 @@ void hero_b_link_b(struct Actor *target)
             walk = walk->link;
         }
         target = (struct Actor *)((u8 *)walk + 8);
-        walk->sub8.motionSpeed = hitObj->motionSpeed;
+        walk->body.motionSpeed = hitObj->motionSpeed;
     }
     target->owner = hitObj;
     if ((target->mode & 6) == 2 || (target->mode & 6) == 4)

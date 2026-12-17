@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct Body;
+struct Actor;
 struct Actor;
 
 /* Hero A's child object: spawn, hop onto hero B, and the child's placement and finish steps. */
@@ -41,26 +41,26 @@ void hero_a_child_link_partner_fx(struct Actor *body);
 void hero_b_anim_and_step_rate8_alt(struct Actor *body);
 void body_place_at_partner_target(struct Actor *body);
 void body_step_window_d16c0(struct Actor *body);
-void hero_a_place_at_b_target(struct Body *body);
-void hero_a_place_at_child_target(struct Body *body);
-void hero_a_step_window_20e8(struct Body *body);
-void hero_a_place_own_target_anim11(struct Body *body);
-void hero_a_step_scaled_fx(struct Body *body);
+void hero_a_place_at_b_target(struct Actor *body);
+void hero_a_place_at_child_target(struct Actor *body);
+void hero_a_step_window_20e8(struct Actor *body);
+void hero_a_place_own_target_anim11(struct Actor *body);
+void hero_a_step_scaled_fx(struct Actor *body);
 void hero_pair_place_both_rebuild(void);
-void body_place_at_midpoint(struct Body *body);
-void body_place_at_midpoint_arc(struct Body *body);
-void body_link_partner_fx_slot55(struct Body *body);
-void hero_a_child_next_state_anim(struct Body *body);
-void hero_a_place_own_target_anim10(struct Body *body);
-void hero_a_step_scaled_fx_pose(struct Body *body);
+void body_place_at_midpoint(struct Actor *body);
+void body_place_at_midpoint_arc(struct Actor *body);
+void body_link_partner_fx_slot55(struct Actor *body);
+void hero_a_child_next_state_anim(struct Actor *body);
+void hero_a_place_own_target_anim10(struct Actor *body);
+void hero_a_step_scaled_fx_pose(struct Actor *body);
 void hero_pair_place_both_rebuild_alt(void);
-void body_fx_then_place_on_partner(struct Body *body);
-void body_link_partner_fx_slot9d(struct Body *body);
-void body_finish_object(struct Body *body);
+void body_fx_then_place_on_partner(struct Actor *body);
+void body_link_partner_fx_slot9d(struct Actor *body);
+void body_finish_object(struct Actor *body);
 void hero_a_child_remove(void);
-void body_advance_end_if_active(struct Body *body);
-void body_anim_next_then_end(struct Body *body);
-void body_step_if_near_hero_a(struct Body *body);
+void body_advance_end_if_active(struct Actor *body);
+void body_anim_next_then_end(struct Actor *body);
+void body_step_if_near_hero_a(struct Actor *body);
 void hero_b_finish_child_anim9(struct Actor *body);
 void hero_b_finish_child_anim9_alt(struct Actor *body);
 void hero_a_anim_reset_mirror(struct Actor *body);

@@ -3,13 +3,13 @@
 
 #include "global.h"
 
-struct Body;
+struct Actor;
 struct Actor;
 
 /* Hero pair meeting: the pair pose start, each hero's go-to-partner and step states, and the pair's meet and release. */
 
-u32 hero_pair_start(struct Body *body);
-void hero_a_go_to_partner(struct Body *body);
+u32 hero_pair_start(struct Actor *body);
+void hero_a_go_to_partner(struct Actor *body);
 void hero_a_begin_step(struct Actor *body);
 void hero_a_begin_step_sprite(struct Actor *body);
 void hero_a_begin_slow_step(struct Actor *body);
