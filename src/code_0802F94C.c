@@ -413,7 +413,8 @@ struct PairTile
     u32 unk24 : 8;
 };
 
-struct PairTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+struct MapTile;
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 /* frames[0x16] of a pair sub: which layers it is drawn over (bits 0-6) and whether its tiles were loaded. */
 struct FrameLayers
 {
@@ -507,7 +508,7 @@ void update_sub_pair_layers(struct PairObj *obj)
 
     for (probe = 0; probe < 4; probe++)
     {
-        tile = tile_query(obj->world304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
+        tile = (struct PairTile *)tile_query(obj->world304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
                           obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1], &probeLevelA, &probeLevelB, &probeLevelC,
                           (u8)0, (u8)((obj->subA->flags20D >> 3) & 1));
         if (obj->subA->unk14 == probeLevelA)

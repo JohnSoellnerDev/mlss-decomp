@@ -112,7 +112,9 @@ void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out);
 void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
+struct MapTile;
+/* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void finish_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot);
@@ -662,7 +664,7 @@ void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
     body->unk18 = zero;
 
     tileMap = *(u8 **)((u8 *)ctx + 0x304);
-    tile_query(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
+    ((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))tile_query)(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
     hit = probe_body_hit((struct Obj *)ctx, (struct Obj *)body, body->posX, body->posY, height + body->unk18, 1, &blocked16);
     if ((u8)hit == 0)

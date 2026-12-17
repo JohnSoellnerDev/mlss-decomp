@@ -467,4 +467,5 @@ void enemy_check_axis(struct Owner *owner, struct Enemy *enemy, u32 *nextState)
     }
 }
 
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
+struct MapTile;
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);

@@ -62,7 +62,8 @@ static inline struct Enemy *enemy_target_partner(struct Owner *owner)
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
+struct MapTile;
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 u8 boxes_overlap_oriented(s16 *box, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 
 
@@ -813,7 +814,7 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     vxBits = *(u16 *)&ent->vx;
     if ((vxBits | *(u16 *)&ent->vy) != 0)
     {
-        tile = tile_query(ent->layer290, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one);
+        tile = (u8 *)tile_query(ent->layer290, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one);
         if ((*tile & 0x80) != 0)
         {
             ent->vx = 0;

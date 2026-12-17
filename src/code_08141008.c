@@ -92,7 +92,9 @@ struct Byte56
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u8 boxes_overlap(s16 *bounds, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
+struct MapTile;
+/* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
@@ -263,7 +265,7 @@ void enemy_state_run_move(struct Owner *owner, struct Enemy *ent)
     frame = ent->sprite->animSpeed;
     phaseStep = frame * bobSpeed + 8;
     ent->unk2F4 = ((phaseStep / 0x10) + ent->unk2F4) & 0xFF;
-    if (!(*tile_query(ent->layer290, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1) & 0x80))
+    if (!(*((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))tile_query)(ent->layer290, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1) & 0x80))
     {
         hoverHeight = rec->hoverHeight;
         hoverSpeed = rec->hoverSpeed;
@@ -484,7 +486,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
         if (target->vy != 0)
             dy *= 4;
 
-        tile = tile_query(ent->layer290, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
+        tile = ((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))tile_query)(ent->layer290, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
         if (probe_body_hit((struct Obj *)owner, (struct Obj *)cand, target->posX + dx, target->posY + dy, 0, 1, (u16 *)0) != 0)
             return;
         if (*tile & 0x80)

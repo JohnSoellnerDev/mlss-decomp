@@ -71,7 +71,9 @@ struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 struct FieldObj;
 void obj_set_stage(struct FieldObj *obj, u8 stage);
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+struct MapTile;
+/* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 
 /* Runs one frame of a z move: adds zSpeed to dz while the move has frames left, and counts one frame off. Returns 1 while the move is still running, 0 once it is over. */
 u32 step_z(struct Obj *obj)
@@ -195,7 +197,7 @@ u32 tile_blocks_move(struct Enemy *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u
     s32 ceilZ;
     u8 *tile;
 
-    tile = tile_query(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
+    tile = ((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))tile_query)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
     if (hitFlags != 0)
     {
         if ((tile[0] & 0x78) == 8 || (tile[0] & 0x78) == 0x30)
