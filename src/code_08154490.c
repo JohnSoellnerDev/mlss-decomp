@@ -488,7 +488,6 @@ struct RecObj {
     u32 unk10;            /* y (8.8) */
 };
 
-extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
 
 struct SceneStep {

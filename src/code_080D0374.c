@@ -7,7 +7,6 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-#include "struct/key_state.h"
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"

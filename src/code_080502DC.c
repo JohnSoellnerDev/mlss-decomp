@@ -282,7 +282,6 @@ extern const u8 gObjAttachedChildClass[];
 extern const u8 gObjFlagsClass[];
 extern const u8 gObjStateClass[];
 
-extern u8 gSys[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];

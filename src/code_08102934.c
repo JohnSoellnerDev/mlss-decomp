@@ -2,7 +2,6 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/party_member.h"
-#include "struct/sys_keys.h"
 #include "struct/sprite_bits1_f.h"
 #include "struct/sprite_flags.h"
 #include "struct/figure.h"

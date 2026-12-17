@@ -2,7 +2,6 @@
 #include "structs.h"
 #include "struct/lo3_bits.h"
 #include "struct/sprite_mode_bits.h"
-#include "struct/key_ram.h"
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tweens.h"

@@ -6,7 +6,6 @@
 #include "struct/task_obj.h"
 #include "struct/bits1_f.h"
 #include "struct/sys_bits88_a.h"
-#include "struct/sys_pal.h"
 #include "struct/anim_obj.h"
 #include "struct/save_entry.h"
 #include "struct/save_screen.h"

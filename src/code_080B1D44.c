@@ -8,7 +8,6 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-#include "struct/key_state.h"
 #include "struct/world.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"

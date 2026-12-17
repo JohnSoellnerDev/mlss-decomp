@@ -1,6 +1,5 @@
 #include "global.h"
 #include "structs.h"
-#include "struct/key_ram.h"
 #include "struct/effect_obj.h"
 #include "math/vec3_lerp.h"
 #include "minigame/jump_rope.h"

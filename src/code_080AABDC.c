@@ -6,7 +6,6 @@
 #include "struct/hero_data.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
-#include "struct/key_state.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
@@ -17,7 +16,6 @@
 #include "gfx/sprite_objects.h"
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

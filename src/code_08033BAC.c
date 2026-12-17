@@ -264,7 +264,6 @@ static inline struct PairSub *pair_slot_entry(struct PairObj *obj, struct PairSu
 extern const u8 gNibbleDirTable[];
 extern const s16 gTileCodeOffsets[];
 extern const s16 gDirVectors[];
-extern u8 gSys[];
 
 /* (pair_sub_state_3e) The sub object jumps into state 0x3E. If it is right under an unhit block,
    the block is marked hit, its drop is rolled for this brother and shown, and its save flag is set. */

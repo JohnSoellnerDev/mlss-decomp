@@ -236,12 +236,6 @@ struct PartCtl
     u16 unk1A0;
 };
 
-struct SysKeys78
-{
-    u8 filler0[0x78];
-    struct KeyWord keys;
-};
-
 struct OwnerFlag9A2
 {
     u8 b0 : 1;
@@ -265,7 +259,6 @@ extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
 void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
-extern u8 gSys[];
 extern u8 *gWorkBuf;
 void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
 

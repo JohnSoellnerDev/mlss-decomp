@@ -6,7 +6,6 @@
 #include "struct/hero_data.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
-#include "struct/key_state.h"
 #include "struct/sprite_node.h"
 #include "struct/hero_node.h"
 #include "struct/world.h"

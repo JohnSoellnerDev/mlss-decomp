@@ -4,7 +4,6 @@
 #include "struct/part_obj.h"
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
-#include "struct/key_ram.h"
 #include "effect/point_model_zoom_grow_spin.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"

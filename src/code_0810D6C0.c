@@ -1,6 +1,5 @@
 #include "global.h"
 #include "struct/contact_bits.h"
-#include "struct/sys_state.h"
 #include "struct/fig.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"

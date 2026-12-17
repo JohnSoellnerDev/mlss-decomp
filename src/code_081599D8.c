@@ -1,7 +1,6 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/key_state.h"
 #include "struct/sub_obj.h"
 #include "struct/class_vt.h"
 #include "struct/sprite.h"

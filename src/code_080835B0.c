@@ -41,7 +41,6 @@ extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
 extern u8 gGlyphIndexTable[];
 extern u32 gMapTable[];
-extern u8 gSys[];
 extern u8 gUnk_02000180[];
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 extern const u8 gSpriteObjectTag[];
@@ -71,14 +70,6 @@ struct Bits0
 {
     u8 bit0 : 1;
     u8 hi7 : 7;
-};
-
-struct SysBase
-{
-    u16 unk0;      /* OBJ palette banks to upload, one bit per bank */
-    u16 unk2;      /* palette banks to upload: one bit per 32-byte bank (bit 8 = BG bank 8) */
-    u8 filler4[0x888 - 4];
-    u8 flags888;   /* bits 1-2 set: use the alternate palettes */
 };
 
 /* Sets up a map object at (x, y) through obj_setup_map_object, points it at the shared map object

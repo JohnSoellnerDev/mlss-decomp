@@ -2,7 +2,6 @@
  * checks. */
 
 #include "global.h"
-#include "struct/key_state.h"
 #include "struct/hold_actor.h"
 #include "struct/pose_flag_bits.h"
 #include "struct/actor_data.h"

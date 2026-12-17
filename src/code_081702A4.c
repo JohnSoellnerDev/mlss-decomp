@@ -1,6 +1,5 @@
 #include "global.h"
 #include "struct/sprite_flags12.h"
-#include "struct/key_pad.h"
 #include "struct/slot_child.h"
 #include "struct/sys_pal_dirty.h"
 #include "math/vec3_lerp.h"

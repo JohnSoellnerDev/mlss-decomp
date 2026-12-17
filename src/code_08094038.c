@@ -1,7 +1,6 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/key_state.h"
 #include "struct/actor.h"
 #include "struct/pose.h"
 #include "struct/action_bits.h"

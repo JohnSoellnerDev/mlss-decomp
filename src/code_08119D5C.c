@@ -204,22 +204,6 @@ struct SelEntry
     u8 fillerD[0x10 - 0xD];
 };
 
-/* gSys as window_obj_step uses it */
-struct WindowSys
-{
-    u8 filler0[0x2];
-    u16 dirty2;
-    u8 filler4[0x78 - 0x4];
-    u16 keys78 : 10;
-    u16 filler78 : 6;
-    u16 keys7A;
-    u8 filler7C[0x884 - 0x7C];
-    u32 unk884;
-    u8 options888;
-    u8 filler889[0x8C0 - 0x889];
-    u8 language;
-};
-
 extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat rate, +0x3C enabled keys */
 
 /* Stores through a pointer to the field, so its address is taken before the value is computed */
@@ -266,7 +250,6 @@ extern const u8 gTagMscr[];
 extern const struct SelEntry gSelTableA[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
-extern struct WindowSys gSys;
 extern void (*gUnk_03000C78)(void);
 extern void (*gUnk_03000C84)(void *src, void *dst);
 extern u8 gUnk_03000C80;

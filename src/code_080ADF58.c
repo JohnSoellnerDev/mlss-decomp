@@ -5,7 +5,6 @@
 #include "struct/hero_sprite_bits.h"
 #include "struct/hero_data.h"
 #include "struct/hero_span.h"
-#include "struct/key_state.h"
 #include "struct/obj_flags.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"

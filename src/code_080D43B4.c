@@ -7,7 +7,6 @@
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-#include "struct/key_state.h"
 #include "struct/draw_node.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
@@ -23,7 +22,6 @@
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern struct KeyState gSys;
 
 
 

@@ -6,7 +6,6 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_cc_bits.h"
-#include "struct/key_state.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
@@ -26,7 +25,6 @@ struct WorldNode
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern struct KeyState gSys;
 
 
 /* Attack step: waits for hero B's timed progress to finish. Then plays sound 0x7E, starts hero A's

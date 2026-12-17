@@ -8,7 +8,6 @@
 #include "struct/hero_span.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
-#include "struct/key_state.h"
 #include "struct/world_flag_bits.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"

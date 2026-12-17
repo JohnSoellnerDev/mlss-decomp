@@ -6,7 +6,6 @@
 #include "struct/hero_data.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
-#include "struct/key_pad.h"
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"

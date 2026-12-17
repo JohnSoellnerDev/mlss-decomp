@@ -3,7 +3,6 @@
 #include "ram_routines.h"
 #include "struct/bits12.h"
 #include "struct/bits1_f.h"
-#include "struct/sys_keys.h"
 #include "struct/bits11.h"
 #include "struct/bits7_e.h"
 #include "struct/fig.h"

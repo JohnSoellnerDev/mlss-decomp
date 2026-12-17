@@ -2,7 +2,6 @@
 #include "ram_routines.h"
 #include "struct/dma_channel.h"
 #include "struct/dma_regs.h"
-#include "struct/sys_flags888.h"
 #include "scene/scene_overlay.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"

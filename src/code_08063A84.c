@@ -34,7 +34,6 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
 
 void wait_for_index(struct ActorObj *obj);
 u32 query_contact();
-extern u8 gSys[];
 extern s32 gUnk_03000E40;
 extern s32 gUnk_03000E44;
 void obj_stop(struct ActorObj *obj);

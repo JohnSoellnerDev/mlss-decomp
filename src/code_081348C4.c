@@ -61,7 +61,6 @@ struct ListOwner
     u8 filler0[0x3C];
     u32 owner;
 };
-extern u8 gSys[];
 
 extern struct ModelCtx *gModelCtx;
 extern u8 *gWorkBuf;

@@ -9,7 +9,6 @@
 
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;
-extern u16 gSys[];
 extern const u8 gAppearCallback10Class[];
 extern const u8 gAppearCallback40Class[];
 extern const u8 gFadeClass[];

@@ -439,4 +439,3 @@ void pair_start_state_2a(struct PairObj *obj)
 extern const u8 gNibbleDirTable[];
 extern const s16 gTileCodeOffsets[];
 extern const s16 gDirVectors[];
-extern u8 gSys[];

@@ -1,7 +1,6 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "struct/mode_bits.h"
-#include "struct/sys_block.h"
 #include "gfx/line_draw.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"

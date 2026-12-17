@@ -7,7 +7,6 @@
 #include "struct/bits1_f.h"
 #include "struct/sys_keys78.h"
 #include "struct/sys_bits888.h"
-#include "struct/sys_flags888.h"
 #include "gfx/sprite_parts.h"
 #include "menu/menu_objects.h"
 #include "menu/party_stats.h"

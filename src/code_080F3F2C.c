@@ -2,7 +2,6 @@
 #include "ram_routines.h"
 #include "struct/entry.h"
 #include "struct/slot.h"
-#include "struct/sys_pal.h"
 #include "struct/owner.h"
 #include "struct/owner_state.h"
 #include "gfx/sprite_objects.h"

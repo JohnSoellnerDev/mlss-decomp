@@ -42,7 +42,6 @@ struct Party
     struct PartyMember members[2];
 };
 
-extern u8 gSys[];
 extern u8 *gParty;
 
 struct SyncPair

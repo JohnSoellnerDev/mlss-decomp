@@ -14,7 +14,6 @@
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
 #include "ram_routines.h"
-#include "struct/sys_keys.h"
 #include "struct/sprite_pos.h"
 #include "struct/bg_req_bits.h"
 #include "struct/save_opts.h"

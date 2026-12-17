@@ -4,7 +4,6 @@
 #include "struct/pose.h"
 #include "struct/data.h"
 #include "struct/obj_flag_bits.h"
-#include "struct/sys_state.h"
 #include "struct/pose_flag_bits.h"
 #include "struct/list_entry.h"
 #include "actor/actor_candidates.h"

@@ -2,7 +2,6 @@
 #include "structs.h"
 #include "struct/obj_lists.h"
 #include "struct/lang_text.h"
-#include "struct/sys_block.h"
 #include "struct/sys_flags888.h"
 #include "struct/overlay_obj.h"
 #include "gfx/sprite_parts.h"

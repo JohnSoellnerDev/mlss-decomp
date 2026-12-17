@@ -35,7 +35,6 @@ struct PoseRecord
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern u8 gSys[];
 
 
 /* Once hero A's animation has finished: gives A (if active) action 5 of sprite 0x2034, then sends it

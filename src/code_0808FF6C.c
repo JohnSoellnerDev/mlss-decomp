@@ -1,7 +1,6 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
-#include "struct/key_state.h"
 #include "struct/hold_actor.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_orbit.h"
