@@ -179,7 +179,8 @@ void game_var_write(s32 index, u8 value);
 void sync_script_vars(void);
 s32 transition_scene_update(u8 *game);
 void obj_free_tile_bufs(void *obj);
-void obj_setup_tiles(void *obj, const void *tbl, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
+struct TileRing;
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 void dma3_copy_tilemap(void *obj);
 void hblank_iris_window(void);
 
@@ -305,7 +306,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         break;
 
     case 5:
-        obj_setup_tiles(game + GAME_1064, gSceneStateTable_083CCAC0[game[GAME_STATE]].tilemap, 0x60, 0x20, 0, 0,
+        obj_setup_tiles((struct TileRing *)(game + GAME_1064), gSceneStateTable_083CCAC0[game[GAME_STATE]].tilemap, 0x60, 0x20, 0, 0,
                         0x0600E000, 0);
         dma3_copy_tilemap(game + GAME_1064);
         *(vu16 *)&gUnk_02000008 = 0x1C03;

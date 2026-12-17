@@ -96,7 +96,8 @@ void clear_slot_rect(u8 *rect, u32 n);
 void copy_map_rects(u8 *rects, u32 n);
 void release_obj_parts(u8 *p, u32 n);
 void free_ptr_pair(u8 *p, u32 n);
-void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
+struct ScriptObj;
+void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 void set_var(u8 *vars, void *dst, u8 *buf, u32 zero, s32 e, u32 f);
 void text_window_close(void);
 void entity_camera_offset(u8 *list, u32 index, s32 *x, s32 *y);
@@ -938,14 +939,14 @@ void start_effect(u8 **task, u32 script)
     {
         do
         {
-            reset_obj_params_b(*task + 0x1C, *member + 0x58, *(u32 *)(*member + 0x228), 0, 1, 0xFF);
+            reset_obj_params_b(*task + 0x1C, (struct ScriptObj *)(*member + 0x58), *(u32 *)(*member + 0x228), 0, 1, 0xFF);
             member++;
             left--;
         } while (left > 0);
     }
     vtbl = *(u8 **)(*task + 0x18);
     ((void (*)(u8 *))(*(u32 *)(vtbl + 0xC)))(*task + *(s16 *)(vtbl + 8));
-    reset_obj_params_b(*task + 0x1C, gEffectState, script, 0, 1, 0xFF);
+    reset_obj_params_b(*task + 0x1C, (struct ScriptObj *)gEffectState, script, 0, 1, 0xFF);
 }
 
 /* Starts a script thread for scene member `memberIdx` of the owner's list. The thread is taken from
@@ -1400,7 +1401,7 @@ void unknown_thumb_080f0a54(u8 **owner, u8 idx, u32 arg)
     {
         obj_apply_state_a((struct FieldObj *)obj);
     }
-    reset_obj_params_b(*owner + 0x1C, state, arg, 0, 1, 0xFF);
+    reset_obj_params_b(*owner + 0x1C, (struct ScriptObj *)state, arg, 0, 1, 0xFF);
 }
 
 /* Offsets into gEffectState used by start_effect_slot */

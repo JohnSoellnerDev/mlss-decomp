@@ -2,6 +2,7 @@
 /* Character menu gear equip and gear lists, and the window task that hosts the menu. */
 
 #include "global.h"
+#include "system/link_window.h"
 #include "struct/gear_row.h"
 #include "struct/bro_stats.h"
 #include "struct/gear8_row.h"
@@ -460,7 +461,6 @@ extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
-void *clear_anim_record(void *block);
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
 extern u16 gUnk_02000008;   /* BG0CNT shadow */
 extern u16 gUnk_0200000E;   /* BG3CNT shadow (BG2CNT just below it) */

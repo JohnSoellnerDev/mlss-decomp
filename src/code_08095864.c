@@ -188,7 +188,8 @@ extern struct World *gWorld;
 extern u8 *gParty;
 extern const u16 gEffectCodeTable[];
 
-void obj_release(struct HeroBody *body);
+struct Actor;
+void obj_release(struct Actor *obj);
 struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u16 kind, u32 value);
 void place_part_in_slot(u32 effect, s32 slot, s32 x, s32 y, s32 z, s32 a, s32 b);
 u32 mt19937_next(void);
@@ -1014,7 +1015,7 @@ void state_partner_action8(struct HeroBody *body)
             anim_chance_start((struct AnimObj *)target->data, 200);
             break;
         default:
-            obj_release(body);
+            obj_release((struct Actor *)body);
             break;
         }
         body->state = (void (*)(struct HeroBody *))release_partner_when_visible;
@@ -1169,7 +1170,7 @@ void child_launch(struct HeroBody *item)
         }
         sprite_set_action((struct SpriteObj *)target, 2, action, 0);
         target->sprite->flags.bits.mode = 1;
-        obj_release(item);
+        obj_release((struct Actor *)item);
         target->step = 0x18;
         target->state = menu_cursor_follow;
     }

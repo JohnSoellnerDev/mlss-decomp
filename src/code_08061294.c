@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "actor/actor_motion.h"
@@ -14,7 +15,7 @@
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 /* Heap-allocated spline path record, its current X and Y (see obj_poll_anim_buffer). */
-extern u32 gUnk_03000E18;
+extern struct SplinePath *gUnk_03000E18;
 extern s32 gUnk_03000E1C;
 extern s32 gUnk_03000E20;
 
@@ -80,7 +81,7 @@ void obj_index_zero_set_motion(struct Actor *obj)
  * record is freed and the object switches to obj_index_zero_action5_timer2. */
 void obj_poll_anim_buffer(struct Actor *obj)
 {
-    u8 running = poll_spline_path((struct SplinePath *)gUnk_03000E18, &gUnk_03000E1C, &gUnk_03000E20);
+    u8 running = poll_spline_path(gUnk_03000E18, &gUnk_03000E1C, &gUnk_03000E20);
 
     if (running == 1)
     {
@@ -91,7 +92,7 @@ void obj_poll_anim_buffer(struct Actor *obj)
     {
         obj->posX = gUnk_03000E1C;
         obj->posY = gUnk_03000E20;
-        heap_free_b((void *)gUnk_03000E18);
+        heap_free_b(gUnk_03000E18);
         obj->state = (void (*)(struct Actor *))obj_index_zero_action5_timer2;
     }
 }
@@ -208,7 +209,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     {
         return found;
     }
-    heap_free_b((void *)gUnk_03000E18);
+    heap_free_b(gUnk_03000E18);
     owner = obj->owner;
     resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
                            (owner->part->slot != -1) ? 0x13 : 0x12);

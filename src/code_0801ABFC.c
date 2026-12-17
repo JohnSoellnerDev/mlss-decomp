@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/spline_path.h"
 #include "ram_routines.h"
 #include "struct/mode_bits.h"
 #include "gfx/line_draw.h"
@@ -402,21 +403,6 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
 }
 
 void init_scene_obj(void *obj, u32 n, const void *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
-
-struct SplinePoint
-{
-    s16 x;
-    s16 y;
-};
-
-struct SplinePath
-{
-    struct SplinePoint *points;
-    u16 count;
-    u8 filler6[2];
-    s32 speed;
-    s32 pos;
-};
 
 extern u8 sprite_hook_c[];
 /* The end of serial_routine_b's block is the address of serial_routine_a (0x0800098C), but the

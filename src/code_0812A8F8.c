@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "system/link_window.h"
 #include "ram_routines.h"
 #include "struct/obj_lists.h"
 #include "struct/menu_item_entry.h"
@@ -308,7 +309,6 @@ extern const u8 gScreenTagAnim[];
 extern u8 gUnk_03000388[];
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
-void *clear_anim_record(void *block);
 extern u8 gUnk_0203FFB8[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
@@ -997,7 +997,6 @@ extern const struct MenuRowEntry gRowTableC[];
 void sub_0800063C(void);
 void cpu_set(const void *src, void *dst, u32 mode);
 void *memcpy(void *dst, const void *src, unsigned long n);
-u8 poll_spline_path(void *path, s32 *x, s32 *y);
 
 extern u16 gUnk_02000080;
 extern u16 gUnk_02000008;

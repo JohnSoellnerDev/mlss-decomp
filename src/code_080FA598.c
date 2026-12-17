@@ -63,9 +63,11 @@ void start_sub_obj_display(struct ObjList *list);
 void release_obj_slots(struct ObjList *list);
 void update_sprite_obj(struct ObjList *list);
 u32 restore_obj_word0(u8 *obj, u32 arg);
-void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
+struct ScriptObj;
+void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 
-void reset_obj_params_a(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
+struct ScriptObj;
+void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
 u32 lang_table_pair(u8 *entry, u32 lo);
 
@@ -91,27 +93,27 @@ u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur)
     {
     case 0:
     case 1:
-        reset_obj_params_b((u8 *)owner + 0x1C, slot, *(u32 *)rec, args[2], mode, cur);
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)rec, args[2], mode, cur);
         *(u32 *)rec = args[2];
         break;
     case 2:
     case 3:
-        reset_obj_params_b((u8 *)owner + 0x1C, slot, args[2], 0, mode, cur);
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, args[2], 0, mode, cur);
         break;
     case 4:
     case 5:
         if ((((slot[0xA0] ^ 1) & 1)))
-            reset_obj_params_b((u8 *)owner + 0x1C, slot, *(u32 *)rec, args[2], mode, cur);
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)rec, args[2], mode, cur);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, slot, *(u32 *)rec, args[2], mode, cur);
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)rec, args[2], mode, cur);
         *(u32 *)rec = args[2];
         break;
     case 6:
     case 7:
         if ((((slot[0xA0] ^ 1) & 1)))
-            reset_obj_params_b((u8 *)owner + 0x1C, slot, args[2], 0, mode, cur);
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, args[2], 0, mode, cur);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, slot, args[2], 0, mode, cur);
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, args[2], 0, mode, cur);
         break;
     default:
         break;

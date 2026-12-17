@@ -145,8 +145,9 @@ struct StateBits214
     u8 bit7 : 1;
 } __attribute__((packed));
 
-void menu_entry_mark_1(void *table, u32 idx);
-void menu_entry_mark_2(void *table, u32 idx);
+struct MenuObj;
+void menu_entry_mark_1(struct MenuObj *obj, u8 index);
+void menu_entry_mark_2(struct MenuObj *obj, u8 index);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 
 struct LinkBits20F

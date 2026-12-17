@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/spline_path.h"
 #include "ram_routines.h"
 #include "struct/status_sprite.h"
 #include "struct/status_group.h"
@@ -144,7 +145,7 @@ struct StatusObj
     u16 palLen[2];
     u8 filler29E[0x2A0 - 0x29E];
     u16 *palSrc[2];
-    u8 animRecord[0x2B8 - 0x2A8];
+    struct SplinePath animRecord;
     void *menu;
     void *map;
     void *child;
@@ -220,10 +221,13 @@ u32 mt19937_next(void);
 void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 void voice_set_data_ptr(void *voice, u8 a, u8 b, void *ptr);
 u32 track_run(void *track);
-void sub_08115F54(void *sub, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
+struct MenuTable;
+void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
-void menu_entry_mark_2(void *table, u32 idx);
-void menu_entry_mark_1(void *table, u32 idx);
+struct MenuObj;
+void menu_entry_mark_2(struct MenuObj *obj, u8 index);
+struct MenuObj;
+void menu_entry_mark_1(struct MenuObj *obj, u8 index);
 u32 find_entry_code(void *table, u32 key);
 
 /* Frame step of the status screen: the blend fade of the current mode, the two palette fades,
@@ -415,14 +419,14 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     case 1:
                         if (!obj->flag2)
                         {
-                            init_anim_record((struct AnimRec *)obj->animRecord, (u32)gStatusAnimPathA, 0x12, 0x100);
+                            init_anim_record(&obj->animRecord, gStatusAnimPathA, 0x12, 0x100);
                             obj->objs[idx]->y = gStatusAnimPathA[1];
                             obj->objY[idx] = gStatusAnimPathA[1] << 8;
                             obj->unk28 = find_entry_code(obj->menu, 0xA012);
                         }
                         else
                         {
-                            init_anim_record((struct AnimRec *)obj->animRecord, (u32)gStatusAnimPathB, 0xF, 0x100);
+                            init_anim_record(&obj->animRecord, gStatusAnimPathB, 0xF, 0x100);
                             obj->objs[idx]->y = gStatusAnimPathB[1];
                             obj->objY[idx] = gStatusAnimPathB[1] << 8;
                             menu_entry_mark_1(obj->menu, 0);
@@ -887,7 +891,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 sprite_alloc(obj->menu, 0, obj->unk28, 0x11, 0xFFFF, 0xFFFF);
                 obj->flag5 = 1;
             }
-            if ((u8)poll_spline_path((struct SplinePath *)obj->animRecord, &obj->objX[1], &obj->objY[1]) == 0)
+            if (poll_spline_path(&obj->animRecord, &obj->objX[1], &obj->objY[1]) == 0)
             {
                 menu_entry_mark_2(obj->menu, 0);
                 obj_release_slots((struct ObjNode *)obj->objs[1]);

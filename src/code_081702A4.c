@@ -64,10 +64,12 @@ struct SlotOwner
 };
 
 
-void obj_copy_mode_fields(struct SlotObj *obj);
-void *obj_init_big(void *obj, u32 first);
+struct Obj;
+void obj_copy_mode_fields(struct Obj *obj);
+struct BigObj;
+struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 void list_insert(void *list, void *node);
-void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 
 extern const u8 gClassEc78[];
 extern const u8 gHeapTagSpritePair0[];
@@ -624,7 +626,7 @@ void obj_reset_hud_tiles(struct SlotObj *obj)
    draws the column's arrow mark. While gate flag 1 is set the plain mark is drawn. */
 void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
 {
-    obj_copy_mode_fields((struct SlotObj *)cursor);
+    obj_copy_mode_fields((struct Obj *)(struct SlotObj *)cursor);
     obj_script_step(cursor);
     if (gate_flag_set(1))
     {
@@ -716,7 +718,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
    still moving) and draws the row's arrow mark. While gate flag 2 is set the plain mark is drawn. */
 void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
 {
-    obj_copy_mode_fields((struct SlotObj *)cursor);
+    obj_copy_mode_fields((struct Obj *)(struct SlotObj *)cursor);
     obj_script_step(cursor);
     if (gate_flag_set(2))
     {
@@ -811,18 +813,18 @@ struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
 {
     u8 *sprite;
 
-    obj_init_big(obj, 0xA);
+    obj_init_big((struct BigObj *)obj, 0xA);
     obj->classPtr = gClassEc78;
-    obj->childA = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair0, 0), 0xB);
+    obj->childA = (struct SlotChild *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair0, 0), 0xB);
     list_insert(list, obj->childA);
-    obj_create_sprite_10(obj->childA, 4, 0x5009, 0, 0x11, 2);
+    obj_create_sprite_10((struct Obj *)obj->childA, 4, 0x5009, 0, 0x11, 2);
     obj->childA->unk18 = 0x6E00;
     sprite = obj->childA->sprite;
     sprite[0x12] |= 0x10;
 
-    obj->childB = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair1, 0), 0xC);
+    obj->childB = (struct SlotChild *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair1, 0), 0xC);
     list_insert(list, obj->childB);
-    obj_create_sprite_10(obj->childB, 4, 0x5009, 0, 0x10, 2);
+    obj_create_sprite_10((struct Obj *)obj->childB, 4, 0x5009, 0, 0x10, 2);
     obj->childB->unk20 = 0x5C00;
     sprite = obj->childB->sprite;
     sprite[0x12] |= 0x10;
@@ -837,7 +839,7 @@ struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
  * x and childA->unk20 follows y - 0x500. */
 void obj_update_sprite_mode(struct SlotObj *obj, struct SlotOwner *owner, u32 x, u32 y)
 {
-    obj_copy_mode_fields(obj);
+    obj_copy_mode_fields((struct Obj *)obj);
     if ((gSys.keys[0].held & A_BUTTON) && !(owner->state & 0x80))
         obj->mode = 5;
     else
@@ -948,7 +950,7 @@ struct HudCounterObj
 /* Sprite of a HUD figure: sprite id, frame table and frame mode 2. */
 static inline void hud_sprite_setup(struct HudSprite *sprite, u32 id)
 {
-    obj_create_sprite_10(sprite, 0, id, 1, 0, 3);
+    obj_create_sprite_10((struct Obj *)sprite, 0, id, 1, 0, 3);
     obj_set_frame_table(sprite, gSpriteFrameBaseByMode);
     sprite->unk52 = 2;
     obj_update_frame_flags(sprite);
@@ -1058,7 +1060,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     {
         void *list = scene->list;
         struct HudSprite *sprite = heap_alloc2(0x78, 0, gHeapTagHudSpriteA, 0);
-        obj_init_big(sprite, 0);
+        obj_init_big((struct BigObj *)sprite, 0);
         sprite->classPtr = gClassSpriteA;
         hud_sprite_setup(sprite, 0x1001);
         sprite->unk18 = 0x4800;
@@ -1072,7 +1074,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     {
         void *list = scene->list;
         struct HudSprite *sprite = heap_alloc2(0x78, 0, gHeapTagHudSpriteB, 0);
-        obj_init_big(sprite, 1);
+        obj_init_big((struct BigObj *)sprite, 1);
         sprite->classPtr = gClassSpriteB;
         hud_sprite_setup(sprite, 0x1002);
         sprite->unk18 = 0x3000;
@@ -1092,7 +1094,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     {
         void *list = scene->list;
         struct HudSprite *counters = heap_alloc2(0x78, 0, gHeapTagHudCounters, 0);
-        obj_init_big(counters, 0xD);
+        obj_init_big((struct BigObj *)counters, 0xD);
         counters->classPtr = gClassCounter;
         obj_init_counters((struct HudObj *)counters);
         obj_restore_counter_tiles((struct EffectObj *)counters);

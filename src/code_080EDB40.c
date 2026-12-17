@@ -181,7 +181,7 @@ struct CmdTestArgs
 void obj_set_stage(void *obj, u32 stage);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void set_half_23e(void *obj, s32 v);
+void set_half_23e(void *obj, s32 speed);
 #define MOTION_BY_SPEED 3
 #define MOTION_BY_TIME 4
 extern u8 *gEffectState;

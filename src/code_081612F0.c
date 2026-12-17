@@ -168,7 +168,8 @@ static inline void *obj_src_lookup(struct EffectObj *obj)
 {
     return lookup_or_alloc_13b4(0, ((s16 *)obj)[3], -1, 1);
 }
-void obj_setup_tiles(void *obj, const void *src, u32 w, u32 h, u32 x, u32 y, void *vram, u32 extra);
+struct TileRing;
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 void obj_scroll_tile_ring(struct TileObj *obj, s32 x, s32 y);
 extern u32 gEffectTilesATag[];
 extern u32 gEffectTilesBTag[];
@@ -936,10 +937,10 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
             gUnk_03001024 = scene;
             scene->tilesA = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesATag, 0));
             tilemap = gUnk_08002D2C + 4;
-            obj_setup_tiles(scene->tilesA, tilemap, 0xE0, 0x20, state, state, (void *)0x0600B800, state);
+            obj_setup_tiles((struct TileRing *)scene->tilesA, tilemap, 0xE0, 0x20, state, state, 0x0600B800, state);
             scene->tilesB = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesBTag, 0));
             tilemap = gUnk_08002D2C + 0x2F34;
-            obj_setup_tiles(scene->tilesB, tilemap, 0xE0, 0x20, state, state, (void *)0x0600E800, state);
+            obj_setup_tiles((struct TileRing *)scene->tilesB, tilemap, 0xE0, 0x20, state, state, 0x0600E800, state);
         }
         init_bg_gfx(scene);
         scene->child = obj_init_ex(heap_alloc2(0x34, 1, (const u8 *)gEffectChildTag, 0), gEffectChildInit, scene->tilesA, 0x14);

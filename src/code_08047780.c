@@ -53,8 +53,9 @@ struct FieldBits212
     u16 high : 7;
 };
 
-void menu_entry_mark_1(void *table, u32 idx);
-void menu_entry_mark_2(void *table, u32 idx);
+struct MenuObj;
+void menu_entry_mark_1(struct MenuObj *obj, u8 index);
+void menu_entry_mark_2(struct MenuObj *obj, u8 index);
 void menu_entry_refresh(void *table, u32 idx, u32 mode);
 void obj_queue_update();
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);

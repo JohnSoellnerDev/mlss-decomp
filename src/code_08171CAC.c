@@ -134,17 +134,19 @@ extern const u8 gClassScene[];
 void obj_destroy_sprites(void *obj, u32 flags);
 void obj_release_sprites(void *obj);
 void obj_update_sprites(void *obj);
-void *obj_init_big(void *obj, u32 first);
+struct BigObj;
+struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
-void obj_copy_mode_fields(void *obj);
+struct Obj;
+void obj_copy_mode_fields(struct Obj *obj);
 void obj_update_frame_flags(void *obj);
 void obj_set_table_44(void *obj, const void *table);
 void obj_set_frame_table(void *obj, const void *table);
-void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
@@ -204,7 +206,7 @@ static inline u8 owner_any_child(struct OwnerSlots *owner)
 
 static inline void slide_part_b_setup_inline(struct HudObj *obj)
 {
-    obj_copy_mode_fields(obj);
+    obj_copy_mode_fields((struct Obj *)obj);
     obj_setup_slot(obj, 0x4800, 0, 0x2400, (obj->unk6C + 1) << 3, (u8)0);
     obj->unk52 = 6;
     obj->unk56 = 1;
@@ -215,7 +217,7 @@ static inline void slide_part_b_setup_inline(struct HudObj *obj)
 
 static inline void slide_part_c_setup_inline(struct HudObj *obj)
 {
-    obj_copy_mode_fields(obj);
+    obj_copy_mode_fields((struct Obj *)obj);
     obj_setup_slot(obj, 0x3000, 0, 0x3C00, (obj->unk6C + 1) << 3, (u8)0);
     obj->unk52 = 0;
     obj->unk56 = 1;
@@ -797,7 +799,7 @@ void obj_destroy_ec78(struct HudObj *obj, u32 flags)
    Its unk6C offset is cleared at the end. */
 void slide_part_c_setup(struct HudObj *obj)
 {
-    obj_copy_mode_fields(obj);
+    obj_copy_mode_fields((struct Obj *)obj);
     obj_setup_slot(obj, 0x3000, 0, 0x3C00, (obj->unk6C + 1) << 3, (u8)0);
     obj->unk52 = 0;
     obj->unk56 = 1;
@@ -818,9 +820,9 @@ void obj_destroy_ec88(struct HudObj *obj, u32 flags)
    Returns obj. */
 struct HudObj *init_vt_08cdec88(struct HudObj *obj)
 {
-    obj_init_big(obj, 1);
+    obj_init_big((struct BigObj *)obj, 1);
     obj->classPtr = gClassSpriteB;
-    obj_create_sprite_10(obj, 0, 0x1002, 1, 0, 3);
+    obj_create_sprite_10((struct Obj *)obj, 0, 0x1002, 1, 0, 3);
     obj_set_frame_table(obj, gSpriteFrameBaseByMode);
     obj->unk52 = 2;
     obj_update_frame_flags(obj);
@@ -836,7 +838,7 @@ struct HudObj *init_vt_08cdec88(struct HudObj *obj)
  * flags, runs gSlidePartBTimerScript, and then resets unk6C to 0. */
 void slide_part_b_setup(struct HudObj *obj)
 {
-    obj_copy_mode_fields(obj);
+    obj_copy_mode_fields((struct Obj *)obj);
     obj_setup_slot(obj, 0x4800, 0, 0x2400, (obj->unk6C + 1) << 3, (u8)0);
     obj->unk52 = 6;
     obj->unk56 = 1;
@@ -857,9 +859,9 @@ void obj_destroy_ec98(struct HudObj *obj, u32 flags)
  * init_vt_08cdec88 for class B), and clears its state fields. Returns obj. */
 struct HudObj *init_vt_08cdec98(struct HudObj *obj)
 {
-    obj_init_big(obj, 0);
+    obj_init_big((struct BigObj *)obj, 0);
     obj->classPtr = gClassSpriteA;
-    obj_create_sprite_10(obj, 0, 0x1001, 1, 0, 3);
+    obj_create_sprite_10((struct Obj *)obj, 0, 0x1001, 1, 0, 3);
     obj_set_frame_table(obj, gSpriteFrameBaseByMode);
     obj->unk52 = 2;
     obj_update_frame_flags(obj);
@@ -1053,7 +1055,7 @@ void obj_destroy_eca8(struct HudObj *obj, u32 flags)
  * 180-second start time (obj_init_counters), and the counter tiles copied to VRAM. Returns obj. */
 struct HudObj *init_vt_08cdeca8(struct HudObj *obj)
 {
-    obj_init_big(obj, 0xD);
+    obj_init_big((struct BigObj *)obj, 0xD);
     obj->classPtr = gClassCounter;
     obj_init_counters(obj);
     obj_restore_counter_tiles((struct EffectObj *)obj);

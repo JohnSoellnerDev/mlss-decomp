@@ -92,7 +92,7 @@ void menu_obj_free(struct MenuTable *obj, u32 flags);
 void cpu_set(const void *src, void *dst, u32 ctl);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 void menu_entry_refresh(void *ctx, u32 id, u32 value);
-void sub_08115F54(void *child, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
+void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 void *menu_obj_init(void *block, u32 a, const void *tag, u32 c);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gScreenChildTag[];

@@ -15,9 +15,10 @@
 
 extern u8 *gEffectState;
 
-void apply_key_filter(u8 *list, u32 mask);
+struct SceneObj;
+void apply_key_filter(struct SceneObj *obj, u16 keepMask);
 void flags_obj_set_mode(u8 *obj, s32 mode);
-void set_half_23e(u8 *obj, s32 v);
+void set_half_23e(void *obj, s32 speed);
 
 struct CmdFlags20C
 {
@@ -726,7 +727,7 @@ u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
             kind &= gEffectState[0x55A];
             if (kind == 0)
             {
-                apply_key_filter(*(u8 **)(owner + 0x14), 0x3FF);
+                apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0x3FF);
             }
             break;
         }

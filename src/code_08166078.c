@@ -36,9 +36,11 @@ extern u16 gUnk_02000050[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
 u8 timer_tick(void *timer);
 void palette_fill(u32 v);
 void obj_copy_pos_to_shadow(void *src);
-void *obj_init_big(void *p, u32 kind);
+struct BigObj;
+struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 void list_insert(void *list, void *node);
-void obj_create_sprite_10(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e);
+struct Obj;
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void obj_set_table_and_init(void *obj, const void *table);
 extern const u8 gClassEb28[];
 extern const u8 gHeapTagFourChild0[];
@@ -586,9 +588,9 @@ extern u16 gUnk_02000080[];
 // init_vt_08cdeb38 (code_08167E7C.c), inlined: a rope turner.
 static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *table)
 {
-    obj_init_big(obj, 1);
+    obj_init_big((struct BigObj *)obj, 1);
     obj->cls = (void *)gClassEb38;
-    obj_create_sprite_10(obj, 4, 0x5001, 0, 0, 3);
+    obj_create_sprite_10((struct Obj *)obj, 4, 0x5001, 0, 0, 3);
     obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
     obj_set_table_and_init(obj, table);
     obj_update_anim_state(obj);
@@ -598,10 +600,10 @@ static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *
 // init_vt_08cdeb48 (code_08167E7C.c), inlined: one of the brothers.
 static inline struct GridObj *rope_brother_init(struct GridObj *obj, u32 sprite, const void *table)
 {
-    obj_init_big(obj, 0);
+    obj_init_big((struct BigObj *)obj, 0);
     obj->cls = (void *)gClassEb48;
     obj_reset_flags(obj);
-    obj_create_sprite_10(obj, 0, sprite, 1, 0, 2);
+    obj_create_sprite_10((struct Obj *)obj, 0, sprite, 1, 0, 2);
     obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
     obj_set_table_and_init(obj, table);
     obj_set_frame_table(obj, gFrameRecordOffsets);
@@ -968,7 +970,8 @@ extern u16 gUnk_03000374[]; // [1]: the keys pressed this frame
 extern const u8 gObjScript08215556[];
 
 void obj_tween_step(void *tween);
-void obj_copy_mode_fields(struct GridObj *obj);
+struct Obj;
+void obj_copy_mode_fields(struct Obj *obj);
 void obj_script_step(struct GridObj *obj);
 void obj_set_child_class_3a04(void *marks, u32 group, u32 slot);
 u8 obj_is_done(struct GridObj *obj);
@@ -996,9 +999,9 @@ void obj_set_fields_18(void *obj, u32 a, s32 b, u32 c);
 // Like init_vt_08cdeb58: a class-Eb58 sprite object at (x, y, z).
 static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u32 x, s32 y, u32 z)
 {
-    obj_init_big(obj, 2);
+    obj_init_big((struct BigObj *)obj, 2);
     obj->cls = (void *)gClassEb58;
-    obj_create_sprite_10(obj, 2, 0x8004, 0, arg, 1);
+    obj_create_sprite_10((struct Obj *)obj, 2, 0x8004, 0, arg, 1);
     ((struct Attr12Bits *)&((struct GridSprite *)obj->unk10)->attr12)->mode = 1;
     obj_set_fields_18(obj, x, y, z);
     obj_init_class_38fa(obj, 0x1E);
@@ -1086,7 +1089,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
     for (turner = 0; turner < 2; turner++)
     {
         child = *turners++;
-        obj_copy_mode_fields(child);
+        obj_copy_mode_fields((struct Obj *)child);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
             obj_set_dir_to_point((u32)obj, child, mean_x, mean_z);
         obj_script_step(child);
@@ -1099,7 +1102,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
     for (brother = 0; brother < 2; brother++)
     {
         child = brothers[brother];
-        obj_copy_mode_fields(child);
+        obj_copy_mode_fields((struct Obj *)child);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
             obj_set_dir_to_point((u32)obj, child, mean_x, mean_z);
         if (!(obj->flags & ROPE_JUMP_NO_HITS)

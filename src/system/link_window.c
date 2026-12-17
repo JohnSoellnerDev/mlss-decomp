@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/sys_block.h"
+#include "struct/spline_path.h"
 #include "ram_routines.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
@@ -17,15 +18,6 @@ struct Bits40
 {
     u8 lo1 : 1;
     u8 hi7 : 7;
-};
-
-struct AnimRec
-{
-    u32 unk0;
-    u16 unk4;
-    u8 filler6[2];
-    s32 unk8;
-    u32 unkC;
 };
 
 struct AnimTask
@@ -292,21 +284,6 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *dat
     return obj;
 }
 
-struct SplinePoint
-{
-    s16 x;
-    s16 y;
-};
-
-struct SplinePath
-{
-    struct SplinePoint *points;
-    u16 count;
-    u8 filler6[2];
-    s32 speed;
-    s32 pos;
-};
-
 /* Moves a spline path on by its speed and writes the current position to out_x and out_y. Each
    control point (clamped at the ends) is weighted by a cubic B-spline basis of its distance from pos
    (16.16 fixed point, one segment = 0x10000). Returns 1 while the path runs; at the end it writes the
@@ -507,22 +484,23 @@ void sub_0801B750(u32 *rec)
     rec[3] = 0;
 }
 
-/* Starts an animation record: its point table, the number of points, the speed, and the position reset to 0xFFFF0000. */
-void init_anim_record(struct AnimRec *rec, u32 points, u16 count, s16 speed)
+/* Starts a spline path: its point table, the number of points, the speed, and the position at -1.0 (one segment before the first point). */
+void init_anim_record(struct SplinePath *path, const void *points, u16 count, s16 speed)
 {
-    rec->unk0 = points;
-    rec->unk4 = count;
-    rec->unk8 = speed;
-    rec->unkC = 0xFFFF0000;
+    path->points = points;
+    path->count = count;
+    path->speed = speed;
+    path->pos = -0x10000;
 }
 
-/* Zeroes an animation record: its point table, point count, speed and position. */
-void clear_anim_record(struct AnimRec *rec)
+/* Empties a spline path (point table, point count, speed and position) and returns it. */
+void *clear_anim_record(struct SplinePath *path)
 {
-    rec->unk0 = 0;
-    rec->unk4 = 0;
-    rec->unk8 = 0;
-    rec->unkC = 0;
+    path->points = NULL;
+    path->count = 0;
+    path->speed = 0;
+    path->pos = 0;
+    return path;
 }
 
 /* Adds one frame to the OAM write list (gSys + 0x880): the frame index, the frame counter

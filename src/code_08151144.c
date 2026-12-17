@@ -197,7 +197,8 @@ void zone_pick_handler(void *parent, struct Obj *obj, void **out);
 void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot);
 void spawn_small_handler(s32 unused0, s32 unused1, void **slot);
 void spawn_big_handler(s32 unused0, s32 unused1, void **slot);
-void obj_free_tiles(void *p, u32 n);
+struct TileObj;
+void obj_free_tiles(struct TileObj *obj, u32 flags);
 extern const u8 gSceneTable08cdde80[];
 extern u16 gUnk_02000004;
 extern u8 *gUnk_03001014;
@@ -1090,7 +1091,7 @@ extern const u8 gHeapTagSceneUnpack[];
 extern const u8 gHeapTagScrollBuf[];
 extern const u8 gHeapTagSceneTable[];
 extern const u8 gHeapTagSceneObjB[];
-void obj_clear_tile_ptrs(void *p);
+struct TileObj *obj_clear_tile_ptrs(struct TileObj *obj);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
 /* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
@@ -1110,9 +1111,9 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     scene = obj;
     task_insert((struct ListNode *)scene, kind, (u8 *)table);
     scene->sceneTable = (void *)gSceneTable08cdde80;
-    obj_clear_tile_ptrs(scene->bg0);
-    obj_clear_tile_ptrs(scene->bg1);
-    obj_clear_tile_ptrs(scene->bg2);
+    obj_clear_tile_ptrs((struct TileObj *)scene->bg0);
+    obj_clear_tile_ptrs((struct TileObj *)scene->bg1);
+    obj_clear_tile_ptrs((struct TileObj *)scene->bg2);
     *(u16 *)0x02000000 = 0;
     scene->flags = 0;
 
@@ -1320,9 +1321,9 @@ void scene_teardown(struct SceneState *state, u32 task)
     set_flags_2_3((u8 *)state->x14);
     obj_run_callbacks();
     *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;
-    obj_free_tiles((u8 *)state + 0x1064, 2);
-    obj_free_tiles((u8 *)state + 0x840, 2);
-    obj_free_tiles((u8 *)state + 0x1C, 2);
+    obj_free_tiles((struct TileObj *)((u8 *)state + 0x1064), 2);
+    obj_free_tiles((struct TileObj *)((u8 *)state + 0x840), 2);
+    obj_free_tiles((struct TileObj *)((u8 *)state + 0x1C), 2);
     task_remove((struct ListNode *)state, task);
 }
 

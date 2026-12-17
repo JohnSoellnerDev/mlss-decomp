@@ -98,7 +98,7 @@ void heap_free_b(void *p);
 void set_irq_callback(u32 kind, void *cb);
 void task_insert(void *node, u8 kind, u32 data);
 void *heap_alloc2(u32 size, u32 pool, const void *tag, u32 clear);
-void *heap_alloc(u32 size, u32 mode, const void *tag, u32 flags);
+void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void set_flag_2_2(void *p);
 void mt19937_seed(u32 state, u32 seed);
 extern const u8 gTagTask[];

@@ -5,7 +5,6 @@
 
 struct AnimFrameRec;
 struct AnimGfx;
-struct AnimRec;
 struct AnimTask;
 struct AnimTick;
 struct SplinePath;
@@ -21,7 +20,7 @@ void start_scene_or_textbox(void);
 void update_link_slot(void);
 void set_link_slot_mask(u32 mask);
 struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index, u8 pal, u8 arg7);
-/* Advances the spline path in the record at gUnk_03000E18; returns 1 while the path runs on. */
+/* Moves a spline path on by its speed and writes the current position; returns 1 while the path runs on. */
 u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
 void vec4_normalize(s32 *v);
 void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ);
@@ -31,8 +30,8 @@ void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz);
 void sub_0801B684(s32 *q, s32 *p);
 u32 *sub_0801B73C(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3);
 void sub_0801B750(u32 *rec);
-void init_anim_record(struct AnimRec *rec, u32 points, u16 count, s16 speed);
-void clear_anim_record(struct AnimRec *rec);
+void init_anim_record(struct SplinePath *path, const void *points, u16 count, s16 speed);
+void *clear_anim_record(struct SplinePath *path);
 void anim_push_frame(struct AnimFrameRec *rec);
 void set_blend_shadow(u32 unused, s32 mode, u32 elapsed, u32 total);
 void anim_tick(struct AnimTick *obj);

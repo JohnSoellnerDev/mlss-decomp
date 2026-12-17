@@ -77,11 +77,12 @@ extern const struct TaskDesc gDefaultTaskDesc;
 extern void *gUnk_03000FD4;
 
 
-void obj_request_entry(void *obj, u32 request);
+struct FieldObj;
+void obj_request_entry(struct FieldObj *obj, u32 spriteKey);
 u32 object_mode_check(struct ObjList *list);
 void set_scene_loaded(struct ObjList *list);
 void set_scene_flag_20(struct ObjList *list);
-void obj_release_entry(void *obj, u32 flag);
+void obj_release_entry(struct FieldObj *obj, u8 restorePalette);
 void obj_entry_release(void *obj);
 void obj_entry_activate(void *obj);
 void obj_set_move_params(void *obj, u32 a, u32 b, s32 c, u32 d);
@@ -110,7 +111,8 @@ struct PlaceArgs
     s32 warp;      /* obj_set_or_add_pos's copy flag: the position becomes the object's base too */
     s32 relative;  /* add to the object's position instead of setting it */
 };
-void set_half_23e(void *obj, s16 v);
+struct FieldObj;
+void set_half_23e(struct FieldObj *obj, s16 speed);
 void entity_camera_offset(void *list, u32 mode, s32 *x, s32 *y);
 void sprites_obj_set_move_target(void *list, u32 type, u32 one, s32 x, s32 y, s32 z);
 void object_setup_wipe(void *list, u32 mode, u32 a, s32 x, s32 y);

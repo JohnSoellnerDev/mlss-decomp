@@ -223,7 +223,8 @@ extern u8 gUnk_03000C80[];
 extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
 void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
-void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
+struct MenuTable;
+void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u8 sub_obj_running(void *menu);
 void obj_release_parts(void *parts, u32 mode);
 void menu_obj_free(void *obj, u32 kind);
@@ -415,7 +416,7 @@ void window_state_step(struct MapWindow *window)
         }
         sys = &gSys;
         sys->palMask = -1; /* reload every palette */
-        sub_08115F54(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+        sub_08115F54((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
                            | DISPCNT_OBJ_1D_MAP;
         ((struct WinHead *)window)->state = 3;
@@ -429,7 +430,7 @@ void window_state_step(struct MapWindow *window)
     case 4:
         if (gSys.keys[0].pressed & B_BUTTON)
         {
-            sub_08115F54(window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+            sub_08115F54((struct MenuTable *)window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
             set_slot_value(0x61, -1);
             ((struct WinHead *)window)->state = 5;
         }

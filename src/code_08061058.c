@@ -1,4 +1,6 @@
 #include "global.h"
+#include "system/link_window.h"
+#include "struct/spline_path.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
@@ -35,13 +37,11 @@ void obj_arc_step_timer(struct Actor *obj)
 }
 
 /* gUnk_03000E18: the anim record the build path is played from (gBuildAnimRecord). */
-extern u32 gUnk_03000E18;
+extern struct SplinePath *gUnk_03000E18;
 /* gUnk_03000E28: the path's 5 points as (x, y) pixel pairs (gBuildAnimPoints). */
 extern s16 gUnk_03000E28[][2];
 extern const s16 gAnimOffsetTable[][4][2];
 extern const u8 gHeapTagAnimRecord[];
-void *clear_anim_record(void *block);
-void init_anim_record(u32 rec, void *points, u16 count, s16 c);
 /* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
  * around its owner's target, offset by gAnimOffsetTable) in gUnk_03000E28, starts it on a new anim record in
  * gUnk_03000E18, and switches the object to polling that record. */
@@ -54,7 +54,7 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->paramA4 = 0;
         set_slot_value(0xD8, -1);
-        gUnk_03000E18 = (u32)clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
+        gUnk_03000E18 = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
         gUnk_03000E28[0][0] = obj->baseX / 0x100;
         gUnk_03000E28[0][1] = obj->baseY / 0x100;
         for (i = 1; i <= 4; i++)

@@ -25,8 +25,10 @@ extern const u8 gStackClass[];
 extern const u8 gHeapTagStackPart1[];
 extern const u8 gHeapTagStackPart2[];
 extern const u8 gHeapTagStackPart3[];
-void *obj_init_big(void *obj, u32 first);
-void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
+struct BigObj;
+struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
+struct Obj;
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void list_insert(void *list, void *node);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void timer_set(void *timer, u32 limit);
@@ -264,11 +266,11 @@ extern const s8 gPuffBaseTable[];
 /* inlined copy of init_vt_08cdec08 (code_0816E57C.c): a falling puff piece of the given kind */
 static inline struct PuffNode *puff_init(struct PuffNode *puff, u32 kind)
 {
-    obj_init_big(puff, 6);
+    obj_init_big((struct BigObj *)puff, 6);
     puff->classC = (u32)gParticleClass;
     puff->unk74 = kind;
     puff->unk78 = 0;
-    obj_create_sprite_10(puff, 4, 0x5007, 0, kind + 5, 2);
+    obj_create_sprite_10((struct Obj *)puff, 4, 0x5007, 0, kind + 5, 2);
     puff->unk7C = (s32)gPuffBaseTable[puff->unk74] << 8;
     puff->unk18 = rand_scaled(0x58, 0x98) << 8;
     puff->unk1C = 0xFFFFF800;
@@ -294,9 +296,9 @@ extern const u8 gHeapTagPairPartB[];
 /* inlined copy of init_vt_08cdec38 (code_0816E57C.c): a pair part, frame `frame` of sprite 0x5007 at x */
 static inline struct ChildPart *pair_part_init(struct ChildPart *part, u32 frame, s32 x)
 {
-    obj_init_big(part, 1);
+    obj_init_big((struct BigObj *)part, 1);
     part->classC = (u32)gPairPartClass;
-    obj_create_sprite_10(part, 4, 0x5007, 0, frame, 2);
+    obj_create_sprite_10((struct Obj *)part, 4, 0x5007, 0, frame, 2);
     part->unk70 = 0;
     part->unk6C = 0;
     part->unk74 = x;
@@ -312,13 +314,13 @@ extern const u8 gHeapTagPairPartB[];
    sprite, and cleared state fields, then aims its children. Returns obj. */
 struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
 {
-    obj_init_big(obj, 0);
+    obj_init_big((struct BigObj *)obj, 0);
     obj->classC = (u32)gPairClass;
     obj->part6C = pair_part_init(heap_alloc2(0x7C, 0, gHeapTagPairPart, 0), 1, 0x5000);
     list_insert(partList, obj->part6C);
     obj->part70 = pair_part_init(heap_alloc2(0x7C, 0, gHeapTagPairPartB, 0), 0, 0xA000);
     list_insert(partList, obj->part70);
-    obj_create_sprite_10(obj, 4, 0x5007, 0, 2, 2);
+    obj_create_sprite_10((struct Obj *)obj, 4, 0x5007, 0, 2, 2);
     obj->unk78 = 0;
     *(s32 *)&obj->part74 = 0;
     obj->unk80 = 0;
@@ -421,15 +423,15 @@ struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y
     u8 *upperSprite;
     u8 *lowerSprite;
 
-    obj_init_big(obj, 2);
+    obj_init_big((struct BigObj *)obj, 2);
     obj->classC = (u32)gStackClass;
-    obj->part6C = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart1, 0), 3);
+    obj->part6C = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart1, 0), 3);
     list_insert(list, obj->part6C);
-    obj_create_sprite_10(obj->part6C, 4, 0x5007, 0, 3, 2);
-    obj->part70 = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart2, 0), 4);
+    obj_create_sprite_10((struct Obj *)obj->part6C, 4, 0x5007, 0, 3, 2);
+    obj->part70 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart2, 0), 4);
     list_insert(list, obj->part70);
-    obj_create_sprite_10(obj->part70, 4, 0x5007, 0, 4, 2);
-    obj->part74 = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart3, 0), 5);
+    obj_create_sprite_10((struct Obj *)obj->part70, 4, 0x5007, 0, 4, 2);
+    obj->part74 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart3, 0), 5);
     list_insert(list, obj->part74);
     if (x > 0x7800)
     {
@@ -437,11 +439,11 @@ struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y
         lowerSprite = obj->part70->sprite;
         lowerSprite[SPRITE_MIRROR_OFS] |= SPRITE_MIRROR_FLIP;
         upperSprite[SPRITE_MIRROR_OFS] |= SPRITE_MIRROR_FLIP;
-        obj_create_sprite_10(obj->part74, 4, 0x5007, 0, 0xC, 2);
+        obj_create_sprite_10((struct Obj *)obj->part74, 4, 0x5007, 0, 0xC, 2);
     }
     else
     {
-        obj_create_sprite_10(obj->part74, 4, 0x5007, 0, 9, 2);
+        obj_create_sprite_10((struct Obj *)obj->part74, 4, 0x5007, 0, 9, 2);
     }
     obj->unk18 = x;
     obj->unk1C = y;
@@ -895,12 +897,12 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj_set_wait_60((struct EffectObj *)anim);
   obj_update_anim_pair((struct DigitPair *)anim, 1, 0);
   obj->anim3C = anim;
-  list_insert(obj->children, obj->target = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7));
-  obj_create_sprite_10(obj->target, 4, 0x5007, 0, 0xA, 2);
+  list_insert(obj->children, obj->target = (struct StageTarget *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7));
+  obj_create_sprite_10((struct Obj *)obj->target, 4, 0x5007, 0, 0xA, 2);
   ((struct ChildPart *) obj->target)->x = 0x12000;
   ((struct ChildPart *) obj->target)->y = 0x7000;
-  list_insert(obj->children, obj->part48 = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA));
-  obj_create_sprite_10(obj->part48, 4, 0x5007, 0, 0x25, 2);
+  list_insert(obj->children, obj->part48 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA));
+  obj_create_sprite_10((struct Obj *)obj->part48, 4, 0x5007, 0, 0x25, 2);
   ((union 
   {
     u16 raw;

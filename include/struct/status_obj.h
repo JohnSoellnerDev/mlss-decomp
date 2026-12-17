@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_STATUS_OBJ_H
 
 #include "global.h"
+#include "struct/spline_path.h"
 #include "struct/status_group.h"
 
 struct StatusObj
@@ -51,7 +52,7 @@ struct StatusObj
     u16 palLen[2];
     u8 filler29E[0x2A0 - 0x29E];
     u16 *palSrc[2];
-    u8 animRecord[16];
+    struct SplinePath animRecord;
     void *menu;
     void *map;
     void *ptr2C0;

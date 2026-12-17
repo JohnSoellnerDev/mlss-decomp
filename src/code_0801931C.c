@@ -192,7 +192,7 @@ void serial_timeout(void);
 void serial_clear_timer(void);
 void set_irq_callback(u32 kind, void *cb);
 extern struct UnpackJob *gUnk_03000C88[UNPACK_QUEUE_SIZE]; /* unpack queue: jobs waiting to decompress */
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
+void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void heap_free_b(void *p);
 

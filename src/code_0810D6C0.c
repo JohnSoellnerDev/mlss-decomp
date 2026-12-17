@@ -1032,7 +1032,8 @@ void bg_slide_offset_callback(struct Obj *obj)
     obj->unk4 = 0;
 }
 
-void body_set_pose(u32 art, struct PartnerObj *body, s32 x, s32 y);
+struct HeroBody;
+void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
 /* The same flags (gWorld byte 0x2C1) reached as a field of the world itself */
 struct WorldContact
 {
@@ -1179,7 +1180,7 @@ l_e62a:
     {
         target->unk4C = (void *)candidates_countdown_then_state;
     }
-    body_set_pose(6, actor, -0x20, -0x18);
+    body_set_pose(6, (struct HeroBody *)actor, -0x20, -0x18);
     if (((flags >> 8) & 0xF) == 1)
     {
         ((struct BounceFields *)target)->bounce = 5;

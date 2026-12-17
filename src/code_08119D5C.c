@@ -322,7 +322,7 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
     case 2:
         if (obj->b1A6 == 1)
         {
-            if ((u8)poll_spline_path(obj->buf2C, &obj->path1A8, &obj->path1AC) == 0)
+            if (poll_spline_path(obj->buf2C, &obj->path1A8, &obj->path1AC) == 0)
             {
                 u8 *rows[3];
                 u32 row;

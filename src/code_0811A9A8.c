@@ -690,7 +690,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     obj->anim1B0[5] = 8;
                     obj->anim1B0[2] = 0x50;
                     obj->anim1B0[3] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->anim1B0[1] + obj->anim1B0[5], 2);
-                    init_anim_record(obj->anim2C, (u32)obj->anim1B0, 3, 0x1000);
+                    init_anim_record(obj->anim2C, obj->anim1B0, 3, 0x1000);
                     obj->path1A8 = 0x6400;
                     obj->path1AC = (obj->column1A5 * 11 + 0x18) << 8;
                     set_slot_value(0x60, -1);

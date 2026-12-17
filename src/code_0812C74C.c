@@ -312,7 +312,7 @@ u8 menu_amount_input(struct MenuObj *obj)
             obj->points70[5] = 0x2C;
             obj->points70[2] = 0xC0;
             obj->points70[3] = obj->rowC5 * 11 + 0x18;
-            init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
+            init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
             obj->path68 = 0x1C00;
             obj->path6C = (obj->rowC5 * 11 + 0x18) << 8;
             set_slot_value(0x60, -1);
@@ -506,7 +506,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->points70[3] = obj->rowC5 * 11 + 8;
                     set_slot_value(0x61, -1);
                 }
-                init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
+                init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
                 obj->path68 = 0x1C00;
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
                 obj_release_slots((struct ObjNode *)obj->cursor2C);
@@ -521,7 +521,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 obj->points70[5] = 0x2C;
                 obj->points70[2] = 0xC0;
                 obj->points70[3] = obj->rowC5 * 11 + 8;
-                init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
+                init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
                 obj->path68 = 0x1C00;
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
                 obj_release_slots((struct ObjNode *)obj->cursor2C);
@@ -618,7 +618,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                         obj->points70[5] = 0x2C;
                         obj->points70[2] = 0xC0;
                         obj->points70[3] = obj->rowC5 * 11 + 8;
-                        init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
+                        init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
                         obj->path68 = 0x1C00;
                         obj->path6C = (obj->rowC5 * 11 + 8) << 8;
                         obj_release_slots((struct ObjNode *)obj->cursor2C);

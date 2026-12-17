@@ -1,4 +1,6 @@
 #include "global.h"
+#include "system/link_window.h"
+#include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/obj_flags77.h"
@@ -14,10 +16,9 @@
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
 
-extern u32 gUnk_03000E18;
+extern struct SplinePath *gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;
-u32 poll_spline_path(u32 buf, s32 *x, s32 *h);
 
 
 
@@ -87,8 +88,6 @@ void parts_obj_spawn_child_b(struct Actor *obj)
 extern s16 gUnk_03000E68[][2];
 extern const s16 gUnk_083BA0B0[][2];
 extern const u8 gTagBtsl[];
-void *clear_anim_record(void *block);
-void init_anim_record(u32 rec, void *points, u16 count, s16 c);
 
 /* Starts the object's animation like obj_alloc_anim: a new anim record (gUnk_03000E18) with five points,
  * the base position and four points offset from the owner's part target along gUnk_083BA0B0, at speed
@@ -97,7 +96,7 @@ void unknown_code_08065044(struct Actor *obj)
 {
     s32 i;
 
-    gUnk_03000E18 = (u32)clear_anim_record(heap_alloc2(0x10, 0, gTagBtsl, 0));
+    gUnk_03000E18 = clear_anim_record(heap_alloc2(0x10, 0, gTagBtsl, 0));
     gUnk_03000E68[0][0] = obj->baseX / 0x100;
     gUnk_03000E68[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)

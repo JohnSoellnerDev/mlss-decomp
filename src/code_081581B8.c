@@ -831,8 +831,8 @@ done:
 }
 
 /* Clears a transition object's fields to their starting values: the class pointer is set to
- * gTransitionClassDf40 and unk10 to 0x7E00, the rest to zero. */
-void obj_init_basic(struct TransObj *obj)
+ * gTransitionClassDf40 and unk10 to 0x7E00, the rest to zero. Returns the object. */
+struct TransObj *obj_init_basic(struct TransObj *obj)
 {
     obj->unk00.word = 0;
     obj->unk04 = (s32)gTransitionClassDf40;
@@ -840,6 +840,7 @@ void obj_init_basic(struct TransObj *obj)
     obj->unk0C = 0;
     obj->unk10 = 0x7E00;
     obj->unk14.word = 0;
+    return obj;
 }
 
 /* Resets the object's class to gClassE400 and clears its first word. */

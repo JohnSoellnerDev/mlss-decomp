@@ -96,7 +96,8 @@ extern u8 *gMemRoutines;
 extern u8 *gParty;
 void *memcpy(void *dst, const void *src, unsigned long n);
 
-void sub_08115F54(void *display, u32 kind, u32 x, u32 y, u32 a, u32 b, u32 c, u32 d);
+struct MenuTable;
+void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 void sub_08117380(void *display);
 void sub_0811733C(void *display, u32 value);
 u32 atan2_angle(s32 x, s32 y);

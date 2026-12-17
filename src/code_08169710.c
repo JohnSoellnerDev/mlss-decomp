@@ -213,8 +213,9 @@ extern const u8 gHeapTagProjectile[];
 extern const u8 gHeapTagCounterB[];
 extern const s16 gCounterSpriteRecordByLang[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
-void *obj_init_big(void *obj, u32 first);
-void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
+struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
+struct Obj;
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void obj_copy_mode_fields(void *obj);
 void update_obj_sprite_pos(void *obj, u32 camX, u32 camY);
 
@@ -435,7 +436,7 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     s32 sinValue;
     s32 cosValue;
 
-    obj_init_big(obj, 5);
+    obj_init_big((struct BigObj *)obj, 5);
     obj->unkC = (void *)gClassEbb8;
     dx = (s32)((u32)(dst->x - src->x) << 8) >> 16;
     dy = (s32)((u32)(dst->y - src->y) << 8) >> 16;
@@ -447,7 +448,7 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     obj->unk80 = 120;
     if (fromPlayer != 0)
     {
-        obj_create_sprite_10(obj, 4, 0x5006, 0, 7, 2);
+        obj_create_sprite_10((struct Obj *)obj, 4, 0x5006, 0, 7, 2);
         obj->unk6C = 1;
         obj->unk70 = (cosValue * 9) >> 3;
         obj->unk78 = (sinValue * 9) >> 3;
@@ -455,7 +456,7 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     }
     else
     {
-        obj_create_sprite_10(obj, 4, 0x5006, 0, 9, 2);
+        obj_create_sprite_10((struct Obj *)obj, 4, 0x5006, 0, 9, 2);
         obj->unk6C = fromPlayer;
         obj->unk70 = (cosValue * 0xD0) >> 8;
         obj->unk78 = (sinValue * 0xD0) >> 8;
@@ -694,9 +695,9 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
     s32 startY;
     struct OrbiterSprite *sprite;
 
-    obj_init_big(obj, 3);
+    obj_init_big((struct BigObj *)obj, 3);
     obj->vtable = (struct VtA *)gClassEba8;
-    obj_create_sprite_10(obj, 4, 0x5006, 0, 5, 2);
+    obj_create_sprite_10((struct Obj *)obj, 4, 0x5006, 0, 5, 2);
     ((struct NodeAttr *)&obj->sprite->attr)->bit4 = 1;
     sprite = obj->sprite;
     sprite->scaleY = 0x200;
@@ -916,10 +917,10 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
 struct TimeBar *obj_init_counter(struct TimeBar *bar)
 {
     bar->icon = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagProjectile, 0), 0);
-    obj_create_sprite_10(bar->icon, 4, 0x5006, 0, 0xE, 2);
+    obj_create_sprite_10((struct Obj *)bar->icon, 4, 0x5006, 0, 0xE, 2);
     bar->icon->unk1C = 0xA0 << 8;
     bar->label = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagCounterB, 0), 0);
-    obj_create_sprite_10(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
+    obj_create_sprite_10((struct Obj *)bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
     bar->label->unk18 = 0xE0 << 8;
     bar->label->unk1C = 0xA0 << 8;
     bar->boostFrames = 0;

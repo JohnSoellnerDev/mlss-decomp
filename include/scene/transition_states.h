@@ -41,7 +41,7 @@ struct TransObj *obj_init_alloc(struct TransObj *obj);
 void obj_update_scroll(struct TransObj *obj, u8 *arg);
 s32 obj_is_ready(struct TransObj *obj);
 struct TransObj *obj_init_find_type13(struct TransObj *obj);
-void obj_init_basic(struct TransObj *obj);
+struct TransObj *obj_init_basic(struct TransObj *obj);
 void obj_reset_e400(struct TransObj *obj);
 void obj_release_child(struct TransObj *obj, u32 flags);
 struct TransObj *obj_init_timer(struct TransObj *obj);

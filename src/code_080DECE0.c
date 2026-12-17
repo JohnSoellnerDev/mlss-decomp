@@ -208,7 +208,8 @@ struct PoseBits29
     u8 hi6 : 6;
 };
 
-void task_list_remove(void *node);
+struct RingNode;
+void task_list_remove(struct RingNode *head);
 void obj_detach_active(void *obj);
 void draw_sprite_small(u32 kind, u32 x, u32 y);
 struct FxScriptTask *task_create_list_40(void (*fn)(void));
@@ -979,7 +980,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         if (data == 0)
             return 0;
         ((struct DataFlags111 *)data)->bit0 = 0;
-        task_list_remove(data);
+        task_list_remove((struct RingNode *)data);
         set_cur_flags_pending(0x2000);
         break;
     case FX_OP_TIMED_SPRITE:
@@ -1124,7 +1125,7 @@ void fx_script_step(struct FxSpawnList *fx)
                 if (data != 0)
                 {
                     ((struct DataFlags111 *)data)->bit0 = 0;
-                    task_list_remove(data);
+                    task_list_remove((struct RingNode *)data);
                     set_cur_flags_pending(0x2000);
                 }
             }

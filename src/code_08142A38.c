@@ -191,7 +191,8 @@ void load_record_state_b(void);
 void start_wander(void);
 u8 step_pos_xy_plain(struct Actor *ent);
 u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
-void obj_box_to_stack(s16 *box, struct Actor *ent, u32 a, u32 b);
+struct Enemy;
+void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 
 
 struct __attribute__((packed)) Facing3
@@ -501,7 +502,7 @@ void enemy_charge_handler(struct Owner *owner, struct Actor *ent, void **out)
     }
     if (!step_pos_xy_plain(ent))
     {
-        obj_box_to_stack(box, ent, 0x12, 0);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x12, 0);
         if (point_in_box(box, ent, 0x7FFF, 0))
         {
             ent->timerB = rec[home->index + 0x58];
@@ -533,7 +534,7 @@ void enemy_sway_then_check(void *owner, struct Actor *ent, void **out)
         *mode = (*mode & -8) | 1; /* mode = 1 */
         /* facing (Facing3.dir at 0x24) / 2 */
         obj_set_cell_coord((struct FieldObj *)ent, ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->filler1C[0x24 - 0x1C] << 29) >> 29, 2), 0);
-        obj_box_to_stack(box, ent, 0x22, 0);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         if (point_in_box(box, ent, 0x7FFF, 0))
         {
             out[0] = start_wander_b;
@@ -787,7 +788,7 @@ u8 enemy_sensor_hit(struct Actor *ent, struct Actor *target)
 
     for (i = 0; i < boxCount; i++)
     {
-        obj_box_to_stack(sensorBox, ent, 0x22, ((((u32)i << 19) + 0xC0000) >> 16));
+        obj_box_to_stack(sensorBox, (struct Enemy *)ent, 0x22, ((((u32)i << 19) + 0xC0000) >> 16));
         if (point_in_box(sensorBox, target, 0x7FFF, 0))
         {
             return 1;
@@ -879,7 +880,7 @@ void enemy_after_fall_check_box(void *owner, struct Actor *ent, void **handlers)
     {
         ent->landZ = ent->posZ + ent->dz;
         ent->phase = 0;
-        obj_box_to_stack(box, ent, 0x22, 0);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         if (point_in_box(box, ent, 0x7FFF, 0))
         {
             handlers[0] = start_wander_b;
@@ -964,7 +965,7 @@ void enemy_box_point_then_collide(void *owner, struct Actor *ent, void **out)
 {
     s16 box[8];
 
-    obj_box_to_stack(box, ent, 0x22, 0);
+    obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
     if (!point_in_box(box, ent, box[4], box[5]))
     {
         if (step_pos_xy_plain(ent))
@@ -1072,7 +1073,7 @@ void enemy_partner_in_box_check(struct Owner *owner, struct Actor *ent, void **o
     if (find_active_entry(owner, &activeIdx))
     {
         partner = ((struct Actor **)owner)[activeIdx + 10];
-        obj_box_to_stack(box, ent, 0x22, 0xC);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0xC);
         if (point_in_box(box, partner, 0x7FFF, 0))
         {
             out[0] = enemy_hop_face_partner;
@@ -1091,7 +1092,7 @@ void enemy_after_step_box_check(void *owner, struct Actor *ent, void **handlers)
 
     if (!step_pos_xy_plain(ent))
     {
-        obj_box_to_stack(box, ent, 0x22, 0);
+        obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         ent->timerB = (s8)((u8 *)ent->rec)[0x42];
         if (point_in_box(box, ent, 0x7FFF, 0))
         {

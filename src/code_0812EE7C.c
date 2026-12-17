@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/spline_path.h"
 #include "structs.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_parts.h"
@@ -162,7 +163,7 @@ struct StatusObj
     u16 unk29A;
     u16 unk29C;
     u8 filler29E[0x2A8 - 0x29E];
-    u8 animRecord[0x2B8 - 0x2A8];
+    struct SplinePath animRecord;
     void *menu;
     void *map;
     void *child;
@@ -823,7 +824,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
 
     task_insert((struct ListNode *)obj, kind, data);
     obj->classData = gClassStatusObj;
-    clear_anim_record((struct AnimRec *)obj->animRecord);
+    clear_anim_record(&obj->animRecord);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000080 = 0;
     sys = &gSys;

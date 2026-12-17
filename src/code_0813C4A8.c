@@ -1303,7 +1303,8 @@ void timer_overlap_state_c(struct Owner *owner, struct Actor *obj)
     }
 }
 void flags_obj_set_mode(void *obj, s32 mode);
-void set_half_23e(void *obj, s32 v);
+struct FieldObj;
+void set_half_23e(struct FieldObj *obj, s16 speed);
 void obj_set_active(void *obj, u32 on);
 void obj_set_sprite_link(void *obj, u32 link);
 void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
@@ -1326,7 +1327,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
     ((struct FlagBits *)&ent->flags20D)->bit2 = 0;
     obj_set_cell_coord((struct FieldObj *)child, 8, ((u32)ent->flags24 << 29) >> 30);
     flags_obj_set_mode(child, (s8)child->modes[pick]);
-    set_half_23e(child, params->speeds[pick]);
+    set_half_23e((struct FieldObj *)child, params->speeds[pick]);
     obj_set_active(child, 1);
     obj_set_sprite_link(child, 1);
     ((struct ModeBits *)&child->mode)->low3 = 1;

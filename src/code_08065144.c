@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/flags79_bits.h"
@@ -12,7 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "struct/actor_part.h"
 
-extern u32 gUnk_03000E18;
+extern struct SplinePath *gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;
 
@@ -24,7 +25,7 @@ void obj_poll_buffer_or_free(struct Actor *obj)
     s32 pos[3];
 
     obj->sprite->rotation += 0x1000;
-    if ((u8)poll_spline_path((struct SplinePath *)gUnk_03000E18, &gUnk_03000E60, &gUnk_03000E64) == 1)
+    if (poll_spline_path(gUnk_03000E18, &gUnk_03000E60, &gUnk_03000E64) == 1)
     {
         obj->posX = gUnk_03000E60;
         obj->posZ = gUnk_03000E64;
@@ -35,7 +36,7 @@ void obj_poll_buffer_or_free(struct Actor *obj)
     }
     else
     {
-        heap_free_b((void *)gUnk_03000E18);
+        heap_free_b(gUnk_03000E18);
         obj->timer = 0;
         obj->state = (void (*)(struct Actor *))obj_timer_start_motion;
     }

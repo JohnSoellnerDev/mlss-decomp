@@ -433,8 +433,9 @@ extern u8 gUnk_02000048[];
 extern u8 gUnk_02000050[];
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionBasic[];
-void *obj_init_find_type13(void *obj);
-void *obj_init_basic(void *obj);
+struct TransObj;
+struct TransObj *obj_init_find_type13(struct TransObj *obj);
+struct TransObj *obj_init_basic(struct TransObj *obj);
 void irq_copy_tilemaps(void);
 void irq_hblank_line(void);
 // Sets up a scene transition: places both heroes at their start views, points the iris at

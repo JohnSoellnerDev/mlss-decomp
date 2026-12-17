@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/spline_path.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -35,7 +36,7 @@ static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 
 extern s32 gUnk_03000E40;
 extern s32 gUnk_03000E44;
-extern u32 gUnk_03000E18;
+extern struct SplinePath *gUnk_03000E18;
 u32 mt19937_next(void);
 
 void obj_poll_anim(struct Actor *obj)
@@ -47,7 +48,7 @@ void obj_poll_anim(struct Actor *obj)
     /* Each frame takes the next point of the object's path (gUnk_03000E18, the anim
        record) into the object's position and places it on screen; when the path is
        done, frees the record and releases the object. */
-    if (poll_spline_path((struct SplinePath *)gUnk_03000E18, &gUnk_03000E40, &gUnk_03000E44) == 1)
+    if (poll_spline_path(gUnk_03000E18, &gUnk_03000E40, &gUnk_03000E44) == 1)
     {
         x = gUnk_03000E40;
         obj->posX = x;
@@ -60,7 +61,7 @@ void obj_poll_anim(struct Actor *obj)
     }
     else
     {
-        heap_free_b((void *)gUnk_03000E18);
+        heap_free_b(gUnk_03000E18);
         obj_release((struct PoolObj *)obj);
     }
 }
@@ -124,7 +125,7 @@ u32 obj_random_action(struct Actor *obj)
 void obj_free_place_remove(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    heap_free_b((void *)gUnk_03000E18);
+    heap_free_b(gUnk_03000E18);
     obj_release((struct PoolObj *)obj);
 }
 
@@ -134,7 +135,7 @@ void obj_free_clear_remove(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj->state = 0;
-    heap_free_b((void *)gUnk_03000E18);
+    heap_free_b(gUnk_03000E18);
     obj_release((struct PoolObj *)obj);
 }
 

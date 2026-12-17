@@ -156,14 +156,16 @@ u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 void start_move_to(struct CompanionObj *obj, s32 x, s32 y, s32 speed, ByteArg zero);
 u32 point_in_box(void *box, struct CompanionObj *obj, u32 limit, u32 zero);
-void obj_box_to_stack(void *box, struct CompanionObj *obj, u32 extent, u32 zero);
+struct Enemy;
+void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 u8 step_pos_xy_plain(struct CompanionObj *obj);
 u8 step_pos_xy_c(struct CompanionObj *obj);
 void wander_to_edge(struct CompanionObj *obj, u32 a, u32 b);
 void wander_diag(struct CompanionObj *obj, u32 a, u32 b);
 void reset_record_fields(struct CompanionObj *obj);
 void run_state_handler(void);
-s8 zone_point_code(struct OwnerObj *owner, struct CompanionObj *obj, s32 zero);
+struct Obj;
+s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 u8 boxes_overlap(s16 *box, struct CompanionObj *a, struct CompanionObj *b, s32 zAbove, s32 zBelow);
 void tick_store(void);
 void obj_roll_spawn(void);
@@ -210,7 +212,7 @@ void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *s
     {
         /* owner's entries start at word 10 (+0x28) */
         partner = (struct CompanionObj *)((u32 *)owner)[activeIdx + 10];
-        obj_box_to_stack(box, obj, 0x22, 0x10);
+        obj_box_to_stack((s16 *)box, (struct Enemy *)obj, 0x22, 0x10);
         if ((u8)point_in_box(box, partner, 0x7FFF, 0) != 0)
         {
             u32 roll;
@@ -292,11 +294,11 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
         *slot = (u32)ai_wander_random;
         return;
     }
-    switch (zone_point_code(owner, obj, 0))
+    switch (zone_point_code((struct Obj *)owner, (struct Obj *)obj, 0))
     {
     case -1:
         target = (struct CompanionObj *)owner->tgtA;
-        obj_box_to_stack(box, obj, 0x28, 8);
+        obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 8);
         box[0] = -box[0];
         box[3] = -box[3];
         if (boxes_overlap(box, obj, target, 0x7FFF, 0) == 0)
@@ -714,7 +716,7 @@ u32 obj_inside_area(struct CompanionObj *obj)
     u8 box[0x10];
     u32 inside;
 
-    obj_box_to_stack(box, obj, 0x22, 0);
+    obj_box_to_stack((s16 *)box, (struct Enemy *)obj, 0x22, 0);
     inside = point_in_box(box, obj, 0x7FFF, 0);
     if ((u8)inside != 0)
         inside = 1;
@@ -1271,7 +1273,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     u16 speed;
     ByteArg zero = { 0 };
 
-    switch (zone_point_code(owner, obj, 0))
+    switch (zone_point_code((struct Obj *)owner, (struct Obj *)obj, 0))
     {
     case -1:
         goto halt;
@@ -1341,7 +1343,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         else
             obj->angle = 0xFF;
     }
-    obj_box_to_stack(box, obj, 0x28, 0x10);
+    obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 0x10);
     box[0] = -box[0];
     box[3] = -box[3];
     if (boxes_overlap(box, obj, target, 0x7FFF, 0x7FFF))
