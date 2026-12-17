@@ -547,7 +547,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
     *out = enemy_timer_then_cell;
 }
 
-/* Moves the bro the enemy bumped (owner's entry group + timer) by its velocity. While its push count (unk2DE)
+/* Moves the bro the enemy bumped (owner's entry group + timer) by its velocity. While its push count (steps)
  * runs, a step that would carry it from outside into one of the enemy's sensor boxes is undone and the push
  * ends. When the bro's height move is done (z_approach) its flags20D bit 6 is set, flags20E bit 2 cleared, its
  * cell reset and the enemy picks a new move. */
@@ -560,7 +560,7 @@ void enemy_step_or_bump_update(struct Owner *owner, struct Enemy *ent)
     s32 nextY = bro->posY + bro->vy;
     u8 i;
 
-    if (bro->unk2DE != 0)
+    if (bro->steps != 0)
     {
         for (i = 0; i < sensor[1]; i++)
         {
@@ -570,7 +570,7 @@ void enemy_step_or_bump_update(struct Owner *owner, struct Enemy *ent)
             {
                 bro->posX -= bro->vx;
                 bro->posY -= bro->vy;
-                bro->unk2DE = 0;
+                bro->steps = 0;
             }
         }
     }

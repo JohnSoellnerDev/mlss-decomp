@@ -769,7 +769,7 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
     sensor = (u16 *)ent->sensor;
     nextX = ent->posX + ent->vx;
     nextY = ent->posY + ent->vy;
-    if (ent->unk2DE != 0)
+    if (ent->steps != 0)
     {
         // Box k: [0] left, [1] right, [2] bottom, [3] top, in whole units.
         for (k = 0; k < ((u8 *)sensor)[0xB]; k++)
@@ -781,7 +781,7 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
                 {
                     ent->posX -= ent->vx;
                     ent->posY -= ent->vy;
-                    ent->unk2DE = 0;
+                    ent->steps = 0;
                 }
             }
         }

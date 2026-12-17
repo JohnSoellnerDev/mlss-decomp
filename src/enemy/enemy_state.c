@@ -385,11 +385,11 @@ void obj_move_to_target(struct Owner *owner, struct Enemy *obj, u32 *out)
                 step = -obj->unk2D8;
             }
             if (obj->unk34 - step < heroPos && obj->unk34 + step > heroPos)
-                obj->unk2CC = heroPos;
+                obj->targetX = heroPos;
             else
-                obj->unk2CC = obj->unk34 - obj->unk2D8;
-            obj->posX = obj->unk2CC;
-            obj->unk2D0 = obj->posY;
+                obj->targetX = obj->unk34 - obj->unk2D8;
+            obj->posX = obj->targetX;
+            obj->targetY = obj->posY;
             break;
         case 1:
         default:
@@ -411,11 +411,11 @@ void obj_move_to_target(struct Owner *owner, struct Enemy *obj, u32 *out)
                 step = -obj->unk2DA;
             }
             if (obj->unk38 - step < heroPos && obj->unk38 + step > heroPos)
-                obj->unk2D0 = heroPos;
+                obj->targetY = heroPos;
             else
-                obj->unk2D0 = obj->unk38 - obj->unk2DA;
-            obj->unk2CC = obj->posX;
-            obj->posY = obj->unk2D0;
+                obj->targetY = obj->unk38 - obj->unk2DA;
+            obj->targetX = obj->posX;
+            obj->posY = obj->targetY;
             break;
         }
     }
@@ -674,7 +674,7 @@ void obj_random_facing_target(struct Enemy *obj)
     u16 palette;
 
     speeds = obj->wanderDist;
-    obj->unk1CC = (s32)obj->unk130[rand_below(2, mt19937_next())] << 8;
+    obj->moveFrames = (s32)obj->unk130[rand_below(2, mt19937_next())] << 8;
     rnd = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     pick = rnd;
@@ -696,23 +696,23 @@ void obj_random_facing_target(struct Enemy *obj)
         turns[1] = DIR8_LEFT;
     }
     obj_set_stage((struct FieldObj *)obj, turns[rand_below(2, mt19937_next())]);
-    obj->unk2CC = obj->posX;
-    obj->unk2D0 = obj->posY;
+    obj->targetX = obj->posX;
+    obj->targetY = obj->posY;
 
     /* the edges unk138-unk13E, read through the speed table's pointer */
     switch (((u32)obj->unk24 << 29) >> 29)
     {
     case DIR8_UP:
-        obj->unk2D0 = (s32)*(s16 *)((u8 *)speeds + 0x38) << 8;
+        obj->targetY = (s32)*(s16 *)((u8 *)speeds + 0x38) << 8;
         break;
     case DIR8_RIGHT:
-        obj->unk2CC = (s32)*(s16 *)((u8 *)speeds + 0x3E) << 8;
+        obj->targetX = (s32)*(s16 *)((u8 *)speeds + 0x3E) << 8;
         break;
     case DIR8_DOWN:
-        obj->unk2D0 = (s32)*(s16 *)((u8 *)speeds + 0x3A) << 8;
+        obj->targetY = (s32)*(s16 *)((u8 *)speeds + 0x3A) << 8;
         break;
     case DIR8_LEFT:
-        obj->unk2CC = (s32)*(s16 *)((u8 *)speeds + 0x3C) << 8;
+        obj->targetX = (s32)*(s16 *)((u8 *)speeds + 0x3C) << 8;
         break;
     }
 }
@@ -896,10 +896,10 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
         targetX += obj->posX;
         targetY += obj->posY;
     }
-    obj->unk2BC = obj->posX;
-    obj->unk2C0 = obj->posY;
-    obj->unk2CC = targetX;
-    obj->unk2D0 = targetY;
+    obj->startX = obj->posX;
+    obj->startY = obj->posY;
+    obj->targetX = targetX;
+    obj->targetY = targetY;
 
     if (targetX > obj->posX)
     {
@@ -930,7 +930,7 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
     }
     obj->vy = vy;
     obj->unk2DA = vy;
-    obj->unk2DE = 0;
+    obj->steps = 0;
 
     {
         u16 stepX;
@@ -948,9 +948,9 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
         }
     }
 
-    /* unk1CC = iwram_sqrt(dx * dx + dy * dy); unkF8 |= 0x800 */
+    /* moveFrames = iwram_sqrt(dx * dx + dy * dy); unkF8 |= 0x800 */
     routines = &gMathRoutines;
-    *(s32 *)(base + 0x174) = ((s32 (*)(s32))*routines)((obj->unk2CC - obj->unk2BC) * (obj->unk2CC - obj->unk2BC) + (obj->unk2D0 - obj->unk2C0) * (obj->unk2D0 - obj->unk2C0));
+    *(s32 *)(base + 0x174) = ((s32 (*)(s32))*routines)((obj->targetX - obj->startX) * (obj->targetX - obj->startX) + (obj->targetY - obj->startY) * (obj->targetY - obj->startY));
     flagp = (u16 *)(base + 0xA0);
     flagValue = *flagp | 0x800;
     *flagp = flagValue;
@@ -983,10 +983,10 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
         targetX += obj->posX;
         targetY += obj->posY;
     }
-    obj->unk2BC = obj->posX;
-    obj->unk2C0 = obj->posY;
-    obj->unk2CC = targetX;
-    obj->unk2D0 = targetY;
+    obj->startX = obj->posX;
+    obj->startY = obj->posY;
+    obj->targetX = targetX;
+    obj->targetY = targetY;
 
     quarterX = (targetX - obj->posX) / 4;
     velX = (s16 *)&obj->vx;
@@ -1001,8 +1001,8 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     routines = &gMathRoutines;
     len = ((s32 (*)(s32))*routines)(*velX * *velX + *velY * *velY);
     obj->unk2E0 = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, (s16)obj->unk23E) << 2;
-    obj->unk1CC = len << 2;
-    obj->unk2DE = 0;
+    obj->moveFrames = len << 2;
+    obj->steps = 0;
     rawVelX = *(u16 *)velX;
     rawVelY = *(u16 *)velY;
     if ((rawVelX | rawVelY) != 0)

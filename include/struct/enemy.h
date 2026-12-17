@@ -24,7 +24,7 @@ struct Enemy
     u16 unk52;
     u8 unk54;
     u8 filler55[0xF8 - 0x55];
-    u16 unkF8; /* 0x800: moving towards unk2CC/unk2D0 */
+    u16 unkF8; /* 0x800: moving towards targetX/targetY */
     u8 fillerFA[0x100 - 0xFA];
     u16 wanderDist[4]; /* move speeds to pick from (unk1D0 is the pick) */
     u16 unk108[4]; /* sprite palettes going with each speed */
@@ -54,12 +54,12 @@ struct Enemy
     s16 vecY;
     u16 unk1BC;
     s16 unk1BE;
-    s32 unk1C0;
+    s32 zSpan; /* length of the current move (24.8); jumps: z distance */
     u16 unk1C4; /* unk1C4-unk1C8: position (pixels, z with unk18) when the last move started */
     u16 unk1C6;
     u16 unk1C8;
     u8 filler1CA[0x1CC - 0x1CA];
-    s32 unk1CC; /* length of the current move */
+    s32 moveFrames; /* start_move_to: the frames the move takes; the step moves: its length */
     u16 index;
     u16 unk1D2; /* wait timer: tick_store counts it down, then goes on to unk1AC */
     u16 unk1D4;
@@ -115,17 +115,17 @@ struct Enemy
     u8 unk2B5;
     u8 unk2B6;
     u8 filler2B7[0x2BC - 0x2B7];
-    s32 unk2BC; /* unk2BC/unk2C0: move start x/y */
-    s32 unk2C0;
+    s32 startX; /* where the current move started (some step moves: their speed) */
+    s32 startY;
     s32 unk2C4;
     s32 orbitCenZ;
-    s32 unk2CC; /* unk2CC/unk2D0: move target x/y */
-    s32 unk2D0;
+    s32 targetX; /* where the current move ends */
+    s32 targetY;
     s32 unk2D4;
     s16 unk2D8; /* unk2D8/unk2DA: move step x/y */
     s16 unk2DA;
     s16 unk2DC;
-    u16 unk2DE; /* frames moved so far */
+    u16 steps; /* frames of the current move (counted up by the step moves) */
     u16 unk2E0; /* move duration in frames */
     u8 filler2E2[0x2E4 - 0x2E2];
     s32 unk2E4;

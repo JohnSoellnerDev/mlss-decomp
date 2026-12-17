@@ -119,7 +119,7 @@ void obj_hop_landing_step(struct Enemy *obj)
     if (obj->jumpFrames != -1)
     {
         obj->jumpFrames++;
-        obj->unk18 = div_scaled_fixed(obj->jumpFrames, (u32)obj->unk1C0, obj->unk1BE, (u32)obj->unk254) + (u32)obj->unk24C - obj->posZ;
+        obj->unk18 = div_scaled_fixed(obj->jumpFrames, (u32)obj->zSpan, obj->unk1BE, (u32)obj->unk254) + (u32)obj->unk24C - obj->posZ;
         if (obj->unk18 <= 0)
         {
             obj->unk18 = 0;
@@ -136,21 +136,21 @@ void obj_hop_landing_step(struct Enemy *obj)
 void obj_orbit_circle_step(struct Enemy *obj)
 {
     s32 offset;
-    s32 *radiusX = &obj->unk2CC;
+    s32 *radiusX = &obj->targetX;
 
     offset = *radiusX * gCosineTable[obj->unk2F4 & 0xFF];
     if (offset < 0)
     {
         offset += 0x3F;
     }
-    obj->posX = (offset >> 6) + (obj->unk2BC << 8);
+    obj->posX = (offset >> 6) + (obj->startX << 8);
 
-    offset = obj->unk2D0 * gSineTable[obj->unk2F4 & 0xFF];
+    offset = obj->targetY * gSineTable[obj->unk2F4 & 0xFF];
     if (offset < 0)
     {
         offset += 0x3F;
     }
-    obj->posY = (offset >> 6) + (obj->unk2C0 << 8);
+    obj->posY = (offset >> 6) + (obj->startY << 8);
 
     obj->unk18 = (obj->orbitCenZ << 8) - obj->posZ;
     obj->unk2F4 = (obj->unk2F4 + obj->unk2F8) & 0xFF;
@@ -461,7 +461,7 @@ void load_part_offsets(struct Enemy *obj, s16 index)
  * running or when obj has reached the target (orbitRadX/Y hold it during a move; the move is then
  * finished), else 1. A move blocked on X (unk24 bits 3-6) or Y (unk25 bits 3-6) stops obj; if
  * unk2B6 bit 6 (X) or 7 (Y) says so, the move gives up (returns 0) there. While blocked the wait
- * count unk2DE runs down first; otherwise obj takes the move's velocity (unk2D8, unk2DA) again. */
+ * count steps runs down first; otherwise obj takes the move's velocity (unk2D8, unk2DA) again. */
 u8 advance_move_step(void *ctx, struct Enemy *obj)
 {
     u8 *state = (u8 *)obj + 0x58;
@@ -469,7 +469,7 @@ u8 advance_move_step(void *ctx, struct Enemy *obj)
 
     if (!(obj->unkF8 & 0x800))
         return 0;
-    if (obj->posX == obj->unk2CC && obj->posY == obj->unk2D0)
+    if (obj->posX == obj->targetX && obj->posY == obj->targetY)
     {
         obj_finish_move_step((struct FieldObj *)obj);
         obj->unkF8 ^= 0x800;
@@ -492,8 +492,8 @@ u8 advance_move_step(void *ctx, struct Enemy *obj)
                 obj->vx = 0;
                 if (obj->unk2B6 & 0x40)
                 {
-                    if (obj->unk2DE != 0)
-                        obj->unk2DE--;
+                    if (obj->steps != 0)
+                        obj->steps--;
                     obj->jumpFrames = -1;
                     ((struct Flags8 *)&obj->unk2B5)->bit3 = 0;
                     return 0;
@@ -511,8 +511,8 @@ u8 advance_move_step(void *ctx, struct Enemy *obj)
             obj->vx = 0;
             if (obj->unk2B6 & 0x80)
             {
-                if (obj->unk2DE != 0)
-                    obj->unk2DE--;
+                if (obj->steps != 0)
+                    obj->steps--;
                 obj->jumpFrames = -1;
                 ((struct Flags8 *)&obj->unk2B5)->bit3 = 0;
                 return 0;
@@ -520,9 +520,9 @@ u8 advance_move_step(void *ctx, struct Enemy *obj)
         }
         blocked |= 1;
     }
-    if (blocked && obj->unk2DE != 0)
+    if (blocked && obj->steps != 0)
     {
-        obj->unk2DE--;
+        obj->steps--;
     }
     else
     {

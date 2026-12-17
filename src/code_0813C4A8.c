@@ -91,7 +91,7 @@ void start_axis_move(struct Enemy *ent, s32 target, u16 frames, u8 rel)
     if (rel != 0)
         target += ent->posZ + ent->unk18;
 
-    ent->unk2DE = frames;
+    ent->steps = frames;
     ent->unk2C4 = ent->posZ + ent->unk18;
     ent->unk2D4 = target;
     target -= ent->unk2C4;
@@ -119,11 +119,11 @@ void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg relative
         x += obj->posX;
         y += obj->posY;
     }
-    obj->unk2DE = frames;
-    obj->unk2BC = obj->posX;
-    obj->unk2C0 = obj->posY;
-    obj->unk2CC = x;
-    obj->unk2D0 = y;
+    obj->steps = frames;
+    obj->startX = obj->posX;
+    obj->startY = obj->posY;
+    obj->targetX = x;
+    obj->targetY = y;
     /* distance left to go, split evenly over the frames */
     x -= obj->posX;
     y -= obj->posY;
@@ -221,12 +221,12 @@ u32 tile_blocks_move(struct Enemy *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u
 
 static inline u8 actor_advance_move(struct Enemy *ent)
 {
-    if (ent->unk2DE == 0)
+    if (ent->steps == 0)
         return 0;
     ent->posX += ent->vx;
     ent->posY += ent->vy;
-    ent->unk2DE--;
-    return ent->unk2DE != 0;
+    ent->steps--;
+    return ent->steps != 0;
 }
 
 /* Steps the actor's move by one frame. When the move has finished, the state (state[0]) becomes the

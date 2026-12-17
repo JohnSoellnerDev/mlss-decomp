@@ -126,10 +126,10 @@ void obj_start_hop(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY)
         targetX += obj->posX;
         targetY += obj->posY;
     }
-    obj->unk2CC = obj->posX;
-    obj->unk2D0 = obj->posY;
-    obj->unk2BC = targetX;
-    obj->unk2C0 = targetY;
+    obj->targetX = obj->posX;
+    obj->targetY = obj->posY;
+    obj->startX = targetX;
+    obj->startY = targetY;
 
     routines = &gMathRoutines;
     targetX -= obj->posX;
@@ -146,11 +146,11 @@ void obj_start_hop(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY)
     {
         obj->unk248 = 1;
     }
-    obj->unk2DE = 0;
+    obj->steps = 0;
     obj->unkF8 |= 0x800;
 }
 
-/* Like obj_start_move_to_target, but the recorded move start (unk2BC/unk2C0) is left at 0 and the move's
+/* Like obj_start_move_to_target, but the recorded move start (startX/startY) is left at 0 and the move's
  * length is measured from the current position: starts a straight move at unk23E speed towards
  * (targetX, targetY) (relative to the current position when mode is 1), sets the per-axis velocity
  * (+-speed or 0), the heading (0xFF when not moving), the length and the moving flag 0x800 in unkF8. */
@@ -175,10 +175,10 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
         targetX += obj->posX;
         targetY += obj->posY;
     }
-    obj->unk2BC = 0;
-    obj->unk2C0 = 0;
-    obj->unk2CC = targetX;
-    obj->unk2D0 = targetY;
+    obj->startX = 0;
+    obj->startY = 0;
+    obj->targetX = targetX;
+    obj->targetY = targetY;
 
     if (targetX > obj->posX)
     {
@@ -190,7 +190,7 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
     }
     else
     {
-        obj->unk2BC = 0;
+        obj->startX = 0;
         vx = 0;
     }
     obj->vx = vx;
@@ -206,12 +206,12 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
     }
     else
     {
-        obj->unk2C0 = 0;
+        obj->startY = 0;
         vy = 0;
     }
     obj->vy = vy;
     obj->unk2DA = vy;
-    obj->unk2DE = 0;
+    obj->steps = 0;
 
     {
         u16 stepX;
@@ -229,9 +229,9 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
         }
     }
 
-    /* unk1CC = iwram_sqrt(dx * dx + dy * dy) from the current position; unkF8 |= 0x800 */
+    /* moveFrames = iwram_sqrt(dx * dx + dy * dy) from the current position; unkF8 |= 0x800 */
     routines = &gMathRoutines;
-    *(s32 *)(base + 0x174) = ((s32 (*)(s32))*routines)((obj->unk2CC - obj->posX) * (obj->unk2CC - obj->posX) + (obj->unk2D0 - obj->posY) * (obj->unk2D0 - obj->posY));
+    *(s32 *)(base + 0x174) = ((s32 (*)(s32))*routines)((obj->targetX - obj->posX) * (obj->targetX - obj->posX) + (obj->targetY - obj->posY) * (obj->targetY - obj->posY));
     flagp = (u16 *)(base + 0xA0);
     flagValue = *flagp | 0x800;
     *flagp = flagValue;
@@ -278,12 +278,12 @@ void obj_velocity_from_facing(struct Enemy *obj)
     }
     obj->vx = obj->unk2D8;
     obj->vy = obj->unk2DA;
-    obj->unk2DE = 0;
+    obj->steps = 0;
     obj->unkF8 |= 0x800;
 }
 
 /* When no vertical motion is running (unk25C == -1): with a hop height for the picked speed
- * (unk120[unk1D0]), starts a hop that high over the current move's length (unk1CC) from the current
+ * (unk120[unk1D0]), starts a hop that high over the current move's length (moveFrames) from the current
  * height, at the move speed, and sets the motion bit (unk2B5 bit 3); without one, sets unk2B6 bits
  * 6 and 7. */
 void obj_try_start_hop(struct Enemy *obj)
@@ -298,7 +298,7 @@ void obj_try_start_hop(struct Enemy *obj)
             ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 0;
             ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 0;
             obj->unk1BE = hopHeight;
-            obj->unk1C0 = obj->unk1CC;
+            obj->zSpan = obj->moveFrames;
             obj->unk24C = obj->posZ + obj->unk18;
             obj->unk250 = obj->unk18;
             obj->unk254 = (s16)obj->unk23E;
@@ -350,7 +350,7 @@ void obj_try_start_jump(struct Enemy *obj)
 }
 
 /* Like obj_try_start_hop, for an arc spread over the current move: when no vertical motion is
- * running (unk25C == -1) and a move length (unk1CC) is set, starts one from height unk1BC whose
+ * running (unk25C == -1) and a move length (moveFrames) is set, starts one from height unk1BC whose
  * rise (unk1BE) is the current height in pixels above unk1BC, over twice the move length at half
  * the move speed, and sets the motion bit (unk2B5 bit 3); with no move, sets unk2B6 bits 6 and 7. */
 void obj_flags_2b6_update(struct Enemy *obj)
@@ -360,7 +360,7 @@ void obj_flags_2b6_update(struct Enemy *obj)
 
     if (obj->jumpFrames == -1)
     {
-        if (obj->unk1CC != 0)
+        if (obj->moveFrames != 0)
         {
             ((struct Bits2B6 *)&obj->unk2B6)->bit7 = 0;
             ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 0;
@@ -372,11 +372,11 @@ void obj_flags_2b6_update(struct Enemy *obj)
             height >>= 8;
             height -= obj->unk1BC;
             obj->unk1BE = height;
-            obj->unk1C0 = obj->unk1CC * 2;
+            obj->zSpan = obj->moveFrames * 2;
             obj->unk24C = (s16)obj->unk1BC << 8;
             obj->unk250 = 0;
             obj->unk254 = halfSpeed = (s16)obj->unk23E / 2;
-            obj->jumpFrames = obj->unk1C0 / (halfSpeed * 8);
+            obj->jumpFrames = obj->zSpan / (halfSpeed * 8);
             ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
         }
         else
@@ -389,8 +389,8 @@ void obj_flags_2b6_update(struct Enemy *obj)
 
 /*
  * One frame of a straight move at a constant step, skipped while bit 5 of unk216 is set: moves the
- * object by the move step (unk2D8/unk2DA) and counts the frame (unk2DE). On each axis the object
- * snaps to the target (unk2CC/unk2D0) once it is within a pixel of it in the direction it moves, or
+ * object by the move step (unk2D8/unk2DA) and counts the frame (steps). On each axis the object
+ * snaps to the target (targetX/targetY) once it is within a pixel of it in the direction it moves, or
  * when it doesn't move on that axis.
  */
 void obj_step_toward_target_08138FDC(struct Enemy *obj)
@@ -402,16 +402,16 @@ void obj_step_toward_target_08138FDC(struct Enemy *obj)
     {
         obj->posX += obj->unk2D8;
         obj->posY += obj->unk2DA;
-        obj->unk2DE++;
+        obj->steps++;
         stepX = obj->unk2D8;
-        if ((stepX > 0 && obj->posX + 0x100 > obj->unk2CC) || (stepX < 0 && obj->posX - 0x100 < obj->unk2CC) || stepX == 0)
+        if ((stepX > 0 && obj->posX + 0x100 > obj->targetX) || (stepX < 0 && obj->posX - 0x100 < obj->targetX) || stepX == 0)
         {
-            obj->posX = obj->unk2CC;
+            obj->posX = obj->targetX;
         }
         stepY = obj->unk2DA;
-        if ((stepY > 0 && obj->posY + 0x100 > obj->unk2D0) || (stepY < 0 && obj->posY - 0x100 < obj->unk2D0) || stepY == 0)
+        if ((stepY > 0 && obj->posY + 0x100 > obj->targetY) || (stepY < 0 && obj->posY - 0x100 < obj->targetY) || stepY == 0)
         {
-            obj->posY = obj->unk2D0;
+            obj->posY = obj->targetY;
         }
     }
 }
@@ -425,18 +425,18 @@ void obj_move_interp(struct Enemy *obj)
 
     if ((obj->unk216 & 0x20) == 0)
     {
-        elapsed = obj->unk2DE + 1;
-        obj->unk2DE = elapsed;
+        elapsed = obj->steps + 1;
+        obj->steps = elapsed;
         if ((u16)elapsed >= obj->unk2E0)
         {
             /* arrived */
-            obj->posX = obj->unk2CC;
-            obj->posY = obj->unk2D0;
+            obj->posX = obj->targetX;
+            obj->posY = obj->targetY;
         }
         else
         {
-            obj->posX = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk2DE * obj->unk2D8, obj->unk2E0) << 2) + obj->unk2BC;
-            obj->posY = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk2DE * obj->unk2DA, obj->unk2E0) << 2) + obj->unk2C0;
+            obj->posX = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->steps * obj->unk2D8, obj->unk2E0) << 2) + obj->startX;
+            obj->posY = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->steps * obj->unk2DA, obj->unk2E0) << 2) + obj->startY;
         }
     }
 }
@@ -450,9 +450,9 @@ void obj_approach_step(struct Enemy *obj)
 
     if ((obj->unk216 & 0x20) == 0)
     {
-        obj->unk2DE++;
-        dx = (obj->unk2BC - obj->unk2CC) / 4;
-        dy = (obj->unk2C0 - obj->unk2D0) / 4;
+        obj->steps++;
+        dx = (obj->startX - obj->targetX) / 4;
+        dy = (obj->startY - obj->targetY) / 4;
         if ((dx | dy) != 0)
         {
             routines = &gMathRoutines;
@@ -466,8 +466,8 @@ void obj_approach_step(struct Enemy *obj)
             ((struct Bits20D *)&obj->unk20D)->bit3 = 0;
             if (-obj->unk2D8 >= (s16)obj->unk23E)
             {
-                obj->posX = obj->unk2CC;
-                obj->posY = obj->unk2D0;
+                obj->posX = obj->targetX;
+                obj->posY = obj->targetY;
             }
         }
     }
@@ -475,9 +475,9 @@ void obj_approach_step(struct Enemy *obj)
 
 /*
  * One frame of an accelerating move (as started by obj_start_move_zero_anchor), skipped while
- * bit 5 of unk216 is set. Here unk2BC/unk2C0 hold the current speed: it moves the object, copies
+ * bit 5 of unk216 is set. Here startX/startY hold the current speed: it moves the object, copies
  * it to the velocity (unk242/unk244), grows by the move step (unk2D8/unk2DA) up to 0x600 and counts
- * the frame. On each axis the object snaps to the target (unk2CC/unk2D0) once it is within a pixel
+ * the frame. On each axis the object snaps to the target (targetX/targetY) once it is within a pixel
  * of it in the direction it moves, or when it doesn't move on that axis.
  */
 void obj_drift_with_cap_step(struct Enemy *obj)
@@ -487,30 +487,30 @@ void obj_drift_with_cap_step(struct Enemy *obj)
 
     if ((obj->unk216 & 0x20) == 0)
     {
-        obj->posX += obj->unk2BC;
-        obj->posY += obj->unk2C0;
-        obj->vx = obj->unk2BC;
-        obj->vy = obj->unk2C0;
-        obj->unk2BC += obj->unk2D8;
-        obj->unk2C0 += obj->unk2DA;
-        if (obj->unk2BC > 0x600)
+        obj->posX += obj->startX;
+        obj->posY += obj->startY;
+        obj->vx = obj->startX;
+        obj->vy = obj->startY;
+        obj->startX += obj->unk2D8;
+        obj->startY += obj->unk2DA;
+        if (obj->startX > 0x600)
         {
-            obj->unk2BC = 0x600;
+            obj->startX = 0x600;
         }
-        if (obj->unk2C0 > 0x600)
+        if (obj->startY > 0x600)
         {
-            obj->unk2C0 = 0x600;
+            obj->startY = 0x600;
         }
-        obj->unk2DE++;
-        speedX = obj->unk2BC;
-        if ((speedX > 0 && obj->posX + 0x100 > obj->unk2CC) || (speedX < 0 && obj->posX - 0x100 < obj->unk2CC) || speedX == 0)
+        obj->steps++;
+        speedX = obj->startX;
+        if ((speedX > 0 && obj->posX + 0x100 > obj->targetX) || (speedX < 0 && obj->posX - 0x100 < obj->targetX) || speedX == 0)
         {
-            obj->posX = obj->unk2CC;
+            obj->posX = obj->targetX;
         }
-        speedY = obj->unk2C0;
-        if ((speedY > 0 && obj->posY + 0x100 > obj->unk2D0) || (speedY < 0 && obj->posY - 0x100 < obj->unk2D0) || speedY == 0)
+        speedY = obj->startY;
+        if ((speedY > 0 && obj->posY + 0x100 > obj->targetY) || (speedY < 0 && obj->posY - 0x100 < obj->targetY) || speedY == 0)
         {
-            obj->posY = obj->unk2D0;
+            obj->posY = obj->targetY;
         }
     }
 }
