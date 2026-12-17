@@ -1,12 +1,16 @@
+/* Scene display modes, circle wipe, teardown, screen starts for party, flag, sign and battle,
+ * and the camera and scroll code. */
+
 #include "global.h"
-#include "structs.h"
-#include "struct/sprite_entry.h"
 #include "struct/entity.h"
 #include "struct/bits2_a9.h"
 #include "struct/part_obj.h"
-#include "struct/part_flag_bits.h"
 #include "struct/bg_req_bits.h"
 #include "struct/obj_flags28.h"
+#include "struct/sys.h"
+#include "struct/sprite_entry.h"
+#include "struct/anim_obj.h"
+#include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
@@ -30,7 +34,7 @@
 #include "effect/effect_state.h"
 #include "field/pair_sub_actions.h"
 #include "gfx/screen_wipe.h"
-#include "struct/sys.h"
+#include "ram_routines.h"
 
 extern struct Sys gSys;
 
@@ -46,14 +50,6 @@ struct Lo3Bits33
 {
     u8 lo3 : 3;
     u8 rest : 5;
-};
-
-/* PartObj.unk54 as bits at its own offset (low 5 bits: the scene index) */
-struct PartBits54
-{
-    u8 filler0[0x54];
-    u8 idx : 5;
-    u8 rest : 3;
 };
 
 /* SceneObj's flags2A8 / flags2A9 as bits at their own offsets */
@@ -261,14 +257,6 @@ struct SceneFlagBits208
     u8 lo2_208 : 2;
     u8 lead_208 : 1;
     u8 hi_208 : 5;
-};
-
-/* BattlePart byte 0x298 as bits at their own offset */
-struct BattlePartBits298
-{
-    u8 filler0[0x298];
-    u8 saved : 1;
-    u8 rest : 7;
 };
 
 /* the sprite of a party member in the scene (BattlePart.sprite294) */
@@ -1389,4 +1377,426 @@ void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
   }
   obj->half27E = obj->scrollX + obj->half12E;
   obj->half280 = obj->scrollY + obj->half130;
+}
+
+struct ByteBit5
+{
+    u8 lo : 5;
+    u8 bit5 : 1;
+    u8 hi : 2;
+};
+
+struct PendingBits
+{
+    u8 low2 : 2;
+    u8 unk2 : 6;
+};
+
+struct KeyFlagBits
+{
+    u8 unk0 : 6;
+    u8 bit6 : 1;
+    u8 unk7 : 1;
+};
+extern const u8 gTagEndd[];
+u32 arc_tan2(s32 x, s32 y);
+
+/* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
+void camera_update(struct SceneObj *obj, s32 focus_idx)
+{
+    struct Entity *focus;
+    s16 prev_cell_x;
+    s32 prev_y;
+    u16 rel_x;
+    u16 rel_right;
+    u8 dead_left;
+    u8 dead_right;
+    s32 top_y;
+    s32 base_y;
+    s32 low_y;
+    u16 rel_y;
+    u16 dead_top;
+    u16 dead_bottom;
+    s32 scrolled_y;
+
+    if (focus_idx >= 0)
+    {
+        focus = obj->entities[focus_idx];
+        prev_cell_x = obj->unk274;
+        obj->unk274 = focus->unkC / 256;
+        rel_x = obj->unk274 - obj->scrollX - focus->width / 2;
+        rel_right = focus->width;
+        rel_right += rel_x;
+        dead_left = (obj->pending & 4) == 0 ? obj->byte28A : 0x78;
+        dead_right = (obj->pending & 4) == 0 ? obj->byte28B : 0x78;
+        if ((s16)rel_x < dead_left)
+        {
+            if (obj->unk274 < prev_cell_x)
+                obj->scrollX -= prev_cell_x - obj->unk274;
+        }
+        else if ((s16)rel_right > dead_right)
+        {
+            if (obj->unk274 > prev_cell_x)
+                obj->scrollX += obj->unk274 - prev_cell_x;
+        }
+
+        prev_y = obj->unk276;
+        top_y = focus->unk25C >= 0 ? focus->unk24C : focus->unk14 + focus->unk18;
+        base_y = focus->unk25C >= 0 ? focus->unk24C : focus->unk3C + focus->unk40;
+        low_y = (focus->unk38 - base_y) / 256;
+        obj->unk278 = (focus->unk10 - top_y) / 256;
+        obj->unk276 = obj->unk278 - (focus->unk14 + focus->unk18 - top_y) / 256;
+        rel_y = obj->unk276 - obj->scrollY;
+        if (focus->unk25C >= 0)
+        {
+            dead_top = obj->unk28E;
+            dead_bottom = obj->unk28F;
+            rel_y -= focus->unk283;
+        }
+        else
+        {
+            dead_top = (obj->pending & 4) == 0 ? obj->byte28C : 100;
+            dead_bottom = (obj->pending & 4) == 0 ? obj->byte28D : 100;
+        }
+        scrolled_y = 0;
+        if ((s16)rel_y < (s16)dead_top && obj->unk276 < prev_y)
+        {
+            obj->scrollY -= prev_y - obj->unk276;
+            scrolled_y = 1;
+        }
+        if (!scrolled_y)
+        {
+            if (focus->unk10 > focus->unk38)
+            {
+                rel_y = obj->unk276 - obj->scrollY;
+                if ((s16)rel_y > (s16)dead_bottom)
+                {
+                    if (focus->unk18 > 0)
+                        obj->scrollY += obj->unk276 - prev_y;
+                    else
+                        obj->scrollY += obj->unk278 - low_y;
+                }
+                else if (focus->unk25C >= 0 && focus->unk14 == focus->unk24C)
+                {
+                    if ((s16)(obj->unk278 - obj->scrollY) > (s16)dead_bottom)
+                        obj->scrollY += obj->unk278 - low_y;
+                }
+            }
+            else if (focus->unk14 + focus->unk18 < focus->unk3C + focus->unk40)
+            {
+                rel_y = obj->unk276 - obj->scrollY;
+                if ((s16)rel_y > (s16)dead_bottom)
+                    obj->scrollY += obj->unk276 - prev_y;
+            }
+        }
+    }
+    if ((s16)obj->scrollX < 0)
+        obj->scrollX = 0;
+    else if ((s16)obj->scrollX > obj->mapWidth - 240)
+        obj->scrollX = obj->mapWidth - 240;
+    if ((s16)obj->scrollY < 0)
+        obj->scrollY = 0;
+    else if ((s16)obj->scrollY > obj->mapHeight - 160)
+        obj->scrollY = obj->mapHeight - 160;
+}
+
+struct AnimActor
+{
+    u8 filler0[0x31C];
+    u32 anim;
+};
+
+struct AnimSrc
+{
+    u8 filler0[0x22C];
+    u32 word;
+};
+
+/* Sets effect vars 0x2F (index) and 0x31 (facing, or altFacing + 7 when altFacing isn't 0) for
+ * the owner's object `index`, turning it to `facing` if `turn` and it allows that, then registers
+ * the slot with `arg` and keeps `action`. */
+void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 varArg, u8 stageMask, u16 scriptId);
+
+/* Starts an effect entry for `obj` through register_effect_entry: the entry index is the signed
+ * 7-bit field in animC, the one-hot direction in mode's low 4 bits (1, 2, 4, 8) becomes facing 4,
+ * 6, 0 or 2 (obj_set_stage's 0-7), and mode's bits 4-5 (1, 2) become the alternative 2 or 1. animB
+ * is passed along as the action: when animA is 3 it becomes 0x19, and when animA is -1 actions 7,
+ * 9 and 10 become 0, and 12 and 14 become 11. Action 0x10 doesn't turn the entry's object. */
+void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimSrc *src)
+{
+    u8 facing = 0;
+    u8 altFacing = 0;
+
+    switch (((u32)obj->mode << 28) >> 28)
+    {
+    case 1:
+        facing = 4;
+        break;
+    case 2:
+        facing = 6;
+        break;
+    case 4:
+        break;
+    case 8:
+        facing = 2;
+        break;
+    }
+
+    switch (((u32)obj->mode << 26) >> 30)
+    {
+    case 1:
+        altFacing = 2;
+        break;
+    case 2:
+        altFacing = 1;
+        break;
+    }
+
+    if (obj->animA == 3)
+    {
+        obj->animB = 0x19;
+    }
+    else
+    {
+        switch ((s8)(obj->animB - 7))
+        {
+        case 0:
+        case 2:
+        case 3:
+            if (obj->animA == -1)
+                obj->animB = 0;
+            break;
+        case 5:
+        case 7:
+            if (obj->animA == -1)
+                obj->animB = 0xB;
+            break;
+        }
+    }
+
+    register_effect_entry((u32 *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing, altFacing, (s8)obj->animB != 0x10, (s8)obj->animB);
+}
+
+/* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,
+   clamped so the screen stays on the map. Mode 1 moves at `speed` (8.8 pixels a frame, so the
+   duration is distance / speed + 1 frames); other modes take `speed` as the duration itself. */
+void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
+{
+    u16 spd = speed;
+
+    if (relative == 1)
+    {
+        targetX += (s16)obj->scrollX;
+        targetY += (s16)obj->scrollY;
+    }
+    if (targetX < 0)
+    {
+        targetX = 0;
+    }
+    else if (targetX > obj->mapWidth - SCREEN_WIDTH)
+    {
+        targetX = obj->mapWidth - SCREEN_WIDTH;
+    }
+    if (targetY < 0)
+    {
+        targetY = 0;
+    }
+    else if (targetY > obj->mapHeight - SCREEN_HEIGHT)
+    {
+        targetY = obj->mapHeight - SCREEN_HEIGHT;
+    }
+    obj->scrollFromX = obj->scrollX;
+    obj->scrollFromY = obj->scrollY;
+    obj->scrollToX = targetX;
+    obj->scrollToY = targetY;
+    if (mode == 1)
+    {
+        s32 dx = (s16)obj->scrollToX - (s16)obj->scrollFromX;
+        s32 dy = (s16)obj->scrollToY - (s16)obj->scrollFromY;
+        s32 dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy); /* square root */
+        s32 frames;
+        u16 *duration;
+
+        frames = (dist << 8) / (s16)spd;
+        duration = &obj->scrollDuration;
+        *duration = (u16)(frames + 1);
+    }
+    else
+    {
+        obj->scrollDuration = spd;
+    }
+    obj->scrollTime = 0;
+    obj->scrollAngle = arc_tan2((s16)(obj->scrollFromY - obj->scrollToY), (s16)(obj->scrollToX - obj->scrollFromX)) >> 8;
+    ((struct PendingBits *)&obj->pending)->low2 = mode;
+}
+
+/* Advances the object's scroll one frame while either axis is pending (bits 0-1 of pending).
+ * Each axis is interpolated from scrollFrom to scrollTo over scrollDuration frames and snaps
+ * to its target once it passes it. arrived gets bit 0 for X and bit 1 for Y; when both have
+ * arrived the scroll state is cleared. */
+void sprites_obj_step_move(struct SceneObj *obj)
+{
+    u32 arrived;
+
+    if (obj->pending & 3)
+    {
+        obj->scrollTime++;
+        obj->scrollX = obj->scrollFromX + ((s16)obj->scrollToX - (s16)obj->scrollFromX) * obj->scrollTime / obj->scrollDuration;
+        obj->scrollY = obj->scrollFromY + ((s16)obj->scrollToY - (s16)obj->scrollFromY) * obj->scrollTime / obj->scrollDuration;
+        arrived = 0;
+        if (((s16)obj->scrollToX >= (s16)obj->scrollFromX && (s16)obj->scrollToX <= (s16)obj->scrollX)
+         || ((s16)obj->scrollToX <= (s16)obj->scrollFromX && (s16)obj->scrollToX >= (s16)obj->scrollX))
+        {
+            obj->scrollX = obj->scrollToX;
+            arrived = 1;
+        }
+        if (((s16)obj->scrollToY >= (s16)obj->scrollFromY && (s16)obj->scrollToY <= (s16)obj->scrollY)
+         || ((s16)obj->scrollToY <= (s16)obj->scrollFromY && (s16)obj->scrollToY >= (s16)obj->scrollY))
+        {
+            obj->scrollY = obj->scrollToY;
+            arrived |= 2;
+        }
+        if (arrived == 3)
+            clear_obj_state_2f8(obj);
+    }
+}
+
+/* Sets the pad keys this object keeps: enable78 becomes the blocked keys (the ones not in keepMask).
+   Without the object's keyFlags bit 5, the kept keys are added to the held state and the keys are
+   polled; the held words 3E-42 then keep only the keys that were enabled and are blocked now.
+   With bit 5 set, the held words are copied from the raw key state for the blocked keys. Sets bit 5. */
+void apply_key_filter(struct SceneObj *obj, u16 keepMask)
+{
+  u16 blockMask;
+  u16 oldEnableBlocked;
+  struct Sys *keys;
+  blockMask = (~keepMask) & 0x3FF;
+  keys = &gSys;
+  oldEnableBlocked = keys->keyMask & blockMask;
+  keys->keyMask = (~keepMask) & 0x3FF;
+  if ((obj->flagsF8 & 0x20) == 0)
+  {
+    keys->keys[1].held |= keepMask;
+    poll_keys();
+    keys->keys[1].pressed &= oldEnableBlocked;
+    keys->keys[1].released &= oldEnableBlocked;
+    keys->keys[1].fired &= oldEnableBlocked;
+  }
+  else
+  {
+    keys->keys[1].held = keys->keys[0].held & blockMask;
+    keys->keys[1].pressed = keys->keys[0].pressed & blockMask;
+    keys->keys[1].released = keys->keys[0].released & blockMask;
+    keys->keys[1].fired = keys->keys[0].fired & blockMask;
+  }
+  ((struct ByteBit5 *) (&obj->flagsF8))->bit5 = 1;
+}
+
+/* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and index. */
+void free_slot_and_call_1588(s32 unused, u32 bank, u32 index, s32 slot)
+{
+    u32 slotMask;
+
+    if (slot != -1)
+        free_matching_slots_1930(slot);
+    find_or_alloc_obj_slots(bank, index, 0, 0, 0, &slotMask, slot);
+}
+
+/* Clears the object's scroll state: unk2F8, the scroll duration, and the scroll mode in the low 2 bits of pending. */
+void clear_obj_state_2f8(struct SceneObj *obj)
+{
+    obj->unk2F8 = 0;
+    obj->scrollDuration = 0;
+    ((struct PendingBits *)&obj->pending)->low2 = 0;
+}
+
+/* Returns 1 when the object's scroll is still pending on an axis (bits 0-1 of pending), else 0. */
+u16 obj_has_pending_bits(struct SceneObj *obj)
+{
+    u32 pendingAxes = obj->pending & 0x3;
+    s32 result = (u8)pendingAxes;
+    while (pendingAxes != 0)
+    {
+        result = 1;
+        break;
+    }
+    return result;
+}
+
+/* Gives the entity's position on screen: its x and y (8.8 fixed point, rounded toward zero for negatives,
+   with yAdj1 and yAdj2 taken off y) minus the camera position. */
+void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY)
+{
+    struct Entity *entity = (struct Entity *)obj->entities[index];
+    s32 x = entity->unkC;
+    s32 y;
+
+    if (x < 0)
+        x += 0xFF;
+    *screenX = (x >> 8) - (s16)obj->half27E;
+    y = entity->unk10 - entity->unk14 - entity->unk18;
+    if (y < 0)
+        y += 0xFF;
+    *screenY = (y >> 8) - (s16)obj->half280;
+}
+
+/* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
+void clear_flags_f8_41(struct SceneObj *obj)
+{
+    ((struct KeyFlagBits *)&obj->flagsF8)->bit6 = 0;
+}
+
+/* Sets bit 6 (0x40) of the scene object's keyFlags (KeyFlagBits.bit6). */
+void set_flag_f8_40(struct SceneObj *obj)
+{
+    s32 v = obj->flagsF8;
+    v |= 0x40;
+    obj->flagsF8 = v;
+}
+
+/* Starts the ending: turns the serial link off, tears down the scene object that is running (if any),
+ * and makes the end-screen status object (tag gTagEndd, 0x4AC bytes) that takes over. */
+void scene_end_begin(struct SceneObj *scene)
+{
+    void *endObj;
+
+    serial_link_disable();
+    if (scene != 0)
+        obj_teardown_subs(scene, 3);
+    endObj = heap_alloc2(0x4AC, 0, gTagEndd, 0);
+    status_obj_init(endObj, 8, (u8 *)gTagEndd);
+}
+
+/* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
+void set_scene_flag_20(struct SceneObj *obj)
+{
+    s32 flags = obj->flags12D;
+    flags |= 0x20;
+    obj->flags12D = flags;
+}
+
+/* Marks the scene as loaded: sets bit 4 (0x10) of its flags12D byte. */
+void set_scene_loaded(struct SceneObj *obj)
+{
+    s32 v = obj->flags12D;
+    v |= 0x10;
+    obj->flags12D = v;
+}
+
+/* Starts a battle block: saves the scene's pending value (half2B4) into saved2AC and clears half2B4, sets
+ * up the scene's 2-2 flag, switches the scene to state 2 and the flow to battle (gFlowState 1), makes sure
+ * block loads are queued, and starts the battle tag's effect with the saved value. */
+void start_battle_block(struct SceneObj *obj)
+{
+    obj->half2AC = obj->half2B4;
+    obj->half2B4 = 0xFFFF;
+    set_flag_2_2((u8 *)obj);
+    obj->state = 2;
+    gFlowState = 1;
+    if (gUnk_03000C78 == 0)
+        gUnk_03000C78 = (u32)sub_0800063C;
+    {
+        void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
+        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
+    }
 }

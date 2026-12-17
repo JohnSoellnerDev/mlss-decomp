@@ -15,8 +15,7 @@
 08025650 08025F3C scene/entity_update
 08025F3C 080267D4 scene/scene_sprites
 080267D4 08026EA8 scene/scene_entries
-08026EA8 080286C0 code_08026EA8
-080286C0 08028FD0 code_080286C0
+08026EA8 08028FD0 scene/scene_modes
 08028FD0 08029A20 scene/scene_obj_state
 08029A20 0802B818 scene/pair_frame
 0802B818 0802F94C hero/hero_follow
