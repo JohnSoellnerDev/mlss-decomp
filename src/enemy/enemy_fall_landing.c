@@ -127,7 +127,7 @@ u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
 extern u8 *gMathRoutines;
-void wander_to_edge(void *obj, u32 a, s32 b);
+s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
 void collide_react(struct Owner *owner, struct Enemy *ent, void *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
@@ -478,7 +478,7 @@ void enemy_seek_partner_axis(struct Owner *owner, struct Enemy *ent, u32 *stateO
 
     if (find_active_entry((u8 *)owner, &idx) == 0)
     {
-        wander_to_edge(ent, 0x40, wanderDist);
+        wander_to_edge((struct Obj *)ent, 0x40, wanderDist);
         start_axis_move(ent, height, 0, 1);
         ((struct Mode3 *)&ent->unk214)->mode = 4;
         ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;

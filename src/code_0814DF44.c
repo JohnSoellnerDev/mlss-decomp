@@ -158,20 +158,23 @@ void start_move_to(struct CompanionObj *obj, s32 x, s32 y, s32 speed, ByteArg ze
 u32 point_in_box(void *box, struct CompanionObj *obj, u32 limit, u32 zero);
 struct Enemy;
 void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
-u8 step_pos_xy_plain(struct CompanionObj *obj);
-u8 step_pos_xy_c(struct CompanionObj *obj);
-void wander_to_edge(struct CompanionObj *obj, u32 a, u32 b);
+struct Obj;
+u8 step_pos_xy_plain(struct Obj *obj);
+struct Obj;
+u8 step_pos_xy_c(struct Obj *obj);
+s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 void wander_diag(struct CompanionObj *obj, u32 a, u32 b);
 void reset_record_fields(struct CompanionObj *obj);
-void run_state_handler(void);
+struct Obj;
+struct State;
+void run_state_handler(struct Obj *obj, struct State *state);
 struct Obj;
 s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 struct SceneObj;
 u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
-void tick_store(void);
+void tick_store(void *ctx, struct State *state, u32 *out);
 void obj_roll_spawn(void);
 u32 cpu_set(void *src, void *dst, u32 control);
-void tick_store(void);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 void obj_roll_spawn(void);
 void obj_load_kind_record(void);
@@ -379,7 +382,7 @@ void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
         obj->size272 = savedSizeX;
         obj->size274 = savedSizeY;
         obj->size276 = savedSizeZ;
-        if ((u8)step_pos_xy_plain(obj) == 0)
+        if ((u8)step_pos_xy_plain((struct Obj *)obj) == 0)
         {
             if ((u8)obj_inside_area(obj) == 0)
             {
@@ -704,7 +707,7 @@ void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode)
 void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *nextState)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
-        wander_to_edge(obj, 0x10, 0x100);
+        wander_to_edge((struct Obj *)obj, 0x10, 0x100);
     else
         wander_diag(obj, 0x10, 0x100);
     ((struct StateBits *)&obj->state)->low3 = 1;
@@ -736,7 +739,7 @@ void run_e93c_then_handler(void *parent, struct CompanionObj *obj, u32 *nextHand
  * the next handler becomes ai_choose_move_target. */
 void step_xy_or_handler(void *parent, struct CompanionObj *obj, u32 *next_handler)
 {
-    if (step_pos_xy_plain(obj) == 0)
+    if (step_pos_xy_plain((struct Obj *)obj) == 0)
         *next_handler = (u32)ai_choose_move_target;
 }
 
@@ -783,7 +786,7 @@ void pick_next_handler(struct CompanionObj *parent, struct CompanionObj *obj, u3
 {
     if ((parent->entries[0]->flags20C & 1) != 0 && (parent->entries[1]->flags20C & 1) != 0)
         *nextHandler = (u32)ai_choose_move_target;
-    else if (step_pos_xy_c(obj) == 0)
+    else if (step_pos_xy_c((struct Obj *)obj) == 0)
         *nextHandler = (u32)ai_wander_random;
 }
 

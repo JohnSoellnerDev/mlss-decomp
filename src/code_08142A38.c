@@ -91,42 +91,43 @@ struct Obj;
 u8 step_pos_xyz(struct Obj *obj);
 struct Owner;
 void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-u8 step_pos_xy_c(struct Enemy *ent);
+u8 step_pos_xy_c(struct Obj *obj);
 void collide_react(struct Owner *owner, struct Enemy *ent, struct Enemy *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
 void enemy_run_move(void);
-void load_record_fields(struct Enemy *ent, u32 mode);
-void load_hit_box_words(struct Enemy *ent, u32 mode);
+void load_record_fields(struct Enemy *obj, s16 index);
+void load_hit_box_words(struct Enemy *obj, s16 index);
 void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
 void aim_and_start_move(void);
 void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
 void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
-void load_record_fields_scaled(struct Enemy *ent, u32 mode);
-void obj_state_run_advance(void);
+void load_record_fields_scaled(struct Enemy *obj, s16 index);
+void obj_state_run_advance(void *ctx, struct Enemy *ent);
 void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, ByteArg zero);
-void enemy_timer_then_cell(void);
+void enemy_timer_then_cell(u8 *owner, struct Enemy *ent, void **out);
 void enemy_hop_face_partner(void);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void wander_to_edge(struct Enemy *ent, s32 steps, s32 dist);
+s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
 struct SceneObj;
 u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
-void enemy_hop_state_runner(void);
+void enemy_hop_state_runner(u8 *owner, struct Enemy *ent);
 void enemy_hop_start_kick(void);
-void run_state_handler(void);
+struct State;
+void run_state_handler(struct Obj *obj, struct State *state);
 void reset_record_fields(struct Enemy *ent);
 void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
 struct FieldObj;
 void obj_advance_axes(struct FieldObj *obj);
-void tick_store(void);
-void start_wander_b(void);
+void tick_store(void *ctx, struct State *state, u32 *out);
+void start_wander_b(u32 unused, struct Obj *obj, u32 *nextState);
 void enemy_hop_return_home(void);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void random_collide(void);
 void load_record_state_b(void);
-void start_wander(void);
-u8 step_pos_xy_plain(struct Enemy *ent);
+void start_wander(u32 unused, struct Obj *obj, u32 *nextState);
+u8 step_pos_xy_plain(struct Obj *obj);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 struct Enemy;
@@ -331,7 +332,7 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
     {
         home->countdown--;
     }
-    if (step_pos_xy_c(ent))
+    if (step_pos_xy_c((struct Obj *)ent))
         return;
     if (!(home->flags & 0x10) && home->countdown == 0
         && (u8)rand_below(100, mt19937_next()) < *(u16 *)(rec + 0x22))
@@ -438,7 +439,7 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
         start_move_to(ent, partner->posX + partner->vx * 20, partner->posY + partner->vy * 20, speed, zero);
         return;
     }
-    if (!step_pos_xy_plain(ent))
+    if (!step_pos_xy_plain((struct Obj *)ent))
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x12, 0);
         if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
@@ -538,7 +539,7 @@ void enemy_wait_after_step(void *owner, struct Enemy *ent, void **out)
 {
     u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
-    if (!step_pos_xy_plain(ent))
+    if (!step_pos_xy_plain((struct Obj *)ent))
     {
         ent->unk1D2 = rec[ent->index + 0x58];
         out[0] = tick_store;
@@ -604,7 +605,7 @@ void enemy_wait_after_step_b(void *owner, struct Enemy *ent, void **out)
 {
     u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
-    if (!step_pos_xy_plain(ent))
+    if (!step_pos_xy_plain((struct Obj *)ent))
     {
         ent->unk1D2 = rec[ent->index + 0x4E];
         out[0] = tick_store;
@@ -683,7 +684,7 @@ void enemy_wander_random_edge(void *owner, struct Enemy *ent, void **out)
     u16 speed = table[distIdx];
     s32 stepsIdx = rand_below(2, mt19937_next());
 
-    wander_to_edge(ent, table[stepsIdx + 0x18], speed);
+    wander_to_edge((struct Obj *)ent, table[stepsIdx + 0x18], speed);
     out[0] = enemy_wait_then_wander;
 }
 
@@ -798,7 +799,7 @@ void enemy_wait_after_step_c(void *owner, struct Enemy *ent, void **handlers)
 {
     u8 *record = (u8 *)(struct EnemyAiRecord *)ent->rec;
 
-    if (!step_pos_xy_plain(ent))
+    if (!step_pos_xy_plain((struct Obj *)ent))
     {
         ent->unk1D2 = record[ent->index + 0x6C];
         handlers[0] = tick_store;
@@ -906,7 +907,7 @@ void enemy_box_point_then_collide(void *owner, struct Enemy *ent, void **out)
     obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
     if (!point_in_box(box, (struct SceneObj *)ent, box[4], box[5]))
     {
-        if (step_pos_xy_plain(ent))
+        if (step_pos_xy_plain((struct Obj *)ent))
         {
             return;
         }
@@ -1028,7 +1029,7 @@ void enemy_after_step_box_check(void *owner, struct Enemy *ent, void **handlers)
 {
     s16 box[8];
 
-    if (!step_pos_xy_plain(ent))
+    if (!step_pos_xy_plain((struct Obj *)ent))
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         ent->unk1D2 = (s8)((u8 *)(struct EnemyAiRecord *)ent->rec)[0x42];

@@ -56,22 +56,24 @@ struct StateOut
     void *unkC;
 };
 
-void run_state_handler(void);
-void tick_store(void);
-void start_z_move(struct Enemy *ent, s32 z, u32 a, u32 b, u32 c);
+struct Obj;
+struct State;
+void run_state_handler(struct Obj *obj, struct State *state);
+void tick_store(void *ctx, struct State *state, u32 *out);
+void start_z_move(struct Obj *obj, s32 zTo, u16 speed, u8 relative, s32 zLimit);
 void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
-void load_record_fields(struct Enemy *ent, u32 mode);
-void load_record_fields_scaled(struct Enemy *ent, u32 mode);
-void load_hit_box_words(struct Enemy *ent, u32 mode);
-void set_timer_from_table(struct Enemy *ent, u32 index);
+void load_record_fields(struct Enemy *obj, s16 index);
+void load_record_fields_scaled(struct Enemy *obj, s16 index);
+void load_hit_box_words(struct Enemy *obj, s16 index);
+void set_timer_from_table(struct Enemy *ent, s16 index);
 void reset_record_fields(struct Enemy *ent);
-u8 z_approach(struct Enemy *ent);
+u8 z_approach(struct Obj *obj);
 void obj_drift_with_cap_step(struct Enemy *ent);
 struct Obj;
 u8 step_pos_xyz(struct Obj *obj);
-u8 step_pos_xy_b(struct Enemy *ent);
-u8 step_pos_xy_c(struct Enemy *ent);
+u8 step_pos_xy_b(struct Obj *obj);
+u8 step_pos_xy_c(struct Obj *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 /* Which of the owner's two targets box_hit_kind tests the hit box against (see code_0813AC90.c). */
@@ -114,7 +116,7 @@ void enemy_wait_sense(struct Owner *owner, struct Enemy *ent, struct StateOut *s
     u8 *rec = (u8 *)ent->rec;
     s32 unused[4];
 
-    if (step_pos_xy_b(ent) == 0)
+    if (step_pos_xy_b((struct Obj *)ent) == 0)
     {
         u32 pick = rand_below(4, mt19937_next());
 
@@ -371,7 +373,7 @@ void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *
     start_move_to(ent, targetX, targetY, speed, zero);
     height = rec[ai->unk178 + 0x28];
     targetZ = ent->posZ + ent->unk18 + (height << 8);
-    start_z_move(ent, targetZ, speed, 0, 0);
+    start_z_move((struct Obj *)ent, targetZ, speed, 0, 0);
     ((struct Mode3 *)&ent->unk214)->mode = 0;
     /* heading 0-255, rounded; 0xFF when it doesn't move */
     if ((ent->vx | ent->vy) != 0)
@@ -528,7 +530,7 @@ void enemy_approach_z(struct Owner *owner, struct Enemy *ent, struct StateOut *s
 
     ent->posX += ent->vx;
     ent->posY += ent->vy;
-    if (z_approach(ent) == 0)
+    if (z_approach((struct Obj *)ent) == 0)
     {
         ((struct Flags8 *)&ent->unk20F)->bit2 = 0;
         state_out->state = enemy_start_wait;
@@ -692,7 +694,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
         state_out->state = enemy_start_guard;
         return;
     }
-    if (step_pos_xy_c(ent) == 0)
+    if (step_pos_xy_c((struct Obj *)ent) == 0)
     {
         u32 pick = rand_below(4, mt19937_next());
 
@@ -746,7 +748,7 @@ void enemy_guard_aim(struct Owner *owner, struct Enemy *ent, struct StateOut *st
             {
                 u8 height = rec[rand_below(4, mt19937_next()) + 0x22];
                 u16 speed = ((u16 *)rec)[rand_below(4, mt19937_next()) + 0x13];
-                start_z_move(ent, height << 8, speed, 0, 0);
+                start_z_move((struct Obj *)ent, height << 8, speed, 0, 0);
             }
             ai->unk17C--;
             ((struct Flags8 *)&ai->unk17E)->bit4 = 0;
@@ -759,7 +761,7 @@ void enemy_guard_aim(struct Owner *owner, struct Enemy *ent, struct StateOut *st
     }
     else
     {
-        if (z_approach(ent) == 0)
+        if (z_approach((struct Obj *)ent) == 0)
         {
             ((struct Flags8 *)&ent->unk1D6)->bit4 = 1;
         }
