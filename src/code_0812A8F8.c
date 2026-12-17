@@ -209,43 +209,15 @@ struct StatusView
 
 extern u16 gUnk_02000040; /* WIN0H shadow */
 
-/* A save slot's two area records (see code_08128B60.c): byte 4 bit 3 picks the current one. */
-struct SaveSlotAreas
-{
-    u8 index;
-    u8 sum;
-    u8 tag[2];
-    u8 flags0 : 3;
-    u8 area : 1;
-    u8 flags4 : 4;
-    u8 filler5[3];
-    struct
-    {
-        u16 entry;
-        u8 filler2[12 - 2];
-    } areas[2];
-    u8 filler20[0x6F8 - 0x20];
-};
-
-/* The EEPROM save image, seen through its slots' area records. */
-struct SaveFileAreas
-{
-    u8 magic[6];
-    u8 valid;
-    u8 unk7;
-    u8 filler8[8];
-    struct SaveSlotAreas slots[3];
-};
-
 extern u32 gUnk_03000D40;
 
 /* The area entry the selected save slot was written in (as in code_08128B60.c). */
 static inline u16 save_area_entry(u8 *image)
 {
-    struct SaveFileAreas *file = (struct SaveFileAreas *)image;
+    struct SaveFile *file = (struct SaveFile *)image;
     register u32 bits asm("r2") = gUnk_03000D40 << 28;
 
-    return file->slots[bits >> 30].areas[file->slots[bits >> 30].area].entry;
+    return file->slots[bits >> 30].data.fields.areas[file->slots[bits >> 30].data.fields.area].entry;
 }
 
 extern void *gLangTracksB[];
