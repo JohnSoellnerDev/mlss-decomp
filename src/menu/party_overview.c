@@ -1,13 +1,96 @@
 /* agbcc: -fno-builtin */
+/* Party overview screen and the list window drawing it uses. */
+
 #include "global.h"
-#include "structs.h"
-#include "struct/gear_row.h"
-#include "struct/bro_stats.h"
-#include "struct/gear8_row.h"
 #include "struct/party.h"
-#include "menu/party_overview.h"
-#include "menu/screen_redraw.h"
+#include "struct/sys.h"
+#include "struct/bro_stats.h"
+#include "ram_routines.h"
+#include "menu/party_stats.h"
 #include "text/text_window.h"
+#include "structs.h"
+
+extern struct Sys gSys;
+
+extern struct Party *gParty;
+extern u8 *gUnk_03000FF8;
+extern u8 *gUnk_03000FC0;
+
+/* Party overview screen: the play time (hours:minutes:seconds from the frame counter, or 99:59 once it is too big), the three party members' HP, BP and portraits, and the list of stored items, all as OAM sprites. Returns the next free OAM index. */
+u32 draw_party_overview(u8 *screen, u32 oam)
+{
+    u16 tiles[2] = { gUnk_03000FF8[4] ? 0x270 : 0x110, gUnk_03000FF8[0xC] ? 0x270 : 0x110 };
+    u8 pals[2] = { gUnk_03000FF8[4] ? 7 : 6, gUnk_03000FF8[0xC] ? 7 : 6 };
+    u32 frames;
+    s32 time;
+    s32 value;
+    s32 i;
+    u32 digitX;
+    s32 row;
+    s32 item;
+    s32 nextItem;
+
+    if (screen[0x188] != 0)
+        oam = draw_bro_levels(screen, oam);
+    oam = draw_decimal_sprites(0x10, gParty->coins, oam, 0x6C, 8, 4, -1, 7);
+    frames = gSys.playTime;
+    if (frames > 0x014988F0)
+    {
+        oam = draw_decimal_sprites(2, 99, oam, 0x9E, 8, 2, -1, 6);
+        oam = draw_decimal_sprites(2, 59, oam, 0xAC, 8, 2, -1, 6);
+    }
+    else
+    {
+        time = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(frames, 60);
+        for (i = 0; i <= 1; i++)
+        {
+            digitX = 0xAC;
+            time = time / 60;
+            value = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(time, i != 0 ? 99 : 60);
+            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, 10) == 0)
+            {
+                oam = draw_decimal_sprites(2, 0, oam, (u16)(0xAC - i * 14), 8, 1, -1, -1);
+                digitX = 0xB2;
+            }
+            oam = draw_decimal_sprites(2, value, oam, (u16)(digitX - i * 14), 8, 2, -1, 6);
+        }
+    }
+    oam = (u32)draw_sprite((u16 *)oam, 0xA9, 8, 0, 2, 0, 0x4A, 2, 1, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x60, 0, 0, 1, 3, 0x100, 2, 1, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0, 0, 0, 2, 0x120, 2, 1, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x20, 0, 0, 1, 3, 0x160, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0, 0, 0, 2, 0x184, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xB0, 0x10, 0, 0, 1, 0x180, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x72, 0x67, 0, 0, 2, 0x194, 2, 4, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x72, 0x87, 0, 1, 1, 0x1A4, 2, 4, 0, 0);
+    row = 0;
+    for (item = 0; item < screen[0x18A]; item++, row++)
+    {
+        if (item == 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) == 0)
+            row++;
+        if (screen[0x189] != screen[0x18A] - (nextItem = item + 1))
+            oam = (u32)draw_sprite((u16 *)oam, 8, (s16)(screen[0x18A] * 16 + 0x20 - item * 24), 0, 0, 2, (u16)(0xB0 - row * 16), 2, 3, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x10, (s16)(screen[0x18A] * 16 + 0x30 - item * 24), 0, 0, 1, 0x68, 2, 5, 0, 0);
+    }
+    {
+        s32 member;
+
+        for (member = 0; member <= 1; member++)
+        {
+            oam = draw_decimal_sprites(8, gParty->bros[member].hp, oam, (u16)(0xA0 - member * 0x60), 0x50, 3, -1, -1);
+            oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, (u16)(0xC0 - member * 0x60), 0x54, 3, -1, -1);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xB9 - member * 0x60), 0x58, 0, 0, 0, 0x49, 1, 0, 0, 0);
+            oam = draw_decimal_sprites(8, gParty->bros[member].bp, oam, (u16)(0xA0 - member * 0x60), 0x68, 3, -1, -1);
+            oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, (u16)(0xC0 - member * 0x60), 0x6C, 3, -1, -1);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xB9 - member * 0x60), 0x70, 0, 0, 0, 0x49, 1, 0, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xBC - member * 0x60), 0x2C, 0, 0, 2, (u16)(tiles[member] + 0x20), 3, pals[member], 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0xBC - member * 0x60), 0x4C, 0, 1, 1, (u16)(tiles[member] + 0x30), 3, pals[member], 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x80 - member * 0x60), 0x50, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x80 - member * 0x60), 0x68, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+        }
+    }
+    return oam;
+}
 
 u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -15,39 +98,8 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 extern struct ItemRow gItemTable[];
 extern const u16 gListRowTileTable[];
 extern const u16 gMaxValueTable[];
-extern u8 *gUnk_03000FF8;
 
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
-extern u8 *gUnk_03000FC0;
-
-extern struct Party *gParty;
-
-/* One level of gLevelExpTable (99 per bro): the experience the next level needs (24 bits) at +6. */
-struct LevelExp
-{
-    u8 filler0[6];
-    u32 exp : 24;
-    u8 filler9[3];
-} __attribute__((packed, aligned(2)));
-extern struct LevelExp gLevelExpTable[2][99];
-
-extern const struct GearRow gRowTable[];
-extern const struct GearRow gRowTableC[];
-
-struct Gear8Row;
-extern const struct Gear8Row gRowTable8[];
-
-u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-u32 draw_markers(u32 oam, u8 cur, u8 other);
-u32 draw_stat(u32 oam, u8 member, u8 stat);
-
-/* The member status page of a menu screen. */
-struct StatusScreen
-{
-    u8 filler0[0x1BC];
-    u8 member;
-};
 
 /* The list part of a menu window object. */
 struct ListWindow
@@ -61,39 +113,6 @@ struct ListWindow
     u8 cursor;
     u8 filler195[0x199 - 0x195];
     u8 pickedStat; /* the stat (0-5) an item of kind 10 raises */
-};
-
-/* The sprite grid part of a menu window object. */
-struct GridWindow
-{
-    u8 filler0[0x1BE];
-    u8 gridOn;
-    u8 filler1BF[0x1C1 - 0x1BF];
-    u8 gridWidth[2];
-    u8 gridX[2];
-    u8 gridY[2];
-    u8 filler1C7[0x258 - 0x1C7];
-    void *gridData[2];
-};
-
-/* The scrolling gear list of a menu window object: one id list per kind (0: gRowTable gear,
- * 1: gRowTableC gear, 2: gRowTable8 gear). */
-struct ScrollWindow
-{
-    u8 filler0[0xDE];
-    u8 gear[0x10C - 0xDE];
-    u8 gearC[0x138 - 0x10C];
-    u8 gear8[0x19E - 0x138];
-    u8 mode;     /* bits 0-6 the list kind, bit 7 set while the list is open */
-    u8 member;
-    u8 filler1A0;
-    u8 count[3]; /* entries per kind */
-    u8 cursor;
-    u8 scroll;
-    u8 showIcon;
-    u8 filler1A7;
-    s32 x;       /* 24.8 fixed point */
-    s32 y;
 };
 
 /* Draws the list window's cursor column and the two bros below it: the icons of the slot under the
